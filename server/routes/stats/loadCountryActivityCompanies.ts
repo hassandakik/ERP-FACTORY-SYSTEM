@@ -1,6 +1,9 @@
 // Extracted from ./statsCountryActivityRoutes.ts
 import { pool } from "../../db";
 import type { Request } from "express";
+import { authorizedWholeCompanyAnalyticsIds } from "../../services/security/filterReportReadAccess";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
 
 export async function loadCountryActivityCompanies(_req: Request) {
   let startDateStr: string;
@@ -23,8 +26,11 @@ export async function loadCountryActivityCompanies(_req: Request) {
     startDateStr = start.toISOString().substring(0, 10);
   }
 
-  // ── 1. Active ERP companies ──────────────────────────────────────────
-  const companiesResult = await pool.query<{
+  // Membership alone is not permission to read another company’s analytics.
+  const context = await getActiveCompanyPermissionContext(_req);
+  const allowed = await authorizedWholeCompanyAnalyticsIds(_req, false);
+  if (!allowed.length) return { startDateStr, endDateStr, days, companies: [] as { id: number; name: string; code: string }[] };
+  const companiesResult = await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(context.companyId, allowed, "authorized-companies"), () => pool.query<{
     id: number;
     name: string;
     code: string;
@@ -33,8 +39,9 @@ export async function loadCountryActivityCompanies(_req: Request) {
         FROM companies
         WHERE company_type = 'erp'
           AND active = true
+          AND id = ANY($1::int[])
         ORDER BY name ASC
-      `);
+      `, [allowed]));
   const companies = companiesResult.rows;
   return { startDateStr, endDateStr, days, companies };
 }

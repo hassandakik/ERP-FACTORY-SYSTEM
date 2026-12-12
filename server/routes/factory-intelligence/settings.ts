@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { cache } from "../../lib/simpleCache";

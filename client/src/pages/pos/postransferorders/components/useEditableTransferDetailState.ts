@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { ExtraItem, InventoryItem, PosUser, TransferDetail } from "../types";
 import { fmtQty } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function useEditableTransferDetailState({
   detail,
@@ -18,6 +20,8 @@ export function useEditableTransferDetailState({
   voucherId: number;
   onBack: () => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
 
   // Pre-populate from any existing pending revision (so user sees their prior adjustments)
@@ -79,13 +83,20 @@ export function useEditableTransferDetailState({
       });
     },
     onSuccess: () => {
-      toast({ title: "Revision saved", description: "Adjustments submitted for admin review." });
+      toast({
+        title: t("pos.useEditableTransferDetailState.revisionSaved"),
+        description: t("pos.useEditableTransferDetailState.adjustmentsSubmittedForAdminReview"),
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/pos-transfer-detail", voucherId] });
       setNote("");
       onBack();
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
+      toast({
+        title: t("pos.useEditableTransferDetailState.saveFailed"),
+        description: err.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -210,7 +221,11 @@ export function useEditableTransferDetailState({
 
     const allItems = [...changedBaseItems, ...newItems];
     if (allItems.length === 0) {
-      toast({ title: "No changes", description: "Adjust at least one item quantity.", variant: "destructive" });
+      toast({
+        title: t("pos.useEditableTransferDetailState.noChanges"),
+        description: t("pos.useEditableTransferDetailState.adjustAtLeastOneItemQuantity"),
+        variant: "destructive",
+      });
       return;
     }
     revisionMutation.mutate({ transferId: detail.transferId, note, items: allItems });

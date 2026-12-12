@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DispatchDashboardSummary } from "@/pages/factory/DispatchDashboardSummary";
-import { DispatchDashboardPoFiles } from "@/pages/factory/DispatchDashboardPoFiles";
-import { DispatchDashboardCharges } from "@/pages/factory/DispatchDashboardCharges";
-import type { Overview } from "@/pages/factory/FactoryDispatchOrderDashboardTypes";
+import { DispatchDashboardSummary } from "@/pages/factory/loading-dispatch/DispatchDashboardSummary";
+import { DispatchDashboardPoFiles } from "@/pages/factory/loading-dispatch/DispatchDashboardPoFiles";
+import { DispatchDashboardCharges } from "@/pages/factory/loading-dispatch/DispatchDashboardCharges";
+import type { Overview } from "@/pages/factory/loading-dispatch/FactoryDispatchOrderDashboardTypes";
 
 const value: Overview = {
   generatedAt: "2026-01-01",

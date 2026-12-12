@@ -12,8 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { VoucherRevision, VoucherRevisionItem } from "./types";
 
 function deltaClass(delta: number): string {
-  if (delta > 0) return "text-green-600 dark:text-green-400";
-  if (delta < 0) return "text-red-600 dark:text-red-400";
+  if (delta > 0) return "text-success-soft-foreground";
+  if (delta < 0) return "text-destructive-soft-foreground";
   return "text-muted-foreground";
 }
 
@@ -75,9 +75,9 @@ export function VoucherRevisionHistory({
                     <TableHeader>
                       <TableRow>
                         <TableHead className="text-xs py-2">Item</TableHead>
-                        <TableHead className="text-right text-xs py-2">Was</TableHead>
-                        <TableHead className="text-right text-xs py-2">Now</TableHead>
-                        <TableHead className="text-right text-xs py-2">Change</TableHead>
+                        <TableHead className="text-end text-xs py-2">Was</TableHead>
+                        <TableHead className="text-end text-xs py-2">Now</TableHead>
+                        <TableHead className="text-end text-xs py-2">Change</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -88,14 +88,14 @@ export function VoucherRevisionHistory({
                           return (
                             <TableRow key={idx}>
                               <TableCell className="py-1.5 text-sm">{item.stockItemName}</TableCell>
-                              <TableCell className="py-1.5 text-right font-mono text-sm text-muted-foreground">
+                              <TableCell className="py-1.5 text-end font-mono text-sm text-muted-foreground">
                                 {parseFloat(String(item.originalQuantity ?? 0))}
                               </TableCell>
-                              <TableCell className="py-1.5 text-right font-mono text-sm font-semibold">
+                              <TableCell className="py-1.5 text-end font-mono text-sm font-semibold">
                                 {parseFloat(String(item.newQuantity ?? 0))}
                               </TableCell>
                               <TableCell
-                                className={`py-1.5 text-right font-mono text-sm font-semibold ${deltaClass(delta)}`}
+                                className={`py-1.5 text-end font-mono text-sm font-semibold ${deltaClass(delta)}`}
                               >
                                 {delta > 0 ? "+" : ""}
                                 {delta}

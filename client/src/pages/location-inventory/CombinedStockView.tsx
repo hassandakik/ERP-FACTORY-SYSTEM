@@ -1,4 +1,6 @@
 import { useCompany } from "@/contexts/CompanyContext";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import { Package, Warehouse, ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import { activationProps } from "@/lib/keyboardActivation";
 
 export function CombinedStockView(props: CombinedStockViewProps) {
   const { selectedCompany } = useCompany();
-  return <CombinedStockViewScoped key={selectedCompany?.id ?? "none"} {...props} />;
+  return <CombinedStockViewScoped key={JSON.stringify([selectedCompany?.id, selectedCompany?.role])} {...props} />;
 }
 
 function CombinedStockViewScoped({
@@ -45,7 +47,12 @@ function CombinedStockViewScoped({
   const { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations } =
     useCombinedStockViewState({ allInventoryLocations, allLocations, categoriesList, allStockLocationFilter });
 
-  const { filteredCombinedRows, filtersActive, menu, sortActive, reset } = useCombinedInventoryHeaderFilters(baseRows);
+  const costFields = useErpCostFields();
+  const canFilterCost = !posUser && costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates");
+  const { fields, filteredCombinedRows, filtersActive, menu, sortActive, reset } = useCombinedInventoryHeaderFilters(
+    baseRows, visibleLocations, uniqueCategories.length > 0, canFilterCost,
+    JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter])
+  );
 
   return (
     <div className="space-y-4">
@@ -66,9 +73,7 @@ function CombinedStockViewScoped({
             className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 ${filteredCombinedRows.length ? "md:hidden phone-land:flex" : ""}`}
             aria-label="Inventory column filters"
           >
-            {menu("name", "mobile")}
-            {uniqueCategories.length > 0 && menu("category", "mobile")}
-            {menu("totalQty", "mobile")}
+            {fields.map((field) => <span key={field}>{menu(field, "mobile")}</span>)}
           </div>
         )}
         {/* Filters row */}

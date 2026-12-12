@@ -15,7 +15,7 @@ vi.mock("../server/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../server/db")>()),
   pool: { query: (...args: unknown[]) => deps.query(...args) },
 }));
-vi.mock("../server/services/locationStockWhatsAppDelivery", () => ({
+vi.mock("../server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery", () => ({
   deliverLocationStockWhatsApp: deps.deliver,
   recordLocationStockDeliveryFailure: deps.failure,
   recoverStaleLocationStockDeliveries: deps.recover,

@@ -8,12 +8,12 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { accountTypeNamesOf } from "../server/services/accounting/accountClassification";
+import { accountTypeNamesOf } from "../server/services/accounting/account/accountClassification";
 import {
   LEDGER_ACCOUNT_PARENT_FK,
   LEDGER_ACCOUNT_TREE_TRIGGER,
   LEDGER_GUARD_CONSTRAINTS,
-} from "../server/services/accounting/ledgerIntegrityGuard";
+} from "../server/services/accounting/integrity/ledgerIntegrityGuard";
 import { functionDefinition, hasTrigger, manifestEntry } from "./helpers/schemaManifest";
 
 const typeList = (...classes: Parameters<typeof accountTypeNamesOf>) =>

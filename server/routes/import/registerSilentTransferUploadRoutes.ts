@@ -7,7 +7,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { spreadsheetUpload } from "../_helpers";
+import { spreadsheetUpload } from "../helpers/_helpers";
 import { inventory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { ownLocationIds } from "../helpers/companyOwnership";

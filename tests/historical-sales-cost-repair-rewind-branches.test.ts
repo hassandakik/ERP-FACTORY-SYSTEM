@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { rewindCheckpointToLegacySales } from "../server/services/inventory/historicalSalesCostRepairRewind";
+import { rewindCheckpointToLegacySales } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind";
 import {
   createHistoricalInventoryStateFromSnapshot,
   type HistoricalSalesRepairMovement,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
-import { movementKey } from "../server/services/inventory/historicalSalesCostRepairEvidence";
-import type { RepairCheck } from "../server/services/inventory/historicalSalesCostRepairTypes";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
+import { movementKey } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidence";
+import type { RepairCheck } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
 
 // Branch coverage for the checkpoint rewind driven through the real reverse

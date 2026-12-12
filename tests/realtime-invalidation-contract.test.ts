@@ -49,6 +49,9 @@ describe("realtime invalidation contract", () => {
     expect(classifyRealtimeWrite("/api/stock-groups/3", {})).toEqual({ topics: ["reference"] });
     expect(classifyRealtimeWrite("/api/stock-items/3", {})).toEqual({ topics: ["reference"] });
     expect(classifyRealtimeWrite("/api/ledger-accounts/3", {})).toEqual({ topics: ["reference"] });
+    // The URL the preferences hook writes; a misspelt entry left it on the
+    // refetch-everything fallback for every tab in the company.
+    expect(classifyRealtimeWrite("/api/user-preferences", {})).toEqual({ topics: ["reference"] });
   });
 
   it("classifies location and inventory writes and extracts a location from the path", () => {

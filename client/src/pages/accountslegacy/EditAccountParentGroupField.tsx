@@ -37,7 +37,7 @@ export function EditAccountParentGroupField({
                     data-testid="select-alter-parent-group"
                   >
                     <span className="truncate">{selectedGroup ? selectedGroup.name : "— No group —"}</span>
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </FormControl>
               </PopoverTrigger>
@@ -53,7 +53,7 @@ export function EditAccountParentGroupField({
                         model.setParentGroupOpen(false);
                       }}
                     >
-                      <Check className={cn("mr-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")} />— No
+                      <Check className={cn("me-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")} />— No
                       group —
                     </CommandItem>
                     {filteredGroups.map((g) => (
@@ -65,7 +65,7 @@ export function EditAccountParentGroupField({
                           model.setParentGroupOpen(false);
                         }}
                       >
-                        <Check className={cn("mr-2 h-4 w-4", field.value === g.id ? "opacity-100" : "opacity-0")} />
+                        <Check className={cn("me-2 h-4 w-4", field.value === g.id ? "opacity-100" : "opacity-0")} />
                         {g.name}
                       </CommandItem>
                     ))}

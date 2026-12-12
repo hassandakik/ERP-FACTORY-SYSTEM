@@ -18,7 +18,7 @@ import {
   updateRecurringJournal,
   upsertRecurringJournalFromVoucher,
   upsertRecurringJournalFromVoucherNumber,
-} from "../../services/accounting/recurringJournalService";
+} from "../../services/accounting/recurring-journal/recurringJournalService";
 
 function positiveId(raw: unknown): number | null {
   const id = Number(raw);

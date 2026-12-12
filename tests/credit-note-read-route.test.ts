@@ -1,5 +1,5 @@
 /**
- * GET /api/credit-notes/:id (server/routes/registerCreditNoteReadRoutes.ts)
+ * GET /api/credit-notes/:id (server/routes/credit-note/registerCreditNoteReadRoutes.ts)
  * through the real app, one rolled-back transaction per test.
  *
  * Pinned: a malformed id is 400, a missing or other-company voucher is 404 and
@@ -7,10 +7,11 @@
  * first bank line, else the first Cash/Bank ledger line, else none. Each line's
  * inventory cost is the average rate at its own location, else the item's
  * average rate at its fullest location, else the latest container offload
- * rate, else 0.
+ * rate, else 0. Those lookups take one query per source, not one per line.
  */
 import { describe, expect, it } from "vitest";
 
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item, ledger, line, nextSeq, otherCompany, voucher } from "./helpers/voucherReadFixture";
 
@@ -70,6 +71,52 @@ describe("GET /api/credit-notes/:id refusals", () => {
     }));
 });
 
+describe("GET /api/credit-notes/:id?view=items", () => {
+  it.each(["Credit Note", "Debit Note"])("returns ordered, cost-free %s lines for the current company", (type) =>
+    withFactoryWorld(async (w) => {
+      const id = await voucher(w, type);
+      const stockItemId = await item(w, "Shirts");
+      const viewItems = (noteId: number) => w.agent.get(`/api/credit-notes/${noteId}?view=items`);
+      expect((await viewItems(id)).body.items).toEqual([]);
+      await noteItem(w, id, stockItemId);
+      await noteItem(w, id, await item(w, "Jeans"));
+      await w.q("UPDATE credit_note_items SET quantity = 0.125 WHERE voucher_id = $1 AND stock_item_id = $2", [
+        id,
+        stockItemId,
+      ]);
+      const res = await viewItems(id);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        voucherId: id,
+        voucherType: type,
+        items: [
+          {
+            id: expect.any(Number),
+            stockItemId,
+            stockItemName: "Shirts",
+            stockItemCode: expect.any(String),
+            quantity: "0.125",
+            uom: "PCS",
+            locationName: "Yard",
+          },
+          {
+            id: expect.any(Number),
+            stockItemId: expect.any(Number),
+            stockItemName: "Jeans",
+            stockItemCode: expect.any(String),
+            quantity: "2.000",
+            uom: "PCS",
+            locationName: "Yard",
+          },
+        ],
+      });
+      const foreign = await voucher(w, type, { companyId: await otherCompany(w) });
+      expect((await viewItems(foreign)).status).toBe(404);
+      expect((await viewItems(await voucher(w, "Journal"))).status).toBe(400);
+    })
+  );
+});
+
 describe("GET /api/credit-notes/:id", () => {
   it("finds the Cash ledger refund line and falls back through each inventory cost source", () =>
     withFactoryWorld(async (w) => {
@@ -102,7 +149,13 @@ describe("GET /api/credit-notes/:id", () => {
       await offloadedAt(w, unknown, ["0"]);
       for (const stockItemId of [here, elsewhere, offloaded, unknown]) await noteItem(w, id, stockItemId);
 
-      const res = await read(w, id);
+      let res = await read(w, id);
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await read(w, id);
+      });
+      // One read per source however many lines the note has.
+      const reads = (table: string) => issued.filter((sql) => new RegExp(`from "${table}"`, "i").test(sql)).length;
+      expect([reads("inventory"), reads("container_offload_items"), reads("ledger_accounts")]).toEqual([1, 1, 1]);
       expect(res.status).toBe(200);
       expect(res.body.voucher).toMatchObject({ id, voucherType: "Credit Note", totalAmount: "200.00" });
       expect([res.body.cashAccountId, res.body.cashAccountType]).toEqual([till, "ledger"]);

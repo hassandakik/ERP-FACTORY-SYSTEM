@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { KeyRound, LifeBuoy, Settings } from "lucide-react";
-import { translateApprovedInterfaceText } from "@/components/ApplicationInterfaceTranslator";
+import { useApprovedInterfaceTextTranslator } from "@/hooks/useApprovedInterfaceTextTranslator";
 import { SearchField } from "@/components/ui/search-field";
 import { searchAny } from "@shared/searchNormalization";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -45,6 +45,7 @@ export function PropertiesMobileNavSheet({
   const [location] = useLocation();
   const [query, setQuery] = useState("");
   const { t, language } = useApplicationLanguage();
+  const translateInterfaceText = useApprovedInterfaceTextTranslator(language);
   const { selectedCompany } = useCompany();
   const primary = usePropertiesPrimaryDestinations(user);
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
@@ -80,7 +81,7 @@ export function PropertiesMobileNavSheet({
   }, [primary, user, selectedCompany, isDeveloper, canUseInventory, isAdmin, canOpenPersonalSettings]);
 
   const needle = query.trim();
-  const matches = (text: string) => searchAny(needle, text, translateApprovedInterfaceText(text, language));
+  const matches = (text: string) => searchAny(needle, text, translateInterfaceText(text));
   const filtered = needle
     ? groups
         .map((group) => ({

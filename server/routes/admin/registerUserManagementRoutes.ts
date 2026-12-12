@@ -1,4 +1,5 @@
 // Extracted from ./userManagementRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
@@ -19,6 +20,16 @@ import * as schema from "./userManagementWriteSchemas";
 import { registerEmployeeMigrationAndPermissionRoutes } from "./registerEmployeeMigrationAndPermissionRoutes";
 import { registerUserFeatureOverrideRoutes } from "./registerUserFeatureOverrideRoutes";
 import { loadVisibleErpPageKeys } from "../../services/security/personalAccessReads";
+
+/** GET /api/my-erp-pages' answer for the session company and role; GET /api/bootstrap reuses it. */
+export async function loadMyErpPages(companyId: number, role: string, userId: string) {
+  const hiddenErpCostFields = await storage.getErpUserHiddenCostFields(userId);
+  if (hasRolePermission(role, "system.admin")) {
+    return { pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] };
+  }
+  const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
+  return { pageKeys: visiblePageKeys, fullAccess: false, hiddenErpCostFields };
+}
 
 export function registerUserManagementRoutes(app: Express) {
   app.get("/api/admin/legacy-employee-accounts", requireAuth, requireRole("Admin"), async (req, res) => {
@@ -217,12 +228,7 @@ export function registerUserManagementRoutes(app: Express) {
       const role = req.session.currentRole;
       const userId = req.user?.id;
       if (!companyId || !role || !userId) return res.status(400).json({ message: "No company or role selected" });
-      const hiddenErpCostFields = await storage.getErpUserHiddenCostFields(userId);
-      if (role === "Admin" || role === "Developer") {
-        return res.json({ pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] });
-      }
-      const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
-      res.json({ pageKeys: visiblePageKeys, fullAccess: false, hiddenErpCostFields });
+      res.json(await loadMyErpPages(companyId, role, userId));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

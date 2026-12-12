@@ -11,19 +11,23 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { BrowserOperationRecord } from "../../client/src/lib/db";
+
+type FixtureRow = { id: string; companyId: number; userId: string };
+
 const store = vi.hoisted(() => ({
-  ops: new Map<string, any>(),
-  keys: new Map<string, any>(),
+  ops: new Map<string, FixtureRow>(),
+  keys: new Map<string, FixtureRow>(),
   local: new Map<string, string>(),
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<string, any>) => ({
+  const table = (map: Map<string, FixtureRow>) => ({
     get: async (key: string) => (map.has(key) ? { ...map.get(key) } : undefined),
-    put: async (row: any) => {
+    put: async (row: FixtureRow) => {
       map.set(row.id, { ...row });
     },
-    add: async (row: any) => {
+    add: async (row: FixtureRow) => {
       if (map.has(row.id)) throw new Error("ConstraintError");
       map.set(row.id, { ...row });
     },
@@ -41,7 +45,7 @@ vi.mock("../../client/src/lib/db", () => {
   });
   return {
     db: {
-      transaction: async (...args: any[]) => (args[args.length - 1] as () => Promise<unknown>)(),
+      transaction: async (...args: unknown[]) => (args[args.length - 1] as () => Promise<unknown>)(),
       browserOperations: table(store.ops),
       browserDeviceKeys: table(store.keys),
     },
@@ -76,7 +80,7 @@ type Reply = { status: number; body?: unknown } | Error;
 
 /** A fake cloud: the session is `actor` unless told otherwise; operation replies are queued. */
 function cloud(replies: Reply[], session = actor) {
-  const sent: any[] = [];
+  const sent: Array<{ operationId: string; override?: string }> = [];
   const transport = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/auth/me") return new Response(JSON.stringify({ id: session.userId }), { status: 200 });
     if (url === "/api/auth/session-company")
@@ -90,7 +94,7 @@ function cloud(replies: Reply[], session = actor) {
   return { transport: transport as unknown as typeof fetch, sent };
 }
 
-function receipt(op: any, extra: Record<string, unknown> = {}) {
+function receipt(op: Pick<BrowserOperationRecord, "id" | "kind">, extra: Record<string, unknown> = {}) {
   return { status: 200, body: { operationId: op.id, kind: op.kind, outcome: "cloud-applied", cloudRef: 91, ...extra } };
 }
 
@@ -181,6 +185,20 @@ describe("Browser offline delivery", () => {
       localRef: record.localRef,
     });
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({ state: "synced", cloudRef: 91 });
+  });
+
+  it("signals the POS stock refresh only after a matching committed sale receipt", async () => {
+    const box = await outbox();
+    const input = { locationId: 3, cashAccountId: 1, items: [{ stockItemId: 5, quantity: 1, rate: 25 }] };
+    const { record } = await box.saveBrowserOperation(actor, "pos.sale.v1", input);
+    const signal = vi.spyOn(window, "dispatchEvent");
+    try {
+      signal.mockClear();
+      await (await sync()).syncBrowserOperations(cloud([receipt(record)]).transport);
+      expect(signal.mock.calls.some(([event]) => event.type === "erp:browser-pos-sale-synced")).toBe(true);
+    } finally {
+      signal.mockRestore();
+    }
   });
 
   it("never treats an unrelated 2xx as proof", async () => {

@@ -113,14 +113,14 @@ export function IntercompanyReadinessRow({ account }: { account: GoldenCoastInte
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           {ok ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
           ) : (
-            <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+            <AlertCircle className="h-3.5 w-3.5 text-warning-soft-foreground shrink-0" />
           )}
           <span className="font-medium">{account.name ?? account.expectedName}</span>
           <span className="font-mono text-xs text-muted-foreground">{account.subType}</span>
         </div>
-        {account.issues?.length > 0 && <p className="text-xs text-amber-600 mt-0.5">{account.issues.join(" · ")}</p>}
+        {account.issues?.length > 0 && <p className="text-xs text-warning-soft-foreground mt-0.5">{account.issues.join(" · ")}</p>}
       </div>
       <span className="text-xs text-muted-foreground whitespace-nowrap">{account.accountType ?? "Intercompany"}</span>
     </div>

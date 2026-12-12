@@ -22,7 +22,7 @@ const TEST_PREFIX = "pirep";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 const stockLines = (snapshot: Awaited<ReturnType<typeof calculateNetPositionAsOf>>) =>
   snapshot.forUsLines

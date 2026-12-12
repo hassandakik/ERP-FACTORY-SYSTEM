@@ -32,7 +32,7 @@ listed at the end as remaining work.
 | **Tests added** | `tests/server-http-middleware-extractions.test.ts` — CORS header/preflight behavior, build-version/no-cache headers, CSRF token issuance/enforce/warn-only flows, error handler 400/503 mapping |
 | **Behavioral verification** | Middleware registration order verified identical to the original (programmatic extraction of both files' `app.use`/registration sequences). Startup SQL statements and post-startup job bodies extracted verbatim (whitespace-insensitive diff confirms no semantic change). Timings (30 s / 3 s / 90 s, 30-min interval), env flags (`CSRF_ENFORCE`, `RUN_STARTUP_MIGRATIONS`, `ENABLE_SCHEDULERS`), and the migrations-before-listen gate preserved. |
 
-### 3. `client/src/pages/Agents.tsx` — 892 → 196 lines
+### 3. `client/src/pages/agents/Agents.tsx` — 892 → 196 lines
 
 | | |
 |---|---|

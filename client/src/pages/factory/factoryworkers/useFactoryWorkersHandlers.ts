@@ -7,6 +7,8 @@ import type { FactoryWorker } from "@shared/schema";
 import { useFactoryWorkersRosterModel } from "./useFactoryWorkersRosterModel";
 import { getErrorMessage } from "./factoryWorkerErrors";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 function parseCodeNumber(code: string | null | undefined): number {
   if (!code) return Infinity;
   const m = code.match(/(\d+)$/);
@@ -32,7 +34,7 @@ export function useFactoryWorkersHandlers() {
     r.setEndStep(1);
     r.setEndResult(null);
     r.setEndCashAccountId("");
-    const today = new Date().toLocaleDateString("en-CA");
+    const today = toIsoLocalDate(new Date());
     const firstOfMonth = today.slice(0, 7) + "-01";
     r.setEndStart(w.contractStartDate || w.dateJoined || firstOfMonth);
     r.setEndEnd(today);
@@ -86,7 +88,7 @@ export function useFactoryWorkersHandlers() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       r.toast({
         title: "Contract ended",

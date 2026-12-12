@@ -22,8 +22,8 @@ vi.mock("../server/auth", () => ({
 import { sql } from "drizzle-orm";
 import { db } from "../server/db";
 import { registerLedgerAccountReadRoutes } from "../server/routes/ledger/reads";
-import { registerLedgerAccountPaginationRoutes } from "../server/routes/ledgerAccountPaginationRoutes";
-import { registerFactoryTransporterRoutes } from "../server/routes/factory/factoryTransporterRoutes";
+import { registerLedgerAccountPaginationRoutes } from "../server/routes/ledger/ledgerAccountPaginationRoutes";
+import { registerFactoryTransporterRoutes } from "../server/routes/factory/transporter/factoryTransporterRoutes";
 import { registerFactoryContainerListRoutes } from "../server/routes/factory/containers/list";
 import { registerAccountVoucherSidebarRoutes } from "../server/routes/accounts/voucher-sidebar";
 import { assertPostingLedgerLeavesTx } from "../server/services/accounting/postableLedgerAccountPolicy";

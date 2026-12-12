@@ -3,14 +3,14 @@ import {
   buildGoldenCoastPhase15SalesPayablePosting,
   goldenCoastPhase15SalesPayableDigest,
   type GoldenCoastPhase15SalesPayableInput,
-} from "./goldenCoastSalesPayable";
+} from "./golden-coast/goldenCoastSalesPayable";
 import {
   buildGoldenCoastFreshStartHadiPaymentPostings,
   goldenCoastFreshStartHadiPaymentDigest,
   parseGoldenCoastFreshStartHadiPayment,
   planGoldenCoastFreshStartHadiPayment,
   type GoldenCoastFreshStartHadiPaymentAccounts,
-} from "./goldenCoastFreshStartHadiPayment";
+} from "./golden-coast/goldenCoastFreshStartHadiPayment";
 
 function netDebit(
   entries: ReadonlyArray<{ ledgerAccountId?: number | null; debitAmount: string; creditAmount: string }>,

@@ -5,7 +5,7 @@ import {
   type FxRepairAuditBalance,
   type FxRepairAuditLine,
   type FxRepairAuditVoucher,
-} from "../server/services/accounting/manualFxCorrectionAudit";
+} from "../server/services/accounting/manual-fx-correction-verification/manualFxCorrectionAudit";
 
 function line(
   lineId: number,

@@ -4,6 +4,8 @@
  * for the save toast.
  */
 import { queryClient } from "./queryClient";
+import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 type FxRevaluationOutcome = {
   status?: "posted" | "nothing_to_post" | "skipped" | "failed";
@@ -35,7 +37,7 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
     : "";
   if (outcome.status === "posted") {
     const net = Number(outcome.netGainUsd ?? 0);
-    const amount = Math.abs(net).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const amount = formatNumber(Math.abs(net), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const result = net > 0 ? `FX gain $${amount}` : net < 0 ? `FX loss $${amount}` : "no net gain or loss";
     const count = outcome.lines?.length ?? 0;
     const voucher = outcome.voucherNumber ?? "";
@@ -58,12 +60,12 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
 }
 
 const POSTED_JOURNAL_QUERY_FAMILIES = [
-  "/api/vouchers",
-  "/api/daybook",
+  API.vouchers.root.path,
+  API.daybook.root.path,
   "/api/accounts",
-  "/api/ledger-accounts",
-  "/api/bank-accounts",
-  "/api/customers",
+  API.ledgerAccounts.list.path,
+  API.bankAccounts.list.path,
+  API.customers.list.path,
   "/api/stats",
 ];
 

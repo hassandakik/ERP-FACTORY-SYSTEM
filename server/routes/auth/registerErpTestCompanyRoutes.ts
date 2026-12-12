@@ -9,6 +9,7 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companies, erpUserPageAccess, roleFeaturePermissions, userCompanyRoles, users } from "@shared/schema";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler's own parse keeps its message for a bad name or tester username.
 const createErpTestCompanyInput = {
@@ -45,7 +46,7 @@ export function registerErpTestCompanyRoutes(app: Express) {
             "Enter a valid company name and tester username (3–48 letters, numbers, dots, underscores, or dashes).",
         });
       }
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
 
       const suffix = randomBytes(5).toString("hex");
       const code = `ERPTEST-${suffix.toUpperCase()}`;

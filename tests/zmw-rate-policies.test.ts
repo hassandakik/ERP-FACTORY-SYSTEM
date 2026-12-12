@@ -29,7 +29,7 @@ import {
   assertLockedZmwVoucherEdit,
   assertResolvedZmwVoucherEntriesTx,
   ZambiaVoucherRateError,
-} from "../server/services/accounting/zambiaVoucherRatePolicy";
+} from "../server/services/accounting/zambia/zambiaVoucherRatePolicy";
 import { ENGINE_ROUNDING_NARRATION } from "../server/services/accounting/engineRounding";
 
 const ZAMBIA = { baseCurrency: "USD", displayCurrency: "ZMW" };

@@ -18,7 +18,7 @@ The legacy `GET /api/factory/net-position` resolver can pin a `factoryCompanyId`
 
 ## New backend
 
-`server/services/accounting/unifiedAccountingDashboard.ts`
+`server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard.ts`
 
 - Calls `professionalFinancialStatementsTx(tx,{companyId,fromDate,asOfDate,compare:false})` — **reuses** the Phase 11 booked financial position, income statement and cash-flow source reconciliations, rather than creating a parallel Net Position formula or new voucher query.
 - Uses `assertTransactionCompanyScope` under one selected-company transaction.
@@ -53,7 +53,7 @@ The route defaults to `includeOperational=false`. When explicitly loaded:
 
 ## API
 
-`server/routes/unifiedAccountingDashboardRoutes.ts`:
+`server/routes/unified/unifiedAccountingDashboardRoutes.ts`:
 
 `GET /api/accounting/unified-dashboard?fromDate=YYYY-MM-DD&asOfDate=YYYY-MM-DD&valuationBasis=cost|selling&includeOperational=true|false`
 
@@ -66,7 +66,7 @@ The route defaults to `includeOperational=false`. When explicitly loaded:
 
 ## UI and navigation
 
-`client/src/pages/UnifiedAccountingDashboard.tsx` has five sections (Phase 12 uses the existing Cost Centers module rather than introducing a duplicate):
+`client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx` has five sections (Phase 12 uses the existing Cost Centers module rather than introducing a duplicate):
 
 1. **Booked Net Position:** Assets, liabilities, net assets, equity, unclassified accounts, exact unexplained difference, composition of booked balances.
 2. **Income & Costs:** Booked sales revenue, actual posted COGS, gross profit, other income, expenses and net result, plus source account drill-down.

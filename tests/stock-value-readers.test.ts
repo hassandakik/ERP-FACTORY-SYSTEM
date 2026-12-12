@@ -2,11 +2,11 @@
  * Wave 11 (inventory fidelity), agent A: stock value = inventory.total_value
  * everywhere (owner decision 1).
  *
- *   - the stock-value readers (net profit stock in hand, the historical net
- *     position, the raw balance, the import-cycle balance, the stock reports)
- *     equal stockValuation, whose policy they all share: non-deleted
- *     locations, active or inactive, stored total_value, negative stock not
- *     subtracting; quantity × average_rate (which would drift) is never used;
+ *   - physical stock readers use stockValuation: non-deleted locations, active
+ *     or inactive, stored total_value, with negative stock excluded;
+ *   - canonical financial ERP Net Position also includes the signed provisional
+ *     shortage (the current financialErpStockValue policy). The physical and
+ *     financial bases both use stored values, not quantity × average_rate;
  *   - a rounding residual never drifts: 10,000 units bought for 3,749.00 (true
  *     rate 0.3749) issued in lots of 7 keep a stored value within half a cent
  *     of quantity × 0.3749 at every step, and the issues relieve exactly
@@ -18,7 +18,11 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
+import { getStockGroupById } from "../server/storage/inventory/stockGroupStorage";
 import { calculateNetPositionAsOf } from "../server/helpers/calculateNetPositionAsOf";
+import { readCanonicalErpNetPosition } from "../server/helpers/readCanonicalErpNetPosition";
+import { createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "../shared/gcLshiMovement";
 import { adjustInventory } from "../server/inventoryHelper";
 import { computeRawBalance } from "../server/routes/admin/userManagementRoutes";
 import { computeStockInHand } from "../server/routes/stats/netProfitStockSection";
@@ -27,7 +31,7 @@ import {
   companyStockValuation,
   companyStockValuationAsOf,
   companyStockValue,
-} from "../server/services/inventory/stockValuation";
+} from "../server/services/inventory/stock-valuation/stockValuation";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 
@@ -40,7 +44,7 @@ const day = (offset: number) => {
 const today = day(0);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let inactiveLocationId: number;
 
 function findKey(value: unknown, key: string): unknown {
@@ -54,7 +58,16 @@ function findKey(value: unknown, key: string): unknown {
 }
 
 beforeAll(async () => {
+  // Ordinary stock fixtures must never impersonate the reserved GC management company.
+  // Consume the first sequence value in a pristine disposable database without creating a company.
+  const sequence = await pool.query<{ last_value: string; is_called: boolean }>(
+    "SELECT last_value, is_called FROM companies_id_seq"
+  );
+  if (Number(sequence.rows[0].last_value) === GC_LSHI_MOVEMENT_COMPANY_ID && !sequence.rows[0].is_called) {
+    await pool.query("SELECT nextval(pg_get_serial_sequence('companies', 'id'))");
+  }
   ctx = await seedTestData(TEST_PREFIX);
+  expect(ctx.companyId).not.toBe(GC_LSHI_MOVEMENT_COMPANY_ID);
   agent = request.agent(ctx.app);
   await agent.post("/api/auth/login").send({ username: `${TEST_PREFIX}_testuser`, password: "testpassword123" });
   await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
@@ -76,6 +89,26 @@ afterAll(async () => {
 }, 60_000);
 
 describe("stock value readers", () => {
+  it("does not return a stock group's metadata outside its company scope", async () => {
+    const { rows } = await pool.query<{ id: number }>(
+      "SELECT id FROM stock_groups WHERE company_id = $1 ORDER BY id LIMIT 1",
+      [ctx.companyId]
+    );
+    expect(rows.length).toBe(1);
+    const groupId = rows[0].id;
+    expect(await getStockGroupById(groupId, ctx.companyId)).toMatchObject({ id: groupId, companyId: ctx.companyId });
+    expect(await getStockGroupById(groupId, ctx.companyId + 1)).toBeUndefined();
+  });
+
+  it("rejects a canonical report outside the existing tenant scope and restores that scope", async () => {
+    const other = createTenantDatabaseScope(ctx.companyId + 10000);
+    await runWithDatabaseScopeRuntimeContext(other, async () => {
+      await expect(readCanonicalErpNetPosition(ctx.companyId, today)).rejects.toThrow(/outside.*scope/i);
+      expect(getDatabaseScopeRuntimeContext()).toEqual(other);
+    });
+    expect(getDatabaseScopeRuntimeContext()).toBeUndefined();
+  });
+
   it("equal stockValuation (total_value, the one location policy, negatives not subtracting)", async () => {
     await pool.query(`DELETE FROM inventory WHERE company_id = $1`, [ctx.companyId]);
     const [itemA, itemB, itemC] = ctx.stockItemIds;
@@ -104,7 +137,15 @@ describe("stock value readers", () => {
     expect(await companyStockValue(db, ctx.companyId, today)).toBe("22.51");
 
     const netPosition = await calculateNetPositionAsOf(ctx.companyId, today);
-    expect(netPosition.forUsLines.find((line) => line.label === "Stock In Hand (Inventory)")?.value).toBe(22.51);
+    const stockLines = netPosition.forUsLines.filter((line) => line.label === "Stock In Hand / Stock on Floor");
+    expect(stockLines).toHaveLength(1);
+    // Financial Net Position includes the signed provisional shortage, unlike
+    // the physical inventory reader above. Do not remove this booked cost.
+    expect(stockLines[0].value).toBe(12.51);
+    const liveReport = await agent.get("/api/stats/net-profit").query({ toDate: today, stockAdjustments: "1" });
+    expect(liveReport.status).toBe(200);
+    expect(liveReport.body.forUs.accounts.filter((row: { name: string }) => row.name === stockLines[0].label))
+      .toEqual([expect.objectContaining({ value: 12.51 })]);
 
     // The raw balance takes stock on floor with the same figure: moving the
     // stock value by 1.00 moves the raw balance by exactly 1.00.

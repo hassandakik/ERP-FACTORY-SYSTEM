@@ -26,7 +26,7 @@ const PREFIX_B = "w9histB";
 
 let a: TestContext;
 let b: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let seq = 0;
 
 async function setRole(role: string): Promise<void> {
@@ -84,7 +84,7 @@ async function auditRows(companyId: number, tableName: string, extra = "", param
 beforeAll(async () => {
   a = await seedTestData(PREFIX_A);
   b = await seedTestData(PREFIX_B);
-  agent = request.agent(a.app) as request.SuperAgentTest;
+  agent = request.agent(a.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX_A}_testuser`, password: "testpassword123" });

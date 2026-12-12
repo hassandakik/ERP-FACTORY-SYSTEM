@@ -37,6 +37,8 @@ async function loginApp(env: Partial<Record<(typeof ENV_KEYS)[number], string | 
   vi.resetModules();
   const { registerCoreAuthRoutes } = await import("../server/routes/auth/coreAuthRoutes");
   const app = express();
+  // Production trusts exactly one proxy hop (server/index.ts).
+  app.set("trust proxy", 1);
   app.use(express.json());
   registerCoreAuthRoutes(app);
   return app;
@@ -66,6 +68,21 @@ describe("login rate limit configuration", () => {
     expect(first.reset).toBeLessThanOrEqual(15 * 60);
     // Another client address has its own budget.
     expect((await attemptsBeforeRefusal(app)).allowed).toBe(10);
+  });
+
+  it("keys on the address the trusted proxy saw, not a client-written X-Forwarded-For entry", async () => {
+    const app = await loginApp({ LOGIN_RATE_LIMIT_MAX: "3", LOGIN_RATE_LIMIT_WINDOW_MS: "60000" });
+    const proxySeen = "10.251.0.9";
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      // A new invented left-most entry on every attempt; the proxy appends the real address.
+      const res = await request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", `198.51.100.${attempt}, ${proxySeen}`)
+        .send({});
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([400, 400, 400, 429, 429]);
   });
 
   it("falls back to the production budget for empty and unusable values", async () => {

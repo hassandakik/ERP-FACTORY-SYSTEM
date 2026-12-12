@@ -1,13 +1,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import { PropertiesProductionCutoverPanel } from "@/pages/poimport/PropertiesProductionCutoverPanel";
+import { installFakeApi, respond, type FakeApi } from "./fakeApi";
 
-const request = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/queryClient", () => ({ apiRequest: request }));
+const prefix = "/api/intercompany-container-trading";
+const status = {
+  enabled: true,
+  result: null,
+  expected: {
+    containers: 122,
+    landed: "5638609.13",
+    suppliers: 21,
+    excluded: 2,
+    protectedPoReferences: 577,
+  },
+};
 
+let api: FakeApi;
 const transfer = () => screen.getByRole("button", { name: "Transfer all 122 OTW containers" });
-const commits = () => request.mock.calls.filter(([method]) => method === "POST");
+const commits = () => api.calls.filter(({ method }) => method === "POST");
 const view = (client: QueryClient, baselineDigest: string) => {
   const containerIds = Array.from({ length: 122 }, (_, i) => i + 1);
   const request = { baselineDigest };
@@ -25,29 +37,16 @@ const view = (client: QueryClient, baselineDigest: string) => {
   );
 };
 
-beforeEach(() => request.mockReset());
+beforeEach(() => {
+  api = installFakeApi();
+  api.get(prefix + "/production-cutover-status", status);
+});
 
 it("rejects the old review and enables only a freshly reviewed baseline after a clean status read", async () => {
-  request.mockImplementation(async (method: string) => {
-    if (method === "POST")
-      throw Object.assign(new Error("Accounting evidence changed."), {
-        status: 409,
-        code: "PROPERTIES_CUTOVER_BASELINE_STALE",
-      });
-    return {
-      json: async () => ({
-        enabled: true,
-        result: null,
-        expected: {
-          containers: 122,
-          landed: "5638609.13",
-          suppliers: 21,
-          excluded: 2,
-          protectedPoReferences: 577,
-        },
-      }),
-    };
-  });
+  api.post(
+    prefix + "/production-cutover-commit",
+    respond(409, { message: "Accounting evidence changed.", code: "PROPERTIES_CUTOVER_BASELINE_STALE" })
+  );
   const client = new QueryClient();
   const rendered = render(view(client, "original"));
   await waitFor(() => expect(transfer()).toBeEnabled());
@@ -61,21 +60,8 @@ it("rejects the old review and enables only a freshly reviewed baseline after a 
 });
 
 it("does not unlock an uncertain outcome even after a new review", async () => {
-  request.mockImplementation(async (method: string) => {
-    if (method === "POST") throw new Error("Network failure");
-    return {
-      json: async () => ({
-        enabled: true,
-        result: null,
-        expected: {
-          containers: 122,
-          landed: "5638609.13",
-          suppliers: 21,
-          excluded: 2,
-          protectedPoReferences: 577,
-        },
-      }),
-    };
+  api.post(prefix + "/production-cutover-commit", () => {
+    throw new TypeError("Network failure");
   });
   const client = new QueryClient();
   const rendered = render(view(client, "original"));

@@ -3,7 +3,7 @@
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
-import ProductionComparison from "@/pages/factory/ProductionComparison";
+import ProductionComparison from "@/pages/factory/productioncomparison/ProductionComparison";
 import type { ReportData } from "@/pages/factory/productioncomparison/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";

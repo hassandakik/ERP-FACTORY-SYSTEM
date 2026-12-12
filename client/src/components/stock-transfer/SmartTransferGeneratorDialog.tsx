@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -83,7 +83,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
         </DialogHeader>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[330px_minmax(0,1fr)]">
-          <div className="overflow-y-auto border-b p-4 lg:border-b-0 lg:border-r">
+          <div className="overflow-y-auto border-b p-4 lg:border-b-0 lg:border-e">
             <div className="space-y-5">
               <div className="space-y-2">
                 <Label>Destination</Label>
@@ -127,7 +127,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                             onCheckedChange={() => toggleSource(location.id)}
                           />
                           <span className="text-sm">{location.name}</span>
-                          <span className="ml-auto text-xs text-muted-foreground">{location.code}</span>
+                          <span className="ms-auto text-xs text-muted-foreground">{location.code}</span>
                         </label>
                       );
                     })}
@@ -140,9 +140,8 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                   <Label htmlFor="smart-target">
                     Target bales <span className="text-xs font-normal text-muted-foreground">(blank = auto)</span>
                   </Label>
-                  <Input
+                  <NumericInput
                     id="smart-target"
-                    type="number"
                     min="1"
                     step="1"
                     placeholder="Auto from sales"
@@ -154,9 +153,8 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
 
               <div className="space-y-2">
                 <Label htmlFor="smart-coverage">Target coverage days</Label>
-                <Input
+                <NumericInput
                   id="smart-coverage"
-                  type="number"
                   min="1"
                   max="180"
                   step="1"
@@ -193,9 +191,9 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                 data-testid="button-generate-smart-preview"
               >
                 {previewMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="me-2 h-4 w-4 animate-spin" />
                 ) : (
-                  <Sparkles className="mr-2 h-4 w-4" />
+                  <Sparkles className="me-2 h-4 w-4" />
                 )}
                 Generate Preview
               </Button>
@@ -239,7 +237,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
               onClick={() => previewMutation.mutate()}
               disabled={previewMutation.isPending}
             >
-              <RefreshCw className={cn("mr-2 h-4 w-4", previewMutation.isPending && "animate-spin")} />
+              <RefreshCw className={cn("me-2 h-4 w-4", previewMutation.isPending && "animate-spin")} />
               Regenerate
             </Button>
           )}
@@ -249,7 +247,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
             disabled={!preview || lines.length === 0 || validationErrors.length > 0}
             data-testid="button-import-smart-preview"
           >
-            <Check className="mr-2 h-4 w-4" />
+            <Check className="me-2 h-4 w-4" />
             Import to Optional Order
           </Button>
         </DialogFooter>

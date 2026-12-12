@@ -10,7 +10,7 @@ import {
   translateMonetaryFxBalance,
   type MonetaryFxCandidate,
   type MonetaryFxRate,
-} from "../server/services/accounting/monetaryFxValuationCore";
+} from "../server/services/accounting/monetary-fx/monetaryFxValuationCore";
 
 const ledger = (accountType: string, code = "X", name = "Test account"): MonetaryFxCandidate => ({
   kind: "ledger",

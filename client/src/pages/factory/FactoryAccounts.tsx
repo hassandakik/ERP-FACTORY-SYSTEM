@@ -1,4 +1,4 @@
-import Accounts from "@/pages/Accounts";
+import Accounts from "@/pages/accounts/Accounts";
 import { FactoryRelatedLinks } from "@/components/FactoryRelatedLinks";
 
 export default function FactoryAccounts() {

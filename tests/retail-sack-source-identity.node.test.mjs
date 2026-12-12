@@ -4,7 +4,7 @@ import {
   retailSackSourceKey,
   retailSackPairKey,
   assertSackSourceReplay,
-} from "../server/services/retail/retailSackSourceIdentity.mjs";
+} from "../server/services/retail/retail-sack-custody/retailSackSourceIdentity.mjs";
 const source = {
   factoryCompanyId: 1,
   retailCompanyId: 2,

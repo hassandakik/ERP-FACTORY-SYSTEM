@@ -5,7 +5,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
+import { API } from "@/lib/api/endpoints";
 
 const INVOICING_PAGE = FACTORY_ACCESS_REGISTRY.find((page) => page.key === "factory/invoicing")!;
 
@@ -30,7 +31,7 @@ const HIDE_KEYS = ["hide_invoicing_loadings_tab", "hide_tab_dispatch_batches", "
 export default function FactoryDispatchLoadings() {
   const { selectedCompany } = useCompany();
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

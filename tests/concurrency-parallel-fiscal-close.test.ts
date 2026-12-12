@@ -27,7 +27,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "concfclose";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let retainedId = 0;
 let rentId = 0;
 let seq = 0;

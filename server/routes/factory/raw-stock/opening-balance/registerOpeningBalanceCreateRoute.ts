@@ -13,7 +13,7 @@ import {
   resolveStoredFxRateOrThrow,
   UnresolvedExchangeRateError,
 } from "../../../../services/factory/currencyConversion";
-import { writeDaybookEntry } from "../../_helpers";
+import { writeDaybookEntry } from "../../helpers/_helpers";
 import { syncContainerCommissionJournalTx } from "../../../../services/factory/containerCommissionJournal";
 import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";

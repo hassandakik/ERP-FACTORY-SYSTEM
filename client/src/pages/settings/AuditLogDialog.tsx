@@ -95,14 +95,14 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
         <div key={field} className="flex gap-2 text-sm py-2 items-start min-w-0">
           <span
             className={`font-bold shrink-0 select-none ${
-              isAdded ? "text-green-600 dark:text-green-400" : isRemoved ? "text-destructive" : "text-muted-foreground"
+              isAdded ? "text-success-soft-foreground" : isRemoved ? "text-destructive" : "text-muted-foreground"
             }`}
           >
             {isAdded ? "+" : isRemoved ? "−" : "~"}
           </span>
           <span
             className={`wrap-break-word whitespace-pre-wrap min-w-0 ${
-              isAdded ? "text-green-700 dark:text-green-300" : isRemoved ? "text-destructive/90" : ""
+              isAdded ? "text-success-soft-foreground" : isRemoved ? "text-destructive/90" : ""
             }`}
           >
             {String(text)}
@@ -134,7 +134,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
               </div>
               <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 min-w-0">
                 <span className="text-[11px] uppercase tracking-wide text-muted-foreground pt-0.5">After</span>
-                <div className="font-medium text-green-600 dark:text-green-400 min-w-0">
+                <div className="font-medium text-success-soft-foreground min-w-0">
                   <StructuredValue field={field} value={pair.new} />
                 </div>
               </div>
@@ -168,7 +168,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
     >
       <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
-          <DialogTitle className="text-base font-medium leading-snug pr-6 wrap-break-word">
+          <DialogTitle className="text-base font-medium leading-snug pe-6 wrap-break-word">
             {getHeaderSentence(log)}
           </DialogTitle>
         </DialogHeader>

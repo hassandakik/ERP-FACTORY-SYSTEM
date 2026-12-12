@@ -10,6 +10,7 @@ import { userCompanyRoles, userLocationCashAccounts, userLocations, userPreferen
 import { and, eq } from "drizzle-orm";
 import { registerUserLocationPreferenceRoutes } from "./registerUserLocationPreferenceRoutes";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // requireAuth has already refused a :companyId that is not a positive integer.
 const userCompanyParams = z.strictObject({ userId: stringParam, companyId: stringParam });
@@ -115,7 +116,7 @@ export function registerUserAccessRoutes(app: Express) {
   const MHD_PREFERENCE_ERROR = "Invalid Factory MHD view preference";
   app.put("/api/user-preferences", requireAuth, validateRequest(updateUserPreferencesInput), async (req, res) => {
     try {
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       const {
         dateFormat,
         preferredCurrency,

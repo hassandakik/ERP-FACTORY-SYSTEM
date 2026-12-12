@@ -1,6 +1,6 @@
 import { Loader2, PlayCircle, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ERPRunPayrollViewLoading } from "./ERPRunPayrollViewLoading";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,16 +61,7 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
   } = useERPRunPayrollViewState(props);
 
   if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-full" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 rounded-md" />
-          ))}
-        </div>
-      </div>
-    );
+    return <ERPRunPayrollViewLoading />;
   }
 
   return (
@@ -84,14 +75,14 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
       >
         <TabsList aria-label="Payroll run sections">
           <TabsTrigger value="run" data-testid="tab-run-payroll">
-            <PlayCircle className="h-4 w-4 mr-2" />
+            <PlayCircle className="h-4 w-4 me-2" />
             Run Payroll
           </TabsTrigger>
           <TabsTrigger value="history" data-testid="tab-payroll-history">
-            <History className="h-4 w-4 mr-2" />
+            <History className="h-4 w-4 me-2" />
             Payroll History
             {payrollRuns.filter((r) => r.status === "DRAFT").length > 0 && (
-              <Badge variant="outline" className="ml-2 text-xs no-default-active-elevate">
+              <Badge variant="outline" className="ms-2 text-xs no-default-active-elevate">
                 {payrollRuns.filter((r) => r.status === "DRAFT").length} draft
               </Badge>
             )}
@@ -119,6 +110,7 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
 
         {/* ── TAB 2: Payroll History ──────────────────────────────────────── */}
         <ERPRunPayrollViewTabsContentSection
+          cashAccounts={cashAccounts}
           canChangeExistingRecords={canChangeExistingRecords}
           exportRunExcel={exportRunExcel}
           formatAmount={formatAmount}

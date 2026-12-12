@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import Papa from "papaparse";
 import { downloadBlob } from "./downloadBlob";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
-export { utils } from "./excelHelperPlainCellValue";
+import { utils as sheetUtils } from "./excelHelperPlainCellValue";
 export type { ExcelRange } from "./excelHelperPlainCellValue";
 
 function binaryStringToArrayBuffer(s: string): ArrayBuffer {
@@ -236,9 +236,10 @@ class ExportAwareWorkbook extends OriginalWorkbook {
 
 (ExcelJS as unknown as { Workbook: WorkbookConstructor }).Workbook = ExportAwareWorkbook as WorkbookConstructor;
 
-export async function writeFile(workbook: ExcelJS.Workbook, filename: string, scope = captureCompanyReadSnapshot()) {
+export async function writeFile(workbook: ExcelJS.Workbook, filename: string, scope = captureCompanyReadSnapshot(), assertBeforeDownload?: () => void) {
   const buffer = await workbook.xlsx.writeBuffer();
   assertCompanyReadSnapshot(scope);
+  assertBeforeDownload?.();
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
@@ -293,5 +294,10 @@ export async function read(
 
   return { workbook, SheetNames, Sheets };
 }
+
+export const utils = {
+  ...sheetUtils,
+  book_new: (): ExcelJS.Workbook => new ExcelJS.Workbook(),
+};
 
 export { ExcelJS };

@@ -46,7 +46,7 @@ export function BatchInfoCard({ batch, customerName, proforma, finalInvoice }: B
         {finalInvoice && (
           <div className="flex justify-between pt-1 border-t">
             <span className="text-muted-foreground">Invoice</span>
-            <span className="font-mono font-medium text-green-700 dark:text-green-400">
+            <span className="font-mono font-medium text-success-soft-foreground">
               {finalInvoice.invoiceNumber}
             </span>
           </div>

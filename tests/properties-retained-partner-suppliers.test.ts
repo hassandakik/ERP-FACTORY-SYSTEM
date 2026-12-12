@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {reviewRetainedPartnerSuppliers} from "../server/services/intercompany/retainedPartnerSuppliers";
+import {reviewRetainedPartnerSuppliers} from "../server/services/intercompany/payment-core/retainedPartnerSuppliers";
 const d={sourceSupplierId:15,partnerCompanyId:10,evidence:"Reviewed separate settled supplier partner identity"};
 const candidate={sourceSupplierId:15,companyId:1,active:true,deleted:false,signedBalance:"0.00",balances:[{canonical:"0.00",recomputed:"0.00",byCurrency:[]}],verifiedPartnerCompanyIds:[10],outstandingPoIds:[],mappingAction:"hold",heldReasons:["operator-hold"]};
 const input={ownerCompanyId:1,fullGroup:true,decisions:[d],candidates:[candidate],companies:[{id:10,active:true,companyType:"supplier_partner",parentCompanyId:1}]};

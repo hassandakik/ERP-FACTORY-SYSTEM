@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { customers, retailPosSales } from "@shared/schema";
 import { db } from "../../db";
 import { RETAIL_MANAGER_ROLES } from "../../services/retail/retailDiscountApproval";
-import type { RetailSaleInput } from "../../services/retail/retailSaleService";
+import type { RetailSaleInput } from "../../services/retail/retail-sale/retailSaleService";
 
 /** Roles allowed to approve account credits and damaged (non-restock) returns. */
 export function isRetailManagerRole(role: string | null | undefined): boolean {

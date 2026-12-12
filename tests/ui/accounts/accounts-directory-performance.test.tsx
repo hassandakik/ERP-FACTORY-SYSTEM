@@ -1,6 +1,6 @@
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
-import Accounts from "@/pages/Accounts";
+import Accounts from "@/pages/accounts/Accounts";
 import { queryClient } from "@/lib/queryClient";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { renderPage } from "../pageHarness";

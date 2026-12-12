@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { UserCompanyRole } from "@shared/schema";
 import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
 import { PosInventoryCostAccessToggle } from "./PosInventoryCostAccessToggle";
@@ -15,7 +16,7 @@ interface Props {
 export function RoleAccessToggles({ role, userId, selectedCompanyId }: Props) {
   const companyId = Number(role.companyId);
   if (companyId !== Number(selectedCompanyId)) return null;
-  if (role.role === "POS")
+  if (hasRolePermission(role.role, "pos.terminal"))
     return (
       <div className="mt-2">
         <PosInventoryCostAccessToggle userId={userId} companyId={companyId} />

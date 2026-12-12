@@ -11,7 +11,7 @@
 import type { PoolClient } from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "../server/services/accounting/voucherBalanceGuard";
+import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "../server/services/accounting/integrity/voucherBalanceGuard";
 
 import {
   expectAccepted,

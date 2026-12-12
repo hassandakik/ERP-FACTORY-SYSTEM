@@ -5,7 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { activationProps } from "@/lib/keyboardActivation";
 import { NO_BRAND, type Brand } from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
 type Choice = { key: string; name: string; id: number | ""; create?: true };
@@ -20,6 +23,8 @@ export function RetailProductBrandPicker({
   selectBrand: (id: number | "") => void;
   createBrand: (name: string) => Promise<Brand>;
 }) {
+const { t } = useModuleTranslation(retailCatalog);
+
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -63,17 +68,17 @@ export function RetailProductBrandPicker({
 
   return (
     <div className="space-y-2">
-      <Label>Brand</Label>
+      <Label>{t("retail.retailProductBrandPicker.brand")}</Label>
       <Popover open={open} onOpenChange={(next) => { if (next) setOpen(true); else close(); }}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" role="combobox" aria-label="Brand"
+          <Button type="button" variant="outline" role="combobox" aria-label={t("retail.retailProductBrandPicker.brand")}
             aria-expanded={open} disabled={pending} className="h-10 w-full justify-between font-normal">
             {options.find((brand) => brand.id === value)?.name ?? NO_BRAND}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent aria-label="Choose a brand" className="w-(--radix-popover-trigger-width) p-2" align="start">
-          <Input aria-label="Search brands" placeholder={canCreate ? "Search or type a new brand…" : "Search brands…"}
+        <PopoverContent aria-label={t("retail.retailProductBrandPicker.chooseABrand")} className="w-(--radix-popover-trigger-width) p-2" align="start">
+          <Input aria-label={t("retail.retailProductBrandPicker.searchBrands")} placeholder={canCreate ? "Search or type a new brand…" : "Search brands…"}
             role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls={listId}
             aria-activedescendant={active ? `${listId}-${active.key}` : undefined}
             autoComplete="off" readOnly={pending} value={search} maxLength={120}
@@ -90,17 +95,17 @@ export function RetailProductBrandPicker({
                 document.getElementById(`${listId}-${choices[next].key}`)?.scrollIntoView?.({ block: "nearest" });
               }
             }} />
-          <div id={listId} role="listbox" aria-label="Brand options" className="mt-1 max-h-64 overflow-y-auto">
+          <div id={listId} role="listbox" aria-label={t("retail.retailProductBrandPicker.brandOptions")} className="mt-1 max-h-64 overflow-y-auto">
             {choices.map((choice, i) => (
               <div id={`${listId}-${choice.key}`} role="option" aria-selected={i === index} key={choice.key}
                 className={cn("cursor-pointer rounded-sm px-2 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
                   i === index && "bg-accent text-accent-foreground")}
-                onMouseDown={(event) => event.preventDefault()} onClick={() => { void select(choice); }}>
+                onMouseDown={(event) => event.preventDefault()} {...activationProps(() => { void select(choice); }, { role: null })}>
                 {choice.name}
               </div>
             ))}
           </div>
-          {!choices.length && <p className="px-2 py-2 text-sm text-muted-foreground">No matching brand.</p>}
+          {!choices.length && <p className="px-2 py-2 text-sm text-muted-foreground">{t("retail.retailProductBrandPicker.noMatchingBrand")}</p>}
         </PopoverContent>
       </Popover>
     </div>

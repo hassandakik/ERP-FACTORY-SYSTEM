@@ -3,8 +3,8 @@ import { db } from "../../../db";
 import { customerOrders, factoryBales } from "@shared/schema";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { sqlArray } from "../../../lib/sqlArray";
-import { recalculateOrderTotals } from "../_helpers";
-import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
+import { recalculateOrderTotals } from "../helpers/_helpers";
+import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
 import { validateProformaCapacityAdditions } from "../customer-orders/proformaCapacityEnforcement";
 

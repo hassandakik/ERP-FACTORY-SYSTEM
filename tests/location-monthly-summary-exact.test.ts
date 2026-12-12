@@ -13,7 +13,7 @@ vi.mock("../server/storage", () => ({
     getLocationById: async () => ({ id: 3, companyId: 7 }),
   },
 }));
-vi.mock("../server/routes/_helpers", () => ({ calculateHistoricalLocationInventory: async () => [] }));
+vi.mock("../server/routes/helpers/_helpers", () => ({ calculateHistoricalLocationInventory: async () => [] }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: unknown) => {

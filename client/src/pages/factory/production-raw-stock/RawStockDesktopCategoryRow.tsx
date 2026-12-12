@@ -31,27 +31,29 @@ export function RawStockDesktopCategoryRow({
     >
       <TableCell className="font-semibold py-3 flex items-center gap-2">
         <div className="flex items-center justify-center w-5 h-5 rounded-sm hover:bg-muted transition-colors">
-          {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {isExpanded ? (
+            <ChevronDown className="h-3.5 w-3.5" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+          )}
         </div>
         <FlaskRound className="h-4 w-4 text-blue-600 dark:text-blue-400" />
         {cat}
         <Badge
           variant="outline"
-          className="ml-2 h-5 rounded-full border-border/70 bg-background/70 px-2 text-[11px] font-medium"
+          className="ms-2 h-5 rounded-full border-border/70 bg-background/70 px-2 text-[11px] font-medium"
         >
           {rows.length} source{rows.length !== 1 ? "s" : ""}
         </Badge>
       </TableCell>
-      <TableCell className="text-right font-mono text-sm py-3 text-muted-foreground">
+      <TableCell className="text-end font-mono text-sm py-3 text-muted-foreground">
         {formatNumber(catReceived)}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm py-3 text-muted-foreground">{formatNumber(catUsed)}</TableCell>
-      <TableCell className="text-right font-mono text-sm py-3 font-semibold text-foreground">
+      <TableCell className="text-end font-mono text-sm py-3 text-muted-foreground">{formatNumber(catUsed)}</TableCell>
+      <TableCell className="text-end font-mono text-sm py-3 font-semibold text-foreground">
         {formatNumber(catFree)}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm py-3 text-muted-foreground">
-        ${formatNumber(catValue)}
-      </TableCell>
+      <TableCell className="text-end font-mono text-sm py-3 text-muted-foreground">${formatNumber(catValue)}</TableCell>
       <TableCell className="py-3" />
     </TableRow>
   );

@@ -16,7 +16,7 @@
 import { eq, and, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { factoryRawStock, factoryContainers } from "@shared/schema";
-import { calculateWeightedAverageCost } from "./factoryCostingEngine";
+import { calculateWeightedAverageCost } from "./costing-engine/factoryCostingEngine";
 import type { DatabaseOrTransaction } from "../../db";
 
 export interface StableSupplierRawStockRow {

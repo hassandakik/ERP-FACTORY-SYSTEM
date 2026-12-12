@@ -137,7 +137,7 @@ silently unreachable in production.
    `tests/ledger-balance-exact.test.ts` and `tests/wave10-engine-consolidation.test.ts`
    exercise the unmounted copy, whose logic (balance engine, wave 17 A) differs from the live
    handler. Decide which implementation is canonical before deleting either.
-2. **`server/routes/factory/customer-orders/linkProformaAtomic.ts` is never wired.** It holds a
+2. **`server/routes/factory/customer-orders/order-crud/linkProformaAtomic.ts` is never wired.** It holds a
    transactional, capacity-locked proforma link. The live
    `PATCH /api/factory/customer-orders/:id/link-proforma` in `orderCrudRoutes.ts` runs without a
    transaction or the capacity lock, while `tests/proforma-capacity-concurrency-wiring.test.ts`

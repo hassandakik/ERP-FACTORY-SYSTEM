@@ -5,6 +5,8 @@ import { fmt } from "./utils";
 import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryWorkerDetailSettlement({
   endCashAccountId,
   endEnd,
@@ -62,7 +64,7 @@ export function useFactoryWorkerDetailSettlement({
         const err = await res.json();
         throw new Error(err.message || "Upload failed");
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Photo updated" });
     } catch (err: unknown) {
       toast({ title: "Photo upload failed", description: errorMessage(err), variant: "destructive" });
@@ -75,7 +77,7 @@ export function useFactoryWorkerDetailSettlement({
     setEndStep(1);
     setEndResult(null);
     setEndCashAccountId("");
-    const today = new Date().toLocaleDateString("en-CA");
+    const today = toIsoLocalDate(new Date());
     const firstOfMonth = today.slice(0, 7) + "-01";
     setEndStart(worker.contractStartDate || worker.dateJoined || firstOfMonth);
     setEndEnd(today);
@@ -132,9 +134,9 @@ export function useFactoryWorkerDetailSettlement({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({
         title: "Contract ended",
         description: payNow ? `Paid ${fmt(data.balance)}` : "Balance recorded as pending",
@@ -155,7 +157,7 @@ export function useFactoryWorkerDetailSettlement({
     }
     setEndSubmitting(true);
     try {
-      const today = new Date().toLocaleDateString("en-CA");
+      const today = toIsoLocalDate(new Date());
       const res = await factoryApiRequest("POST", `/api/factory/workers/${workerId}/settle-and-end`, {
         companyId: worker.companyId,
         endDate: endEnd || today,
@@ -163,9 +165,9 @@ export function useFactoryWorkerDetailSettlement({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Contract ended", description: "Worker deactivated. No settlement payroll was created." });
       setEndOpen(false);
     } catch (err: unknown) {

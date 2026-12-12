@@ -4,29 +4,20 @@ import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2 } from "lucide-react";
 import { ConfirmationDialog } from "@/components/ConfirmationDialog";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
-import type { Employee } from "@shared/schema";
-import type { usePayrollModel } from "./usePayrollModel";
+import type { WorkerPaymentMap } from "./payrollContracts";
 import type { WorkerGroup } from "./payrollTypes";
 import { WorkersTable } from "./WorkersTable";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
+import type { WorkerRowCallbacks } from "./WorkerRowActions";
 
 interface WorkersTabGroupSectionProps {
   group: WorkerGroup;
-  workerPayments: PayrollModel["workerPayments"];
+  workerPayments: WorkerPaymentMap;
   formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
   openGroupManager: (group: WorkerGroup) => void;
   canChangeExistingRecords: boolean;
-  deleteWorkerGroupMutation: PayrollModel["deleteWorkerGroupMutation"];
+  deleteWorkerGroup: (groupId: number) => void;
   workerGroupsOnly: WorkerGroup[];
-  handleToggleWorker: (id: number) => void;
-  handleUpdateAmount: (id: number, val: string) => void;
-  handleDeleteWorker: (worker: Employee) => void;
-  setStatementEmployee: (val: Employee | null) => void;
-  setWorkerOverrides: PayrollModel["setWorkerOverrides"];
-  setWorkerDeductionTarget: (val: Employee | null) => void;
-  setSelectedWorkerForEdit: (val: Employee | null) => void;
-  setEditWorkerDialogOpen: (val: boolean) => void;
+  actions: WorkerRowCallbacks;
 }
 
 export function WorkersTabGroupSection({
@@ -35,16 +26,9 @@ export function WorkersTabGroupSection({
   formatAmount,
   openGroupManager,
   canChangeExistingRecords,
-  deleteWorkerGroupMutation,
+  deleteWorkerGroup,
   workerGroupsOnly,
-  handleToggleWorker,
-  handleUpdateAmount,
-  handleDeleteWorker,
-  setStatementEmployee,
-  setWorkerOverrides,
-  setWorkerDeductionTarget,
-  setSelectedWorkerForEdit,
-  setEditWorkerDialogOpen,
+  actions,
 }: WorkersTabGroupSectionProps) {
   const groupSelected = group.members.filter((member) => workerPayments[member.id]?.selected).length;
   const groupPayTotal = group.members.reduce((sum, member) => {
@@ -73,13 +57,14 @@ export function WorkersTabGroupSection({
             onClick={() => openGroupManager(group)}
             data-testid={`button-manage-group-${group.id}`}
           >
-            <Pencil className="mr-2 h-3.5 w-3.5" />
+            <Pencil className="me-2 h-3.5 w-3.5" />
             Manage
           </Button>
           {canChangeExistingRecords && (
             <ConfirmationDialog
               trigger={
                 <Button
+                  aria-label="Delete"
                   size="icon"
                   variant="ghost"
                   className="text-destructive"
@@ -92,7 +77,7 @@ export function WorkersTabGroupSection({
               description={`Delete "${group.name}"? Workers will become ungrouped.`}
               confirmText="Delete"
               variant="destructive"
-              onConfirm={() => deleteWorkerGroupMutation.mutate(group.id)}
+              onConfirm={() => deleteWorkerGroup(group.id)}
             />
           )}
         </div>
@@ -101,17 +86,10 @@ export function WorkersTabGroupSection({
         workers={group.members}
         workerPayments={workerPayments}
         workerGroups={workerGroupsOnly}
-        handleToggleWorker={handleToggleWorker}
-        handleUpdateAmount={handleUpdateAmount}
-        handleDeleteWorker={handleDeleteWorker}
-        setStatementEmployee={setStatementEmployee}
-        setWorkerOverrides={setWorkerOverrides}
+        actions={actions}
         formatAmount={formatAmount}
         groupId={group.id}
         canChangeExistingRecords={canChangeExistingRecords}
-        setWorkerDeductionTarget={setWorkerDeductionTarget}
-        setSelectedWorkerForEdit={setSelectedWorkerForEdit}
-        setEditWorkerDialogOpen={setEditWorkerDialogOpen}
       />
     </section>
   );

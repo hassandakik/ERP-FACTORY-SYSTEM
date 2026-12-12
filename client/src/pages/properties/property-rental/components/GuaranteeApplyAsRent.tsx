@@ -2,6 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Contract } from "../types";
@@ -44,7 +45,7 @@ export function GuaranteeApplyAsRent({
         {remainingForRent > 0 && (
           <span className="text-xs text-muted-foreground">
             Remaining to apply:{" "}
-            <span className="font-semibold text-green-600 dark:text-green-400">
+            <span className="font-semibold text-success-soft-foreground">
               {fmtMoneyCurrency(remainingForRent, contract.currency)}
             </span>
           </span>
@@ -73,8 +74,7 @@ export function GuaranteeApplyAsRent({
               </button>
             )}
           </div>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             min="0.01"
             max={remainingForRent}

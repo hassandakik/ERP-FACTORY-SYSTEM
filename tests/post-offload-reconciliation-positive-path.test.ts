@@ -145,7 +145,7 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ pool: { connect: harness.connect } }));
 
-import { reconcilePostOffloadMutation } from "../server/services/factory/postOffloadReconciliation";
+import { reconcilePostOffloadMutation } from "../server/services/factory/post-offload-reconciliation/postOffloadReconciliation";
 
 describe("post-offload reconciliation positive path", () => {
   beforeEach(() => {

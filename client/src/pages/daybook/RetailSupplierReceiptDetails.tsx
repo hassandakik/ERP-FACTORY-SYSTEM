@@ -74,7 +74,7 @@ export function RetailSupplierReceiptDetails({
         </p>
       )}
       <div className="max-h-[55vh] overflow-auto rounded-md border max-sm:max-h-none max-sm:overflow-visible">
-        <MobileCardsTable className="w-full min-w-[600px] text-left text-sm">
+        <MobileCardsTable className="w-full min-w-[600px] text-start text-sm">
           <thead className="sticky top-0 bg-muted">
             <tr>
               {["Photo", "Item / Variant", "Quantity", "Unit cost", "Total cost"].map((label) => (

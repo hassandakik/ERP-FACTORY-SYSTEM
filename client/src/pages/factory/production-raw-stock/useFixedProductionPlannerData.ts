@@ -29,6 +29,7 @@ import {
   type OtwContainer,
   type PlannerRecord,
 } from "./FixedProductionPlannerDialogTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useFixedProductionPlannerData({
   open,
@@ -114,8 +115,8 @@ export function useFixedProductionPlannerData({
     // The parent Raw Materials page can already be background-refetching when
     // this popup opens. Use its last complete cache value instead of waiting
     // for that unrelated refresh to finish (or capturing a placeholder []).
-    const cachedStock = queryClient.getQueryData<RawStockRow[]>(["/api/factory/raw-stock"]);
-    const cachedSuppliers = queryClient.getQueryData<OffloadSupplierOption[]>(["/api/factory/suppliers"]);
+    const cachedStock = queryClient.getQueryData<RawStockRow[]>([API.factory.rawStock.path]);
+    const cachedSuppliers = queryClient.getQueryData<OffloadSupplierOption[]>([API.factory.suppliers.path]);
     if ((rawStockLoading || rawStockError) && !cachedStock) return;
     if ((suppliersLoading || suppliersError) && !cachedSuppliers) return;
     setStockSnapshot(cachedStock ?? rawStock);

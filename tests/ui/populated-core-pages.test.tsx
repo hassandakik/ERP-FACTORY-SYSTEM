@@ -119,9 +119,9 @@ vi.mock("@/components/vouchers/PrintTemplate", () => ({
   parseDateLocal: (value: string) => new Date(`${value}T00:00:00`),
 }));
 
-import Agents from "@/pages/Agents";
-import CombinedInventory from "@/pages/CombinedInventory";
-import Suppliers from "@/pages/Suppliers";
+import Agents from "@/pages/agents/Agents";
+import CombinedInventory from "@/pages/stockotw/CombinedInventory";
+import Suppliers from "@/pages/suppliers/Suppliers";
 import { StockAdjustmentForm } from "@/pages/vouchers/StockAdjustmentForm";
 
 function jsonResponse(body: unknown) {
@@ -340,7 +340,7 @@ describe("Wave H populated core-page behavior", () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/accounts/customer/101/transactions")) {
-        return jsonResponse([
+        const rows = [
           {
             entryId: 1,
             voucherId: 91,
@@ -363,9 +363,9 @@ describe("Wave H populated core-page behavior", () => {
             voucherDate: "2026-08-20",
             voucherDescription: "Agent sale",
           },
-        ]);
+        ];
+        return jsonResponse({ companyId: 1, snapshotToken: "agent-populated", offset: 0, total: rows.length, items: rows.map(row => ({ kind: "posted", row, memoIndex: null })), nextOffset: null, metadata: { opening: { balance: 25 }, postedCount: rows.length, memoCount: 0 } });
       }
-      if (url.includes("/pre-period-balance")) return jsonResponse({ balance: 25 });
       return jsonResponse([]);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -405,34 +405,6 @@ describe("Wave H populated core-page behavior", () => {
           ["/api/agent-accounts", 1],
           [{ id: 1, companyId: 1, accountId: "agent-1", accountType: "customer", accountName: "Alpha Agent" }],
         ],
-        [
-          ["/api/accounts/customer/101/transactions", { startDate: "2026-08-20", endDate: "2026-08-20" }],
-          [
-            {
-              entryId: 1,
-              voucherId: 91,
-              debitAmount: "30",
-              creditAmount: "0",
-              narration: "Sale line",
-              voucherNumber: "JV-91",
-              voucherType: "Journal",
-              voucherDate: "2026-08-20",
-              voucherDescription: "Agent sale",
-            },
-            {
-              entryId: 2,
-              voucherId: 91,
-              debitAmount: "0",
-              creditAmount: "5",
-              narration: "Discount line",
-              voucherNumber: "JV-91",
-              voucherType: "Journal",
-              voucherDate: "2026-08-20",
-              voucherDescription: "Agent sale",
-            },
-          ],
-        ],
-        [["/api/accounts/customer/101/pre-period-balance", { endDate: "2026-08-20" }], { balance: 25 }],
       ],
     });
 

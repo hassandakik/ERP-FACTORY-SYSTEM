@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 interface CursorNavConfig {
   canNavigateUp: boolean;
@@ -31,11 +31,11 @@ export function CursorNavProvider({ children }: { children: React.ReactNode }) {
     setConfig(null);
   }, []);
 
-  return (
-    <CursorNavContext.Provider value={{ config, registerCursorNav, clearCursorNav }}>
-      {children}
-    </CursorNavContext.Provider>
+  const value = useMemo(
+    () => ({ config, registerCursorNav, clearCursorNav }),
+    [config, registerCursorNav, clearCursorNav]
   );
+  return <CursorNavContext.Provider value={value}>{children}</CursorNavContext.Provider>;
 }
 
 export function useCursorNav() {

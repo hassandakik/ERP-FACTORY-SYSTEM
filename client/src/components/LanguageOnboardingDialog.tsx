@@ -76,7 +76,7 @@ export function LanguageOnboardingDialog({ userId }: LanguageOnboardingDialogPro
         onPointerDownOutside={(event) => event.preventDefault()}
         data-testid="language-onboarding-dialog"
       >
-        <DialogHeader className="space-y-3 text-left">
+        <DialogHeader className="space-y-3 text-start">
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Languages className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -89,7 +89,7 @@ export function LanguageOnboardingDialog({ userId }: LanguageOnboardingDialogPro
                 Please select your preferred language. You can change it later from your profile menu in the top-right
                 corner.
               </p>
-              <p dir="rtl" className="text-right">
+              <p dir="rtl" className="text-end">
                 يرجى اختيار لغتك المفضلة. يمكنك تغييرها لاحقًا من قائمة الملف الشخصي في الزاوية العلوية اليمنى.
               </p>
               <p dir="ltr">
@@ -149,7 +149,7 @@ export function LanguageOnboardingDialog({ userId }: LanguageOnboardingDialogPro
         >
           <span>Continue · متابعة · Continuer</span>
           {isSaving && (
-            <span className="ml-2 text-xs opacity-80" aria-hidden="true">
+            <span className="ms-2 text-xs opacity-80" aria-hidden="true">
               Saving…
             </span>
           )}

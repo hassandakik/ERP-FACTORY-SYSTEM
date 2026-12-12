@@ -7,8 +7,8 @@ import {
   netPositionRecordedThrough,
   netPositionVoucherEntryKnown,
 } from "./netPositionAsOf";
-import { FACTORY_WALLET_REVALUATION_SOURCE, type WalletRevaluationRecord } from "./factoryFxWalletRevaluationPlan";
-import { FACTORY_FX_CUTOFF_MISMATCH } from "./factoryFxWalletRevaluationMessages";
+import { FACTORY_WALLET_REVALUATION_SOURCE, type WalletRevaluationRecord } from "./factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationPlan";
+import { FACTORY_FX_CUTOFF_MISMATCH } from "./factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationMessages";
 
 /**
  * Only a recognized source-owned journal with a native-zero EUR target

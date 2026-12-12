@@ -6,15 +6,15 @@ import {
   createHistoricalForwardReplayState,
   createHistoricalInventoryState,
   createHistoricalInventoryStateFromSnapshot,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import {
   historicalSaleProposalFromState,
   replayHistoricalSalesCosts,
-} from "../server/services/inventory/historicalSalesCostRepairEngineReplay";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay";
 import {
   reverseHistoricalInventoryMovement,
   reverseHistoricalSalesRepairMovement,
-} from "../server/services/inventory/historicalSalesCostRepairEngineReverse";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
 
 describe("historical sales cost repair replay", () => {

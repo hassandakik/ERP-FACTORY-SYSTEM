@@ -13,7 +13,7 @@ import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from
 import { MoneyDecimal } from "../../lib/money";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
-import { ensureRetailVariant } from "../../services/retail/retailSaleService";
+import { ensureRetailVariant } from "../../services/retail/retail-sale/retailSaleService";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../services/retail/retailStockLedger";
 import { retailAllowedLocationIds, retailLocationRefusal } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";

@@ -1,8 +1,8 @@
 // Extracted from ./purchaseOrderItemsUpdate.ts: a stage of purchaseOrderItemsUpdate.
 import { storage } from "../../storage";
 import { HttpError } from "../../lib/httpHandlers";
-import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambiaPurchaseCurrencyGuard";
-import { valueZmwPurchaseAtLockedRate } from "../../services/accounting/zambiaPurchaseCosting";
+import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambia/zambiaPurchaseCurrencyGuard";
+import { valueZmwPurchaseAtLockedRate } from "../../services/accounting/zambia/zambiaPurchaseCosting";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { amountInput, cents } from "./purchaseOrderItemsUpdateHelpers";
 import type { Request } from "express";

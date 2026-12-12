@@ -4,46 +4,24 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Edit, Package } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
-import { useStockItemsViewState } from "./useStockItemsViewState";
 import { PaginationBar } from "@/components/PaginationBar";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import type { StockItemsListProps } from "./stockItemsFeatureTypes";
 
 export function StockItemsViewSection({
-  aliasMap,
-  currentPage,
-  debouncedSearch,
-  displayItems,
-  getCategoryName,
-  getGradeName,
-  getStockGroupName,
-  handleEditClick,
-  handleSelectItem,
-  handleStockItemClick,
-  recordChangeReason,
+  page,
+  filters,
+  lookups,
+  selection,
+  rowActions,
   recordChanges,
-  selectedIds,
-  setCurrentPage,
-  totalItems,
-  totalPages,
-}: Pick<
-  ReturnType<typeof useStockItemsViewState>,
-  | "aliasMap"
-  | "currentPage"
-  | "debouncedSearch"
-  | "displayItems"
-  | "getCategoryName"
-  | "getGradeName"
-  | "getStockGroupName"
-  | "handleEditClick"
-  | "handleSelectItem"
-  | "handleStockItemClick"
-  | "recordChangeReason"
-  | "recordChanges"
-  | "selectedIds"
-  | "setCurrentPage"
-  | "totalItems"
-  | "totalPages"
->) {
+}: StockItemsListProps) {
+  const { displayItems, totalItems, totalPages, aliasMap } = page;
+  const { currentPage, setCurrentPage, debouncedSearch } = filters;
+  const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
+  const recordChangeReason = recordChanges.reason ?? undefined;
+  const { selectedIds, selectItem: handleSelectItem } = selection;
+  const { groupName: getStockGroupName, gradeName: getGradeName, categoryName: getCategoryName } = lookups;
   return (
     <div className="hidden md:block phone-land:hidden">
       {displayItems.length === 0 ? (
@@ -68,7 +46,7 @@ export function StockItemsViewSection({
                 <div className="min-w-0 flex-1">
                   <button
                     type="button"
-                    className="stock-items-grid-name text-left font-semibold hover:underline"
+                    className="stock-items-grid-name text-start font-semibold hover:underline"
                     onClick={() => handleStockItemClick(item.id, item.name)}
                   >
                     {item.name}

@@ -5,7 +5,9 @@
  *  - type: "read" (safe, runs immediately) | "draft" (builds preview, needs approval) | "write" (requires approval)
  *  - requiresApproval: true → creates an ai_agent_approvals row before executing
  *
- * runTool() is the single entry point — routes call it with companyId + tool name + params.
+ * runTool() is the single entry point — routes call it with companyId + tool name + params and
+ * the caller's chat access (server/chat/chatAccess.ts): without ERP data access no tool runs,
+ * and without cost visibility cost, profit and margin figures are removed from every result.
  */
 
 import { db } from "./db";
@@ -24,6 +26,8 @@ import {
 } from "./aiTools";
 import { lineAmount, plusMoney, toMoney } from "./lib/money";
 import { TOOL_REGISTRY, type ToolResult } from "./aiAgentToolsModel";
+import type { ChatAccess } from "./chat/chatAccess";
+import { redactCostFields } from "./chat/chatRedaction";
 export { TOOL_REGISTRY, type ToolType, type ToolDef, type ToolResult } from "./aiAgentToolsModel";
 
 // ── Registry (also drives the AI plan prompt) ─────────────────────────────────
@@ -32,11 +36,27 @@ export const TOOL_REGISTRY_MAP = new Map(TOOL_REGISTRY.map((t) => [t.name, t]));
 
 // ── Executor ──────────────────────────────────────────────────────────────────
 
+export const NO_AGENT_DATA_ACCESS = "Your role cannot use company data in the AI Command Center.";
+
 export async function runTool(
+  companyId: number,
+  userId: string,
+  toolName: string,
+  params: Record<string, unknown>,
+  access: ChatAccess
+): Promise<ToolResult> {
+  if (!access.erpData) return { ok: false, error: NO_AGENT_DATA_ACCESS };
+  const result = await runToolUnchecked(companyId, userId, toolName, params, access.showCosts);
+  if (access.showCosts || result.data === undefined) return result;
+  return { ...result, data: redactCostFields(result.data) };
+}
+
+async function runToolUnchecked(
   companyId: number,
   _userId: string,
   toolName: string,
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
+  showCosts: boolean
 ): Promise<ToolResult> {
   try {
     switch (toolName) {
@@ -106,10 +126,11 @@ export async function runTool(
       }
 
       case "getBusinessAlerts": {
+        // Pricing health compares selling prices with cost; it is not computed without cost visibility.
         const [summary, lowStock, pricing] = await Promise.all([
           getBusinessSummary(companyId),
           getLowStockItems(companyId, 10),
-          getPricingHealth(companyId, 10),
+          showCosts ? getPricingHealth(companyId, 10) : Promise.resolve([]),
         ]);
         return {
           ok: true,

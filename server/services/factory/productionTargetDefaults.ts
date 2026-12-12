@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { loadActiveProductionWorkerLinks } from "./productionWorkerLinks";
+import { loadActiveProductionWorkerLinks } from "./production-worker-links/productionWorkerLinks";
 
 type ProductionTargetDefaultRow = {
   workerId: number | string;

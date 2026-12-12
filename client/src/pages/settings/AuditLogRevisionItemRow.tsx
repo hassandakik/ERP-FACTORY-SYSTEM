@@ -63,11 +63,11 @@ export function RevisionItemRow({
           <div className="text-[11px] text-muted-foreground">ID {String(item.sourceLocationId)}</div>
         )}
       </div>
-      <span className="text-right tabular-nums">{fmtItemNumber("quantity", view.before)}</span>
-      <span className="text-right tabular-nums font-medium">{fmtItemNumber("quantity", view.after)}</span>
-      <span className="text-right tabular-nums">{fmtItemNumber("quantity", view.delta)}</span>
-      {showRate && <span className="text-right tabular-nums">{fmtItemNumber("rate", view.rate)}</span>}
-      {showTotal && <span className="text-right tabular-nums">{fmtItemNumber("totalAmount", item.totalAmount)}</span>}
+      <span className="text-end tabular-nums">{fmtItemNumber("quantity", view.before)}</span>
+      <span className="text-end tabular-nums font-medium">{fmtItemNumber("quantity", view.after)}</span>
+      <span className="text-end tabular-nums">{fmtItemNumber("quantity", view.delta)}</span>
+      {showRate && <span className="text-end tabular-nums">{fmtItemNumber("rate", view.rate)}</span>}
+      {showTotal && <span className="text-end tabular-nums">{fmtItemNumber("totalAmount", item.totalAmount)}</span>}
     </div>
   );
 }

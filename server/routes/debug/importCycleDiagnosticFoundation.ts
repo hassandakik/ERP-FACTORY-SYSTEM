@@ -1,5 +1,5 @@
 import { db } from "../../db";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { storage } from "../../storage";
 import { isParentCompanyContext } from "../helpers/supplierBalanceHelpers";
 import {

@@ -5,7 +5,7 @@
  * - entries of 0.1 and 0.2 sum to 0.3, not 0.30000000000000004.
  */
 import { describe, expect, it } from "vitest";
-import { computeBalancesFromEntries, fmt } from "../server/routes/netProfitExcelSheets";
+import { computeBalancesFromEntries, fmt } from "../server/routes/net-profit-excel-sheets/netProfitExcelSheets";
 
 describe("net profit workbook money", () => {
   it("rounds half-cent values half away from zero", () => {

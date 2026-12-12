@@ -12,9 +12,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyTradeRevisions, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
-import { cents } from "./tradeRevisionMath";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./paymentAllocationCore";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./payment-core/paymentAllocationCore";
 import {
   assertTradeAccess,
   isNettedIntercompanyTradeTx,

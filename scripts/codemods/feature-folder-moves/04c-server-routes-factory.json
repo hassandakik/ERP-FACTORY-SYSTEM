@@ -1,0 +1,436 @@
+{
+  "directory": "server/routes/factory",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "staff-tracking",
+      "entries": [
+        "server/routes/factory/factoryStaffTrackingRoutes.ts"
+      ],
+      "files": 26,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "pressing-report",
+      "entries": [
+        "server/routes/factory/factoryPressingReportRoutes.ts"
+      ],
+      "files": 9,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "fx-agent-wallet",
+      "entries": [
+        "server/routes/factory/fxAgentWalletRoutes.ts"
+      ],
+      "files": 8,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "sheets-and-sacks",
+      "entries": [
+        "server/routes/factory/factorySheetsAndSacksRoutes.ts"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "bilingual-catalog",
+      "entries": [
+        "server/routes/factory/factoryBilingualCatalogRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "customers-core",
+      "entries": [],
+      "files": 6,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "pagination",
+      "entries": [
+        "server/routes/factory/factoryDaybookPaginationRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "insurance",
+      "entries": [
+        "server/routes/factory/factoryInsuranceRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "pressing-confirmation",
+      "entries": [
+        "server/routes/factory/factoryPressingConfirmationRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "bilingual-snapshot",
+      "entries": [
+        "server/routes/factory/factoryBilingualSnapshotRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "daily-scan",
+      "entries": [
+        "server/routes/factory/factoryDailyScanRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "sheets",
+      "entries": [
+        "server/routes/factory/factorySheetsRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-allocation-v3",
+      "entries": [
+        "server/routes/factory/factoryStockAllocationV3Routes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-allocation-v5-pagination",
+      "entries": [
+        "server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "master-bale",
+      "entries": [
+        "server/routes/factory/masterBaleRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "ground-scan",
+      "entries": [
+        "server/routes/factory/factoryGroundScanRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "pressing-correction",
+      "entries": [
+        "server/routes/factory/factoryPressingCorrectionRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "status-builder",
+      "entries": [
+        "server/routes/factory/factoryStatusBuilderRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "status-builder-sheets",
+      "entries": [
+        "server/routes/factory/factoryStatusBuilderSheetsRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-allocation-v2",
+      "entries": [
+        "server/routes/factory/factoryStockAllocationV2Routes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "production-position-planner",
+      "entries": [
+        "server/routes/factory/productionPositionPlannerRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "helpers",
+      "entries": [
+        "server/routes/factory/_helpers.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "french-translation",
+      "entries": [
+        "server/routes/factory/factoryFrenchTranslationRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "production-planner",
+      "entries": [
+        "server/routes/factory/factoryProductionPlannerRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "target-bonus",
+      "entries": [
+        "server/routes/factory/factoryTargetBonusRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "transporter",
+      "entries": [
+        "server/routes/factory/factoryTransporterRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "insurance-historical-repair",
+      "entries": [
+        "server/routes/factory/insuranceHistoricalRepairRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "label-banners",
+      "entries": [
+        "server/routes/factory/labelBannersRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "suppliers",
+      "entries": [
+        "server/routes/factory/factorySuppliersRoutes.ts"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "bales",
+      "entries": [],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "containers",
+      "entries": [],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    }
+  ],
+  "kept": [
+    "server/routes/factory/attendanceEditPolicy.ts",
+    "server/routes/factory/attributionHistoricalRepairRoutes.ts",
+    "server/routes/factory/endProductionRoutes.ts",
+    "server/routes/factory/factoryContactRoutes.ts",
+    "server/routes/factory/factoryContainerReadAccessRoutes.ts",
+    "server/routes/factory/factoryContainerTrackingRoutes.ts",
+    "server/routes/factory/factoryEmployeesPosRoutes.ts",
+    "server/routes/factory/factoryPressingConfirmationRoutes.ts",
+    "server/routes/factory/factoryPressingConfirmationRoutesReceipt.ts",
+    "server/routes/factory/factoryPressingMachineManagementRoutes.ts",
+    "server/routes/factory/factoryProductionTargetBonusReportRoutes.ts",
+    "server/routes/factory/factoryProductionWorkerLinkRoutes.ts",
+    "server/routes/factory/factoryRoutes.ts",
+    "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+    "server/routes/factory/factoryTargetBonusPaymentRoutes.ts",
+    "server/routes/factory/fxAgentWalletDraftLifecycle.ts",
+    "server/routes/factory/lockPressingConfirmationTx.ts",
+    "server/routes/factory/recordPressingConfirmationTx.ts",
+    "server/routes/factory/registerFactoryPressingConfirmRoutes.ts"
+  ],
+  "moves": {
+    "server/routes/factory/_helpers.ts": "server/routes/factory/helpers/_helpers.ts",
+    "server/routes/factory/_helpersHelpers.ts": "server/routes/factory/helpers/_helpersHelpers.ts",
+    "server/routes/factory/_stockReservationHelper.ts": "server/routes/factory/stock-allocation-v2/_stockReservationHelper.ts",
+    "server/routes/factory/bonusDaybookVoucherExclusion.ts": "server/routes/factory/shared/bonusDaybookVoucherExclusion.ts",
+    "server/routes/factory/createFxAgentSettlementHandlers.ts": "server/routes/factory/fx-agent-wallet/createFxAgentSettlementHandlers.ts",
+    "server/routes/factory/factoryArabicTranslationApply.ts": "server/routes/factory/bilingual-catalog/factoryArabicTranslationApply.ts",
+    "server/routes/factory/factoryArabicTranslationRoutes.ts": "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutes.ts",
+    "server/routes/factory/factoryArabicTranslationRoutesHelpers.ts": "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutesHelpers.ts",
+    "server/routes/factory/factoryArabicTranslationRoutesParts.ts": "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutesParts.ts",
+    "server/routes/factory/factoryBilingualCatalogRoutes.ts": "server/routes/factory/bilingual-catalog/factoryBilingualCatalogRoutes.ts",
+    "server/routes/factory/factoryBilingualCatalogRoutesHelpers.ts": "server/routes/factory/bilingual-catalog/factoryBilingualCatalogRoutesHelpers.ts",
+    "server/routes/factory/factoryBilingualDocumentRoutes.ts": "server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes.ts",
+    "server/routes/factory/factoryBilingualSnapshotRoutes.ts": "server/routes/factory/bilingual-snapshot/factoryBilingualSnapshotRoutes.ts",
+    "server/routes/factory/factoryBilingualSurfaceRoutes.ts": "server/routes/factory/bilingual-snapshot/factoryBilingualSurfaceRoutes.ts",
+    "server/routes/factory/factoryCustomerOrderRoutes.ts": "server/routes/factory/customers-core/factoryCustomerOrderRoutes.ts",
+    "server/routes/factory/factoryDailyScanPolicy.ts": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts",
+    "server/routes/factory/factoryDailyScanRejection.ts": "server/routes/factory/daily-scan/factoryDailyScanRejection.ts",
+    "server/routes/factory/factoryDailyScanRoutes.ts": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
+    "server/routes/factory/factoryDailyScanRoutesHelpers.ts": "server/routes/factory/daily-scan/factoryDailyScanRoutesHelpers.ts",
+    "server/routes/factory/factoryDaybookPaginationRoutes.ts": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
+    "server/routes/factory/factoryDaybookPaginationRoutesHelpers.ts": "server/routes/factory/pagination/factoryDaybookPaginationRoutesHelpers.ts",
+    "server/routes/factory/factoryDaybookResultSql.ts": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
+    "server/routes/factory/factoryDaybookRoutes.ts": "server/routes/factory/customers-core/factoryDaybookRoutes.ts",
+    "server/routes/factory/factoryDaybookRoutesBaleStock.ts": "server/routes/factory/customers-core/factoryDaybookRoutesBaleStock.ts",
+    "server/routes/factory/factoryDaybookRoutesFilter.ts": "server/routes/factory/customers-core/factoryDaybookRoutesFilter.ts",
+    "server/routes/factory/factoryDaybookRoutesHelpers.ts": "server/routes/factory/customers-core/factoryDaybookRoutesHelpers.ts",
+    "server/routes/factory/factoryDaybookRoutesStep.ts": "server/routes/factory/customers-core/factoryDaybookRoutesStep.ts",
+    "server/routes/factory/factoryFrenchCatalogReadRoutes.ts": "server/routes/factory/bilingual-snapshot/factoryFrenchCatalogReadRoutes.ts",
+    "server/routes/factory/factoryFrenchTranslationRoutes.ts": "server/routes/factory/french-translation/factoryFrenchTranslationRoutes.ts",
+    "server/routes/factory/factoryFrenchTranslationRoutesHelpers.ts": "server/routes/factory/french-translation/factoryFrenchTranslationRoutesHelpers.ts",
+    "server/routes/factory/factoryFxRatesRoutes.ts": "server/routes/factory/bales/factoryFxRatesRoutes.ts",
+    "server/routes/factory/factoryGroundScanQueries.ts": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
+    "server/routes/factory/factoryGroundScanRoutes.ts": "server/routes/factory/ground-scan/factoryGroundScanRoutes.ts",
+    "server/routes/factory/factoryGroundScanRoutesHelpers.ts": "server/routes/factory/ground-scan/factoryGroundScanRoutesHelpers.ts",
+    "server/routes/factory/factoryInsuranceRouteSchemas.ts": "server/routes/factory/shared/factoryInsuranceRouteSchemas.ts",
+    "server/routes/factory/factoryInsuranceRoutes.ts": "server/routes/factory/insurance/factoryInsuranceRoutes.ts",
+    "server/routes/factory/factoryInsuranceRoutesHelpers.ts": "server/routes/factory/insurance/factoryInsuranceRoutesHelpers.ts",
+    "server/routes/factory/factoryPressingCorrectionRoutes.ts": "server/routes/factory/pressing-correction/factoryPressingCorrectionRoutes.ts",
+    "server/routes/factory/factoryPressingReportRoutes.ts": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts",
+    "server/routes/factory/factoryPressingReportRoutesConditions.ts": "server/routes/factory/pressing-report/factoryPressingReportRoutesConditions.ts",
+    "server/routes/factory/factoryPressingReportRoutesReport.ts": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
+    "server/routes/factory/factoryProductionDaybookProjection.ts": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
+    "server/routes/factory/factoryProductionPlannerRoutes.ts": "server/routes/factory/production-planner/factoryProductionPlannerRoutes.ts",
+    "server/routes/factory/factoryProductionPlannerRoutesHelpers.ts": "server/routes/factory/production-planner/factoryProductionPlannerRoutesHelpers.ts",
+    "server/routes/factory/factoryRawStockRoutes.ts": "server/routes/factory/containers/factoryRawStockRoutes.ts",
+    "server/routes/factory/factorySheetsAndSacksItemQueries.ts": "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksItemQueries.ts",
+    "server/routes/factory/factorySheetsAndSacksRoutes.ts": "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes.ts",
+    "server/routes/factory/factorySheetsAndSacksRoutesHelpers.ts": "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutesHelpers.ts",
+    "server/routes/factory/factorySheetsAndSacksRoutesSchemas.ts": "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutesSchemas.ts",
+    "server/routes/factory/factorySheetsAndSacksRoutesSteps.ts": "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutesSteps.ts",
+    "server/routes/factory/factorySheetsRoutes.ts": "server/routes/factory/sheets/factorySheetsRoutes.ts",
+    "server/routes/factory/factorySheetsRoutesBuildStatusSheet.ts": "server/routes/factory/sheets/factorySheetsRoutesBuildStatusSheet.ts",
+    "server/routes/factory/factoryStaffTrackingQueries.ts": "server/routes/factory/staff-tracking/factoryStaffTrackingQueries.ts",
+    "server/routes/factory/factoryStaffTrackingRoutes.ts": "server/routes/factory/staff-tracking/factoryStaffTrackingRoutes.ts",
+    "server/routes/factory/factoryStaffTrackingValueHelpers.ts": "server/routes/factory/staff-tracking/factoryStaffTrackingValueHelpers.ts",
+    "server/routes/factory/factoryStatusBuilderRoutes.ts": "server/routes/factory/status-builder/factoryStatusBuilderRoutes.ts",
+    "server/routes/factory/factoryStatusBuilderRoutesSchemas.ts": "server/routes/factory/status-builder/factoryStatusBuilderRoutesSchemas.ts",
+    "server/routes/factory/factoryStatusBuilderSheetsRoutes.ts": "server/routes/factory/status-builder-sheets/factoryStatusBuilderSheetsRoutes.ts",
+    "server/routes/factory/factoryStatusBuilderSheetsRoutesSchemas.ts": "server/routes/factory/status-builder-sheets/factoryStatusBuilderSheetsRoutesSchemas.ts",
+    "server/routes/factory/factoryStockAllocationV2Routes.ts": "server/routes/factory/stock-allocation-v2/factoryStockAllocationV2Routes.ts",
+    "server/routes/factory/factoryStockAllocationV3Routes.ts": "server/routes/factory/stock-allocation-v3/factoryStockAllocationV3Routes.ts",
+    "server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts": "server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutes.ts",
+    "server/routes/factory/factoryStockAllocationV5PaginationRoutesTypes.ts": "server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutesTypes.ts",
+    "server/routes/factory/factorySuppliersRoutes.ts": "server/routes/factory/suppliers/factorySuppliersRoutes.ts",
+    "server/routes/factory/factoryTargetBonusRoutes.ts": "server/routes/factory/target-bonus/factoryTargetBonusRoutes.ts",
+    "server/routes/factory/factoryTargetBonusRoutesHelpers.ts": "server/routes/factory/target-bonus/factoryTargetBonusRoutesHelpers.ts",
+    "server/routes/factory/factoryTransporterRoutes.ts": "server/routes/factory/transporter/factoryTransporterRoutes.ts",
+    "server/routes/factory/fxAgentWalletReversalRoutes.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletReversalRoutes.ts",
+    "server/routes/factory/fxAgentWalletRouteSchemas.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletRouteSchemas.ts",
+    "server/routes/factory/fxAgentWalletRoutes.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletRoutes.ts",
+    "server/routes/factory/fxAgentWalletRoutesHelpers.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletRoutesHelpers.ts",
+    "server/routes/factory/fxAgentWalletSettlementRoutes.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletSettlementRoutes.ts",
+    "server/routes/factory/fxAgentWalletStatementRoutes.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletStatementRoutes.ts",
+    "server/routes/factory/fxAgentWalletStatementRoutesHelpers.ts": "server/routes/factory/fx-agent-wallet/fxAgentWalletStatementRoutesHelpers.ts",
+    "server/routes/factory/insuranceHistoricalRepairRoutes.ts": "server/routes/factory/insurance-historical-repair/insuranceHistoricalRepairRoutes.ts",
+    "server/routes/factory/insuranceHistoricalRepairRoutesTypes.ts": "server/routes/factory/insurance-historical-repair/insuranceHistoricalRepairRoutesTypes.ts",
+    "server/routes/factory/labelBannersRoutes.ts": "server/routes/factory/label-banners/labelBannersRoutes.ts",
+    "server/routes/factory/labelBannersRoutesHelpers.ts": "server/routes/factory/label-banners/labelBannersRoutesHelpers.ts",
+    "server/routes/factory/linkedProductionBalesSql.ts": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
+    "server/routes/factory/loadProductionBonusOfferInputs.ts": "server/routes/factory/staff-tracking/loadProductionBonusOfferInputs.ts",
+    "server/routes/factory/loadStaffTrackingPage.ts": "server/routes/factory/staff-tracking/loadStaffTrackingPage.ts",
+    "server/routes/factory/masterBaleRouteContext.ts": "server/routes/factory/master-bale/masterBaleRouteContext.ts",
+    "server/routes/factory/masterBaleRoutes.ts": "server/routes/factory/master-bale/masterBaleRoutes.ts",
+    "server/routes/factory/pressingConfirmationRestore.ts": "server/routes/factory/pressing-correction/pressingConfirmationRestore.ts",
+    "server/routes/factory/pressingDailySchedule.ts": "server/routes/factory/pressing-report/pressingDailySchedule.ts",
+    "server/routes/factory/pressingHourlyTargetRules.ts": "server/routes/factory/pressing-report/pressingHourlyTargetRules.ts",
+    "server/routes/factory/productionBonusCategoryEvidenceRoutes.ts": "server/routes/factory/staff-tracking/productionBonusCategoryEvidenceRoutes.ts",
+    "server/routes/factory/productionBonusCategoryReviewRoutes.ts": "server/routes/factory/staff-tracking/productionBonusCategoryReviewRoutes.ts",
+    "server/routes/factory/productionBonusCategoryReviewRoutesHelpers.ts": "server/routes/factory/staff-tracking/productionBonusCategoryReviewRoutesHelpers.ts",
+    "server/routes/factory/productionBonusCheckoutRoutes.ts": "server/routes/factory/staff-tracking/productionBonusCheckoutRoutes.ts",
+    "server/routes/factory/productionBonusCheckoutRoutesCalculateOffers.ts": "server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers.ts",
+    "server/routes/factory/productionBonusCheckoutRoutesCreditedCategories.ts": "server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCreditedCategories.ts",
+    "server/routes/factory/productionPositionPlannerRoutes.ts": "server/routes/factory/production-position-planner/productionPositionPlannerRoutes.ts",
+    "server/routes/factory/productionPositionPlannerRoutesHelpers.ts": "server/routes/factory/production-position-planner/productionPositionPlannerRoutesHelpers.ts",
+    "server/routes/factory/productionPositionPlannerRoutesParts.ts": "server/routes/factory/production-position-planner/productionPositionPlannerRoutesParts.ts",
+    "server/routes/factory/productionTargetBonusCategoryRateRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusCategoryRateRoutes.ts",
+    "server/routes/factory/productionTargetBonusCoreRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusCoreRoutes.ts",
+    "server/routes/factory/productionTargetBonusCoreRoutesHelpers.ts": "server/routes/factory/staff-tracking/productionTargetBonusCoreRoutesHelpers.ts",
+    "server/routes/factory/productionTargetBonusWeeklyMethodRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusWeeklyMethodRoutes.ts",
+    "server/routes/factory/productionTargetBonusWeeklyPaymentRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusWeeklyPaymentRoutes.ts",
+    "server/routes/factory/productionTargetBonusWeeklyPreviewRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusWeeklyPreviewRoutes.ts",
+    "server/routes/factory/productionTargetBonusWeeklyReconciliationRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusWeeklyReconciliationRoutes.ts",
+    "server/routes/factory/productionTargetBonusWeeklyReviewRoutes.ts": "server/routes/factory/staff-tracking/productionTargetBonusWeeklyReviewRoutes.ts",
+    "server/routes/factory/refSacLabelRoutes.ts": "server/routes/factory/master-bale/refSacLabelRoutes.ts",
+    "server/routes/factory/refSacRoutes.ts": "server/routes/factory/master-bale/refSacRoutes.ts",
+    "server/routes/factory/registerFactoryPressingReportRoutes.ts": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
+    "server/routes/factory/registerFactoryPressingReportRoutesSchemas.ts": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutesSchemas.ts",
+    "server/routes/factory/registerFactorySheetImportRoutes.ts": "server/routes/factory/sheets/registerFactorySheetImportRoutes.ts",
+    "server/routes/factory/registerFactorySheetsRoutes.ts": "server/routes/factory/sheets/registerFactorySheetsRoutes.ts",
+    "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
+    "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutesHelpers.ts": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutesHelpers.ts",
+    "server/routes/factory/registerFxAgentWalletListAndCreateRoutes.ts": "server/routes/factory/fx-agent-wallet/registerFxAgentWalletListAndCreateRoutes.ts",
+    "server/routes/factory/registerInsuranceChargesAndImportPreviewRoutes.ts": "server/routes/factory/insurance/registerInsuranceChargesAndImportPreviewRoutes.ts",
+    "server/routes/factory/registerInsuranceImportApplyRoutes.ts": "server/routes/factory/insurance/registerInsuranceImportApplyRoutes.ts",
+    "server/routes/factory/registerInsuranceMemberRoutes.ts": "server/routes/factory/insurance/registerInsuranceMemberRoutes.ts",
+    "server/routes/factory/registerPressingConfirmationVoidRoute.ts": "server/routes/factory/pressing-correction/registerPressingConfirmationVoidRoute.ts",
+    "server/routes/factory/registerPressingReportTargetRoutes.ts": "server/routes/factory/pressing-report/registerPressingReportTargetRoutes.ts",
+    "server/routes/factory/registerPressingReportViewRoutes.ts": "server/routes/factory/pressing-report/registerPressingReportViewRoutes.ts",
+    "server/routes/factory/registerProductionBonusCheckoutPayRoute.ts": "server/routes/factory/staff-tracking/registerProductionBonusCheckoutPayRoute.ts",
+    "server/routes/factory/registerSheetsAndSacksDeleteRoute.ts": "server/routes/factory/sheets-and-sacks/registerSheetsAndSacksDeleteRoute.ts",
+    "server/routes/factory/registerSheetsAndSacksLogRoute.ts": "server/routes/factory/sheets-and-sacks/registerSheetsAndSacksLogRoute.ts",
+    "server/routes/factory/registerStaffTrackingBulkRoute.ts": "server/routes/factory/staff-tracking/registerStaffTrackingBulkRoute.ts",
+    "server/routes/factory/registerStaffTrackingReadRoutes.ts": "server/routes/factory/staff-tracking/registerStaffTrackingReadRoutes.ts",
+    "server/routes/factory/registerStaffTrackingTargetDefaultsRoute.ts": "server/routes/factory/staff-tracking/registerStaffTrackingTargetDefaultsRoute.ts",
+    "server/routes/factory/registerStatusBuilderMetricRoutes.ts": "server/routes/factory/status-builder/registerStatusBuilderMetricRoutes.ts",
+    "server/routes/factory/registerStatusBuilderSheetRoutes.ts": "server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts",
+    "server/routes/factory/registerStockAllocationV2OverviewRoute.ts": "server/routes/factory/stock-allocation-v2/registerStockAllocationV2OverviewRoute.ts",
+    "server/routes/factory/registerStockAllocationV3LoadBaleRoutes.ts": "server/routes/factory/stock-allocation-v3/registerStockAllocationV3LoadBaleRoutes.ts",
+    "server/routes/factory/registerStockAllocationV3LoadRoutes.ts": "server/routes/factory/stock-allocation-v3/registerStockAllocationV3LoadRoutes.ts",
+    "server/routes/factory/registerTransporterWriteRoutes.ts": "server/routes/factory/transporter/registerTransporterWriteRoutes.ts",
+    "server/routes/factory/staffTrackingBulkSave.ts": "server/routes/factory/staff-tracking/staffTrackingBulkSave.ts",
+    "server/routes/factory/staffTrackingWorkerRows.ts": "server/routes/factory/staff-tracking/staffTrackingWorkerRows.ts",
+    "server/routes/factory/stockAllocationV3RouteInputs.ts": "server/routes/factory/stock-allocation-v3/stockAllocationV3RouteInputs.ts",
+    "server/routes/factory/validateStaffTrackingBulkRequest.ts": "server/routes/factory/staff-tracking/validateStaffTrackingBulkRequest.ts"
+  }
+}

@@ -18,6 +18,7 @@ import type { LedgerAccount } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Eraser } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 interface CleanEmptyAccountsDialogProps {
   open: boolean;
@@ -45,7 +46,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/empty", companyId] });
       setSelected([]);
       toast({
@@ -65,7 +66,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Eraser className="h-5 w-5 text-rose-500" />
+            <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
             Clean Empty Accounts
           </DialogTitle>
           <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>

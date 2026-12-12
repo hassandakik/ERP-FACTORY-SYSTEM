@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateDefinition, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
 import type { EditorHistoryState, EditorSelection } from "./useEditorSession";
@@ -18,7 +18,7 @@ export function EditorToolbar({ doc, readOnly, canSave, save }: ToolbarProps) {
   const { disabled, dirty, history } = doc;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="mr-auto text-lg font-semibold">Report layout editor</h2>
+      <h2 className="me-auto text-lg font-semibold">Report layout editor</h2>
       <span role="status" className="text-sm text-muted-foreground">
         {saveStatus(readOnly, dirty)}
       </span>
@@ -110,8 +110,7 @@ export function CellToolbar({ definition, selection, disabled, addSection }: Cel
     <div className="flex flex-wrap items-end gap-2">
       <label className="w-28 text-sm">
         Go to row
-        <Input
-          type="number"
+        <NumericInput
           min={1}
           max={L.rows}
           value={row}
@@ -123,8 +122,7 @@ export function CellToolbar({ definition, selection, disabled, addSection }: Cel
       </label>
       <label className="w-28 text-sm">
         Go to column
-        <Input
-          type="number"
+        <NumericInput
           min={1}
           max={L.columns}
           value={column}

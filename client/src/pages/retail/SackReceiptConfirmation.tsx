@@ -2,6 +2,8 @@ import type { SackManagementModel } from "./useSackManagement";
 import type { Intake } from "./useSackIntakeQueries";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 type Mode = "receive" | "book" | "adopt";
 function promptFor(record: Intake, mode: Mode) {
   if (mode === "adopt")
@@ -24,6 +26,8 @@ function promptFor(record: Intake, mode: Mode) {
   };
 }
 export function SackReceiptConfirmation({ model, record }: { model: SackManagementModel; record: Intake }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   if (!model.canPostReceipt || !["draft", "awaiting_receipt"].includes(record.status)) return null;
   async function post(mode: Mode) {
     if (
@@ -37,22 +41,26 @@ export function SackReceiptConfirmation({ model, record }: { model: SackManageme
     <div className="flex flex-wrap gap-2">
       {record.existingPayableVoucherId ? (
         <Button disabled={disabled} onClick={() => void post("adopt")}>
-          Receive against voucher #{record.existingPayableVoucherId}
+          {tNode("retail.sackReceiptConfirmation.receiveAgainstVoucher", {
+            existingPayableVoucherId: record.existingPayableVoucherId,
+          })}
         </Button>
       ) : (
         <>
           <Button disabled={disabled} onClick={() => void post("receive")}>
-            Confirm pending receipt
+            {t("retail.sackReceiptConfirmation.confirmPendingReceipt")}
           </Button>
           {record.sourceType === "factory" && Number(record.totalCost) > 0 && (
             <Button variant="outline" disabled={disabled} onClick={() => void post("book")}>
-              Book invoice before delivery
+              {t("retail.sackReceiptConfirmation.bookInvoiceBeforeDelivery")}
             </Button>
           )}
         </>
       )}
       {!record.confirmationAvailable && (
-        <p className="text-xs text-muted-foreground">Financial confirmation is disabled.</p>
+        <p className="text-xs text-muted-foreground">
+          {t("retail.sackReceiptConfirmation.financialConfirmationIsDisabled")}
+        </p>
       )}
     </div>
   );

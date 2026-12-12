@@ -98,11 +98,11 @@ user-supplied company IDs. Date-scoped budget comparisons are **not prorated**.
 - `migrations/20261021_004_cost_centers_phase6_budgets.sql`
 - `migrations/meta/_journal.json` (appended phase 6 migration)
 - `shared/schema/cost-centers.ts` (monthly budgets)
-- `server/routes/costCenterReportingRoutes.ts` (analysis, controls, exports)
+- `server/routes/cost-center-reporting/costCenterReportingRoutes.ts` (analysis, controls, exports)
 - `server/routes/applicationRoutes.ts` (shared controller registration)
 - `server/middleware/tenantIsolationBoundary.ts` (narrow consolidated access)
 - `client/src/components/financial/CostCenterReports.tsx` (complete UI)
-- `client/src/pages/CostCenters.tsx` (both-mode integration)
+- `client/src/pages/cost-centers/CostCenters.tsx` (both-mode integration)
 
 ## Accounting protections
 

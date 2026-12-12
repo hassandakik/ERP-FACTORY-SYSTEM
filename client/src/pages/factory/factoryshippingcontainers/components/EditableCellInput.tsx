@@ -31,7 +31,7 @@ export function EditableCellInput({
     return (
       <button
         type="button"
-        className="shipping-editable cursor-pointer hover:text-foreground text-sm text-left"
+        className="shipping-editable cursor-pointer hover:text-foreground text-sm text-start"
         onClick={() => {
           setDraft(value);
           setEditing(true);

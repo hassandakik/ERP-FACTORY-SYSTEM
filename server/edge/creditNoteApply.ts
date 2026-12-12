@@ -12,7 +12,7 @@ import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { createCreditNoteTx } from "../services/inventory/creditNoteCreate";
+import { createCreditNoteTx } from "../services/inventory/credit-note-create/creditNoteCreate";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9CreditNoteCreatePayload } from "./creditNoteEnvelope.mjs";
 

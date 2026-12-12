@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {buildSupplierContinuityStatement} from "../server/services/intercompany/supplierContinuityStatement";
+import {buildSupplierContinuityStatement} from "../server/services/intercompany/read-centralized-supplier-history/supplierContinuityStatement";
 const line=(entryId:number,voucherId:number,companyId:number,bookedDate:string,voucherType:string,debit:string,credit:string)=>({entryId,voucherId,companyId,bookedDate,voucherNumber:"V"+voucherId,voucherType,description:null,narration:null,debit,credit,baseDebit:null,baseCredit:null});
 const old={sourceSupplierId:1,cutoverDate:"2026-12-07",opening:"-30.00",originalClosing:"-100.00",targetVoucherId:20,rows:[{...line(1,1,10,"2026-01-01","Purchase","0","70"),countsInHistoricalBalance:true}]};
 const bridge=line(2,20,30,"2026-12-07","Journal","0","100");

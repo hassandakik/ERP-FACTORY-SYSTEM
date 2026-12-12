@@ -9,7 +9,7 @@
 import React from "react";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 import * as loadedBales from "@/pages/factory/factorycontainerloadingscan/loadedBales";
 import { renderPage } from "../../pageHarness";
 

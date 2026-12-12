@@ -5,7 +5,7 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 const root = process.cwd();
 const applicationRoutesPath = path.join(root, "server/routes/applicationRoutes.ts");
 const lazyRegistrarPath = path.join(root, "server/routes/lazyRouteRegistrar.ts");
-const aiLazyRoutesPath = path.join(root, "server/routes/applicationAiLazyRoutes.ts");
+const aiLazyRoutesPath = path.join(root, "server/routes/application-ai-lazy/applicationAiLazyRoutes.ts");
 
 const applicationRoutes = readModuleFamily(applicationRoutesPath);
 const lazyRegistrar = readModuleFamily(lazyRegistrarPath);
@@ -16,7 +16,7 @@ const aiLazyRoutes = readModuleFamily(aiLazyRoutesPath);
 // hold over that composition as a whole, not over a single file.
 const compositionSources = [
   { label: "server/routes/applicationRoutes.ts", source: applicationRoutes },
-  { label: "server/routes/applicationAiLazyRoutes.ts", source: aiLazyRoutes },
+  { label: "server/routes/application-ai-lazy/applicationAiLazyRoutes.ts", source: aiLazyRoutes },
 ];
 const composition = compositionSources.map((entry) => entry.source).join("\n");
 
@@ -28,10 +28,10 @@ const targets = [
     source: "server/routes/chatbot",
   },
   {
-    modulePath: "./netProfitExcelRoute",
+    modulePath: "./net-profit-excel/netProfitExcelRoute",
     registrar: "registerNetProfitExcelRoute",
     prefixes: ["/api/reports/net-profit-excel"],
-    source: "server/routes/netProfitExcelRoute.ts",
+    source: "server/routes/net-profit-excel/netProfitExcelRoute.ts",
   },
   {
     modulePath: "./netPositionMonthlyExcelRoute",
@@ -40,13 +40,13 @@ const targets = [
     source: "server/routes/netPositionMonthlyExcelRoute.ts",
   },
   {
-    modulePath: "./exportRoutes",
+    modulePath: "./export/exportRoutes",
     registrar: "registerExportRoutes",
     prefixes: ["/api/export"],
-    source: "server/routes/exportRoutes.ts",
+    source: "server/routes/export/exportRoutes.ts",
   },
   {
-    modulePath: "./ai-import",
+    modulePath: "../ai-import",
     registrar: "registerAiImportRoutes",
     prefixes: ["/api/ai-import"],
     source: "server/routes/ai-import",
@@ -55,13 +55,13 @@ const targets = [
     modulePath: "./aiValidationRoutes",
     registrar: "registerAiValidationRoutes",
     prefixes: ["/api/ai-validation"],
-    source: "server/routes/aiValidationRoutes.ts",
+    source: "server/routes/application-ai-lazy/aiValidationRoutes.ts",
   },
   {
     modulePath: "./aiAgentRoutes",
     registrar: "registerAiAgentRoutes",
     prefixes: ["/api/ai-agent"],
-    source: "server/routes/aiAgentRoutes.ts",
+    source: "server/routes/application-ai-lazy/aiAgentRoutes.ts",
   },
 ];
 
@@ -109,7 +109,7 @@ assert(
   "applicationRoutes.ts must use the shared lazy route registrar"
 );
 assert(
-  aiLazyRoutes.includes('import { registerLazyRouteModule } from "./lazyRouteRegistrar";'),
+  aiLazyRoutes.includes('import { registerLazyRouteModule } from "../lazyRouteRegistrar";'),
   "applicationAiLazyRoutes.ts must use the shared lazy route registrar"
 );
 assert(

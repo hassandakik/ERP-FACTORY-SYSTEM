@@ -54,10 +54,10 @@ vi.mock("../server/routes/factory/employee-pos/netPositionHistoricalCorrection",
 vi.mock("../server/services/factory/netPositionHistoryCoverage", () => ({
   loadFactoryHistoricalCoverage: harness.loadHistoricalCoverage,
 }));
-vi.mock("../server/services/factory/netPositionHistoricalPipeline", () => ({
+vi.mock("../server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline", () => ({
   loadHistoricalFactoryPipeline: harness.loadHistoricalPipeline,
 }));
-vi.mock("../server/services/factory/netPositionHistoricalAssets", () => ({
+vi.mock("../server/services/factory/netpositionhistoricalassets/netPositionHistoricalAssets", () => ({
   computeHistoricalFactoryAssetLiabilityOperations: harness.computeHistoricalAssets,
 }));
 vi.mock("../server/services/factory/netPositionAsOf", async (importOriginal) => ({

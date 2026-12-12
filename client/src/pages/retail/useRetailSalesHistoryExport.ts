@@ -2,6 +2,8 @@ import { useState } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export interface RetailSalesExportFilters {
   receipt: string;
@@ -26,14 +28,19 @@ function exportQuery(submittedFilters: RetailSalesExportFilters | null, customer
 /** Complete server-side CSV export; do not export the capped historyQuery results. */
 export function useRetailSalesHistoryExport(
   submittedFilters: RetailSalesExportFilters | null,
-  customer: RetailCustomerSummary | null
+  customer: RetailCustomerSummary | null,
+  headerFilters = ""
 ) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { toast } = useToast();
   const [exporting, setExporting] = useState(false);
 
   async function exportFilteredSales() {
     if (!submittedFilters && !customer) return;
     const query = exportQuery(submittedFilters, customer);
+    if (headerFilters) query.set("headerFilters", headerFilters);
+    query.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
     setExporting(true);
     try {
       await downloadFromUrl(`/api/pos/retail/sales/export.csv?${query.toString()}`, {
@@ -43,10 +50,13 @@ export function useRetailSalesHistoryExport(
         }),
         preferLocalFileName: true,
       });
-      toast({ title: "Export successful", description: "The complete filtered sales history was downloaded." });
+      toast({
+        title: t("retail.useRetailSalesHistoryExport.exportSuccessful"),
+        description: t("retail.useRetailSalesHistoryExport.theCompleteFilteredSalesHistoryWas"),
+      });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("retail.useRetailSalesHistoryExport.exportFailed"),
         description: error instanceof Error ? error.message : "Could not export sales history",
         variant: "destructive",
       });

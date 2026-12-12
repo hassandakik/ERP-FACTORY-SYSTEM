@@ -11,6 +11,7 @@ import {
   type DeliveryHistoryResponse,
   type Props,
 } from "./LocationWhatsappDeliveryHistoryDialogHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function useLocationWhatsappDeliveryHistoryDialogState({
   location,
@@ -24,7 +25,7 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
   const recordChanges = useExistingRecordChangeAccess();
 
   const historyQuery = useQuery<DeliveryHistoryResponse>({
-    queryKey: ["/api/locations", location.id, "whatsapp-deliveries", companyId],
+    queryKey: [API.locations.list.path, location.id, "whatsapp-deliveries", companyId],
     queryFn: async () => {
       const response = await fetch(`/api/locations/${location.id}/whatsapp-deliveries?limit=50`, {
         credentials: "include",
@@ -65,8 +66,8 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
       retryLockRef.current = false;
       setRetryingId(null);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["/api/locations", location.id, "whatsapp-deliveries"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/locations", location.id, "whatsapp-schedule"] }),
+        queryClient.invalidateQueries({ queryKey: [API.locations.list.path, location.id, "whatsapp-deliveries"] }),
+        queryClient.invalidateQueries({ queryKey: [API.locations.list.path, location.id, "whatsapp-schedule"] }),
       ]);
     },
   });

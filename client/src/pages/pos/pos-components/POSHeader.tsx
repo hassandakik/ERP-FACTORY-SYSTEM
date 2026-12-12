@@ -24,30 +24,27 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 
-import type { AuthMe } from "@shared/apiTypes";
 import { PosSaleHeader, PosSaleSubmitButton } from "./PosSaleHeader";
-import type { Location, PosDraftSummary, PosMutationPending } from "./posTypes";
+import type { PosDraftsHeader, PosSaveAction } from "../sale/posSaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
+
+/** The header's spreadsheet exports; the transaction export is offered to admins while editing. */
+export interface POSHeaderExports {
+  onInventory: () => void;
+  onSummary?: () => void;
+  onDetailed?: () => void;
+  onTransaction?: () => void;
+}
 
 export interface POSHeaderProps {
-  posUser?: AuthMe | null;
   editVoucherId?: string;
-  activeLocation: Location | null;
   showPosImport: boolean;
-  onExportInventory: () => void;
   onImportClick: () => void;
   onShowStockReport: () => void;
-  navigate: (path: string) => void;
-  saveMutation?: PosMutationPending;
-  hasValidItems?: boolean;
-  disableSave?: boolean;
-  handleSaveSale?: () => void;
-  lastAutosaved?: Date | null;
-  drafts?: PosDraftSummary[];
-  onOpenDraftDialog?: () => void;
-  onUpdateDraft?: () => void;
-  onSummaryExport?: () => void;
-  onDetailedExport?: () => void;
-  onExportTransaction?: () => void;
+  exports: POSHeaderExports;
+  save?: PosSaveAction;
+  drafts?: PosDraftsHeader;
 }
 
 function useRelativeTime(date: Date | null | undefined) {
@@ -75,21 +72,20 @@ function useRelativeTime(date: Date | null | undefined) {
 export function POSHeader({
   editVoucherId,
   showPosImport,
-  onExportInventory,
   onImportClick,
   onShowStockReport,
-  saveMutation,
-  hasValidItems,
-  disableSave,
-  handleSaveSale,
-  lastAutosaved,
-  drafts = [],
-  onOpenDraftDialog,
-  onUpdateDraft,
-  onSummaryExport,
-  onDetailedExport,
-  onExportTransaction,
+  exports: {
+    onInventory: onExportInventory,
+    onSummary: onSummaryExport,
+    onDetailed: onDetailedExport,
+    onTransaction: onExportTransaction,
+  },
+  save,
+  drafts: draftsHeader,
 }: POSHeaderProps) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(posCatalog);
+  const { drafts = [], lastAutosaved, onOpenDialog: onOpenDraftDialog, onUpdateDraft } = draftsHeader ?? {};
+
   const { t } = useApplicationLanguage();
   const autosaveLabel = useRelativeTime(lastAutosaved);
   const { settingQuery } = useChristmasMode();
@@ -120,10 +116,10 @@ export function POSHeader({
                     onClick={onExportTransaction}
                     className="gap-2"
                     data-testid="button-export-transaction"
-                    title="Export transaction to Excel (admin/dev only)"
+                    title={mt("pos.pOSHeader.exportTransactionToExcelAdminDev")}
                   >
                     <Sheet className="h-4 w-4" />
-                    Export Excel
+                    {mt("pos.pOSHeader.exportExcel")}
                   </Button>
                 )}
               </>
@@ -137,7 +133,7 @@ export function POSHeader({
                       variant="outline"
                       size="icon"
                       data-testid="button-pos-options"
-                      aria-label="Open POS options"
+                      aria-label={mt("pos.pOSHeader.openPosOptions")}
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
@@ -146,7 +142,7 @@ export function POSHeader({
                     {showPosImport && (
                       <DropdownMenuItem onClick={onImportClick} className="cursor-pointer gap-2">
                         <Upload className="h-4 w-4" />
-                        Import Sales
+                        {mt("pos.pOSHeader.importSales")}
                       </DropdownMenuItem>
                     )}
 
@@ -158,7 +154,8 @@ export function POSHeader({
                       data-testid="button-load-draft"
                     >
                       <Download className="h-4 w-4" />
-                      Load Draft{drafts.length > 0 ? ` (${drafts.length})` : ""}
+                      {mt("pos.pOSHeader.loadDraft")}
+                      {drafts.length > 0 ? ` (${drafts.length})` : ""}
                     </DropdownMenuItem>
 
                     {onUpdateDraft && (
@@ -168,7 +165,7 @@ export function POSHeader({
                         data-testid="button-update-draft"
                       >
                         <Save className="h-4 w-4" />
-                        Update Draft
+                        {mt("pos.pOSHeader.updateDraft")}
                       </DropdownMenuItem>
                     )}
 
@@ -176,24 +173,24 @@ export function POSHeader({
 
                     <DropdownMenuItem onClick={onSummaryExport} className="cursor-pointer gap-2">
                       <FileText className="h-4 w-4" />
-                      Summary Export
+                      {mt("pos.pOSHeader.summaryExport")}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={onDetailedExport} className="cursor-pointer gap-2">
                       <FileSpreadsheet className="h-4 w-4" />
-                      Detailed Export
+                      {mt("pos.pOSHeader.detailedExport")}
                     </DropdownMenuItem>
 
                     <DropdownMenuSeparator />
 
                     <DropdownMenuItem onClick={onShowStockReport} className="cursor-pointer gap-2">
                       <Eye className="h-4 w-4" />
-                      Stock Report
+                      {mt("pos.pOSHeader.stockReport")}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={onExportInventory} className="cursor-pointer gap-2">
                       <FileDown className="h-4 w-4" />
-                      Export Inventory
+                      {mt("pos.pOSHeader.exportInventory")}
                     </DropdownMenuItem>
 
                     <DropdownMenuSeparator />
@@ -201,7 +198,7 @@ export function POSHeader({
                     <DropdownMenuItem asChild>
                       <Link href="/pos-daybook" className="flex w-full cursor-pointer items-center gap-2">
                         <MoreHorizontal className="h-4 w-4" />
-                        POS Daybook
+                        {mt("pos.pOSHeader.posDaybook")}
                       </Link>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -209,12 +206,12 @@ export function POSHeader({
               </>
             )}
 
-            {handleSaveSale && (
+            {save && (
               <PosSaleSubmitButton
-                onClick={handleSaveSale}
-                disabled={saveMutation?.isPending || !hasValidItems || disableSave}
+                onClick={save.onSave}
+                disabled={save.pending || !save.hasValidItems || save.blocked}
                 data-testid="button-save-sale"
-                pending={Boolean(saveMutation?.isPending)}
+                pending={save.pending}
                 pendingLabel="Saving..."
                 label={editVoucherId ? "Update" : "Save"}
               />
@@ -238,7 +235,7 @@ export function POSHeader({
             data-testid="button-mobile-load-draft"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            Saved Drafts ({drafts.length})
+            {mtNode("pos.pOSHeader.savedDrafts", { count: drafts.length })}
           </Button>
         </div>
       )}

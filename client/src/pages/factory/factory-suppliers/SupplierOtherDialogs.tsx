@@ -11,8 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Package } from "lucide-react";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface SupplierOtherDialogsProps {
   obEditSupplier: { id: number; name: string; currentBalance: string } | null;
@@ -64,8 +66,7 @@ export function SupplierOtherDialogs({
               <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label>Amount</Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     value={editObComm.amount}
                     onChange={(e) => setEditObComm((p) => (p ? { ...p, amount: e.target.value } : null))}
@@ -146,8 +147,7 @@ export function SupplierOtherDialogs({
           <div className="space-y-3">
             <div className="space-y-1">
               <Label>Opening Balance (USD)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.01"
                 value={obEditValue}
                 onChange={(e) => setObEditValue(e.target.value)}
@@ -188,7 +188,7 @@ export function SupplierOtherDialogs({
       >
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <DialogTitle className="flex items-center gap-2 text-destructive-soft-foreground">
               Payment Due — {dueDialogSupplier?.name}
             </DialogTitle>
           </DialogHeader>
@@ -206,15 +206,12 @@ export function SupplierOtherDialogs({
                         <div className="font-medium">{c.containerNumber}</div>
                         <div className="text-xs text-muted-foreground">Offloaded: {formatDate(c.offloadDate)}</div>
                       </div>
-                      <div className="text-right shrink-0">
+                      <div className="text-end shrink-0">
                         <div className="tabular-nums font-medium">
                           {c.currencyCode}{" "}
-                          {parseFloat(c.value).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {formatNumber(parseFloat(c.value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
-                        <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+                        <div className="text-xs text-destructive-soft-foreground font-medium">
                           {c.daysPastDue > 0 ? `${c.daysPastDue}d overdue` : "Due today"}
                         </div>
                       </div>

@@ -111,7 +111,7 @@ export function AccountStatementCards({
                   </>
                 )
               }
-              valueClassName={amount?.side === "Dr" ? "text-emerald-600" : "text-orange-600"}
+              valueClassName={amount?.side === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"}
               fields={[
                 ...(showCustomerDestination
                   ? [{ label: "Destination", value: voucher.destination?.trim() || "—" }]

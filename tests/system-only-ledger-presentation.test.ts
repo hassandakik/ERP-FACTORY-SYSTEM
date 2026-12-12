@@ -1,7 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { registerGoldenCoastSystemAccountPresentation } from "../server/routes/goldenCoastSystemAccountPresentation";
+import { registerGoldenCoastSystemAccountPresentation } from "../server/routes/ledger/goldenCoastSystemAccountPresentation";
 
 describe("system-only ledger account presentation", () => {
   it("hides account migration clearing from Factory analytics account responses", async () => {

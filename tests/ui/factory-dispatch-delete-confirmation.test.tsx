@@ -29,9 +29,9 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({ formatDisplayDateTime: (value: unknown) => String(value) }),
 }));
 
-import { useFactoryLoadingDispatchState } from "@/pages/factory/FactoryLoadingDispatchStateAndTripRows";
-import { FactoryLoadingDispatchDialogSection } from "@/pages/factory/FactoryLoadingDispatchPageHeaderSection";
-import { tripPath } from "@/pages/factory/FactoryLoadingDispatchTripEditor";
+import { useFactoryLoadingDispatchState } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchStateAndTripRows";
+import { FactoryLoadingDispatchDialogSection } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchPageHeaderSection";
+import { tripPath } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
 
 const LIST = "/api/factory/customer-orders/7/loading-dispatches";
 

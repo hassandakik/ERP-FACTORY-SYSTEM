@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {projectCutoverOtw,type CutoverOtwRow} from "../server/services/accounting/propertiesCutoverOtwProjection";
+import {projectCutoverOtw,type CutoverOtwRow} from "../server/services/accounting/erp-net-position-otw/propertiesCutoverOtwProjection";
 const row:CutoverOtwRow={tradeId:1,containerId:99,sourceCompanyId:13,destinationCompanyId:7,state:"active",originKind:"historical-po",batchState:"confirmed",
  cutoverDate:"2026-12-07",receiptDate:null,cancelDate:null,originalCompanyId:7,originalImportDate:"2026-10-01",originalCost:"100.00",
  periodicMode:"legacy-periodic",capitalizationMode:null,revisionDelta:"0.00"};

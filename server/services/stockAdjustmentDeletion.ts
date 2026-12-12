@@ -13,7 +13,7 @@ import {
   restoreIssuedValueTx,
   reverseReceivedValueTx,
   sumDecimals,
-} from "./inventory/valueExactReversal";
+} from "./inventory/value-exact-reversal/valueExactReversal";
 import { postStockMovementTx } from "./inventory/stockMovementIntegrityService";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();

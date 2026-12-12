@@ -50,7 +50,7 @@ export function FolderList({
 
       {/* Unfiled */}
       <button
-        className={`flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm text-left hover-elevate ${selectedFolderId === "unfiled" ? "bg-accent text-accent-foreground" : ""}`}
+        className={`flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm text-start hover-elevate ${selectedFolderId === "unfiled" ? "bg-accent text-accent-foreground" : ""}`}
         onClick={() => setSelectedFolderId("unfiled")}
         data-testid="button-folder-unfiled"
       >
@@ -72,7 +72,7 @@ export function FolderList({
         folders.map((folder) => (
           <div key={folder.id} className="group flex items-center gap-1 w-full">
             <button
-              className={`flex items-center gap-2 flex-1 min-w-0 px-2 py-1.5 rounded-md text-sm text-left hover-elevate ${selectedFolderId === folder.id ? "bg-accent text-accent-foreground" : ""}`}
+              className={`flex items-center gap-2 flex-1 min-w-0 px-2 py-1.5 rounded-md text-sm text-start hover-elevate ${selectedFolderId === folder.id ? "bg-accent text-accent-foreground" : ""}`}
               onClick={() => setSelectedFolderId(folder.id)}
               data-testid={`button-folder-${folder.id}`}
             >
@@ -109,7 +109,7 @@ export function FolderList({
       )}
 
       <Button variant="outline" size="sm" className="mt-2 w-full" onClick={onNewFolder} data-testid="button-new-folder">
-        <FolderPlus className="h-4 w-4 mr-2" />
+        <FolderPlus className="h-4 w-4 me-2" />
         New Folder
       </Button>
     </div>

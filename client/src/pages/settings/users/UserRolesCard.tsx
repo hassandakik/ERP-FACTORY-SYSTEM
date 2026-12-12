@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -42,7 +43,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
   const posCompanyIds = useMemo(() => {
     const ids = new Set<number>();
     companyRoles.forEach((r) => {
-      if (r.role === "POS" && r.companyId) ids.add(r.companyId);
+      if (hasRolePermission(r.role, "pos.terminal") && r.companyId) ids.add(r.companyId);
     });
     return Array.from(ids);
   }, [companyRoles]);
@@ -69,7 +70,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
 
   // POS roles that need user-location lookup
   const posRoleKeys = useMemo(
-    () => companyRoles.filter((r) => r.role === "POS").map((r) => `${r.id}:${r.companyId}`),
+    () => companyRoles.filter((r) => hasRolePermission(r.role, "pos.terminal")).map((r) => `${r.id}:${r.companyId}`),
     [companyRoles]
   );
 
@@ -77,7 +78,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
   const { data: userLocationsMap = {} } = useQuery<Record<number, number[]>>({
     queryKey: ["/api/user-locations/bulk", userId, posRoleKeys],
     queryFn: async () => {
-      const posRoles = companyRoles.filter((r) => r.role === "POS");
+      const posRoles = companyRoles.filter((r) => hasRolePermission(r.role, "pos.terminal"));
       const result: Record<number, number[]> = {};
       await Promise.all(
         posRoles.map(async (r) => {
@@ -117,7 +118,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
   const showEditor = activeEditorRoleId !== null;
 
   const getLocationNames = (role: UserCompanyRole): string[] => {
-    if (role.role !== "POS") return [];
+    if (!hasRolePermission(role.role, "pos.terminal")) return [];
     const assignedIds = userLocationsMap[role.id] ?? [];
     if (assignedIds.length > 0) {
       return assignedIds.map((id: number) => locationNameMap[id] ?? `#${id}`);

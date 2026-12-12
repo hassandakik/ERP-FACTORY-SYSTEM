@@ -121,13 +121,13 @@
   },
   {
     "en": "Action",
-    "ar": "الإجراء",
+    "ar": "إجراء",
     "fr": "Action"
   },
   {
     "en": "Target",
     "ar": "الهدف",
-    "fr": "Cible"
+    "fr": "Objectif"
   },
   {
     "en": "Rows",
@@ -361,7 +361,7 @@
   },
   {
     "en": "All locations",
-    "ar": "جميع المواقع",
+    "ar": "كل المواقع",
     "fr": "Tous les emplacements"
   },
   {
@@ -412,12 +412,12 @@
   {
     "en": "From",
     "ar": "من",
-    "fr": "Du"
+    "fr": "De"
   },
   {
     "en": "To",
     "ar": "إلى",
-    "fr": "Au"
+    "fr": "À"
   },
   {
     "en": "Profit & Loss Summary",

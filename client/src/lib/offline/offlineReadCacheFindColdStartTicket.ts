@@ -2,6 +2,7 @@
 import { OFFLINE_VAULT_SCHEME } from "./secureSnapshotVault";
 import { db, type OfflineColdStartTicket, type OfflineReadGrant } from "../db";
 import { offlineReadinessKey } from "./offlineReadPolicy";
+import { API } from "@/lib/api/endpoints";
 
 export interface OfflineReadActor {
   companyId: number;
@@ -27,7 +28,7 @@ export const COLD_START_TICKET_MARKER = "erp-offline-cold-start-v1";
 
 /** The identity responses a read-only cold start serves from its ticket, and nothing else. */
 export const COLD_START_IDENTITY_URLS = Object.freeze([
-  "/api/auth/me",
+  API.auth.me.path,
   "/api/auth/session-company",
   "/api/user/companies",
 ]);

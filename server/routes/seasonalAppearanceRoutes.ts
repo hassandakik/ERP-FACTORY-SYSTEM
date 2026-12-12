@@ -18,6 +18,7 @@ import {
   christmasModeUserPreferenceKey,
   parseChristmasAllowedUserIds,
 } from "../services/seasonalChristmasAccessPolicy";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 const visualSchema = z
@@ -67,21 +68,30 @@ async function loadChristmasConfig(userId?: string | null) {
   };
 }
 
+/**
+ * The user's own effective Christmas Mode (GET /api/seasonal/christmas-mode;
+ * GET /api/bootstrap reuses it). Never exposes the allowlist or master switch.
+ */
+export async function loadChristmasModeForUser(userId: string | null) {
+  const config = await loadChristmasConfig(userId);
+  const available = Boolean(userId && config.userIds.includes(userId));
+  return {
+    enabled: christmasModeEnabledForUser(config.masterValue, config.allowedRaw, userId, config.preferenceEnabled),
+    available,
+    preferenceEnabled: available ? config.preferenceEnabled : false,
+    visuals: available ? config.visuals : null,
+  };
+}
+
 export function registerSeasonalAppearanceRoutes(app: Express): void {
   // All authenticated users can read ONLY their own effective eligibility.
   // The allowlist and master switch never leak through this endpoint.
   app.get("/api/seasonal/christmas-mode", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id ?? req.session.userId ?? null;
-      const config = await loadChristmasConfig(userId);
-      const available = Boolean(userId && config.userIds.includes(userId));
+      const setting = await loadChristmasModeForUser(userId);
       res.setHeader("Cache-Control", "no-store");
-      return res.json({
-        enabled: christmasModeEnabledForUser(config.masterValue, config.allowedRaw, userId, config.preferenceEnabled),
-        available,
-        preferenceEnabled: available ? config.preferenceEnabled : false,
-        visuals: available ? config.visuals : null,
-      });
+      return res.json(setting);
     } catch {
       return res.status(500).json({ message: "Unable to load Christmas Mode setting" });
     }
@@ -92,7 +102,7 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
   app.put("/api/seasonal/christmas-mode/preference", requireAuth, validateRequest(enabledInput), async (req, res) => {
     const { body } = validatedInput(req, enabledInput);
     const userId = req.user?.id ?? req.session.userId ?? null;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     try {
       const config = await loadChristmasConfig(userId);
       if (!config.userIds.includes(userId)) {

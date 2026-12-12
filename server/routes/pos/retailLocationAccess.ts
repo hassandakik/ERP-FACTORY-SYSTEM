@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { userLocations } from "@shared/schema";
@@ -44,7 +45,8 @@ export async function requireRetailLocationScope(req: Request, res: Response, co
   }
   let locations: Set<number> | null = null;
   if (context.assignedLocationId !== null) locations = new Set([context.assignedLocationId]);
-  else if (context.role === "POS") locations = await assignedRetailLocations(context.userId, companyId);
+  else if (hasRolePermission(context.role, "pos.terminal"))
+    locations = await assignedRetailLocations(context.userId, companyId);
   if (locations && (locations.size === 0 || (locationId !== undefined && !locations.has(locationId)))) {
     res.status(403).json({ message: "You are not assigned to this Retail location" });
     return null;

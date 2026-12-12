@@ -48,7 +48,7 @@ export function PayrollFixAccountingDialog({
       <DialogContent className="max-w-sm" data-testid="dialog-fix-accounting">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Wrench className="h-4 w-4 text-amber-500" />
+            <Wrench className="h-4 w-4 text-warning-soft-foreground" />
             Generate Accounting Entry
           </DialogTitle>
           <DialogDescription>

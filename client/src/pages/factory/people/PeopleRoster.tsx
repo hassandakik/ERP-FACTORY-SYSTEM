@@ -164,7 +164,7 @@ export function PeopleRowActions({
           aria-label="Reactivate"
           data-testid={testIdSuffix.reactivate}
         >
-          <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+          <UserCheck className="h-3.5 w-3.5 text-success-soft-foreground" />
         </Button>
       )}
     </StopRowActivation>
@@ -210,10 +210,10 @@ export function PeopleFilterButton({
         aria-expanded={open}
         data-testid="button-toggle-filters"
       >
-        <SlidersHorizontal className="mr-1.5 h-4 w-4" />
+        <SlidersHorizontal className="me-1.5 h-4 w-4" />
         Filter
         {activeCount > 0 && (
-          <span className="ml-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-background text-[11px] font-bold text-foreground">
+          <span className="ms-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-background text-[11px] font-bold text-foreground">
             {activeCount}
           </span>
         )}

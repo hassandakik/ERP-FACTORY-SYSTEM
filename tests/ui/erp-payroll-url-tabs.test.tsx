@@ -3,46 +3,37 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/components/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
-vi.mock("@/pages/payroll/EmployeesTab", () => ({ EmployeesTab: () => <div>Employees panel</div> }));
-vi.mock("@/pages/payroll/WorkersTab", () => ({ WorkersTab: () => <div>Workers panel</div> }));
-vi.mock("@/pages/payroll/AdvancesTab", () => ({ AdvancesTab: () => <div>Advances panel</div> }));
 vi.mock("@/components/ERPRunPayroll", () => ({ default: () => <div>Run payroll panel</div> }));
-vi.mock("@/pages/payroll/DepositDialog", () => ({ DepositDialog: () => null }));
-vi.mock("@/pages/payroll/WithdrawalDialog", () => ({ WithdrawalDialog: () => null }));
-vi.mock("@/pages/payroll/BulkPaymentDialog", () => ({ BulkPaymentDialog: () => null }));
-vi.mock("@/pages/payroll/WorkerDialogs", () => ({ WorkerDialogs: () => null }));
-vi.mock("@/pages/payroll/BonusDialog", () => ({ BonusDialog: () => null }));
-vi.mock("@/pages/payroll/EmployeeCrudDialogs", () => ({ EmployeeCrudDialogs: () => null }));
-vi.mock("@/pages/payroll/BulkDialogs", () => ({ BulkDialogs: () => null }));
-vi.mock("@/pages/payroll/EmployeeStatementDialog", () => ({ EmployeeStatementDialog: () => null }));
-vi.mock("@/pages/payroll/EditEmployeeDialog", () => ({ EditEmployeeDialog: () => null }));
-vi.mock("@/pages/payroll/PayrollDialogs", () => ({ WorkerDeductionDialog: () => null }));
 
 import { PayrollView } from "@/pages/payroll/PayrollView";
 import { usePayrollAdvancesTab, usePayrollRunTab, usePayrollSection } from "@/pages/payroll/payrollTabs";
 
-// PayrollView only forwards the model to the (mocked) tabs and dialogs.
-const model = new Proxy({}, { get: () => undefined }) as never;
+// PayrollView is the layout: it renders the tab panels it is given.
+const panels = {
+  employeesTab: <div>Employees panel</div>,
+  workersTab: <div>Workers panel</div>,
+  advancesTab: <div>Advances panel</div>,
+};
 
 describe("ERP payroll tabs in the URL", () => {
   beforeEach(() => window.history.replaceState({}, "", "/payroll"));
 
   it("opens the first tab for a link without ?section and records it", async () => {
-    render(<PayrollView model={model} />);
+    render(<PayrollView {...panels} />);
     expect(screen.getByText("Employees panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe("?section=employees"));
   });
 
   it("opens the tab a link names and keeps it on refresh", () => {
     window.history.replaceState({}, "", "/payroll?section=run-payroll");
-    render(<PayrollView model={model} />);
+    render(<PayrollView {...panels} />);
     expect(screen.getByText("Run payroll panel")).toBeInTheDocument();
     expect(screen.queryByText("Employees panel")).not.toBeInTheDocument();
   });
 
   it("falls back to the first tab for an unknown section", async () => {
     window.history.replaceState({}, "", "/payroll?section=retired");
-    render(<PayrollView model={model} />);
+    render(<PayrollView {...panels} />);
     expect(screen.getByText("Employees panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe("?section=employees"));
   });
@@ -50,7 +41,7 @@ describe("ERP payroll tabs in the URL", () => {
   it("writes the clicked tab to ?section and drops the old sub-tab", async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, "", "/payroll?section=run-payroll&tab=history");
-    render(<PayrollView model={model} />);
+    render(<PayrollView {...panels} />);
     await user.click(screen.getByRole("tab", { name: "Advances + Deductions" }));
     expect(screen.getByText("Advances panel")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/payroll");

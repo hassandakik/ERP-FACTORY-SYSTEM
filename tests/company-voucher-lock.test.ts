@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { readCompanyVoucherForUpdate } from "../server/services/accounting/companyVoucherLock";
-import { exactVoucherReversalKey } from "../server/services/accounting/exactVoucherReversalIdentity";
+import { readCompanyVoucherForUpdate } from "../server/services/accounting/shared/companyVoucherLock";
+import { exactVoucherReversalKey } from "../server/services/accounting/shared/exactVoucherReversalIdentity";
 import type { DbTransaction } from "../server/db";
 
 vi.mock("@shared/schema", () => ({

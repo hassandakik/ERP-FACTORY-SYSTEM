@@ -9,6 +9,7 @@ import type { DaybookEntry, BaleMeta, DisplayEntry } from "./types";
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
 import { addDays, format } from "date-fns";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
+import { tonePillClass, voucherTypeTone, type ColorTone } from "@/lib/statusColors";
 
 /**
  * Overlay small live loading totals onto already-loaded daybook rows.
@@ -73,7 +74,9 @@ export function expandBaleEntries(entries: DaybookEntry[]): DisplayEntry[] {
             ...e,
             metaJson: JSON.stringify({ bales: [bale] }),
             amountCurrency: (Number.isFinite(price) ? price : totalAmt / bales.length).toFixed(2),
-            amountUsd: (Number.isFinite(price) && e.currencyCode === "USD" ? price : totalUsd / bales.length).toFixed(2),
+            amountUsd: (Number.isFinite(price) && e.currencyCode === "USD" ? price : totalUsd / bales.length).toFixed(
+              2
+            ),
             _vKey: `${e.id}_b${i}`,
             _source: e,
           } as DisplayEntry);
@@ -186,87 +189,44 @@ export function formatTxType(type: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+// Factory activity types that are not voucher types keep their own hue; the
+// voucher types (payment, receipt, journal, invoice) use the shared map.
+const FACTORY_TX_TONE: Record<string, ColorTone> = {
+  PAYMENT: "red",
+  SUPPLIER_PAYMENT: "red",
+  FREIGHT_PAYMENT: "red",
+  PAYROLL_PAYMENT: "red",
+  CONTAINER_IMPORT: "violet",
+  COMMISSION: "teal",
+  DUTY: "teal",
+  BALE_PRESSING: "yellow",
+  BALE_FINALIZE: "yellow",
+  BALE_STOCK_ENTRY: "emerald",
+  BALE_IMPORT: "emerald",
+  BALE_REIMPORT: "emerald",
+  OPENING_BALANCE_RAW: "emerald",
+  BALE_SALE: "green",
+  POS_EXPENSE: "red",
+  BALE_REMOVAL: "rose",
+  BALE_TRANSFER: "rose",
+  OFFLOAD_RAW_STOCK: "purple",
+  FREIGHT_ADD: "orange",
+  LOADING_CREATED: "sky",
+  ORDER_VERIFIED: "cyan",
+  PAYROLL_GENERATED: "indigo",
+  WORKER_CREATED: "indigo",
+  WORKER_EDITED: "indigo",
+  WORKER_IMPORT: "indigo",
+  CONTRACT_ENDED: "indigo",
+  CONTRACT_SETTLED: "indigo",
+};
+
 export function getFactoryTxTypeBadge(type: string): {
   variant: "default" | "secondary" | "destructive" | "outline";
   className?: string;
 } {
-  switch (type) {
-    case "PAYMENT":
-    case "SUPPLIER_PAYMENT":
-    case "FREIGHT_PAYMENT":
-    case "PAYROLL_PAYMENT":
-      return { variant: "outline", className: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40" };
-    case "RECEIPT":
-      return {
-        variant: "outline",
-        className: "bg-green-500/15 text-green-700 dark:text-green-300 border-green-500/40",
-      };
-    case "JOURNAL":
-      return {
-        variant: "outline",
-        className: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/40",
-      };
-    case "INVOICE":
-      return { variant: "outline", className: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/40" };
-    case "CONTAINER_IMPORT":
-      return {
-        variant: "outline",
-        className: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/40",
-      };
-    case "COMMISSION":
-    case "DUTY":
-      return { variant: "outline", className: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/40" };
-    case "BALE_PRESSING":
-    case "BALE_FINALIZE":
-      return {
-        variant: "outline",
-        className: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border-yellow-500/40",
-      };
-    case "BALE_STOCK_ENTRY":
-    case "BALE_IMPORT":
-    case "BALE_REIMPORT":
-    case "OPENING_BALANCE_RAW":
-      return {
-        variant: "outline",
-        className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
-      };
-    case "BALE_SALE":
-      return {
-        variant: "outline",
-        className: "bg-green-500/15 text-green-700 dark:text-green-300 border-green-500/40",
-      };
-    case "POS_EXPENSE":
-      return { variant: "outline", className: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40" };
-    case "BALE_REMOVAL":
-    case "BALE_TRANSFER":
-      return { variant: "outline", className: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40" };
-    case "OFFLOAD_RAW_STOCK":
-      return {
-        variant: "outline",
-        className: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/40",
-      };
-    case "FREIGHT_ADD":
-      return {
-        variant: "outline",
-        className: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40",
-      };
-    case "LOADING_CREATED":
-      return { variant: "outline", className: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40" };
-    case "ORDER_VERIFIED":
-      return { variant: "outline", className: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/40" };
-    case "PAYROLL_GENERATED":
-    case "WORKER_CREATED":
-    case "WORKER_EDITED":
-    case "WORKER_IMPORT":
-    case "CONTRACT_ENDED":
-    case "CONTRACT_SETTLED":
-      return {
-        variant: "outline",
-        className: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/40",
-      };
-    default:
-      return { variant: "outline" };
-  }
+  const tone = voucherTypeTone(type) ?? FACTORY_TX_TONE[type];
+  return tone ? { variant: "outline", className: tonePillClass(tone) } : { variant: "outline" };
 }
 
 export const VOUCHER_TX_TYPES: Record<string, string> = {

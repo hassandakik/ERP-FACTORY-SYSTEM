@@ -8,6 +8,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 import type { BaleRow } from "../types";
 import { EMPTY_BALE } from "../utils";
+import { API } from "@/lib/api/endpoints";
 
 export function useBaleImportState() {
   const [mode, setMode] = useState<"choose" | "csv" | "manual">("choose");
@@ -18,7 +19,7 @@ export function useBaleImportState() {
   const { toast } = useToast();
 
   const { data: baleProducts } = useQuery<FactoryBaleProduct[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
   });
 
   const productByArticleCode = new Map<string, FactoryBaleProduct>();

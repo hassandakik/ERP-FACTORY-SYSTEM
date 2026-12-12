@@ -52,7 +52,7 @@ afterEach(() => cleanup());
 describe("worker category dialog", () => {
   it("lets a stale inactive member be unchecked without allowing new inactive members", async () => {
     const user = userEvent.setup();
-    const { default: FactoryWorkers } = await import("@/pages/factory/FactoryWorkers");
+    const { default: FactoryWorkers } = await import("@/pages/factory/workers-hub/FactoryWorkers");
     renderWithProviders(<FactoryWorkers />, { seedQueries: [[[FACTORY_MY_ACCESS_URL, 1], factoryFullAccess()]] });
 
     await user.click(await screen.findByTestId("button-actions-menu"));

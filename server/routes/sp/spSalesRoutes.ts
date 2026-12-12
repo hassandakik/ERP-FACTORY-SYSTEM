@@ -15,7 +15,7 @@ import { resultRows } from "../../lib/queryResult";
 import { requireCreateOnlyVerifiedCreate } from "../../services/security/createOnlyVerifiedCreates";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
+import { amountish, numberish, spWriteFields } from "./request-schemas/spRequestSchemas";
 import { registerSpSalesListRoutes } from "./registerSpSalesListRoutes";
 import { validateSpSaleRequest } from "./validateSpSaleRequest";
 import { resolveSpSalePayableAccount } from "./resolveSpSalePayableAccount";

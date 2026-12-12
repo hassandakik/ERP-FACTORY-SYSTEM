@@ -48,7 +48,7 @@ export function RecalculateBaleCostsCard() {
           disabled={mutation.isPending}
           data-testid="button-recalculate-bale-costs"
         >
-          {mutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Wrench className="h-4 w-4 mr-2" />}
+          {mutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Wrench className="h-4 w-4 me-2" />}
           Recalculate Bale Costs
         </Button>
       </CardContent>

@@ -45,14 +45,14 @@ export async function compensateLinkedReceiptStockTx(
 
     // The general weighted-cost reversal does not restore the archived
     // seven-place cost memory, especially when the original stock was zero.
-    const target = sql`company_id=${input.companyId} AND location_id=${proof.locationId}
+    const target = sql`location_id=${proof.locationId}
       AND stock_item_id=${row.stockItemId} AND quantity=${row.after.quantity}
       AND total_value=${row.after.totalValue} AND average_rate=${row.after.costMemory}`;
     const result = await tx.execute(row.existedBefore
       ? sql`UPDATE public.inventory SET quantity=${row.before.quantity}, total_value=${row.before.totalValue},
           average_rate=${row.before.costMemory}, last_updated=now()
-          WHERE ${target} RETURNING id`
-      : sql`DELETE FROM public.inventory WHERE ${target} RETURNING id`);
+          WHERE company_id=${input.companyId} AND ${target} RETURNING id`
+      : sql`DELETE FROM public.inventory WHERE company_id=${input.companyId} AND ${target} RETURNING id`);
     if (!(result && typeof result === "object" && "rows" in result && Array.isArray(result.rows) && result.rows.length === 1)) {
       throw new Error("Linked receipt stock changed during compensation");
     }

@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import type { VoucherEntryInsertFields } from "../server/services/accounting/accountingTypes";
-import { buildPaymentReceiptPostingRequest } from "../server/services/accounting/paymentReceiptPosting";
+import type { VoucherEntryInsertFields } from "../server/services/accounting/account/accountingTypes";
+import { buildPaymentReceiptPostingRequest } from "../server/services/accounting/payment-receipt/paymentReceiptPosting";
 
 const targets: Record<string, keyof VoucherEntryInsertFields> = {
   ledger: "ledgerAccountId",

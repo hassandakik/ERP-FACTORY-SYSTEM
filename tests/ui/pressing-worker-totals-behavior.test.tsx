@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/export/RowsExportMenu", () => ({ RowsExportMenu: () => null }));
 
-import PressingWorkerTotals from "@/pages/factory/PressingWorkerTotals";
+import PressingWorkerTotals from "@/pages/factory/bale-stock-entry/PressingWorkerTotals";
 
 const ENDPOINT = "/api/factory/pressing-machines/report/worker-totals";
 

@@ -9,7 +9,7 @@ const ARTICLE = "P16-ARTICLE-A";
 const UNRELATED_ARTICLE = "P16-ARTICLE-B";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let customerId: number;
 let proformaId: number;
 let orderOneId: number;

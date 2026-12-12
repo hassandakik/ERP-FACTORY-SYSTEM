@@ -1,29 +1,41 @@
 import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./EditEmployeeDialog.tsx
-import type { usePayrollModel } from "./usePayrollModel";
+import type { Dispatch, SetStateAction } from "react";
+import type { UseFormReturn } from "react-hook-form";
+import type { Employee } from "@shared/schema";
+import type { useCompany } from "@/contexts/CompanyContext";
+import type { Company } from "@/contexts/useCompanySelectionState";
+import type {
+  BalePctRateDraft,
+  BaleRateDraft,
+  PayrollCompanyLocation,
+  PayrollLocation,
+  PayrollMutation,
+} from "./payrollContracts";
+import type { EmployeeFormData } from "./payrollSchemas";
+import type { EmployeeGroup } from "./payrollTypes";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { UserRound } from "lucide-react";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
 
 export interface EditEmployeeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  setEditingEmployee: PayrollModel["setEditingEmployee"];
-  editEmployeeForm: PayrollModel["editEmployeeForm"];
-  editEmployeeMutation: PayrollModel["editEmployeeMutation"];
-  employeeGroups: PayrollModel["employeeGroups"];
-  otherCompanies: PayrollModel["otherCompanies"];
-  selectedCompany: PayrollModel["selectedCompany"];
-  locations: PayrollModel["locations"];
-  allCompanyLocations: PayrollModel["allCompanyLocations"];
-  editBaleRates: PayrollModel["editBaleRates"];
-  setEditBaleRates: PayrollModel["setEditBaleRates"];
-  editBalePctRates: PayrollModel["editBalePctRates"];
-  setEditBalePctRates: PayrollModel["setEditBalePctRates"];
-  pctLocations: PayrollModel["allCompanyLocations"];
+  setEditingEmployee: (employee: Employee | null) => void;
+  editEmployeeForm: UseFormReturn<EmployeeFormData>;
+  editEmployeeMutation: PayrollMutation<EmployeeFormData>;
+  employeeGroups: EmployeeGroup[];
+  otherCompanies: Company[];
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
+  locations: PayrollLocation[];
+  allCompanyLocations: PayrollCompanyLocation[];
+  editBaleRates: BaleRateDraft[];
+  setEditBaleRates: Dispatch<SetStateAction<BaleRateDraft[]>>;
+  editBalePctRates: BalePctRateDraft[];
+  setEditBalePctRates: Dispatch<SetStateAction<BalePctRateDraft[]>>;
+  pctLocations: PayrollCompanyLocation[];
 }
 
 export function EditEmployeeDetailsFields({
@@ -96,8 +108,7 @@ export function EditEmployeeDetailsFields({
                     }}
                   />
               <FormControl>
-                <Input
-                  type="number"
+                <NumericInput
                   min="0"
                   step="0.01"
                   placeholder="0.00"

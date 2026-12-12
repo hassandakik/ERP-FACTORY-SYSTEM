@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../db";
 import { factoryUserProfiles, users } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -16,7 +17,7 @@ export async function getExportPriceVisibility(req: import("express").Request): 
 
     const role: string = req.user?.role || "";
     // Developer and Admin can always see everything in exports
-    if (role === "Developer" || role === "Admin") {
+    if (hasRolePermission(role, "system.admin")) {
       return { hideSelling: false, hideCost: false, hideProformaPrice: false };
     }
 
@@ -47,7 +48,7 @@ export interface ErpExportVisibility {
 async function loadErpExportFields(req: import("express").Request): Promise<string[]> {
   const { id, role } = req.user ?? {};
   if (!id || !role) throw new Error("ERP export visibility requires an authenticated role");
-  if (role === "Developer" || role === "Admin") return [];
+  if (hasRolePermission(role, "system.admin")) return [];
 
   const [user] = await db
     .select({ hiddenErpCostFields: users.hiddenErpCostFields })

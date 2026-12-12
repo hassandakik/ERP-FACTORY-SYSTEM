@@ -2,11 +2,11 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { LEDGER_ACCOUNT_TREE_TRIGGER } from "../ledgerIntegrityGuard";
-import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "../voucherBalanceGuard";
-import { OPENING_BALANCE_LOCK_TABLES, openingBalanceLockTriggerName } from "../openingBalanceLock";
-import { CURRENCY_NORMALIZATION_TRIGGER } from "../currencyNormalizationGuard";
-import { classifyVoucherLedgerExpectation } from "../voucherLedgerExpectation";
+import { LEDGER_ACCOUNT_TREE_TRIGGER } from "./ledgerIntegrityGuard";
+import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "./voucherBalanceGuard";
+import { OPENING_BALANCE_LOCK_TABLES, openingBalanceLockTriggerName } from "../fiscal-review/openingBalanceLock";
+import { CURRENCY_NORMALIZATION_TRIGGER } from "./currencyNormalizationGuard";
+import { classifyVoucherLedgerExpectation } from "../accounting-audit/voucherLedgerExpectation";
 import { buildTrialBalance } from "./trialBalance";
 
 export type IntegrityStatus = "pass" | "warn" | "fail";

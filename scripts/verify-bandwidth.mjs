@@ -20,7 +20,8 @@ const app = read("client/src/App.tsx");
 const screenFeed = read("client/src/hooks/use-screen-feed.ts");
 const screenFeedCaptureEngine = read("client/src/hooks/screen-feed-capture-engine.ts");
 const presence = read("client/src/hooks/use-presence.ts");
-const lazyImports = read("build/viteLazyHeavyImportsPlugin.ts");
+const stockInSalesSummaryModel = read("client/src/pages/stock-in-sales-report/StockInSalesReportSummaryModel.ts");
+const stockInSalesDetailModel = read("client/src/pages/stock-in-sales-report/StockInSalesReportDetailModel.ts");
 const labelAssetPlugin = read("build/viteLabelAssetExtractionPlugin.ts");
 const viteConfig = read("vite.config.ts");
 const bandwidthDebug = read("server/middleware/bandwidthDebug.ts");
@@ -30,7 +31,7 @@ const payloadGuard = read("client/src/lib/bandwidthPayloadGuard.ts");
 const accountingGuard = read("client/src/lib/accountingRequestFetchGuard.ts");
 const apiBridge = read("server/runtime/apiPagination.mjs");
 const inventoryRoutes = [
-  read("server/routes/inventoryRoutes.ts"),
+  read("server/routes/inventory/inventoryRoutes.ts"),
   read("server/routes/inventory/inventoryQueryService.ts"),
 ].join("\n");
 const readMicrocache = read("server/routes/performance/readMicrocache.ts");
@@ -72,10 +73,15 @@ requireText(
   "captureAndUploadScreenFrame",
   "The screen-feed scheduler must delegate heavy rendering to the capture engine."
 );
-requireText(lazyImports, 'await import("@/lib/excelHelper")', "ExcelJS must load only after an export request.");
-requireText(lazyImports, "StockInSalesReport.tsx", "The main Stock In and Sales report must be covered.");
-requireText(lazyImports, "StockInSalesReportDetail.tsx", "The detail report must be covered.");
-requireText(viteConfig, "lazyHeavyImportsPlugin()", "The lazy-heavy-import Vite plugin must remain enabled.");
+// The Stock In and Sales exports load the workbook writer at click time in
+// source (formerly a build-time rewrite in build/viteLazyHeavyImportsPlugin.ts).
+for (const [model, label] of [
+  [stockInSalesSummaryModel, "main Stock In and Sales report"],
+  [stockInSalesDetailModel, "Stock In and Sales detail report"],
+]) {
+  requireText(model, 'await import("@/lib/operationalExcelExport")', `The ${label} must load ExcelJS only after an export request.`);
+  rejectText(model, 'from "@/lib/excelHelper"', `The ${label} must not import ExcelJS statically.`);
+}
 
 requireText(presence, 'document.visibilityState === "visible"', "Presence heartbeats must pause in hidden tabs.");
 requireText(bandwidthDebug, "totalApiResponseBytes", "Bandwidth snapshots must report total API bytes.");
@@ -187,7 +193,7 @@ requireText(
 );
 requireText(
   payloadGuard,
-  'pathname === "/api/containers"',
+  "pathname === API.containers.list.path",
   "Full container list query keys must be cleared outside OTW."
 );
 requireText(
@@ -283,7 +289,7 @@ rejectText(
 // Phase 4: static assets, image extraction, and production build budgets.
 requireText(viteConfig, "labelAssetExtractionPlugin()", "The label asset extraction plugin must remain enabled.");
 requireText(viteConfig, "cssColorMixPlugin()", "CSS color-mix() must be resolved at build time so capture can skip the style walk.");
-requireText(viteConfig, 'return "label-printing";', "Label printing code must remain isolated from core bundles.");
+requireText(viteConfig, 'name: "label-printing"', "Label printing code must remain isolated from core bundles.");
 requireText(labelAssetPlugin, "EMBEDDED_LABEL_LOGO_RE", "The embedded label logo must be replaced during builds.");
 requireText(labelAssetPlugin, "createHash", "The extracted label logo must use a content-derived filename.");
 requireText(labelAssetPlugin, "this.emitFile", "The extracted label logo must be emitted as a build asset.");

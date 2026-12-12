@@ -64,7 +64,7 @@ vi.mock("../server/db", async () => {
   };
 });
 
-import { registerReportsClosingStockRoutes } from "../server/routes/reportsClosingStockRoutes";
+import { registerReportsClosingStockRoutes } from "../server/routes/reports/reportsClosingStockRoutes";
 
 type Handler = (req: unknown, res: unknown) => Promise<void>;
 const handlers = new Map<string, Handler>();

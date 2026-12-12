@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../server/routes/helpers/partyOpeningSide", () => ({
   loadPartyOpeningSides: async () => new Map(),
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: vi.fn(),
 }));
 

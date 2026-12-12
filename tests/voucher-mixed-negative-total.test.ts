@@ -7,7 +7,7 @@ const TEST_PREFIX = "mixneg";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 beforeAll(async () => {
   ctx = await seedTestData(TEST_PREFIX);

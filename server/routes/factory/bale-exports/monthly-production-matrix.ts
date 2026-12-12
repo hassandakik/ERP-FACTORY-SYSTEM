@@ -11,7 +11,7 @@ import { mergeActiveMatrixOrder } from "./monthly-production-order";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
-// client/src/pages/factory/useFactoryMonthlyProductionMatrixState.tsx sends { productIds }.
+// client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixState.tsx sends { productIds }.
 // The handler answers a missing or malformed list with its own message.
 const matrixOrderInput = {
   query: emptyQuery,

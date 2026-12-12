@@ -1,7 +1,8 @@
 /**
- * How the POS screen saves sales and drafts (client/src/pages/pos/hooks/usePosMutations.ts).
+ * How the POS screen saves sales and drafts
+ * (client/src/pages/pos/hooks/usePosSaleSubmission.ts and usePosDraftMutations.ts).
  *
- * The hook picks the posting route from the company: an edit goes to the
+ * The sale hook picks the posting route from the company: an edit goes to the
  * voucher sales editor; an ordinary company posts to /api/pos/sales; a
  * Supplier Partner first asks the server whether it is Golden Coast, then
  * either posts the atomic HADI sale or falls back to the generic SP sale - and
@@ -49,7 +50,8 @@ vi.mock("@/api/posApi", () => ({
   removePosDraftSummary: harness.removePosDraftSummary,
 }));
 
-import { usePosMutations } from "@/pages/pos/hooks/usePosMutations";
+import { usePosSaleSubmission } from "@/pages/pos/hooks/usePosSaleSubmission";
+import { usePosDraftMutations } from "@/pages/pos/hooks/usePosDraftMutations";
 
 const LOCATION = { id: 12, name: "Lusaka Shop", whatsappGroupChatId: null } as never;
 const ROWS = [
@@ -76,42 +78,40 @@ const SALE = {
 
 function setters() {
   return {
-    setSavedSale: vi.fn(),
-    setSaleJustCompleted: vi.fn(),
-    setShowPrintDialog: vi.fn(),
+    onSaved: vi.fn(),
     setCurrentDraftId: vi.fn(),
     setLastAutosaved: vi.fn(),
-    setPendingAutoSend: vi.fn(),
-    setPendingStockSend: vi.fn(),
-    setStockWaStatus: vi.fn(),
     toast: vi.fn(),
   };
 }
 
-type Options = Partial<Parameters<typeof usePosMutations>[0]>;
+type Options = Partial<Parameters<typeof usePosSaleSubmission>[0] & Parameters<typeof usePosDraftMutations>[0]>;
 
 function renderPos(options: Options = {}) {
   const spies = setters();
   const clientSaleIdRef = { current: "sale-uuid-1" };
   const lastSavedFingerprintRef = { current: "" };
-  const { result } = renderHook(() =>
-    usePosMutations({
-      activeLocation: LOCATION,
-      clientSaleIdRef,
-      rows: ROWS,
-      isCreditSale: false,
-      paymentAccountType: "cash",
-      paymentAccountId: "3",
-      selectedCustomerId: "",
-      currentDraftId: null,
-      notes: "Mary Banda",
-      lastSavedFingerprintRef,
-      ...spies,
-      ...options,
-    } as Parameters<typeof usePosMutations>[0])
-  );
+  const params = {
+    activeLocation: LOCATION,
+    clientSaleIdRef,
+    rows: ROWS,
+    isCreditSale: false,
+    paymentAccountType: "cash",
+    paymentAccountId: "3",
+    selectedCustomerId: "",
+    currentDraftId: null,
+    notes: "Mary Banda",
+    lastSavedFingerprintRef,
+    ...spies,
+    ...options,
+  } as Parameters<typeof usePosSaleSubmission>[0] & Parameters<typeof usePosDraftMutations>[0];
+  const { result } = renderHook(() => ({
+    saveMutation: usePosSaleSubmission(params),
+    ...usePosDraftMutations(params),
+  }));
   return { result, spies, clientSaleIdRef, lastSavedFingerprintRef };
 }
+const savedSale = (spies: ReturnType<typeof setters>) => spies.onSaved.mock.calls.at(-1)?.[0];
 
 const json = (body: unknown) => ({ json: async () => body });
 const lastRequest = () => harness.apiRequest.mock.calls.at(-1);
@@ -156,9 +156,11 @@ describe("saving a sale", () => {
 
     expect(lastRequest()).toEqual(["POST", "/api/pos/sales", SALE]);
     expect(clientSaleIdRef.current).toBe("fresh-uuid");
-    expect(spies.setSaleJustCompleted).toHaveBeenCalledWith(true);
-    expect(spies.setShowPrintDialog).toHaveBeenCalledWith(true);
-    expect(spies.setStockWaStatus).toHaveBeenCalledWith("not_configured");
+    expect(spies.onSaved).toHaveBeenCalledWith({
+      sale: { voucher: { id: 900, voucherNumber: "SALE-900", customerId: 44 } },
+      isNew: true,
+      whatsAppTarget: null,
+    });
     expect(harness.invalidateLocationInventoryQueries).toHaveBeenCalledWith(12);
     expect(harness.invalidateCustomerBalances).toHaveBeenCalledWith(44);
     expect(spies.toast).toHaveBeenCalledWith(
@@ -166,22 +168,13 @@ describe("saving a sale", () => {
     );
   });
 
-  it("queues the WhatsApp receipt and stock message when the location has a group", async () => {
-    vi.useFakeTimers();
-    try {
-      const { result, spies } = renderPos({ activeLocation: { ...LOCATION, whatsappGroupChatId: "group-1" } as never });
-      await act(async () => {
-        await result.current.saveMutation.mutate(SALE as never);
-      });
+  it("names the WhatsApp target of a new sale when the location has a group", async () => {
+    const { result, spies } = renderPos({ activeLocation: { ...LOCATION, whatsappGroupChatId: "group-1" } as never });
+    await act(async () => {
+      await result.current.saveMutation.mutate(SALE as never);
+    });
 
-      expect(spies.setPendingAutoSend).toHaveBeenCalledWith({ voucherId: 900, locationId: 12 });
-      expect(spies.setStockWaStatus).toHaveBeenCalledWith("sending");
-      expect(spies.setPendingStockSend).not.toHaveBeenCalled();
-      act(() => vi.advanceTimersByTime(3000));
-      expect(spies.setPendingStockSend).toHaveBeenCalledWith(true);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(savedSale(spies).whatsAppTarget).toEqual({ voucherId: 900, locationId: 12 });
   });
 
   it("edits through the voucher sales editor, keeping the original payment for a POS user", async () => {
@@ -197,7 +190,7 @@ describe("saving a sale", () => {
       { id: 501, stockItemId: 5, quantity: "2", sellingPrice: "10" },
       { id: 502, stockItemId: 6, quantity: "1", sellingPrice: "25", originalCurrencyRate: "525" },
     ]);
-    expect(spies.setSaleJustCompleted).not.toHaveBeenCalled();
+    expect(savedSale(spies)).toMatchObject({ isNew: false, whatsAppTarget: null });
     expect(harness.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/vouchers/77"] });
     expect(titles(spies.toast)).toContain("Sale Updated");
   });
@@ -263,7 +256,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
         { stockItemId: 6, qty: "1", unitPriceUsd: "25.00" },
       ],
     });
-    expect(spies.setSavedSale).toHaveBeenCalledWith(
+    expect(savedSale(spies).sale).toEqual(
       expect.objectContaining({
         voucherNumber: "GC-REV-1",
         grandTotal: "45.00",
@@ -330,7 +323,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
         ],
       },
     ]);
-    expect(spies.setSavedSale).toHaveBeenCalledWith(
+    expect(savedSale(spies).sale).toEqual(
       expect.objectContaining({
         voucher: { id: 310, voucherNumber: "SP-SALE-31", customerId: undefined },
         grandTotal: "45.00",

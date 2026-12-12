@@ -1,5 +1,9 @@
 import type { Request } from "express";
-import { DurableFinancialOperationError } from "./durableFinancialOperation";
+import {
+  DurableFinancialOperationError,
+  financialOperationFingerprint,
+  type OptionalDurableFinancialOperationInput,
+} from "./durableFinancialOperation";
 
 export function financialOperationRequestPayload(body: unknown): unknown {
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
@@ -47,6 +51,29 @@ export function resolveOptionalFinancialOperationKey(req: Request): string | nul
     }
     throw error;
   }
+}
+
+/**
+ * The durable-operation input of a create request whose identity is optional:
+ * the key from X-Idempotency-Key / clientRequestId (null when neither is sent)
+ * and a fingerprint of the method, path, company and body without the key.
+ */
+export function optionalFinancialOperationInput(
+  req: Request,
+  companyId: number,
+  operationName: string
+): OptionalDurableFinancialOperationInput {
+  return {
+    companyId,
+    operationName,
+    idempotencyKey: resolveOptionalFinancialOperationKey(req),
+    requestFingerprint: financialOperationFingerprint({
+      method: req.method,
+      path: req.path,
+      companyId,
+      body: financialOperationRequestPayload(req.body),
+    }),
+  };
 }
 
 export function financialOperationErrorStatus(error: unknown): number {

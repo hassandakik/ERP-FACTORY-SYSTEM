@@ -1,4 +1,4 @@
-import { editCommittedHistoricalLinkedTrade } from "../../services/intercompany/historicalLinkedTradeEdit";
+import { editCommittedHistoricalLinkedTrade } from "../../services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 /** Phase 3 API for linked purchase-order edits and shared invoice allocations. */
 import type { Express, Request, Response } from "express";

@@ -119,8 +119,8 @@ function RentalUnitCard({
             tone: unit.isInternalLeaseProjection
               ? "text-muted-foreground"
               : landlordView
-                ? "text-green-600 dark:text-green-400"
-                : "text-red-600 dark:text-red-400",
+                ? "text-success-soft-foreground"
+                : "text-destructive-soft-foreground",
           }
         : credit > 0 && landlordView
           ? {
@@ -133,8 +133,8 @@ function RentalUnitCard({
               tone: unit.isInternalLeaseProjection
                 ? "text-muted-foreground"
                 : landlordView
-                  ? "text-red-600 dark:text-red-400"
-                  : "text-green-600 dark:text-green-400",
+                  ? "text-destructive-soft-foreground"
+                  : "text-success-soft-foreground",
             }
           : { label: "Outstanding", text: fmtMoneyCurrency(0, currency), tone: "text-muted-foreground" };
 

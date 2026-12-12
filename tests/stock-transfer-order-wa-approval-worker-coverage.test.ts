@@ -12,15 +12,15 @@ const hoisted = vi.hoisted(() => ({
   execute: null as null | ((batchId: number) => Promise<unknown>),
   queued: [] as number[],
 }));
-vi.mock("../server/services/stockTransferOrderWhatsAppBatchExecution", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../server/services/stockTransferOrderWhatsAppBatchExecution")>();
+vi.mock("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution")>();
   return {
     ...real,
     executeStockTransferOrderWaBatch: (batchId: number) =>
       hoisted.execute ? hoisted.execute(batchId) : real.executeStockTransferOrderWaBatch(batchId),
   };
 });
-vi.mock("../server/services/stockTransferOrderWaDeliveryWorker", () => ({
+vi.mock("../server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker", () => ({
   queueStockTransferOrderWaDeliveries: (batchId: number) => hoisted.queued.push(batchId),
 }));
 
@@ -32,7 +32,7 @@ import {
   startStockTransferOrderWaApprovalWorker,
   stockTransferOrderWaExecutionEnabled,
   sweepStockTransferOrderWaDecisions,
-} from "../server/services/stockTransferOrderWhatsAppApprovalWorker";
+} from "../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker";
 
 const ENV_KEYS = ["STO_WA_PRODUCTION_ACTIVATED", "STO_WA_APPROVAL_EXECUTION_ENABLED", "ENABLE_SCHEDULERS"] as const;
 let savedEnv: Record<string, string | undefined> = {};
@@ -73,10 +73,13 @@ afterEach(() => {
  */
 function fakeScan(scan: () => Promise<unknown>) {
   const client = {
-    query: (text: unknown) =>
-      String(typeof text === "string" ? text : (text as { text?: string })?.text).includes("approval_batches")
-        ? scan()
-        : Promise.resolve({ rows: [] }),
+    query: (text: unknown) => {
+      const sqlText = String(typeof text === "string" ? text : (text as { text?: string })?.text);
+      if (sqlText.includes("approval_batches")) return scan();
+      // Interval ticks run under the cluster job lease (audit 4.8): grant it.
+      if (sqlText.includes("scheduler_job_leases")) return Promise.resolve({ rows: [{}], rowCount: 1 });
+      return Promise.resolve({ rows: [] });
+    },
     release: () => undefined,
   };
   return vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);

@@ -119,6 +119,7 @@ export const baleRecodeItems = pgTable("bale_recode_items", {
   oldReferenceCode: text("old_reference_code").notNull(),
   newReferenceCode: text("new_reference_code"),
   productName: text("product_name"),
+  productNameAr: text("product_name_ar"),
   articleCode: text("article_code"),
   weightKg: text("weight_kg"),
   status: text("status").notNull().default("SUCCESS"),

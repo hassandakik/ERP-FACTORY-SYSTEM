@@ -27,8 +27,8 @@ export function PersonInfoCard({
 export function PersonInfoRow({ label, value, testId }: { label: string; value: ReactNode; testId?: string }) {
   return (
     <div className="flex justify-between border-b py-1.5 text-sm last:border-0">
-      <span className="mr-3 shrink-0 text-muted-foreground">{label}</span>
-      <span className="text-right font-medium" data-testid={testId}>
+      <span className="me-3 shrink-0 text-muted-foreground">{label}</span>
+      <span className="text-end font-medium" data-testid={testId}>
         {value === null || value === undefined || value === "" ? "—" : value}
       </span>
     </div>

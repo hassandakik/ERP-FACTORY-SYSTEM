@@ -72,7 +72,7 @@ export function ConfirmDisposalDialog({
             {notes && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Notes</span>
-                <span className="max-w-xs text-right font-medium">{notes}</span>
+                <span className="max-w-xs text-end font-medium">{notes}</span>
               </div>
             )}
           </div>
@@ -89,11 +89,11 @@ export function ConfirmDisposalDialog({
           >
             {isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing...
+                <Loader2 className="me-2 h-4 w-4 animate-spin" /> Processing...
               </>
             ) : (
               <>
-                <Trash2 className="mr-2 h-4 w-4" /> Confirm Disposal
+                <Trash2 className="me-2 h-4 w-4" /> Confirm Disposal
               </>
             )}
           </Button>
@@ -144,11 +144,11 @@ export function DeleteDispatchDialog({
           >
             {isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Deleting...
+                <Loader2 className="me-2 h-4 w-4 animate-spin" /> Deleting...
               </>
             ) : (
               <>
-                <Trash2 className="mr-2 h-4 w-4" /> Delete &amp; Restore Bales
+                <Trash2 className="me-2 h-4 w-4" /> Delete &amp; Restore Bales
               </>
             )}
           </Button>

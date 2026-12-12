@@ -32,7 +32,7 @@ vi.mock("../server/db", () => ({
   },
   pool: { query: harness.poolQuery },
 }));
-vi.mock("../server/services/factory/daybookSourceIntegrity", () => ({
+vi.mock("../server/services/factory/daybook-source-integrity/daybookSourceIntegrity", () => ({
   buildPaginationIntegrityConditions: harness.buildPaginationIntegrityConditions,
 }));
 vi.mock("@shared/schema", () => ({
@@ -56,7 +56,7 @@ vi.mock("drizzle-orm", () => ({
   or: (...conditions: unknown[]) => conditions,
 }));
 
-import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/factoryDaybookPaginationRoutes";
+import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/pagination/factoryDaybookPaginationRoutes";
 
 describe("factory Daybook pagination route", () => {
   beforeEach(() => {

@@ -8,6 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type Company, insertCompanySchema } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 export type CompanyFormValues = z.infer<typeof insertCompanySchema>;
 
@@ -26,7 +27,7 @@ export function useCompaniesTabData() {
     isError: isCompaniesError,
     refetch: refetchCompanies,
   } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   const companyForm = useForm<CompanyFormValues>({
@@ -49,7 +50,7 @@ export function useCompaniesTabData() {
         const res = await apiRequest("PATCH", `/api/companies/${editingCompany.id}`, payload);
         return res.json();
       } else {
-        const res = await apiRequest("POST", "/api/companies", payload);
+        const res = await apiRequest("POST", API.companies.list.path, payload);
         return res.json();
       }
     },
@@ -58,7 +59,7 @@ export function useCompaniesTabData() {
         title: editingCompany ? "Updated" : "Created",
         description: editingCompany ? "Company updated." : "Company created.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
       if (editingCompany) {
         queryClient.invalidateQueries({ queryKey: [`/api/companies/${editingCompany.id}`] });
@@ -73,7 +74,7 @@ export function useCompaniesTabData() {
       queryClient.removeQueries({
         predicate: (query) => {
           const first = query.queryKey[0];
-          return typeof first === "string" && first.startsWith("/api/suppliers");
+          return typeof first === "string" && first.startsWith(API.suppliers.list.path);
         },
       });
 
@@ -104,7 +105,7 @@ export function useCompaniesTabData() {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Company deleted successfully." });
-      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
       setCompanyToDelete(null);
       setDeleteConfirmationCode("");

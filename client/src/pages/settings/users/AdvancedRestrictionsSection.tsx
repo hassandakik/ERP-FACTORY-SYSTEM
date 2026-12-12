@@ -30,7 +30,7 @@ export function AdvancedRestrictionsSection({
             onClick={() => setFactoryTabsVisible(FACTORY_TABS, true)}
             data-testid="button-factory-tabs-show-all"
           >
-            <Check className="h-3 w-3 mr-1" />
+            <Check className="h-3 w-3 me-1" />
             Show All
           </Button>
           <Button
@@ -39,7 +39,7 @@ export function AdvancedRestrictionsSection({
             onClick={() => setFactoryTabsVisible(FACTORY_TABS, false)}
             data-testid="button-factory-tabs-hide-all"
           >
-            <X className="h-3 w-3 mr-1" />
+            <X className="h-3 w-3 me-1" />
             Hide All
           </Button>
         </div>
@@ -64,7 +64,7 @@ export function AdvancedRestrictionsSection({
                     {isOpen ? (
                       <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
                     )}
                     <span className="text-xs font-semibold">{group}</span>
                     <Badge variant="secondary" className="text-xs">
@@ -94,7 +94,7 @@ export function AdvancedRestrictionsSection({
                 </div>
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1 px-2 py-1.5 pl-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-1 px-2 py-1.5 ps-8">
                   {groupTabs.map((tab) => (
                     <div key={tab.key} className="flex items-center gap-2">
                       <Checkbox
@@ -135,7 +135,7 @@ export function AdvancedRestrictionsSection2({
             onClick={() => setPageAccess((prev) => new Set([...prev, ...ALL_FACTORY_PAGES.map((p) => p.key)]))}
             data-testid="button-factory-pages-all"
           >
-            <Check className="h-3 w-3 mr-1" />
+            <Check className="h-3 w-3 me-1" />
             Select all
           </Button>
           <Button
@@ -150,7 +150,7 @@ export function AdvancedRestrictionsSection2({
             }
             data-testid="button-factory-pages-none"
           >
-            <X className="h-3 w-3 mr-1" />
+            <X className="h-3 w-3 me-1" />
             Clear
           </Button>
         </div>
@@ -179,7 +179,7 @@ export function AdvancedRestrictionsSection2({
                   </Badge>
                 )}
               </div>
-              <div className="ml-6 grid grid-cols-1 md:grid-cols-2 gap-1">
+              <div className="ms-6 grid grid-cols-1 md:grid-cols-2 gap-1">
                 {groupPages.map((page) => (
                   <div key={page.key} className="flex items-center gap-2">
                     <Checkbox

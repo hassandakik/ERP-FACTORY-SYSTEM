@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
  * Intentional cross-company account picker for the Admin migration utility.
  * The endpoint still requires an authenticated session, an Admin/Developer
@@ -9,5 +10,5 @@ export function isAccountMigrationSourceReadPath(method: string, path: string): 
 }
 
 export function canReadAccountMigrationSource(method: string, path: string, role: string | null | undefined): boolean {
-  return isAccountMigrationSourceReadPath(method, path) && (role === "Admin" || role === "Developer");
+  return isAccountMigrationSourceReadPath(method, path) && hasRolePermission(role, "system.admin");
 }

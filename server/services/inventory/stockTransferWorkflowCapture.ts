@@ -35,7 +35,7 @@ import {
   saveStockTransferLifecycleTx,
   type SaveStockTransferLifecycleInput,
   type StockTransferLifecycleResult,
-} from "../stockTransferLifecycle";
+} from "../stock-transfer-lifecycle/stockTransferLifecycle";
 
 function captureActive(): boolean {
   return isPhase9LanPrimary() || pcLocalEntryMode();

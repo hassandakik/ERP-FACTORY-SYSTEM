@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { RENTAL_MODULE_ACCOUNTS } from "../services/accounting/unifiedAccountingFoundation";
-import { registerRentalRoutes } from "./rentalRouteFactory";
+import { registerRentalRoutes } from "./shared/rentalRouteFactory";
 
 export function registerFactoryRentalRoutes(app: Express) {
   const { income, expense } = RENTAL_MODULE_ACCOUNTS.FACTORY;

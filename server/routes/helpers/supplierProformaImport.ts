@@ -7,6 +7,7 @@ import { logger } from "../../lib/logger";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { buildAliasMap, resolveBarcode } from "./proformaBarcodeHelpers";
 import { normalizeProformaImportLines, type NormalizedProformaImportLine } from "./proformaImportValidation";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const MAX_IMPORT_LINES = 10_000;
 const BULK_CHUNK_SIZE = 50;
@@ -60,7 +61,7 @@ export async function importSupplierProformaLines(req: Request, res: Response): 
           eq(supplierProformas.companyId, companyId)
         )
       );
-    if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+    if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
     const rawLines = req.body?.lines;
     if (!Array.isArray(rawLines) || rawLines.length === 0) {

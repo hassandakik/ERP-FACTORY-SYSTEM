@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { retailVariantInventory } from "@shared/schema";
 import { type DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { type RetailJournalActor } from "./retailLedgerPosting";
+import { type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
 
 export interface RetailStockKey {
   variantId: number;

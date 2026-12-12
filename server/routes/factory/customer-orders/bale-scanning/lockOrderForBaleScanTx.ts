@@ -1,5 +1,5 @@
 // Extracted from ./recordOrderBaleScan.ts
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { customerOrders } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
@@ -60,6 +60,16 @@ export async function lockOrderForBaleScanTx(
         ok: false,
         httpStatus: 400,
         body: { message: "Cannot add bales to a V5 order that is already in PENDING_VERIFICATION" },
+      },
+    };
+  }
+  if (!isPriorityScan && currentOrder.proformaIdUsed !== order.proformaIdUsed) {
+    return {
+      done: true as const,
+      value: {
+        ok: false,
+        httpStatus: 409,
+        body: { message: "Loading proforma changed while scanning. Refresh the loading and scan again." },
       },
     };
   }

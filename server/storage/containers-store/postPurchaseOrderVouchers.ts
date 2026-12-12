@@ -1,5 +1,5 @@
 // Extracted from ./purchase-orders.ts
-import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { resolvePoImportCreditTarget } from "../../services/accounting/poImportAccounting";
 import { eq, and, isNull } from "drizzle-orm";
 import { type DbTransaction } from "../../db";

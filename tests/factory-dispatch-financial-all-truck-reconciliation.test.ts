@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateOrderDispatchReconciliation,
   type OrderReconciliationInput,
-} from "../server/routes/factory/customer-orders/loadingDispatchOrderReconciliationModel";
+} from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 
 function fixture(): OrderReconciliationInput {
   return {

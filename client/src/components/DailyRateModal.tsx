@@ -1,7 +1,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -142,9 +142,8 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
                     1 {company?.baseCurrency} = X {company?.displayCurrency} (today)
                   </FormLabel>
                   <FormControl>
-                    <Input
+                    <NumericInput
                       {...field}
-                      type="number"
                       step="0.000001"
                       placeholder={`Enter ${company?.displayCurrency} per ${company?.baseCurrency}`}
                       autoFocus
@@ -182,7 +181,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
                 disabled={createRateMutation.isPending || !todayRateCheck?.today}
                 data-testid="button-save-daily-rate"
               >
-                {createRateMutation.isPending && <RefreshCw className="h-4 w-4 mr-2 animate-spin" />}
+                {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
                 {changeMode ? "Save Rate" : "Set Today's Rate"}
               </Button>
             </div>

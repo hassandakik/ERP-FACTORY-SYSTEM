@@ -41,7 +41,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "vwithentries";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let linkedLedgerId: number;
 let linkedCustomerId: number;
 let unlinkedCustomerId: number;

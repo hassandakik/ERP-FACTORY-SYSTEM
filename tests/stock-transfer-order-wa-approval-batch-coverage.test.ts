@@ -1,6 +1,6 @@
 /**
  * Stock Transfer Order WhatsApp approval snapshots
- * (server/services/stockTransferOrderWhatsAppApprovalBatch.ts) against the real
+ * (server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch.ts) against the real
  * database: every refusal of createStockTransferOrderApprovalDraft, and every
  * staleness check of assertStockTransferOrderApprovalBatchCurrent. Nothing here
  * sends a message; the service never does.
@@ -12,7 +12,7 @@ import {
   createStockTransferOrderApprovalDraft,
   stockTransferOrderIntegerIdArray,
   StockTransferOrderApprovalError,
-} from "../server/services/stockTransferOrderWhatsAppApprovalBatch";
+} from "../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 import {
   createStoWaFixture,
   STO_DEST_CHAT,

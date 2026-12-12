@@ -11,7 +11,7 @@ The existing live/current Net Position calculations are preserved. Historical sn
 
 ## Phase 5 implementation
 
-1. **New date-specific service:** `server/services/factory/netPositionHistoricalPipeline.ts` returns one historical OTW and scanned-order projection under `FactoryNetPositionAsOf`, with a shared timestamp cutoff and warning codes.
+1. **New date-specific service:** `server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts` returns one historical OTW and scanned-order projection under `FactoryNetPositionAsOf`, with a shared timestamp cutoff and warning codes.
 2. **OTW eligibility:** the `factory_containers.created_at` date decides when a container can first enter historical OTW, and `deleted_at` excludes it only if deleted by the cutoff. Never exclude October 19 OTW simply because its *current* status is OFFLOADED/RECEIVED.
 3. **Partial/full receipts:** source `factory_container_receipts.receipt_date` and `created_at` events. Only receipts recorded and effective by the cutoff subtract from outstanding planned kg. If a second receipt arrives October 21, the October 19/20 OTW balance still includes those unreceived kilograms. `historicalOtwRemaining` calculates the share; receipts exceeding planned quantity are capped and flagged, not represented as a negative asset.
 4. **Legacy offload:** for containers with no receipt events, use qualifying `factory_raw_stock.offloaded_at`/created timestamp as provisional cumulative fallback. Explicitly warn this source cannot reconstruct edits/partial receipts precisely; do not infer unobserved movements. Never use current container status as historical offload timestamp.

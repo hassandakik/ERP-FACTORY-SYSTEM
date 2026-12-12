@@ -130,7 +130,7 @@ The [Phase 10 handoff](./online-retail-sack-lifecycle-phase10.md) records operat
 
 ## Existing integration points discovered
 
-- Supplier receipt and payable: server/services/retail/retailSupplierPurchaseService.ts,
+- Supplier receipt and payable: server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService.ts,
   beginRetailSupplierPurchaseOperation.ts and parseRetailSupplierPurchase.ts.
   Existing receipt posts catalog, quantity and payable together. Refactor into
   reusable transaction-level operations; pending confirmation and submission
@@ -146,7 +146,7 @@ The [Phase 10 handoff](./online-retail-sack-lifecycle-phase10.md) records operat
 - Transfers: server/routes/pos/retailTransferWorkflowRoutes.ts supports
   dispatch/receive and in-transit accounting. Extend immediate and deferred
   movements, preserving original batch identity in transit.
-- Sale and return: server/services/retail/createRetailSaleInTx.ts and
+- Sale and return: server/services/retail/retail-sale/createRetailSaleInTx.ts and
   retailSaleService.ts. Extend all stock mutation routes, returns, cancellation,
   adjustment, deletion, counts and cost correction, not just the new UI.
 - Net Position: server/services/retail/retailNetPositionStock.ts switches

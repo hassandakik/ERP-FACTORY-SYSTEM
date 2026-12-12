@@ -1,6 +1,18 @@
-import { createContext, useContext, useEffect, useState, useRef, useCallback, type MutableRefObject } from "react";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  type MutableRefObject,
+} from "react";
+import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { queryClient } from "@/lib/queryClient";
+import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
+import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { invalidateBandwidthReadCaches } from "@/lib/bandwidthInvalidationPolicy";
 import {
   getBrowserConnection,
   getConnectivityPollDelay,
@@ -34,24 +46,20 @@ export function useConnectivity(): ConnectivityContextValue {
   return useContext(ConnectivityContext);
 }
 
+const STUB_CONNECTIVITY_VALUE: ConnectivityContextValue = {
+  status: "online",
+  isOnline: true,
+  isSyncing: false,
+  lastSyncedAt: null,
+  pendingCount: 0,
+  failedCount: 0,
+  conflictCount: 0,
+  triggerSync: () => {},
+  refreshCounts: async () => {},
+};
+
 function StubConnectivityProvider({ children }: Props) {
-  return (
-    <ConnectivityContext.Provider
-      value={{
-        status: "online",
-        isOnline: true,
-        isSyncing: false,
-        lastSyncedAt: null,
-        pendingCount: 0,
-        failedCount: 0,
-        conflictCount: 0,
-        triggerSync: () => {},
-        refreshCounts: async () => {},
-      }}
-    >
-      {children}
-    </ConnectivityContext.Provider>
-  );
+  return <ConnectivityContext.Provider value={STUB_CONNECTIVITY_VALUE}>{children}</ConnectivityContext.Provider>;
 }
 
 interface ConnectivityWatch {
@@ -193,12 +201,23 @@ function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshC
     }
     void refreshCounts();
   };
+  // A durable sale receipt can arrive before the socket reconnects. Refresh
+  // this till ourselves rather than depending on the WebSocket echo.
+  const onPosSaleSynced = (event: Event) => {
+    const detail = (event as CustomEvent<{ companyId: number; locationId: number }>).detail;
+    const scope = captureCompanyReadSnapshot();
+    if (!isMountedRef.current || scope.transitioning || scope.companyId !== detail?.companyId) return;
+    invalidateBandwidthReadCaches("live");
+    void invalidateLocationInventoryQueries(detail.locationId);
+  };
+  window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
   // Records saved on, or delivered from, this laptop change the counters.
   const browserChanged = () => void refreshCounts();
   window.addEventListener("erp:sync", handler);
   window.addEventListener("erp:browser-sync-changed", browserChanged);
   return () => {
     window.removeEventListener("erp:sync", handler);
+    window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
     window.removeEventListener("erp:browser-sync-changed", browserChanged);
   };
 }
@@ -250,26 +269,24 @@ function FullConnectivityProvider({ children }: Props) {
 
   const status: ConnectivityStatus = !isOnline ? "offline" : isSyncing ? "syncing" : "online";
 
-  return (
-    <ConnectivityContext.Provider
-      value={{
-        status,
-        isOnline,
-        isSyncing,
-        lastSyncedAt,
-        pendingCount,
-        failedCount,
-        conflictCount,
-        triggerSync,
-        refreshCounts,
-      }}
-    >
-      {children}
-    </ConnectivityContext.Provider>
+  const value = useMemo<ConnectivityContextValue>(
+    () => ({
+      status,
+      isOnline,
+      isSyncing,
+      lastSyncedAt,
+      pendingCount,
+      failedCount,
+      conflictCount,
+      triggerSync,
+      refreshCounts,
+    }),
+    [status, isOnline, isSyncing, lastSyncedAt, pendingCount, failedCount, conflictCount, triggerSync, refreshCounts]
   );
+  return <ConnectivityContext.Provider value={value}>{children}</ConnectivityContext.Provider>;
 }
 
 export function ConnectivityProvider({ children }: Props) {
-  if (!OFFLINE_MODE_ENABLED) return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
+  if (!SHOW_BROWSER_OFFLINE_CONTROLS) return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
   return <FullConnectivityProvider>{children}</FullConnectivityProvider>;
 }

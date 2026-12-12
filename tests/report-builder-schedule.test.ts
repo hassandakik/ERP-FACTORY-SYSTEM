@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recurrenceSchema, createScheduleSchema } from "../shared/reportBuilder/scheduleCommands";
-import { nextScheduleOccurrence, dueScheduleOccurrence } from "../server/services/reportBuilder/scheduleRecurrence";
+import { nextScheduleOccurrence, dueScheduleOccurrence } from "../server/services/reportBuilder/automation-grant/scheduleRecurrence";
 const d = (v: string) => new Date(v);
 describe("report schedule calendar", () => {
   it("advances strictly after the last scheduled instant", () => {

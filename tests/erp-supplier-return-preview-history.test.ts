@@ -1,6 +1,6 @@
 /**
  * ERP supplier-return lookup, preview and history routes
- * (server/routes/erpSupplierReturnRoutes.ts) against PostgreSQL, one
+ * (server/routes/debug/erpSupplierReturnRoutes.ts) against PostgreSQL, one
  * rolled-back transaction per test.
  *
  * Pinned: only suppliers of offloaded containers are offered; every preview

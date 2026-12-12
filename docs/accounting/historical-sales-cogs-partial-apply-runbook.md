@@ -8,7 +8,7 @@ status `ready` and zero blockers and is unchanged.
 
 The partial apply is a separate, explicitly named path that writes **only**
 rows whose `historical_sales_cost_repair_rows.status = 'ready'`.
-Code: `server/services/inventory/historicalSalesCostPartialApply.ts`.
+Code: `server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApply.ts`.
 
 ## Final production state (October 1, 2026)
 

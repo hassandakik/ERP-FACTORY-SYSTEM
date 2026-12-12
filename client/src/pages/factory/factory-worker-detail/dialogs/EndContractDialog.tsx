@@ -105,7 +105,7 @@ export function EndContractDialog({
               className="w-full"
               data-testid="button-calculate"
             >
-              <Calculator className="h-4 w-4 mr-2" />
+              <Calculator className="h-4 w-4 me-2" />
               {endCalculating ? "Calculating..." : "Calculate Settlement"}
             </Button>
             <div className="relative">
@@ -123,7 +123,7 @@ export function EndContractDialog({
               className="w-full text-muted-foreground"
               data-testid="button-skip-end-contract"
             >
-              <UserX className="h-4 w-4 mr-2" />
+              <UserX className="h-4 w-4 me-2" />
               {endSubmitting ? "Ending..." : "End Contract Without Payment"}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
@@ -148,7 +148,7 @@ export function EndContractDialog({
                 </p>
               </div>
               <div
-                className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-orange-300 bg-orange-50 dark:bg-orange-900/20" : ""}`}
+                className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-warning-soft-border bg-warning-soft" : ""}`}
               >
                 <p className="text-xs text-muted-foreground mb-1">Advances</p>
                 <p className="font-semibold text-sm" data-testid="text-advances">
@@ -156,7 +156,7 @@ export function EndContractDialog({
                 </p>
               </div>
               <div
-                className={`rounded-md border p-3 text-center ${payrollBalance > 0 ? "border-amber-300 bg-amber-50 dark:bg-amber-900/20" : "border-green-300 bg-green-50 dark:bg-green-900/20"}`}
+                className={`rounded-md border p-3 text-center ${payrollBalance > 0 ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"}`}
               >
                 <p className="text-xs text-muted-foreground mb-1">Balance</p>
                 <p className="font-semibold text-sm" data-testid="text-balance">
@@ -178,6 +178,7 @@ export function EndContractDialog({
             )}
             <div className="flex gap-2 flex-wrap">
               <Button
+                aria-label="Back"
                 variant="outline"
                 size="icon"
                 onClick={() => {

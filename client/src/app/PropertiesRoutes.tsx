@@ -12,7 +12,7 @@ import { legacyPropertiesIntercompanyDestination } from "@/pages/intercompany/in
 import { AccountingToolbox } from "@/lazyPages";
 
 const PropertiesHelpTraining = lazy(() =>
-  import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.PropertiesHelpTraining }))
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.PropertiesHelpTraining }))
 );
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 import {

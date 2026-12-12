@@ -44,9 +44,9 @@ export function FxAgentEurStatementTableHeader({
           </div>
         </TableHead>
         <TableHead className="text-xs uppercase">{renderHeader("notes", "desktop")}</TableHead>
-        {!hideBalances && <TableHead className="text-right text-xs uppercase">Debit</TableHead>}
-        {!hideBalances && <TableHead className="text-right text-xs uppercase">Credit</TableHead>}
-        {!hideBalances && <TableHead className="text-right text-xs uppercase">Balance</TableHead>}
+        {!hideBalances && <TableHead className="text-end text-xs uppercase">Debit</TableHead>}
+        {!hideBalances && <TableHead className="text-end text-xs uppercase">Credit</TableHead>}
+        {!hideBalances && <TableHead className="text-end text-xs uppercase">Balance</TableHead>}
       </TableRow>
     </TableHeader>
   );

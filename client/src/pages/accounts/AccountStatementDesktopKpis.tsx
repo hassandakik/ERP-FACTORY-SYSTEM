@@ -68,7 +68,7 @@ export function AccountStatementDesktopKpis({
           >
             <>
               {formatAmount(Math.abs(displayClosingBalance))}
-              <span className={`ml-1 text-[11px] font-normal opacity-70 ${drCrClass(balSide(displayClosingBalance))}`}>
+              <span className={`ms-1 text-[11px] font-normal opacity-70 ${drCrClass(balSide(displayClosingBalance))}`}>
                 {balSide(displayClosingBalance)}
               </span>
             </>

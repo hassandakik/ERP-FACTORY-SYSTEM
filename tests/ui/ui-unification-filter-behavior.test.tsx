@@ -7,14 +7,14 @@ import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { PaginationBar } from "@/components/PaginationBar";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
-import NetProfitDetails from "@/pages/NetProfitDetails";
-import type { NetProfitData } from "@/pages/NetProfitDetailsTypes";
-import FactoryKpis from "@/pages/factory/FactoryKpis";
-import FactoryMasterBales from "@/pages/factory/FactoryMasterBales";
-import FactoryStockQueryWorkspace from "@/pages/factory/FactoryStockQueryWorkspace";
-import FactorySupplierScoreboard from "@/pages/factory/FactorySupplierScoreboard";
-import FactoryWaste from "@/pages/factory/FactoryWaste";
-import { RefSacSalesReportTable } from "@/pages/factory/RefSacReportTables";
+import NetProfitDetails from "@/pages/netprofitdetails/NetProfitDetails";
+import type { NetProfitData } from "@/pages/netprofitdetails/NetProfitDetailsTypes";
+import FactoryKpis from "@/pages/factory/kpis/FactoryKpis";
+import FactoryMasterBales from "@/pages/factory/bales-hub/FactoryMasterBales";
+import FactoryStockQueryWorkspace from "@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace";
+import FactorySupplierScoreboard from "@/pages/factory/supplier-hub/FactorySupplierScoreboard";
+import FactoryWaste from "@/pages/factory/waste/FactoryWaste";
+import { RefSacSalesReportTable } from "@/pages/factory/stock-query-workspace/RefSacReportTables";
 import { MovementLog } from "@/pages/factory/factorysheetsandsacks/components/MovementLog";
 import { IntercompanyLifecycleContent } from "@/pages/intercompany/IntercompanyLifecycle";
 import { LinkedTradesEditorContent } from "@/pages/intercompany/LinkedTradesEditor";
@@ -28,7 +28,7 @@ import {
   type RefSacStockReport,
 } from "@shared/factoryRefSacReports";
 import { installFakeApi } from "./fakeApi";
-import { renderWithProviders } from "./helpers";
+import { providersWrapper, renderWithProviders } from "./helpers";
 
 const company = vi.hoisted(() => ({
   selectedCompany: { id: 4, name: "Test Factory", role: "Developer", companyType: "factory" },
@@ -282,7 +282,7 @@ function refSacSalesReport(rows: RefSacSaleRow[], priceVisible: boolean): RefSac
 it("returns to the first 50 REF SAC sales after filtering from page two", async () => {
   const user = userEvent.setup();
   const report = refSacSalesReport(sales, true);
-  const { rerender } = render(<RefSacSalesReportTable report={report} />);
+  const { rerender } = render(<RefSacSalesReportTable report={report} />, { wrapper: providersWrapper() });
 
   expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–50 of 51 sales");
   await user.click(screen.getByRole("button", { name: "Next page" }));
@@ -311,7 +311,7 @@ it("returns to all REF SAC sales on page one when a refresh hides reconciliation
   const user = userEvent.setup();
   const reviewed = sales.map<RefSacSaleRow>((sale) => ({ ...sale, status: "COMPLETED", reconciliation: "review" }));
   const report = refSacSalesReport(reviewed, true);
-  const { rerender } = render(<RefSacSalesReportTable report={report} />);
+  const { rerender } = render(<RefSacSalesReportTable report={report} />, { wrapper: providersWrapper() });
 
   await selectOption(user, "Status", "Needs review");
   await user.click(screen.getByRole("button", { name: "Next page" }));
@@ -427,7 +427,7 @@ it("keeps a Net Position end date as an as-of snapshot and a start date as a bal
   };
   const api = installFakeApi().get(endpoint, snapshot);
   mount(<NetProfitDetails />);
-  await waitFor(() => expect(api.callsTo("GET", endpoint)[0]?.query.toString()).toBe("reconcile=1"));
+  await waitFor(() => expect(api.callsTo("GET", endpoint)[0]?.query.toString()).toBe("stockAdjustments=1&reconcile=1"));
   expect(screen.getByTestId("period-filter-dropdown")).toHaveTextContent(/^Current balances$/);
 
   await chooseCustomDay(user, 10);

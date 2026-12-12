@@ -73,7 +73,7 @@ export function ExportProgressDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
-            {isDone && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+            {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
             {isError && <XCircle className="h-4 w-4 text-destructive" />}
             {isRunning ? "Exporting..." : isDone ? "Export Succeeded" : "Export Failed"}
           </DialogTitle>
@@ -96,11 +96,11 @@ export function ExportProgressDialog({
               <span
                 className={
                   step.type === "success"
-                    ? "text-green-600 dark:text-green-400"
+                    ? "text-success-soft-foreground"
                     : step.type === "error"
                       ? "text-destructive"
                       : step.type === "warning"
-                        ? "text-amber-600"
+                        ? "text-warning-soft-foreground"
                         : "text-foreground"
                 }
               >
@@ -116,17 +116,17 @@ export function ExportProgressDialog({
           )}
         </div>
         {isDone && mode === "download" && (
-          <Alert className="border-green-200 bg-green-50 dark:bg-green-950/20">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
-            <AlertDescription className="text-green-700 dark:text-green-300">
+          <Alert className="border-success-soft-border bg-success-soft">
+            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+            <AlertDescription className="text-success-soft-foreground">
               Export complete — your ZIP file is downloading now.
             </AlertDescription>
           </Alert>
         )}
         {isDone && mode === "email" && (
-          <Alert className="border-green-200 bg-green-50 dark:bg-green-950/20">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
-            <AlertDescription className="text-green-700 dark:text-green-300">
+          <Alert className="border-success-soft-border bg-success-soft">
+            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+            <AlertDescription className="text-success-soft-foreground">
               Export emailed successfully to all recipients.
             </AlertDescription>
           </Alert>

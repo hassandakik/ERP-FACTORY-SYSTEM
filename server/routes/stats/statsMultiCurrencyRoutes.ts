@@ -2,15 +2,15 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValuationService";
-import { loadNetPositionFxActivity } from "../../services/accounting/netPositionFxActivity";
-import { getMonetaryFxHistoricalRatePreview } from "../../services/accounting/monetaryFxHistoricalRatePreview";
-import { MonetaryFxError } from "../../services/accounting/monetaryFxRates";
-import type { MonetaryNetPositionPayload } from "../../services/accounting/monetaryFxReportOverlay";
+import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
+import { loadNetPositionFxActivity } from "../../services/accounting/net-position-fx-activity/netPositionFxActivity";
+import { getMonetaryFxHistoricalRatePreview } from "../../services/accounting/monetary-fx/monetaryFxHistoricalRatePreview";
+import { MonetaryFxError } from "../../services/accounting/monetary-fx/monetaryFxRates";
+import type { MonetaryNetPositionPayload } from "../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import {
   getCashBankAccountSummary,
   getCashBankRevaluation,
-} from "../../services/accounting/cashBankRevaluationService";
+} from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
 import { translateCurrentNetPosition } from "./currentNetPositionTranslation";
 
 /**
@@ -95,7 +95,8 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
     if (req.method !== "GET" || req.path !== "/api/stats/net-profit" || req.query.toDate || req.query.inventoryReconciliation === "1")
       return next();
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return next();
+    // Mali uses booked FX in both live and dated management balances.
+    if (!companyId || companyId === 9) return next();
 
     try {
       // Pure reporting valuation. No FX-REVAL vouchers are ever posted here.

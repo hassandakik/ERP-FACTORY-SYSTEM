@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
@@ -46,8 +46,8 @@ function operationSummary(state: OfflineOperation["state"]): string {
  * transactionally idempotent. Phase 9 MUST NEVER replay them from this panel.
  * The only delivery action uses the versioned, validated durable outbox.
  */
-export function OfflineBanner() {
-  if (!OFFLINE_MODE_ENABLED) return null;
+export function OfflineBanner({ allowPosCashPilot = false }: { allowPosCashPilot?: boolean } = {}) {
+  if (!OFFLINE_MODE_ENABLED && !(allowPosCashPilot && OFFLINE_POS_CASH_ENABLED)) return null;
   return <OfflineBannerInner />;
 }
 
@@ -64,6 +64,7 @@ function OfflineBannerInner() {
   }, []);
 
   const refresh = useCallback(async () => {
+    if (!OFFLINE_MODE_ENABLED) return;
     const current = ++revision.current;
     const actor = getVerifiedOfflineReadScope();
     try {
@@ -142,7 +143,7 @@ function OfflineBannerInner() {
     <>
       <button
         type="button"
-        className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-amber-500/10 text-amber-800 dark:text-amber-300 text-left"
+        className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-warning-soft text-warning-soft-foreground text-start"
         onClick={() => setDrawerOpen(true)}
         data-testid="offline-banner"
       >
@@ -205,7 +206,7 @@ function OfflineBannerInner() {
               disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
               data-testid="offline-safe-retry"
             >
-              <RefreshCw className="h-4 w-4 mr-2" />
+              <RefreshCw className="h-4 w-4 me-2" />
               {busy || isSyncing ? "Checking verified outbox…" : "Retry vetted saved vouchers"}
             </Button>
           </div>

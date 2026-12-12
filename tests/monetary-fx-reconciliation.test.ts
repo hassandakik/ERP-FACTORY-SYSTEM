@@ -10,15 +10,15 @@ import {
   applyCurrentCustomerFxOverlay,
   monetaryReportRowKey,
   type MonetaryNetPositionPayload,
-} from "../server/services/accounting/monetaryFxReportOverlay";
+} from "../server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import {
   translateMonetaryFxBalance,
   monetaryFxEligibility,
-} from "../server/services/accounting/monetaryFxValuationCore";
+} from "../server/services/accounting/monetary-fx/monetaryFxValuationCore";
 import type {
   MonetaryFxValuationResult,
   MonetaryFxValuationRow,
-} from "../server/services/accounting/monetaryFxValuationService";
+} from "../server/services/accounting/monetary-fx/monetaryFxValuationService";
 
 function account(
   accountKey: string,

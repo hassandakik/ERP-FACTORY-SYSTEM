@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray } from "drizzle-orm";
 import { roleFeaturePermissions } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -13,7 +14,7 @@ export async function hasSackCompanyPermissionsTx(
   role: string,
   required: readonly string[]
 ) {
-  if (role === "Admin" || role === "Developer") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
   const rows = await tx
     .select({
       role: roleFeaturePermissions.role,

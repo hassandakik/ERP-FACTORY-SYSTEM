@@ -451,8 +451,8 @@
   },
   {
     "en": "Allocated",
-    "ar": "مُخصّص",
-    "fr": "Affecté"
+    "ar": "المخصص",
+    "fr": "Alloué"
   },
   {
     "en": "Customer id",
@@ -642,7 +642,7 @@
   {
     "en": "available",
     "ar": "متاح",
-    "fr": "disponibles"
+    "fr": "disponible"
   },
   {
     "en": "shown",
@@ -2572,7 +2572,7 @@
   {
     "en": "Exporting...",
     "ar": "جارٍ التصدير...",
-    "fr": "Exportation en cours..."
+    "fr": "Export en cours..."
   },
   {
     "en": "Excel exported",
@@ -2586,8 +2586,8 @@
   },
   {
     "en": "Excel export failed",
-    "ar": "فشل تصدير ملف Excel",
-    "fr": "Échec de l’exportation Excel"
+    "ar": "فشل تصدير إكسل",
+    "fr": "Échec de l'export Excel"
   },
   {
     "en": "Could not generate the workbook.",

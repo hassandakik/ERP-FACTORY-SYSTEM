@@ -232,7 +232,7 @@ export const spContainerGitTracking = pgTable(
 /**
  * Append-only developer corrections to a Golden Coast month's realized net
  * profit. Mirrors the idempotent runtime DDL in
- * server/routes/sp/spProfitManualCorrections.ts.
+ * server/routes/sp/shared/spProfitManualCorrections.ts.
  */
 export const spProfitManualCorrections = pgTable(
   "sp_profit_manual_corrections",

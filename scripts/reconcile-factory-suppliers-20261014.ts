@@ -19,7 +19,7 @@ import { getPartyBalance } from "../server/services/accounting/balances/ledgerBa
 import { factoryBusinessDateInBeirut, futureDatedSupplierGoods } from "./historical-supplier-date-safety";
 import { systemAccountIdsTx } from "../server/services/accounting/perpetualInventory/linkedJournal";
 import { syncContainerCommissionJournalTx } from "../server/services/factory/containerCommissionJournal";
-import { postFactoryVoucherTx } from "../server/services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { assertHistoricalSupplierBackfillFrozen } from "./historical-supplier-balance-freeze";
 import {
   createTenantDatabaseScope,

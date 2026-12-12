@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { AuthMe } from "@shared/apiTypes";
 
 /**
@@ -11,5 +12,5 @@ export function canSeePosExcelFinancials(
   if (!user) return false;
   const effectiveRole = user.currentRole ?? user.role ?? "";
   if (user.posViewOnly || (user.hiddenErpCostFields ?? []).includes("stock_rates")) return false;
-  return effectiveRole === "Admin" || effectiveRole === "Owner" || effectiveRole === "Developer";
+  return hasRolePermission(effectiveRole, "company.privileged");
 }

@@ -24,7 +24,7 @@ function RemoteMousePointer({ pointer }: { pointer: RemotePointerState }) {
         {pointer.clickPulse > 0 && (
           <span
             key={pointer.clickPulse}
-            className="absolute -left-2 -top-2 h-7 w-7 animate-ping rounded-full border-2 border-primary/80"
+            className="absolute -start-2 -top-2 h-7 w-7 animate-ping rounded-full border-2 border-primary/80"
           />
         )}
       </div>

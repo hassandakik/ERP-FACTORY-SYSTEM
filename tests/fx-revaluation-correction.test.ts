@@ -12,7 +12,7 @@ vi.mock("../server/db", () => ({
     transaction: (run: (tx: object) => Promise<unknown>) => run({}),
   },
 }));
-vi.mock("../server/services/accounting/monetaryFxValuationService", () => ({
+vi.mock("../server/services/accounting/monetary-fx/monetaryFxValuationService", () => ({
   getMonetaryFxValuation: mocks.getValuation,
 }));
 vi.mock("../server/services/accounting/companyBusinessDate", () => ({
@@ -22,20 +22,20 @@ vi.mock("../server/services/accounting/voucherCorrection", () => ({
   companyClosedThroughTx: mocks.closedThrough,
   reverseVoucherTx: vi.fn(),
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: vi.fn(),
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   postErpEntriesTx: vi.fn(),
 }));
-vi.mock("../server/services/accounting/systemAccounts", () => ({
+vi.mock("../server/services/accounting/system-accounts/systemAccounts", () => ({
   ensureSystemAccounts: vi.fn(),
 }));
 vi.mock("../server/services/audit", () => ({
   writeAuditEvent: vi.fn(),
 }));
 
-import { previewFxCorrection } from "../server/services/accounting/fxRevaluationCorrection";
+import { previewFxCorrection } from "../server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection";
 
 const original = {
   id: 130, voucher_number: "JV-9-2026-000009", voucher_date: "2026-11-20",
@@ -113,6 +113,31 @@ describe("Admin FX date-correction preflight", () => {
       baseDebitAmount: "0", baseCreditAmount: "5.75",
       transactionCurrency: "CFA", transactionDebitAmount: "0", transactionCreditAmount: "0",
     }]);
+  });
+
+  it("edits Zambia's already-posted amount on the original date, even when the translation delta is zero", async () => {
+    const rows = [
+      { ...sourceLines[0], transaction_currency: "ZMW", historical_exchange_rate: "20.9000000000",
+        ledger_account_id: 10, bank_account_id: null, customer_id: null,
+        base_debit_amount: "0", base_credit_amount: "2.00", narration: "FX revaluation" },
+      sourceLines[1],
+    ];
+    prepare(original, rows, {
+      ...valuation,
+      accounts: [{ ...valuation.accounts[0], nativeBalancesByCurrency: { ZMW: "209.00" },
+        bookClosingUsd: "10.00", currentTranslatedUsd: "10.00", translationDifferenceUsd: "0.00" }],
+      rates: [{ ...valuation.rates[0], currency: "ZMW", rate: "20.9000000000" }],
+    });
+    const { preview, entries } = await previewFxCorrection(19, 130, "2026-11-20", [
+      { accountKind: "ledger", accountId: 10, adjustmentUsd: "3.25" },
+    ]);
+    expect(preview.status).toBe("ready");
+    expect(preview.bookOverrideKeys).toEqual(["ledger:10"]);
+    expect(preview.lines[0]).toMatchObject({ automaticAdjustmentUsd: "-2.00", adjustmentUsd: "3.25" });
+    expect(entries[0]).toMatchObject({ ledgerAccountId: 10, transactionCurrency: "ZMW",
+      transactionDebitAmount: "0", transactionCreditAmount: "0", baseDebitAmount: "3.25", baseCreditAmount: "0" });
+    // Original credit of $2 replaced by a $3.25 debit: booked cash rises $5.25.
+    expect(Number(entries[0].baseDebitAmount) - Number(entries[0].baseCreditAmount) + 2).toBe(5.25);
   });
 
   it("refuses manual amount changes to accounts outside the verified valuation", async () => {

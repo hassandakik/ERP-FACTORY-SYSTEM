@@ -1,4 +1,5 @@
 // Extracted from ./usersAccessRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -55,7 +56,9 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         );
 
       const isDeveloper = requesterIsDeveloper(currentRole, requestRole);
-      const visibleUsers = companyUsers.filter((user) => isDeveloper || user.companyRole !== "Developer");
+      const visibleUsers = companyUsers.filter(
+        (user) => isDeveloper || !hasRolePermission(user.companyRole, "system.developer")
+      );
 
       const profiles = await db.select().from(factoryUserProfiles).where(eq(factoryUserProfiles.companyId, companyId));
       const access = await db
@@ -117,7 +120,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
 
         const membership = await loadCompanyMembership(userId, companyId);
         if (!membership) return res.status(404).json({ message: "User not found in this company" });
-        if (membership.role === "Developer" && !requesterIsDeveloper(currentRole, requestRole)) {
+        if (hasRolePermission(membership.role, "system.developer") && !requesterIsDeveloper(currentRole, requestRole)) {
           return res.status(403).json({ message: "Cannot remove this account" });
         }
 
@@ -156,11 +159,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
       // A pinned factory company is only a cache hint. It can never widen the
       // authenticated tenant context. Cross-company fallback to the first active
       // factory used to let a normal session discover/use another tenant.
-      if (
-        pinnedFactoryId === currentCompanyId &&
-        cachedFactoryName &&
-        (role === "Admin" || role === "Owner" || role === "Developer")
-      ) {
+      if (pinnedFactoryId === currentCompanyId && cachedFactoryName && hasRolePermission(role, "company.privileged")) {
         res.set("Cache-Control", "private, max-age=120");
         return res.json({
           fullAccess: true,
@@ -191,7 +190,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         delete req.session.factoryCompanyName;
       }
 
-      if (role === "Admin" || role === "Owner" || role === "Developer") {
+      if (hasRolePermission(role, "company.privileged")) {
         res.set("Cache-Control", "private, max-age=120");
         return res.json({
           fullAccess: true,

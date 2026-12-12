@@ -1,5 +1,5 @@
 import type { DbTransaction } from "../../../db";
-import { postFactoryVoucherTx } from "../../factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@shared/schema";
 

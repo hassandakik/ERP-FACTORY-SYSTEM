@@ -13,23 +13,25 @@ const state = vi.hoisted(() => ({
   company: {} as Record<string, unknown>,
   reportOptions: vi.fn(),
   stockAdjustmentNet: undefined as number | undefined,
+  gcPayable: 0,
   fromDate: undefined as string | undefined,
   toDate: undefined as string | undefined,
 }));
 
-vi.mock("@/pages/useNetProfitDetailsState", () => ({
+vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
     state.reportOptions(...options);
     return {
       accountOrder: { canArrange: false, arranging: false, setArranging: () => {}, isSaving: false },
       clearDates: () => {},
       data: {
+        income: { total: 0, accounts: [] },
         forUsTotal: 100,
-        onUsTotal: 40,
-        netPosition: 60,
+        onUsTotal: 40 + state.gcPayable,
+        netPosition: 60 - state.gcPayable,
         stockAdjustmentNet: state.stockAdjustmentNet,
         forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
-        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }] },
+        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }, ...(state.gcPayable ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value: state.gcPayable }] : [])] },
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
@@ -55,13 +57,13 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
 vi.mock("@/pages/netprofitdetails/ErpOperatingReconciliation", () => ({
   ErpOperatingReconciliation: () => <div data-testid="operating-reconciliation" />,
 }));
-vi.mock("@/pages/NetProfitDetailsPageHeaderSection", () => ({
+vi.mock("@/pages/netprofitdetails/NetProfitDetailsPageHeaderSection", () => ({
   NetProfitDetailsPageHeaderSection: () => null,
   NetProfitDetailsSection: () => null,
 }));
-vi.mock("@/pages/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
+vi.mock("@/pages/netprofitdetails/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
 
-import NetProfitDetails from "@/pages/NetProfitDetails";
+import NetProfitDetails from "@/pages/netprofitdetails/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
 
@@ -69,13 +71,14 @@ import * as currencyContext from "@/contexts/CurrencyContext";
 vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
 
 vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
-  () => ({ formatAmount: (value: number) => String(value) }) as never
+  () => ({ formatAmount: String, formatHistoricalBaseAmount: String }) as never
 );
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   state.stockAdjustmentNet = undefined;
+  state.gcPayable = 0;
   state.fromDate = undefined;
   state.toDate = undefined;
 });
@@ -96,19 +99,27 @@ const equity = () => screen.queryByText("Partner Capital / Equity");
 
 describe("Net Position details visibility", () => {
   it.each([
-    [-8.97, "liabilities", "assets", "Loss"],
-    [8.97, "assets", "liabilities", "Gain"],
-  ] as const)("shows the %s stock adjustment on the %s side without changing totals", (amount, side, other, label) => {
+    [-8.97, "assets", "liabilities"],
+    [8.97, "assets", "liabilities"],
+  ] as const)("shows the %s stock adjustment on the %s side without changing liabilities", (amount, side, other) => {
     state.stockAdjustmentNet = amount;
     show({ id: 1, role: "Admin" }, { role: "Admin" });
     const panel = within(screen.getByTestId(`card-${side}`));
-    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(`Stock Adjustment (${label})`);
-    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(String(amount));
+    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent("Stock Adjustment");
+    const memo = panel.getByTestId("stock-adjustment-net-position");
+    expect(memo).toHaveTextContent(String(Math.abs(amount)));
+    expect(memo).not.toHaveTextContent("-8.97");
+    expect(memo.querySelector(".tabular-nums")).toHaveClass(amount < 0 ? "text-destructive" : "text-success-soft-foreground");
     expect(within(screen.getByTestId(`card-${other}`)).queryByTestId("stock-adjustment-net-position")).toBeNull();
     expect(within(screen.getByTestId("card-assets")).getByText("Total Assets").parentElement).toHaveTextContent("100");
     expect(
       within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
     ).toHaveTextContent("40");
+  });
+
+  it("shows a single combined amount for the Beira stock adjustment", () => {
+    show({ id: 7, companyType: "erp", role: "Admin" }, { role: "Admin" });
+    expect(screen.getByTestId("stock-adjustment-net-position").textContent).toBe("Stock Adjustment84.8");
   });
 
   it("expands and collapses both sets of groups without changing totals or disabling individual toggles", () => {
@@ -183,8 +194,9 @@ describe("Net Position details visibility", () => {
       show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
       const sales = await screen.findByTestId("erp-net-position-sales-profit");
       expect(sales).toHaveTextContent("1976.32");
-      expect(sales).toHaveTextContent("not the Net Position balance");
-      const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+      expect(sales).toHaveTextContent("Net Position shows balance-sheet balances");
+      const request = fetch.mock.calls.find(([url]) => String(url).includes("/api/sales-report/summary"));
+      const url = new URL(String(request?.[0]), "https://erp.test");
       expect(url.pathname).toBe("/api/sales-report/summary");
       expect(url.searchParams.get("startDate")).toBe("2026-12-09");
       expect(url.searchParams.get("endDate")).toBe("2026-12-09");
@@ -196,19 +208,20 @@ describe("Net Position details visibility", () => {
   it("reads the selected period for another ERP company, including zero profit", async () => {
     state.fromDate = "2026-12-01";
     state.toDate = "2026-12-08";
-    const fetch = vi.fn().mockResolvedValue(Response.json({ totals: { totalSales: 0, totalCost: 0, costProfit: 0 } }));
+    const fetch = vi.fn((url: string) => Promise.resolve(Response.json(url.includes("/indirect-expenses") ? { accounts: [], total: 0 } : { totals: { totalSales: 0, totalCost: 0, costProfit: 0 } })));
     vi.stubGlobal("fetch", fetch);
     show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    fireEvent.click(screen.getByText("Reconcile profit to Net Position"));
     const sales = await screen.findByTestId("erp-net-position-sales-profit");
     expect(sales).toHaveTextContent("Sales Cost Profit for the selected period");
-    const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+    const url = new URL(String(fetch.mock.calls.find(([path]) => String(path).includes("/api/sales-report/summary"))?.[0]), "https://erp.test");
     expect(url.searchParams.get("startDate")).toBe("2026-12-01");
     expect(url.searchParams.get("endDate")).toBe("2026-12-08");
   });
 
   it.each([
-    ["-9.28", "liability", "-$9.28", "text-rose-600"],
-    ["9.28", "asset", "+$9.28", "text-emerald-600"],
+    ["-9.28", "liability", "-$9.28", "text-destructive-soft-foreground"],
+    ["9.28", "asset", "+$9.28", "text-success-soft-foreground"],
     ["0.00", "neutral", "$0.00", null],
     [null, "neutral", null, null],
   ])("places a %s inventory impact on the %s side, outside both totals", async (netEffectUsd, side, amount, color) => {
@@ -300,17 +313,19 @@ describe("Net Position details visibility", () => {
 });
 
 describe("GC–LSHI movement in Net Position", () => {
-  it("shows the signed movement and voucher separately from the totals, through the selected end date", async () => {
-    state.toDate = "2026-12-09";
+  it("uses the server-included GC payable without adding the stock loss", async () => {
+    state.stockAdjustmentNet = -8.97;
+    state.gcPayable = 300;
+    state.toDate = "2026-12-10";
     const fetch = vi.fn(async (request: string) => {
       const url = new URL(request, "https://erp.test");
       if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
-      expect(url.searchParams.get("asOf")).toBe("2026-12-09");
+      expect(url.searchParams.get("asOf")).toBe("2026-12-10");
       expect(url.searchParams.get("expectedCompany")).toBe("1");
       return Response.json({
         companyId: 1,
         startDate: "2026-12-09",
-        asOf: "2026-12-09",
+        asOf: "2026-12-10",
         netPayableUsd: 300,
         count: 1,
         vouchers: [
@@ -322,7 +337,11 @@ describe("GC–LSHI movement in Net Position", () => {
     show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
     const row = await screen.findByTestId("gc-lshi-movement");
     await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
-    expect(row).toHaveTextContent("Not included in Net Position totals");
+    expect(row).toHaveTextContent("Included in Net Position totals");
+    const panel = within(screen.getByTestId("card-liabilities"));
+    expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
+    expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
+    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
     expect(screen.getByTestId("card-liabilities")).toContainElement(row);
     expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
     expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");

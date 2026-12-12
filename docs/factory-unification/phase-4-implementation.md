@@ -5,7 +5,7 @@
 **Scope:** Navigation presentation and shared UI primitives. Source-only verification; no CI, tests, browser runs, API requests, or production operations.
 
 ## Changes committed
-- **Factory navigation metadata:** added `client/src/factory/config/navigationPresentation.ts` to define tab/section hide-key lookup, six Workers hub tab visibility keys, POS/Waste Dispatch switcher destinations, and two Others comparison links. The existing `shared/factoryAccessRegistry.ts` remains the authoritative page/role/route registry. This is presentation metadata only, not a new permission authority.
+- **Factory navigation metadata:** added `client/src/pages/factory/config/navigationPresentation.ts` to define tab/section hide-key lookup, six Workers hub tab visibility keys, POS/Waste Dispatch switcher destinations, and two Others comparison links. The existing `shared/factoryAccessRegistry.ts` remains the authoritative page/role/route registry. This is presentation metadata only, not a new permission authority.
 - **Sidebar:** `FactorySidebar.tsx` now reads the shared Others items, tab restriction lookup and POS/Dispatch route constant instead of maintaining separate literal tables. Existing ordering, labels, query destinations, hide keys, role guards, feature flag checks and special pending/priority restrictions remain.
 - **Sales switcher:** `FactorySalesDispatchSwitcher.tsx` uses the same two destinations as the sidebar; `useFactoryNavigationAccess` continues to authorize each route independently.
 - **Workers:** `FactoryWorkersHub.tsx` consumes typed tab hide keys and selected-company settings/access cache keys. Access cannot carry over from a mismatched selected company. `useHubQueryState` already handles allowed tab query values; it was retained.

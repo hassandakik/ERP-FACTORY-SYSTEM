@@ -35,7 +35,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
 
   const periodControl = (
     <div className="w-full space-y-1.5 sm:w-auto">
-      <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Period</Label>
+      <Label className="text-[11px] font-semibold text-muted-foreground">Period</Label>
       <PeriodFilter value={model.periodFilter} onChange={model.applyPeriodFilter} data-testid="period-filter" />
     </div>
   );
@@ -44,16 +44,16 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
     <>
       {/* Company multi-select */}
       <div className="w-full min-w-0 space-y-1.5 sm:w-auto">
-        <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Companies</Label>
+        <Label className="text-[11px] font-semibold text-muted-foreground">Companies</Label>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className="h-9 w-full min-w-0 justify-between gap-1.5 rounded-lg border-slate-200 bg-white/85 px-3 shadow-sm hover:border-violet-300 hover:bg-violet-50 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-white/10 sm:w-[158px]"
+              className="h-9 w-full min-w-0 justify-between gap-1.5 rounded-lg border-border bg-white/85 px-3 shadow-sm hover:border-violet-300 hover:bg-violet-50 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-white/10 sm:w-[158px]"
               data-testid="button-company-filter"
             >
               <Building2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate text-left text-xs">
+              <span className="min-w-0 flex-1 truncate text-start text-xs">
                 {model.selectedCos.length === 0 ? "All Companies" : `${model.selectedCos.length} selected`}
               </span>
               <Filter className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -88,13 +88,13 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
 
       {/* Voucher type */}
       <div className="w-full space-y-1.5 sm:w-auto">
-        <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300" htmlFor="voucher-type-tj">
+        <Label className="text-[11px] font-semibold text-muted-foreground" htmlFor="voucher-type-tj">
           Voucher Type
         </Label>
         <Select value={model.voucherType} onValueChange={model.applyVoucherType}>
           <SelectTrigger
             id="voucher-type-tj"
-            className="h-9 w-full rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[150px]"
+            className="h-9 w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[150px]"
             data-testid="select-voucher-type"
           >
             <SelectValue placeholder="All Types" />
@@ -113,13 +113,13 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
 
       {/* Currency */}
       <div className="w-full space-y-1.5 sm:w-auto">
-        <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300" htmlFor="currency-tj">
+        <Label className="text-[11px] font-semibold text-muted-foreground" htmlFor="currency-tj">
           Currency
         </Label>
         <Select value={model.currency} onValueChange={model.applyCurrency}>
           <SelectTrigger
             id="currency-tj"
-            className="h-9 w-full rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[112px]"
+            className="h-9 w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[112px]"
             data-testid="select-currency"
           >
             <SelectValue />
@@ -134,13 +134,13 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
 
       {/* Status */}
       <div className="w-full space-y-1.5 sm:w-auto">
-        <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300" htmlFor="status-tj">
+        <Label className="text-[11px] font-semibold text-muted-foreground" htmlFor="status-tj">
           Status
         </Label>
         <Select value={model.optionalFilter} onValueChange={model.applyOptionalFilter}>
           <SelectTrigger
             id="status-tj"
-            className="h-9 w-full rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[138px]"
+            className="h-9 w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[138px]"
             data-testid="select-optional"
           >
             <SelectValue />
@@ -155,7 +155,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
 
       {/* Factory toggle */}
       <div className="w-full space-y-1.5 sm:w-auto">
-        <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Factory</Label>
+        <Label className="text-[11px] font-semibold text-muted-foreground">Factory</Label>
         <div>
           <Button
             variant={model.includeFactory ? "default" : "outline"}
@@ -173,7 +173,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
 
   const searchControl = (
     <div className="space-y-1.5 flex-1 min-w-0 w-full md:min-w-[235px] md:w-auto">
-      <Label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300" htmlFor="search-tj">
+      <Label className="text-[11px] font-semibold text-muted-foreground" htmlFor="search-tj">
         Search
       </Label>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -186,7 +186,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
           placeholder="Voucher # or narration…"
           aria-label="Search"
           showClear={false}
-          className="h-9 rounded-lg border-slate-200 bg-white/85 shadow-sm focus-visible:ring-violet-500 dark:border-white/15 dark:bg-white/[0.04]"
+          className="h-9 rounded-lg border-border bg-white/85 shadow-sm focus-visible:ring-violet-500 dark:border-white/15 dark:bg-white/[0.04]"
           data-testid="input-search"
         />
         <Button

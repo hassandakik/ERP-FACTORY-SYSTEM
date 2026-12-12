@@ -39,7 +39,7 @@ import type { DbTransaction } from "../../../db";
 import type { AdjustInventoryResult } from "../../../inventoryHelper";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../../lib/money";
 import { getOrCreateInventoryControlAccount } from "../inventoryControlAccount";
-import { systemAccountDefinition } from "../systemAccounts";
+import { systemAccountDefinition } from "../system-accounts/systemAccounts";
 import { isPerpetualInventoryActive } from "./cutover";
 import {
   isSupplierPartnerCompany,

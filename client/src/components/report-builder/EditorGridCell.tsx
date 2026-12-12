@@ -36,7 +36,7 @@ export function EditorGridCell({ sheet, footprints, r, c, selectedKey, selected,
         aria-label={columnLabel(c) + r + (section ? " " + section.key : " empty")}
         aria-pressed={selected}
         className={
-          "block h-9 w-full overflow-hidden whitespace-nowrap px-1 text-left focus-visible:outline focus-visible:outline-2 " +
+          "block h-9 w-full overflow-hidden whitespace-nowrap px-1 text-start focus-visible:outline focus-visible:outline-2 " +
           cellTone(hits.length > 1, selected, !!f)
         }
         title={text || section?.key}

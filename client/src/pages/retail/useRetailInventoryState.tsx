@@ -22,6 +22,7 @@ import {
   type RetailCatalogPage,
   type RetailProduct,
 } from "./retailInventoryTypes";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * While a new filter loads, keep this company's current page mounted (cards and
@@ -59,7 +60,7 @@ export function useRetailInventoryState() {
   });
   const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyKey],
-    queryFn: () => getJson("/api/locations"),
+    queryFn: () => getJson(API.locations.list.path),
     enabled: retailEnabled,
   });
   const {

@@ -2,6 +2,33 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 type Entry = Record<ApplicationLanguage, string>;
 
+export const voucherNoteLabels = {
+  stockIssued: {
+    en: "Debit Note for stock issued",
+    ar: "إشعار مدين لصرف المخزون",
+    fr: "Note de débit pour sortie de stock",
+  },
+  returned: { en: "Items returned", ar: "الأصناف المرتجعة", fr: "Articles retournés" },
+  issued: { en: "Items issued", ar: "الأصناف المصروفة", fr: "Articles sortis" },
+  quantityReturned: { en: "Quantity returned", ar: "الكمية المرتجعة", fr: "Quantité retournée" },
+  quantityIssued: { en: "Quantity issued", ar: "الكمية المصروفة", fr: "Quantité sortie" },
+  accounting: { en: "Accounting entries", ar: "القيود المحاسبية", fr: "Écritures comptables" },
+  loading: { en: "Loading note items…", ar: "جارٍ تحميل أصناف الإشعار…", fr: "Chargement des articles de la note…" },
+  empty: {
+    en: "No items were recorded for this note.",
+    ar: "لم تُسجّل أي أصناف لهذا الإشعار.",
+    fr: "Aucun article enregistré pour cette note.",
+  },
+  error: {
+    en: "Could not load the items for this note.",
+    ar: "تعذّر تحميل أصناف هذا الإشعار.",
+    fr: "Impossible de charger les articles de cette note.",
+  },
+  retry: { en: "Try again", ar: "حاول مرة أخرى", fr: "Réessayer" },
+  item: { en: "Item", ar: "الصنف", fr: "Article" },
+  location: { en: "Location", ar: "الموقع", fr: "Emplacement" },
+} satisfies Record<string, Entry>;
+
 const entries: Entry[] = [
   // Voucher details and voucher editing
   { en: "Voucher Details", ar: "تفاصيل السند", fr: "Détails de la pièce" },
@@ -26,19 +53,19 @@ const entries: Entry[] = [
   { en: "Payment", ar: "دفع", fr: "Paiement" },
   { en: "Receipt", ar: "قبض", fr: "Encaissement" },
   { en: "Journal", ar: "اليومية", fr: "Journal" },
-  { en: "Journal Entry", ar: "قيد يومية", fr: "Écriture de journal" },
+  { en: "Journal Entry", ar: "قيد يومية", fr: "Écriture comptable" },
   { en: "Detailed", ar: "مفصل", fr: "Détaillé" },
   { en: "Condensed", ar: "مختصر", fr: "Condensé" },
 
   // Factory production report KPIs and sections
   { en: "Payroll Overview", ar: "نظرة عامة على الرواتب", fr: "Aperçu de la paie" },
-  { en: "Workers + Transport", ar: "العمال + النقل", fr: "Travailleurs + transport" },
-  { en: "Worker Remaining", ar: "المتبقي للعمال", fr: "Reste dû aux travailleurs" },
+  { en: "Workers + Transport", ar: "العمال + النقل", fr: "Ouvriers + transport" },
+  { en: "Worker Remaining", ar: "المتبقي للعمال", fr: "Reste dû aux ouvriers" },
   { en: "Total Payroll", ar: "إجمالي الرواتب", fr: "Paie totale" },
   { en: "Employee Expected", ar: "المتوقع للموظفين", fr: "Prévision employés" },
   { en: "Paid This Month", ar: "المدفوع هذا الشهر", fr: "Payé ce mois-ci" },
   { en: "Employee Monthly", ar: "رواتب الموظفين الشهرية", fr: "Mensuel employés" },
-  { en: "Workers", ar: "العمال", fr: "Travailleurs" },
+  { en: "Workers", ar: "العمال", fr: "Ouvriers" },
   { en: "Transport", ar: "النقل", fr: "Transport" },
   { en: "Origin Batches", ar: "دفعات المصدر", fr: "Lots d’origine" },
   { en: "Bales Produced", ar: "البالات المنتجة", fr: "Balles produites" },
@@ -58,7 +85,7 @@ const entries: Entry[] = [
   { en: "Mixed Batches", ar: "الدفعات المختلطة", fr: "Lots mélangés" },
   { en: "Categories", ar: "الفئات", fr: "Catégories" },
   { en: "Products", ar: "المنتجات", fr: "Produits" },
-  { en: "Batch", ar: "دفعة", fr: "Lot" },
+  { en: "Batch", ar: "الدفعة", fr: "Lot" },
   { en: "QTY", ar: "الكمية", fr: "QTÉ" },
   { en: "KG", ar: "كغ", fr: "KG" },
 ];

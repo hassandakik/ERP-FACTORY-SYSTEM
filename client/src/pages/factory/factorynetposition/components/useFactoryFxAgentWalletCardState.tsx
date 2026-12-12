@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
 
 type Wallet = {
@@ -34,7 +36,7 @@ type WalletResponse = {
 type WalletWrite = { path: string; body: Record<string, unknown> };
 
 export const fmt = (v: string | number) =>
-  Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function useFactoryFxAgentWalletCardState({
   asOf,
@@ -124,8 +126,8 @@ export function useFactoryFxAgentWalletCardState({
       setReversalReason("");
       setRebaselineReason("");
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       setUsdAmount("");
       setEurAmount("");

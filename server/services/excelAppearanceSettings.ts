@@ -2,6 +2,7 @@
  * Per-company Excel appearance: one existing system_settings row per company.
  * No new database tables and no cross-company request parameters.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { eq } from "drizzle-orm";
 import { systemSettings } from "@shared/schema";
 import { db } from "../db";
@@ -19,7 +20,7 @@ export function excelAppearanceSettingKey(companyId: number): string {
 }
 
 export function canManageExcelAppearance(role: string | null | undefined): boolean {
-  return role === "Admin" || role === "Developer";
+  return hasRolePermission(role, "system.admin");
 }
 
 export async function loadCompanyExcelAppearance(companyId: number): Promise<ExcelAppearanceSettings> {

@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { postBalancedVoucherTx } from "../server/services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../server/services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   ENGINE_ROUNDING_NARRATION,
   predictedLedgerTotals,
@@ -25,13 +25,13 @@ import {
 import {
   installedVoucherBalanceGuardVersion,
   VOUCHER_BALANCE_GUARD_VERSION,
-} from "../server/services/accounting/voucherBalanceGuard";
+} from "../server/services/accounting/integrity/voucherBalanceGuard";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
 import {
   allocateVoucherNumberTx,
   formatVoucherNumber,
   voucherTypePrefix,
-} from "../server/services/accounting/voucherNumbering";
+} from "../server/services/accounting/voucher/voucherNumbering";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
@@ -39,7 +39,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "ph22anum";
 const dependencies = createDatabasePostingDependencies();
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let otherCompanyId: number;
 let sequence = 0;
 

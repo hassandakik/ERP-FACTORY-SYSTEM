@@ -72,9 +72,9 @@ describe("Factory stock entry", () => {
 
     // An existing line keeps increasing with two lines present, past any bale cap.
     for (let index = 0; index < 30; index += 1) await add("P1");
-    expect(screen.getByTestId("input-qty-1")).toHaveValue(31);
+    expect(screen.getByTestId("input-qty-1")).toHaveValue("31");
     for (let index = 0; index < 5; index += 1) fireEvent.click(screen.getByTestId("button-qty-plus-2"));
-    expect(screen.getByTestId("input-qty-2")).toHaveValue(6);
+    expect(screen.getByTestId("input-qty-2")).toHaveValue("6");
   });
 
   it("opens the two print windows and posts without locking the screen", async () => {

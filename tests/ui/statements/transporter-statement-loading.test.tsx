@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import TransporterStatement from "@/pages/TransporterStatement";
+import TransporterStatement from "@/pages/transporterstatement/TransporterStatement";
 
 const STATEMENT_URL = "/api/transporter-statement/21/statement";
 const STATEMENT = {

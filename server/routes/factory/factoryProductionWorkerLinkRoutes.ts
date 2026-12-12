@@ -20,7 +20,7 @@ import {
   createProductionWorkerLink,
   loadActiveProductionWorkerLinks,
   unlinkProductionWorkerLink,
-} from "../../services/factory/productionWorkerLinks";
+} from "../../services/factory/production-worker-links/productionWorkerLinks";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 

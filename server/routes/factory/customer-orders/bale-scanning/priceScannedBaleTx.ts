@@ -1,7 +1,7 @@
 // Extracted from ./recordOrderBaleScan.ts
 import type { Request } from "express";
 import { shouldEnforceProformaOverload, shouldRequireProformaMembership } from "./proformaScanPolicy";
-import { getProformaCapacitySnapshot } from "../proformaCapacity";
+import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
 import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
 import { customerProformaLines } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";

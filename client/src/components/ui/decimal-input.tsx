@@ -1,34 +1,19 @@
 import * as React from "react";
-import { Input } from "@/components/ui/input";
+import { NumericInput, type NumericInputProps } from "@/components/ui/numeric-input";
 
-/** Prevents arrow up/down from accidentally stepping a focused financial field. */
-export type DecimalInputProps = Omit<React.ComponentProps<typeof Input>, "type"> & {
+/**
+ * Decimal amount field on the shared NumericInput: a text input with the
+ * decimal keypad, so arrow keys and the scroll wheel can never step a focused
+ * financial value. `preventArrowStep` is kept for existing callers; stepping
+ * is always off now.
+ */
+export type DecimalInputProps = NumericInputProps & {
   preventArrowStep?: boolean;
 };
 
 export const DecimalInput = React.forwardRef<HTMLInputElement, DecimalInputProps>(
-  ({ step = "0.01", inputMode = "decimal", preventArrowStep = true, onKeyDown, ...props }, ref) => (
-    <Input
-      {...props}
-      ref={ref}
-      type="number"
-      step={step}
-      inputMode={inputMode}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (!event.defaultPrevented && preventArrowStep && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-          event.preventDefault();
-        }
-      }}
-      onWheel={(event) => {
-        props.onWheel?.(event);
-        // Wheel events on a focused number input also step the value; the
-        // wheel listener is passive, so drop focus instead of preventDefault.
-        if (!event.defaultPrevented && preventArrowStep && document.activeElement === event.currentTarget) {
-          event.currentTarget.blur();
-        }
-      }}
-    />
+  ({ step = "0.01", preventArrowStep: _preventArrowStep, ...props }, ref) => (
+    <NumericInput {...props} ref={ref} step={step} />
   )
 );
 DecimalInput.displayName = "DecimalInput";

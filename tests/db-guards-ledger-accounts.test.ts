@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   OPENING_BALANCE_LOCK_TABLES,
   openingBalanceLockTriggerName,
-} from "../server/services/accounting/openingBalanceLock";
+} from "../server/services/accounting/fiscal-review/openingBalanceLock";
 
 import {
   expectAccepted,

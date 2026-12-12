@@ -1,6 +1,6 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
-import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 /**
  * payrollRoutes: PayrollWorkerPayment endpoints.
  *
@@ -17,7 +17,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor,
   type ErpVoucherLine,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { bulkPayWorkersInput, payWorkerInput } from "./payrollWriteSchemas";

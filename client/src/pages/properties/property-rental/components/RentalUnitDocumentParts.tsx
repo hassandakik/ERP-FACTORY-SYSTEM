@@ -73,7 +73,7 @@ export function DocumentUploadPanel(props: UploadPanelProps) {
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" disabled={busy} onClick={props.onChooseNew}>
-          <Upload className="mr-2 h-4 w-4" /> Upload file
+          <Upload className="me-2 h-4 w-4" /> Upload file
         </Button>
         <span className="text-xs text-muted-foreground">25 MB per document · 10 MB per image</span>
       </div>
@@ -140,20 +140,20 @@ export function DocumentRow({ doc, canEdit, canDelete, viewing, busy, ...actions
       <div className="flex flex-wrap gap-1">
         {previewTypes.has(doc.fileType) && (
           <Button variant="outline" size="sm" disabled={viewing} onClick={() => actions.onView(doc)}>
-            <Eye className="mr-1 h-4 w-4" /> View
+            <Eye className="me-1 h-4 w-4" /> View
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={() => actions.onDownload(doc)}>
-          <Download className="mr-1 h-4 w-4" /> Download
+          <Download className="me-1 h-4 w-4" /> Download
         </Button>
         {canEdit && (
           <Button variant="outline" size="sm" disabled={busy} onClick={() => actions.onReplace(doc)}>
-            <RefreshCw className="mr-1 h-4 w-4" /> Replace
+            <RefreshCw className="me-1 h-4 w-4" /> Replace
           </Button>
         )}
         {canDelete && (
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void confirmDelete(doc, actions.onDelete)}>
-            <Trash2 className="mr-1 h-4 w-4" /> Delete
+            <Trash2 className="me-1 h-4 w-4" /> Delete
           </Button>
         )}
       </div>

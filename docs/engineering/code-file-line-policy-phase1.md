@@ -74,9 +74,11 @@ branch head after merging main `2079a78`.
 - Any family with a type error or a member over 500 lines was rolled back.
 
 ### Deliberately not split
-- Pages rewritten by the build-time source transforms in `build/vite*Plugin.ts`
-  (sales reports, stock-entry history, orphaned records, V5 allocation, chat
-  widget), so the production bundle stays identical.
+- Pages that were rewritten by build-time source transforms (sales reports,
+  stock-entry history, orphaned records, V5 allocation, chat widget), so the
+  production bundle stayed identical. Those transforms have since been
+  committed to source and their plugins removed (December 2026), so this
+  reason no longer applies.
 - Families whose moved JSX text would change the classified i18n audit.
 - Files whose remaining size is one large function body that cannot be cut
   without changing control flow or sharing mutable state across steps.
@@ -126,7 +128,7 @@ List with `npm run test:architecture-regression -- --list`. Run `npm run test:ar
 
 ## Phase 4 — backend decomposition, initial slice
 
-Extracted ticket SMTP readiness and transport into a dedicated module (now `server/services/ticketNotificationsChannels.ts`, from the later split on main); the original scheduler entry point, database queries, authorization, outbox transaction boundaries, provider uncertainty and retry semantics remain in place. Added direct mocked provider tests and included the existing ticket worker database behavior suite in the focused regression manifest. The manifest now covers 12 domains, 54 backend suites and 16 frontend suites. Phase 3 counts above describe the initial snapshot.
+Extracted ticket SMTP readiness and transport into a dedicated module (now `server/services/scheduler/ticketNotificationsChannels.ts`, from the later split on main); the original scheduler entry point, database queries, authorization, outbox transaction boundaries, provider uncertainty and retry semantics remain in place. Added direct mocked provider tests and included the existing ticket worker database behavior suite in the focused regression manifest. The manifest now covers 12 domains, 54 backend suites and 16 frontend suites. Phase 3 counts above describe the initial snapshot.
 
 The financial/service review queue includes monetary FX valuation, factory stock journal, dispatch posting/reconciliation, account migration, credit sales imports, mix-batch top-up, payroll, container costing and daybook pagination. This list is preliminary, not a completed census. Do not move financial or inventory behavior until the Phase 2 report and Phase 3 baseline lanes pass; individual sensitive candidates need specific characterization evidence before extraction. Phase 4 completion requires a fresh structural census, reviewed exceptions, no unjustified backend over-cap files and successful behavior regression checks.
 

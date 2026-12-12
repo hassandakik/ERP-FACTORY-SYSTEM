@@ -10,7 +10,9 @@ import { storage } from "../../storage";
 import { employees, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { registerSalaryAdvanceWriteRoutes } from "./registerSalaryAdvanceWriteRoutes";
-import { isPaidOff, reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
+import { reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
+import { recordManualAdvanceDeductionTx } from "../../services/payroll/salaryAdvanceManualDeduction";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import {
   deleteSalaryAdvanceInput,
   reconcileSalaryAdvancesInput,
@@ -71,21 +73,16 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
           if (deductionAmount.greaterThan(remainingBalance)) {
             throw new HttpError(400, `Deduction amount cannot exceed remaining balance of ${remainingBalance}`);
           }
-          await tx.insert(salaryAdvanceDeductions).values({
-            salaryAdvanceId: advanceId,
+          const { newRemainingBalance, fullyPaid } = await recordManualAdvanceDeductionTx(tx, {
+            companyId,
+            advanceId,
+            employeeId: advance.employeeId,
             payrollMonth: parsed.payrollMonth,
             deductionAmount: parsed.deductionAmount,
+            remainingBalance,
+            deducted: deductionAmount,
+            linkedBy: String(req.session.userId ?? req.session.username ?? "user"),
           });
-          const newRemainingBalance = remainingBalance.minus(deductionAmount);
-          const fullyPaid = isPaidOff(newRemainingBalance);
-          await tx
-            .update(salaryAdvances)
-            .set({
-              remainingBalance: newRemainingBalance.toFixed(2),
-              fullyPaid,
-            })
-            .where(and(eq(salaryAdvances.id, advanceId), eq(salaryAdvances.companyId, companyId)));
-
           return {
             message: "Deduction recorded successfully",
             newRemainingBalance: newRemainingBalance.toFixed(2),
@@ -135,6 +132,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
         const fixed = await reconcileSalaryAdvanceBalances(companyId);
         res.json({ message: `Reconciliation complete. ${fixed} advance(s) corrected.`, fixed });
       } catch (error: unknown) {
+        if (sendVoucherCorrectionRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }

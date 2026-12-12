@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import type { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 type CombinedRow = CombinedStockViewProps["filteredCombinedRows"][number];
 type VisibleLocation = ReturnType<typeof useCombinedStockViewState>["visibleLocations"][number];
@@ -23,21 +24,18 @@ export function CombinedStockGroupRow({
   const groupValue = groupRows.reduce((s, r) => s + r.totalValue, 0);
   return (
     <tr className="bg-muted/30">
-      <td colSpan={colSpan} className="px-4 py-1.5 sticky left-0 bg-muted/30 z-10">
+      <td colSpan={colSpan} className="px-4 py-1.5 sticky start-0 bg-muted/30 z-10">
         <div className="flex items-center justify-between gap-4">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {groupName}
-            <span className="ml-2 font-normal normal-case text-muted-foreground/70">
+            <span className="ms-2 font-normal normal-case text-muted-foreground/70">
               ({groupRows.length} item{groupRows.length !== 1 ? "s" : ""})
             </span>
           </span>
           <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-            {groupTotal.toLocaleString(undefined, {
-              minimumFractionDigits: 0,
-              maximumFractionDigits: 2,
-            })}{" "}
+            {formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{" "}
             units
-            {groupValue !== 0 && <span className="ml-3">{formatAmount(groupValue)}</span>}
+            {groupValue !== 0 && <span className="ms-3">{formatAmount(groupValue)}</span>}
           </span>
         </div>
       </td>
@@ -57,7 +55,7 @@ function CombinedStockLocationCell({
   const cellQty = row.qtyByLocationName[loc.name] || 0;
   return (
     <td
-      className="px-4 py-2 text-right font-mono whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+      className="px-4 py-2 text-end font-mono whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
       title={cellQty !== 0 ? `View movement at ${loc.name}` : undefined}
       {...activationProps(
         (e) => {
@@ -68,11 +66,8 @@ function CombinedStockLocationCell({
       )}
     >
       {cellQty !== 0 ? (
-        <span className={cellQty < 0 ? "text-red-600 dark:text-red-400" : undefined}>
-          {cellQty.toLocaleString(undefined, {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2,
-          })}
+        <span className={cellQty < 0 ? "text-destructive-soft-foreground" : undefined}>
+          {formatNumber(cellQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </span>
       ) : (
         <span className="text-muted-foreground/30">—</span>
@@ -106,7 +101,7 @@ export function CombinedStockItemRow({
     >
       <td
         className={cn(
-          "px-4 py-2 font-medium whitespace-nowrap sticky left-0 z-10 transition-colors cursor-pointer",
+          "px-4 py-2 font-medium whitespace-nowrap sticky start-0 z-10 transition-colors cursor-pointer",
           isSelected ? "bg-accent" : "bg-background"
         )}
         title="View stock movement across all locations"
@@ -131,18 +126,15 @@ export function CombinedStockItemRow({
       {visibleLocations.map((loc) => (
         <CombinedStockLocationCell key={loc.name} row={row} loc={loc} openMovement={openMovement} />
       ))}
-      <td className="px-4 py-2 text-right font-mono font-semibold whitespace-nowrap border-l">
-        {row.totalQty.toLocaleString(undefined, {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        })}
+      <td className="px-4 py-2 text-end font-mono font-semibold whitespace-nowrap border-s">
+        {formatNumber(row.totalQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
       </td>
-      <td className="px-4 py-2 text-right font-mono text-muted-foreground whitespace-nowrap">
+      <td className="px-4 py-2 text-end font-mono text-muted-foreground whitespace-nowrap">
         {row.avgCost > 0 ? formatAmount(row.avgCost) : <span className="text-muted-foreground/30">—</span>}
       </td>
-      <td className="px-4 py-2 text-right font-mono whitespace-nowrap">
+      <td className="px-4 py-2 text-end font-mono whitespace-nowrap">
         {row.totalValue !== 0 ? (
-          <span className={cn("font-medium", row.totalValue < 0 && "text-red-600 dark:text-red-400")}>
+          <span className={cn("font-medium", row.totalValue < 0 && "text-destructive-soft-foreground")}>
             {formatAmount(row.totalValue)}
           </span>
         ) : (

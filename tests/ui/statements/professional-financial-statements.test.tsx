@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import ProfessionalFinancialStatements from "@/pages/ProfessionalFinancialStatements";
+import ProfessionalFinancialStatements from "@/pages/professional-financial-statements/ProfessionalFinancialStatements";
 import { exportErpReportCsv } from "@/erp-core";
 import { PACKAGE } from "./financialStatementsFixtures";
 

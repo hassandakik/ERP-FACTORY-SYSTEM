@@ -1,4 +1,5 @@
 // Extracted from ./FactoryRoutes.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Route, Redirect } from "wouter";
 import type { ShellUser } from "@/app/shellUser";
@@ -53,7 +54,7 @@ import {
   WipersReEntry,
 } from "@/lazyPages";
 
-const FactoryOthers = lazy(() => import("@/pages/factory/FactoryOthers"));
+const FactoryOthers = lazy(() => import("@/pages/factory/others/FactoryOthers"));
 const WasteDispatchPage = lazy(() => import("@/pages/factory/WasteDispatchOptimized"));
 
 export interface FactoryPartiesAndAdminRoutesArgs {
@@ -160,7 +161,7 @@ export function factoryPartiesAndAdminRoutes({
       {isDeveloper && <Route path="/factory/chat" component={Chat} />}
       <Route path="/factory/conflicts" component={ConflictCenter} />
       {isAdminOwnerOrDev && <Route path="/factory/settings" component={Settings} />}
-      {user?.role !== "ERP Tester" && <Route path="/my-settings" component={MySettings} />}
+      {!hasRolePermission(user?.role, "restricted.erp_tester") && <Route path="/my-settings" component={MySettings} />}
       <Route path="/intercompany-requests" component={IntercompanyRequests} />
       <Route path="/intercompany-links" component={IntercompanyLinks} />
       {isAdminOwnerOrDev && <Route path="/factory/deleted-items" component={DeletedItems} />}

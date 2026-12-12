@@ -48,23 +48,23 @@ Unique CodeQL modules: **107**
 
 | Rule | Name | Alerts | Top modules | CWEs |
 | --- | --- | --- | --- | --- |
-| js/type-confusion-through-parameter-tampering | js/type-confusion-through-parameter-tampering | 9 | server/routes/inventory-movement (4), server/routes/sp (4), server/routes/accountStatementRoutes.ts (1) | CWE-843 |
+| js/type-confusion-through-parameter-tampering | js/type-confusion-through-parameter-tampering | 9 | server/routes/inventory-movement (4), server/routes/sp (4), server/routes/accounts/accountStatementRoutes.ts (1) | CWE-843 |
 | js/request-forgery | js/request-forgery | 1 | server/routes/auth (1) | CWE-918 |
 
 ## All CodeQL rule groups
 
 | Severity | Rule | Name | Alerts | Files | Top modules |
 | --- | --- | --- | --- | --- | --- |
-| critical | js/type-confusion-through-parameter-tampering | js/type-confusion-through-parameter-tampering | 9 | 3 | server/routes/inventory-movement (4), server/routes/sp (4), server/routes/accountStatementRoutes.ts (1) |
+| critical | js/type-confusion-through-parameter-tampering | js/type-confusion-through-parameter-tampering | 9 | 3 | server/routes/inventory-movement (4), server/routes/sp (4), server/routes/accounts/accountStatementRoutes.ts (1) |
 | critical | js/request-forgery | js/request-forgery | 1 | 1 | server/routes/auth (1) |
 | high | js/missing-rate-limiting | js/missing-rate-limiting | 1502 | 472 | server/routes/factory (589), server/routes/admin (82), server/routes/stock (79), server/routes/payroll (54) |
 | high | js/incomplete-url-substring-sanitization | js/incomplete-url-substring-sanitization | 6 | 5 | server/lib (3), desktop/main.js (2), scripts/verify-program1-observability-foundation.mjs (1) |
-| high | js/polynomial-redos | js/polynomial-redos | 5 | 3 | server/lib (3), server/routes/factory (1), server/routes/supplierProformaRoutes.ts (1) |
+| high | js/polynomial-redos | js/polynomial-redos | 5 | 3 | server/lib (3), server/routes/factory (1), server/routes/supplier-proforma/supplierProformaRoutes.ts (1) |
 | high | js/insufficient-password-hash | js/insufficient-password-hash | 4 | 4 | scripts/create-admin.ts (1), scripts/init-db-manual.ts (1), server/routes/factory (1), server/routes/helpers (1) |
 | high | js/incomplete-sanitization | js/incomplete-sanitization | 3 | 3 | scripts/audit-legacy-route-boundaries.mjs (1), server/lib (1), server/routes/remoteSupportAuditRoutes.ts (1) |
 | high | js/insecure-randomness | js/insecure-randomness | 3 | 2 | client/src/components (2), server/services/rental (1) |
 | high | js/path-injection | js/path-injection | 3 | 2 | server/helpers (2), server/routes/factory-workers (1) |
-| high | js/reflected-xss | js/reflected-xss | 3 | 3 | server/routes/remoteControlSessionRoutes.ts (1), server/routes/remoteKeyboardControlRoutes.ts (1), server/routes/screenFeedRoutes.ts (1) |
+| high | js/reflected-xss | js/reflected-xss | 3 | 3 | server/routes/remote-control-session/remoteControlSessionRoutes.ts (1), server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts (1), server/routes/screenFeedRoutes.ts (1) |
 | high | js/xss-through-dom | js/xss-through-dom | 3 | 2 | client/src/pages (3) |
 | high | js/clear-text-storage-of-sensitive-data | js/clear-text-storage-of-sensitive-data | 2 | 2 | client/src/lib (2) |
 | high | js/case-sensitive-middleware-path | js/case-sensitive-middleware-path | 1 | 1 | server/routes/pos (1) |
@@ -93,23 +93,23 @@ Unique CodeQL modules: **107**
 | server/routes/pos | 26 |
 | server/routes/location | 23 |
 | server/routes/stats | 23 |
-| server/routes/whatsappRoutes.ts | 20 |
+| server/routes/whatsapp/whatsappRoutes.ts | 20 |
 | server/routes/erp-payroll | 19 |
-| server/routes/baleRoutes.ts | 18 |
-| server/routes/productionBaleRoutes.ts | 18 |
-| server/routes/baleProductRoutes.ts | 17 |
-| server/routes/employeeGroupRoutes.ts | 15 |
+| server/routes/bale/baleRoutes.ts | 18 |
+| server/routes/bale-reprint-and-settings/productionBaleRoutes.ts | 18 |
+| server/routes/bale/baleProductRoutes.ts | 17 |
+| server/routes/employee/employeeGroupRoutes.ts | 15 |
 | server/routes/employees | 13 |
-| server/routes/accountTransactionRoutes.ts | 12 |
-| server/routes/intercompanyNotificationRoutes.ts | 11 |
-| server/routes/remoteControlSessionRoutes.ts | 11 |
+| server/routes/accounts/accountTransactionRoutes.ts | 12 |
+| server/routes/intercompany-notification/intercompanyNotificationRoutes.ts | 11 |
+| server/routes/remote-control-session/remoteControlSessionRoutes.ts | 11 |
 | server/routes/inventory-movement | 10 |
 | server/routes/ledger | 10 |
-| server/routes/reportsDashboardAccountRoutes.ts | 10 |
+| server/routes/reports/reportsDashboardAccountRoutes.ts | 10 |
 | server/routes/accounts | 9 |
-| server/routes/bankAssetRoutes.ts | 9 |
+| server/routes/bank-asset/bankAssetRoutes.ts | 9 |
 | server/routes/container-loaded-items | 9 |
-| server/routes/employeeRoutes.ts | 9 |
+| server/routes/employee/employeeRoutes.ts | 9 |
 | server/routes/fiscal-transfers | 9 |
 | server/routes/screenFeedRoutes.ts | 9 |
 | server/lib | 8 |
@@ -117,38 +117,38 @@ Unique CodeQL modules: **107**
 | server/routes/productionRawStockRoutes.ts | 8 |
 | server/routes/supplierRoutes.ts | 8 |
 | server/routes/voucher-entries | 8 |
-| server/routes/approvalRoutes.ts | 7 |
-| server/routes/notificationRoutes.ts | 7 |
-| server/routes/passkeyRoutes.ts | 7 |
-| server/routes/stockAdjustmentWasteRoutes.ts | 7 |
-| server/routes/transporterStatementRoutes.ts | 7 |
-| server/routes/accountStatementRoutes.ts | 6 |
+| server/routes/approval/approvalRoutes.ts | 7 |
+| server/routes/notification/notificationRoutes.ts | 7 |
+| server/routes/passkey/passkeyRoutes.ts | 7 |
+| server/routes/fiscal-transfers/stockAdjustmentWasteRoutes.ts | 7 |
+| server/routes/transporter-statement/transporterStatementRoutes.ts | 7 |
+| server/routes/accounts/accountStatementRoutes.ts | 6 |
 | server/routes/accountTransactionPaginationRoutes.ts | 6 |
-| server/routes/baleTransferRoutes.ts | 6 |
-| server/routes/businessAlertsRoutes.ts | 6 |
+| server/routes/bale-reprint-and-settings/baleTransferRoutes.ts | 6 |
+| server/routes/business-alerts/businessAlertsRoutes.ts | 6 |
 | server/routes/factory-workers | 6 |
 | server/routes/import | 6 |
-| server/routes/offloadRoutes.ts | 6 |
-| server/routes/remoteKeyboardControlRoutes.ts | 6 |
-| server/routes/stockTransferImportRoutes.ts | 6 |
+| server/routes/debug/offloadRoutes.ts | 6 |
+| server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts | 6 |
+| server/routes/import/stockTransferImportRoutes.ts | 6 |
 | server/routes/transfers | 6 |
-| server/routes/baleLookupRoutes.ts | 5 |
+| server/routes/bale-reprint-and-settings/baleLookupRoutes.ts | 5 |
 | server/routes/debug | 5 |
 | server/routes/financialSalesRoutes.ts | 5 |
-| server/routes/userPresenceRoutes.ts | 5 |
-| server/routes/exchangeRateRoutes.ts | 4 |
+| server/routes/auth/userPresenceRoutes.ts | 5 |
+| server/routes/auth/exchangeRateRoutes.ts | 4 |
 | server/routes/historicalCurrencyRepairCenterRoutes.ts | 4 |
-| server/routes/reportsClosingStockRoutes.ts | 4 |
-| server/routes/reportsNetProfitStatementRoutes.ts | 4 |
+| server/routes/reports/reportsClosingStockRoutes.ts | 4 |
+| server/routes/reports/reportsNetProfitStatementRoutes.ts | 4 |
 | server/routes/stock-summary-location | 4 |
 | client/src/pages | 3 |
-| server/routes/accountCurrencyRoutes.ts | 3 |
-| server/routes/adminRoutes.ts | 3 |
-| server/routes/creditNoteRoutes.ts | 3 |
-| server/routes/creditSalesImportRoutes.ts | 3 |
-| server/routes/posImportRoutes.ts | 3 |
+| server/routes/ledger/accountCurrencyRoutes.ts | 3 |
+| server/routes/admin/adminRoutes.ts | 3 |
+| server/routes/credit-note/creditNoteRoutes.ts | 3 |
+| server/routes/import/creditSalesImportRoutes.ts | 3 |
+| server/routes/import/posImportRoutes.ts | 3 |
 | server/routes/remoteSupportRolloutRoutes.ts | 3 |
-| server/routes/whatsappFastSendRoutes.ts | 3 |
+| server/routes/whatsapp-fast-send/whatsappFastSendRoutes.ts | 3 |
 | client/src/components | 2 |
 | client/src/lib | 2 |
 | desktop/main.js | 2 |
@@ -160,8 +160,8 @@ Unique CodeQL modules: **107**
 | server/routes/inventory | 2 |
 | server/routes/openingBalanceResolutionRoutes.ts | 2 |
 | server/routes/remoteSupportAuditRoutes.ts | 2 |
-| server/routes/reportsLedgerRoutes.ts | 2 |
-| server/routes/stockSummaryRoutes.ts | 2 |
+| server/routes/reports/reportsLedgerRoutes.ts | 2 |
+| server/routes/stock-summary/stockSummaryRoutes.ts | 2 |
 | server/routes/userNotesRoutes.ts | 2 |
 | artifacts/mockup-sandbox | 1 |
 | client/src/hooks | 1 |
@@ -173,19 +173,19 @@ Unique CodeQL modules: **107**
 | scripts/verify-program1-observability-foundation.mjs | 1 |
 | server/routes/balance-repair | 1 |
 | server/routes/barcodeImageBandwidthMiddleware.ts | 1 |
-| server/routes/daybookPaginationRoutes.ts | 1 |
-| server/routes/factoryAttendanceRoutes.ts | 1 |
-| server/routes/factoryRoutes.ts | 1 |
+| server/routes/voucher/daybookPaginationRoutes.ts | 1 |
+| server/routes/factory-attendance/factoryAttendanceRoutes.ts | 1 |
+| server/routes/factory/factoryRoutes.ts | 1 |
 | server/routes/helpers | 1 |
 | server/routes/historicalCurrencyGuardRoutes.ts | 1 |
-| server/routes/ledgerAccountPaginationRoutes.ts | 1 |
-| server/routes/ledgerRoutes.ts | 1 |
+| server/routes/ledger/ledgerAccountPaginationRoutes.ts | 1 |
+| server/routes/ledger/ledgerRoutes.ts | 1 |
 | server/routes/performance | 1 |
-| server/routes/reportsContainerTrackingRoutes.ts | 1 |
-| server/routes/reportsVoucherDetailRoutes.ts | 1 |
+| server/routes/reports/reportsContainerTrackingRoutes.ts | 1 |
+| server/routes/reports/reportsVoucherDetailRoutes.ts | 1 |
 | server/routes/screenFeedTransportHardening.ts | 1 |
-| server/routes/supplierProformaRoutes.ts | 1 |
-| server/routes/voucherEntryCurrencyEditRoutes.ts | 1 |
+| server/routes/supplier-proforma/supplierProformaRoutes.ts | 1 |
+| server/routes/ledger/voucherEntryCurrencyEditRoutes.ts | 1 |
 | server/services/rental | 1 |
 | server/vite.ts | 1 |
 | tests/setup.ts | 1 |
@@ -194,30 +194,30 @@ Unique CodeQL modules: **107**
 
 | File | Open alerts |
 | --- | --- |
-| server/routes/whatsappRoutes.ts | 20 |
-| server/routes/baleRoutes.ts | 18 |
-| server/routes/productionBaleRoutes.ts | 18 |
-| server/routes/baleProductRoutes.ts | 17 |
-| server/routes/employeeGroupRoutes.ts | 15 |
+| server/routes/whatsapp/whatsappRoutes.ts | 20 |
+| server/routes/bale/baleRoutes.ts | 18 |
+| server/routes/bale-reprint-and-settings/productionBaleRoutes.ts | 18 |
+| server/routes/bale/baleProductRoutes.ts | 17 |
+| server/routes/employee/employeeGroupRoutes.ts | 15 |
 | server/routes/factory/employee-pos/employeeAdvancesBonusRoutes.ts | 14 |
 | server/routes/factory/shipping-containers/documents.ts | 14 |
-| server/routes/accountTransactionRoutes.ts | 12 |
+| server/routes/accounts/accountTransactionRoutes.ts | 12 |
 | server/routes/admin/userManagementRoutes.ts | 11 |
 | server/routes/auth/companyAccessRoutes.ts | 11 |
 | server/routes/auth/userAdministrationRoutes.ts | 11 |
-| server/routes/factory/factoryStockAllocationV3Routes.ts | 11 |
-| server/routes/intercompanyNotificationRoutes.ts | 11 |
-| server/routes/remoteControlSessionRoutes.ts | 11 |
+| server/routes/factory/stock-allocation-v3/factoryStockAllocationV3Routes.ts | 11 |
+| server/routes/intercompany-notification/intercompanyNotificationRoutes.ts | 11 |
+| server/routes/remote-control-session/remoteControlSessionRoutes.ts | 11 |
 | server/routes/admin/import-export/files.ts | 10 |
 | server/routes/factory/bales/balesCrudRoutes.ts | 10 |
 | server/routes/factory/docs-users/docsRoutes.ts | 10 |
-| server/routes/reportsDashboardAccountRoutes.ts | 10 |
+| server/routes/reports/reportsDashboardAccountRoutes.ts | 10 |
 | server/routes/admin/import-export/spreadsheets.ts | 9 |
-| server/routes/bankAssetRoutes.ts | 9 |
-| server/routes/employeeRoutes.ts | 9 |
+| server/routes/bank-asset/bankAssetRoutes.ts | 9 |
+| server/routes/employee/employeeRoutes.ts | 9 |
 | server/routes/factory/docs-users/chatRoutes.ts | 9 |
 | server/routes/factory/docs-users/freightRoutes.ts | 9 |
-| server/routes/factory/factoryStatusBuilderRoutes.ts | 9 |
+| server/routes/factory/status-builder/factoryStatusBuilderRoutes.ts | 9 |
 | server/routes/factory/raw-stock/rawStockAdjRoutes.ts | 9 |
 | server/routes/factory/shipping-containers/rows.ts | 9 |
 | server/routes/screenFeedRoutes.ts | 9 |
@@ -226,8 +226,8 @@ Unique CodeQL modules: **107**
 | server/routes/employees/salaryAdvanceRoutes.ts | 8 |
 | server/routes/factory/bales/balesImportRoutes.ts | 8 |
 | server/routes/factory/factoryContainerTrackingRoutes.ts | 8 |
-| server/routes/factory/factoryStatusBuilderSheetsRoutes.ts | 8 |
-| server/routes/factory/factoryTransporterRoutes.ts | 8 |
+| server/routes/factory/status-builder-sheets/factoryStatusBuilderSheetsRoutes.ts | 8 |
+| server/routes/factory/transporter/factoryTransporterRoutes.ts | 8 |
 | server/routes/factory/raw-stock/rawStockContainerRoutes.ts | 8 |
 | server/routes/factory/suppliers/crud/suppliers.ts | 8 |
 | server/routes/location/locationCrudRoutes.ts | 8 |
@@ -236,64 +236,64 @@ Unique CodeQL modules: **107**
 | server/routes/supplierRoutes.ts | 8 |
 | server/routes/vouchers/immutableStockTransferRevisionRoutes.ts | 8 |
 | server/routes/admin/companySettingsRoutes.ts | 7 |
-| server/routes/approvalRoutes.ts | 7 |
+| server/routes/approval/approvalRoutes.ts | 7 |
 | server/routes/auth/userAccessRoutes.ts | 7 |
 | server/routes/containers/containerCrudRoutes.ts | 7 |
 | server/routes/factory/bales/balesReportRoutes.ts | 7 |
-| server/routes/factory/customer-orders/orderCrudRoutes.ts | 7 |
-| server/routes/factory/factoryInsuranceRoutes.ts | 7 |
-| server/routes/factory/factorySheetsAndSacksRoutes.ts | 7 |
-| server/routes/factory/factorySheetsRoutes.ts | 7 |
-| server/routes/notificationRoutes.ts | 7 |
-| server/routes/passkeyRoutes.ts | 7 |
+| server/routes/factory/customer-orders/order-crud/orderCrudRoutes.ts | 7 |
+| server/routes/factory/insurance/factoryInsuranceRoutes.ts | 7 |
+| server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes.ts | 7 |
+| server/routes/factory/sheets/factorySheetsRoutes.ts | 7 |
+| server/routes/notification/notificationRoutes.ts | 7 |
+| server/routes/passkey/passkeyRoutes.ts | 7 |
 | server/routes/payroll/advanceManagementRoutes.ts | 7 |
 | server/routes/payroll/worker-stats-advances/deductionsRoutes.ts | 7 |
-| server/routes/sp/spContainerRoutes.ts | 7 |
-| server/routes/stockAdjustmentWasteRoutes.ts | 7 |
-| server/routes/transporterStatementRoutes.ts | 7 |
+| server/routes/sp/container/spContainerRoutes.ts | 7 |
+| server/routes/fiscal-transfers/stockAdjustmentWasteRoutes.ts | 7 |
+| server/routes/transporter-statement/transporterStatementRoutes.ts | 7 |
 | server/routes/vouchers/voucherQueryRoutes.ts | 7 |
-| server/routes/accountStatementRoutes.ts | 6 |
+| server/routes/accounts/accountStatementRoutes.ts | 6 |
 | server/routes/accountTransactionPaginationRoutes.ts | 6 |
 | server/routes/admin/import-export/accounts.ts | 6 |
-| server/routes/baleTransferRoutes.ts | 6 |
-| server/routes/businessAlertsRoutes.ts | 6 |
+| server/routes/bale-reprint-and-settings/baleTransferRoutes.ts | 6 |
+| server/routes/business-alerts/businessAlertsRoutes.ts | 6 |
 | server/routes/containers/containerTrackingRoutes.ts | 6 |
 | server/routes/factory/customers-core/crud.ts | 6 |
 | server/routes/factory/customers-core/logos.ts | 6 |
 | server/routes/factory/employee-pos/employee-crud/crud.ts | 6 |
 | server/routes/factory/employee-pos/employeeLedgerWasteRoutes.ts | 6 |
 | server/routes/factory/employee-pos/wasteDispatchBandwidthRoutes.ts | 6 |
-| server/routes/factory/factoryArabicTranslationRoutes.ts | 6 |
-| server/routes/factory/factoryFrenchTranslationRoutes.ts | 6 |
+| server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutes.ts | 6 |
+| server/routes/factory/french-translation/factoryFrenchTranslationRoutes.ts | 6 |
 | server/routes/factory/products/productBulkRoutes.ts | 6 |
 | server/routes/inventory-movement/movement.ts | 6 |
-| server/routes/offloadRoutes.ts | 6 |
+| server/routes/debug/offloadRoutes.ts | 6 |
 | server/routes/pos/posDraftRoutes.ts | 6 |
-| server/routes/remoteKeyboardControlRoutes.ts | 6 |
+| server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts | 6 |
 | server/routes/sp/spExportRoutes.ts | 6 |
 | server/routes/stats/statsReportsRoutes.ts | 6 |
 | server/routes/stock/groups-items/bulk-ops.ts | 6 |
-| server/routes/stockTransferImportRoutes.ts | 6 |
+| server/routes/import/stockTransferImportRoutes.ts | 6 |
 | server/routes/transfers/companyTransferRoutes.ts | 6 |
 | server/routes/vouchers/stockTransferLifecycleRoutes.ts | 6 |
 | server/routes/admin/import-export/account-migration.ts | 5 |
 | server/routes/auth/coreAuthRoutes.ts | 5 |
 | server/routes/auth/sessionRoutes.ts | 5 |
-| server/routes/baleLookupRoutes.ts | 5 |
+| server/routes/bale-reprint-and-settings/baleLookupRoutes.ts | 5 |
 | server/routes/containers/containerFreightReadRoutes.ts | 5 |
 | server/routes/employees/erpWorkerDocumentRoutes.ts | 5 |
 | server/routes/factory/bales/balesPressingRoutes.ts | 5 |
-| server/routes/factory/customer-orders/orderPricingRoutes.ts | 5 |
+| server/routes/factory/customer-orders/order-pricing/orderPricingRoutes.ts | 5 |
 | server/routes/factory/customer-proformas/proformas.ts | 5 |
 | server/routes/factory/dispatch-batches/batches.ts | 5 |
 | server/routes/factory/docs-users/daybookEditRoutes.ts | 5 |
 | server/routes/factory/employee-pos/pos-financial/production-positions.ts | 5 |
-| server/routes/factory/factoryBilingualDocumentRoutes.ts | 5 |
-| server/routes/factory/factoryDailyScanRoutes.ts | 5 |
-| server/routes/factory/factoryFxRatesRoutes.ts | 5 |
-| server/routes/factory/factoryGroundScanRoutes.ts | 5 |
-| server/routes/factory/factoryProductionPlannerRoutes.ts | 5 |
-| server/routes/factory/factoryRawStockRoutes.ts | 5 |
+| server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes.ts | 5 |
+| server/routes/factory/daily-scan/factoryDailyScanRoutes.ts | 5 |
+| server/routes/factory/bales/factoryFxRatesRoutes.ts | 5 |
+| server/routes/factory/ground-scan/factoryGroundScanRoutes.ts | 5 |
+| server/routes/factory/production-planner/factoryProductionPlannerRoutes.ts | 5 |
+| server/routes/factory/containers/factoryRawStockRoutes.ts | 5 |
 
 ## Phase 1 completion criteria
 

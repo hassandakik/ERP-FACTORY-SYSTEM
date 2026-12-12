@@ -1,5 +1,6 @@
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { db } from "../../db";
+import { adjustInventory, receiveInventoryAtValue } from "../../inventoryHelper";
 import * as schema from "@shared/schema";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
@@ -100,20 +101,21 @@ export async function archiveStockGroupAtLocation(
 
     const lines: InventoryMovementLine[] = [];
     for (const inv of inventoryRecords) {
-      await tx
-        .update(schema.inventory)
-        .set({ quantity: "0", totalValue: "0", lastUpdated: sql`now()` })
-        .where(
-          and(
-            eq(schema.inventory.locationId, locationId),
-            eq(schema.inventory.companyId, companyId),
-            eq(schema.inventory.stockItemId, inv.stockItemId)
-          )
-        );
+      // The whole quantity is issued: the row is emptied and its value relieved.
+      const issued = await adjustInventory(
+        tx,
+        locationId,
+        inv.stockItemId,
+        toMoney(inv.quantity).negated().toNumber(),
+        companyId,
+        undefined,
+        "stock_group_location_archive",
+        archive.id
+      );
       lines.push({
         stockItemId: inv.stockItemId,
         locationId,
-        valueDelta: toMoney(inv.totalValue).negated().toFixed(2),
+        valueDelta: issued.valueDelta,
         quantityDelta: toMoney(inv.quantity).negated().toFixed(3),
       });
 
@@ -186,57 +188,24 @@ export async function restoreStockGroupLocationArchive(
       .from(schema.stockGroupLocationArchiveItems)
       .where(eq(schema.stockGroupLocationArchiveItems.archiveId, archiveId));
     const lines: InventoryMovementLine[] = [];
-    for (const item of archiveItems) {
-      const [existing] = await tx
-        .select()
-        .from(schema.inventory)
-        .where(
-          and(
-            eq(schema.inventory.stockItemId, item.stockItemId),
-            eq(schema.inventory.locationId, archive.locationId),
-            eq(schema.inventory.companyId, companyId)
-          )
-        )
-        .for("update");
-
-      if (existing) {
-        const existingValue = MoneyDecimal.max(toMoney(existing.totalValue), 0);
-        const newQty = toMoney(existing.quantity).plus(toMoney(item.quantity));
-        // A short row holds no value (owner decision 1).
-        const newValue = newQty.gt(0) ? existingValue.plus(toMoney(item.totalValue)) : new MoneyDecimal(0);
-        const newRate = newQty.gt(0) ? newValue.dividedBy(newQty) : toMoney(existing.averageRate);
-
-        await tx
-          .update(schema.inventory)
-          .set({
-            quantity: newQty.toFixed(3),
-            averageRate: newRate.toFixed(7),
-            totalValue: newValue.toFixed(2),
-            lastUpdated: sql`now()`,
-          })
-          .where(eq(schema.inventory.id, existing.id));
-        lines.push({
-          stockItemId: item.stockItemId,
-          locationId: archive.locationId,
-          valueDelta: newValue.minus(toMoney(existing.totalValue)).toFixed(2),
-          quantityDelta: toMoney(item.quantity).toFixed(3),
-        });
-      } else {
-        await tx.insert(schema.inventory).values({
-          companyId,
-          locationId: archive.locationId,
-          stockItemId: item.stockItemId,
-          quantity: item.quantity,
-          averageRate: item.averageRate,
-          totalValue: item.totalValue,
-        });
-        lines.push({
-          stockItemId: item.stockItemId,
-          locationId: archive.locationId,
-          valueDelta: item.totalValue,
-          quantityDelta: item.quantity,
-        });
-      }
+    // Items in id order, so the row locks are taken in a fixed order.
+    for (const item of [...archiveItems].sort((a, b) => a.stockItemId - b.stockItemId)) {
+      // The archived quantity is received back at exactly its archived value.
+      const received = await receiveInventoryAtValue(tx, {
+        locationId: archive.locationId,
+        stockItemId: item.stockItemId,
+        quantity: item.quantity,
+        value: item.totalValue,
+        companyId,
+        sourceVoucherType: "stock_group_location_archive_restore",
+        sourceVoucherId: archiveId,
+      });
+      lines.push({
+        stockItemId: item.stockItemId,
+        locationId: archive.locationId,
+        valueDelta: received.valueDelta,
+        quantityDelta: toMoney(item.quantity).toFixed(3),
+      });
 
       await postStockMovementTx(
         tx,

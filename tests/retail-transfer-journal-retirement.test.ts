@@ -13,8 +13,8 @@ import { sql } from "drizzle-orm";
 
 import { db, type DbTransaction } from "../server/db";
 import { MoneyDecimal } from "../server/lib/money";
-import { postRetailJournalTx } from "../server/services/retail/retailLedgerPosting";
-import { retireFullyOffsetTransferJournalsTx } from "../server/services/retail/retailTransferJournalRetirement";
+import { postRetailJournalTx } from "../server/services/retail/retail-sack-custody/retailLedgerPosting";
+import { retireFullyOffsetTransferJournalsTx } from "../server/services/retail/retail-transfer-documents/retailTransferJournalRetirement";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "rtljretire";

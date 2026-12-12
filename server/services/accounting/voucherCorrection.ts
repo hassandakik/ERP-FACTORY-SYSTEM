@@ -29,17 +29,17 @@ import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
 import { writeAuditEvent } from "../audit";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { isDispatchFinancialVoucherTx } from "../factory/dispatchTripFinancialGuards";
-import type { PostedVoucher, PostedVoucherEntry } from "./accountingTypes";
+import type { PostedVoucher, PostedVoucherEntry } from "./account/accountingTypes";
 import { postBalancedVoucherTx, type CentralPostingDependencies, type PostingActor } from "./centralPostingEngine";
 import { companyBusinessDate } from "./companyBusinessDate";
 import { applyEmployeeBalanceDeltasTx } from "./employeeBalancePosting";
-import { ledgerExactMirrorLine } from "./voucherCorrectionLedgerMirror";
+import { ledgerExactMirrorLine } from "./voucher/voucherCorrectionLedgerMirror";
 import { assertExactReversalAllowedTx, buildExactVoucherReversal } from "./voucherReversal";
 import {
   isFxAgentSettlementVoucherTx,
   FX_AGENT_VOUCHER_LOCKED,
   FX_AGENT_VOUCHER_LOCKED_MESSAGE,
-} from "./fxAgentVoucherLock";
+} from "./shared/fxAgentVoucherLock";
 import { factoryWalletRevaluationSourceIdTx } from "./automaticFxVoucherGuard";
 import {
   VOUCHER_CORRECTION_MESSAGES,

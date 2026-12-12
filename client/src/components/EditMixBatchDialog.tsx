@@ -195,7 +195,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
             </div>
 
             {hasMissingCurrentRates && (
-              <p role="alert" className="text-xs text-amber-600 dark:text-amber-400">
+              <p role="alert" className="text-xs text-warning-soft-foreground">
                 One or more suppliers have no current USD rate. The current-rate estimate is unavailable; their recorded
                 historical costs remain unchanged.
               </p>

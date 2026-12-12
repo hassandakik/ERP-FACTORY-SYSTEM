@@ -6,7 +6,7 @@ import {
   FACTORY_SALES_DISPATCH_ROUTES,
   FACTORY_WORKERS_HUB_TABS,
   factoryHubTabHideKey,
-} from "../client/src/factory/config/navigationPresentation";
+} from "../client/src/pages/factory/config/navigationPresentation";
 
 describe("Factory Phase 4 navigation presentation contract", () => {
   it("preserves separately guarded POS and waste dispatch destinations", () => {

@@ -17,6 +17,7 @@ import {
   type Location,
   type StockItem,
 } from "./CreditNoteTabTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVoucherId"]) {
   const { toast } = useToast();
@@ -46,11 +47,11 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
   });
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const { data: allStockItems = [] } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light"],
+    queryKey: [API.stockItems.light.path],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,

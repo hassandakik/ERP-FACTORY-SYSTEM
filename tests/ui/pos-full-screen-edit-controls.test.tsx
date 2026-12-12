@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PosCheckoutStrip } from "@/pages/pos/pos-components/PosCheckoutStrip";
-import { usePosCheckout } from "@/pages/pos/hooks/usePosCheckout";
+import { preparePosSale, type PosSaleInput } from "@/pages/pos/sale/preparePosSale";
 
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (text: string) => text }),
@@ -11,33 +11,45 @@ vi.mock("@/contexts/ApplicationLanguageContext", () => ({
 const depot = { id: 7, name: "LUSAKA DEPOT", code: "LD", city: null, state: null, country: null };
 const shop = { ...depot, id: 8, name: "LUSAKA SHOP" };
 
+/** What the Save button does with a checked sale: send it, or toast why not. */
+function saveSale(params: {
+  saveMutation: { mutate: (payload: unknown) => void };
+  toast: (message: object) => void;
+  [field: string]: unknown;
+}) {
+  const check = preparePosSale({ clientSaleId: "client-sale", ...params } as unknown as PosSaleInput);
+  if (check.ok) params.saveMutation.mutate(check.payload);
+  else params.toast({ title: check.title, description: check.description });
+}
+
 describe("full POS receipt edit protections", () => {
   it("locks original location, credit toggle and payment details on the desktop checkout strip", () => {
     render(
       <PosCheckoutStrip
-        posUser={{ role: "POS" } as any}
-        editVoucherId="123"
-        activeLocation={depot}
-        allLocations={[]}
-        posAssignedLocations={[depot, shop]}
-        posSelectedLocation={depot}
-        setPosSelectedLocation={vi.fn()}
-        setSelectedLocation={vi.fn()}
-        saleDate="2026-11-18"
-        setSaleDate={vi.fn()}
-        paymentAccountType="cash"
-        setPaymentAccountType={vi.fn()}
-        paymentAccountId={null}
-        setPaymentAccountId={vi.fn()}
-        isCreditSale={false}
-        setIsCreditSale={vi.fn()}
-        customerComboOpen={false}
-        setCustomerComboOpen={vi.fn()}
-        selectedCustomerId=""
-        setSelectedCustomerId={vi.fn()}
-        customerAccounts={[]}
-        bankAccounts={[]}
-        cashLedgerAccounts={[]}
+        sale={{ posUser: { role: "POS" } as any, editVoucherId: "123", isSpCompany: false }}
+        location={{
+          active: depot,
+          all: [],
+          assigned: [depot, shop],
+          posSelected: depot,
+          selectForPos: vi.fn(),
+          selectForAdmin: vi.fn(),
+        }}
+        settlement={{
+          saleDate: "2026-11-18",
+          setSaleDate: vi.fn(),
+          paymentAccountType: "cash",
+          setPaymentAccountType: vi.fn(),
+          paymentAccountId: null,
+          setPaymentAccountId: vi.fn(),
+          isCreditSale: false,
+          setIsCreditSale: vi.fn(),
+          selectedCustomerId: "",
+          setSelectedCustomerId: vi.fn(),
+          customerAccounts: [],
+          bankAccounts: [],
+          cashLedgerAccounts: [],
+        }}
       />
     );
     expect(screen.getByTestId("select-pos-location-strip")).toBeDisabled();
@@ -75,12 +87,10 @@ describe("full POS receipt edit protections", () => {
       saleDate: "2026-11-18",
       activeCurrency: "ZMW",
       exchangeRate: 20.8,
-      dailyExchangeRate: 20.8,
       saveMutation: { mutate },
       toast,
     } as any;
-    const checkout = usePosCheckout(params);
-    checkout.handleSaveSale();
+    saveSale(params);
     expect(toast).not.toHaveBeenCalled();
     expect(mutate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -103,7 +113,7 @@ describe("full POS receipt edit protections", () => {
   it("keeps a Kwacha sale in Kwacha when it is updated from the USD view", () => {
     const mutate = vi.fn();
     const toast = vi.fn();
-    const checkout = usePosCheckout({
+    saveSale({
       activeLocation: depot,
       editVoucherId: "123",
       editVoucher: { locationId: depot.id, currency: "ZMW", exchangeRate: "20.8" },
@@ -122,11 +132,9 @@ describe("full POS receipt edit protections", () => {
       saleDate: "2026-11-18",
       activeCurrency: "USD",
       exchangeRate: 20.8,
-      dailyExchangeRate: 20.8,
       saveMutation: { mutate },
       toast,
-    } as any);
-    checkout.handleSaveSale();
+    });
     expect(toast).not.toHaveBeenCalled();
     expect(mutate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -144,7 +152,7 @@ describe("full POS receipt edit protections", () => {
     const save = (activeCurrency: string, rows: Array<Record<string, unknown>>) => {
       const mutate = vi.fn();
       const toast = vi.fn();
-      usePosCheckout({
+      saveSale({
         activeLocation: depot,
         editVoucherId: "123",
         editVoucher: { locationId: depot.id, currency: "CFA", exchangeRate: "605" },
@@ -159,10 +167,9 @@ describe("full POS receipt edit protections", () => {
         activeCurrency,
         // The edit screen hands over the sale's locked rate, not today's.
         exchangeRate: 605,
-        dailyExchangeRate: 605,
         saveMutation: { mutate },
         toast,
-      } as any).handleSaveSale();
+      });
       expect(toast).not.toHaveBeenCalled();
       return mutate.mock.calls[0][0];
     };
@@ -184,7 +191,7 @@ describe("full POS receipt edit protections", () => {
   it("sends the typed CFA price with a new CFA sale so it can post exactly", () => {
     const mutate = vi.fn();
     const toast = vi.fn();
-    usePosCheckout({
+    saveSale({
       activeLocation: depot,
       rows: [
         { id: "1", itemName: "A", stockItemId: 55, quantity: 3, rate: 45000, rateUSD: 45000 / 613, amount: 135000 },
@@ -197,11 +204,10 @@ describe("full POS receipt edit protections", () => {
       saleDate: "2026-11-18",
       activeCurrency: "CFA",
       exchangeRate: 613,
-      dailyExchangeRate: 613,
       clientSaleIdRef: { current: "abc" },
       saveMutation: { mutate },
       toast,
-    } as any).handleSaveSale();
+    });
     expect(toast).not.toHaveBeenCalled();
     expect(mutate.mock.calls[0][0]).toEqual(
       expect.objectContaining({
@@ -215,15 +221,14 @@ describe("full POS receipt edit protections", () => {
   it("rejects a stale or mismatched location before sending an edit", () => {
     const mutate = vi.fn();
     const toast = vi.fn();
-    const checkout = usePosCheckout({
+    saveSale({
       posUser: { role: "POS" },
       editVoucherId: "123",
       editVoucher: { locationId: depot.id },
       activeLocation: shop,
       saveMutation: { mutate },
       toast,
-    } as any);
-    checkout.handleSaveSale();
+    });
     expect(mutate).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Sale not ready" }));
   });

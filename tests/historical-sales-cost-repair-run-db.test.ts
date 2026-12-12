@@ -10,8 +10,8 @@ import {
   buildHistoricalSalesCostRepairDryRun,
   diagnoseHistoricalSalesCostKey,
   getHistoricalSalesCostRepairRun,
-} from "../server/services/inventory/historicalSalesCostRepair";
-import { HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION } from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair";
+import { HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { HscrFixture } from "./helpers/historicalSalesCostRepairDbFixture";
 
 const CHECKPOINT = "2026-02-01T00:00:00Z";

@@ -25,7 +25,7 @@ import {
   loadPartyOpenItemsTx,
   validateOpenItemTarget,
   voidPartyOpenItemMatchTx,
-} from "../server/services/accounting/partyOpenItemService";
+} from "../server/services/accounting/party-open-item/partyOpenItemService";
 
 const ROLLBACK = new Error("rollback");
 const actor = { userId: "7", username: "matcher" };

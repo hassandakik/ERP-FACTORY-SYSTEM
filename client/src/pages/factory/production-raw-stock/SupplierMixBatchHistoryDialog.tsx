@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,8 +49,7 @@ function getKindMeta(row: RawStockHistoryRow) {
   if (row.kind === "batch") {
     return {
       icon: Layers,
-      badgeClass:
-        "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+      badgeClass: "bg-success-soft text-success-soft-foreground border-success-soft-border",
       label: row.batchStatus || "Mix Batch",
       sign: "-" as const,
     };
@@ -56,19 +57,36 @@ function getKindMeta(row: RawStockHistoryRow) {
   if (row.type === "ADD") {
     return {
       icon: PackagePlus,
-      badgeClass:
-        "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+      badgeClass: "bg-success-soft text-success-soft-foreground border-success-soft-border",
       label: "Addition",
       sign: "+" as const,
     };
   }
   return {
     icon: MinusCircle,
-    badgeClass: "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
+    badgeClass: "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
     label: row.type === "DEDUCT" ? "Deduct from Received" : "Deduction",
     sign: "-" as const,
   };
 }
+
+/*
+ * /api/factory/raw-stock/history/:supplierId returns every receipt, batch use
+ * and adjustment of the supplier (no row limit). Entry, Date, Weight and Type
+ * rules narrow the rows; the entry count and the In/Out totals keep the whole
+ * history. Cost/kg is a cost and is never a facet.
+ */
+const historyColumns = defineLoadedTableColumns(
+  ["entry", "date", "weight", "type"] as const,
+  { entry: "Entry", date: "Date", weight: "Weight (kg)", type: "Type" },
+  { entry: "text", date: "date", weight: "number", type: "text" },
+  {
+    entry: (row: RawStockHistoryRow) => row.ref?.trim() || null,
+    date: (row: RawStockHistoryRow) => (row.date ? String(row.date).slice(0, 10) : null),
+    weight: (row: RawStockHistoryRow) => (Number.isFinite(row.kg) ? String(row.kg) : null),
+    type: (row: RawStockHistoryRow) => getKindMeta(row).label,
+  }
+);
 
 export function SupplierMixBatchHistoryDialog({
   supplierId,
@@ -86,6 +104,13 @@ export function SupplierMixBatchHistoryDialog({
     enabled: open && supplierId !== null,
   });
 
+  const historyRules = useToolbarColumnRules(
+    history,
+    historyColumns,
+    `factory-raw-stock-history:${supplierId}`,
+    "factory-raw-stock-history",
+    "Raw material history"
+  );
   const totalIn = history.filter((r) => r.kind === "receipt" || r.type === "ADD").reduce((s, r) => s + (r.kg || 0), 0);
   // Note: DEDUCT adjustments reduce receivedKg directly on the container/receipt record
   // (history-only entry, not a separate movement against the balance) — see
@@ -110,15 +135,16 @@ export function SupplierMixBatchHistoryDialog({
             <span className="font-medium text-foreground">{history.length}</span> total entries
           </span>
           <span className="text-border">|</span>
-          <span className="text-emerald-600 dark:text-emerald-400">
+          <span className="text-success-soft-foreground">
             In (received/added): <span className="font-medium">{formatNumber(totalIn)} kg</span>
           </span>
           <span className="text-border">|</span>
-          <span className="text-red-600 dark:text-red-400">
+          <span className="text-destructive-soft-foreground">
             Out (used/deducted): <span className="font-medium">{formatNumber(totalOut)} kg</span>
           </span>
         </div>
 
+        {historyRules.controls}
         <div className="flex-1 overflow-y-auto border rounded-md">
           {isLoading ? (
             <div className="p-4 space-y-2">
@@ -143,13 +169,20 @@ export function SupplierMixBatchHistoryDialog({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="py-3">Entry</TableHead>
                   <TableHead className="py-3">Date</TableHead>
-                  <TableHead className="text-right py-3">Weight (kg)</TableHead>
-                  <TableHead className="text-right py-3">Cost/kg</TableHead>
+                  <TableHead className="text-end py-3">Weight (kg)</TableHead>
+                  <TableHead className="text-end py-3">Cost/kg</TableHead>
                   <TableHead className="py-3">Type</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {history.map((row, idx) => {
+                {historyRules.noMatches && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                      No entries match the column filters.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {historyRules.filteredRows.map((row, idx) => {
                   const meta = getKindMeta(row);
                   const Icon = meta.icon;
                   const rowKey = `${row.kind}-${row.adjId ?? row.batchId ?? row.rawStockId ?? idx}`;
@@ -166,16 +199,14 @@ export function SupplierMixBatchHistoryDialog({
                         {row.date ? format(new Date(row.date), "dd MMM yyyy") : "—"}
                       </TableCell>
                       <TableCell
-                        className={`text-right font-mono text-sm py-2.5 ${
-                          meta.sign === "+"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-600 dark:text-red-400"
+                        className={`text-end font-mono text-sm py-2.5 ${
+                          meta.sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                         }`}
                       >
                         {meta.sign}
                         {formatNumber(row.kg)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm py-2.5 text-muted-foreground">
+                      <TableCell className="text-end font-mono text-sm py-2.5 text-muted-foreground">
                         ${(row.costPerKg || 0).toFixed(6)}
                       </TableCell>
                       <TableCell className="py-2.5">

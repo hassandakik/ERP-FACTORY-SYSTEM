@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateBinding } from "@shared/reportBuilder/templateDefinition";
 import type { SourceMappingDraft } from "./useSourceMappingDraft";
 
@@ -68,7 +69,7 @@ export function FxClosingFields({ draft }: { draft: SourceMappingDraft }) {
       ) : (
         <label>
           Maximum rate age (days)
-          <Input type="number" min={0} max={365} value={age} onChange={(e) => setAge(e.target.value)} />
+          <NumericInput min={0} max={365} value={age} onChange={(e) => setAge(e.target.value)} />
         </label>
       )}
     </div>

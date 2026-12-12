@@ -21,10 +21,10 @@ import {
   SpSupplierLinkRepairRefusal,
   applySpSupplierVoucherLinkRepair,
   planSpSupplierVoucherLinkRepair,
-} from "./spSupplierVoucherSync";
+} from "./migration-rehearsal/spSupplierVoucherSync";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { spWriteFields } from "./spRequestSchemas";
+import { spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const PLAN_HASH = /^[0-9a-f]{64}$/;
 const PLAN_ROUTE = "/api/sp/admin/supplier-voucher-links/plan";

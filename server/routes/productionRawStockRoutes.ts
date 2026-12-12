@@ -11,7 +11,7 @@ import { logger } from "../lib/logger";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { productionRawStock, containers, suppliers, insertMixBatchSourceSchema } from "@shared/schema";
 import { parseMoneyInput, toMoney } from "../lib/money";
 import { registerMixBatchRoutes } from "./registerMixBatchRoutes";
@@ -79,63 +79,69 @@ export function registerProductionRawStockRoutes(app: Express) {
     }
   });
 
-  app.post("/api/production-raw-stock/offload", requireAuth, validateRequest(offloadInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/production-raw-stock/offload",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(offloadInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { containerId } = req.body;
-      if (!containerId) {
-        return res.status(400).json({ message: "Missing required field: containerId" });
+        const { containerId } = req.body;
+        if (!containerId) {
+          return res.status(400).json({ message: "Missing required field: containerId" });
+        }
+
+        const container = await storage.getContainerById(parseInt(containerId));
+        if (!container || container.companyId !== companyId) {
+          return res.status(404).json({ message: "Container not found" });
+        }
+
+        const finalReceivedKg = req.body.receivedKg || container.totalKg || null;
+        const finalCostPerKg = req.body.costPerKg || container.ratePerKg || null;
+
+        if (!finalReceivedKg || !parseMoneyInput(finalReceivedKg)?.greaterThan(0)) {
+          return res.status(400).json({
+            message: "Received weight is required. Container has no saved Total KG - please provide a value.",
+          });
+        }
+        if (!finalCostPerKg || !parseMoneyInput(finalCostPerKg)?.greaterThan(0)) {
+          return res
+            .status(400)
+            .json({ message: "Cost per kg is required. Container has no saved Rate per KG - please provide a value." });
+        }
+
+        const existing = await db
+          .select()
+          .from(productionRawStock)
+          .where(
+            and(eq(productionRawStock.companyId, companyId), eq(productionRawStock.containerId, parseInt(containerId)))
+          );
+
+        if (existing.length > 0) {
+          return res.status(409).json({ message: "Container already offloaded to production raw stock" });
+        }
+
+        const [record] = await db
+          .insert(productionRawStock)
+          .values({
+            companyId,
+            containerId: parseInt(containerId),
+            receivedKg: finalReceivedKg.toString(),
+            costPerKg: finalCostPerKg.toString(),
+            usedKg: "0",
+          })
+          .returning();
+
+        res.json(record);
+      } catch (error: unknown) {
+        logger.error("Error offloading container:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
       }
-
-      const container = await storage.getContainerById(parseInt(containerId));
-      if (!container || container.companyId !== companyId) {
-        return res.status(404).json({ message: "Container not found" });
-      }
-
-      const finalReceivedKg = req.body.receivedKg || container.totalKg || null;
-      const finalCostPerKg = req.body.costPerKg || container.ratePerKg || null;
-
-      if (!finalReceivedKg || !parseMoneyInput(finalReceivedKg)?.greaterThan(0)) {
-        return res
-          .status(400)
-          .json({ message: "Received weight is required. Container has no saved Total KG - please provide a value." });
-      }
-      if (!finalCostPerKg || !parseMoneyInput(finalCostPerKg)?.greaterThan(0)) {
-        return res
-          .status(400)
-          .json({ message: "Cost per kg is required. Container has no saved Rate per KG - please provide a value." });
-      }
-
-      const existing = await db
-        .select()
-        .from(productionRawStock)
-        .where(
-          and(eq(productionRawStock.companyId, companyId), eq(productionRawStock.containerId, parseInt(containerId)))
-        );
-
-      if (existing.length > 0) {
-        return res.status(409).json({ message: "Container already offloaded to production raw stock" });
-      }
-
-      const [record] = await db
-        .insert(productionRawStock)
-        .values({
-          companyId,
-          containerId: parseInt(containerId),
-          receivedKg: finalReceivedKg.toString(),
-          costPerKg: finalCostPerKg.toString(),
-          usedKg: "0",
-        })
-        .returning();
-
-      res.json(record);
-    } catch (error: unknown) {
-      logger.error("Error offloading container:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
   app.get("/api/production-raw-stock/available-containers", requireAuth, async (req, res) => {
     try {
@@ -200,33 +206,39 @@ export function registerProductionRawStockRoutes(app: Express) {
     }
   });
 
-  app.post("/api/mix-batches/:id/sources", requireAuth, validateRequest(addMixBatchSourceInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+  app.post(
+    "/api/mix-batches/:id/sources",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(addMixBatchSourceInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
 
-      const mixBatchId = parseInt(req.params.id);
-      if (isNaN(mixBatchId)) {
-        return res.status(400).json({ message: "Invalid mix batch ID" });
-      }
+        const mixBatchId = parseInt(req.params.id);
+        if (isNaN(mixBatchId)) {
+          return res.status(400).json({ message: "Invalid mix batch ID" });
+        }
 
-      // Verify the mix batch belongs to this company
-      const batch = await storage.getMixBatchById(mixBatchId, companyId);
-      if (!batch) {
-        return res.status(404).json({ message: "Mix batch not found" });
-      }
-      const data = insertMixBatchSourceSchema.parse({
-        ...req.body,
-        mixBatchId,
-      });
+        // Verify the mix batch belongs to this company
+        const batch = await storage.getMixBatchById(mixBatchId, companyId);
+        if (!batch) {
+          return res.status(404).json({ message: "Mix batch not found" });
+        }
+        const data = insertMixBatchSourceSchema.parse({
+          ...req.body,
+          mixBatchId,
+        });
 
-      const source = await storage.addMixBatchSource(data);
-      res.json(source);
-    } catch (error: unknown) {
-      logger.error("Error adding mix batch source:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+        const source = await storage.addMixBatchSource(data);
+        res.json(source);
+      } catch (error: unknown) {
+        logger.error("Error adding mix batch source:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 }

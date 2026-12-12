@@ -7,7 +7,7 @@ import type { Request, Response, NextFunction } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/paymentReceiptVoucherEdit";
+import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import {
   finalizeFxWalletDraft,
   loadFxWalletDraft,

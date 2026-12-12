@@ -4,7 +4,7 @@
  * through the server's pages, and the load-error message.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import PressingHistoryReport from "@/pages/factory/PressingHistoryReport";
+import PressingHistoryReport from "@/pages/factory/bale-stock-entry/PressingHistoryReport";
 import type { PressingDetailRow, PressingReportResponse } from "@/pages/factory/pressing-scanner/pressingReportClient";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
@@ -41,22 +41,24 @@ function scan(id: number, extra: Partial<PressingDetailRow> = {}): PressingDetai
   };
 }
 
-function response(query: URLSearchParams): PressingReportResponse {
+function response(query: URLSearchParams) {
   const detailed = query.get("mode") === "detailed";
   const page = Number(query.get("page"));
-  const rows = detailed
-    ? [scan(page * 10 + 1), scan(page * 10 + 2, { articleCode: null, productName: null, operatorName: null })]
-    : [];
+  const all = detailed ? Array.from({length: 120}, (_, i) => scan(i + 11, i === 1 ? { articleCode: null, productName: null, operatorName: null } : {})) : [];
+  const rows = query.get("history") === "complete" ? all : all.slice((page - 1) * 50, page * 50);
   const summary = { totalBales: 120, totalKg: "5400.000", voidedBales: 0, byOperator: [] };
-  return {
+  const body = {
     rows,
-    total: detailed ? 120 : 0,
+    total: all.length,
     summary,
     page,
     limit: 50,
     mode: detailed ? "detailed" : "condensed",
     asOf: "2026-11-10T10:00:00Z",
   } as PressingReportResponse;
+  if (query.get("history") !== "complete") return body;
+  const {rows: items, ...metadata} = body;
+  return { companyId: 1, snapshotToken: "pressing-fixture", offset: 0, total: items.length, items, nextOffset: null, metadata };
 }
 
 function open(api?: RenderPageOptions["api"]) {
@@ -87,7 +89,7 @@ describe("Pressing history — scanned items", () => {
       within(first)
         .getAllByRole("cell")
         .map((c) => c.textContent)
-    ).toEqual(["REF-11", "HMD-101", "LADY DRESS", "45", "Ali", "10/11/2026, 09:15:00"]);
+    ).toEqual(["REF-11", "HMD-101", "LADY DRESS", "45", "Ali", "2026-11-10 09:15:00"]);
     const second = screen.getByText("REF-12").closest("tr") as HTMLElement;
     expect(
       within(second)
@@ -100,13 +102,13 @@ describe("Pressing history — scanned items", () => {
     const previous = screen.getByRole("button", { name: "Previous" });
     expect(previous).toBeDisabled();
     await page.user.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText("REF-21")).toBeInTheDocument();
-    expect(lastQuery(page)?.get("page")).toBe("2");
+    expect(await screen.findByText("REF-61")).toBeInTheDocument();
+    expect(lastQuery(page)?.get("page")).toBe("1");
     await page.user.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText("REF-31")).toBeInTheDocument();
+    expect(await screen.findByText("REF-111")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByText("REF-21")).toBeInTheDocument();
+    expect(await screen.findByText("REF-61")).toBeInTheDocument();
 
     await page.user.click(screen.getByRole("button", { name: "Condensed" }));
     await waitFor(() => expect(lastQuery(page)?.get("mode")).toBe("condensed"));
@@ -117,6 +119,6 @@ describe("Pressing history — scanned items", () => {
   it("shows why the history could not load", async () => {
     const page = open((api) => api.get(ROOT, respond(500, {})));
     await page.user.click(await screen.findByRole("button", { name: /Scanned Items/ }));
-    expect(await screen.findByText("Could not load pressing history (500)")).toBeInTheDocument();
+    expect(await screen.findByText("Unable to read complete history")).toBeInTheDocument();
   });
 });

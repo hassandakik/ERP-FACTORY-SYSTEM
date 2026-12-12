@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./factoryApi.ts
 
 export type AppMode = "erp" | "factory" | "properties";
@@ -41,7 +42,7 @@ export type RequestDelegate = (method: string, url: string, data?: unknown) => P
 function money(value: string | number | null | undefined): string {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed)
-    ? parsed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+    ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 6 })
     : "0.00";
 }
 

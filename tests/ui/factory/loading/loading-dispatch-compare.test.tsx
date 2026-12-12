@@ -5,9 +5,9 @@
  * request, and the supervisor's all-truck financial sign-off.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryLoadingDispatchCompare from "@/pages/factory/FactoryLoadingDispatchCompare";
-import type { Comparison } from "@/pages/factory/FactoryLoadingDispatchComparePartsTypes";
-import type { DispatchOrderReconciliation } from "@/pages/factory/FactoryDispatchOrderFinancialReview";
+import FactoryLoadingDispatchCompare from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare";
+import type { Comparison } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
+import type { DispatchOrderReconciliation } from "@/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { LIST_URL } from "./loadingDispatchFixtures";
 
@@ -164,6 +164,26 @@ describe("Dispatch comparison", () => {
     await page.user.click(screen.getByRole("tab", { name: "All" }));
     await page.user.type(screen.getByTestId("input-compare-article-search"), "denim");
     expect(screen.getByText("1 articles")).toBeInTheDocument();
+  });
+
+  it("filters the complete article comparison without changing reconciliation totals or selections", async () => {
+    const page = openCompare({ role: "Normal User" });
+    await screen.findByTestId("compare-article-JEANS");
+    await page.user.click(await screen.findByTestId("dispatch-compare-articles-desktop-result"));
+    const picker = await screen.findByRole("dialog", { name: "Result column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Match" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryByTestId("compare-article-JEANS")).toBeNull();
+    expect(screen.getByTestId("compare-article-SHIRT-A")).toBeInTheDocument();
+    expect(screen.getByTestId("compare-missing")).toHaveTextContent("1");
+    expect(screen.getByTestId("dispatch-compare-articles-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(page.writes()).toEqual([]);
+    await page.user.click(screen.getByRole("tab", { name: "Missing" }));
+    expect(screen.getByTestId("compare-article-JEANS")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("tab", { name: "All" }));
+    expect(screen.getByTestId("compare-article-JEANS")).toBeInTheDocument();
+    expect(screen.getByTestId("compare-article-SHIRT-A")).toBeInTheDocument();
   });
 
   it("lists a trip's missing and unexpected references and links the truck that scanned them", async () => {

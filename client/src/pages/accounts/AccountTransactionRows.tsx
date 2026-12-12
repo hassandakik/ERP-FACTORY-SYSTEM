@@ -88,17 +88,17 @@ export function AccountTransactionRows({
               </TableHead>
             )}
             {!hideBalances && (
-              <TableHead className="col-amount text-right w-[120px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <TableHead className="col-amount text-end w-[120px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Debit
               </TableHead>
             )}
             {!hideBalances && (
-              <TableHead className="col-amount text-right w-[120px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <TableHead className="col-amount text-end w-[120px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Credit
               </TableHead>
             )}
             {!hideBalances && (
-              <TableHead className="col-balance text-right w-[130px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <TableHead className="col-balance text-end w-[130px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Balance
               </TableHead>
             )}

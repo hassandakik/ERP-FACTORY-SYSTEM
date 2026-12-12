@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 export const QUERY_STALE_TIMES = {
   live: 15_000,
   liveCount: 45_000,
@@ -22,39 +23,39 @@ export const DEFAULT_QUERY_STALE_TIME = 5 * 60_000;
  * deliberately do not inherit the long reference-data lifetime.
  */
 export const STABLE_REFERENCE_API_ENDPOINTS = [
-  "/api/ledger-accounts",
+  API.ledgerAccounts.list.path,
   "/api/ledger-accounts/parent-groups",
-  "/api/locations",
-  "/api/suppliers",
-  "/api/customers",
-  "/api/bank-accounts",
+  API.locations.list.path,
+  API.suppliers.list.path,
+  API.customers.list.path,
+  API.bankAccounts.list.path,
   "/api/fixed-assets",
-  "/api/stock-groups",
+  API.stockGroups.list.path,
   "/api/stock-categories",
   "/api/stock-grades",
-  "/api/stock-items/light",
+  API.stockItems.light.path,
   "/api/stock-items/all-code-aliases",
   "/api/worker-groups/with-members",
   "/api/employee-groups",
   "/api/user/companies",
   "/api/payroll/bonus-locations",
-  "/api/factory/bale-products",
-  "/api/factory/categories",
-  "/api/factory/workers",
-  "/api/factory/employees",
+  API.factory.baleProducts.path,
+  API.factory.categories.path,
+  API.factory.workers.path,
+  API.factory.employees.path,
   "/api/factory/cash-accounts",
-  "/api/factory/customers",
-  "/api/factory/suppliers",
+  API.factory.customers.path,
+  API.factory.suppliers.path,
   "/api/factory/worker-categories",
 ] as const;
 
 export const STABLE_SETTINGS_API_ENDPOINTS = [
   "/api/company-settings",
-  "/api/factory/settings",
+  API.factory.settings.path,
   "/api/user/preferences",
 ] as const;
 
-export const ACCESS_API_ENDPOINTS = ["/api/my-erp-pages", "/api/factory/my-access"] as const;
+export const ACCESS_API_ENDPOINTS = ["/api/my-erp-pages", API.factory.myAccess.path] as const;
 
 /**
  * Transactional families whose values can change as part of normal ERP/Factory
@@ -68,17 +69,17 @@ export const ACCESS_API_ENDPOINTS = ["/api/my-erp-pages", "/api/factory/my-acces
 export const LIVE_TRANSACTIONAL_API_FAMILIES = [
   "/api/accounts",
   "/api/bales",
-  "/api/containers",
+  API.containers.list.path,
   "/api/credit-notes",
-  "/api/daybook",
-  "/api/employees",
+  API.daybook.root.path,
+  API.employees.list.path,
   "/api/fiscal-transfers",
   "/api/global-transactions",
   "/api/global/transactions",
   "/api/import",
   "/api/inventory",
   "/api/location-inventory",
-  "/api/locations",
+  API.locations.list.path,
   "/api/payroll",
   "/api/pending-loadings",
   "/api/pos",
@@ -86,9 +87,9 @@ export const LIVE_TRANSACTIONAL_API_FAMILIES = [
   "/api/sp",
   "/api/stock",
   "/api/stock-transfer",
-  "/api/stock-transfers",
+  API.stockTransfers.root.path,
   "/api/voucher-entries",
-  "/api/vouchers",
+  API.vouchers.root.path,
   "/api/factory",
   "/api/factory-payroll",
 ] as const;

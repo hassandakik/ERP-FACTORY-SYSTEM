@@ -66,7 +66,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
         <DialogHeader className="px-6 pt-5 pb-4 border-b shrink-0 gap-0">
           {/* Row 1: name + controls */}
           <div className="flex flex-wrap items-center gap-2 mb-4">
-            <DialogTitle className="text-lg font-bold mr-auto">{supplier?.legalName}</DialogTitle>
+            <DialogTitle className="text-lg font-bold me-auto">{supplier?.legalName}</DialogTitle>
             <Select value={companyFilter} onValueChange={onCompanyFilterChange}>
               <SelectTrigger className="w-40" data-testid="select-company-filter">
                 <SelectValue placeholder="All Companies" />
@@ -106,7 +106,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               title={!canExport ? exportUnavailableReason : undefined}
               data-testid="button-export-excel"
             >
-              <Download className="h-4 w-4 mr-1.5" />
+              <Download className="h-4 w-4 me-1.5" />
               Export
             </Button>
           </div>
@@ -126,7 +126,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               {ledgerLoading ? (
                 <Skeleton className="h-5 w-24" />
               ) : (
-                <p className="font-mono font-semibold text-sm text-green-600 dark:text-green-400">
+                <p className="font-mono font-semibold text-sm text-success-soft-foreground">
                   {formatAmount(totalPayments)}
                 </p>
               )}
@@ -178,7 +178,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               </Button>
             ))}
             {dateFilter !== "all" && (
-              <span className="ml-1 text-xs text-muted-foreground">
+              <span className="ms-1 text-xs text-muted-foreground">
                 {txCount} result{txCount !== 1 ? "s" : ""}
               </span>
             )}

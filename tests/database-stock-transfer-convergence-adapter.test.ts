@@ -3,7 +3,7 @@ import {
   mergeStockTransferConvergenceEvidence,
   type StockTransferDocumentSnapshot,
   type StockTransferMovementEvidence,
-} from "../server/services/inventory/databaseStockTransferConvergenceAdapter";
+} from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockTransferConvergenceAdapter";
 
 const document: StockTransferDocumentSnapshot = {
   sourceType: "stock-transfer",

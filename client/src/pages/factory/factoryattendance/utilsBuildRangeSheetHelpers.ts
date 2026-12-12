@@ -1,11 +1,12 @@
+import { statusPillClass } from "@/lib/statusColors";
 // Extracted from ./utilsBuildRangeSheet.tsx
 
 export const STATUS_COLORS: Record<string, string> = {
-  Present: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-  Absent: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  Late: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  "Half Day": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  Leave: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
+  Present: statusPillClass("success"),
+  Absent: statusPillClass("danger"),
+  Late: statusPillClass("warning"),
+  "Half Day": statusPillClass("info"),
+  Leave: statusPillClass("accent"),
 };
 
 export // Format a Date as YYYY-MM-DD using local time (not UTC) to avoid

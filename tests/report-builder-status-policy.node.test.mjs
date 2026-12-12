@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { receiptProvesDelivery } from "../server/services/reportBuilder/deliveryStatusPolicy.ts";
+import { receiptProvesDelivery } from "../server/services/reportBuilder/automation-runtime/deliveryStatusPolicy.ts";
 const expected = { messageId: "SYNTHETIC-MESSAGE-ID", chatId: "123456789@c.us", filename: "report-2026-11-24.xlsx" };
 const message = {
   type: "outgoing",

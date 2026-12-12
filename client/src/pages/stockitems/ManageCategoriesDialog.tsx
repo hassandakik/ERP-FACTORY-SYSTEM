@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Check, Layers, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { StockCategory } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
@@ -45,7 +46,7 @@ export function ManageCategoriesDialog({
           </DialogTitle>
           <DialogDescription>Add, rename, or remove stock categories.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2 py-2 max-h-72 overflow-y-auto pr-1">
+        <div className="space-y-2 py-2 max-h-72 overflow-y-auto pe-1">
           {stockCategories.length === 0 && (
             <EmptyState title="No categories yet. Add one below." className="min-h-0 py-4" />
           )}
@@ -80,7 +81,7 @@ export function ManageCategoriesDialog({
                     aria-label="Save"
                     data-testid={`button-save-category-${category.id}`}
                   >
-                    <Check className="h-4 w-4 text-green-600" />
+                    <Check className="h-4 w-4 text-success-soft-foreground" />
                   </Button>
                   <Button
                     {...ICON_BUTTON}
@@ -112,7 +113,9 @@ export function ManageCategoriesDialog({
                   </Button>
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => deleteCategoryMutation.mutate(category.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Delete")) deleteCategoryMutation.mutate(category.id);
+                    }}
                     disabled={deleteCategoryMutation.isPending}
                     aria-label="Delete"
                     data-testid={`button-delete-category-${category.id}`}

@@ -55,7 +55,7 @@ export function GenerateMissingAccountingEntryDialog({
       <DialogContent data-testid="dialog-fix-acct">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Wrench className="h-4 w-4 text-amber-500" />
+            <Wrench className="h-4 w-4 text-warning-soft-foreground" />
             Generate Missing Accounting Entry
           </DialogTitle>
           <DialogDescription>

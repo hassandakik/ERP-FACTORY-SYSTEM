@@ -9,15 +9,15 @@ import {
   validatePartialApplyInput,
   validatePartialRollbackInput,
   verifyHistoricalSalesCostPartialApplyWithClient,
-} from "../server/services/inventory/historicalSalesCostPartialApply";
+} from "../server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApply";
 import {
   partialApplyConfirmation,
   partialRollbackConfirmation,
   rowSetIntegrityViolations,
   tableWriteViolations,
   type PartialApplyDeps,
-} from "../server/services/inventory/historicalSalesCostPartialApplyGuards";
-import { HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION } from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApplyGuards";
+import { HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 
 const AUDIT = "a".repeat(64);
 const OTHER = "b".repeat(64);

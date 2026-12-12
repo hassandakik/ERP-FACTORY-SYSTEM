@@ -44,7 +44,7 @@ export function RemoteSupportIndicator() {
       <RemoteKeyboardControlTarget session={session} tabId={tabId} />
       {session && inputControlActive && (
         <div
-          className="fixed bottom-4 right-4 z-100 flex max-w-[min(92vw,390px)] items-center gap-2 rounded-lg border bg-background/95 px-3 py-2 shadow-lg backdrop-blur-sm"
+          className="fixed bottom-4 end-4 z-100 flex max-w-[min(92vw,390px)] items-center gap-2 rounded-lg border bg-background/95 px-3 py-2 shadow-lg backdrop-blur-sm"
           role="status"
           aria-live="polite"
           data-screenfeed-ignore="true"
@@ -76,7 +76,7 @@ export function RemoteSupportIndicator() {
             disabled={stopping}
             data-testid="button-stop-remote-support"
           >
-            <Square className="mr-1 h-3 w-3" aria-hidden="true" />
+            <Square className="me-1 h-3 w-3" aria-hidden="true" />
             Stop
           </Button>
         </div>

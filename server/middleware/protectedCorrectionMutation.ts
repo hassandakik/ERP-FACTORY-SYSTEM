@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { voucherEntries } from "@shared/schema";
@@ -7,7 +8,7 @@ import { db } from "../db";
 const CORRECTION_VOUCHER_ID = 16303;
 
 function isRestricted(req: Request): boolean {
-  return req.session?.currentRole !== "Developer";
+  return !hasRolePermission(req.session?.currentRole, "system.developer");
 }
 
 function block(res: Response): Response {

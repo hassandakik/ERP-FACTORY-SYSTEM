@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { screen } from "@testing-library/react";
-import FactoryDashboard from "@/pages/factory/FactoryDashboard";
+import FactoryDashboard from "@/pages/factory/dashboard/FactoryDashboard";
 import SpReports from "@/pages/sp/SpReports";
 import { renderPage } from "./pageHarness";
 

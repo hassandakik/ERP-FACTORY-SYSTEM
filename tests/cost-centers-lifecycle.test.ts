@@ -18,7 +18,7 @@ const BASE = "/api/cost-centers";
 const REPORT_WINDOW = "fromDate=2026-09-01&toDate=2026-09-30";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let expenseAccountId: number;
 let adminId: number;
 let hrId: number;
@@ -108,7 +108,7 @@ function center(report: Awaited<ReturnType<typeof summary>>, id: number) {
 
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });

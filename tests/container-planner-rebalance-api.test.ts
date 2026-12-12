@@ -9,7 +9,7 @@ const ARTICLE_A = "CTP2-A";
 const ARTICLE_B = "CTP2-B";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let planId: number | null = null;
 let customerId: number;
 let proformaId: number;

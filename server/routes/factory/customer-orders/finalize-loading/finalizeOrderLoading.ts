@@ -1,7 +1,7 @@
 // Extracted from ./registerOrderFinalizeLoadingRoute.ts to keep that module under the source-size cap.
 import type { Request } from "express";
 import { db } from "../../../../db";
-import { syncProformaReservations } from "../../_stockReservationHelper";
+import { syncProformaReservations } from "../../stock-allocation-v2/_stockReservationHelper";
 import { customerOrderBales, customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";

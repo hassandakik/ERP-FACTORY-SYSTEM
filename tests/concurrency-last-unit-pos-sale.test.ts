@@ -25,9 +25,11 @@ import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "conclastunit";
-const SALE_DATE = "2026-09-14";
+// A POS sale is dated by the till's X-Client-Date, which a write trusts only
+// within a day of the server date (audit S-08): sell "today".
+const SALE_DATE = new Date().toISOString().slice(0, 10);
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function setInventory(quantity: number, averageRate: number): Promise<void> {
   await pool.query(`DELETE FROM inventory_negative_layers WHERE location_id = $1 AND stock_item_id = $2`, [

@@ -16,25 +16,21 @@ const [
   statsRegistry,
   applicationRoutes,
   client,
-  bandwidthPlugin,
-  invalidationPlugin,
-  viteConfig,
   salesReport,
   salesDetail,
   salesComparison,
+  orphanedRecords,
   queryClient,
 ] = await Promise.all([
   read("server/routes/stats/salesReportBandwidthRoutes.ts"),
-  read("server/routes/statsRoutes.ts"),
+  read("server/routes/stats/statsRoutes.ts"),
   read("server/routes/applicationRoutes.ts"),
   read("client/src/lib/salesReportBandwidthClient.ts"),
-  read("build/viteSalesReportBandwidthPlugin.ts"),
-  read("build/viteSalesReportInvalidationPlugin.ts"),
-  read("vite.config.ts"),
-  read("client/src/pages/SalesReportLegacy.tsx"),
+  read("client/src/pages/sales-report/SalesReportLegacy.tsx"),
   read("client/src/pages/salesreportdetail/useSalesReportDetailModel.ts"),
-  read("client/src/pages/SalesReportComparison.tsx"),
-  read("client/src/lib/queryClient.ts"),
+  read("client/src/pages/sales-report-comparison/SalesReportComparison.tsx"),
+  read("client/src/pages/orphaned-records/OrphanedRecords.tsx"),
+  read("client/src/lib/queryClientGetQueryFn.ts"),
 ]);
 
 assert.match(routes, /\/api\/sales-report\/summary/, "current-company compact summary route is required");
@@ -63,12 +59,12 @@ assert.match(routes, /stockGroupNames/, "all-company stock groups must filter by
 // index.html and the page only shows "Sales report unavailable".
 assert.match(
   applicationRoutes,
-  /import\s*\{\s*registerStatsRoutes\s*\}\s*from\s*"\.\/statsRoutes"/,
-  "the application must mount server/routes/statsRoutes.ts, the registry this check reads"
+  /import\s*\{\s*registerStatsRoutes\s*\}\s*from\s*"\.\/stats\/statsRoutes"/,
+  "the application must mount server/routes/stats/statsRoutes.ts, the registry this check reads"
 );
 assert.match(
   statsRegistry,
-  /import\s*\{[^}]*registerSalesReportBandwidthRoutes[^}]*\}\s*from\s*"\.\/stats\/salesReportBandwidthRoutes"/,
+  /import\s*\{[^}]*registerSalesReportBandwidthRoutes[^}]*\}\s*from\s*"\.\/salesReportBandwidthRoutes"/,
   "the mounted stats registry must import the compact Sales Report route module"
 );
 assert.ok(
@@ -92,93 +88,50 @@ assert.equal(
 assert.match(client, /fetchSalesReportSummary/, "compact summary client is required");
 assert.match(client, /fetchSalesReportRows/, "explicit raw-row fetch helper is required for export");
 
+// The compact Sales Report is plain source. It used to be produced at build
+// time by build/viteSalesReportBandwidthPlugin.ts and
+// build/viteSalesReportInvalidationPlugin.ts; these markers pin the same result.
+assert.match(salesReport, /\/api\/sales-report\/summary/, "main Sales Report must use the compact summary endpoint");
 assert.match(
-  bandwidthPlugin,
-  /\/api\/sales-report\/summary/,
-  "main Sales Report transform must target the compact summary endpoint"
-);
-assert.match(
-  bandwidthPlugin,
+  salesReport,
   /\/api\/dashboard\/sales-report-all\/summary/,
-  "multi-company Sales Report transform must use the compact summary endpoint"
+  "multi-company Sales Report must use the compact summary endpoint"
 );
 assert.match(
-  bandwidthPlugin,
+  salesReport,
   /fetchSalesReportRows\(isMultiCompanyMode \? multiCompanyRawUrl : singleCompanyRawUrl\)/,
   "raw sales rows must be fetched only by the explicit export path"
 );
-assert.match(bandwidthPlugin, /debouncedSearchTerm/, "search must be debounced before server requests");
+assert.match(salesReport, /debouncedSearchTerm/, "search must be debounced before server requests");
+assert.match(salesReport, /isError: isErrorSingle/, "compact main report must preserve current error and retry state");
 assert.match(
-  bandwidthPlugin,
-  /SALES_DETAIL_SUFFIX = "\/client\/src\/pages\/salesreportdetail\/useSalesReportDetailModel\.ts"/,
-  "detail transform must follow the current refactored detail model"
-);
-assert.match(
-  bandwidthPlugin,
-  /\/api\/dashboard\/sales-report-comparison\?\\\$\{queryString\}/,
+  salesComparison,
+  /\/api\/dashboard\/sales-report-comparison\?\$\{queryString\}/,
   "comparison filters must be encoded into the compact comparison URL"
 );
-assert.match(bandwidthPlugin, /stockGroupName/, "all-company drill-down must preserve stock-group scope by name");
 assert.match(
-  bandwidthPlugin,
-  /isError: isErrorSingle/,
-  "compact main report must preserve current error and retry state"
-);
-
-assert.match(
-  invalidationPlugin,
-  /transformSalesReportBandwidthSource/,
-  "the always-on Sales Report hardening plugin must activate the compact transform"
+  salesDetail,
+  /if \(allCompanies && stockGroupName\) queryParams\.append\("stockGroupName", stockGroupName\);/,
+  "all-company drill-down must preserve stock-group scope by name"
 );
 assert.match(
-  invalidationPlugin,
-  /normalizedId\.endsWith\(SALES_REPORT_SUFFIX\)/,
-  "main Sales Report must be compact without an environment flag"
-);
-assert.match(
-  invalidationPlugin,
+  orphanedRecords,
   /key\.startsWith\("\/api\/sales-report"\)/,
   "Sales Report writes must invalidate current-company raw and compact keys"
 );
 assert.match(
-  invalidationPlugin,
+  orphanedRecords,
   /key\.startsWith\("\/api\/dashboard\/sales-report"\)/,
   "Sales Report writes must invalidate all-company summary/comparison keys"
 );
-assert.match(invalidationPlugin, /expectedCount/, "legacy mutation transforms must fail loudly on source drift");
-
-assert.match(
-  viteConfig,
-  /salesReportInvalidationPlugin\(\)/,
-  "Vite must install the always-on Sales Report hardening plugin"
-);
-
-// The compact transform is now committed to the Sales Report source (and the
-// plugins skip it there); either the transform marker or the committed compact
-// form must be present.
-assert.ok(
-  /const singleCompanyQueryKey = queryString \? `\/api\/sales-report\?\$\{queryString\}` : "\/api\/sales-report";/.test(salesReport) ||
-    salesReport.includes("fetchSalesReportSummary"),
-  "current Sales Report source marker must remain available for the fail-loud transform"
-);
-assert.ok(
-  /const handleExportExcel = \(\) => exportSalesReportExcel\(salesData\);/.test(salesReport) ||
-    salesReport.includes("fetchSalesReportRows("),
-  "current export source marker must remain available for on-demand raw-row transformation"
-);
-assert.match(
-  salesDetail,
-  /const stockGroupId = params\.get\("stockGroupId"\)/,
-  "refactored Sales Report detail source marker must remain available"
-);
-assert.ok(
-  /queryKey: \["\/api\/dashboard\/sales-report-all", queryString\]/.test(salesComparison) ||
-    salesComparison.includes("/api/dashboard/sales-report-comparison"),
-  "comparison source marker must remain available for compact transform"
+assert.doesNotMatch(
+  orphanedRecords,
+  /invalidateQueries\(\{ queryKey: \["\/api\/sales-report"\] \}\)/,
+  "Sales Report writes must not use the narrow legacy invalidation"
 );
 assert.match(
   queryClient,
-  /const url = queryKey\[0\] as string/,
+  /readApiJson\(queryKey\[0\] as string/,
   "verification assumes the global query function fetches the first key element"
 );
 
@@ -201,7 +154,6 @@ console.log(
         "refactored all-company stock-group drill-down scope",
         "error/retry state preservation",
         "mutation cache invalidation",
-        "fail-loud current-source transform markers",
       ],
     },
     null,

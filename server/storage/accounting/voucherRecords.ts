@@ -3,6 +3,13 @@ import type { PostingSourceIdentity } from "../../services/accounting/centralPos
 import { insertInfrastructureVoucher } from "../../services/accounting/infrastructureVoucherIdentity";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
+import {
+  erpSupplierMaster,
+  erpSupplierMasterJoin,
+  factorySupplierMaster,
+  factorySupplierMasterJoin,
+} from "../../services/parties/supplierMasterJoins";
+
 import * as schema from "@shared/schema";
 import type { Voucher, InsertVoucher } from "@shared/schema";
 
@@ -70,12 +77,12 @@ export async function getVoucherEntriesByVoucher(voucherId: number) {
       bankAccountCode: schema.bankAccounts.code,
       fixedAssetName: schema.fixedAssets.name,
       fixedAssetCode: schema.fixedAssets.code,
-      supplierName: schema.suppliers.legalName,
-      supplierCode: schema.suppliers.code,
+      supplierName: erpSupplierMaster.displayName,
+      supplierCode: erpSupplierMaster.code,
       employeeFirstName: schema.employees.firstName,
       employeeLastName: schema.employees.lastName,
       employeeCode: schema.employees.code,
-      factorySupplierName: schema.factorySuppliers.name,
+      factorySupplierName: factorySupplierMaster.displayName,
       customerName: schema.customers.legalName,
       customerId: schema.voucherEntries.customerId,
     })
@@ -83,9 +90,9 @@ export async function getVoucherEntriesByVoucher(voucherId: number) {
     .leftJoin(schema.ledgerAccounts, eq(schema.voucherEntries.ledgerAccountId, schema.ledgerAccounts.id))
     .leftJoin(schema.bankAccounts, eq(schema.voucherEntries.bankAccountId, schema.bankAccounts.id))
     .leftJoin(schema.fixedAssets, eq(schema.voucherEntries.fixedAssetId, schema.fixedAssets.id))
-    .leftJoin(schema.suppliers, eq(schema.voucherEntries.supplierId, schema.suppliers.id))
+    .leftJoin(erpSupplierMaster, erpSupplierMasterJoin)
     .leftJoin(schema.employees, eq(schema.voucherEntries.employeeId, schema.employees.id))
-    .leftJoin(schema.factorySuppliers, eq(schema.voucherEntries.factorySupplierId, schema.factorySuppliers.id))
+    .leftJoin(factorySupplierMaster, factorySupplierMasterJoin)
     .leftJoin(schema.customers, eq(schema.voucherEntries.customerId, schema.customers.id))
     .where(eq(schema.voucherEntries.voucherId, voucherId));
 

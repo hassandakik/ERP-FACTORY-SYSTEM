@@ -52,7 +52,7 @@ A year-end *net balance* match does not certify each originally booked month.
 
 ## Work done on this branch
 
-`server/routes/reportsLedgerRoutes.ts` now includes the original archived #881 voucher entries in both the *existing* `/api/reports/ledger-monthly-summary/1007` and the drilldown `/api/reports/ledger-vouchers/1007/:year/:month` when archived source state is verified. Preserves all original voucher data and the $35,000 Cr opening. No reconciliation section. No SQL/DB changes. The previous preview-only branch `fix/hadi-rent-service-month-reconciliation-20261110` remains unmerged and must **not** be merged as a substitute.
+`server/routes/reports/reportsLedgerRoutes.ts` now includes the original archived #881 voucher entries in both the *existing* `/api/reports/ledger-monthly-summary/1007` and the drilldown `/api/reports/ledger-vouchers/1007/:year/:month` when archived source state is verified. Preserves all original voucher data and the $35,000 Cr opening. No reconciliation section. No SQL/DB changes. The previous preview-only branch `fix/hadi-rent-service-month-reconciliation-20261110` remains unmerged and must **not** be merged as a substitute.
 
 ## Execution and rollout status
 

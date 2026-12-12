@@ -9,27 +9,31 @@ import {
   reportNumber,
 } from "./RetailSackProfitTables";
 import { profitGroups, profitPageSize, type ProfitReportView } from "./useRetailSackProfitReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type ResultsProps = { view: ProfitReportView; data: SackProfitReport };
 
 function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
       <span>
-        Sold <strong>{reportNumber(summary.soldQuantity)}</strong>
+        {t("retail.retailSackProfitResults.sold")} <strong>{reportNumber(summary.soldQuantity)}</strong>
       </span>
       <span>
-        Remaining <strong>{reportNumber(summary.remainingQuantity)}</strong>
+        {t("retail.retailSackProfitResults.remaining")} <strong>{reportNumber(summary.remainingQuantity)}</strong>
       </span>
       <span>
-        Remaining inventory <strong>${reportNumber(summary.remainingCost)}</strong>
+        {t("retail.retailSackProfitResults.remainingInventory")} <strong>${reportNumber(summary.remainingCost)}</strong>
       </span>
       <span>
-        In transit <strong>{reportNumber(summary.inTransitQuantity)}</strong>
+        {t("retail.retailSackProfitResults.inTransit")} <strong>{reportNumber(summary.inTransitQuantity)}</strong>
       </span>
       <span>
-        Written off{" "}
+        {t("retail.retailSackProfitResults.writtenOff")}{" "}
         <strong>
           {reportNumber(summary.lostQuantity)} · ${reportNumber(summary.lossCost)}
         </strong>
@@ -39,11 +43,14 @@ function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
 }
 
 function GroupControls({ view }: { view: ProfitReportView }) {
-  if (view.scope.sackId) return <h2 className="font-semibold">Items by location</h2>;
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
+  if (view.scope.sackId)
+    return <h2 className="font-semibold">{t("retail.retailSackProfitResults.itemsByLocation")}</h2>;
   const { group, selection, setGroup, open, applied } = view;
   return (
     <>
-      <ToggleGroup aria-label="Compare by">
+      <ToggleGroup aria-label={t("retail.retailSackProfitResults.compareBy")}>
         {profitGroups.map((name) => (
           <ToggleGroupItem pressed={group === name} key={name} onClick={() => setGroup(name)}>
             {name}
@@ -56,7 +63,7 @@ function GroupControls({ view }: { view: ProfitReportView }) {
           disabled={selection.selected.length < 2}
           onClick={() => open(applied, undefined, selection.selected)}
         >
-          Compare selected ({selection.selected.length})
+          {tNode("retail.retailSackProfitResults.compareSelected", { count: selection.selected.length })}
         </Button>
       )}
     </>
@@ -64,11 +71,15 @@ function GroupControls({ view }: { view: ProfitReportView }) {
 }
 
 function ComparisonTable({ view, data }: ResultsProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { group, scope, selection, applied, open } = view;
   if (scope.sackId) {
     if (data.itemTotal) return <ItemProfit totals={data.summary} items={data.items} />;
     return (
-      <p className="rounded-md border p-4 text-sm">Item-level results appear after the sack contents are available.</p>
+      <p className="rounded-md border p-4 text-sm">
+        {t("retail.retailSackProfitResults.itemLevelResultsAppearAfterThe")}
+      </p>
     );
   }
   if (group === "Sacks") {
@@ -116,11 +127,13 @@ function ResultPagination({ view, data }: ResultsProps) {
 }
 
 export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { report, data, detail } = view;
   if (report.isLoading)
     return (
       <p role="status" className="p-4 text-sm">
-        Loading sack profitability…
+        {t("retail.retailSackProfitResults.loadingSackProfitability")}
       </p>
     );
   if (report.isError)
@@ -142,8 +155,7 @@ export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
     <>
       {detail?.status === "reversed" && (
         <p className="rounded-md border bg-muted/40 p-3 text-sm">
-          This receipt was reversed. Its original cost records the amount booked when the sack arrived. The reversal
-          removed its inventory and excluded the receipt from comparisons.
+          {t("retail.retailSackProfitResults.thisReceiptWasReversedItsOriginal")}
         </p>
       )}
       <ProfitSummary totals={data.summary} />
@@ -153,10 +165,7 @@ export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
       </div>
       <ComparisonTable view={view} data={data} />
       <ResultPagination view={view} data={data} />
-      <p className="text-xs text-muted-foreground">
-        All amounts in USD. Net sales exclude tax and include refunds. COGS includes damaged returns that were never
-        restocked. Remaining inventory includes pieces in transit. Totals cover every matching row.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("retail.retailSackProfitResults.allAmountsInUsdNetSales")}</p>
     </>
   );
 }

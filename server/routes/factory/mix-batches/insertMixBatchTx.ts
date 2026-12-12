@@ -4,7 +4,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { factoryRawStock, factoryMixBatches, factorySuppliers } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
-import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/baleCostBasis";
+import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {

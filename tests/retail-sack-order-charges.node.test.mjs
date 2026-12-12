@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allocateFactorySackOrderCharge } from "../server/services/retail/allocateFactorySackTrip.mjs";
-import { assertSackSourceReplay } from "../server/services/retail/retailSackSourceIdentity.mjs";
+import { allocateFactorySackOrderCharge } from "../server/services/retail/retail-sack-custody/allocateFactorySackTrip.mjs";
+import { assertSackSourceReplay } from "../server/services/retail/retail-sack-custody/retailSackSourceIdentity.mjs";
 test("one finalized loading charge is weighted across all trucks, independent of arrival order", () => {
   const b = [
     { baleId: 12, lineTotal: "2.00" },

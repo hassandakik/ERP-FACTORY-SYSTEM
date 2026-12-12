@@ -4,11 +4,13 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { summarizeAccountStatementCurrency } from "../../services/accounting/accountStatementCurrency";
+import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import { authorizeCompanyIdParam, getSupplierBalanceForContext } from "../helpers/supplierBalanceHelpers";
 import { flagFutureDated, statementWindow } from "../helpers/statementWindow";
 import { plusMoney, toMoney } from "../../lib/money";
+import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
+import { completeHistoryRequested } from "../../lib/completeHistorySnapshot";
 
 /**
  * A row on a supplier statement: either a real voucher entry, or one of the
@@ -86,6 +88,7 @@ export function registerHistoricalSupplierReferenceRoutes(app: Express) {
         return res.status(403).json({ message: "No access to this company" });
       }
 
+      return await sendAgentStatementHistory(req, res, filterCompanyId, "supplier", supplierId, async () => {
       const baseTransactions = await storage.getVoucherEntriesBySupplier(
         supplierId,
         filterCompanyId,
@@ -207,7 +210,7 @@ export function registerHistoricalSupplierReferenceRoutes(app: Express) {
       // period opening for the same window.
       const supplier = await storage.getSupplierById(supplierId);
       const engine =
-        supplier && !(rawStart && effectiveEndDate && rawStart > effectiveEndDate)
+        !completeHistoryRequested(req) && supplier && !(rawStart && effectiveEndDate && rawStart > effectiveEndDate)
           ? await getSupplierBalanceForContext(supplier, filterCompanyId, {
               startDate: rawStart,
               endDate: effectiveEndDate,
@@ -215,8 +218,7 @@ export function registerHistoricalSupplierReferenceRoutes(app: Express) {
           : null;
 
       const flagged = flagFutureDated(transactions, businessDate);
-      return res.json(
-        statementResponse(flagged.rows, {
+      return         statementResponse(flagged.rows, {
           openingBalance: engine?.openingBalance ?? 0,
           openingBalanceSide: engine?.openingBalanceSide ?? "Cr",
           periodOpeningBalance: engine?.periodOpeningBalance ?? 0,
@@ -227,8 +229,10 @@ export function registerHistoricalSupplierReferenceRoutes(app: Express) {
           businessDate,
           futureDatedCount: flagged.futureDatedCount,
         })
-      );
+      ;
+    });
     } catch (error: unknown) {
+      if (sendAgentStatementHistoryError(res, error)) return;
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });

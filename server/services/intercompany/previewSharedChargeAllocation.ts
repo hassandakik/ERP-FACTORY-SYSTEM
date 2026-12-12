@@ -1,4 +1,5 @@
 // Extracted from ./sharedChargeSync.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type Decimal from "decimal.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { intercompanyPermissionGrants, intercompanyTrades, userCompanyRoles } from "@shared/schema";
@@ -13,7 +14,7 @@ import {
   validateRequestKey,
   withTradeScope,
 } from "./tradeSync";
-import { allocateByWeights, cents } from "./tradeRevisionMath";
+import { allocateByWeights, cents } from "./payment-core/tradeRevisionMath";
 
 export type ChargeField = "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
 
@@ -125,7 +126,7 @@ export async function hasSharedChargeGrant(
         eq(userCompanyRoles.companyId, identity.initiatingCompanyId)
       )
     );
-  if (!member && identity.actorRole !== "Developer") return false;
+  if (!member && !hasRolePermission(identity.actorRole, "system.developer")) return false;
   const grants = await db
     .select()
     .from(intercompanyPermissionGrants)

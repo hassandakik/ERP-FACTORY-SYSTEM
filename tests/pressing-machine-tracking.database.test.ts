@@ -19,8 +19,8 @@ import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { registerFactoryPressingMachineManagementRoutes } from "../server/routes/factory/factoryPressingMachineManagementRoutes";
 import { registerFactoryPressingConfirmRoutes } from "../server/routes/factory/factoryPressingConfirmationRoutes";
-import { registerFactoryPressingReportRoutes } from "../server/routes/factory/factoryPressingReportRoutes";
-import { registerFactoryPressingCorrectionRoutes } from "../server/routes/factory/factoryPressingCorrectionRoutes";
+import { registerFactoryPressingReportRoutes } from "../server/routes/factory/pressing-report/factoryPressingReportRoutes";
+import { registerFactoryPressingCorrectionRoutes } from "../server/routes/factory/pressing-correction/factoryPressingCorrectionRoutes";
 
 const databaseDescribe = process.env.DATABASE_URL ? describe : describe.skip;
 type Handler = (req: any, res: any, next: () => void) => unknown;

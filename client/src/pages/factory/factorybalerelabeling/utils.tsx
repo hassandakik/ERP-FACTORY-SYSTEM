@@ -4,7 +4,6 @@ import { getErrorDetails } from "@shared/errorUtils";
  *
  * Extracted from FactoryBaleRelabeling.tsx during the Phase 4 god-file split.
  */
-import * as XLSX from "@/lib/excelHelper";
 import type { ApplyItem, ParsedRow } from "./types";
 import { downloadBlob } from "@/lib/downloadBlob";
 
@@ -39,6 +38,7 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = async (e) => {
+      const XLSX = await import("@/lib/excelHelper");
       try {
         const data = e.target?.result;
         const wb = await XLSX.read(data, { type: "binary" });
@@ -80,6 +80,7 @@ export function downloadCsv(items: ApplyItem[], filename: string) {
 }
 
 export async function downloadExcelTemplate() {
+  const XLSX = await import("@/lib/excelHelper");
   const wb = XLSX.utils.book_new();
   const data = [["current_reference_code"], ["REF00001"], ["REF00002"], ["REF00003"]];
   const ws = XLSX.utils.aoa_to_sheet(data);

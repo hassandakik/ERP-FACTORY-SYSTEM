@@ -4,11 +4,12 @@ import { and, eq, or } from "drizzle-orm";
 import { interCompanyTransfers, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
 import { IntercompanyTransferLegEditRefused } from "../../services/accounting/intercompanyTransferLegGuard";
-import type { VoucherEntryInsertFields } from "../../services/accounting/accountingTypes";
+import type { VoucherEntryInsertFields } from "../../services/accounting/account/accountingTypes";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
-import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/paymentReceiptPosting";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
+import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 
 export type CentralPaymentReceiptBody = Omit<
   BuildPaymentReceiptPostingInput,
@@ -208,7 +209,10 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
     }
     // Applies the correction policy (closed periods/reversed vouchers) and
     // captures the complete pre-edit snapshot for the accounting audit.
-    const editContext = await assertVoucherEditableTx(tx, voucherId, { companyId });
+    const editContext = await assertVoucherEditableTx(tx, voucherId, {
+      companyId,
+      versionCheck: { expectedVersion: expectedVoucherVersion(body), route: "PATCH /api/vouchers/:id/payment-receipt" },
+    });
     for (const { line, newId } of changes) {
       await tx
         .update(voucherEntries)

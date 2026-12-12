@@ -8,7 +8,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "companyparent";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let activeParentId: number;
 let inactiveParentId: number;
 let childCompanyId: number;

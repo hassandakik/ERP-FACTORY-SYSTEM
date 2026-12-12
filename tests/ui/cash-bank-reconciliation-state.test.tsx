@@ -1,5 +1,5 @@
 /**
- * Cash/bank statement reconciliation state (client/src/pages/useCashBankReconciliationState.tsx).
+ * Cash/bank statement reconciliation state (client/src/pages/cash-bank-reconciliation/useCashBankReconciliationState.tsx).
  *
  * Reconciliation never posts a voucher: it imports a bank statement, then
  * matches each statement line to an existing voucher entry of the same exact
@@ -51,12 +51,12 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("wouter", () => ({ useLocation: () => [harness.location, vi.fn()] }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: harness.apiRequest }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
-vi.mock("@/pages/CashBankReconciliationTypes", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/pages/CashBankReconciliationTypes")>();
+vi.mock("@/pages/cash-bank-reconciliation/CashBankReconciliationTypes", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/pages/cash-bank-reconciliation/CashBankReconciliationTypes")>();
   return { ...actual, json: vi.fn(), upload: harness.upload };
 });
 
-import { useCashBankReconciliationState } from "@/pages/useCashBankReconciliationState";
+import { useCashBankReconciliationState } from "@/pages/cash-bank-reconciliation/useCashBankReconciliationState";
 
 const STATEMENT_DETAIL = {
   statement: { id: 70, currency: "USD" },

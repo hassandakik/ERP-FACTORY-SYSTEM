@@ -19,18 +19,18 @@ export function FactoryPendingInvoiceVerifyDialog3({ model }: { model: Model }) 
               <DialogContent className="max-w-md flex flex-col max-h-[80vh]">
                 <DialogHeader className="shrink-0">
                   <DialogTitle className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
                     {unpricedItems.length} {unpricedItems.length === 1 ? "Item" : "Items"} with No Price
                   </DialogTitle>
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground shrink-0">
                   These items have no price — the invoice will be $0 for them. Go back to fix prices, or proceed anyway.
                 </p>
-                <div className="overflow-y-auto rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 divide-y divide-amber-200 dark:divide-amber-800 min-h-0">
+                <div className="overflow-y-auto rounded-md border border-warning-soft-border bg-warning-soft divide-y divide-amber-200 dark:divide-amber-800 min-h-0">
                   {unpricedItems.map((name, i) => (
                     <div key={i} className="flex items-center gap-2 px-3 py-2">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                      <span className="text-sm font-medium text-amber-900 dark:text-amber-200">{name}</span>
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
+                      <span className="text-sm font-medium text-warning-soft-foreground">{name}</span>
                     </div>
                   ))}
                 </div>

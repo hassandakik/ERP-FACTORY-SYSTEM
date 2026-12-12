@@ -33,6 +33,7 @@ export function FactoryBaleProductAllMonths() {
     data,
     sellingPricePerBale,
     filteredData,
+    columnRules,
     formatNumber,
     formatDateTime,
     handleWeightSuccess,
@@ -68,9 +69,9 @@ export function FactoryBaleProductAllMonths() {
         backTarget={backPath}
         meta={
           <span data-testid="text-bale-count">
-            <Package className="inline h-4 w-4 mr-1" />
+            <Package className="inline h-4 w-4 me-1" />
             {filteredData.length}
-            {statusFilter !== "all" ? ` of ${data?.length || 0}` : ""} bale(s)
+            {statusFilter !== "all" || columnRules.active ? ` of ${data?.length || 0}` : ""} bale(s)
           </span>
         }
       >
@@ -107,7 +108,8 @@ export function FactoryBaleProductAllMonths() {
             </Select>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
+          {columnRules.controls}
           {/* Desktop table */}
           <div className="hidden md:block">
             <Table mobileLayout="cards">
@@ -115,15 +117,15 @@ export function FactoryBaleProductAllMonths() {
                 <TableRow>
                   <TableHead>Bale Code</TableHead>
                   <TableHead>Reference</TableHead>
-                  <TableHead className="text-right">Weight (KG)</TableHead>
+                  <TableHead className="text-end">Weight (KG)</TableHead>
                   {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <TableHead className="text-right">Cost/KG</TableHead>
+                    <TableHead className="text-end">Cost/KG</TableHead>
                   )}
                   {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-right">Cost Price</TableHead>
+                    <TableHead className="text-end">Cost Price</TableHead>
                   )}
                   {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-right">Sell Price</TableHead>
+                    <TableHead className="text-end">Sell Price</TableHead>
                   )}
                   <TableHead>Status</TableHead>
                   <TableHead>Date/Time</TableHead>
@@ -146,7 +148,7 @@ export function FactoryBaleProductAllMonths() {
                         {bale.referenceNumber}
                       </button>
                     </TableCell>
-                    <TableCell className="text-right font-mono" data-testid={`text-weight-${bale.id}`}>
+                    <TableCell className="text-end font-mono" data-testid={`text-weight-${bale.id}`}>
                       <span className="inline-flex items-center gap-1.5 group">
                         {formatNumber(Number(bale.weightKg))}
                         {recordChanges.allowed && (
@@ -168,17 +170,17 @@ export function FactoryBaleProductAllMonths() {
                       </span>
                     </TableCell>
                     {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                      <TableCell className="text-right font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
                         {formatAmount(bale.costPerKg)}
                       </TableCell>
                     )}
                     {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-right font-mono" data-testid={`text-total-cost-${bale.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-total-cost-${bale.id}`}>
                         {formatAmount(bale.totalCost)}
                       </TableCell>
                     )}
                     {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-right font-mono" data-testid={`text-sell-price-${bale.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
                         {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
                       </TableCell>
                     )}
@@ -197,7 +199,11 @@ export function FactoryBaleProductAllMonths() {
                       className="text-center text-muted-foreground py-8"
                       data-testid="text-no-data"
                     >
-                      {statusFilter !== "all" ? "No bales match the selected status" : `No bales found for ${year}`}
+                      {columnRules.noMatches
+                        ? "No bales match the column filters"
+                        : statusFilter !== "all"
+                          ? "No bales match the selected status"
+                          : `No bales found for ${year}`}
                     </TableCell>
                   </TableRow>
                 )}
@@ -275,6 +281,9 @@ export function FactoryBaleProductAllMonths() {
             ))}
             {(!data || data.length === 0) && (
               <EmptyState title={`No bales found for ${year}`} data-testid="text-no-data-mobile" />
+            )}
+            {columnRules.noMatches && (
+              <EmptyState title="No bales match the column filters" data-testid="text-no-matches-mobile" />
             )}
           </div>
         </CardContent>

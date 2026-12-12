@@ -9,19 +9,19 @@
  * parent rules throw their own errors.
  */
 import type { DbTransaction } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { customers, ledgerAccounts, updateLedgerAccountSchema, type LedgerAccount } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import { buildAuditChanges } from "../../services/audit";
-import { defaultOpeningSide } from "../../services/accounting/accountClassification";
-import { isSystemResolvedAccountCode } from "../../services/accounting/systemAccounts";
+import { defaultOpeningSide } from "../../services/accounting/account/accountClassification";
+import { isSystemResolvedAccountCode } from "../../services/accounting/system-accounts/systemAccounts";
 import {
   ACCOUNT_HISTORY_EDIT_ROLES,
   assertAccountChangeAllowed,
   countAccountLines,
   lockAccountRow,
-} from "../../services/accounting/accountHistoryPolicy";
+} from "../../services/accounting/account/accountHistoryPolicy";
 import {
   LEDGER_ACCOUNT_CODE_ACTIVE_FORBIDDEN_CODE,
   LEDGER_ACCOUNT_CODE_ACTIVE_FORBIDDEN_MESSAGE,

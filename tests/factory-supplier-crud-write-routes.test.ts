@@ -28,7 +28,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "supcrud";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 /** A supplier owned by a different company, for the isolation checks. */
 let foreignCompanyId: number;

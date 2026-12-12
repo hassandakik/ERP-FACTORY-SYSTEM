@@ -3,9 +3,13 @@ import { CreateOnlyActionNotAvailableError, isCreateOnlyClientWriteBlocked } fro
 import { isPermissionDenial, requestPermissionRevalidation } from "./permissionRevalidation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
+import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import { QueryCache, QueryClient, QueryFunction } from "@tanstack/react-query";
 import { staleTimeForQueryKey } from "./queryPolicies";
 import { isAbortError } from "./abortError";
+import { toast } from "@/hooks/use-toast";
+import { createQueryErrorSurface, installQueryErrorReadTracking } from "./queryErrorSurface";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, isCompanyOwnedApiRead } from "./companyCacheScope";
 import {
   AUTH_PATHS,
@@ -16,6 +20,7 @@ import {
   resetCsrfToken,
   type UnauthorizedBehavior,
 } from "./queryClientGetAppDate";
+import { API } from "@/lib/api/endpoints";
 
 /* ── Session-expiry redirect ─────────────────────────────────────────────── */
 // Single-fire: only after /api/auth/me confirms the session is truly gone do
@@ -61,7 +66,7 @@ export async function verifySessionExpired(originalFetch: typeof window.fetch): 
   if (_sessionVerificationPromise) return _sessionVerificationPromise;
   _sessionVerificationPromise = (async () => {
     try {
-      const res = await originalFetch("/api/auth/me", {
+      const res = await originalFetch(API.auth.me.path, {
         method: "GET",
         credentials: "include",
         cache: "no-store",
@@ -125,9 +130,15 @@ export async function throwIfResNotOk(res: Response) {
         notInProforma?: unknown;
         overloaded?: unknown;
         previous?: unknown;
-      } = new Error(errorData.message || res.statusText);
+        errors?: unknown;
+        field?: unknown;
+        serverMessage?: unknown;
+      } = new Error(localizeApiErrorMessage(errorData, getInterfaceLanguage()) || res.statusText);
     error.status = res.status;
     error.code = errorData.code;
+    // A coded error (shared/i18n/serverMessages.ts) is shown in the user's
+    // language; the server's English text stays available.
+    error.serverMessage = errorData.message;
     // A role or permission refusal means this tab's access data may be stale;
     // refresh it here and in the other open tabs.
     if (isPermissionDenial(res.status, errorData.code, errorData.message)) {
@@ -140,13 +151,17 @@ export async function throwIfResNotOk(res: Response) {
     error.overloaded = errorData.overloaded;
     // Keep structured prior-confirmation data for pressing duplicate feedback.
     error.previous = errorData.previous;
+    // Field-level refusals (validateRequest's `errors`, a route's `field`) so a
+    // form can put each message next to its field (components/form-dialog).
+    if (Array.isArray(errorData.errors)) error.errors = errorData.errors;
+    if (typeof errorData.field === "string") error.field = errorData.field;
     throw error;
   }
 }
 
 /** Active company role from the cached session, for the Create Only request guard. */
 function cachedActiveRole(): string | null {
-  const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>(["/api/auth/me"]);
+  const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>([API.auth.me.path]);
   return me?.currentRole ?? me?.role ?? null;
 }
 
@@ -158,59 +173,73 @@ export function assertCreateOnlyRequestAllowed(method: string, url: string): voi
 
 export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey, signal: querySignal }) => {
+  // Not `async`: returning readApiJson's own promise keeps the settle timing of
+  // the former inline body (an async wrapper adds microtask turns, which
+  // reorders queries that resolve together).
+  ({ queryKey, signal: querySignal }) =>
     // The queryKey is expected to be a single URL string as the first element
-    const url = queryKey[0] as string;
-    // Callers that genuinely need hidden system accounts request
-    // ?includeHidden=true explicitly. Do not globally upgrade every Factory
-    // ledger request: restricted Factory pages may legitimately have no Accounts
-    // access, and the global rewrite caused avoidable 403s.
-    const requestUrl = url;
-    const readScope = isCompanyOwnedApiRead(requestUrl.split("?")[0]) ? captureCompanyReadSnapshot() : null;
-    if (readScope) assertCompanyReadSnapshot(readScope);
+    readApiJson(queryKey[0] as string, { signal: querySignal, on401: unauthorizedBehavior });
 
-    // Apply a 5-minute hard timeout so queries never hang indefinitely.
-    // We race the caller's own signal (query cancellation) against our timeout.
-    const controller = new AbortController();
-    let timedOut = false;
-    const timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 300000);
+/**
+ * The read half of the client request pipeline: one GET of an API URL with the
+ * session cookie, the app date header, the company read-scope check, a hard
+ * timeout and the shared error shape (throwIfResNotOk). The default query
+ * function and client/src/lib/api/request.ts both read through it.
+ */
+export async function readApiJson(
+  url: string,
+  { signal: querySignal, on401: unauthorizedBehavior }: { signal?: AbortSignal; on401: UnauthorizedBehavior }
+) {
+  // Callers that genuinely need hidden system accounts request
+  // ?includeHidden=true explicitly. Do not globally upgrade every Factory
+  // ledger request: restricted Factory pages may legitimately have no Accounts
+  // access, and the global rewrite caused avoidable 403s.
+  const requestUrl = url;
+  const readScope = isCompanyOwnedApiRead(requestUrl.split("?")[0]) ? captureCompanyReadSnapshot() : null;
+  if (readScope) assertCompanyReadSnapshot(readScope);
 
-    // Forward query-level cancellation (e.g. component unmount) into our controller
-    querySignal?.addEventListener("abort", () => controller.abort(), { once: true });
+  // Apply a 5-minute hard timeout so queries never hang indefinitely.
+  // We race the caller's own signal (query cancellation) against our timeout.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 300000);
 
-    try {
-      // Capacitor: resolve to absolute URL when VITE_API_BASE_URL is set; no-op on web.
-      const _apiUrl =
-        _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
-      const res = await fetch(_apiUrl, {
-        credentials: "include",
-        signal: controller.signal,
-        headers: { "X-Client-Date": getAppDate() },
-      });
+  // Forward query-level cancellation (e.g. component unmount) into our controller
+  querySignal?.addEventListener("abort", () => controller.abort(), { once: true });
 
-      clearTimeout(timeoutId);
+  try {
+    // Capacitor: resolve to absolute URL when VITE_API_BASE_URL is set; no-op on web.
+    const _apiUrl =
+      _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
+    const res = await fetch(_apiUrl, {
+      credentials: "include",
+      signal: controller.signal,
+      headers: { "X-Client-Date": getAppDate() },
+    });
 
-      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-        return null;
-      }
+    clearTimeout(timeoutId);
 
-      await throwIfResNotOk(res);
-      const body = await res.json();
-      // A body can finish parsing after its request has been cancelled or the
-      // selected company changed. Never commit that body to a Query cache.
-      if (readScope) assertCompanyReadSnapshot(readScope);
-      return body;
-    } catch (error) {
-      clearTimeout(timeoutId);
-      if (timedOut && getErrorDetails(error).name === "AbortError") {
-        throw new Error(`Request timed out after 30 seconds: GET ${requestUrl}`, { cause: error });
-      }
-      throw error;
+    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+      return null;
     }
-  };
+
+    await throwIfResNotOk(res);
+    const body = await res.json();
+    // A body can finish parsing after its request has been cancelled or the
+    // selected company changed. Never commit that body to a Query cache.
+    if (readScope) assertCompanyReadSnapshot(readScope);
+    return body;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (timedOut && getErrorDetails(error).name === "AbortError") {
+      throw new Error(`Request timed out after 30 seconds: GET ${requestUrl}`, { cause: error });
+    }
+    throw error;
+  }
+}
 
 // ── Global query error handler ────────────────────────────────────────────
 // TQ v5 is supposed to suppress AbortErrors when signal.aborted === true, but
@@ -222,13 +251,25 @@ export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryF
 // active observers (component is mounted), reset it back to pending and schedule
 // a fresh fetch so the component recovers silently. If there are no observers
 // (component unmounted), just remove the error so it doesn't flash on remount.
+//
+// Every other failure goes to the global query error surface, which toasts once
+// for queries whose screen shows no error UI of its own (see queryErrorSurface).
+installQueryErrorReadTracking();
+const queryErrorSurface = createQueryErrorSurface({
+  notify: ({ title, description }) => toast({ title, description, variant: "destructive" }),
+  isSuppressed: () => _sessionExpiredHandled,
+});
+
 const globalQueryCache = new QueryCache({
   onError: (error: ClientErrorLike, query) => {
     // NOTE: 401 handling is intentionally NOT here. The global fetch interceptor
     // is the single source of session-expiry detection; it verifies /api/auth/me
     // before redirecting. Handling 401 here too would bypass that check and cause
     // false logouts on business endpoints that return 401 for non-session reasons.
-    if (error?.name !== "AbortError") return;
+    if (error?.name !== "AbortError") {
+      queryErrorSurface.report(error, query);
+      return;
+    }
     // A confirmed expired session intentionally cancels active queries. Do not
     // convert those cancellations back into refetches while the login redirect
     // is in progress.

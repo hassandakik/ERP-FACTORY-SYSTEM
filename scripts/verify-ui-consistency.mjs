@@ -12,28 +12,12 @@ function requireText(relativePath, text) {
 }
 
 const layout = read("client/src/components/ui/workspace-layout.tsx");
-for (const primitive of [
-  "WorkspacePage",
-  "WorkspaceSection",
-  "WorkspaceSectionHeader",
-  "WorkspaceToolbar",
-  "WorkspaceToolbarGroup",
-  "WorkspaceActions",
-  "ResponsiveTableFrame",
-  "FormActionBar",
-]) {
+for (const primitive of ["WorkspaceActions", "FormActionBar"]) {
   if (!layout.includes(`function ${primitive}`)) {
     failures.push(`client/src/components/ui/workspace-layout.tsx: missing ${primitive}`);
   }
 }
-for (const invariant of [
-  'role="region"',
-  "tabIndex={0}",
-  "overflow-x-auto",
-  "overscroll-x-contain",
-  "flex-col-reverse",
-  "sticky bottom-0",
-]) {
+for (const invariant of ["flex-col-reverse", "sticky bottom-0"]) {
   if (!layout.includes(invariant)) failures.push(`workspace layout missing ${invariant}`);
 }
 

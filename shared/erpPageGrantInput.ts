@@ -1,4 +1,4 @@
-import { FEATURE_KEYS, type FeatureKey } from "./schema/common";
+import { FEATURE_KEYS, type FeatureKey } from "./erpFeatureCatalog";
 
 /**
  * Validate the exact ERP page-grant set before changing authorizations.

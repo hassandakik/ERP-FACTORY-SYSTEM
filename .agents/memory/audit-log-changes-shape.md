@@ -32,7 +32,7 @@ there is no email/address column on this table in the current schema.
 schema columns first rather than assuming a conventional shape.
 
 ## Known unresolved gap: vouchers has no creator/userId column
-`server/routes/reportsRoutes.ts` (~line 2094) has a POS access-control check
+`server/routes/reports/reportsRoutes.ts` (~line 2094) has a POS access-control check
 (`voucher.userId !== req.user.id`) referencing a column that doesn't exist on `vouchers` — this
 specific restriction is currently a silent no-op. Left unfixed deliberately since it's
 security-sensitive POS-flow logic requiring a real product decision, not a type-only fix.

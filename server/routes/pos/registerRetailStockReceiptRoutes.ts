@@ -27,7 +27,7 @@ import {
   nextAverageCost,
   setInventoryQuantity,
 } from "../../services/retail/retailStockLedger";
-import { ensureRetailVariant } from "../../services/retail/retailSaleService";
+import { ensureRetailVariant } from "../../services/retail/retail-sale/retailSaleService";
 
 export const toNumber = (value: unknown) => {
   const parsed = Number(value ?? 0);

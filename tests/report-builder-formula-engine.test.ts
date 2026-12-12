@@ -13,11 +13,11 @@ import {
 } from "../shared/reportBuilder/formulaDefinition";
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
-import { renderPlannedWorkbook } from "../server/services/reportBuilder/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
-import { applyArithmetic, boundedAmount, checked } from "../server/services/reportBuilder/formulaArithmetic";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
+import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
+import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import { applyArithmetic, boundedAmount, checked } from "../server/services/reportBuilder/report-generation/formulaArithmetic";
 
 const usd = { kind: "currency", code: "USD" } as const;
 const eur = { kind: "currency", code: "EUR" } as const;

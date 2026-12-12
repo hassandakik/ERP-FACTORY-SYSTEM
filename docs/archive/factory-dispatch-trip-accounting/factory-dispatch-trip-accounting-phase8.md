@@ -66,20 +66,20 @@ Original order charges already posted as vouchers are included in the final comm
 
 **Backend (new)**
 
-- `server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService.ts` — preview and transaction-based finalizer, exact customer-charge/voucher verification, ledger clearing-to-sales, active cutover COGS, invoice sequence, SOLD bales, one finalization receipt.
-- `server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceRoutes.ts` — company-scoped GET preview and supervisor-only POST finalize with explicit review confirmations and immutable fingerprint. After a successful transaction, attempts to freeze the canonical commercial document and notify the user.
-- `server/routes/factoryRoutes.ts` / `config/route-manifest.json` — registers both routes before legacy broad Factory dispatch paths.
+- `server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts` — preview and transaction-based finalizer, exact customer-charge/voucher verification, ledger clearing-to-sales, active cutover COGS, invoice sequence, SOLD bales, one finalization receipt.
+- `server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceRoutes.ts` — company-scoped GET preview and supervisor-only POST finalize with explicit review confirmations and immutable fingerprint. After a successful transaction, attempts to freeze the canonical commercial document and notify the user.
+- `server/routes/factory/factoryRoutes.ts` / `config/route-manifest.json` — registers both routes before legacy broad Factory dispatch paths.
 
 **Frontend (new/updated)**
 
-- `client/src/pages/factory/FactoryDispatchCombinedInvoicePanel.tsx` — signed invoice preview, original charges, double-billing confirmations, finalization and completed invoice details.
-- `client/src/pages/factory/FactoryDispatchOrderFinancialReview.tsx` — mounts the final invoice panel after Phase 7 signature.
-- `client/src/pages/factory/FactoryLoadingDispatchCompare.tsx` — passes live Factory company context.
-- `server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts` — recognizes finalization as a legitimate signed state change and preserves the original signoff display.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx` — signed invoice preview, original charges, double-billing confirmations, finalization and completed invoice details.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx` — mounts the final invoice panel after Phase 7 signature.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare.tsx` — passes live Factory company context.
+- `server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts` — recognizes finalization as a legitimate signed state change and preserves the original signoff display.
 
 **Existing invoice/statement integrations updated**
 
-- `server/services/factoryInvoiceDocumentModel.ts`, `factoryInvoiceDocumentSource.ts`, `factoryInvoiceDocumentService.ts` — signed trip provenance and combined fees, rendering truck numbers on one PDF/Excel, fail-closed commercial total reconciliation.
+- `server/services/invoice-document/factoryInvoiceDocumentModel.ts`, `factoryInvoiceDocumentSource.ts`, `factoryInvoiceDocumentService.ts` — signed trip provenance and combined fees, rendering truck numbers on one PDF/Excel, fail-closed commercial total reconciliation.
 - `server/services/accounting/balances/unpostedMemo.ts` — prevents a finalized dispatch combined invoice from appearing as a second *unposted invoice memo* when its customer receivable already exists in the original trip vouchers.
 
 ## Deferred SQL — final handoff

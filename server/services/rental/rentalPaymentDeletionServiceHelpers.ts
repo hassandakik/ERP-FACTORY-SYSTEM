@@ -1,5 +1,5 @@
 // Extracted from ./rentalPaymentDeletionService.ts
-import { type VoucherRetirementActor } from "../accounting/voucherRetirement";
+import { type VoucherRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 import { legacyRentalPaymentVoucherSuffix, rentalPaymentVoucherSuffix } from "./rentalPostingIdentity";
 
 export type RentalModule = "PROPERTIES" | "ERP" | "FACTORY";

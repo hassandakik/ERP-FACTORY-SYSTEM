@@ -8,6 +8,7 @@ import { generateStockPdf } from "../../helpers/generateStockPdf";
 import { inventory, stockItems, companies, stockGroups } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { registerLocationInventoryListRoutes, canViewInventoryCost } from "./registerLocationInventoryListRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const MAX_INVENTORY_RATE_STOCK_ITEM_IDS = 250;
 
@@ -16,7 +17,7 @@ export function registerLocationInventoryRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const location = await storage.getLocationById(locationId);
@@ -79,7 +80,7 @@ export function registerLocationInventoryRoutes(app: Express) {
   app.get("/api/locations/:locationId/inventory/pdf", requireAuth, checkPOSLocation, async (req, res) => {
     try {
       const locationId = parseInt(req.params.locationId);
-      if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+      if (isNaN(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
       const location = await storage.getLocationById(locationId);
       if (!location) return res.status(404).json({ message: "Location not found" });
@@ -126,7 +127,7 @@ export function registerLocationInventoryRoutes(app: Express) {
     async (req, res) => {
       try {
         const locationId = parseInt(req.params.locationId);
-        if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+        if (isNaN(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
         // ":groupId" of "none" exports the "Unassigned" pseudo-group (items with no stock group).
         const groupIdParam = req.params.groupId;

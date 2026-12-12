@@ -1,6 +1,7 @@
 // Extracted from ./ScheduledContainersTable.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Check, X } from "lucide-react";
 import { useScheduledContainersTableState } from "./useScheduledContainersTableState";
@@ -39,8 +40,7 @@ export function ScheduledContainersTableTableRow({
         />
       </TableCell>
       <TableCell>
-        <Input
-          type="number"
+        <NumericInput
           min="0"
           value={newRow.scheduledContainers}
           onChange={(e) => setNewRow({ ...newRow, scheduledContainers: e.target.value })}
@@ -73,15 +73,17 @@ export function ScheduledContainersTableTableRow({
       <TableCell>
         <div className="flex items-center gap-1">
           <Button
+            aria-label="Save"
             size="icon"
             variant="ghost"
             onClick={() => addMutation.mutate()}
             disabled={addMutation.isPending || !newRow.date || !newRow.shippingCompany.trim()}
             data-testid="button-new-scheduled-save"
           >
-            <Check className="h-3.5 w-3.5 text-green-600" />
+            <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
           </Button>
           <Button
+            aria-label="Cancel"
             size="icon"
             variant="ghost"
             onClick={() => {

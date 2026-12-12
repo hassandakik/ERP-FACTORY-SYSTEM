@@ -148,7 +148,7 @@ export function VoucherDesktopNav({ visibleSidebarGroups, activeTab, setActiveTa
                   onClick={() => setActiveTab(item.key)}
                   data-testid={`tab-${item.key}`}
                   className={cn(
-                    "relative w-full flex items-center gap-2.5 px-2.5 h-8 rounded-lg text-sm transition-colors text-left",
+                    "relative w-full flex items-center gap-2.5 px-2.5 h-8 rounded-lg text-sm transition-colors text-start",
                     isActive
                       ? "font-medium"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground font-normal"
@@ -162,7 +162,7 @@ export function VoucherDesktopNav({ visibleSidebarGroups, activeTab, setActiveTa
                 >
                   {isActive && (
                     <span
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
+                      className="absolute start-0 top-1.5 bottom-1.5 w-[3px] rounded-e-full"
                       style={{ backgroundColor: group.color }}
                     />
                   )}

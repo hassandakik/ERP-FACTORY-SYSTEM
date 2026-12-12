@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../server/db", () => ({ db: { transaction: mocks.transaction } }));
 vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: mocks.audit }));
 
-import { generateRefSacs, updateRefSacPrice, voidRefSac } from "../server/services/factory/refSacManagement";
-import { refSacGenerationDigest } from "../server/services/factory/refSacGenerationReceipt";
+import { generateRefSacs, updateRefSacPrice, voidRefSac } from "../server/services/factory/ref-sac-management/refSacManagement";
+import { refSacGenerationDigest } from "../server/services/factory/ref-sac-management/refSacGenerationReceipt";
 
 const ctx: ActiveCompanyPermissionContext = {
   userId: "test-user",

@@ -19,7 +19,7 @@ import { pool } from "../server/db";
 const TEST_PREFIX = "adjrace";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function createAdjustmentVoucher(label: string): Promise<number> {
   const { rows } = await pool.query(

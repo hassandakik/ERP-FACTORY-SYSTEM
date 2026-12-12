@@ -1,7 +1,8 @@
 // Extracted from ./productImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { readUploadedWorkbook, sheetRowsAsArrays, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { toMoney } from "../../../lib/money";
@@ -26,15 +27,11 @@ export function registerProductExcelImportRoute(app: Express) {
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const {
-          read: readExcel,
-          utils: { sheet_to_json: sheetToJson },
-        } = (await import("xlsx-js-style")).default;
-        const workbook = readExcel(req.file.buffer, { type: "buffer" });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { file: req.file });
         const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-        const rows = sheetToJson<Record<string, unknown>>(sheet);
-        const headers = sheetToJson<unknown[]>(sheet, { header: 1 })[0] ?? [];
+        const sheet = workbook.sheets.get(sheetName);
+        const rows = sheetRowsAsObjects(sheet);
+        const headers = sheetRowsAsArrays(sheet)[0] ?? [];
         const sourceHeader = headers.find((header) => String(header).trim().toLowerCase() === "source");
         let sourcesUpdated = 0;
         let skippedUnknownSourceCodes = 0;
@@ -244,7 +241,7 @@ export function registerProductExcelImportRoute(app: Express) {
         });
       } catch (innerError: unknown) {
         logger.error("Error processing Excel import:", { error: innerError });
-        res.status(500).json({ message: getErrorMessage(innerError) });
+        res.status(errorStatus(innerError)).json({ message: getErrorMessage(innerError) });
       }
     }
   );

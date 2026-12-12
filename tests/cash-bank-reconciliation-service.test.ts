@@ -18,7 +18,7 @@ import {
   matchCashBankLineTx,
   reviewCashBankLineTx,
   voidCashBankMatchTx,
-} from "../server/services/accounting/cashBankReconciliationService";
+} from "../server/services/accounting/cash-bank-reconciliation/cashBankReconciliationService";
 import type { ParsedStatementLine } from "../server/services/accounting/cashBankStatementParser";
 
 const ROLLBACK = new Error("rollback");

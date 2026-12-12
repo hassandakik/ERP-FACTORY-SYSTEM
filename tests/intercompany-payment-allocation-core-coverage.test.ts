@@ -17,7 +17,7 @@ import {
   releaseEditOverallocationTx,
   releasePaymentAllocationsTx,
   tradeAppliedTx,
-} from "../server/services/intercompany/paymentAllocationCore";
+} from "../server/services/intercompany/payment-core/paymentAllocationCore";
 
 let paySeq = 0;
 

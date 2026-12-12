@@ -4,7 +4,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
-import { preparePostOffloadImpactPreview } from "../../../services/factory/postOffloadImpactPreview";
+import { preparePostOffloadImpactPreview } from "../../../services/factory/post-offload-impact-preview/postOffloadImpactPreview";
 import { previewPostOffloadChargesInput } from "./containerChargeRouteSchemas";
 
 export function registerPostOffloadImpactPreviewRoutes(app: Express): void {

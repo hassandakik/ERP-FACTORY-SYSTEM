@@ -88,13 +88,13 @@ export function PaymentReceiptHero({
     >
       {/* Left accent stripe */}
       <div
-        className="absolute left-0 top-0 bottom-0 w-[3px] rounded-tl-lg"
+        className="absolute start-0 top-0 bottom-0 w-[3px] rounded-ss-lg"
         style={{ backgroundColor: m.accentColor }}
       />
 
       {/* Icon tile */}
       <div
-        className="voucher-hero-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ml-2"
+        className="voucher-hero-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ms-2"
         style={{
           backgroundColor: m.accentColor,
           boxShadow: `0 2px 8px ${m.accentColor}55, inset 0 1px 0 rgba(255,255,255,0.2)`,
@@ -188,10 +188,10 @@ export function PaymentReceiptHero({
         onClick={() => m.setSheetOpen(true)}
         data-testid="button-open-accounts-drawer"
       >
-        <BookOpen className="h-4 w-4 mr-1.5" />
+        <BookOpen className="h-4 w-4 me-1.5" />
         Accounts
         {m.activeTargetLabel && (
-          <span className="ml-1.5 text-xs text-muted-foreground font-normal">— {m.activeTargetLabel}</span>
+          <span className="ms-1.5 text-xs text-muted-foreground font-normal">— {m.activeTargetLabel}</span>
         )}
       </Button>
     </div>

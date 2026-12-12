@@ -51,13 +51,17 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                 <Shield className="h-4 w-4" />
                 Advanced Restrictions
                 {restrictionCount > 0 && (
-                  <Badge variant="secondary" className="text-xs font-normal ml-1">
+                  <Badge variant="secondary" className="text-xs font-normal ms-1">
                     {restrictionCount} active
                   </Badge>
                 )}
               </CardTitle>
               <div className="text-muted-foreground">
-                {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                {advancedOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                )}
               </div>
             </div>
             {!advancedOpen &&

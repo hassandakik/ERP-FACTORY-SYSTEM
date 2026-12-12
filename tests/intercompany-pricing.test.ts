@@ -7,7 +7,7 @@ import {
   fullPoCost,
   lineTotal,
   signedPair,
-} from "../server/services/intercompany/tradeRevisionMath";
+} from "../server/services/intercompany/payment-core/tradeRevisionMath";
 
 describe("Phase 3 atomic intercompany pricing and freight arithmetic", () => {
   it("extends quantity at exact USD cent precision with strict input validation", () => {

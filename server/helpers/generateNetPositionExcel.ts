@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * Shared helper: builds the net-position monthly Excel workbook buffer.
@@ -259,8 +260,7 @@ async function writeNetPositionMonthSheets(
     wb,
     wb.worksheets.map((ws) => ({ name: ws.name }))
   );
-  const rawBuf = await wb.xlsx.writeBuffer();
-  const buf = Buffer.isBuffer(rawBuf) ? rawBuf : Buffer.from(rawBuf);
+  const buf = await writeWorkbookBuffer(wb);
   if (dest) {
     dest.write(buf);
   }

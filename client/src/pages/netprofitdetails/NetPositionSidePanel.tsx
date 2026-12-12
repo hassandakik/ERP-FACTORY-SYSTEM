@@ -36,7 +36,7 @@ export function SidePanel({
   displayLayout?: AccountDisplayLayout;
   orderActions?: InlineOrderActions;
   onFxClick?: (side: "gain" | "loss") => void;
-  /** Display-only sibling of account groups. Never included in accounts or totals. */
+  /** Sibling of account groups; caller determines whether its amount is included in total. */
   informationalGroup?: ReactNode;
   groupExpansion?: { open: boolean };
 }) {
@@ -98,15 +98,15 @@ export function SidePanel({
       ? "bg-blue-500/10 dark:bg-blue-500/15"
       : "bg-rose-500/10 dark:bg-rose-500/15";
   const totalColor = isAsset
-    ? "text-emerald-600 dark:text-emerald-400"
+    ? "text-success-soft-foreground"
     : isEquity
       ? "text-violet-600 dark:text-violet-400"
-      : "text-rose-600 dark:text-rose-400";
+      : "text-destructive-soft-foreground";
   const iconBg = isAsset
-    ? "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400"
+    ? "bg-success-soft text-success-soft-foreground"
     : isEquity
       ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
-      : "bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400";
+      : "bg-destructive-soft text-destructive-soft-foreground";
   const footerBg = isAsset
     ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
     : isEquity
@@ -118,7 +118,7 @@ export function SidePanel({
   return (
     <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
       <div
-        className={` ${headerGradient} px-5 py-4 cursor-pointer select-none`}
+        className={`${headerGradient} px-5 py-4 cursor-pointer select-none`}
         {...activationProps(() => setManual({ ...current, panelOpen: !open }))}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -140,12 +140,12 @@ export function SidePanel({
           <div className="flex items-center gap-2">
             <span className={`text-2xl font-bold font-mono tabular-nums ${totalColor}`}>
               {formatAmount(displayTotal)}
-              {totalSide && <span className="text-xs font-normal ml-1">{totalSide}</span>}
+              {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
             </span>
             {open ? (
               <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
           </div>
         </div>
@@ -184,7 +184,7 @@ export function SidePanel({
                 </span>
                 <span className={`font-mono tabular-nums ${totalColor}`}>
                   {formatAmount(displayTotal)}
-                  {totalSide && <span className="text-xs font-normal ml-1">{totalSide}</span>}
+                  {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
                 </span>
               </div>
             </>

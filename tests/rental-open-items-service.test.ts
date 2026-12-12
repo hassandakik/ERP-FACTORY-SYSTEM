@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { loadRentalOpenItemsTx } from "../server/services/rental/rentalOpenItemsService";
-import { OpenItemError } from "../server/services/accounting/partyOpenItemService";
+import { OpenItemError } from "../server/services/accounting/party-open-item/partyOpenItemService";
 
 function fakeTx(contract: Record<string, unknown> | null, months: unknown[] = [], payments: unknown[] = []) {
   const results = [[], contract ? [contract] : [], months, payments];

@@ -8,6 +8,7 @@ import type {
   UndoLogRow,
 } from "./rawstockrecalculate/types";
 import { getRawStockErrorMessage, useRawStockRecalculateData } from "./getRawStockErrorMessage";
+import { API } from "@/lib/api/endpoints";
 
 export function useRawStockRecalculateApply({
   allSelected,
@@ -61,9 +62,9 @@ export function useRawStockRecalculateApply({
       return applyRes.json() as Promise<HistoricalReplayApplyResponse>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({
         title: "Historical replay applied",
         description:
@@ -109,11 +110,11 @@ export function useRawStockRecalculateApply({
       return res.json() as Promise<UndoApplyResponse>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/undo-log"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({
         title: "Undo applied",
         description:
@@ -208,13 +209,13 @@ export function useRawStockRecalculateApply({
     },
     onSuccess: (data) => {
       const results = data.results || [];
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/available-containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       setSelected(new Set());
       const applied = results.filter((r) => r.applied === true);
       const skipped = results.filter((r) => !r.applied);

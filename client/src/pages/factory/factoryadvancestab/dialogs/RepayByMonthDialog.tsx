@@ -152,7 +152,7 @@ export function RepayByMonthDialog({
                         {isExpanded ? (
                           <ChevronDown className="h-4 w-4 text-muted-foreground" />
                         ) : (
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                          <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                         )}
                         <span className="font-semibold">{monthLabel}</span>
                         <Badge variant="outline" className="text-xs">
@@ -160,7 +160,7 @@ export function RepayByMonthDialog({
                         </Badge>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-amber-700 dark:text-amber-400">{fmt(total)}</span>
+                        <span className="font-mono font-bold text-warning-soft-foreground">{fmt(total)}</span>
                         <Button
                           size="sm"
                           disabled={
@@ -177,7 +177,7 @@ export function RepayByMonthDialog({
                         >
                           {isPending ? (
                             <>
-                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                              <Loader2 className="h-3 w-3 me-1 animate-spin" />
                               Repaying...
                             </>
                           ) : (
@@ -227,8 +227,8 @@ function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; tot
     <div className="divide-y">
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">
         <span>Worker</span>
-        <span className="text-right">Original</span>
-        <span className="text-right">Remaining</span>
+        <span className="text-end">Original</span>
+        <span className="text-end">Remaining</span>
       </div>
       {items.map((adv) => (
         <div
@@ -237,8 +237,8 @@ function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; tot
           data-testid={`row-rbm-advance-${adv.id}`}
         >
           <span className="font-medium">{adv.workerName}</span>
-          <span className="font-mono text-right text-muted-foreground">{fmt(adv.amount)}</span>
-          <span className="font-mono text-right font-semibold text-amber-700 dark:text-amber-400">
+          <span className="font-mono text-end text-muted-foreground">{fmt(adv.amount)}</span>
+          <span className="font-mono text-end font-semibold text-warning-soft-foreground">
             {fmt(adv.remainingBalance)}
           </span>
         </div>
@@ -246,7 +246,7 @@ function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; tot
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm bg-muted/20">
         <span className="font-semibold text-muted-foreground">Total</span>
         <span></span>
-        <span className="font-mono text-right font-bold">{fmt(total)}</span>
+        <span className="font-mono text-end font-bold">{fmt(total)}</span>
       </div>
     </div>
   );

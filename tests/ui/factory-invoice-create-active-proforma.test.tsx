@@ -14,7 +14,7 @@ vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
 vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => vi.fn() }));
 vi.mock("wouter", () => ({ useLocation: () => ["/factory/invoices/new", vi.fn()], useSearch: () => "" }));
 
-import { useFactoryInvoiceCreateData } from "@/pages/factory/useFactoryInvoiceCreateData";
+import { useFactoryInvoiceCreateData } from "@/pages/factory/invoice-create/useFactoryInvoiceCreateData";
 
 const requested: string[] = [];
 const fetchMock = vi.fn(async (url: string) => {

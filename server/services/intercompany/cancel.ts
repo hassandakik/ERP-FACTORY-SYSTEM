@@ -1,8 +1,9 @@
 /** Phase 5: cancel an unreceived trade without deleting POs, vouchers or real cash. */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyTradeCancellations, intercompanyTrades } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { rejectEdit, type EditIdentity, withTradeScope, isNettedIntercompanyTradeTx } from "./tradeSync";
 import { loadCancellableTrade, validateHistoricalOrOrdinaryCancellation,cancellationFingerprint,type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
@@ -22,7 +23,7 @@ export async function rehearseHistoricalCancellationTx(
   tx:DbTransaction,input:CancelIntercompanyTradeInput,actor:EditIdentity,
   trade:Awaited<ReturnType<typeof loadCancellableTrade>>["trade"]
 ){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical cancellation is restricted to disposable Developer rehearsals");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical cancellation is restricted to disposable Developer rehearsals");
   validateHistoricalOrOrdinaryCancellation(input,actor);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
     throw new Error("Historical cancellation trade/actor mismatch");

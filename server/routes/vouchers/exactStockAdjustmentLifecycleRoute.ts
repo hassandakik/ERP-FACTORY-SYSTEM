@@ -9,7 +9,7 @@ import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { deleteStockAdjustmentVoucher, StockAdjustmentDeletionError } from "../../services/stockAdjustmentDeletion";
-import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 
 const ADJUSTMENT_TYPES = ["Production", "Consumption", "Mixed"] as const;
 type AdjustmentType = (typeof ADJUSTMENT_TYPES)[number];

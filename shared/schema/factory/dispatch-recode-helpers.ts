@@ -74,6 +74,7 @@ export const customerDispatchBaleScans = pgTable(
     baleReference: varchar("bale_reference", { length: 100 }).notNull(),
     articleCode: varchar("article_code", { length: 50 }),
     productName: text("product_name"),
+    productNameAr: text("product_name_ar"),
     weightKg: decimal("weight_kg", { precision: 15, scale: 3 }).notNull().default("0"),
     priceUsed: decimal("price_used", { precision: 20, scale: 2 }).notNull().default("0"),
     amount: decimal("amount", { precision: 20, scale: 2 }).notNull().default("0"),

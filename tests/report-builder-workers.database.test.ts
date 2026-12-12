@@ -27,22 +27,22 @@ import {
   listClaimableScheduledRuns,
   listDueReportSchedules,
   scheduledCommand,
-} from "../server/services/reportBuilder/scheduledRunQueue";
-import { generateClaimedReport } from "../server/services/reportBuilder/reportGeneration";
-import { queueScheduledReportDelivery } from "../server/services/reportBuilder/deliveryQueue";
+} from "../server/services/reportBuilder/automation-grant/scheduledRunQueue";
+import { generateClaimedReport } from "../server/services/reportBuilder/report-generation/reportGeneration";
+import { queueScheduledReportDelivery } from "../server/services/reportBuilder/delivery-queue/deliveryQueue";
 import {
   claimReportDelivery,
   expireReportDelivery,
   finishReportDelivery,
   listDueReportDeliveries,
   retryFailedReportDelivery,
-} from "../server/services/reportBuilder/deliveryAttempts";
+} from "../server/services/reportBuilder/delivery-attempts/deliveryAttempts";
 import {
   createPrivateReportStore,
   type PrivateArchiveStore,
-} from "../server/services/reportBuilder/privateReportStore";
-import { sweepExpiredReportArtifacts } from "../server/services/reportBuilder/archiveRetention";
-import type { ReportApiGrant } from "../server/services/reportBuilder/reportGrant";
+} from "../server/services/reportBuilder/automation-grant/privateReportStore";
+import { sweepExpiredReportArtifacts } from "../server/services/reportBuilder/automation-runtime/archiveRetention";
+import type { ReportApiGrant } from "../server/services/reportBuilder/report-grant/reportGrant";
 import { db } from "../server/db";
 import { blankTemplateDefinition, templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
 

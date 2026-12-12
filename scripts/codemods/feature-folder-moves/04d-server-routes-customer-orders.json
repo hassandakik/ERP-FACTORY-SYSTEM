@@ -1,0 +1,298 @@
+{
+  "directory": "server/routes/factory/customer-orders",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "loading-dispatch-order-overview",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts"
+      ],
+      "files": 12,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "order-crud",
+      "entries": [
+        "server/routes/factory/customer-orders/orderCrudRoutes.ts"
+      ],
+      "files": 8,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-combined-invoice",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-lifecycle",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "order-pricing",
+      "entries": [
+        "server/routes/factory/customer-orders/orderPricingRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "priority-scan-config",
+      "entries": [
+        "server/routes/factory/customer-orders/priorityScanConfigRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-order-reconciliation-data",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationData.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "loading-dispatch-allocation",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchAllocationRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-order-reconciliation",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-po-export",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-report",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchReportRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-scan",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchScanRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "order-charges",
+      "entries": [
+        "server/routes/factory/customer-orders/orderChargesRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "priority-auto-allocation",
+      "entries": [
+        "server/routes/factory/customer-orders/priorityAutoAllocation.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-financial-charge",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchFinancialChargeRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-po-export-model",
+      "entries": [
+        "server/routes/factory/customer-orders/loadingDispatchPoExportModel.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "order-documents",
+      "entries": [
+        "server/routes/factory/customer-orders/orderDocumentsRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "priority-scan-queue",
+      "entries": [
+        "server/routes/factory/customer-orders/priorityScanQueue.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "proforma-capacity",
+      "entries": [
+        "server/routes/factory/customer-orders/proformaCapacity.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "finalize-loading",
+      "entries": [],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    }
+  ],
+  "kept": [
+    "server/routes/factory/customer-orders/bookingInfo.ts",
+    "server/routes/factory/customer-orders/chargeLedgerPrerequisite.ts",
+    "server/routes/factory/customer-orders/loadingDaybookAmount.test.ts",
+    "server/routes/factory/customer-orders/loadingDaybookAmount.ts",
+    "server/routes/factory/customer-orders/loadingDispatchComparisonRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel.ts",
+    "server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts",
+    "server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts",
+    "server/routes/factory/customer-orders/orderStatusRoutes.ts",
+    "server/routes/factory/customer-orders/orderTrackingRoutes.ts",
+    "server/routes/factory/customer-orders/proformaCapacityConcurrency.ts",
+    "server/routes/factory/customer-orders/proformaCapacityEnforcement.ts",
+    "server/routes/factory/customer-orders/proformaCapacityWriteGuards.ts"
+  ],
+  "moves": {
+    "server/routes/factory/customer-orders/allocateAutomaticPriorityBaleTx.ts": "server/routes/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts",
+    "server/routes/factory/customer-orders/disableStalePriorityScanConfigs.ts": "server/routes/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs.ts",
+    "server/routes/factory/customer-orders/linkProformaAtomic.ts": "server/routes/factory/customer-orders/order-crud/linkProformaAtomic.ts",
+    "server/routes/factory/customer-orders/loadCombinedInvoicePlanTx.ts": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts",
+    "server/routes/factory/customer-orders/loadCombinedInvoicePlanTxHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTxHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchAllocationRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchAllocationRoutesBuildOverview.ts": "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesBuildOverview.ts",
+    "server/routes/factory/customer-orders/loadingDispatchAllocationRoutesParsePlan.ts": "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan.ts",
+    "server/routes/factory/customer-orders/loadingDispatchAllocationRoutesReadSource.ts": "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts",
+    "server/routes/factory/customer-orders/loadingDispatchClosePolicy.ts": "server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchClosePolicy.ts",
+    "server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService.ts": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts",
+    "server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceServiceHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceServiceHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchComparison.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison.ts",
+    "server/routes/factory/customer-orders/loadingDispatchFinancialChargeRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchFinancialChargeRoutesHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutesHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchLifecycleHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderHistoryCursor.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryCursor.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderHistoryData.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryData.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderHistoryQuery.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryQuery.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewDataFinish.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewDataFinish.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewDataHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewDataHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewDataTypes.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewDataTypes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewError.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewError.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewWorkbook.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationData.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationModel.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationSources.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationSources.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPoExportModel.ts": "server/routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPoExportModelHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModelHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPoExportRoutesHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutesHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPoExportWorkbook.ts": "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportWorkbook.ts",
+    "server/routes/factory/customer-orders/loadingDispatchPostedTripInvoiceData.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchPostedTripInvoiceData.ts",
+    "server/routes/factory/customer-orders/loadingDispatchReportData.ts": "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts",
+    "server/routes/factory/customer-orders/loadingDispatchReportRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchReportWorkbook.ts": "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook.ts",
+    "server/routes/factory/customer-orders/loadingDispatchRouteHelpers.ts": "server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRouteHelpers.ts",
+    "server/routes/factory/customer-orders/loadingDispatchRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchRoutesSchemas.ts": "server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRoutesSchemas.ts",
+    "server/routes/factory/customer-orders/loadingDispatchScanRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutes.ts",
+    "server/routes/factory/customer-orders/loadingDispatchScanRoutesSchemas.ts": "server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutesSchemas.ts",
+    "server/routes/factory/customer-orders/loadingDispatchWriteSchemas.ts": "server/routes/factory/customer-orders/shared/loadingDispatchWriteSchemas.ts",
+    "server/routes/factory/customer-orders/orderAuditIdentifier.ts": "server/routes/factory/customer-orders/order-crud/orderAuditIdentifier.ts",
+    "server/routes/factory/customer-orders/orderChargeLedger.ts": "server/routes/factory/customer-orders/shared/orderChargeLedger.ts",
+    "server/routes/factory/customer-orders/orderChargesRoutes.ts": "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts",
+    "server/routes/factory/customer-orders/orderChargesRoutesSchemas.ts": "server/routes/factory/customer-orders/order-charges/orderChargesRoutesSchemas.ts",
+    "server/routes/factory/customer-orders/orderCrudRoutes.ts": "server/routes/factory/customer-orders/order-crud/orderCrudRoutes.ts",
+    "server/routes/factory/customer-orders/orderDocumentsRoutes.ts": "server/routes/factory/customer-orders/order-documents/orderDocumentsRoutes.ts",
+    "server/routes/factory/customer-orders/orderExcelExportRoutes.ts": "server/routes/factory/customer-orders/order-documents/orderExcelExportRoutes.ts",
+    "server/routes/factory/customer-orders/orderHelpers.ts": "server/routes/factory/customer-orders/shared/orderHelpers.ts",
+    "server/routes/factory/customer-orders/orderPricingRoutes.ts": "server/routes/factory/customer-orders/order-pricing/orderPricingRoutes.ts",
+    "server/routes/factory/customer-orders/orderProfitabilityRoute.ts": "server/routes/factory/customer-orders/order-crud/orderProfitabilityRoute.ts",
+    "server/routes/factory/customer-orders/postedTripInvoiceWorkbook.ts": "server/routes/factory/customer-orders/loading-dispatch-order-overview/postedTripInvoiceWorkbook.ts",
+    "server/routes/factory/customer-orders/priorityAllocationHistoryRoutes.ts": "server/routes/factory/customer-orders/priority-scan-config/priorityAllocationHistoryRoutes.ts",
+    "server/routes/factory/customer-orders/priorityAutoAllocation.ts": "server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts",
+    "server/routes/factory/customer-orders/priorityScanConfigRoutes.ts": "server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts",
+    "server/routes/factory/customer-orders/priorityScanQueue.ts": "server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue.ts",
+    "server/routes/factory/customer-orders/priorityScanQueueHelpers.ts": "server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueueHelpers.ts",
+    "server/routes/factory/customer-orders/proformaCapacity.ts": "server/routes/factory/customer-orders/proforma-capacity/proformaCapacity.ts",
+    "server/routes/factory/customer-orders/proformaCapacityHelpers.ts": "server/routes/factory/customer-orders/proforma-capacity/proformaCapacityHelpers.ts",
+    "server/routes/factory/customer-orders/proformaPlan.ts": "server/routes/factory/customer-orders/shared/proformaPlan.ts",
+    "server/routes/factory/customer-orders/registerLoadingDispatchCancelRoute.ts": "server/routes/factory/customer-orders/loading-dispatch/registerLoadingDispatchCancelRoute.ts",
+    "server/routes/factory/customer-orders/registerLoadingDispatchClosePreviewRoute.ts": "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchClosePreviewRoute.ts",
+    "server/routes/factory/customer-orders/registerLoadingDispatchCloseRoute.ts": "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchCloseRoute.ts",
+    "server/routes/factory/customer-orders/registerLoadingDispatchReadAndEditRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch/registerLoadingDispatchReadAndEditRoutes.ts",
+    "server/routes/factory/customer-orders/registerLoadingDispatchScanCaptureRoutes.ts": "server/routes/factory/customer-orders/loading-dispatch-scan/registerLoadingDispatchScanCaptureRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderAgentDateAndContainerRoutes.ts": "server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderChargeCreateRoutes.ts": "server/routes/factory/customer-orders/order-charges/registerOrderChargeCreateRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderDetailRoutes.ts": "server/routes/factory/customer-orders/order-crud/registerOrderDetailRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderListAndCustomerChangeRoutes.ts": "server/routes/factory/customer-orders/order-crud/registerOrderListAndCustomerChangeRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderPricingRoutes.ts": "server/routes/factory/customer-orders/order-pricing/registerOrderPricingRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderPricingRoutesSchemas.ts": "server/routes/factory/customer-orders/order-pricing/registerOrderPricingRoutesSchemas.ts",
+    "server/routes/factory/customer-orders/registerOrderProformaNoteAndDeleteRoutes.ts": "server/routes/factory/customer-orders/order-crud/registerOrderProformaNoteAndDeleteRoutes.ts",
+    "server/routes/factory/customer-orders/registerOrderReconciliationReadRoute.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationReadRoute.ts",
+    "server/routes/factory/customer-orders/registerOrderReconciliationRemoveUnshippedRoute.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationRemoveUnshippedRoute.ts",
+    "server/routes/factory/customer-orders/registerOrderRepricingRoutes.ts": "server/routes/factory/customer-orders/order-pricing/registerOrderRepricingRoutes.ts",
+    "server/routes/factory/customer-orders/registerPriorityPrintPreflightRoutes.ts": "server/routes/factory/customer-orders/priority-scan-config/registerPriorityPrintPreflightRoutes.ts",
+    "server/routes/factory/customer-orders/registerPriorityScanRouteReadRoute.ts": "server/routes/factory/customer-orders/priority-scan-config/registerPriorityScanRouteReadRoute.ts",
+    "server/routes/factory/customer-orders/remainingLoadingPlan.ts": "server/routes/factory/customer-orders/finalize-loading/remainingLoadingPlan.ts",
+    "server/routes/factory/customer-orders/repriceOrderTx.ts": "server/routes/factory/customer-orders/order-pricing/repriceOrderTx.ts",
+    "server/routes/factory/customer-orders/resolvePriorityAllocationBaleTx.ts": "server/routes/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx.ts",
+    "server/routes/factory/customer-orders/scopeLoadingDispatchComparison.ts": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/scopeLoadingDispatchComparison.ts"
+  }
+}

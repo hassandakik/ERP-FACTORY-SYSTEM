@@ -15,7 +15,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
       <div className="w-full overflow-x-auto">
         <MobileCardsTable className="w-full min-w-[860px] border-collapse text-xs">
           <thead>
-            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:bg-card dark:text-slate-200">
+            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-card">
               <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
               <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
               <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>
@@ -36,11 +36,11 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                         shopIndex % 2 === 0 ? "border-violet-500/40 bg-blue-800  " : "border-blue-500/40 bg-blue-800  "
                       )}
                     >
-                      <Warehouse className="absolute left-3 h-4 w-4 opacity-85" aria-hidden="true" />
+                      <Warehouse className="absolute start-3 h-4 w-4 opacity-85" aria-hidden="true" />
                       <span className="mx-auto px-5 text-center text-sm font-extrabold uppercase tracking-wide">
                         {shop}
                       </span>
-                      <span className="absolute right-3 hidden rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex">
+                      <span className="absolute end-3 hidden rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex">
                         {count} container{count !== 1 ? "s" : ""}
                       </span>
                     </div>

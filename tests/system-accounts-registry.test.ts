@@ -12,9 +12,9 @@ import { db, pool } from "../server/db";
 import {
   canonicalAccountType,
   PROFIT_AND_LOSS_ACCOUNT_TYPES,
-} from "../server/services/accounting/accountClassification";
+} from "../server/services/accounting/account/accountClassification";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
-import { diagnoseSystemAccounts, ensureSystemAccounts } from "../server/services/accounting/systemAccounts";
+import { diagnoseSystemAccounts, ensureSystemAccounts } from "../server/services/accounting/system-accounts/systemAccounts";
 
 const PREFIX = `sar${Date.now().toString(36)}`;
 let fresh: number;

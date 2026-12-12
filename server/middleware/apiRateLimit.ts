@@ -1,5 +1,8 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import rateLimit from "express-rate-limit";
+import rateLimit, { type Store } from "express-rate-limit";
+
+import { clientAddressRateLimitKey } from "../security/clientAddress";
+import { sharedRateLimitStore } from "../security/postgresRateLimitStore";
 
 /**
  * Global API rate limiter — the baseline flood/abuse guard for every /api/*
@@ -32,18 +35,13 @@ const ANON_MAX = readPositiveInt(process.env.API_RATE_LIMIT_ANON_MAX, 120);
 
 function clientKey(req: Request): string {
   const sessionUserId = req.session?.userId;
-  if (
-    sessionUserId !== undefined &&
-    sessionUserId !== null &&
-    String(sessionUserId) !== ""
-  ) {
+  if (sessionUserId !== undefined && sessionUserId !== null && String(sessionUserId) !== "") {
     return `user:${String(sessionUserId)}`;
   }
-  // Same client-IP derivation as the login limiter: left-most X-Forwarded-For
-  // entry (Render/Replit terminate TLS in front of us) else the socket.
-  const forwarded = req.headers["x-forwarded-for"];
-  const first = typeof forwarded === "string" ? forwarded.split(",")[0]?.trim() : undefined;
-  return `ip:${first || req.socket.remoteAddress || "unknown"}`;
+  // Same client address as the login limiter: req.ip as Express resolves it
+  // under `trust proxy` (one Render/Replit proxy hop), never the client-written
+  // left-most X-Forwarded-For entry.
+  return clientAddressRateLimitKey(req);
 }
 
 function isExempt(req: Request): boolean {
@@ -64,7 +62,7 @@ function tooManyRequests(_req: Request, res: Response): void {
   });
 }
 
-function buildLimiter(max: number): RequestHandler {
+function buildLimiter(max: number, store?: Store): RequestHandler {
   return rateLimit({
     windowMs: WINDOW_MS,
     max,
@@ -73,19 +71,19 @@ function buildLimiter(max: number): RequestHandler {
     keyGenerator: clientKey,
     skip: isExempt,
     handler: tooManyRequests,
+    ...(store ? { store, passOnStoreError: true } : {}),
   });
 }
 
 // These reads are needed to keep an already authenticated ERP/Factory shell
 // available. They receive their own finite budget, not an unbounded exemption.
-const CRITICAL_AUTHED_READS = new Set([
-  "/api/auth/me",
-  "/api/my-erp-pages",
-  "/api/factory/my-access",
-]);
+const CRITICAL_AUTHED_READS = new Set(["/api/auth/me", "/api/my-erp-pages", "/api/factory/my-access"]);
 
 const authedReadLimiter = buildLimiter(AUTHED_MAX);
-const authedWriteLimiter = buildLimiter(AUTHED_WRITE_MAX);
+// The write budget is one budget across app instances (audit 4.8). The read,
+// access and anonymous lanes stay per process: they are flood guards on hot
+// paths, where a database write per request would cost more than it protects.
+const authedWriteLimiter = buildLimiter(AUTHED_WRITE_MAX, sharedRateLimitStore("api-write"));
 const authedAccessLimiter = buildLimiter(AUTHED_ACCESS_MAX);
 const anonLimiter = buildLimiter(ANON_MAX);
 

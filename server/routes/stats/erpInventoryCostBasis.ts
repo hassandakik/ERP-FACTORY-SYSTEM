@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roundCents, toMoney } from "../../lib/money";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 
 /**
  * Periodic inventory: reconcile the saved document cost basis to the current
@@ -46,6 +46,9 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
       SELECT r.stock_item_id AS id,SUM(r.quantity) AS qty,SUM(r.inventory_reduction_usd) AS value
       FROM erp_supplier_return_lines r JOIN posted p ON p.id=r.voucher_id
       WHERE r.company_id=${companyId} GROUP BY r.stock_item_id
+    ), management_cost AS (
+      SELECT stock_item_id AS id,SUM(value_delta) AS value FROM inventory_value_movements
+      WHERE company_id=${companyId} AND source_type='management-container-cost' AND movement_date<=${asOf}::date GROUP BY stock_item_id
     ), stock AS (
       SELECT i.stock_item_id AS id,SUM(i.quantity) AS qty
       FROM inventory i JOIN locations l ON l.id=i.location_id AND l.company_id=${companyId}
@@ -56,10 +59,10 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
           +COALESCE(notes.qty,0)+COALESCE(adjustments.qty,0)-COALESCE(returned.qty,0) AS expected_qty,
         COALESCE(stock.qty,0) AS current_qty,
         COALESCE(s.opening_value,0)+COALESCE(received.value,0)-COALESCE(sold.value,0)
-          +COALESCE(notes.value,0)+COALESCE(adjustments.value,0)-COALESCE(returned.value,0) AS expected_value
+          +COALESCE(notes.value,0)+COALESCE(adjustments.value,0)-COALESCE(returned.value,0)+COALESCE(management_cost.value,0) AS expected_value
       FROM stock_items s LEFT JOIN received ON received.id=s.id LEFT JOIN sold ON sold.id=s.id
       LEFT JOIN notes ON notes.id=s.id LEFT JOIN adjustments ON adjustments.id=s.id
-      LEFT JOIN returned ON returned.id=s.id LEFT JOIN stock ON stock.id=s.id
+      LEFT JOIN returned ON returned.id=s.id LEFT JOIN stock ON stock.id=s.id LEFT JOIN management_cost ON management_cost.id=s.id
       WHERE s.company_id=${companyId}
     )
     SELECT COALESCE(SUM(expected_value),0)::text AS expected_value,
@@ -72,7 +75,12 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
                 AND s.code IN (p.code,p.article_code))) AS factory_mirrors
     FROM items
   `);
-  const row = result.rows[0];
+  return costBasisDifferenceOf(companyId, result.rows[0]);
+}
+
+/** Compare the reconstructed cost basis with the current stock value, only
+ * when every quantity reconstructs and no unsupported source is present. */
+async function costBasisDifferenceOf(companyId: number, row: Record<string, unknown> | undefined) {
   if (!row) throw new Error("ERP inventory cost-basis reconciliation unavailable");
   const quantityMismatchCount = Number(row.quantity_mismatches);
   if (quantityMismatchCount !== 0 || Number(row.unsupported_adjustments) !== 0 || Number(row.factory_mirrors) !== 0) {

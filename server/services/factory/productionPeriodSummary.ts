@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
-import { loadTargetBonusRows, type TargetBonusRow } from "./targetBonusReview";
+import { loadTargetBonusRows, type TargetBonusRow } from "./target-bonus-review/targetBonusReview";
 import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
 
 export type PeriodTargetDay = {

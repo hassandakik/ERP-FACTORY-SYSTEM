@@ -1,6 +1,6 @@
 // Extracted from ./_helpers.ts
 import { db } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { stockItems, customers, suppliers } from "@shared/schema";
 import { type MappedCustomer, type MappedStockItem, type MappedSupplier } from "./_helpersValidateStockItemRows";
 

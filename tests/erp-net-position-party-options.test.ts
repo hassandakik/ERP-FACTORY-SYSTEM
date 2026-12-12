@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erpNetPositionPartyOptions } from "../server/services/accounting/erpNetPositionPartyOptions";
+import { erpNetPositionPartyOptions } from "../server/services/accounting/netPositionRules";
 
 describe("canonical ERP net-position party options", () => {
   it("includes posted suppliers, customers, employees and banks for ordinary ERP reports", () => {

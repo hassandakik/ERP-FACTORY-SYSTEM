@@ -8,6 +8,7 @@
  *   - POS-user restrictions
  *   - source/target location resolution + new-location validation
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { locations, vouchers } from "@shared/schema";
@@ -69,7 +70,7 @@ export function applyPosRoleRestrictions(
   newLocationId: unknown,
   existingVoucherLocationId: number | null
 ): { error: HandlerErrorResult } | { ok: true } {
-  if (userRole === "POS") {
+  if (hasRolePermission(userRole, "pos.terminal")) {
     if (newLocationId && parseInt(String(newLocationId)) !== existingVoucherLocationId) {
       return { error: { status: 403, body: { message: "POS users cannot change the location of an existing sale" } } };
     }

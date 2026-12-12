@@ -14,6 +14,7 @@ import {
 import type { Voucher } from "./types";
 import {
   DEFAULT_AUDIT_REASON,
+  DEFAULT_AMOUNT_REASON,
   FxCorrectionPreviewPanel,
   accountKey,
   invalidateAfterFxCorrection,
@@ -35,13 +36,17 @@ export function FxRevaluationCorrectionDialog({
   open,
   onOpenChange,
   voucher,
+  sameDateByDefault = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   voucher: Voucher;
+  sameDateByDefault?: boolean;
 }) {
-  const [date, setDate] = useState(() => previousDay(voucher.voucherDate));
-  const [reason, setReason] = useState(DEFAULT_AUDIT_REASON);
+  const originalDate = voucher.voucherDate.slice(0, 10);
+  const initialDate = sameDateByDefault ? originalDate : previousDay(voucher.voucherDate);
+  const [date, setDate] = useState(initialDate);
+  const [reason, setReason] = useState(sameDateByDefault ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,14 +57,14 @@ export function FxRevaluationCorrectionDialog({
 
   useEffect(() => {
     if (!open) return;
-    setDate(previousDay(voucher.voucherDate));
-    setReason(DEFAULT_AUDIT_REASON);
+    setDate(initialDate);
+    setReason(sameDateByDefault ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
     setPreview(null);
     setError("");
     setFinished("");
     setDraftAmounts({});
     setAmountsChanged(false);
-  }, [open, voucher.id, voucher.voucherDate]);
+  }, [open, voucher.id, initialDate, sameDateByDefault]);
 
   function editedUsdLines(currentPreview: Preview) {
     return currentPreview.lines
@@ -134,8 +139,8 @@ export function FxRevaluationCorrectionDialog({
         <DialogHeader>
           <DialogTitle>Correct FX Revaluation</DialogTitle>
           <DialogDescription>
-            {voucher.voucherNumber}: correct the accounting date without changing native CFA cash. This creates an
-            audited reversal and a corrected journal.
+            {voucher.voucherNumber}: correct the accounting date or USD adjustments without changing native cash.
+            This creates an audited reversal and a corrected journal.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -150,10 +155,14 @@ export function FxRevaluationCorrectionDialog({
                 id="fx-correction-date"
                 type="date"
                 value={date}
-                max={previousDay(voucher.voucherDate)}
+                max={sameDateByDefault ? originalDate : previousDay(voucher.voucherDate)}
                 disabled={busy || !!finished}
                 onChange={(event) => {
-                  setDate(event.target.value);
+                  const nextDate = event.target.value;
+                  setDate(nextDate);
+                  if (reason === DEFAULT_AUDIT_REASON || reason === DEFAULT_AMOUNT_REASON) {
+                    setReason(nextDate === originalDate ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
+                  }
                   setPreview(null);
                   setDraftAmounts({});
                   setAmountsChanged(false);
@@ -211,6 +220,7 @@ export function FxRevaluationCorrectionDialog({
                 preview?.status !== "ready" ||
                 !preview.previewKey ||
                 amountsChanged ||
+                (date === originalDate && !hasManualAmounts) ||
                 reason.trim().length < 10 ||
                 date !== preview.targetDate ||
                 (hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20))

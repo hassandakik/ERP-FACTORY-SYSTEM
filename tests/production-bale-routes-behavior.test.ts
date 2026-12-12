@@ -29,8 +29,11 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/auth", () => ({
+  requireAuth: (_req: any, _res: any, next: any) => next(),
+  requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+vi.mock("../server/routes/helpers/_helpers", () => ({
   upload: { single: () => (_req: any, _res: any, next: any) => next() },
   spreadsheetUpload: {
     single: () => (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -45,6 +48,8 @@ vi.mock("drizzle-orm", () => ({
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
   or: (...conditions: unknown[]) => ({ type: "or", conditions }),
   desc: (column: unknown) => ({ type: "desc", column }),
+  asc: (column: unknown) => ({ type: "asc", column }),
+  inArray: (column: unknown, values: unknown[]) => ({ type: "inArray", column, values }),
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
 vi.mock("@shared/schema", async (importOriginal) => ({
@@ -71,7 +76,7 @@ vi.mock("@shared/schema", async (importOriginal) => ({
   insertProductionBaleSchema: (await importOriginal<typeof import("@shared/schema")>()).insertProductionBaleSchema,
 }));
 
-import { registerProductionBaleRoutes } from "../server/routes/productionBaleRoutes";
+import { registerProductionBaleRoutes } from "../server/routes/bale-reprint-and-settings/productionBaleRoutes";
 
 type Handler = (req: any, res: any) => unknown;
 
@@ -272,9 +277,9 @@ describe("production bale route behavior", () => {
     harness.selectResults.push(
       [{ batch: { id: 12 }, product: { id: 7 }, mixBatch: { id: 5 } }],
       [
-        { id: 1, status: "PENDING" },
-        { id: 2, status: "IN_STOCK" },
-        { id: 3, status: "IN_STOCK" },
+        { id: 1, status: "PENDING", pressingBatchId: 12 },
+        { id: 2, status: "IN_STOCK", pressingBatchId: 12 },
+        { id: 3, status: "IN_STOCK", pressingBatchId: 12 },
       ]
     );
     const res = responseHarness();
@@ -286,9 +291,9 @@ describe("production bale route behavior", () => {
         product: { id: 7 },
         mixBatch: { id: 5 },
         bales: [
-          { id: 1, status: "PENDING" },
-          { id: 2, status: "IN_STOCK" },
-          { id: 3, status: "IN_STOCK" },
+          { id: 1, status: "PENDING", pressingBatchId: 12 },
+          { id: 2, status: "IN_STOCK", pressingBatchId: 12 },
+          { id: 3, status: "IN_STOCK", pressingBatchId: 12 },
         ],
         pendingCount: 1,
         finalizedCount: 2,

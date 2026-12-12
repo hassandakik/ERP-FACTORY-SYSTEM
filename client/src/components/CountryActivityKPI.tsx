@@ -24,7 +24,7 @@ function CompanyRow({ company }: { company: CompanyActivity }) {
     <div className="border-b last:border-0">
       <button
         className={cn(
-          "w-full flex items-center gap-3 py-2.5 px-3 text-sm text-left transition-colors",
+          "w-full flex items-center gap-3 py-2.5 px-3 text-sm text-start transition-colors",
           "hover-elevate rounded-md",
           !hasActivity && "opacity-60"
         )}
@@ -52,7 +52,7 @@ function CompanyRow({ company }: { company: CompanyActivity }) {
       </button>
 
       {expanded && (
-        <div className="pl-8 pr-3 pb-3">
+        <div className="ps-8 pe-3 pb-3">
           <CompanyDayGrid days={company.days} />
         </div>
       )}
@@ -111,7 +111,7 @@ export function CountryActivityKPI() {
         <button
           type="button"
           aria-expanded={expanded}
-          className="flex flex-1 min-w-0 items-center gap-2 rounded-md text-left max-sm:basis-full hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex flex-1 min-w-0 items-center gap-2 rounded-md text-start max-sm:basis-full hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => setExpanded((v) => !v)}
           data-testid="button-country-activity-expand"
         >

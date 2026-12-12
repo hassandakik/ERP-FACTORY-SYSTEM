@@ -9,7 +9,7 @@
  * assertPeriodOpenTx before its first write in that same transaction.
  */
 
-export type { VoucherInsertFields, VoucherEntryInsertFields, VoucherWithEntries } from "./accountingTypes";
+export type { VoucherInsertFields, VoucherEntryInsertFields, VoucherWithEntries } from "./account/accountingTypes";
 
 // Unified semantic accounting foundation (non-mutating, all three modules).
 export {
@@ -28,7 +28,7 @@ export type {
   AccountingPostingProvenance,
 } from "./unifiedAccountingFoundation";
 
-export { insertVoucherWithEntriesTx, insertVoucherWithEntries } from "./voucherPostingService";
+export { insertVoucherWithEntriesTx, insertVoucherWithEntries } from "./voucher/voucherPostingService";
 
 export {
   postBalancedVoucherTx,
@@ -49,8 +49,8 @@ export type {
   ValidatedPostingTotals,
 } from "./centralPostingEngine";
 
-export { createDatabasePostingDependencies, collectPostingTargetIds } from "./databasePostingDependencies";
-export type { PostingTargetIds } from "./databasePostingDependencies";
+export { createDatabasePostingDependencies, collectPostingTargetIds } from "./database-posting-dependencies/databasePostingDependencies";
+export type { PostingTargetIds } from "./database-posting-dependencies/databasePostingDependencies";
 
 export { buildManualJournalPostingRequest, resolveManualJournalClientRequestId } from "./manualJournalPosting";
 export type {
@@ -62,13 +62,13 @@ export type {
 export { buildGenericVoucherPostingRequest, supportsCentralGenericVoucher } from "./genericVoucherPosting";
 export type { BuiltGenericVoucherPosting, GenericVoucherInput } from "./genericVoucherPosting";
 
-export { buildPaymentReceiptPostingRequest } from "./paymentReceiptPosting";
+export { buildPaymentReceiptPostingRequest } from "./payment-receipt/paymentReceiptPosting";
 export type {
   BuildPaymentReceiptPostingInput,
   BuiltPaymentReceiptPosting,
   PaymentReceiptLineInput,
   PaymentReceiptVoucherType,
-} from "./paymentReceiptPosting";
+} from "./payment-receipt/paymentReceiptPosting";
 
 export { buildCompanyTransferPostingRequest } from "./companyTransferPosting";
 export type {
@@ -81,8 +81,8 @@ export type {
 export { buildContainerSalePostingRequest } from "./containerSalePosting";
 export type { BuildContainerSalePostingInput, BuiltContainerSalePosting } from "./containerSalePosting";
 
-export { isPaymentReceiptVoucherType, shouldUseCentralPaymentReceiptDeletion } from "./paymentReceiptDeletionPolicy";
-export type { PaymentReceiptDeletionPolicyInput } from "./paymentReceiptDeletionPolicy";
+export { isPaymentReceiptVoucherType, shouldUseCentralPaymentReceiptDeletion } from "./payment-receipt/paymentReceiptDeletionPolicy";
+export type { PaymentReceiptDeletionPolicyInput } from "./payment-receipt/paymentReceiptDeletionPolicy";
 
 export {
   assertCustomerLinkedLedgerPairs,
@@ -98,7 +98,7 @@ export type {
   EmployeeBalancePostingEntry,
 } from "./employeeBalancePosting";
 
-export { replaceVoucherTx, reverseVoucherTx, VoucherLifecycleError } from "./voucherLifecycleService";
+export { replaceVoucherTx, reverseVoucherTx, VoucherLifecycleError } from "./voucher-lifecycle/voucherLifecycleService";
 export type {
   LifecycleResult,
   LifecycleVoucherSnapshot,
@@ -106,7 +106,7 @@ export type {
   ReverseVoucherRequest,
   VoucherLifecycleAdapter,
   VoucherLifecycleState,
-} from "./voucherLifecycleService";
+} from "./voucher-lifecycle/voucherLifecycleService";
 
 export {
   reconcileTargetTx,

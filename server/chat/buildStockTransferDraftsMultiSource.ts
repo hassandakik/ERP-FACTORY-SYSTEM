@@ -4,7 +4,7 @@ import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { type AIProvider, callAIWithFallback } from "./aiProviders";
 import { deterministicParseMultiSourceTransfer, RE_STOCK_GROUP_FILTER_HINT } from "./intent";
-import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stockTransferAnalysis";
+import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
 import type { StockTransferChatDraft } from "./stockTransferDraftsTypes";
 
 /**

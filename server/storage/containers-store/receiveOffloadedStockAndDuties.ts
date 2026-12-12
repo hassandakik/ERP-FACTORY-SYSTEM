@@ -1,5 +1,5 @@
 // Extracted from ./offload.ts: a stage of offload.
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import {

@@ -42,7 +42,7 @@ describe("legacy PO freight adjustment after a statement handover", () => {
     await protect(f.ctx.companyId, poVoucher);
     const [supplier] = await db
       .insert(schema.suppliers)
-      .values({ code: `${P}-SUP-${freight}`, legalName: `${P} supplier`, email: `${P}@example.test` })
+      .values({ companyId: f.ctx.companyId, code: `${P}-SUP-${freight}`, legalName: `${P} supplier`, email: `${P}@example.test` })
       .returning();
     await pool.query("UPDATE suppliers SET company_id = $1 WHERE id = $2", [f.ctx.companyId, supplier.id]);
     const [container] = await db

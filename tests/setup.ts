@@ -122,6 +122,9 @@ export interface TestAppOptions {
 
 export async function setupTestApp(options: TestAppOptions = {}): Promise<express.Express> {
   const app = createHttpApp();
+  // Same proxy trust as server/index.ts, so req.ip (which the login and API
+  // limiters key on) resolves the way it does behind Render's proxy.
+  app.set("trust proxy", 1);
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
 

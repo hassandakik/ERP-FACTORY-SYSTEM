@@ -48,7 +48,7 @@ describe("scheduler tick guard", () => {
     await tick();
 
     // The second tick returned without starting the work.
-    expect(run).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1)); // after the cross-instance lease
     expect(logger.warn).toHaveBeenCalledWith(
       "cron tick skipped: previous run still in progress",
       expect.objectContaining({ action: "probeJob" })

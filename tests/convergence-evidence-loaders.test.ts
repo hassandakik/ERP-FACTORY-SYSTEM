@@ -11,8 +11,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { loadDatabaseAccountingConvergenceSnapshots } from "../server/services/accounting/databaseConvergenceAdapter";
-import { summarizeCanonicalStockTransferEvidence } from "../server/services/inventory/canonicalStockTransferEvidence";
-import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/databaseCanonicalStockTransferEvidence";
+import { summarizeCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/canonicalStockTransferEvidence";
+import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseCanonicalStockTransferEvidence";
 
 /** A read transaction whose select chain resolves to the supplied rows. */
 function selectTx(rows: Record<string, unknown>[]) {

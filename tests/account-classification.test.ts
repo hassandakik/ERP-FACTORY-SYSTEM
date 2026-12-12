@@ -19,7 +19,7 @@ import {
   defaultOpeningSide,
   expenseCategory,
   isIndirectIncome,
-} from "../server/services/accounting/accountClassification";
+} from "../server/services/accounting/account/accountClassification";
 import { classifyNetPositionAccounts, getAccountNetBalance } from "../server/netPositionHelper";
 import { getProfitLoss } from "../server/services/reports/financialReportsService";
 import { calculateIncomeStatementForPeriod } from "../server/helpers/calculateIncomeStatementForPeriod";
@@ -159,7 +159,7 @@ describe("net position helper", () => {
 
 describe("ledger reports", () => {
   let ctx: TestContext;
-  let agent: request.SuperAgentTest;
+  let agent: ReturnType<typeof request.agent>;
   let seq = 0;
   const ids: Record<string, number> = {};
 

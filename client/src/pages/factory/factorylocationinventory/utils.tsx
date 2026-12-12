@@ -37,13 +37,13 @@ export function isSpecialFactoryCategory(name: string) {
 
 export const CATEGORY_COLORS: Record<string, string> = {
   Adult: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30",
-  Uniform: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+  Uniform: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   "AS MIX": "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30",
-  Kids: "bg-green-500/15 text-green-600 dark:text-green-400 border-green-500/30",
+  Kids: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   Ladies: "bg-pink-500/15 text-pink-600 dark:text-pink-400 border-pink-500/30",
   Winter: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30",
-  Wipers: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
-  Garbage: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
+  Wipers: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  Garbage: "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
 };
 
 export function catColor(cat: string | null) {

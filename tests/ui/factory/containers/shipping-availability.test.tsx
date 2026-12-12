@@ -3,7 +3,7 @@
  * restoring and deleting rows with their exact requests, and the read-only view.
  */
 import { describe, expect, it } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { AvailRow } from "@/pages/factory/factoryshippingcontainers/types";
 import { respond, type RenderedPage } from "../../pageHarness";
 import { openShipping, type ShippingOptions } from "./shippingFixtures";
@@ -115,16 +115,20 @@ describe("Container availability", () => {
   });
 
   it("archives, restores and deletes rows", async () => {
-    const page = openAvailability();
+    const page = openAvailability({ confirmHost: true });
     await page.user.click(await screen.findByTestId("button-avail-archive-1"));
     expect(await screen.findByText("Availability row archived")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-avail-delete-1"));
+    expect(page.api.callsTo("DELETE", `${AVAIL}/1`)).toHaveLength(0);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Row deleted")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-toggle-archived-availability"));
     const archived = await screen.findByTestId("row-archived-avail-2");
     await page.user.click(within(archived).getByRole("button", { name: /Restore/ }));
     expect(await screen.findByText("Availability row restored")).toBeInTheDocument();
     await page.user.click(within(archived).getByRole("button", { name: "Delete" }));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
+    await waitFor(() => expect(page.api.callsTo("DELETE", `${AVAIL}/2`)).toHaveLength(1));
 
     expect(page.sent("PATCH", `${AVAIL}/1`)).toEqual([{ isArchived: true }]);
     expect(page.sent("PATCH", `${AVAIL}/2`)).toEqual([{ isArchived: false }]);
@@ -134,6 +138,7 @@ describe("Container availability", () => {
 
   it("reports refused changes", async () => {
     const page = openAvailability({
+      confirmHost: true,
       api: (api) => {
         api.patch(`${AVAIL}/:id`, respond(400, { message: "Row is locked" }));
         api.delete(`${AVAIL}/:id`, respond(400, { message: "Row is locked" }));
@@ -143,6 +148,7 @@ describe("Container availability", () => {
     await page.user.click(await screen.findByTestId("button-avail-archive-1"));
     expect(await screen.findByText("Failed to update archive")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-avail-delete-1"));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Failed to delete")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("row-avail-1"));
     await page.user.click(screen.getByTestId("button-avail-save-1"));

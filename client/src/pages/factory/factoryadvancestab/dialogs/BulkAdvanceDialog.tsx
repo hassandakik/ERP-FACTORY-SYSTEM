@@ -24,6 +24,7 @@ import {
   type AdvancesModel,
   type AmountDueRecord,
 } from "./BulkAdvanceWorkerAmountsTable";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function BulkAdvanceDialog({
   bulkAmounts,
@@ -62,7 +63,7 @@ export function BulkAdvanceDialog({
     refetchOnWindowFocus: false,
   });
 
-  const fmtDue = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtDue = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtDate = (s: string) =>
     new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 

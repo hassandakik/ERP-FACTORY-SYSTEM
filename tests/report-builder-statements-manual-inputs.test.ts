@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { reportSourceRequestSchema } from "../shared/reportBuilder/dataSources";
 import { appendManualInputSchema } from "../shared/reportBuilder/manualInputs";
-import { buildStatementRows } from "../server/services/reportBuilder/statementRows";
-import { projectManualRevision } from "../server/services/reportBuilder/manualInputSource";
-import { enrichStatementDataset } from "../server/services/reportBuilder/statementDataset";
+import { buildStatementRows } from "../server/services/reportBuilder/source-engine/statementRows";
+import { projectManualRevision } from "../server/services/reportBuilder/source-engine/manualInputSource";
+import { enrichStatementDataset } from "../server/services/reportBuilder/report-generation/statementDataset";
 import { statementConfigSchema } from "../shared/reportBuilder/statementConfig";
 import type { ReportSourceResult } from "../shared/reportBuilder/dataSources";
-import { normalizeSourceRequest } from "../server/services/reportBuilder/snapshotProvenance";
+import { normalizeSourceRequest } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 const statement = {
   source: "account-statement",
   companyIds: [1],

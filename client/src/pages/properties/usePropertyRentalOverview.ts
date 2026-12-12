@@ -2,8 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
 import type { Props } from "./property-rental/types";
-import { useGroupedRentalUnits, useRentalOverview } from "@/properties/hooks/useRentalOverview";
-import { hasSingleUsdBasis, rentalReportingFigure } from "@/properties/config/rentalReportingPresentation";
+import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
+import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 
 export function usePropertyRentalOverview(
@@ -71,6 +71,13 @@ export function usePropertyRentalOverview(
       .map((unit) => ({ currency: unit.contract?.currency }))
   );
 
+  // The two ledger-backed cards are independently usable even if payment-history
+  // reconciliation fails. The full reconciliation remains gated below.
+  const scopedSnapshot = showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id
+    ? historyReconciliation
+    : null;
+  const rentAndCashReady = scopedSnapshot?.rentAndCashBalance != null;
+  const guaranteeReady = scopedSnapshot?.depositBalance != null;
   const reconciledAccountTotalsReady =
     showHistoricalPaid &&
     !historicalLoading &&
@@ -85,21 +92,21 @@ export function usePropertyRentalOverview(
   // withdrawal through 26 Oct + ALI cash + optional Properties cashbox + tenant deposits.
   // Cash accounts may include guarantee deposits, so this is NOT rent-only.
   const summaryPaid = showHistoricalPaid
-    ? reconciledAccountTotalsReady
+    ? rentAndCashReady
       ? historyReconciliation!.rentAndCashBalance! / 100
       : 0
     : usesRentExpensePaidBasis
       ? (postedRentExpensePaid ?? 0)
       : totals.totalPaid;
   const summaryGuarantee = showHistoricalPaid
-    ? reconciledAccountTotalsReady
+    ? guaranteeReady
       ? historyReconciliation!.depositBalance! / 100
       : 0
     : totals.totalGuarantee;
   const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
   const paidFigure = rentalReportingFigure(
     showHistoricalPaid
-      ? reconciledAccountTotalsReady
+      ? rentAndCashReady
         ? summaryPaid
         : null
       : usesRentExpensePaidBasis
@@ -120,6 +127,7 @@ export function usePropertyRentalOverview(
     usesRentExpensePaidBasis,
     contractTotalsAreUsd,
     reconciledAccountTotalsReady,
+    guaranteeReady,
     summaryPaid,
     summaryGuarantee,
     paidLabel,

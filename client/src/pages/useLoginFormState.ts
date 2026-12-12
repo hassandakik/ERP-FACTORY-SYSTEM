@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { loadNativePreferences, saveBiometricCredentials } from "@/lib/biometricCredentials";
 import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 import { OPT_IN_KEY, PASSKEY_ENABLED, isPasskeySnoozed, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
+import { API } from "@/lib/api/endpoints";
 
 export function useLoginFormState() {
   const { toast } = useToast();
@@ -71,7 +72,7 @@ export function useLoginFormState() {
 
   const finalizeLogin = () => {
     if (!pendingUserData.current) return;
-    queryClient.setQueryData(["/api/auth/me"], pendingUserData.current);
+    queryClient.setQueryData([API.auth.me.path], pendingUserData.current);
     resetCsrfToken();
     pendingUserData.current = null;
     pendingCredentials.current = null;
@@ -91,12 +92,12 @@ export function useLoginFormState() {
         if (optIn === "yes") {
           await saveBiometricCredentials(credentials.username, credentials.password);
           setHasSavedCreds(true);
-          queryClient.setQueryData(["/api/auth/me"], userData);
+          queryClient.setQueryData([API.auth.me.path], userData);
           resetCsrfToken();
           markChristmasLoginEntrancePending();
           navigate("/");
         } else if (optIn === "no") {
-          queryClient.setQueryData(["/api/auth/me"], userData);
+          queryClient.setQueryData([API.auth.me.path], userData);
           resetCsrfToken();
           markChristmasLoginEntrancePending();
           navigate("/");

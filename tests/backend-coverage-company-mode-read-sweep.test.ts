@@ -41,7 +41,7 @@ const EXCLUDED_PATTERNS: RegExp[] = [
 ];
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companies: Record<CompanyMode, number>;
 let before: Record<CompanyMode, Fingerprint>;
 let routes: SweptRoute[] = [];

@@ -4,8 +4,8 @@ import {
   ledgerVoucherValues,
   prepareLedgerVoucherLines,
   readLedgerVoucherPeriod,
-} from "@/pages/ledgerVoucherHeaders";
-import type { LedgerVouchersData } from "@/pages/LedgerVouchersHelpers";
+} from "@/pages/ledger-vouchers/ledgerVoucherHeaders";
+import type { LedgerVouchersData } from "@/pages/ledger-vouchers/LedgerVouchersHelpers";
 import { applyLoadedColumnHeaders, loadedColumnFacet } from "@shared/loadedColumnHeaders";
 
 const scope = { companyId: 12, accountId: 55, year: 2026, month: 10, startDate: "2026-10-01", endDate: "2026-10-31" };

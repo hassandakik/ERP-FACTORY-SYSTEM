@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { logger } from "../../../lib/logger";
-import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../../db";
 import { ledgerAccounts, rentalAutoTransferConfigs, interCompanyTransfers, companies } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
-import { retireVouchersTx, type VoucherRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, type VoucherRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { runWithAutoTransferCounterparties } from "../../../services/rental/autoTransferScope";
 import { RentalModule } from "./ledger";
 

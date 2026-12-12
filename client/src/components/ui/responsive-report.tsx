@@ -2,18 +2,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const ResponsiveReportPage = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
-  ({ className, ...props }, ref) => (
-    <section
-      ref={ref}
-      data-responsive-report-page="true"
-      className={cn("flex min-w-0 max-w-full flex-col gap-4 sm:gap-5 lg:gap-6", className)}
-      {...props}
-    />
-  )
-);
-ResponsiveReportPage.displayName = "ResponsiveReportPage";
-
 const ResponsiveMetricGrid = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
@@ -80,31 +68,6 @@ const ResponsiveChartViewport = React.forwardRef<HTMLDivElement, ResponsiveChart
 );
 ResponsiveChartViewport.displayName = "ResponsiveChartViewport";
 
-const ResponsiveChartHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn("mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between", className)}
-      {...props}
-    />
-  )
-);
-ResponsiveChartHeader.displayName = "ResponsiveChartHeader";
-
-const ResponsiveChartTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(
-  ({ className, ...props }, ref) => (
-    <h2 ref={ref} className={cn("min-w-0 wrap-break-word text-base font-semibold sm:text-lg", className)} {...props} />
-  )
-);
-ResponsiveChartTitle.displayName = "ResponsiveChartTitle";
-
-const ResponsiveChartDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(
-  ({ className, ...props }, ref) => (
-    <p ref={ref} className={cn("mt-1 min-w-0 wrap-break-word text-sm text-muted-foreground", className)} {...props} />
-  )
-);
-ResponsiveChartDescription.displayName = "ResponsiveChartDescription";
-
 const ResponsiveLegendList = React.forwardRef<HTMLUListElement, React.HTMLAttributes<HTMLUListElement>>(
   ({ className, ...props }, ref) => (
     <ul
@@ -118,13 +81,9 @@ const ResponsiveLegendList = React.forwardRef<HTMLUListElement, React.HTMLAttrib
 ResponsiveLegendList.displayName = "ResponsiveLegendList";
 
 export {
-  ResponsiveChartDescription,
-  ResponsiveChartHeader,
   ResponsiveChartPanel,
-  ResponsiveChartTitle,
   ResponsiveChartViewport,
   ResponsiveLegendList,
   ResponsiveMetricGrid,
   ResponsiveReportGrid,
-  ResponsiveReportPage,
 };

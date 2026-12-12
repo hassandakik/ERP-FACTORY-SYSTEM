@@ -41,7 +41,7 @@ const daysAgo = (days: number) =>
   iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days)));
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companyB: number;
 const ids: Record<string, number> = {};
 let sequence = 0;

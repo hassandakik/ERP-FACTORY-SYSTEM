@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   HASSAN_PROPERTIES_REPORTING_COMPANY_ID,
   hasHassanPropertiesHistoricalReportingPolicy,
-} from "../client/src/properties/config/historicalRentReportingPolicy";
+} from "../client/src/pages/properties/config/historicalRentReportingPolicy";
 import {
   belongsToHistoricalRentSnapshot,
   historicalRentSnapshotTotal,
@@ -14,7 +14,7 @@ import {
   canNavigateProperties,
   canUsePropertiesCapability,
 } from "../client/src/properties/config/propertiesNavigation";
-import { rentalUnitTotals } from "../client/src/properties/hooks/useRentalOverview";
+import { rentalUnitTotals } from "../client/src/hooks/rental/useRentalOverview";
 import type { Unit } from "../client/src/pages/properties/property-rental/types";
 
 describe("Properties unification source regression contracts", () => {

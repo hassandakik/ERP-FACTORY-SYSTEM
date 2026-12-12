@@ -42,7 +42,7 @@ describe("V5 Create Proforma page", () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
     // Catalogue selling prices are suggested once products load.
-    await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue(40));
+    await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("40"));
     await typeQty(page, "A1", "4");
     await typeQty(page, "B2", "2");
 
@@ -65,14 +65,16 @@ describe("V5 Create Proforma page", () => {
   it("refuses an empty proforma and names every missing field", async () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
+    // Quantities cannot go negative: the minus sign is dropped as it is typed.
     await typeQty(page, "Z4", "-1");
+    expect(screen.getByTestId("input-v5-qty-Z4")).toHaveValue("1");
+    await typeQty(page, "Z4", "");
     await page.user.click(screen.getByTestId("button-v5-create-proforma-submit"));
 
     expect(screen.getByText("Customer is required")).toBeInTheDocument();
     expect(screen.getByText("Proforma name is required")).toBeInTheDocument();
     expect(screen.getByText("Destination is required")).toBeInTheDocument();
     expect(screen.getByText("Enter at least one quantity")).toBeInTheDocument();
-    expect(screen.getAllByText("Cannot be negative").length).toBeGreaterThan(0);
     expect(page.writes()).toEqual([]);
 
     await page.user.type(screen.getByLabelText(/Proforma Name/), "P");
@@ -90,7 +92,7 @@ describe("V5 Create Proforma page", () => {
     await chooseOption(page, screen.getByLabelText(/Customer/), "Acme Traders");
     await page.user.type(screen.getByLabelText(/Proforma Name/), "  PF Mali  ");
     await page.user.type(screen.getByLabelText(/Destination/), "MALI");
-    await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue(42));
+    await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("42"));
     expect(page.api.callsTo("GET", "/api/factory/customer-price-lists/5").map((call) => call.url)).toContain(
       "/api/factory/customer-price-lists/5?destination=MALI"
     );

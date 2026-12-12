@@ -25,7 +25,7 @@ vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
 }));
-vi.mock("@/pages/factory/FactoryInvoiceDetail", () => ({ default: () => <div data-testid="invoice-detail" /> }));
+vi.mock("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail", () => ({ default: () => <div data-testid="invoice-detail" /> }));
 vi.mock("@/components/export/ReportExportMenu", () => ({
   ReportExportMenu: ({ options }: { options: Array<{ id: string; label: string; onSelect: () => void }> }) => (
     <div>
@@ -52,7 +52,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
 
 import { FactoryCatalogTranslationEditor } from "@/components/FactoryCatalogTranslationEditor";
 import { FactoryBilingualDocumentActions } from "@/components/FactoryBilingualDocumentActions";
-import FactoryInvoiceDetailBilingual from "@/pages/factory/FactoryInvoiceDetailBilingual";
+import FactoryInvoiceDetailBilingual from "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual";
 
 const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
   const body = url.startsWith("/api/factory/bale-products?")

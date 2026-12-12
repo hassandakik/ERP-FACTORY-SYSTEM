@@ -12,8 +12,12 @@ import { useRetailPOSState } from "./useRetailPOSState";
 import { RetailPOSPosWorkspaceColumnsSection } from "./RetailPOSPosWorkspaceColumnsSection";
 import { RetailPOSPosCheckoutPanel } from "./RetailPOSPosCheckoutPanel";
 import { RetailPOSMobileCartBar } from "./RetailPOSMobileCartBar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export default function RetailPOS() {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   const {
     addItem,
     adjustLine,
@@ -75,7 +79,7 @@ export default function RetailPOS() {
       {receiptPortal}
       {/* Retail shares the ERP POS header, fields, cart grid and buttons; posting stays on variant-aware retail services. */}
       <PosSaleHeader
-        title="Point of Sale"
+        title={mt("pos.retailPOS.pointOfSale")}
         subtitle={t("pos.modern.createSale")}
         actions={
           <>
@@ -86,7 +90,7 @@ export default function RetailPOS() {
               disabled={!selectedLocation?.id}
               data-testid="retail-open-returns"
             >
-              <RotateCcw className="mr-2 h-4 w-4" /> Return / Exchange
+              <RotateCcw className="me-2 h-4 w-4" /> {mt("pos.retailPOS.returnExchange")}
             </Button>
             <PosSaleSubmitButton
               type="button"
@@ -95,7 +99,7 @@ export default function RetailPOS() {
               data-testid="button-save-sale"
               pending={saleMutation.isPending}
               pendingLabel="Saving…"
-              label="Save"
+              label={mt("pos.retailPOS.save")}
             />
           </>
         }

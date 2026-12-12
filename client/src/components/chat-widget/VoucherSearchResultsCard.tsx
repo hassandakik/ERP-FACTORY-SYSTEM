@@ -37,7 +37,7 @@ export function VoucherSearchResultsCard({
             {results.length} Voucher{results.length !== 1 ? "s" : ""} Found
           </span>
         </div>
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
+        <Button aria-label="Dismiss" variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
           <X className="h-3 w-3" />
         </Button>
       </div>
@@ -54,7 +54,7 @@ export function VoucherSearchResultsCard({
                     {v.voucherType}
                   </span>
                   {v.optional && (
-                    <span className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-sm px-1 py-0.5">
+                    <span className="text-[11px] text-warning-soft-foreground bg-warning-soft rounded-sm px-1 py-0.5">
                       Optional
                     </span>
                   )}

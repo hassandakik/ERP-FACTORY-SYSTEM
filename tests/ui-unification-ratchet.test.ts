@@ -9,7 +9,16 @@ import { auditUiUnificationRatchet } from "../scripts/audit-ui-unification-ratch
 const projectRoot = path.resolve(__dirname, "..");
 const script = path.join(projectRoot, "scripts", "audit-ui-unification-ratchet.mjs");
 
-const CHECK_IDS = ["native-confirm", "raw-export", "bare-page-title", "component-state-tabs", "hand-built-usd"];
+const CHECK_IDS = [
+  "native-confirm",
+  "raw-export",
+  "bare-page-title",
+  "component-state-tabs",
+  "hand-built-usd",
+  "icon-button-name",
+  "raw-table",
+  "ad-hoc-dialog-form",
+];
 
 // One violation per check, each in its own page file.
 const VIOLATIONS: Record<string, string> = {
@@ -46,7 +55,37 @@ export function HubPage() {
   return <span>{\`$\${amount.toFixed(2)}\`}</span>;
 }
 `,
+  "IconPage.tsx": `import { Trash2 } from "lucide-react";
+export function IconPage({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" onClick={() => onDelete()}>
+      <Trash2 className="h-4 w-4" />
+    </Button>
+  );
+}
+`,
+  "TablePage.tsx": `export function TablePage({ rows }: { rows: string[] }) {
+  return (
+    <table className="w-full text-sm">
+      <tbody>{rows.map((row) => <tr key={row}><td>{row}</td></tr>)}</tbody>
+    </table>
+  );
+}
+`,
 };
+
+VIOLATIONS["DialogPage.tsx"] = `export function DialogPage({ open }: { open: boolean }) {
+  return (
+    <Dialog open={open}>
+      <DialogContent>
+        <DialogTitle>Rename</DialogTitle>
+        <Input aria-label="Name" />
+        <Button onClick={() => {}}>Save</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+`;
 
 // Code that uses the shared pieces must not be counted.
 const CLEAN = `import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -124,6 +163,9 @@ describe("UI unification ratchet", () => {
         ["hand-built-usd", "fixture-src/pages/MoneyPage.tsx"],
         ["native-confirm", "fixture-src/pages/ConfirmPage.tsx"],
         ["raw-export", "fixture-src/pages/ExportPage.tsx"],
+        ["icon-button-name", "fixture-src/pages/IconPage.tsx"],
+        ["raw-table", "fixture-src/pages/TablePage.tsx"],
+        ["ad-hoc-dialog-form", "fixture-src/pages/DialogPage.tsx"],
       ].sort()
     );
   });
@@ -135,6 +177,9 @@ describe("UI unification ratchet", () => {
       "bare-page-title": { "fixture-src/pages/TitlePage.tsx": 2 },
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
+      "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
+      "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
+      "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
@@ -152,6 +197,9 @@ describe("UI unification ratchet", () => {
       "bare-page-title": { [title]: 2 },
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
+      "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
+      "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
+      "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);
@@ -180,6 +228,103 @@ describe("UI unification ratchet", () => {
     );
     const report = auditUiUnificationRatchet({ root, configPath });
     expect(report.measured["component-state-tabs"]).toEqual({});
+  });
+
+  it("counts only icon-only buttons that have no accessible name", () => {
+    const { root, configPath } = makeFixture({});
+    fs.writeFileSync(
+      path.join(root, "fixture-src", "pages", "IconPage.tsx"),
+      `export function IconPage({ a11y }: { a11y: object }) {
+  return (
+    <>
+      <Button size="icon" aria-label="Delete"><Trash2 /></Button>
+      <Button size="icon" title="Edit"><Pencil /></Button>
+      <Button size="icon"><X /><span className="sr-only">Close</span></Button>
+      <Button size="icon" {...a11y}><Plus /></Button>
+      <Button size="sm"><Save /> Save</Button>
+      <button type="button" onClick={() => {}}>
+        <Pencil />
+      </button>
+      <Button size="icon-sm" onClick={() => {}}><X /></Button>
+    </>
+  );
+}
+`
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["icon-button-name"]).toEqual({ "fixture-src/pages/IconPage.tsx": 2 });
+  });
+
+  it('counts "$" joined to the shared formatNumber, but not to an unrelated helper of that name', () => {
+    const { root, configPath } = makeFixture({});
+    const pagesDir = path.join(root, "fixture-src", "pages");
+    fs.writeFileSync(
+      path.join(pagesDir, "MoneyPage.tsx"),
+      `import { formatNumber as formatAmount } from "@/lib/format/numbers";
+export const total = (n: number) => "$" + formatAmount(n, { minimumFractionDigits: 2 });
+export const label = (n: number) => \`$\${formatAmount(n)}\`;
+`
+    );
+    fs.writeFileSync(
+      path.join(pagesDir, "LocalPage.tsx"),
+      `const formatNumber = (n: number) => String(n);
+export const total = (n: number) => "$" + formatNumber(n);
+`
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["hand-built-usd"]).toEqual({ "fixture-src/pages/MoneyPage.tsx": 2 });
+  });
+
+  it("counts JSX tables only, outside the shared table components", () => {
+    const { root, configPath } = makeFixture({});
+    const pages = path.join(root, "fixture-src", "pages");
+    fs.writeFileSync(
+      path.join(pages, "TablePage.tsx"),
+      `export const printHtml = (rows: string[]) => \`<table><tr><td>\${rows.join("")}</td></tr></table>\`;
+export function TablePage() {
+  return (
+    <>
+      <Table><TableBody /></Table>
+      <table />
+      <DataTable columns={[]} rows={[]} rowKey={() => 1} />
+    </>
+  );
+}
+`
+    );
+    fs.writeFileSync(path.join(pages, "SharedTable.tsx"), "export const SharedTable = () => <table />;\n");
+    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    config.tableComponentAllowlist = ["fixture-src/pages/SharedTable.tsx"];
+    fs.writeFileSync(configPath, JSON.stringify(config));
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["raw-table"]).toEqual({ "fixture-src/pages/TablePage.tsx": 2 });
+  });
+
+  it("does not count a dialog built with FormDialog, a dialog without fields, or a field outside a dialog", () => {
+    const { root, configPath } = makeFixture({});
+    const pages = path.join(root, "fixture-src", "pages");
+    fs.writeFileSync(
+      path.join(pages, "DialogPage.tsx"),
+      `export function DialogPage({ form }: { form: object }) {
+  return (
+    <FormDialog open form={form} title="Rename" onOpenChange={() => {}} onSubmit={() => {}}>
+      <FormTextField name="name" label="Name" />
+      <Input aria-label="Search" />
+    </FormDialog>
+  );
+}
+`
+    );
+    fs.writeFileSync(
+      path.join(pages, "InfoDialog.tsx"),
+      "export const InfoDialog = () => <Dialog open><DialogContent><DialogTitle>Info</DialogTitle></DialogContent></Dialog>;\n"
+    );
+    fs.writeFileSync(
+      path.join(pages, "SearchBar.tsx"),
+      'export const SearchBar = () => <Input aria-label="Search" />;\n'
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["ad-hoc-dialog-form"]).toEqual({});
   });
 
   it("passes on the repository at its committed baseline", () => {

@@ -3,16 +3,16 @@ import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
-import { readSubmittedSack } from "./retailSackBatchModel";
+import { readSubmittedSack } from "./retail-sack-custody/retailSackBatchModel";
 import { loadSackPosSourcesTx, bookedTrackedCostTx } from "./retailSackPosStockTx";
-import { applyPhysicalRangeChange } from "./retailSackStockChanges.mjs";
+import { applyPhysicalRangeChange } from "./shared/retailSackStockChanges.mjs";
 import { lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
-import { savedSackSaleAllocationSchema } from "./retailSackPosEvidence";
-import { postRetailJournalTx, retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
+import { savedSackSaleAllocationSchema } from "./retail-sack-custody/retailSackPosEvidence";
+import { postRetailJournalTx, retailSystemAccountIdTx, type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
 import type { RetailStockValueTracker } from "./retailInventoryJournal";
-import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
-import { projectSackReceipt } from "./retailSackReceiptProjection.mjs";
-import { verifySackCustodyTx, activeSackInventoryAccountTx } from "./retailSackCustody";
+import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
+import { projectSackReceipt } from "./retail-sack-custody/retailSackReceiptProjection.mjs";
+import { verifySackCustodyTx, activeSackInventoryAccountTx } from "./retail-sack-custody/retailSackCustody";
 
 const id = z.number().int().positive(),
   money = z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/);

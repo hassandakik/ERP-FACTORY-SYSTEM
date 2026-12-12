@@ -3,8 +3,8 @@ import { sql } from "drizzle-orm";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { lockInventoryRowExact, setSackInventoryQuantity } from "../server/services/retail/retailStockLedger";
-import { readSackAwareRetailValue } from "../server/services/retail/readSackAwareRetailValue";
-import { projectSackReceipt } from "../server/services/retail/retailSackReceiptProjection.mjs";
+import { readSackAwareRetailValue } from "../server/services/retail/retail-sack-custody/readSackAwareRetailValue";
+import { projectSackReceipt } from "../server/services/retail/retail-sack-custody/retailSackReceiptProjection.mjs";
 import { retailLocationAssetControl } from "../server/services/retail/retailLocationAssetControl";
 
 describe("exact mixed-stock inventory basis", () => {

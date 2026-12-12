@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertValidReplacementEntries,
   resolveReplacementEntryTargets,
-} from "../server/services/accounting/voucherEntryReplacement";
+} from "../server/services/accounting/voucher/voucherEntryReplacement";
 
 describe("resolveReplacementEntryTargets", () => {
   it("reads the Daybook { accountType, accountId } shape", () => {

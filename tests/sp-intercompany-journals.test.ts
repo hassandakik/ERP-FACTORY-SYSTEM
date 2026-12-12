@@ -15,7 +15,7 @@ const harness = vi.hoisted(() => {
   return { state, postFactoryPartyLineVoucherTx, postFactoryVoucherTx };
 });
 
-vi.mock("../server/services/factory/factoryVoucherPosting", () => ({
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
   postFactoryPartyLineVoucherTx: harness.postFactoryPartyLineVoucherTx,
   postFactoryVoucherTx: harness.postFactoryVoucherTx,
 }));

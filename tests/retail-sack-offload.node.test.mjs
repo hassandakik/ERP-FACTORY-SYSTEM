@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allocateRetailSackCost } from "../server/services/retail/retailSackCostAllocation.mjs";
-import { planSackOffload, summarizeSackOffload } from "../server/services/retail/retailSackOffloadPlan.mjs";
-import { projectSackOffload, reconcileSackOffload } from "../server/services/retail/retailSackOffloadProjection.mjs";
+import { allocateRetailSackCost } from "../server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs";
+import { planSackOffload, summarizeSackOffload } from "../server/services/retail/retail-sack-custody/retailSackOffloadPlan.mjs";
+import { projectSackOffload, reconcileSackOffload } from "../server/services/retail/retail-sack-custody/retailSackOffloadProjection.mjs";
 
 function source(cost, quantities) {
   const lines = quantities.map((quantity, i) => ({ rowNumber: i + 2, quantity }));

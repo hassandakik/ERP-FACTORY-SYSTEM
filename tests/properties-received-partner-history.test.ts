@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unresolvedRetainedPartnerPoIds } from "../server/services/intercompany/receivedPartnerHistory";
+import { unresolvedRetainedPartnerPoIds } from "../server/services/intercompany/payment-core/receivedPartnerHistory";
 
 const po = { id: 1, companyId: 10, supplierId: 15, containerId: 2, status: "Open" };
 const container = {

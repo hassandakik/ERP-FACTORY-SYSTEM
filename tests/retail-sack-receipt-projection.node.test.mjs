@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   projectSackReceipt as project,
   reconcileSackReceipt as reconcile,
-} from "../server/services/retail/retailSackReceiptProjection.mjs";
+} from "../server/services/retail/retail-sack-custody/retailSackReceiptProjection.mjs";
 test("200 dollars / 200 pieces and weighted pre-existing inventory", () => {
   const a = project("0", "0", 150, "150"),
     b = project("0", "0", 50, "50");

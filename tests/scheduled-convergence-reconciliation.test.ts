@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ConvergenceReconciliationError,
   type ConvergenceReconciliationResult,
-} from "../server/services/accounting/convergenceReconciliation";
-import { runScheduledConvergenceReconciliation } from "../server/services/accounting/scheduledConvergenceReconciliation";
+} from "../server/services/accounting/convergence/convergenceReconciliation";
+import { runScheduledConvergenceReconciliation } from "../server/services/accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation";
 
 function cleanResult(companyId: number): ConvergenceReconciliationResult {
   return {

@@ -13,6 +13,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { POSContainerTrackingFilterSelect, withAllOption } from "./POSContainerTrackingFilterSelect";
 import { COLUMN_DEFS } from "./usePOSContainerTrackingState";
 import { usePOSContainerTrackingState2 } from "./usePOSContainerTrackingState2";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const DOCS_FILTER_OPTIONS = [
   ["all", "All docs"],
@@ -66,13 +68,15 @@ export function POSContainerTrackingContent({
   | "transporterFilter"
   | "transporterOptions"
 >) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div className="pos-container-filters shrink-0">
       <div className="flex items-center gap-2">
         <SearchField
           value={search}
           onValueChange={setSearch}
-          placeholder="Search container, supplier, truck, location, agent, transporter..."
+          placeholder={t("pos.pOSContainerTrackingContent.searchContainerSupplierTruckLocationAgent")}
           wrapperClassName="min-w-0 flex-1"
           className="h-9"
           data-testid="input-pos-container-search"
@@ -81,42 +85,42 @@ export function POSContainerTrackingContent({
         {hasActiveFilters ? (
           <Button variant="ghost" size="sm" className="h-9 shrink-0 gap-2" onClick={clearFilters}>
             <FilterX className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Clear</span>
+            <span className="hidden sm:inline">{t("pos.pOSContainerTrackingContent.clear")}</span>
           </Button>
         ) : null}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <POSContainerTrackingFilterSelect
-          label="Supplier"
+          label={t("pos.pOSContainerTrackingContent.supplier")}
           testId="select-pos-container-supplier"
           value={supplierFilter}
           onChange={setSupplierFilter}
           options={withAllOption("All suppliers", supplierOptions)}
         />
         <POSContainerTrackingFilterSelect
-          label="Status"
+          label={t("pos.pOSContainerTrackingContent.status")}
           testId="select-pos-container-status"
           value={statusFilter}
           onChange={setStatusFilter}
           options={withAllOption("All statuses", statusOptions)}
         />
         <POSContainerTrackingFilterSelect
-          label="Docs"
+          label={t("pos.pOSContainerTrackingContent.docs")}
           testId="select-pos-container-docs"
           value={docsFilter}
           onChange={setDocsFilter}
           options={DOCS_FILTER_OPTIONS}
         />
         <POSContainerTrackingFilterSelect
-          label="Transporter"
+          label={t("pos.pOSContainerTrackingContent.transporter")}
           testId="select-pos-container-transporter"
           value={transporterFilter}
           onChange={setTransporterFilter}
           options={withAllOption("All transporters", transporterOptions)}
         />
         <POSContainerTrackingFilterSelect
-          label="Agent"
+          label={t("pos.pOSContainerTrackingContent.agent")}
           testId="select-pos-container-agent"
           value={agentFilter}
           onChange={setAgentFilter}
@@ -127,11 +131,11 @@ export function POSContainerTrackingContent({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="h-9 w-full gap-2" data-testid="button-pos-container-columns">
               <Columns3 className="h-4 w-4" aria-hidden="true" />
-              Columns
+              {t("pos.pOSContainerTrackingContent.columns")}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("pos.pOSContainerTrackingContent.visibleColumns")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {COLUMN_DEFS.map((column) => (
               <DropdownMenuCheckboxItem

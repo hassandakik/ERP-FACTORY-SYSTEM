@@ -1,6 +1,6 @@
 /**
  * Supplier Partner offload reversal and reconciliation
- * (server/routes/sp/spOffloadLifecycleRoutes.ts) over HTTP against
+ * (server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutes.ts) over HTTP against
  * PostgreSQL, one rolled-back supplier-partner company per test.
  *
  * Pinned refusals (nothing reversed): a non-numeric id, a short reason, a

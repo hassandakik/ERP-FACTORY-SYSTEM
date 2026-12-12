@@ -3,12 +3,13 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ProductionTargetBonusReport, ProductionTargetBonusStatus } from "@shared/productionTargetBonusReporting";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
+import { formatNumber } from "@/lib/format/numbers";
 
 type Report = ProductionTargetBonusReport;
 const statuses: ProductionTargetBonusStatus[] = ["DRAFT", "PENDING", "APPROVED", "POSTED", "REJECTED", "VOIDED"];
 const money = (value: string, currency: string) =>
-  new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value)) +
+  formatNumber(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
   " " +
   currency;
 

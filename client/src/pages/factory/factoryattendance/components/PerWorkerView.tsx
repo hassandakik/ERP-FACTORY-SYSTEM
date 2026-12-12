@@ -98,7 +98,7 @@ export function PerWorkerView() {
             icon={<CheckCircle className="h-4 w-4" />}
             label="Present"
             value={presentCount}
-            color="text-green-600 dark:text-green-400"
+            color="text-success-soft-foreground"
             testId="stat-pw-present"
             modern
           />
@@ -106,7 +106,7 @@ export function PerWorkerView() {
             icon={<XCircle className="h-4 w-4" />}
             label="Absent"
             value={absentCount}
-            color="text-red-600 dark:text-red-400"
+            color="text-destructive-soft-foreground"
             testId="stat-pw-absent"
             modern
           />
@@ -151,10 +151,10 @@ export function PerWorkerView() {
               <MobileCardsTable className="w-full text-sm">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b border-border/60">
-                    <th className="text-left px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-                    <th className="text-left px-4 py-2 font-medium text-muted-foreground">Date</th>
-                    <th className="text-left px-4 py-2 font-medium text-muted-foreground w-24">Day</th>
-                    <th className="text-left px-4 py-2 font-medium text-muted-foreground w-28">Present</th>
+                    <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
+                    <th className="text-start px-4 py-2 font-medium text-muted-foreground">Date</th>
+                    <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Day</th>
+                    <th className="text-start px-4 py-2 font-medium text-muted-foreground w-28">Present</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -193,7 +193,7 @@ export function PerWorkerView() {
                               onCheckedChange={() => toggleDate(date)}
                             />
                             <span
-                              className={`text-xs font-medium ${isChecked ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}
+                              className={`text-xs font-medium ${isChecked ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                             >
                               {isChecked ? "Present" : "Absent"}
                             </span>

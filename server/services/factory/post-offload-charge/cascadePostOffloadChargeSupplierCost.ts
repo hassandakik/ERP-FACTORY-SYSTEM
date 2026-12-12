@@ -2,9 +2,9 @@
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { factorySuppliers } from "../../../../shared/schema";
-import { cascadeContainerCostChange } from "../rawStockCostCascade";
+import { cascadeContainerCostChange } from "../raw-stock-cost-cascade/rawStockCostCascade";
 import { assertNoLaterSupplierCostEvents, updateContainerCost } from "./legacy-links";
-import type { CascadeResult } from "../rawStockCostCascade";
+import type { CascadeResult } from "../raw-stock-cost-cascade/rawStockCostCascade";
 import type { DbTransaction } from "../../../db";
 import type { PostOffloadMutationParams } from "./types";
 import type { FactoryContainer } from "@shared/schema";

@@ -17,6 +17,7 @@ import {
   type TrackingDefaultsResponse,
   type DraftValue,
 } from "./SupplierTrackingDefaultsTabHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?: boolean }) {
   const { toast } = useToast();
@@ -82,7 +83,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
       };
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/git/containers"] });
       toast({
         title: "Blank tracking fields backfilled",
@@ -220,9 +221,9 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                       data-testid={`button-save-tracking-default-${row.supplierId}`}
                     >
                       {savingSupplierId === row.supplierId ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Save className="mr-1.5 h-3.5 w-3.5" />
+                        <Save className="me-1.5 h-3.5 w-3.5" />
                       )}
                       Save
                     </Button>
@@ -261,9 +262,9 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
             data-testid="button-backfill-supplier-tracking-defaults"
           >
             {backfillMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="me-2 h-4 w-4" />
             )}
             Fill blank fields on existing containers
           </Button>

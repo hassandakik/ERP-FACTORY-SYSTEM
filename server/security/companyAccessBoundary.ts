@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { canonicalId } from "../lib/canonicalId";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 import { storage } from "../storage";
 
@@ -43,7 +44,7 @@ export function getCompanyAccessContext(req: Request): CompanyAccessContext {
 }
 
 export function isPrivilegedRole(role: string | null | undefined): role is PrivilegedRole {
-  return role === "Admin" || role === "Owner" || role === "Developer";
+  return hasRolePermission(role, "company.privileged");
 }
 
 /**
@@ -63,24 +64,10 @@ export async function getAccessibleCompanyIds(userId: string): Promise<Set<numbe
   // on the user record itself. set-company accepts the account-level role and
   // fabricates a company role for it, so the boundary must honour the same source
   // of truth — otherwise the selected company is unreachable for every data route.
-  let isDeveloper = roles.some((entry) => entry.role === "Developer");
+  let isDeveloper = roles.some((entry) => hasRolePermission(entry.role, "system.developer"));
   if (!isDeveloper) {
     const user = await storage.getUser(userId);
-    isDeveloper =
-      (
-        user as unknown as (
-          | {
-              id: string;
-              active: boolean;
-              createdAt: Date;
-              username: string;
-              password: string;
-              chatbotEnabled: boolean;
-              hiddenErpCostFields: string[];
-            }
-          | undefined
-        ) & { role: "Developer" }
-      )?.role === "Developer";
+    isDeveloper = hasRolePermission((user as { role?: unknown } | undefined)?.role, "system.developer");
   }
 
   if (isDeveloper) {
@@ -143,7 +130,7 @@ export async function assertActiveCompanyAccess(req: Request): Promise<CompanyAc
   // set-company fabricates an all-company role only for account-level Developer
   // users. Admin/Owner/Manager sessions must always retain a real company-role
   // assignment; a stale or forged active company must fail closed.
-  if (context.role === "Developer") {
+  if (hasRolePermission(context.role, "system.developer")) {
     await assertCompanyAccess(context.userId, context.activeCompanyId);
     return context;
   }

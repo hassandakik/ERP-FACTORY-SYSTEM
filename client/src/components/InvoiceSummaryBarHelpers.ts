@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./InvoiceSummaryBar.tsx
 
 export interface OrderLike {
@@ -17,7 +18,7 @@ export interface Bucket {
 }
 
 export function fmt(n: number) {
-  return n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 export function sum(orders: OrderLike[], field: "grandTotal" | "totalWeightKg") {

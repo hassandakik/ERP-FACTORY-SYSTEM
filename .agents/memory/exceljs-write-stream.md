@@ -20,7 +20,7 @@ stream.write(buf); // for Writable streams
 ## Files fixed (2026-07-21)
 All of these had missing `Buffer.from()` or used the broken stream API, producing 0-byte downloads:
 - `server/excelHelper.ts` — `writeWorkbookToStream` and `writeWorkbookToResponse` both rewritten to use `writeBuffer()`
-- `server/routes/supplierProformaRoutes.ts` — proforma export (line ~1748)
+- `server/routes/supplier-proforma/supplierProformaRoutes.ts` — proforma export (line ~1748)
 - `server/routes/supplierProfitCheckRoutes.ts` — two export endpoints (lines ~649, ~872)
 - `server/routes/gitRoutes.ts` — ETA template and container import template (lines ~877, ~1023)
 - `server/routes/accountRoutes.ts` — account statement export (line ~2318)

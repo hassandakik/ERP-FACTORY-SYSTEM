@@ -8,11 +8,12 @@
  */
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ViewVoucherEntry } from ".././types";
+import { formatNumber } from "@/lib/format/numbers";
 
 type ProfitFilter = "all" | "gain" | "loss" | "even";
 
 function profitColor(profit: number): string {
-  if (profit > 0.01) return "text-emerald-600 dark:text-emerald-400";
+  if (profit > 0.01) return "text-success-soft-foreground";
   if (profit < -0.01) return "text-destructive";
   return "text-muted-foreground";
 }
@@ -68,14 +69,11 @@ export function SalesVoucherEntries({
         <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/20">
           <p className="font-semibold text-sm">{paymentEntry.accountName}</p>
           {!isPOSUser && (
-            <div className="text-sm text-right">
-              <span className="text-xs text-muted-foreground mr-1">Balance</span>
+            <div className="text-sm text-end">
+              <span className="text-xs text-muted-foreground me-1">Balance</span>
               <span className="font-mono font-semibold">
                 ${" "}
-                {parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0").toLocaleString(undefined, {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })}
+                {formatNumber(parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </span>
             </div>
           )}
@@ -83,7 +81,7 @@ export function SalesVoucherEntries({
       )}
       {/* Keyboard hint */}
       {!isPOSUser && (
-        <p className="text-xs text-muted-foreground text-right px-4 py-1.5 border-b">
+        <p className="text-xs text-muted-foreground text-end px-4 py-1.5 border-b">
           Hover or use ↑↓ to select · Alt+S to view item
         </p>
       )}
@@ -92,14 +90,14 @@ export function SalesVoucherEntries({
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
             <TableHead>Item Name</TableHead>
-            <TableHead className="text-right">Qty</TableHead>
-            {!isPOSUser && <TableHead className="text-right">Price</TableHead>}
-            {!isPOSUser && <TableHead className="text-right">Cost</TableHead>}
-            {!isPOSUser && <TableHead className="text-right">Total</TableHead>}
-            {!isPOSUser && <TableHead className="text-right">Profit</TableHead>}
-            {hasHassans && <TableHead className="text-right">Hassan's Price</TableHead>}
-            {hasHassans && <TableHead className="text-right">Hassan's Profit</TableHead>}
-            {hasHassans && <TableHead className="text-right">Hassan's %</TableHead>}
+            <TableHead className="text-end">Qty</TableHead>
+            {!isPOSUser && <TableHead className="text-end">Price</TableHead>}
+            {!isPOSUser && <TableHead className="text-end">Cost</TableHead>}
+            {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
+            {!isPOSUser && <TableHead className="text-end">Profit</TableHead>}
+            {hasHassans && <TableHead className="text-end">Hassan's Price</TableHead>}
+            {hasHassans && <TableHead className="text-end">Hassan's Profit</TableHead>}
+            {hasHassans && <TableHead className="text-end">Hassan's %</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -123,39 +121,39 @@ export function SalesVoucherEntries({
                 onClick={() => setSelectedDialogRow(idx)}
               >
                 <TableCell className="font-medium">{entry.stockItemName || entry.accountName}</TableCell>
-                <TableCell className="text-right font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
+                <TableCell className="text-end font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
                 {!isPOSUser && (
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {entry.rate != null ? formatAmount(entry.rate) : "-"}
                   </TableCell>
                 )}
                 {!isPOSUser && (
-                  <TableCell className="text-right font-mono text-muted-foreground">
+                  <TableCell className="text-end font-mono text-muted-foreground">
                     {costPerUnit != null ? formatAmount(costPerUnit) : "-"}
                   </TableCell>
                 )}
                 {!isPOSUser && (
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatAmount(entry.totalAmount || entry.totalSales)}
                   </TableCell>
                 )}
                 {!isPOSUser && (
-                  <TableCell className={`text-right font-mono font-semibold ${pColor}`}>
+                  <TableCell className={`text-end font-mono font-semibold ${pColor}`}>
                     {formatAmount(profit)}
                   </TableCell>
                 )}
                 {hasHassans && (
-                  <TableCell className="text-right font-mono text-muted-foreground">
+                  <TableCell className="text-end font-mono text-muted-foreground">
                     {entry.hassansPrice != null ? formatAmount(entry.hassansPrice) : "-"}
                   </TableCell>
                 )}
                 {hasHassans && (
-                  <TableCell className="text-right font-mono text-muted-foreground">
+                  <TableCell className="text-end font-mono text-muted-foreground">
                     {entry.hassansProfit != null ? formatAmount(entry.hassansProfit) : "-"}
                   </TableCell>
                 )}
                 {hasHassans && (
-                  <TableCell className="text-right font-mono text-muted-foreground">
+                  <TableCell className="text-end font-mono text-muted-foreground">
                     {entry.hassansPercentage != null ? `${parseFloat(entry.hassansPercentage).toFixed(1)}%` : "-"}
                   </TableCell>
                 )}
@@ -167,22 +165,22 @@ export function SalesVoucherEntries({
           <TableFooter>
             <TableRow className="bg-muted/20 hover:bg-muted/20 font-semibold">
               <TableCell>Total</TableCell>
-              <TableCell className="text-right font-mono text-muted-foreground">{totalQty}</TableCell>
+              <TableCell className="text-end font-mono text-muted-foreground">{totalQty}</TableCell>
               <TableCell aria-label="No price total" />
-              <TableCell className="text-right font-mono text-muted-foreground">{formatAmount(totalCost)}</TableCell>
-              <TableCell className="text-right font-mono">{formatAmount(totalAmt)}</TableCell>
-              <TableCell className={`text-right font-mono ${profitColor(totalProfit)}`}>
+              <TableCell className="text-end font-mono text-muted-foreground">{formatAmount(totalCost)}</TableCell>
+              <TableCell className="text-end font-mono">{formatAmount(totalAmt)}</TableCell>
+              <TableCell className={`text-end font-mono ${profitColor(totalProfit)}`}>
                 {formatAmount(totalProfit)}
               </TableCell>
               {hasHassans && (
                 <>
-                  <TableCell className="text-right font-mono text-muted-foreground">
+                  <TableCell className="text-end font-mono text-muted-foreground">
                     {formatAmount(totalHassansPrice)}
                   </TableCell>
-                  <TableCell className={`text-right font-mono ${profitColor(totalHassansProfit)}`}>
+                  <TableCell className={`text-end font-mono ${profitColor(totalHassansProfit)}`}>
                     {formatAmount(totalHassansProfit)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-muted-foreground">
+                  <TableCell className="text-end font-mono text-muted-foreground">
                     {totalHassansPercentage.toFixed(1)}%
                   </TableCell>
                 </>

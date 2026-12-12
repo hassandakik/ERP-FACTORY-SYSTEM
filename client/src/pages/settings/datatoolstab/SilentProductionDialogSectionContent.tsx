@@ -1,10 +1,11 @@
 // Extracted from ./SilentProductionDialogSection.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
-import { useSilentProductionDialogState } from "./useSilentProductionDialogState";
+import type { SilentProductionManualEntryProps } from "./SilentProductionDialogSection";
 
 export function SilentProductionDialogSectionContent({
   allStockItems,
@@ -17,23 +18,7 @@ export function SilentProductionDialogSectionContent({
   silentProdSearchTerm,
   silentProdType,
 }: Pick<
-  Pick<
-    ReturnType<typeof useSilentProductionDialogState>,
-    | "allStockItems"
-    | "setSilentProdApplying"
-    | "setSilentProdDone"
-    | "setSilentProdItems"
-    | "setSilentProdOpen"
-    | "setSilentProdSearchTerm"
-    | "setSilentProdType"
-    | "silentLocInventory"
-    | "silentLocInventoryLoading"
-    | "silentProdApplying"
-    | "silentProdItems"
-    | "silentProdLocId"
-    | "silentProdSearchTerm"
-    | "silentProdType"
-  >,
+  SilentProductionManualEntryProps,
   | "allStockItems"
   | "setSilentProdItems"
   | "setSilentProdSearchTerm"
@@ -79,7 +64,7 @@ export function SilentProductionDialogSectionContent({
                 return (
                   <button
                     key={stockItem.id}
-                    className="w-full text-left px-2 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2"
+                    className="w-full text-start px-2 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2"
                     onClick={() => {
                       const existingIndex = silentProdItems.findIndex(
                         (row) => String(row.stockItemId) === String(stockItem.id)
@@ -143,16 +128,15 @@ export function SilentProductionDialogSectionContent({
               </div>
               <div className="col-span-1 sm:col-span-2">
                 <div
-                  className="text-right text-sm text-muted-foreground font-mono"
+                  className="text-end text-sm text-muted-foreground font-mono"
                   data-testid={`text-current-qty-${index}`}
                 >
                   {item.stockItemId ? (item.currentQty || 0).toFixed(0) : "-"}
                 </div>
-                <div className="text-right text-xs text-muted-foreground">Current</div>
+                <div className="text-end text-xs text-muted-foreground">Current</div>
               </div>
               <div className="col-span-1 sm:col-span-2">
-                <Input
-                  type="number"
+                <NumericInput
                   min="0.001"
                   step="0.001"
                   placeholder={silentProdType === "Production" ? "+Qty" : "−Qty"}
@@ -165,22 +149,23 @@ export function SilentProductionDialogSectionContent({
                     )
                   }
                   data-testid={`input-silent-prod-qty-${index}`}
-                  className="text-right"
+                  className="text-end"
                 />
               </div>
               <div className="col-span-1 sm:col-span-2">
                 <div
-                  className={`text-right text-sm font-mono font-semibold ${
+                  className={`text-end text-sm font-mono font-semibold ${
                     newQty < 0 ? "text-destructive" : "text-foreground"
                   }`}
                   data-testid={`text-new-qty-${index}`}
                 >
                   {item.stockItemId && item.quantity ? newQty.toFixed(0) : "-"}
                 </div>
-                <div className="text-right text-xs text-muted-foreground">New</div>
+                <div className="text-end text-xs text-muted-foreground">New</div>
               </div>
               <div className="col-span-1 justify-self-end sm:col-span-1 flex justify-center">
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
                   onClick={() => setSilentProdItems((previous) => previous.filter((_, i) => i !== index))}
@@ -208,8 +193,7 @@ export function SilentProductionDialogSectionContent({
                     {item.stockItemName}
                   </div>
                   <div className="col-span-1 sm:col-span-3 sm:col-start-6">
-                    <Input
-                      type="number"
+                    <NumericInput
                       placeholder="Rate"
                       value={item.rate}
                       onChange={(event) =>

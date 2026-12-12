@@ -4,7 +4,6 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  *
  * Extracted from FactoryAttendance.tsx during the Phase 4 god-file split.
  */
-import * as XLSX from "@/lib/excelHelper";
 import type { AttendanceRecord, AttendanceStatus, PrintLang, ViewMode, WeekDay, WorkerRow } from "./types";
 import {
   WEEKLY_COLGROUP,
@@ -177,6 +176,7 @@ export async function exportRangeExcel(
   endDate: string,
   lang: PrintLang
 ) {
+  const XLSX = await import("@/lib/excelHelper");
   const wb = XLSX.utils.book_new();
 
   // Build lookup: workerId -> date -> status

@@ -8,7 +8,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { RevisionHistoryLines } from "./RevisionHistoryLines";
+import { API } from "@/lib/api/endpoints";
 
 type RevisionHistoryPanelProps = {
   editVoucherId: number | null;
@@ -17,20 +18,6 @@ type RevisionHistoryPanelProps = {
   revisionsExpanded: boolean;
   setRevisionsExpanded: Dispatch<SetStateAction<boolean>>;
 };
-
-function RevisionItemsHead() {
-  return (
-    <thead className="bg-muted/30">
-      <tr>
-        <th className="text-left p-2 font-medium">Item</th>
-        <th className="text-left p-2 font-medium hidden sm:table-cell">From</th>
-        <th className="text-right p-2 font-medium">Was</th>
-        <th className="text-right p-2 font-medium">Change</th>
-        <th className="text-right p-2 font-medium">Now</th>
-      </tr>
-    </thead>
-  );
-}
 
 export function RevisionHistoryPanel({
   editVoucherId,
@@ -52,7 +39,7 @@ export function RevisionHistoryPanel({
             <GitBranch className="h-4 w-4 text-muted-foreground" />
             <CardTitle className="text-base">Revision History</CardTitle>
             {revisions.length > 0 && (
-              <Badge variant="secondary" className="ml-1">
+              <Badge variant="secondary" className="ms-1">
                 {revisions.length}
               </Badge>
             )}
@@ -100,7 +87,7 @@ export function RevisionHistoryPanel({
                             });
                           } finally {
                             queryClient.invalidateQueries({
-                              queryKey: ["/api/stock-transfers", transferId, "revisions"],
+                              queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
                             });
                           }
                         }}
@@ -122,7 +109,7 @@ export function RevisionHistoryPanel({
                           return;
                         await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
                         queryClient.invalidateQueries({
-                          queryKey: ["/api/stock-transfers", transferId, "revisions"],
+                          queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
                         });
                       }}
                       data-testid={`button-delete-revision-${revision.id}`}
@@ -133,38 +120,9 @@ export function RevisionHistoryPanel({
                 </div>
 
                 {revision.items && revision.items.length > 0 && (
-                  <div className="table-responsive">
-                    <MobileCardsTable className="w-full text-sm">
-                      <RevisionItemsHead />
-                      <tbody>
-                        {revision.items.map((item, index) => {
-                          const delta = parseFloat(String(item.delta));
-                          return (
-                            <tr key={index} className="border-t">
-                              <td className="p-2 font-medium">{item.stockItemName}</td>
-                              <td className="p-2 text-muted-foreground hidden sm:table-cell">
-                                {item.sourceLocationName || "—"}
-                              </td>
-                              <td className="p-2 text-right font-mono text-muted-foreground">
-                                {formatNumber(parseFloat(String(item.originalQuantity)), 0)}
-                              </td>
-                              <td
-                                className={`p-2 text-right font-mono font-semibold ${
-                                  delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
-                                }`}
-                              >
-                                {delta > 0 ? "+" : ""}
-                                {formatNumber(delta, 0)}
-                              </td>
-                              <td className="p-2 text-right font-mono font-semibold">
-                                {formatNumber(parseFloat(String(item.newQuantity)), 0)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </MobileCardsTable>
-                  </div>
+                  <RevisionHistoryLines rows={revision.items} scope={JSON.stringify([transferId, revision.id])}
+                    readOnly={revision.status ? revision.status !== "pending" : !revision.optional}
+                    formatNumber={formatNumber} />
                 )}
               </div>
             ))

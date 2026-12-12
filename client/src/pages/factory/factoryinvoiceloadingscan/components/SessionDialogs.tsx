@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "../../ActionsTableHead";
+import { ActionsTableHead } from "../../shared/ActionsTableHead";
 
 import { StatusBadge } from "./StatusBadge";
 import type { InvoiceBale, SessionSummary } from "../types";
@@ -151,7 +151,7 @@ export function SessionBalesDialog({
                     <TableHead>Reference</TableHead>
                     <TableHead>Article</TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead className="text-right">Weight (kg)</TableHead>
+                    <TableHead className="text-end">Weight (kg)</TableHead>
                     <ActionsTableHead className="w-8" />
                   </TableRow>
                 </TableHeader>
@@ -163,7 +163,7 @@ export function SessionBalesDialog({
                         <TableCell className="font-mono text-sm">{b.baleReference}</TableCell>
                         <TableCell className="text-xs">{b.articleCode || "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{b.productName || "—"}</TableCell>
-                        <TableCell className="text-right text-sm font-mono">
+                        <TableCell className="text-end text-sm font-mono">
                           {parseFloat(b.weightKg || "0").toFixed(3)}
                         </TableCell>
                         <TableCell>
@@ -229,7 +229,7 @@ export function BaleReferencesDialog({
         <DialogHeader>
           <DialogTitle className="text-base">
             {line?.name}
-            <span className="ml-2 font-mono text-sm text-muted-foreground">({line?.code})</span>
+            <span className="ms-2 font-mono text-sm text-muted-foreground">({line?.code})</span>
           </DialogTitle>
         </DialogHeader>
         {line &&
@@ -239,11 +239,11 @@ export function BaleReferencesDialog({
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground">
                 {sorted.length} total ·{" "}
-                <span className="text-green-700 dark:text-green-400">{loaded.length} loaded</span>
+                <span className="text-success-soft-foreground">{loaded.length} loaded</span>
                 {pending.length > 0 && (
                   <>
                     {" "}
-                    · <span className="text-amber-700 dark:text-amber-400">{pending.length} pending</span>
+                    · <span className="text-warning-soft-foreground">{pending.length} pending</span>
                   </>
                 )}
               </p>
@@ -251,7 +251,7 @@ export function BaleReferencesDialog({
                 <ReferenceGrid
                   title="Loaded"
                   bales={loaded}
-                  className="rounded-md border bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800 px-2.5 py-1.5 font-mono text-sm text-center text-green-800 dark:text-green-300"
+                  className="rounded-md border bg-success-soft border-success-soft-border px-2.5 py-1.5 font-mono text-sm text-center text-success-soft-foreground"
                 />
               )}
               {pending.length > 0 && (

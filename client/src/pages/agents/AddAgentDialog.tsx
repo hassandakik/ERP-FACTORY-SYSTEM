@@ -58,7 +58,7 @@ export function AddAgentDialog({
               availableAccounts.slice(0, 100).map((account) => (
                 <button
                   key={account.id}
-                  className="w-full px-4 py-3 text-left hover-elevate flex items-center gap-3"
+                  className="w-full px-4 py-3 text-start hover-elevate flex items-center gap-3"
                   onClick={() => {
                     onAdd(account);
                     onOpenChange(false);

@@ -2,8 +2,8 @@ import type { PropsWithChildren } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useFactoryNetPositionState } from "@/pages/factory/useFactoryNetPositionState";
-import { useFactoryNetPositionDetailsState } from "@/pages/factory/useFactoryNetPositionDetailsState";
+import { useFactoryNetPositionReport } from "@/pages/factory/factorynetposition/useFactoryNetPositionReport";
+import { useFactoryNetPositionDetailsState } from "@/pages/factory/factorynetposition/useFactoryNetPositionDetailsState";
 import { useCustomNetPositionData } from "@/pages/factory/factorynetposition/components/useCustomNetPositionData";
 import { accountsWithVisibilityKeys } from "@/pages/factory/factorynetposition/accountVisibility";
 import * as companyContext from "@/contexts/CompanyContext";
@@ -51,7 +51,7 @@ it("waits for company and preferences, then reuses the same selling report in bo
   selection.loading = true;
   const fetcher = vi.fn(async () => Response.json({ netPosition: 25 }));
   vi.stubGlobal("fetch", fetcher);
-  const summary = renderHook(useFactoryNetPositionState, { wrapper });
+  const summary = renderHook(() => useFactoryNetPositionReport("", true), { wrapper });
   expect(summary.result.current.isLoading).toBe(true);
   selection.companyId = 7;
   summary.rerender();
@@ -129,7 +129,7 @@ it("shares one delayed retry across both views when the report is already runnin
     .mockResolvedValueOnce(Response.json({ code: "ENDPOINT_BUSY", message: "Report is running" }, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ netPosition: 53 }));
   vi.stubGlobal("fetch", fetcher);
-  const summary = renderHook(useFactoryNetPositionState, { wrapper });
+  const summary = renderHook(() => useFactoryNetPositionReport("", true), { wrapper });
   const details = renderHook(useFactoryNetPositionDetailsState, { wrapper });
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(details.result.current.data?.netPosition).toBe(53), { timeout: 9000 });

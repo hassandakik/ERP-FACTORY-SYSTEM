@@ -1,8 +1,9 @@
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { rentalSectionHref } from "@/properties/config/rentalSections";
+import { rentalSectionHref } from "@/pages/properties/config/rentalSections";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { Props, Unit } from "./property-rental/types";
@@ -56,6 +57,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     usesRentExpensePaidBasis,
     contractTotalsAreUsd,
     reconciledAccountTotalsReady,
+    guaranteeReady,
     summaryPaid,
     summaryGuarantee,
     paidLabel,
@@ -80,7 +82,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
           : "Non-USD or unverified currencies — see contracts"
         : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
   const guaranteeValue = showHistoricalPaid
-    ? reconciledAccountTotalsReady
+    ? guaranteeReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
       : "Unavailable"
     : summaryMoney(totals.totalGuarantee);
@@ -107,12 +109,12 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   // path, dated by the company's business date, audited).
   const { data: currentUser } = useQuery(authenticatedUserQueryOptions());
   const currentRole = currentUser?.currentRole ?? currentUser?.role ?? "";
-  const canPostDue = currentRole === "Admin" || currentRole === "Owner" || currentRole === "Developer";
+  const canPostDue = hasRolePermission(currentRole, "company.privileged");
   const paymentsLogUrl = rentalSectionHref(rentalModule, "payments");
   // Factory Payments Log is an admin page. Do not show a link that the
   // central Factory route guard will immediately reject for other roles.
   const showPaymentsLog = Boolean(
-    !isPropertiesRental && (rentalModule !== "FACTORY" || currentRole === "Admin" || currentRole === "Developer")
+    !isPropertiesRental && (rentalModule !== "FACTORY" || hasRolePermission(currentRole, "system.admin"))
   );
   const postDue = useMutation({
     mutationFn: async () => {

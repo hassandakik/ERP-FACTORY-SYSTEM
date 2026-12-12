@@ -3,9 +3,11 @@
  * transaction per test (real HTTP). Pins every account family's balance sign:
  * Cr-opening banks, Dr-opening employees, group / system ledgers dropped,
  * optional vouchers excluded, Cr customers, factory-supplier container /
- * broker-commission / payment / voucher folding, ERP supplier openings for a
- * parent and a child company, the Golden Coast cash presentation, and the
- * per-company TTL cache.
+ * broker-commission / payment / voucher folding, the Golden Coast cash
+ * presentation, and the per-company TTL cache. ERP companies (parent or child)
+ * read the canonical ledger balance engine instead (since 1618c96a): numeric
+ * debit-positive balances with openings, every active company-owned supplier,
+ * and no cache.
  */
 import { describe, expect, it } from "vitest";
 
@@ -161,7 +163,7 @@ describe("ERP company sidebar", () => {
       [w.companyId, `${w.tag}${name}`, name, opening, side]
     );
 
-  it("applies supplier openings by side in a parent company", () =>
+  it("reads canonical debit-positive balances with openings by side in a parent company", () =>
     withFactoryWorld(async (w) => {
       await w.q(`UPDATE companies SET company_type = 'erp' WHERE id = $1`, [w.companyId]);
       const drSide = await supplier(w, "DrSup", 10, "Dr");
@@ -185,16 +187,19 @@ describe("ERP company sidebar", () => {
         `INSERT INTO customers (company_id, code, legal_name, opening_balance, opening_balance_side) VALUES ($1, $2, 'Debtor', 12, 'Dr')`,
         [w.companyId, `${w.tag}DC`]
       );
-      const rows = (await w.agent.get(URL)).body as Row[];
+      const res = await w.agent.get(URL);
+      expect(res.headers["cache-control"]).toBe("no-store");
+      const rows = res.body as Row[];
       expect(find(rows, "bank", "Idle Bank")?.balance).toBe(0);
       expect(find(rows, "fixedAsset", "Idle Asset")?.balance).toBe(0);
-      expect(find(rows, "employee", "Owed Worker")).toMatchObject({ balance: "8.00", balanceSide: "Cr" });
+      // A null opening side is a credit (we owe the employee): -8, not "8.00" Cr.
+      expect(find(rows, "employee", "Owed Worker")?.balance).toBe(-8);
       expect(find(rows, "customer", "Debtor")?.balance).toBe(12);
       expect(find(rows, "supplier", "DrSup")?.balance).toBe(6);
       expect(find(rows, "supplier", "CrSup")?.balance).toBe(-10);
     }));
 
-  it("shows only active suppliers without openings in a child company", () =>
+  it("applies openings and lists every active owned supplier in a child company", () =>
     withFactoryWorld(async (w) => {
       const parent = await w.one(
         `INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'erp') RETURNING id`,
@@ -209,8 +214,9 @@ describe("ERP company sidebar", () => {
       const v = await voucher(w);
       await entry(w, v, "supplier", active, 0, 9);
       const rows = (await w.agent.get(URL)).body as Row[];
-      expect(find(rows, "supplier", "Active")?.balance).toBe(-9);
-      expect(find(rows, "supplier", "Idle")).toBeUndefined();
+      // Same engine as the supplier statement: the child's own Cr opening counts.
+      expect(find(rows, "supplier", "Active")?.balance).toBe(-109);
+      expect(find(rows, "supplier", "Idle")?.balance).toBe(-100);
     }));
 });
 

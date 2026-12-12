@@ -6,7 +6,7 @@
 import type { PoolClient } from "pg";
 
 import { pool } from "../../server/db";
-import { dryRunCompany } from "../../server/services/inventory/historicalSalesCostRepairDryRun";
+import { dryRunCompany } from "../../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairDryRun";
 import { routePoolToClient } from "./routedPoolClient";
 
 let sequence = 0;

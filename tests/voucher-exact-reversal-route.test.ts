@@ -16,7 +16,7 @@ import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 const TEST_PREFIX = "revroute";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let ledgerAccountId: number;
 let bankAccountId: number;
 

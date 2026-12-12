@@ -57,7 +57,7 @@ function selectRoutes(manifest: SerializedRouteManifest): SweptWriteRoute[] {
   return selected;
 }
 
-async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
     username: `${prefix}_testuser`,
@@ -70,7 +70,7 @@ async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<req
   return agent;
 }
 
-function requestFor(agent: request.SuperAgentTest, route: SweptWriteRoute): request.Test {
+function requestFor(agent: ReturnType<typeof request.agent>, route: SweptWriteRoute): request.Test {
   if (route.method === "POST") return agent.post(route.routePath);
   if (route.method === "PUT") return agent.put(route.routePath);
   if (route.method === "PATCH") return agent.patch(route.routePath);
@@ -141,8 +141,8 @@ function malformedProbe(ctx: TestContext) {
 describe("Phase 33 safe non-parameterized write-surface sweep", () => {
   let erpCtx: TestContext;
   let factoryCtx: TestContext;
-  let erpAgent: request.SuperAgentTest;
-  let factoryAgent: request.SuperAgentTest;
+  let erpAgent: ReturnType<typeof request.agent>;
+  let factoryAgent: ReturnType<typeof request.agent>;
   let routes: SweptWriteRoute[] = [];
 
   beforeAll(async () => {

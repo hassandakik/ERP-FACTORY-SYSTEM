@@ -133,7 +133,7 @@ vi.mock("@shared/schema", () => ({
   },
 }));
 
-import { registerAccountStatementRoutes } from "../server/routes/accountStatementRoutes";
+import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
 
 type Handler = (req: any, res: any) => unknown;
 

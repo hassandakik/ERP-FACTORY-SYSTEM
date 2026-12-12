@@ -13,7 +13,7 @@ import {
   paymentBaseAmount,
   exactManualAllocation,
   oldestAvailableCredits,
-} from "../server/services/intercompany/paymentMoney";
+} from "../server/services/intercompany/payment-core/paymentMoney";
 
 const pair = { sourceCompanyId: 10, destinationCompanyId: 20 };
 const memberships: PaymentMemberRole[] = [

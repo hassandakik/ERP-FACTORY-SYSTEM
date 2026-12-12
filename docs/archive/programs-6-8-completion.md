@@ -16,11 +16,11 @@ CI restoration was explicitly deferred by the owner before this phase. Therefore
 
 ### 2. Field-limited parent-group selector endpoint
 
-`GET /api/ledger-accounts/parent-groups` is registered in `server/routes/ledgerRoutes.ts` before legacy ledger routes and delegates to `server/services/ledgerAccountOptionsService.ts` for an explicit field-limited select.
+`GET /api/ledger-accounts/parent-groups` is registered in `server/routes/ledger/ledgerRoutes.ts` before legacy ledger routes and delegates to `server/services/ledgerAccountOptionsService.ts` for an explicit field-limited select.
 
 ### 3. Accounts Parent Group migration
 
-`client/src/pages/Accounts.tsx` routes the legacy parent-group-only request to `/api/ledger-accounts/parent-groups` while preserving the legacy Accounts screen and all non-parent-group requests.
+`client/src/pages/accounts/Accounts.tsx` routes the legacy parent-group-only request to `/api/ledger-accounts/parent-groups` while preserving the legacy Accounts screen and all non-parent-group requests.
 
 ### 4. Remaining stock-item caller review
 

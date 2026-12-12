@@ -70,7 +70,7 @@ export function PosWhatsAppSectionSection({
                       }
                       data-testid={`button-remove-group-${loc.id}`}
                     >
-                      <X className="h-3.5 w-3.5 mr-1" />
+                      <X className="h-3.5 w-3.5 me-1" />
                       Remove
                     </Button>
                   )}
@@ -81,7 +81,7 @@ export function PosWhatsAppSectionSection({
                     data-testid={`button-set-group-${loc.id}`}
                   >
                     <MessageCircle
-                      className={`h-3.5 w-3.5 mr-1.5 ${chatId ? "text-green-600 dark:text-green-400" : ""}`}
+                      className={`h-3.5 w-3.5 me-1.5 ${chatId ? "text-success-soft-foreground" : ""}`}
                     />
                     {chatId ? "Change Group" : "Set Group"}
                   </Button>

@@ -5,7 +5,7 @@
  * Phase 3 checkpoint before a sale is priced. Each case seeds one disposable
  * company in a rolled-back transaction.
  */
-import type { CompanyDryRun } from "../server/services/inventory/historicalSalesCostRepairTypes";
+import type { CompanyDryRun } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { withHscrFixture, type HscrFixture } from "./helpers/historicalSalesCostRepairDbFixture";
 
 type Outcome = {

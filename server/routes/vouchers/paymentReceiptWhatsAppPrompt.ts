@@ -3,7 +3,7 @@ import { logger } from "../../lib/logger";
 import type {
   BuildPaymentReceiptPostingInput,
   PaymentReceiptVoucherType,
-} from "../../services/accounting/paymentReceiptPosting";
+} from "../../services/accounting/payment-receipt/paymentReceiptPosting";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 
 type PaymentReceiptAccount = Pick<

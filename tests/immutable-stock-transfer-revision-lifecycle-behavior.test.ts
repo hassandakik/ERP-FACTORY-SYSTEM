@@ -81,7 +81,7 @@ import {
   approveImmutableStockTransferRevision,
   rejectImmutableStockTransferRevision,
   resolveTransferIdByVoucher,
-} from "../server/services/immutableStockTransferRevisionLifecycle";
+} from "../server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 
 function lockedRevision(status: string, companyId = 4) {
   return {

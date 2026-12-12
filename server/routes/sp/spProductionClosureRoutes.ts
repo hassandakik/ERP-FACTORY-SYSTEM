@@ -8,7 +8,7 @@ import { requireSpCompany } from "./spHelpers";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { spWriteFields } from "./spRequestSchemas";
+import { spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const recordEvidenceInput = {
   body: z.strictObject({

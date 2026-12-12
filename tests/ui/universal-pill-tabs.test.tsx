@@ -199,8 +199,8 @@ describe("shared pill tabs", () => {
     expect(batches).toHaveAttribute("aria-selected", "true");
     expect(batches).toHaveAttribute("data-state", "active");
     expect(reports).toHaveAttribute("aria-selected", "false");
-    expect(batches.className).toMatch(/\bwhitespace-nowrap\b/);
-    expect(batches.className).toMatch(/\bshrink-0\b/);
+    // Size and no-wrap come from the shared .ui-tab rule (ui-tabs.css).
+    expect(batches.className).toMatch(/\bui-tab\b/);
 
     batches.focus();
     fireEvent.keyDown(batches, { key: "ArrowRight" });

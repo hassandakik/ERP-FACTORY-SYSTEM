@@ -3,6 +3,8 @@
  * - an employee credited 1.005 shows "1.01" (the float path printed "1.00");
  * - a supplier credited 0.1 and 0.2 shows -0.3 (the float path returned
  *   -0.30000000000000004).
+ * ERP companies read the ledger balance engine instead (1618c96a), so this pins
+ * the decimal fold that non-ERP companies with ERP suppliers still use.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,7 +13,7 @@ vi.mock("../server/routes/helpers/partyOpeningSide", () => ({ loadPartyOpeningSi
 vi.mock("../server/routes/customers/customerBalanceQuery", () => ({ getCustomersWithBalances: async () => [] }));
 vi.mock("../server/storage", () => ({
   storage: {
-    getCompanyById: async () => ({ companyType: "erp", parentCompanyId: null }),
+    getCompanyById: async () => ({ companyType: "supplier_partner", parentCompanyId: null }),
     getAllLedgerAccounts: async () => [],
     getAllBankAccounts: async () => [],
     getAllFixedAssets: async () => [],

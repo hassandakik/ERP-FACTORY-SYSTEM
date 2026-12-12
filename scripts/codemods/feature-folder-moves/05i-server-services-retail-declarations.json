@@ -1,0 +1,18 @@
+{
+  "directory": "server/services/retail",
+  "generatedBy": "follow-up to 05c: declaration files (x.d.mts) move beside the x.mjs module they type (the planner now binds them)",
+  "moves": {
+    "server/services/retail/allocateFactorySackTrip.d.mts": "server/services/retail/retail-sack-custody/allocateFactorySackTrip.d.mts",
+    "server/services/retail/factorySackPaymentModel.d.mts": "server/services/retail/retail-sack-custody/factorySackPaymentModel.d.mts",
+    "server/services/retail/retailSackBookValue.d.mts": "server/services/retail/retail-sack-custody/retailSackBookValue.d.mts",
+    "server/services/retail/retailSackContentChanges.d.mts": "server/services/retail/change-sack-contents/retailSackContentChanges.d.mts",
+    "server/services/retail/retailSackCostAllocation.d.mts": "server/services/retail/retail-sack-custody/retailSackCostAllocation.d.mts",
+    "server/services/retail/retailSackLocationProjection.d.mts": "server/services/retail/retail-sack-custody/retailSackLocationProjection.d.mts",
+    "server/services/retail/retailSackOffloadPlan.d.mts": "server/services/retail/retail-sack-custody/retailSackOffloadPlan.d.mts",
+    "server/services/retail/retailSackOffloadProjection.d.mts": "server/services/retail/retail-sack-custody/retailSackOffloadProjection.d.mts",
+    "server/services/retail/retailSackPosAllocation.d.mts": "server/services/retail/retail-sack-custody/retailSackPosAllocation.d.mts",
+    "server/services/retail/retailSackReceiptProjection.d.mts": "server/services/retail/retail-sack-custody/retailSackReceiptProjection.d.mts",
+    "server/services/retail/retailSackSourceIdentity.d.mts": "server/services/retail/retail-sack-custody/retailSackSourceIdentity.d.mts",
+    "server/services/retail/retailSackStockChanges.d.mts": "server/services/retail/shared/retailSackStockChanges.d.mts"
+  }
+}

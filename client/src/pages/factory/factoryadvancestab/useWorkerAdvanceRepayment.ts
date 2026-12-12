@@ -3,6 +3,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isHandledGlobally } from "../factoryworkerdetail/useFactoryWorkerDetailModelTypes";
+import { API } from "@/lib/api/endpoints";
 
 interface RepaymentInput {
   advanceId: number;
@@ -30,8 +31,8 @@ export function useWorkerAdvanceRepayment(onRecorded: () => void) {
         "/api/factory/advances/reconcile/preview",
         "/api/factory/advances/repayment-audit",
         "/api/factory/workers/amount-due",
-        "/api/factory/workers",
-        "/api/factory/daybook",
+        API.factory.workers.path,
+        API.factory.daybook.path,
         "/api/factory/cash-account-balance",
         "/api/factory/payrolls/preview",
         "/api/factory/payrolls/preview/projection",

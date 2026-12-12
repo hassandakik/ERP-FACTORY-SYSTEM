@@ -1,4 +1,5 @@
 // Extracted from ./retailPosRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import type { Express, Request, Response } from "express";
@@ -10,12 +11,12 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { retailReturnRefusal } from "./retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import { createRetailReturnInTx, loadSaleResponse } from "../../services/retail/retailSaleService";
+import { createRetailReturnInTx, loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import {
   postRetailRefundAccountingTx,
   refundRetailPaymentsTx,
   validateRetailShiftTx,
-} from "../../services/retail/retailFinancialService";
+} from "../../services/retail/retail-financial/retailFinancialService";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { returnInput } from "./registerRetailCartRoutes";
 import { registerRetailSaleCreateRoutes } from "./registerRetailSaleCreateRoutes";
@@ -44,7 +45,8 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
       if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
-      const showCost = scope.role !== "POS" && (await hasCompanyFeaturePermissions(req, ["fld_cost_price"]));
+      const showCost =
+        !hasRolePermission(scope.role, "pos.terminal") && (await hasCompanyFeaturePermissions(req, ["fld_cost_price"]));
       const userId = currentUserId(req);
       const refusal = await retailReturnRefusal({ companyId, saleId, role: scope.role, ...body });
       if (refusal) return res.status(refusal.status).json(refusal.body);

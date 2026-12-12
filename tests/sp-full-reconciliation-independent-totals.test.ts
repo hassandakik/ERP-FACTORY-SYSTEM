@@ -24,7 +24,7 @@ const TEST_PREFIX = "sprecon";
 const INVOICE_TOTAL = 1200;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let containerId: number;
 let otwVoucherId: number;
 let openingMovementId: number | null = null;

@@ -32,11 +32,11 @@ export function RolePermissionMatrixTable({
       <table className="w-full min-w-[900px] border-collapse text-xs">
         <thead className="sticky top-0 z-10 bg-muted">
           <tr>
-            <th scope="col" className="sticky left-0 z-20 bg-muted p-3 text-left">
+            <th scope="col" className="sticky start-0 z-20 bg-muted p-3 text-start">
               Resource
             </th>
             {matrixActions.map((action) => (
-              <th scope="col" key={action} className="p-2 text-left">
+              <th scope="col" key={action} className="p-2 text-start">
                 {describeAction(action)}
               </th>
             ))}
@@ -45,7 +45,7 @@ export function RolePermissionMatrixTable({
         <tbody>
           {visibleResources.map((resource) => (
             <tr key={resource} className="border-t hover:bg-muted/30">
-              <th scope="row" className="sticky left-0 bg-background p-3 text-left font-medium">
+              <th scope="row" className="sticky start-0 bg-background p-3 text-start font-medium">
                 {readableResource(resource)}
                 <div className="text-[10px] font-normal text-muted-foreground">{resource}</div>
               </th>

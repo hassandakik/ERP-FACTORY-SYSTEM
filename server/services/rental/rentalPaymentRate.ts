@@ -3,10 +3,10 @@
  */
 import Decimal from "decimal.js";
 
-import { exchangeRates } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { parseMoneyInput } from "../../lib/money";
-import { recordedExchangeRateFilter, recordedExchangeRateOrder } from "../accounting/recordedExchangeRateQuery";
+import { latestQuote } from "../fx/exchangeRateService";
+import type { FxDirection } from "../fx/fxQuote";
 
 /** A rate refusal that carries the HTTP status and the missing pair. */
 export type RentalRateRequiredError = Error & { status: number; code: string; currency: string; date: string };
@@ -27,23 +27,25 @@ export function isRentalRateRequiredError(error: unknown): error is RentalRateRe
 
 /**
  * Same lookup as storage getExchangeRateForDate (exact pair, latest dated on
- * or before the day), run on the caller's transaction when one is given so the
- * rate and the payment posting read the same snapshot.
+ * or before the day), read from the one rate store (audit 4.5) on the caller's
+ * transaction when one is given so the rate and the payment posting read the
+ * same snapshot. `direction` picks USD→currency (units per USD) or the inverse.
  */
 async function recordedRate(
   executor: typeof db | DbTransaction,
   companyId: number,
-  fromCurrency: string,
-  toCurrency: string,
+  currency: string,
+  direction: FxDirection,
   day: string
 ): Promise<string | null> {
-  const [row] = await executor
-    .select({ rate: exchangeRates.rate })
-    .from(exchangeRates)
-    .where(recordedExchangeRateFilter({ companyId, fromCurrency, toCurrency, asOf: day }))
-    .orderBy(recordedExchangeRateOrder())
-    .limit(1);
-  return row ? String(row.rate) : null;
+  const quote = await latestQuote(executor, {
+    companyId,
+    store: "company",
+    quotedCurrency: currency,
+    direction,
+    onOrBefore: day,
+  });
+  return quote ? quote.storedRate : null;
 }
 
 /**
@@ -62,10 +64,10 @@ export async function recordedRentalPaymentRate(
   if (code === "USD") return "1";
   const day = String(date).slice(0, 10);
   const executor = existingTx ?? db;
-  const direct = await recordedRate(executor, companyId, "USD", code, day);
+  const direct = await recordedRate(executor, companyId, code, "UNITS_PER_USD", day);
   const directRate = direct ? parseMoneyInput(direct) : null;
   if (directRate && directRate.greaterThan(0)) return directRate.toString();
-  const inverse = await recordedRate(executor, companyId, code, "USD", day);
+  const inverse = await recordedRate(executor, companyId, code, "USD_PER_UNIT", day);
   const inverseRate = inverse ? parseMoneyInput(inverse) : null;
   if (inverseRate && inverseRate.greaterThan(0)) return new Decimal(1).div(inverseRate).toDecimalPlaces(10).toString();
   const err = new Error(RENTAL_RATE_REQUIRED_MESSAGE) as RentalRateRequiredError;

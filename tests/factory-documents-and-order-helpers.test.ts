@@ -36,7 +36,7 @@ vi.mock("../server/helpers/exportVisibility", () => ({
   getExportPriceVisibility: harness.getExportPriceVisibility,
 }));
 vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: harness.writeAuditEvent }));
-vi.mock("../server/services/factoryInvoiceDocumentService", () => ({
+vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () => ({
   getCanonicalInvoiceDocument: harness.getCanonicalInvoiceDocument,
   buildCanonicalInvoiceExcel: harness.buildCanonicalInvoiceExcel,
   buildCanonicalInvoicePdf: harness.buildCanonicalInvoicePdf,
@@ -44,8 +44,8 @@ vi.mock("../server/services/factoryInvoiceDocumentService", () => ({
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
 vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
 
-import { buildOrderExcelBuffer } from "../server/routes/factory/customer-orders/orderHelpers";
-import { registerFactoryBilingualDocumentRoutes } from "../server/routes/factory/factoryBilingualDocumentRoutes";
+import { buildOrderExcelBuffer } from "../server/routes/factory/customer-orders/shared/orderHelpers";
+import { registerFactoryBilingualDocumentRoutes } from "../server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes";
 
 type Handler = (req: any, res: any, next?: any) => unknown;
 

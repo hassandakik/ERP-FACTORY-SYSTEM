@@ -15,6 +15,7 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import type { ContainerWithSupplier } from "./otwHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export interface BulkDeleteDialogProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogP
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       toast({ title: "Deleted", description: "Container removed" });
       onClose();
     },

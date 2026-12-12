@@ -11,7 +11,7 @@ import { cancelUnreceivedTrade } from "../../services/intercompany/cancel";
 import {
   daybookLinkedVoucherTrades,
   deletePristineLinkedTrade,
-} from "../../services/intercompany/linkedTradePhysicalDelete";
+} from "../../services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDelete";
 import { normalizeLegacyIntercompanyProfit } from "../../services/intercompany/legacyProfitNetting";
 import { receiveLinkedTrade } from "../../services/intercompany/receipt";
 import { correctLinkedReceipt } from "../../services/intercompany/correctLinkedReceipt";

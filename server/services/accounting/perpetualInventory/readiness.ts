@@ -31,8 +31,8 @@
  */
 import { db } from "../../../db";
 import { toMoney } from "../../../lib/money";
-import { planFactoryFxLegacyRepair } from "../../factory/factoryFxLegacyRepair";
-import { planReadinessResolutionTx } from "../../inventory/inventoryReadinessResolution";
+import { planFactoryFxLegacyRepair } from "../../factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
+import { planReadinessResolutionTx } from "../../inventory/inventory-readiness-resolution/inventoryReadinessResolution";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { importedAtSpreadsheetCostTx, type ImportedAtSpreadsheetCost } from "../../factory/stockImportPolicy";
 import { DEFAULT_PERPETUAL_INVENTORY_FROM, PERPETUAL_INVENTORY_POSTING_READY, getInventoryCutover } from "./cutover";

@@ -65,7 +65,7 @@ import {
   summarizePhase6MixLifecycle,
   getPhase6MixLifecycleReport,
   phase6MixLifecycleCsv,
-} from "../server/services/factory/mixLifecycleAudit";
+} from "../server/services/factory/mix-lifecycle-audit/mixLifecycleAudit";
 
 const openBatch = (overrides: Record<string, unknown> = {}) => ({
   id: 50,

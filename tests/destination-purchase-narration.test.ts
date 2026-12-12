@@ -3,7 +3,7 @@ import {
   destinationPurchaseNarration,
   isLegacyLinkedPurchase,
   projectLegacyLinkedPurchases,
-} from "../server/services/intercompany/destinationPurchaseNarration";
+} from "../server/services/intercompany/shared/destinationPurchaseNarration";
 
 const item = {
   _type: "voucher",

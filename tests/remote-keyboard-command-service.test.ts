@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   authorizeRemoteMouseControl,
   resetRemoteMouseCommandStateForTests,
-} from "../server/services/remoteControlCommandService";
+} from "../server/services/remote-control-command/remoteControlCommandService";
 import {
   authorizeRemoteKeyboardControl,
   getRemoteKeyboardAuthorization,
@@ -13,14 +13,14 @@ import {
   revokeRemoteKeyboardControl,
   subscribeRemoteKeyboardCommands,
   subscribeRemoteKeyboardResults,
-} from "../server/services/remoteKeyboardCommandService";
+} from "../server/services/remote-keyboard-command/remoteKeyboardCommandService";
 import {
   getRemoteControlSession,
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
   startRemoteControlSession,
   stopRemoteControlSession,
-} from "../server/services/remoteControlSessionService";
+} from "../server/services/remote-control-session/remoteControlSessionService";
 import {
   authorizations,
   commandListeners,
@@ -28,8 +28,8 @@ import {
   rateWindows,
   resultListeners,
   sequenceBySession,
-} from "../server/services/activeSessionForController";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-keyboard-command/activeSessionForController";
+import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
 
 function buildSession() {

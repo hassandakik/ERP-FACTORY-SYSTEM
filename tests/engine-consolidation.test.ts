@@ -41,8 +41,8 @@ import { getCustomersWithBalances } from "../server/routes/customers/customerBal
 import { getCustomerBalance } from "../server/storage/accounting/customer-balances";
 import { loadOverdueCustomerBalances } from "../server/services/scheduler/overdueCustomerQuery";
 import { runCustomerBalanceStatement } from "../server/routes/account-transaction-pagination/customerBalanceStatement";
-import { registerAccountTransactionRoutes } from "../server/routes/accountTransactionRoutes";
-import { registerAccountStatementRoutes } from "../server/routes/accountStatementRoutes";
+import { registerAccountTransactionRoutes } from "../server/routes/accounts/accountTransactionRoutes";
+import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
 import { registerFactoryCustomerCrudRoutes } from "../server/routes/factory/customers-core/crud";
 import { registerFactoryCustomerStatementRoutes } from "../server/routes/factory/customers-core/statement";

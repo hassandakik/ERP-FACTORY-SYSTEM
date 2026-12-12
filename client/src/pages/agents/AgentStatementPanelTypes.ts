@@ -1,17 +1,10 @@
 // Extracted from ./AgentStatementPanel.tsx to keep that module under the source-size cap.
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
-
-const VOUCHER_TYPE_COLORS: Record<string, string> = {
-  Payment: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  Receipt: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  Journal: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
-  Invoice: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300",
-  Purchase: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-};
+import { voucherTypePillClass } from "@/lib/statusColors";
 
 export function voucherBadgeClass(type: string) {
-  return VOUCHER_TYPE_COLORS[type] ?? "bg-muted text-muted-foreground";
+  return voucherTypePillClass(type);
 }
 
 export interface AgentStatementPanelProps {

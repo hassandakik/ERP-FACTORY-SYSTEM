@@ -102,6 +102,11 @@ export function useFactoryWorkersModel() {
       }
       assertCompanyReadSnapshot(scope);
       exportAmountDue = data as typeof r.amountDue;
+      // Do not mix a freshly changed payable with a previously selected/sorted row set.
+      if (columnMenus.active && baseFilteredWorkers.some((worker) =>
+        (r.amountDue[worker.id]?.net ?? null) !== (exportAmountDue[worker.id]?.net ?? null))) {
+        throw new Error("Due Today amounts changed. Refresh the roster and reapply your filters before exporting.");
+      }
     } catch (error: unknown) {
       r.toast({ title: "Export failed", description: getErrorMessage(error), variant: "destructive" });
       return;

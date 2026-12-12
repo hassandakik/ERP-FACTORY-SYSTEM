@@ -1,8 +1,8 @@
 import fs from "node:fs";
 
 const requiredFiles = [
-  "server/services/accounting/paymentReceiptPosting.ts",
-  "server/services/accounting/paymentReceiptDeletionPolicy.ts",
+  "server/services/accounting/payment-receipt/paymentReceiptPosting.ts",
+  "server/services/accounting/payment-receipt/paymentReceiptDeletionPolicy.ts",
   "server/services/accounting/employeeBalancePosting.ts",
   "server/routes/vouchers/centralPaymentReceiptCreateRoute.ts",
   "server/routes/vouchers/centralPaymentReceiptLifecycleRoute.ts",
@@ -19,8 +19,8 @@ for (const file of requiredFiles) {
 }
 
 const read = (file) => fs.readFileSync(file, "utf8");
-const builder = read("server/services/accounting/paymentReceiptPosting.ts");
-const policy = read("server/services/accounting/paymentReceiptDeletionPolicy.ts");
+const builder = read("server/services/accounting/payment-receipt/paymentReceiptPosting.ts");
+const policy = read("server/services/accounting/payment-receipt/paymentReceiptDeletionPolicy.ts");
 const employee = read("server/services/accounting/employeeBalancePosting.ts");
 const create = read("server/routes/vouchers/centralPaymentReceiptCreateRoute.ts");
 const lifecycle = read("server/routes/vouchers/centralPaymentReceiptLifecycleRoute.ts");

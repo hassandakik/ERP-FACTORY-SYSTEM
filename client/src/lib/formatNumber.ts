@@ -1,4 +1,5 @@
 import { getCurrencyDisplayMetadata, type SupportedAccountingCurrency } from "@shared/currencyCatalog";
+import { formatCount as formatCountInLanguage, formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 
 export type CurrencyCode = SupportedAccountingCurrency;
 
@@ -9,7 +10,7 @@ export type CurrencyCode = SupportedAccountingCurrency;
  */
 export function drCrClass(side: string | null | undefined): string {
   if (!side) return "";
-  return side.toUpperCase() === "CR" ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400";
+  return side.toUpperCase() === "CR" ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 }
 
 /**
@@ -35,10 +36,7 @@ export function formatNumber(
   minDecimals = 0
 ): string {
   if (num == null || !Number.isFinite(Number(num))) return "0";
-  return new Intl.NumberFormat(undefined, {
-    minimumFractionDigits: minDecimals,
-    maximumFractionDigits: maxDecimals,
-  }).format(num);
+  return formatNumberInLanguage(num, { minimumFractionDigits: minDecimals, maximumFractionDigits: maxDecimals });
 }
 
 /**
@@ -62,18 +60,15 @@ export function formatCurrencyWithLabel(num: number | string, currency: Currency
 
   if (currency === "USD") {
     const isWhole = Math.abs(numValue) % 1 === 0;
-    return `$ ${numValue.toLocaleString(undefined, { minimumFractionDigits: isWhole ? 0 : 2, maximumFractionDigits: 2 })}`;
+    return `$ ${formatNumber(numValue, 2, isWhole ? 0 : 2)}`;
   }
   if (currency === "CFA" || currency === "XOF" || currency === "XAF") {
-    return `CFA ${numValue.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    return `CFA ${formatNumber(numValue, 0)}`;
   }
 
   const meta = getCurrencyDisplayMetadata(currency);
   const minDecimals = currency === "ZMW" ? 2 : Math.abs(numValue) % 1 === 0 ? 0 : meta.fractionDigits;
-  const formatted = numValue.toLocaleString(undefined, {
-    minimumFractionDigits: minDecimals,
-    maximumFractionDigits: meta.fractionDigits,
-  });
+  const formatted = formatNumber(numValue, meta.fractionDigits, minDecimals);
   return `${meta.prefix}${formatted}`;
 }
 
@@ -107,5 +102,5 @@ export function formatKg(value: number | string | null | undefined, maxDecimals 
 
 /** A whole count (bales, pieces) rounded to an integer: `formatCount(1234.6)` → "1,235". */
 export function formatCount(value: number | string | null | undefined): string {
-  return Math.round(Number(value || 0)).toLocaleString();
+  return formatCountInLanguage(value);
 }

@@ -1,3 +1,5 @@
+import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
  * factoryCustomerProformaRoutes: FactoryCustomerProformaCrud endpoints.
  *
@@ -9,7 +11,7 @@ import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
-import { syncProformaReservations } from "../_stockReservationHelper";
+import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -22,10 +24,11 @@ import {
   proformaStockReservations,
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
-import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
 import { normalizeProformaDestination } from "./destination";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   // Authoritative capacity read contract. Keep the summary list compact; screens
@@ -42,7 +45,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       }
 
       const snapshot = await getProformaCapacitySnapshot(db, { companyId, proformaId, currentOrderId });
-      if (!snapshot) return res.status(404).json({ message: "Proforma not found" });
+      if (!snapshot) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
       const sourceLines = await db
         .select({ articleCode: customerProformaLines.articleCode, productName: customerProformaLines.productName })
@@ -86,11 +89,13 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: "proforma" });
+      if (!reportAccess) return;
       const rawProformaRes = await db.execute(
         sql`SELECT * FROM customer_proformas WHERE id = ${id} AND company_id = ${companyId} AND deleted_at IS NULL LIMIT 1`
       );
       const rawProformaRows = rawProformaRes.rows ?? (rawProformaRes as unknown as unknown[]);
-      if (!rawProformaRows.length) return res.status(404).json({ message: "Proforma not found" });
+      if (!rawProformaRows.length) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
       const pr = rawProformaRows[0];
       const proforma = {
         id: pr.id,
@@ -148,7 +153,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         productName: nameMap.get(l.articleCode) || l.productName,
       }));
       res.set("Cache-Control", "private, no-store");
-      res.json({ ...proforma, lines: enrichedLines });
+      res.json({ ...proforma, lines: enrichedLines.map(line => maskReportFields(maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]), reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -170,7 +175,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-        if (!existing) return res.status(404).json({ message: "Proforma not found" });
+        if (!existing) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         if (req.body.name && req.body.name !== existing.name) {
           const [duplicate] = await db
@@ -252,7 +257,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
 
-        if (!deleted) return res.status(404).json({ message: "Proforma not found" });
+        if (!deleted) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         if (proformaBefore) {
           const [custAfter] = await db

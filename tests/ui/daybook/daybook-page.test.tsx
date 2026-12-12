@@ -5,7 +5,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
-import Daybook from "@/pages/Daybook";
+import Daybook from "@/pages/daybook/Daybook";
 import { ADMIN, DAY, DAY_LABEL, daybookApi, entry, page, voucher } from "./daybookFixtures";
 
 const ROWS = [voucher(1, "Payment", "120.50"), voucher(2, "Payment", "79.50"), voucher(3, "Journal", "300.00")];

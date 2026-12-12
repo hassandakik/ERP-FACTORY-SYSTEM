@@ -7,6 +7,9 @@ import { describe, expect, it } from "vitest";
 
 import { runTool, TOOL_REGISTRY_MAP } from "../server/aiAgentTools";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import type { ChatAccess } from "../server/chat/chatAccess";
+
+const FULL_ACCESS: ChatAccess = { role: "Developer", erpData: true, showCosts: true, codeAgent: false };
 
 const seedItem = (w: FactoryWorld, code: string) =>
   w.one(
@@ -35,15 +38,15 @@ describe("runTool read tools", () => {
   it("runs every search tool and the business alerts summary for the company", async () => {
     await withFactoryWorld(async (w) => {
       await seedItem(w, `${w.tag}A`);
-      const items = await runTool(w.companyId, w.userId, "searchStockItems", { query: w.tag });
+      const items = await runTool(w.companyId, w.userId, "searchStockItems", { query: w.tag }, FULL_ACCESS);
       expect(items.ok).toBe(true);
       expect((items.data as { count: number }).count).toBe(1);
       for (const tool of ["searchSuppliers", "searchCustomers", "searchLedgerAccounts", "searchVouchers"]) {
-        const res = await runTool(w.companyId, w.userId, tool, {});
+        const res = await runTool(w.companyId, w.userId, tool, {}, FULL_ACCESS);
         expect(res.ok).toBe(true);
         expect((res.data as { count: number }).count).toBeGreaterThanOrEqual(0);
       }
-      const alerts = await runTool(w.companyId, w.userId, "getBusinessAlerts", {});
+      const alerts = await runTool(w.companyId, w.userId, "getBusinessAlerts", {}, FULL_ACCESS);
       expect(alerts.ok).toBe(true);
       expect(alerts.data).toHaveProperty("lowStock");
       expect(alerts.data).toHaveProperty("pricingIssues");
@@ -53,7 +56,7 @@ describe("runTool read tools", () => {
   it("splits item codes into valid and invalid, and answers an empty list without querying", async () => {
     await withFactoryWorld(async (w) => {
       await seedItem(w, `${w.tag}A`);
-      const res = await runTool(w.companyId, w.userId, "validateItemCodes", { codes: `${w.tag}A; NOPE-1\nNOPE-2,` });
+      const res = await runTool(w.companyId, w.userId, "validateItemCodes", { codes: `${w.tag}A; NOPE-1\nNOPE-2,` }, FULL_ACCESS);
       expect(res.ok).toBe(true);
       expect(res.data).toMatchObject({
         valid: [{ code: `${w.tag}A` }],
@@ -62,14 +65,14 @@ describe("runTool read tools", () => {
         validCount: 1,
         invalidCount: 2,
       });
-      const empty = await runTool(w.companyId, w.userId, "validateItemCodes", {});
+      const empty = await runTool(w.companyId, w.userId, "validateItemCodes", {}, FULL_ACCESS);
       expect(empty).toEqual({ ok: true, data: { valid: [], invalid: [], message: "No codes provided" } });
     });
   });
 
   it("validates import jobs: missing id, another company's job, and the company's own job", async () => {
     await withFactoryWorld(async (w) => {
-      expect(await runTool(w.companyId, w.userId, "validateImportJob", {})).toEqual({
+      expect(await runTool(w.companyId, w.userId, "validateImportJob", {}, FULL_ACCESS)).toEqual({
         ok: false,
         error: "jobId is required",
       });
@@ -78,7 +81,7 @@ describe("runTool read tools", () => {
         `INSERT INTO ai_import_jobs (company_id, user_id, import_type) VALUES ($1, $2, 'items') RETURNING id`,
         [other, w.userId]
       );
-      expect(await runTool(w.companyId, w.userId, "validateImportJob", { jobId: foreign })).toEqual({
+      expect(await runTool(w.companyId, w.userId, "validateImportJob", { jobId: foreign }, FULL_ACCESS)).toEqual({
         ok: false,
         error: `Import job ${foreign} not found`,
       });
@@ -86,20 +89,20 @@ describe("runTool read tools", () => {
         `INSERT INTO ai_import_jobs (company_id, user_id, import_type, total_rows) VALUES ($1, $2, 'items', 4) RETURNING id`,
         [w.companyId, w.userId]
       );
-      const res = await runTool(w.companyId, w.userId, "validateImportJob", { jobId: String(own) });
+      const res = await runTool(w.companyId, w.userId, "validateImportJob", { jobId: String(own) }, FULL_ACCESS);
       expect(res).toMatchObject({ ok: true, data: { id: own, importType: "items", totalRows: 4 } });
     });
   });
 
   it("points file comparison at the import page and refuses unknown tools", async () => {
-    const compare = await runTool(1, "u", "compareExcelFiles", {});
+    const compare = await runTool(1, "u", "compareExcelFiles", {}, FULL_ACCESS);
     expect(compare).toMatchObject({ ok: true, data: { suggestion: "/ai-import" } });
-    expect(await runTool(1, "u", "dropAllTables", {})).toEqual({ ok: false, error: "Unknown tool: dropAllTables" });
+    expect(await runTool(1, "u", "dropAllTables", {}, FULL_ACCESS)).toEqual({ ok: false, error: "Unknown tool: dropAllTables" });
     expect(TOOL_REGISTRY_MAP.size).toBeGreaterThan(0);
   });
 
   it("turns a thrown error into a failed result", async () => {
-    const res = await runTool(Number.NaN, "u", "validateImportJob", { jobId: 1 });
+    const res = await runTool(Number.NaN, "u", "validateImportJob", { jobId: 1 }, FULL_ACCESS);
     expect(res.ok).toBe(false);
     expect(typeof res.error).toBe("string");
   });
@@ -107,7 +110,7 @@ describe("runTool read tools", () => {
 
 describe("runTool draft tools", () => {
   it("prepares a voucher draft with defaults and with explicit fields", async () => {
-    const defaults = await runTool(1, "u", "prepareVoucherDraft", {});
+    const defaults = await runTool(1, "u", "prepareVoucherDraft", {}, FULL_ACCESS);
     expect(defaults).toMatchObject({ ok: true, requiresApproval: true, actionType: "post_voucher" });
     expect(defaults.previewJson).toMatchObject({ voucherType: "Journal", amount: "0.00", debitAccountId: null });
     expect(defaults.actionLabel).toContain("No description");
@@ -118,7 +121,7 @@ describe("runTool draft tools", () => {
       debitAccountId: 3,
       creditAccountId: 4,
       amount: "12.5",
-    });
+    }, FULL_ACCESS);
     expect(full.previewJson).toMatchObject({ voucherType: "Payment", date: "2026-01-02", amount: "12.50" });
     expect(full.actionLabel).toBe("Post Payment voucher — Rent (12.50)");
   });
@@ -130,20 +133,20 @@ describe("runTool draft tools", () => {
         { rate: "2.50", quantity: 4 },
         { rate: "1", quantity: "3" },
       ],
-    });
+    }, FULL_ACCESS);
     expect(res.previewJson).toMatchObject({ supplierId: 9, totalAmount: "13.00", itemCount: 2 });
-    const empty = await runTool(1, "u", "preparePurchaseOrderDraft", { items: "x" });
+    const empty = await runTool(1, "u", "preparePurchaseOrderDraft", { items: "x" }, FULL_ACCESS);
     expect(empty.previewJson).toMatchObject({ supplierId: null, totalAmount: "0.00", itemCount: 0 });
   });
 
   it("prepares price updates and stock adjustments in both directions", async () => {
-    const prices = await runTool(1, "u", "preparePriceUpdateDraft", { updates: [{ id: 1 }, { id: 2 }] });
+    const prices = await runTool(1, "u", "preparePriceUpdateDraft", { updates: [{ id: 1 }, { id: 2 }] }, FULL_ACCESS);
     expect(prices.actionLabel).toBe("Update selling prices for 2 item(s)");
-    const none = await runTool(1, "u", "preparePriceUpdateDraft", {});
+    const none = await runTool(1, "u", "preparePriceUpdateDraft", {}, FULL_ACCESS);
     expect(none.previewJson).toEqual({ updates: [], count: 0 });
-    const add = await runTool(1, "u", "prepareStockAdjustmentDraft", { quantity: "5", reason: "found" });
+    const add = await runTool(1, "u", "prepareStockAdjustmentDraft", { quantity: "5", reason: "found" }, FULL_ACCESS);
     expect(add.actionLabel).toBe("Add 5 units — found");
-    const remove = await runTool(1, "u", "prepareStockAdjustmentDraft", { quantity: "-2", stockItemId: 7 });
+    const remove = await runTool(1, "u", "prepareStockAdjustmentDraft", { quantity: "-2", stockItemId: 7 }, FULL_ACCESS);
     expect(remove.actionLabel).toBe("Remove 2 units");
     expect(remove.previewJson).toMatchObject({ stockItemId: 7, locationId: null, quantity: -2, reason: "" });
   });

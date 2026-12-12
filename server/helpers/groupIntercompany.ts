@@ -38,7 +38,7 @@ import {
 
 import { db } from "../db";
 import { toMoney } from "../lib/money";
-import { canonicalAccountType } from "../services/accounting/accountClassification";
+import { canonicalAccountType } from "../services/accounting/account/accountClassification";
 import { getPartyBalances } from "../services/accounting/balances/ledgerBalanceEngine";
 import { storage } from "../storage";
 

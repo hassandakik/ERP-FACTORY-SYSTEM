@@ -9,8 +9,8 @@ import {
   TRIP_PO_HEADERS,
   type PostedTripPoSource,
   type TripPoExportChoice,
-} from "../server/routes/factory/customer-orders/loadingDispatchPoExportModel";
-import { buildTripPoImportWorkbook } from "../server/routes/factory/customer-orders/loadingDispatchPoExportWorkbook";
+} from "../server/routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import { buildTripPoImportWorkbook } from "../server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportWorkbook";
 import { parsePoImportSheetRows } from "../server/routes/import/poImportExcelParser";
 import { readExcel, sheetToJson, writeWorkbook } from "../server/excelHelper";
 

@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +62,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-auto py-0.5 px-2 font-mono text-green-700 dark:text-green-400"
+                          className="h-auto py-0.5 px-2 font-mono text-success-soft-foreground"
                           onClick={() =>
                             payroll.setAttendanceDetail({
                               name: r.name,
@@ -79,7 +79,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-auto py-0.5 px-2 font-mono text-red-700 dark:text-red-400"
+                            className="h-auto py-0.5 px-2 font-mono text-destructive-soft-foreground"
                             onClick={() =>
                               payroll.setAttendanceDetail({
                                 name: r.name,
@@ -99,14 +99,13 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                     )}
                   </div>
                   {/* Salary breakdown */}
-                  <div className="flex flex-wrap items-center gap-3 text-sm font-mono ml-auto">
+                  <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
                     <span className="text-muted-foreground">Base: {formatUsd(r.base, 2)}</span>
                     {r.bonus > 0 && <span className="text-muted-foreground">Bonus: {formatUsd(r.bonus, 2)}</span>}
                     {r.transportMonthly > 0 && (
                       <span className="text-muted-foreground flex flex-wrap items-center gap-1">
                         <span>Transport/mo:</span>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.01"
                           min="0"
                           value={payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2)}
@@ -117,7 +116,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                           data-testid={`input-transport-${r.id}`}
                         />
                         {hasAtt && r.totalWorkingDays > 0 && (
-                          <span className="text-xs text-amber-600 dark:text-amber-400 font-mono whitespace-nowrap">
+                          <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
                             {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
                             {" = "}${proratedTransport.toFixed(2)}
                           </span>

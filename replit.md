@@ -34,7 +34,7 @@ A comprehensive ERP and POS system for multi-company warehouse management, optim
 ## Architecture decisions
 - **Full-stack TypeScript**: Enhances type safety from database schema to frontend UI.
 - **Drizzle ORM for Schema and Queries**: Provides type-safe database interactions and schema management. Runtime migrations are managed via a dedicated array, ensuring idempotent schema updates.
-- **Offline-First with IndexedDB**: Utilizes Dexie.js and a robust sync engine for resilience against network outages, including conflict resolution and draft autosave.
+- **Offline (off in production)**: Dexie.js (IndexedDB) code exists for draft autosave and a queued-sync mode, but wider offline mode is behind `OFFLINE_MODE_ENABLED`, which is `false` (`client/src/lib/featureFlags.ts`). The shipped app needs a connection; only the factory pressing-scan queue works offline. See `docs/ARCHITECTURE.md`.
 - **Multi-Tenancy and Modularity**: Supports `erp`, `factory`, and `properties` company types with isolated data, API namespaces, and UI components, sharing core accounting.
 - **Shared UI Primitives (`shadcn/ui`)**: Enforces visual consistency and improves developer velocity by providing a canonical set of reusable UI components.
 - **Centralized `adjustInventory` Helper**: All inventory mutations are routed through a single helper with row-level locking and cost calculations for data integrity.
@@ -47,7 +47,7 @@ A comprehensive ERP and POS system for multi-company warehouse management, optim
 - Full financial accounting and reporting (P&L, balance sheet).
 - AI Chatbot for ERP data queries.
 - Multi-entity support with isolated data.
-- POS system with custom pricing, profit comparison, and offline capabilities.
+- POS system with custom pricing and profit comparison (online only; offline sales are not enabled).
 - Rental management for properties and warehouses.
 - Factory production system with worker management, payroll, and bale tracking.
 - Customer ledger and statement generation.

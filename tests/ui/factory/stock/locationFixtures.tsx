@@ -1,7 +1,7 @@
 /** Mount Location Inventory over two locations and a small bale stock. */
 import React from "react";
 import { screen } from "@testing-library/react";
-import FactoryLocationInventory from "@/pages/factory/FactoryLocationInventory";
+import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 
 export const INV_URL = "/api/factory/location-inventory/11";

@@ -1,4 +1,5 @@
 // Extracted from ./TabDetail.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { gitContainersUrl } from "./helpers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { gitDetailTotals } from "./gitFlatHeaders";
-import { isCompleteGitReport } from "./gitReportScope";
+import { gitDetailCompany, groupGitDetailCompanies, isCompleteGitReport } from "./gitReportScope";
 import type { GitContainersResponse, EnrichedContainerApi, CompanyViewMode } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
@@ -18,7 +19,7 @@ export function useTabDetailState() {
   const { selectedCompany } = useCompany();
   const activeCompanyId = selectedCompany?.id;
   const role = viewer?.currentRole ?? viewer?.role;
-  const isTester = role === "ERP Tester";
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
   const [selectedMode, setCompanyMode] = useState<CompanyViewMode>("session");
@@ -46,20 +47,13 @@ export function useTabDetailState() {
   const filtered = useMemo(() => {
     if (!search) return allContainers;
     return allContainers.filter((r) =>
-      searchAny(search, r.containerNumber, r.companyName, r.transporter, r.agent, r.numberPlate, r.trackingLocation)
+      searchAny(search, r.containerNumber, gitDetailCompany(r).name, r.shopName, r.transporter, r.agent, r.numberPlate, r.trackingLocation, r.supplierName, r.supplierCode)
     );
   }, [allContainers, search]);
 
   const totals = useMemo(() => gitDetailTotals(filtered), [filtered]);
 
-  const companies = useMemo(() => {
-    const seen = new Map<number, { id: number; name: string; rows: EnrichedContainerApi[] }>();
-    for (const r of filtered) {
-      if (!seen.has(r.companyId)) seen.set(r.companyId, { id: r.companyId, name: r.companyName, rows: [] });
-      seen.get(r.companyId)!.rows.push(r);
-    }
-    return [...seen.values()];
-  }, [filtered]);
+  const companies = useMemo(() => groupGitDetailCompanies(filtered), [filtered]);
 
   // Derive the overview from the exact same filtered, company-scoped rows as the workbook.
   // Never show illustrative counts from the design mockup in production.
@@ -85,15 +79,15 @@ export function useTabDetailState() {
       label: "In Transit",
       value: statusSummary.inTransit,
       icon: Truck,
-      style: "border-emerald-300/60 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/20 ",
-      iconStyle: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
+      style: "border-success-soft-border bg-emerald-50 dark:bg-emerald-500/20 ",
+      iconStyle: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "At Port / Docs Missing",
       value: statusSummary.portDocsPending,
       icon: Anchor,
-      style: "border-amber-300/60 bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/20 ",
-      iconStyle: "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
+      style: "border-warning-soft-border bg-amber-50 dark:bg-amber-500/20 ",
+      iconStyle: "bg-warning-soft text-warning-soft-foreground",
     },
     {
       label: "Docs Received",

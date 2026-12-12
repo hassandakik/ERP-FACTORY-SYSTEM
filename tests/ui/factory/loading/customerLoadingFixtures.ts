@@ -2,7 +2,7 @@
  * Customer 8 (Lusaka Traders) for Customer Loading: Mixed shirts loaded 3 times
  * (30 bales, 1,500 kg); Kids wear and Shoes never loaded.
  */
-import type { CustomerLoadingProduct, CustomerLoadingResponse } from "@/pages/factory/customerLoadingTypes";
+import type { CustomerLoadingProduct, CustomerLoadingResponse } from "@/pages/factory/bales-hub/customerLoadingTypes";
 
 export const PRODUCTS = "/api/factory/customer-loading/products";
 export const today = new Date().toISOString().slice(0, 10);

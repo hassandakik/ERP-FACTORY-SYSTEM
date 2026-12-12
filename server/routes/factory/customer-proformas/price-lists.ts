@@ -16,6 +16,7 @@ import {
   priceListFromProformaInput,
   savePriceListInput,
 } from "./customerProformaRouteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerPriceListRoutes(app: Express) {
   // Destinations with a proforma or an explicitly saved destination price list.
@@ -122,7 +123,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
           [proformaId, companyId, customerId]
         );
         if (!proformaCheck.rowCount || proformaCheck.rowCount === 0) {
-          return res.status(404).json({ message: "Proforma not found" });
+          return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         }
 
         // An agreed price is owned by this proforma's customer + destination.

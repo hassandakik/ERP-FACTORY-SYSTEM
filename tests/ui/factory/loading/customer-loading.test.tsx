@@ -5,7 +5,7 @@
  * request. A product's loading history opens from its Loaded badge.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import CustomerLoading from "@/pages/factory/CustomerLoading";
+import CustomerLoading from "@/pages/factory/bales-hub/CustomerLoading";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { PRODUCTS, loading, today } from "./customerLoadingFixtures";
 

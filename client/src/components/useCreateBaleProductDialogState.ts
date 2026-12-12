@@ -12,6 +12,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import { productSourceOptions } from "@shared/factoryProductSource";
+import { API } from "@/lib/api/endpoints";
 
 const formSchema = z.object({
   grade: z.string().min(1, "Grade is required"),
@@ -40,14 +41,14 @@ export function useCreateBaleProductDialogState({
 }: Pick<CreateBaleProductDialogProps, "onOpenChange" | "adminAuth">) {
   const { toast } = useToast();
   const { colors } = useLabelDesignColors();
-  const canCreateProduct = useExistingRecordChangeAccess().canCreate("POST", "/api/factory/bale-products");
+  const canCreateProduct = useExistingRecordChangeAccess().canCreate("POST", API.factory.baleProducts.path);
 
   const companyId = useCompany().selectedCompany?.id;
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey("/api/factory/categories", companyId),
+    queryKey: companyQueryKey(API.factory.categories.path, companyId),
   });
   const { data: products } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+    queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
     enabled: Boolean(companyId),
   });
   const sources = productSourceOptions(products ?? []);
@@ -88,13 +89,13 @@ export function useCreateBaleProductDialogState({
       if (data.labelDesignColor) body.labelDesignColor = data.labelDesignColor;
       if (adminAuth) body.adminAuth = adminAuth;
 
-      const response = await factoryApiRequest("POST", "/api/factory/bale-products", body);
+      const response = await factoryApiRequest("POST", API.factory.baleProducts.path, body);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Failed to create product");
       return payload;
     },
     onSuccess: (product: { name?: string; nameEn?: string; articleCode?: string }) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Product created",
         description: `"${product.nameEn || product.name || "Product"}" created with article code ${product.articleCode || "—"}`,

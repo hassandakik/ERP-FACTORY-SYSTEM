@@ -1,111 +1,48 @@
 import { PosMobileNotes } from "./PosMobileNotes";
 import { PosSaleSubmitButton } from "./PosSaleHeader";
-import type { AuthMe } from "@shared/apiTypes";
+import type { SaleRow } from "./posTypes";
 import type {
-  BankAccountRow,
-  InventoryItem,
-  LedgerPickerAccount,
-  Location,
-  PosMutationPending,
-  SaleRow,
-} from "./posTypes";
-import type { PosItemSelectionOverrides } from "../hooks/usePosRowCalculations";
-import { PosMobileItemSheet, type PosItemRateInfo } from "./PosMobileItemSheet";
+  PosCart,
+  PosLineEditing,
+  PosLocationChoice,
+  PosSaleUser,
+  PosSaveAction,
+  PosSettlementController,
+} from "../sale/posSaleContracts";
+import { PosMobileItemSheet } from "./PosMobileItemSheet";
 import { usePosMobileLayoutModel } from "./PosMobileLayoutModel";
 import { PosMobileCustomerSection } from "./PosMobileCustomerSection";
 import { PosMobileProductPicker } from "./PosMobileProductPicker";
 import { PosMobileCartLines } from "./PosMobileCartLines";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface PosMobileLayoutProps {
-  posUser?: AuthMe | null;
-  editVoucherId?: string;
-  activeLocation: Location | null;
-  allLocations: Location[];
-  posAssignedLocations: Location[];
-  posSelectedLocation: Location | null;
-  setPosSelectedLocation: (loc: Location) => void;
-  setSelectedLocation: (loc: Location) => void;
-  saleDate: string;
-  setSaleDate: (date: string) => void;
-  paymentAccountType: string;
-  setPaymentAccountType: (type: "bank" | "cash") => void;
-  paymentAccountId: string | null;
-  setPaymentAccountId: (id: string) => void;
-  bankAccounts: BankAccountRow[];
-  cashLedgerAccounts: LedgerPickerAccount[];
-  isCreditSale: boolean;
-  setIsCreditSale: (v: boolean) => void;
-  mobileCustomerComboOpen: boolean;
-  setMobileCustomerComboOpen: (v: boolean) => void;
-  selectedCustomerId: string;
-  setSelectedCustomerId: (id: string) => void;
-  customerAccounts: LedgerPickerAccount[];
-  searchTerm: string;
-  setSearchTerm: (v: string) => void;
+  sale: PosSaleUser;
+  location: PosLocationChoice;
+  settlement: PosSettlementController;
+  /** Item search and line edits (the same rules the desktop grid uses). */
+  lines: PosLineEditing;
+  cart: { rows: SaleRow[]; setRows: PosCart["setRows"]; notes: string; setNotes: (v: string) => void };
   mobileSearchInputRef: React.RefObject<HTMLInputElement | null>;
-  inventory: InventoryItem[];
-  selectItem: (item: InventoryItem, targetRowOverride?: number, overrides?: PosItemSelectionOverrides) => void;
-  /** The POS stock rule; shows the zero-stock alert and returns false when the item may not be sold. */
-  ensureItemSellable: (item: InventoryItem) => boolean;
-  /** Default and reference prices for an item (the resolver the grid uses). */
-  resolveItemRate: (item: InventoryItem) => PosItemRateInfo;
-  rows: SaleRow[];
-  setRows: React.Dispatch<React.SetStateAction<SaleRow[]>>;
-  updateRow: (index: number, field: keyof SaleRow, value: string | number) => void;
-  notes: string;
-  setNotes: (v: string) => void;
-  saveMutation: PosMutationPending;
-  hasValidItems: boolean;
-  disableSave?: boolean;
-  handleSaveSale: () => void;
+  save: PosSaveAction;
   formatDisplayAmount: (v: number) => string;
-  isSpCompany?: boolean;
 }
 
+/** The phone and tablet sale screen: product search, sale settings, cart lines and the checkout bar. */
 export function PosMobileLayout({
-  posUser,
-  editVoucherId,
-  activeLocation,
-  allLocations,
-  posAssignedLocations,
-  posSelectedLocation,
-  setPosSelectedLocation,
-  setSelectedLocation,
-  saleDate,
-  setSaleDate,
-  paymentAccountType,
-  setPaymentAccountType,
-  paymentAccountId,
-  setPaymentAccountId,
-  bankAccounts,
-  cashLedgerAccounts,
-  isCreditSale,
-  setIsCreditSale,
-  mobileCustomerComboOpen,
-  setMobileCustomerComboOpen,
-  selectedCustomerId,
-  setSelectedCustomerId,
-  customerAccounts,
-  searchTerm,
-  setSearchTerm,
+  sale,
+  location,
+  settlement,
+  lines: { searchTerm, setSearchTerm, inventory, selectItem, ensureItemSellable, resolveItemRate, updateRow },
+  cart: { rows, setRows, notes, setNotes },
   mobileSearchInputRef,
-  inventory,
-  selectItem,
-  ensureItemSellable,
-  resolveItemRate,
-  rows,
-  setRows,
-  updateRow,
-  notes,
-  setNotes,
-  saveMutation,
-  hasValidItems,
-  disableSave,
-  handleSaveSale,
+  save,
   formatDisplayAmount,
-  isSpCompany,
 }: PosMobileLayoutProps) {
-  const lockedPosEdit = Boolean(posUser && editVoucherId);
+  const { tNode } = useModuleTranslation(posCatalog);
+
+  const lockedPosEdit = Boolean(sale.posUser && sale.editVoucherId);
   const m = usePosMobileLayoutModel({ searchTerm, inventory, selectItem, ensureItemSellable, rows });
 
   return (
@@ -122,30 +59,10 @@ export function PosMobileLayout({
       />
 
       <PosMobileCustomerSection
-        posUser={posUser}
+        sale={sale}
         lockedPosEdit={lockedPosEdit}
-        activeLocation={activeLocation}
-        allLocations={allLocations}
-        setSelectedLocation={setSelectedLocation}
-        posAssignedLocations={posAssignedLocations}
-        posSelectedLocation={posSelectedLocation}
-        setPosSelectedLocation={setPosSelectedLocation}
-        saleDate={saleDate}
-        setSaleDate={setSaleDate}
-        isSpCompany={isSpCompany}
-        isCreditSale={isCreditSale}
-        setIsCreditSale={setIsCreditSale}
-        mobileCustomerComboOpen={mobileCustomerComboOpen}
-        setMobileCustomerComboOpen={setMobileCustomerComboOpen}
-        selectedCustomerId={selectedCustomerId}
-        customerAccounts={customerAccounts}
-        setSelectedCustomerId={setSelectedCustomerId}
-        paymentAccountType={paymentAccountType}
-        setPaymentAccountType={setPaymentAccountType}
-        paymentAccountId={paymentAccountId}
-        setPaymentAccountId={setPaymentAccountId}
-        bankAccounts={bankAccounts}
-        cashLedgerAccounts={cashLedgerAccounts}
+        location={location}
+        settlement={settlement}
       />
 
       <PosMobileCartLines
@@ -178,7 +95,8 @@ export function PosMobileLayout({
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">
-              {m.validRows.length} {m.validRows.length === 1 ? "item" : "items"} · Qty {m.quantity.toFixed(0)}
+              {m.validRows.length} {m.validRows.length === 1 ? "item" : "items"}{" "}
+              {tNode("pos.posMobileLayout.qty", { quantity: m.quantity.toFixed(0) })}
             </p>
             <p className="truncate font-mono text-xl font-bold tabular-nums sm:text-2xl">
               {formatDisplayAmount(m.total)}
@@ -187,12 +105,12 @@ export function PosMobileLayout({
           <PosSaleSubmitButton
             className="min-h-12 min-w-34 shrink-0 px-5 text-base font-semibold"
             size="lg"
-            onClick={handleSaveSale}
-            disabled={saveMutation?.isPending || !hasValidItems || disableSave}
+            onClick={save.onSave}
+            disabled={save.pending || !save.hasValidItems || save.blocked}
             data-testid="button-mobile-checkout"
-            pending={Boolean(saveMutation?.isPending)}
+            pending={save.pending}
             pendingLabel="Saving…"
-            label={editVoucherId ? "Update Sale" : "Checkout"}
+            label={sale.editVoucherId ? "Update Sale" : "Checkout"}
             showIcon={false}
           />
         </div>

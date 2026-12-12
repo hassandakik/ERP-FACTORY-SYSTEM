@@ -1,68 +1,53 @@
-// Extracted from ./ProductionBonusCheckoutPanel.tsx
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+// Extracted from ./ProductionBonusCheckoutPanel.tsx; built on FormDialog.
+import type { Dispatch, SetStateAction } from "react";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { PaymentRow } from "@/pages/factory/productiontargets/ProductionBonusCheckoutPanelSummarizeByWorker";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
 import type { useProductionBonusCheckoutPanelState } from "./useProductionBonusCheckoutPanelState";
-import type { UseMutationResult } from "@tanstack/react-query";
+
+type PanelState = ReturnType<typeof useProductionBonusCheckoutPanelState>;
+
+const reverseSchema = z.object({ reason: requiredText() });
 
 export function ProductionBonusReverseDialog({
   reverse,
   setReverse,
   t,
-  reverseReason,
-  setReverseReason,
   reverseMutation,
 }: {
   reverse: PaymentRow | null;
   setReverse: Dispatch<SetStateAction<PaymentRow | null>>;
-  t: ReturnType<typeof useProductionBonusCheckoutPanelState>["t"];
-  reverseReason: string;
-  setReverseReason: Dispatch<SetStateAction<string>>;
-  reverseMutation: UseMutationResult<unknown, Error, void, unknown>;
+  t: PanelState["t"];
+  reverseMutation: PanelState["reverseMutation"];
 }) {
+  const form = useFormDialogForm(reverseSchema, { reason: "" });
   return (
-    <Dialog
+    <FormDialog
       open={Boolean(reverse)}
       onOpenChange={(open) => {
         if (!open) setReverse(null);
       }}
+      form={form}
+      title={t("reverseTitle")}
+      description={t("reverseHint")}
+      onSubmit={(values) => reverseMutation.mutateAsync(values.reason)}
+      pending={reverseMutation.isPending}
+      submitVariant="destructive"
+      submitLabel={t("confirmReverse")}
+      cancelLabel={t("cancel")}
+      otherErrors="caller"
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("reverseTitle")}</DialogTitle>
-          <DialogDescription>{t("reverseHint")}</DialogDescription>
-        </DialogHeader>
-        <label className="space-y-1 text-sm">
-          {t("reason")}
-          <Input
-            value={reverseReason}
-            onChange={(event) => setReverseReason(event.target.value)}
-            placeholder={t("reasonHint")}
-          />
-        </label>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setReverse(null)}>
-            {t("cancel")}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={!reverseReason.trim() || reverseMutation.isPending}
-            onClick={() => reverseMutation.mutate()}
-          >
-            {t("confirmReverse")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <FormTextField
+        control={form.control}
+        name="reason"
+        label={t("reason")}
+        required
+        inputProps={{ placeholder: t("reasonHint") }}
+      />
+    </FormDialog>
   );
 }

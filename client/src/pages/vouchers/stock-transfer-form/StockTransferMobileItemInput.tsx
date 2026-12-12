@@ -105,7 +105,7 @@ export function StockTransferMobileItemInput({
             <button
               key={item.stockItemId}
               type="button"
-              className="w-full text-left px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
+              className="w-full text-start px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
               onMouseDown={(e) => {
                 e.preventDefault();
                 const sourceId = Number(transferInventorySource);

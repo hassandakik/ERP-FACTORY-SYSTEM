@@ -4,6 +4,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -55,9 +56,8 @@ export function FactoryWorkerRepaymentFields({
         </div>
         <div className="space-y-2">
           <Label htmlFor="advance-repayment-amount">Amount received (USD)</Label>
-          <Input
+          <NumericInput
             id="advance-repayment-amount"
-            type="number"
             min="0.01"
             max={maxRepay}
             step="0.01"

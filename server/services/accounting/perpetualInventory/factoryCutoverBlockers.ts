@@ -24,7 +24,7 @@ import { sql } from "drizzle-orm";
 
 import type { DatabaseOrTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
-import { planFactoryFxLegacyRepair } from "../../factory/factoryFxLegacyRepair";
+import { planFactoryFxLegacyRepair } from "../../factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { factoryStockValuation, type FactoryStockValuation } from "./factoryValuation";
 
 export interface NoMixCataloguePricedBales {

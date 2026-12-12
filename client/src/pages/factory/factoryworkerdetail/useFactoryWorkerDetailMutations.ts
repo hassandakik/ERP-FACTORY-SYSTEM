@@ -6,6 +6,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
 import { errorMessage, isHandledGlobally } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryWorkerDetailMutations({
   docInputRef,
@@ -76,7 +77,7 @@ export function useFactoryWorkerDetailMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Advance recorded" });
       setAdvanceAmount("");
       setAdvanceNotes("");
@@ -112,7 +113,7 @@ export function useFactoryWorkerDetailMutations({
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({
         title: `${data.count} advance${data.count !== 1 ? "s" : ""} repaid`,
         description: `Total: $${data.totalRepaid.toFixed(2)}`,
@@ -138,7 +139,7 @@ export function useFactoryWorkerDetailMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Advance deleted" });
     },
     onError: (err: Error) => {
@@ -158,7 +159,7 @@ export function useFactoryWorkerDetailMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Document deleted" });
     },
     onError: (err: Error) => {
@@ -184,7 +185,7 @@ export function useFactoryWorkerDetailMutations({
         const err = await res.json();
         throw new Error(err.message || "Upload failed");
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Document uploaded" });
     } catch (err: unknown) {
       toast({ title: "Upload failed", description: errorMessage(err), variant: "destructive" });
@@ -205,9 +206,9 @@ export function useFactoryWorkerDetailMutations({
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Marked as paid" });
       setPayOpen(false);
       setPayTargetId(null);
@@ -231,7 +232,7 @@ export function useFactoryWorkerDetailMutations({
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Accounting entry generated" });
       setFixAcctOpen(false);
       setFixAcctTargetId(null);
@@ -254,8 +255,8 @@ export function useFactoryWorkerDetailMutations({
       return res.json();
     },
     onSuccess: (data: FactoryWorker) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Worker reactivated", description: `${data.fullName} is now active again.` });
     },
     onError: (err: Error) => {

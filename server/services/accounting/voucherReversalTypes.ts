@@ -1,5 +1,5 @@
 // Extracted from ./voucherReversal.ts
-import type { VoucherWithEntries } from "./accountingTypes";
+import type { VoucherWithEntries } from "./account/accountingTypes";
 import { type PostingActor } from "./centralPostingEngine";
 import { type CompanyScopedTransaction } from "../security/transactionCompanyScope";
 

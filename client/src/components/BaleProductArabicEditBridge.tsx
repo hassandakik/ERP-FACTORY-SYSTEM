@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { API } from "@/lib/api/endpoints";
 
 interface ProductTranslation {
   id: number;
@@ -174,7 +175,7 @@ export function BaleProductArabicEditBridge() {
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || "Unable to update Arabic translation");
-        await queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+        await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
         await loadProducts().catch(() => undefined);
         dirtyRef.current = false;
         hydratedKeyRef.current = null;

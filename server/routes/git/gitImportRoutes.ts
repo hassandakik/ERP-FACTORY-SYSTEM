@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import { importUndoStore, pruneImportUndoStore } from "./_helpers";
 import { registerGitImportTemplateRoutes } from "./registerGitImportTemplateRoutes";
 import { registerGitExcelImportRoutes } from "./registerGitExcelImportRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerGitImportRoutes(app: Express) {
   registerGitImportTemplateRoutes(app);
@@ -50,7 +51,7 @@ function registerGitImportUndoRoutes(app: Express) {
             .json({ message: "Undo data not found — it may have expired (2 hr limit) or already been used." });
         }
         if (snap.companyId !== req.session.currentCompanyId) {
-          return res.status(403).json({ message: "Forbidden" });
+          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         }
 
         let reverted = 0;

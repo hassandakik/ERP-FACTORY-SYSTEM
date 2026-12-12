@@ -4,7 +4,6 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 
@@ -38,6 +37,7 @@ export function useLocationCostPriceOverrideState() {
   };
 
   const downloadTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
       { barcode: "ITEM001", costPrice: "125.50" },
       { barcode: "ITEM002", costPrice: "95.75" },
@@ -53,6 +53,7 @@ export function useLocationCostPriceOverrideState() {
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
     setFile(selectedFile);

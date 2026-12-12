@@ -1,7 +1,9 @@
+import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 // Extracted from ./centralJournalLifecycleRoute.ts to keep that module under the source-size cap.
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import type { NextFunction, Request, Response } from "express";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import {
   createTenantDatabaseScope,
@@ -18,8 +20,73 @@ import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { updateActiveJournalTx } from "./updateActiveJournalTx";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "./journalPcCapture";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
+import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
+
+type JournalWhatsAppPrompt = {
+  prompt: boolean;
+  accountId?: number;
+  voucherDate?: string;
+  month?: string;
+};
+
+/** The WhatsApp prompt check is non-fatal: a failure is logged and no prompt is offered. */
+async function journalWhatsAppPrompt(p: {
+  companyId: number;
+  voucherId: number;
+  voucherDate: string;
+  entries: Parameters<typeof checkVoucherWhatsAppPrompt>[0]["entries"];
+  mainAccountId: number | undefined;
+  mainAccountType: string | undefined;
+}): Promise<JournalWhatsAppPrompt> {
+  const { companyId, voucherId, voucherDate, entries, mainAccountId, mainAccountType } = p;
+  let whatsapp: JournalWhatsAppPrompt = { prompt: false };
+  try {
+    whatsapp = await checkVoucherWhatsAppPrompt({
+      companyId,
+      voucherType: "Journal",
+      voucherDate,
+      preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+      entries,
+    });
+  } catch (error: unknown) {
+    logger.error("Central journal update WhatsApp check failed (non-fatal)", {
+      companyId,
+      voucherId,
+      error,
+    });
+  }
+  return whatsapp;
+}
+
+/** A closed-period management journal edit posts a current-period correction before any ordinary edit. */
+async function closedPeriodJournalCorrectionTx(
+  tx: DbTransaction,
+  p: {
+    req: Request;
+    companyId: number;
+    voucherId: number;
+    userId: Request["session"]["userId"];
+    counterpart: Awaited<ReturnType<typeof findIntercompanyCounterpart>>;
+    role: string;
+    proposed: Parameters<typeof correctClosedManagementLedgerTx>[1]["proposed"];
+  }
+) {
+  if (p.counterpart || pcLocalEntryMode()) return null;
+  return correctClosedManagementLedgerTx(tx, {
+    companyId: p.companyId,
+    voucherId: p.voucherId,
+    role: p.role,
+    actor: { userId: String(p.userId), username: p.req.session.username || "unknown" },
+    proposed: p.proposed,
+    versionCheck: {
+      expectedVersion: expectedVoucherVersion(p.req.body),
+      route: "PATCH /api/vouchers/:id/journal",
+    },
+  });
+}
 
 export async function updateActiveJournal(req: Request, res: Response, next: NextFunction): Promise<void> {
   const startedAt = Date.now();
@@ -124,8 +191,19 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
           )
         : work();
 
+    const liveAccess = await getActiveCompanyPermissionContext(req);
     const result = await inEditScope(() =>
       db.transaction(async (tx) => {
+        const correction = await closedPeriodJournalCorrectionTx(tx, {
+          req,
+          companyId,
+          voucherId,
+          userId,
+          counterpart,
+          role: liveAccess.role,
+          proposed: built.request,
+        });
+        if (correction) return correction;
         // A PC in entry mode records the edit for the cloud with the voucher as
         // it saw it before (Phase D1); elsewhere this does nothing.
         const beforeSha256 = await pcJournalEditSnapshotTx(tx, companyId, voucherId, counterpart);
@@ -135,6 +213,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
           built,
           counterpart,
           actor: { userId, username: req.session.username },
+          versionCheck: { expectedVersion: expectedVoucherVersion(req.body), route: "PATCH /api/vouchers/:id/journal" },
         });
         await capturePcJournalEditTx(tx, {
           companyId,
@@ -147,27 +226,15 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       })
     );
 
-    let whatsapp: {
-      prompt: boolean;
-      accountId?: number;
-      voucherDate?: string;
-      month?: string;
-    } = { prompt: false };
-    try {
-      whatsapp = await checkVoucherWhatsAppPrompt({
-        companyId,
-        voucherType: "Journal",
-        voucherDate,
-        preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
-        entries,
-      });
-    } catch (error: unknown) {
-      logger.error("Central journal update WhatsApp check failed (non-fatal)", {
-        companyId,
-        voucherId,
-        error,
-      });
-    }
+    if (sendClosedPeriodCorrection(res, result)) return;
+    const whatsapp = await journalWhatsAppPrompt({
+      companyId,
+      voucherId,
+      voucherDate,
+      entries,
+      mainAccountId,
+      mainAccountType,
+    });
 
     logger.info("central journal update succeeded", {
       module: "vouchers",

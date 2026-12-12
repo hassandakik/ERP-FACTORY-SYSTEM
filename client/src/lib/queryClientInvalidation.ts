@@ -1,5 +1,6 @@
 // Extracted from ./queryClient.ts
 import { queryClient } from "./queryClientGetQueryFn";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * Returns a TanStack Query predicate that matches any query whose first key
@@ -23,22 +24,22 @@ export function keyStartsWith(prefix: string) {
  */
 export function invalidateContainerLandedCostQueries() {
   queryClient.invalidateQueries({ predicate: keyStartsWith("/api/offloads") });
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/containers") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith(API.containers.list.path) });
   queryClient.invalidateQueries({ predicate: keyStartsWith("/api/inventory") });
   queryClient.invalidateQueries({ predicate: keyStartsWith("/api/location-inventory") });
 }
 
 export function invalidateCustomerBalances(customerId?: number | string) {
   // Customers list (factory + ERP)
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers") });
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/customers") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
+  queryClient.invalidateQueries({ predicate: keyStartsWith(API.customers.list.path) });
   // Accounts list / ledger balance / pre-period
   queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts") });
   // Voucher list (caller may also invalidate detail key directly)
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/vouchers") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith(API.vouchers.root.path) });
   if (customerId !== undefined && customerId !== null) {
     queryClient.invalidateQueries({
-      queryKey: ["/api/factory/customers", customerId, "statement"],
+      queryKey: [API.factory.customers.path, customerId, "statement"],
     });
   }
 }

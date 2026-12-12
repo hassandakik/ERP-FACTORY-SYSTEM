@@ -47,7 +47,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
                     <TableRow>
                       <TableHead>Reference</TableHead>
                       <TableHead>Product</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
+                      <TableHead className="text-end">Weight (kg)</TableHead>
                       <TableHead>Location</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -56,7 +56,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
                       <TableRow key={b.id} data-testid={`row-preview-bale-${b.id}`}>
                         <TableCell className="font-mono text-sm">{b.baleReference}</TableCell>
                         <TableCell className="text-sm">{b.productName}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{fmtNum(b.weightKg)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{fmtNum(b.weightKg)}</TableCell>
                         <TableCell className="text-sm">{b.locationName}</TableCell>
                       </TableRow>
                     ))}
@@ -104,7 +104,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
                   disabled={finalizeMutation.isPending}
                   data-testid="button-confirm-finalize"
                 >
-                  <CheckCircle className="mr-2 h-4 w-4" />
+                  <CheckCircle className="me-2 h-4 w-4" />
                   Confirm & Finalize
                 </Button>
               </div>

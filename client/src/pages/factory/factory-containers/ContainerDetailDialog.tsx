@@ -17,6 +17,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { getContainerStatusLabel } from "./otwHelpers";
 import type { ContainerWithSupplier } from "./otwHelpers";
 import type { ApiListRow } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 interface ContainerOtherChargeRow {
   id: number;
@@ -65,7 +66,7 @@ export function ContainerDetailDialog({
 }: ContainerDetailDialogProps) {
   const recordChanges = useExistingRecordChangeAccess();
   const { data: viewContainerCharges = [] } = useQuery<ContainerOtherChargeRow[]>({
-    queryKey: ["/api/factory/containers", container?.id, "other-charges"],
+    queryKey: [API.factory.containers.path, container?.id, "other-charges"],
     queryFn: async () => {
       if (!container) return [];
       const res = await factoryApiRequest("GET", `/api/factory/containers/${container.id}/other-charges`);
@@ -126,21 +127,21 @@ export function ContainerDetailDialog({
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Goods</p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
               <span className="text-muted-foreground">Weight</span>
-              <span className="font-mono text-right">{formatNumber(totalKg)} kg</span>
+              <span className="font-mono text-end">{formatNumber(totalKg)} kg</span>
               <span className="text-muted-foreground">Rate</span>
-              <span className="font-mono text-right">
+              <span className="font-mono text-end">
                 {ccy} {formatNumber(ratePerKg)} / kg
               </span>
               {ccy !== "USD" && fxRate !== 1 && (
                 <>
                   <span className="text-muted-foreground">FX Rate</span>
-                  <span className="font-mono text-right">
+                  <span className="font-mono text-end">
                     1 {ccy} = {fxRate} USD
                   </span>
                 </>
               )}
               <span className="text-muted-foreground font-medium">Base Value</span>
-              <span className="font-mono font-semibold text-right">
+              <span className="font-mono font-semibold text-end">
                 {ccy} {formatNumber(baseValue)}
               </span>
             </div>
@@ -152,13 +153,13 @@ export function ContainerDetailDialog({
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Freight</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <span className="text-muted-foreground">Amount</span>
-                  <span className="font-mono text-right">
+                  <span className="font-mono text-end">
                     {freightCcy} {formatNumber(freightAmt)}
                   </span>
                   {freightAccName && (
                     <>
                       <span className="text-muted-foreground">Account</span>
-                      <span className="text-right truncate">{freightAccName}</span>
+                      <span className="text-end truncate">{freightAccName}</span>
                     </>
                   )}
                 </div>
@@ -174,13 +175,13 @@ export function ContainerDetailDialog({
                   {legacyOtherAmt > 0 && (
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                       <span className="text-muted-foreground">Other Charges (legacy)</span>
-                      <span className="font-mono text-right">
+                      <span className="font-mono text-end">
                         {ccy} {formatNumber(legacyOtherAmt)}
                       </span>
                       {legacyOtherAccName && (
                         <>
                           <span className="text-muted-foreground">Account</span>
-                          <span className="text-right truncate">{legacyOtherAccName}</span>
+                          <span className="text-end truncate">{legacyOtherAccName}</span>
                         </>
                       )}
                     </div>
@@ -193,13 +194,13 @@ export function ContainerDetailDialog({
                     return (
                       <div key={ch.id} className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                         <span className="text-muted-foreground">{ch.description || "Charge"}</span>
-                        <span className="font-mono text-right">
+                        <span className="font-mono text-end">
                           {ch.currencyCode || ccy} {formatNumber(parseFloat(ch.amount || "0"))}
                         </span>
                         {accName && (
                           <>
-                            <span className="text-muted-foreground pl-3">↳ Account</span>
-                            <span className="text-right truncate text-xs text-muted-foreground">{accName}</span>
+                            <span className="text-muted-foreground ps-3">↳ Account</span>
+                            <span className="text-end truncate text-xs text-muted-foreground">{accName}</span>
                           </>
                         )}
                       </div>
@@ -215,25 +216,25 @@ export function ContainerDetailDialog({
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Commission</p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono text-right">
+                <span className="font-mono text-end">
                   {commCcy} {formatNumber(commAmt)}
                 </span>
                 {brokerName && (
                   <>
                     <span className="text-muted-foreground">Broker</span>
-                    <span className="text-right">{brokerName}</span>
+                    <span className="text-end">{brokerName}</span>
                   </>
                 )}
                 {commAccName && (
                   <>
                     <span className="text-muted-foreground">Account</span>
-                    <span className="text-right truncate">{commAccName}</span>
+                    <span className="text-end truncate">{commAccName}</span>
                   </>
                 )}
                 {vc.commissionNotes && (
                   <>
                     <span className="text-muted-foreground">Notes</span>
-                    <span className="text-right">{vc.commissionNotes}</span>
+                    <span className="text-end">{vc.commissionNotes}</span>
                   </>
                 )}
               </div>
@@ -254,7 +255,7 @@ export function ContainerDetailDialog({
               onEdit(container);
             }}
           >
-            <Pencil className="h-4 w-4 mr-2" />
+            <Pencil className="h-4 w-4 me-2" />
             Edit
           </Button>
         </DialogFooter>

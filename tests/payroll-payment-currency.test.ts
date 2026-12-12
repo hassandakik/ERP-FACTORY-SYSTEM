@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { payrollPaymentLines } from "../server/routes/erp-payroll/payrollPaymentCurrency";
-import { buildErpVoucherEntries } from "../server/services/accounting/erpVoucherPosting";
+import { payrollPaymentLines } from "../server/services/payroll/payrollPaymentCurrency";
+import { buildErpVoucherEntries } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 describe("ERP payroll payment currency", () => {
   const lines = [{ employeeId: 1, debit: "2150" }, { ledgerAccountId: 2, credit: "2150" }];
   it("preserves the existing USD path", () => expect(payrollPaymentLines(lines, null, "native")).toBe(lines));

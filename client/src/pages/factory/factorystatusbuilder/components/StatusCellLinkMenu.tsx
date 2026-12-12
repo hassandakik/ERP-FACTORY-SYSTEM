@@ -39,7 +39,7 @@ export function StatusCellLinkMenu({
 }) {
   return (
     <div
-      className={`absolute top-0.5 right-0.5 z-10 transition-opacity ${isLinked ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100"}`}
+      className={`absolute top-0.5 end-0.5 z-10 transition-opacity ${isLinked ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100"}`}
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

@@ -88,7 +88,6 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
     setDeleteTarget,
     setFilterStatus,
     setFilterWorker,
-    setForm,
     setPostAccountingOpen,
     setPostCashAccountId,
     setReconcileOpen,
@@ -181,7 +180,6 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
         createMutation={createMutation}
         form={form}
         setAddOpen={setAddOpen}
-        setForm={setForm}
         workers={workers}
       />
 

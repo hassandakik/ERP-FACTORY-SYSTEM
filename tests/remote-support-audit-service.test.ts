@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildRemoteSupportAuditChanges,
   remoteSupportCommandAuditDetails,
-} from "../server/services/remoteSupportAuditService";
-import type { RemoteControlSession } from "../server/services/remoteControlSessionService";
+} from "../server/services/remote-support-audit/remoteSupportAuditService";
+import type { RemoteControlSession } from "../server/services/remote-control-session/remoteControlSessionService";
 
 function session(): RemoteControlSession {
   return {

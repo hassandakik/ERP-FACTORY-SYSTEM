@@ -5,7 +5,7 @@ import { PostingValidationError } from "../accounting/postingValidationError";
 import type { DbTransaction } from "../../db";
 import { sackPaymentEnabled } from "./factorySackPaymentContracts";
 import { resultRows } from "../../lib/queryResult";
-import type { VoucherEntryInsertFields, VoucherInsertFields } from "../accounting/accountingTypes";
+import type { VoucherEntryInsertFields, VoucherInsertFields } from "../accounting/account/accountingTypes";
 
 // This capability is held only while a validated paired settlement posts one
 // specific leg in its own transaction. A voucher number/source supplied by

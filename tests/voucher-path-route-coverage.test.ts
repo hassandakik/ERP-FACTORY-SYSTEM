@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { replayAuthorizationContext } from "../server/services/accounting/replayAuthorizationContext";
+import { replayAuthorizationContext } from "../server/services/accounting/shared/replayAuthorizationContext";
 import {
   resolveVoucherPathCompanyId,
   voucherPathRequestFingerprint,
-} from "../server/services/accounting/voucherPathto6Boundary";
+} from "../server/services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 import { isPhase5OperationalVoucherRequest } from "../shared/voucherPathIdentityPolicy";
 
 describe("Phase 5 endpoint-level voucher coverage", () => {

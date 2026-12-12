@@ -42,7 +42,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
         {...tableProps}
       >
         <thead>
-          <tr className="border-b border-violet-500/20 bg-slate-100 text-slate-700 dark:bg-violet-950/60 dark:text-violet-100">
+          <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
             {cols.map((h) => (
               <th
                 key={h}
@@ -56,7 +56,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
         <tbody>
           {prepaidTransitRows.map((r) => (
             <tr key={`prepaid-transit-${r.id}`} className="border-b bg-emerald-50/60 dark:bg-emerald-950/20">
-              <td className="py-0.5 px-2 font-mono font-semibold text-center text-emerald-800 dark:text-emerald-300">
+              <td className="py-0.5 px-2 font-mono font-semibold text-center text-success-soft-foreground">
                 {r.containerNumber}
               </td>
               <td className="py-0.5 px-2 text-center">{r.supplierCode ?? r.supplierName ?? "—"}</td>
@@ -65,11 +65,14 @@ export function AgentCardTable(props: AgentCardTableProps) {
               <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
               <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
               <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-              <td className="py-0.5 px-2 text-right">{formatUsd(r.dutyFee, 0)}</td>
+              <td className="py-0.5 px-2 text-end">{formatUsd(r.dutyFee, 0)}</td>
               <td className="py-0.5 px-2 text-center text-muted-foreground">—</td>
-              <td className="py-0.5 px-2 text-right font-semibold">{formatUsd(r.dutyFee, 0)}</td>
+              <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.dutyFee, 0)}</td>
               <td className="py-0.5 px-2 text-center">
-                <Badge variant="success" className="text-[11px] no-default-active-elevate">
+                <Badge
+                  variant="success"
+                  className="text-[11px] no-default-active-elevate"
+                >
                   Prepaid
                 </Badge>
               </td>
@@ -93,7 +96,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                     onClick={() => setAllPrepaidMutate(effectivePrepaidIds.filter((id) => id !== r.id))}
                     title="Remove from prepaid"
                     data-testid={`button-unprepaid-transit-${r.id}`}
-                    className="text-muted-foreground hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                    className="text-muted-foreground hover:text-destructive-soft-foreground transition-colors"
                   >
                     <XIcon className="h-3 w-3" />
                   </button>
@@ -104,7 +107,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
 
           {isReconciled ? (
             <tr>
-              <td colSpan={12} className="py-3 px-3 text-center text-green-700 dark:text-green-400 italic text-xs">
+              <td colSpan={12} className="py-3 px-3 text-center text-success-soft-foreground italic text-xs">
                 All containers reconciled by manual entries — no outstanding balance.
               </td>
             </tr>
@@ -130,14 +133,17 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
                 <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
                 <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-                <td className="py-0.5 px-2 text-right">{formatUsd(r.dutyFee, 0)}</td>
-                <td className="py-0.5 px-2 text-right text-green-600 dark:text-green-500">
+                <td className="py-0.5 px-2 text-end">{formatUsd(r.dutyFee, 0)}</td>
+                <td className="py-0.5 px-2 text-end text-success-soft-foreground">
                   {r.clearedAmount > 0 ? formatUsd(r.clearedAmount, 0) : "—"}
                 </td>
-                <td className="py-0.5 px-2 text-right font-semibold">{formatUsd(r.remainingAmount, 0)}</td>
+                <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.remainingAmount, 0)}</td>
                 <td className="py-0.5 px-2 text-center">
                   {r.allocationStatus === "Partially Cleared" ? (
-                    <Badge variant="warning" className="text-[11px] no-default-active-elevate">
+                    <Badge
+                      variant="warning"
+                      className="text-[11px] no-default-active-elevate"
+                    >
                       Partial
                     </Badge>
                   ) : (
@@ -153,7 +159,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                       onClick={() => moveToTop(r.id)}
                       title="Top priority"
                       data-testid={`button-move-top-${r.id}`}
-                      className="disabled:opacity-20 hover:text-orange-600 dark:hover:text-orange-400 text-muted-foreground transition-colors"
+                      className="disabled:opacity-20 hover:text-warning-soft-foreground text-muted-foreground transition-colors"
                     >
                       <ChevronsUp className="h-3 w-3" />
                     </button>
@@ -189,7 +195,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
               const baseCls = isDebit
                 ? "bg-green-600 text-white font-bold"
                 : isCredit
-                  ? "bg-red-600 text-white font-bold"
+                  ? "bg-destructive text-white font-bold"
                   : "bg-slate-500 text-white font-bold";
               const balLabel = isDebit ? "Dr" : isCredit ? "Cr" : "";
               if (hasAdjustments && adjustedBalance !== null) {
@@ -199,9 +205,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
                       <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
                         Account Balance
                       </td>
-                      <td className="py-2 px-3 text-right text-sm font-bold tabular-nums" data-label="Balance">
+                      <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
                         {formatUsd(Math.abs(rawBal), 0)}
-                        {balLabel && <span className="ml-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
+                        {balLabel && <span className="ms-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
                       </td>
                       <td colSpan={2} />
                     </tr>
@@ -210,20 +216,20 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 const adjLabel = adjustedBalance >= 0 ? "Dr" : "Cr";
                 const adjRowCls =
                   isMismatch && !allBudgetDesignated
-                    ? "bg-red-700 text-white font-bold"
+                    ? "bg-destructive text-white font-bold"
                     : adjustedBalance > 0
                       ? "bg-green-600 text-white font-bold"
                       : adjustedBalance < 0
-                        ? "bg-red-600 text-white font-bold"
+                        ? "bg-destructive text-white font-bold"
                         : "bg-slate-500 text-white font-bold";
                 return (
                   <tr className={adjRowCls}>
                     <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
                       Account Balance
                     </td>
-                    <td className="py-2 px-3 text-right text-sm font-bold tabular-nums" data-label="Balance">
+                    <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
                       {formatUsd(adjAbs, 0)}
-                      <span className="ml-1.5 text-[11px] opacity-80 font-semibold">({adjLabel})</span>
+                      <span className="ms-1.5 text-[11px] opacity-80 font-semibold">({adjLabel})</span>
                     </td>
                     <td colSpan={2} />
                   </tr>
@@ -234,9 +240,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
                   <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
                     Account Balance
                   </td>
-                  <td className="py-2 px-3 text-right text-sm font-bold tabular-nums" data-label="Balance">
+                  <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
                     {formatUsd(Math.abs(rawBal), 0)}
-                    {balLabel && <span className="ml-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
+                    {balLabel && <span className="ms-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
                   </td>
                   <td />
                   <td />

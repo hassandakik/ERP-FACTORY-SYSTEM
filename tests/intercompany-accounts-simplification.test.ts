@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { technicalProfitNettingLines } from "../server/services/intercompany/technicalProfitNetting";
+import { technicalProfitNettingLines } from "../server/services/intercompany/payment-core/technicalProfitNetting";
 import {
   presentIntercompanyAccount,
   showInIntercompanyAccountsOverview,

@@ -56,7 +56,7 @@ export function RawStockTableHeader({
           { header: "Value (USD)", value: (row) => parseFloat(row.valueRemainingUsd), type: "number" },
         ]}
         resource="factory.raw_stock"
-        className="ml-auto h-9"
+        className="ms-auto h-9"
       />
       {zeroBalanceCount > 0 && (
         <Button

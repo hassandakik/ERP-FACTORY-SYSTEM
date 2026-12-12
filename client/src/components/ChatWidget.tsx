@@ -59,7 +59,7 @@ export function ChatWidget() {
 
   return (
     <div
-      className={cn("fixed z-50", showFullscreen ? "inset-0 flex items-center justify-center" : "bottom-4 right-4")}
+      className={cn("fixed z-50", showFullscreen ? "inset-0 flex items-center justify-center" : "bottom-4 end-4")}
       data-testid="chat-widget-container"
     >
       {!m.isOpen ? (
@@ -78,7 +78,7 @@ export function ChatWidget() {
         </button>
       ) : m.isMinimized ? (
         <div
-          className="relative flex items-center gap-1 rounded-full bg-card border shadow-lg hover:shadow-xl transition-shadow pl-1 pr-1 py-1"
+          className="relative flex items-center gap-1 rounded-full bg-card border shadow-lg hover:shadow-xl transition-shadow ps-1 pe-1 py-1"
           data-testid="chat-minimized-bar"
         >
           <button
@@ -86,15 +86,15 @@ export function ChatWidget() {
             onClick={m.handleRestoreFromMinimized}
             data-testid="button-restore-chat"
             title="Reopen chat"
-            className="flex items-center gap-3 rounded-full pl-2 pr-1 py-1"
+            className="flex items-center gap-3 rounded-full ps-2 pe-1 py-1"
           >
             <div className="h-8 w-8 rounded-full bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center shrink-0">
               <Sparkles className="h-4 w-4 text-blue-500 dark:text-blue-400" />
             </div>
-            <div className="text-left pr-1">
+            <div className="text-start pe-1">
               <p className="text-sm font-medium leading-tight">ERP Assistant</p>
               <div className="flex items-center gap-1.5">
-                <Circle className="h-1.5 w-1.5 fill-green-500 text-green-500" />
+                <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
                 <span className="text-xs text-muted-foreground">
                   {m.hasNewSinceMinimized ? "New response" : "Online"}
                 </span>
@@ -103,7 +103,7 @@ export function ChatWidget() {
           </button>
           {m.hasNewSinceMinimized && (
             <span
-              className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-red-500 border-2 border-background"
+              className="absolute -top-1 -end-1 h-3 w-3 rounded-full bg-destructive border-2 border-background"
               data-testid="indicator-unread-chat"
             />
           )}

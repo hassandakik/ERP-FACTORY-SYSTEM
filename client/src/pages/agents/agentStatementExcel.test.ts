@@ -96,7 +96,7 @@ describe("buildAgentStatementExcelRows", () => {
       projectAmount: (value) => resolveUsdDisplayAmount(state, value).amount,
       fxNote: "EUR @ rate 0.92 per USD",
     });
-    const wb = buildAgentStatementWorkbook(account, rows, currency);
+    const wb = await buildAgentStatementWorkbook(account, rows, currency);
     const reopened = new ExcelJS.Workbook();
     await reopened.xlsx.load(await wb.xlsx.writeBuffer());
     const ws = reopened.worksheets[0];

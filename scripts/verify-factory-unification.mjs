@@ -49,10 +49,10 @@ for (const path of [
 ]) assert.ok(routes.includes(path), "Missing preserved route: " + path);
 
 const checks = [
-  ["client/src/pages/factory/FactoryAttendance.tsx", [
+  ["client/src/pages/factory/workers-hub/FactoryAttendance.tsx", [
     'companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate)',
   ]],
-  ["client/src/pages/factory/FactoryProductionTargets.tsx", [
+  ["client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx", [
     'companyQueryKey("/api/factory/staff-tracking", selectedCompany?.id',
     "access?.companyId === selectedCompany?.id && access?.hasFactoryAccess === true",
     "[selectedCompany?.id, periodType, period.start, period.end]",
@@ -67,13 +67,13 @@ const checks = [
     'companyQueryKey("/api/locations", selectedCompany?.id)',
     "const hideProformaPrice = !accessReady",
   ]],
-  ["client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx", [
+  ["client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx", [
     "toFactoryProformaAllocationArticles(",
   ]],
-  ["client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx", [
+  ["client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx", [
     "toFactoryProformaAllocationArticles(",
   ]],
-  ["client/src/pages/factory/FactoryNetPositionDetails.tsx", [
+  ["client/src/pages/factory/factorynetposition/FactoryNetPositionDetails.tsx", [
     'import { shiftDate, formatDateLabel } from "./factorynetposition/utils";',
   ]],
   ["server/services/factory/netPositionAsOf.ts", [

@@ -7,9 +7,10 @@ import { useWorkerAdvanceRepayment } from "../useWorkerAdvanceRepayment";
 import type { AdvanceRecord } from "../types";
 import { fmt } from "../utils";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function ReceiveRepaymentDialog({ advance, onClose }: { advance: AdvanceRecord; onClose: () => void }) {
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [date, setDate] = useState(() => toIsoLocalDate(new Date()));
   const [accountId, setAccountId] = useState("");
   const [notes, setNotes] = useState("");
   const { wrapAdminAction, AdminDialog } = useAdminOverride();

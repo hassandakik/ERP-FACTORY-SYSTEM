@@ -27,7 +27,7 @@ import { resolveFactoryBackendAccessRequirement } from "../server/middleware/fac
 import { FACTORY_BALE_MIRROR_STOCK } from "../server/services/accounting/perpetualInventory/cutoverRefusal";
 import { syncStockAdjustmentInventoryTx } from "../server/services/accounting/perpetualInventory/stockAdjustments";
 import { OFFLOAD_CURRENCY_UNCONFIRMED_CODE } from "../server/services/containers/offload-lifecycle/execute";
-import { companyStockValuation } from "../server/services/inventory/stockValuation";
+import { companyStockValuation } from "../server/services/inventory/stock-valuation/stockValuation";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
@@ -41,7 +41,7 @@ const today = day(0);
 const yesterday = day(-1);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 let supplierId: number;
 

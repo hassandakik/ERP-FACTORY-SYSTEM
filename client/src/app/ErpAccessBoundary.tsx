@@ -124,7 +124,7 @@ export function ErpAccessBoundary({ user, children }: ErpAccessBoundaryProps) {
         <div
           role="status"
           data-testid="erp-access-refresh-warning"
-          className="fixed bottom-4 right-4 z-[100] flex max-w-sm items-center gap-3 rounded-lg border bg-background p-3 text-xs text-foreground shadow-lg"
+          className="fixed bottom-4 end-4 z-[100] flex max-w-sm items-center gap-3 rounded-lg border bg-background p-3 text-xs text-foreground shadow-lg"
         >
           <span>{t("access.permissionRefreshFailed")}</span>
           <button

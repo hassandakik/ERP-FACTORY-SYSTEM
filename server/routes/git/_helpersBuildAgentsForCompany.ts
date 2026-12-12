@@ -1,4 +1,5 @@
 // Extracted from ./_helpers.ts to keep that module under the source-size cap.
+import type { RawContainerRow } from "../../lib/gitHelpers";
 import { toMoney } from "../../lib/money";
 import {
   OFFLOADED_STATUSES,
@@ -17,10 +18,11 @@ import { loadAgentDutyContainers } from "./loadAgentDutyContainers";
 // modes so the logic is never duplicated.
 // Read-only: no DB mutations of any kind.
 
-export async function buildAgentsForCompany(cid: number) {
-  const agentDutyContainersResult = await loadAgentDutyContainers(cid);
+export async function buildAgentsForCompany(cid: number, activeRows?: RawContainerRow[]) {
+  const agentDutyContainersResult = await loadAgentDutyContainers(cid, activeRows);
   if (agentDutyContainersResult.done) return agentDutyContainersResult.value;
-  const { allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance } = agentDutyContainersResult;
+  const { allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance, trackingOnlyIds } =
+    agentDutyContainersResult;
 
   // ── 7. Build per-agent summaries ──
   return Promise.all(
@@ -117,9 +119,12 @@ export async function buildAgentsForCompany(cid: number) {
         }
       }
 
+      // In Transit is a truck-assigned view. Exclude empty plates and dash
+      // placeholders without changing the source rows or the duty ledger.
       const activePreviewRows: PreviewRow[] = activeContainers
-        .filter((r) => !!(r.numberPlate ?? "").trim())
+        .filter((r) => Boolean(r.numberPlate?.replace(/[\s–—-]/g, "")))
         .map((r) => ({
+          ...(trackingOnlyIds.has(r.id) ? { trackingOnly: true } : {}),
           id: r.id,
           containerNumber: r.containerNumber,
           companyId: r.companyId,

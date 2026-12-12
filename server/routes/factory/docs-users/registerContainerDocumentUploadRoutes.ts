@@ -5,7 +5,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import {
   containerDocumentTypes,
   containerDocuments,

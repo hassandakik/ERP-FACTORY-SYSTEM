@@ -23,7 +23,7 @@
       "reason": "Cost-centre allocation editing renders only for the Developer role."
     },
     {
-      "file": "client/src/pages/itemMarketAnalysisSalePrices.ts",
+      "file": "client/src/pages/item-market-analysis/itemMarketAnalysisSalePrices.ts",
       "reason": "POST /api/reports/item-market-analysis/export-sale-prices only builds an export file; it changes no business data."
     }
   ],
@@ -37,7 +37,7 @@
         "/accounts"
       ],
       "pageFiles": [
-        "client/src/pages/Accounts.tsx"
+        "client/src/pages/accounts/Accounts.tsx"
       ],
       "resource": "erp.accounts",
       "actions": [
@@ -50,7 +50,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/AccountsLegacy.tsx",
+        "client/src/pages/accounts/AccountsLegacy.tsx",
         "client/src/pages/accounts/AccountStatementView.tsx"
       ]
     },
@@ -81,8 +81,8 @@
         "/ledger-vouchers/:accountId/:year/:month"
       ],
       "pageFiles": [
-        "client/src/pages/LedgerMonthlySummary.tsx",
-        "client/src/pages/LedgerVouchers.tsx"
+        "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx",
+        "client/src/pages/ledger-vouchers/LedgerVouchers.tsx"
       ],
       "resource": "erp.accounts",
       "actions": [
@@ -147,7 +147,7 @@
         "/voucher-detail/:voucherId"
       ],
       "pageFiles": [
-        "client/src/pages/VoucherDetail.tsx"
+        "client/src/pages/voucher-detail/VoucherDetail.tsx"
       ],
       "resource": "erp.vouchers",
       "actions": [
@@ -171,7 +171,7 @@
         "/optional-vouchers"
       ],
       "pageFiles": [
-        "client/src/pages/OptionalVouchers.tsx"
+        "client/src/pages/optional-vouchers/OptionalVouchers.tsx"
       ],
       "resource": "erp.vouchers",
       "actions": [
@@ -192,7 +192,7 @@
         "/create"
       ],
       "pageFiles": [
-        "client/src/pages/AccountingCreate.tsx"
+        "client/src/pages/accountingcreate/AccountingCreate.tsx"
       ],
       "resource": "erp.accounts",
       "actions": [
@@ -202,7 +202,7 @@
       "mode": "create",
       "inPage": "component",
       "files": [
-        "client/src/pages/AccountingCreate.tsx"
+        "client/src/pages/accountingcreate/AccountingCreate.tsx"
       ],
       "createOnlyCreate": "suppliers"
     },
@@ -214,7 +214,7 @@
         "/parties"
       ],
       "pageFiles": [
-        "client/src/pages/PartiesHub.tsx"
+        "client/src/pages/parties-hub/PartiesHub.tsx"
       ],
       "resource": "erp.customers",
       "actions": [
@@ -227,8 +227,8 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/Customers.tsx",
-        "client/src/pages/Suppliers.tsx"
+        "client/src/pages/parties-hub/Customers.tsx",
+        "client/src/pages/suppliers/Suppliers.tsx"
       ],
       "createOnlyCreate": "customers"
     },
@@ -240,7 +240,7 @@
         "/suppliers/:id/edit"
       ],
       "pageFiles": [
-        "client/src/pages/EditSupplier.tsx"
+        "client/src/pages/edit-supplier/EditSupplier.tsx"
       ],
       "resource": "erp.suppliers",
       "actions": [
@@ -258,7 +258,7 @@
         "/suppliers/:supplierId/proformas"
       ],
       "pageFiles": [
-        "client/src/pages/SupplierProformas.tsx"
+        "client/src/pages/supplier-proformas/SupplierProformas.tsx"
       ],
       "resource": "erp.suppliers",
       "actions": [
@@ -279,7 +279,7 @@
         "/po-import"
       ],
       "pageFiles": [
-        "client/src/pages/POImport.tsx"
+        "client/src/pages/poimport/POImport.tsx"
       ],
       "resource": "erp.purchase_orders",
       "actions": [
@@ -297,7 +297,7 @@
         "/purchase-orders/:id/edit"
       ],
       "pageFiles": [
-        "client/src/pages/PurchaseOrderEdit.tsx"
+        "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx"
       ],
       "resource": "erp.purchase_orders",
       "actions": [
@@ -357,7 +357,7 @@
         "/pos-item-replacement"
       ],
       "pageFiles": [
-        "client/src/pages/POSItemReplacement.tsx"
+        "client/src/pages/item-replacement/POSItemReplacement.tsx"
       ],
       "resource": "erp.sales",
       "actions": [
@@ -397,11 +397,11 @@
         "/supplier-profit-reconciliation"
       ],
       "pageFiles": [
-        "client/src/pages/SalesReport.tsx",
-        "client/src/pages/SalesReportComparison.tsx",
-        "client/src/pages/SalesReportDetail.tsx",
-        "client/src/pages/StockInSalesReport.tsx",
-        "client/src/pages/SupplierProfitReconciliation.tsx"
+        "client/src/pages/sales-report/SalesReport.tsx",
+        "client/src/pages/sales-report-comparison/SalesReportComparison.tsx",
+        "client/src/pages/salesreportdetail/SalesReportDetail.tsx",
+        "client/src/pages/stock-in-sales-report/StockInSalesReport.tsx",
+        "client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx"
       ],
       "resource": "erp.sales",
       "actions": [
@@ -420,8 +420,8 @@
         "/supplier-profit-check"
       ],
       "pageFiles": [
-        "client/src/pages/ItemMarketAnalysis.tsx",
-        "client/src/pages/SupplierProfitCheck.tsx"
+        "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx",
+        "client/src/pages/supplierprofitcheck/SupplierProfitCheck.tsx"
       ],
       "resource": "erp.sales",
       "actions": [
@@ -439,7 +439,7 @@
         "/sales-tools"
       ],
       "pageFiles": [
-        "client/src/pages/SalesToolsHub.tsx"
+        "client/src/pages/sales-tools-hub/SalesToolsHub.tsx"
       ],
       "resource": "erp.sales",
       "actions": [
@@ -509,11 +509,11 @@
         "/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
       ],
       "pageFiles": [
-        "client/src/pages/LocationMonthlySummary.tsx",
-        "client/src/pages/LocationVouchers.tsx",
+        "client/src/pages/location-monthly-summary/LocationMonthlySummary.tsx",
+        "client/src/pages/location-vouchers/LocationVouchers.tsx",
         "client/src/pages/StockItemDetail.tsx",
-        "client/src/pages/StockItemHistory.tsx",
-        "client/src/pages/StockItemVouchers.tsx"
+        "client/src/pages/stock-item-history/StockItemHistory.tsx",
+        "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx"
       ],
       "resource": "erp.stock_items",
       "actions": [
@@ -552,9 +552,9 @@
         "/bale-ledger"
       ],
       "pageFiles": [
-        "client/src/pages/BaleLedger.tsx",
+        "client/src/pages/bale-ledger/BaleLedger.tsx",
         "client/src/pages/ClosingStockDetail.tsx",
-        "client/src/pages/OpeningStockDetail.tsx",
+        "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx",
         "client/src/pages/OpeningStockSummary.tsx"
       ],
       "resource": "erp.inventory",
@@ -596,7 +596,7 @@
         "/barcode-manager"
       ],
       "pageFiles": [
-        "client/src/pages/BarcodeManager.tsx"
+        "client/src/pages/barcode-manager/BarcodeManager.tsx"
       ],
       "resource": "erp.stock_items",
       "actions": [
@@ -614,7 +614,7 @@
         "/stock-transfer-order"
       ],
       "pageFiles": [
-        "client/src/pages/StockTransferOrder.tsx"
+        "client/src/pages/stock-transfer-order/StockTransferOrder.tsx"
       ],
       "resource": "erp.stock_transfers",
       "actions": [
@@ -634,7 +634,7 @@
         "/containers"
       ],
       "pageFiles": [
-        "client/src/pages/ContainersPage.tsx"
+        "client/src/pages/containers-page/ContainersPage.tsx"
       ],
       "resource": "erp.containers",
       "actions": [
@@ -651,7 +651,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/Containers.tsx"
+        "client/src/pages/containers-page/Containers.tsx"
       ]
     },
     {
@@ -663,8 +663,8 @@
         "/offloads/:id"
       ],
       "pageFiles": [
-        "client/src/pages/ContainerDetailPage.tsx",
-        "client/src/pages/OffloadDetail.tsx"
+        "client/src/pages/container-detail-page/ContainerDetailPage.tsx",
+        "client/src/pages/offload-detail/OffloadDetail.tsx"
       ],
       "resource": "erp.containers",
       "actions": [
@@ -689,7 +689,7 @@
         "/containers/:containerId/verification"
       ],
       "pageFiles": [
-        "client/src/pages/ContainerVerification.tsx"
+        "client/src/pages/containerverification/ContainerVerification.tsx"
       ],
       "resource": "erp.containers",
       "actions": [
@@ -710,8 +710,8 @@
         "/mock-containers-otw"
       ],
       "pageFiles": [
-        "client/src/pages/GITContainers.tsx",
-        "client/src/pages/GITMockup.tsx"
+        "client/src/pages/git-containers/GITContainers.tsx",
+        "client/src/pages/git-mockup/GITMockup.tsx"
       ],
       "resource": "erp.containers",
       "actions": [
@@ -724,7 +724,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/GITContainers.tsx",
+        "client/src/pages/git-containers/GITContainers.tsx",
         "client/src/pages/git-mockup/TabDetail.tsx",
         "client/src/pages/git-mockup/TabTruckLocation.tsx",
         "client/src/pages/git-mockup/TabAgentDuty.tsx"
@@ -738,7 +738,7 @@
         "/daybook"
       ],
       "pageFiles": [
-        "client/src/pages/Daybook.tsx"
+        "client/src/pages/daybook/Daybook.tsx"
       ],
       "resource": "erp.vouchers",
       "actions": [
@@ -766,7 +766,7 @@
         "/transaction-journal"
       ],
       "pageFiles": [
-        "client/src/pages/TransactionJournal.tsx"
+        "client/src/pages/transactionjournal/TransactionJournal.tsx"
       ],
       "resource": "erp.vouchers",
       "actions": [
@@ -790,7 +790,7 @@
         "/analytics"
       ],
       "pageFiles": [
-        "client/src/pages/Analytics.tsx"
+        "client/src/pages/analytics/Analytics.tsx"
       ],
       "resource": "erp.analytics",
       "actions": [
@@ -809,7 +809,7 @@
         "/financial-overview"
       ],
       "pageFiles": [
-        "client/src/pages/Dashboard.tsx"
+        "client/src/pages/dashboard/Dashboard.tsx"
       ],
       "resource": "erp.analytics",
       "actions": [
@@ -827,7 +827,7 @@
         "/tracking"
       ],
       "pageFiles": [
-        "client/src/pages/TrackingHub.tsx"
+        "client/src/pages/hub/TrackingHub.tsx"
       ],
       "resource": "erp.accounts",
       "actions": [
@@ -840,7 +840,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/TransporterStatement.tsx"
+        "client/src/pages/transporterstatement/TransporterStatement.tsx"
       ]
     },
     {
@@ -852,7 +852,7 @@
         "/payroll"
       ],
       "pageFiles": [
-        "client/src/pages/Payroll.tsx"
+        "client/src/pages/payroll/Payroll.tsx"
       ],
       "resource": "erp.payroll",
       "actions": [
@@ -944,11 +944,11 @@
         "/account-groups"
       ],
       "pageFiles": [
-        "client/src/pages/AccountGroups.tsx",
-        "client/src/pages/ChatbotSettings.tsx",
-        "client/src/pages/IntercompanyLinks.tsx",
-        "client/src/pages/NotificationSettings.tsx",
-        "client/src/pages/Settings.tsx"
+        "client/src/pages/account-groups/AccountGroups.tsx",
+        "client/src/pages/chatbot-settings/ChatbotSettings.tsx",
+        "client/src/pages/intercompany-links/IntercompanyLinks.tsx",
+        "client/src/pages/notification-settings/NotificationSettings.tsx",
+        "client/src/pages/settings/Settings.tsx"
       ],
       "resource": "system.settings",
       "actions": [
@@ -975,16 +975,16 @@
         "/company-transfer"
       ],
       "pageFiles": [
-        "client/src/pages/AccountMigration.tsx",
-        "client/src/pages/AccountTransfer.tsx",
-        "client/src/pages/BalanceRepair.tsx",
-        "client/src/pages/CompanyDataReset.tsx",
-        "client/src/pages/CompanyTransfer.tsx",
+        "client/src/pages/account-migration/AccountMigration.tsx",
+        "client/src/pages/account-transfer/AccountTransfer.tsx",
+        "client/src/pages/balance-repair/BalanceRepair.tsx",
+        "client/src/pages/company-data-reset/CompanyDataReset.tsx",
+        "client/src/pages/company-transfer/CompanyTransfer.tsx",
         "client/src/pages/ConvergenceReconciliation.tsx",
-        "client/src/pages/DeletedItems.tsx",
-        "client/src/pages/ImportCycleDiagnostics.tsx",
-        "client/src/pages/InventoryRepair.tsx",
-        "client/src/pages/OrphanedRecords.tsx"
+        "client/src/pages/deleted-items/DeletedItems.tsx",
+        "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx",
+        "client/src/pages/inventory-repair/InventoryRepair.tsx",
+        "client/src/pages/orphaned-records/OrphanedRecords.tsx"
       ],
       "resource": "system.maintenance",
       "actions": [
@@ -1007,11 +1007,11 @@
         "/factory/stock-otw"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryLocationInventory.tsx",
+        "client/src/pages/factory/factorylocationinventory/FactoryLocationInventory.tsx",
         "client/src/pages/factory/FactoryRawMaterialsHub.tsx",
-        "client/src/pages/factory/FactoryStockItemDetail.tsx",
-        "client/src/pages/factory/FactoryStockQueryWorkspace.tsx",
-        "client/src/pages/factory/ProductionRawStock.tsx"
+        "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx",
+        "client/src/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace.tsx",
+        "client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx"
       ],
       "resource": "factory.raw_stock",
       "actions": [
@@ -1032,7 +1032,7 @@
         "/factory/raw-stock/opening-balance/:id/edit"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryOpeningBalanceEdit.tsx"
+        "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx"
       ],
       "resource": "factory.raw_stock",
       "actions": [
@@ -1071,7 +1071,7 @@
         "/factory/stock-allocation-v5"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryStockAllocationV5.tsx"
+        "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1091,7 +1091,7 @@
         "/factory/stock-allocation-v5/proformas/new"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx"
+        "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1111,8 +1111,8 @@
         "/factory/sales/proformas/:proformaId/add-line"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx",
-        "client/src/pages/factory/ProformaAddLine.tsx"
+        "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx",
+        "client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1132,9 +1132,9 @@
         "/factory/price-list"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryInvoiceDetailBilingual.tsx",
+        "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual.tsx",
         "client/src/pages/factory/FactoryInvoicing.tsx",
-        "client/src/pages/factory/FactoryPriceList.tsx"
+        "client/src/pages/factory/price-list/FactoryPriceList.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1159,7 +1159,7 @@
         "/factory/sales/new"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryInvoiceCreate.tsx"
+        "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1178,7 +1178,7 @@
         "/factory/sales/pending-invoices/:id/verify"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryPendingInvoiceVerify.tsx"
+        "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1206,12 +1206,12 @@
         "/factory/bale-products"
       ],
       "pageFiles": [
-        "client/src/pages/BaleProducts.tsx",
-        "client/src/pages/factory/BalesHistory.tsx",
+        "client/src/pages/baleproducts/BaleProducts.tsx",
+        "client/src/pages/factory/baleshistory/BalesHistory.tsx",
         "client/src/pages/factory/FactoryBaleProductHistory.tsx",
-        "client/src/pages/factory/FactoryBaleTracking.tsx",
-        "client/src/pages/factory/FactoryBalesHub.tsx",
-        "client/src/pages/factory/FactoryReprintLabels.tsx",
+        "client/src/pages/factory/bale-tracking/FactoryBaleTracking.tsx",
+        "client/src/pages/factory/bales-hub/FactoryBalesHub.tsx",
+        "client/src/pages/factory/reprint-labels/FactoryReprintLabels.tsx",
         "client/src/pages/factory/FactoryStockBaleList.tsx"
       ],
       "resource": "factory.bales",
@@ -1235,9 +1235,9 @@
         "/factory/merge-bale-products"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryBaleRelabeling.tsx",
-        "client/src/pages/factory/MergeBaleProducts.tsx",
-        "client/src/pages/factory/WipersReEntry.tsx"
+        "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabeling.tsx",
+        "client/src/pages/factory/merge-bale-products/MergeBaleProducts.tsx",
+        "client/src/pages/factory/wipersreentry/WipersReEntry.tsx"
       ],
       "resource": "factory.bales",
       "actions": [
@@ -1256,7 +1256,7 @@
         "/factory/stock-entry"
       ],
       "pageFiles": [
-        "client/src/pages/factory/BaleStockEntry.tsx"
+        "client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx"
       ],
       "resource": "factory.production",
       "actions": [
@@ -1283,7 +1283,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/factory/PressingMachineManagement.tsx"
+        "client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx"
       ]
     },
     {
@@ -1314,11 +1314,11 @@
         "/factory/monthly-production-matrix/:productId/bales/:workerId"
       ],
       "pageFiles": [
-        "client/src/pages/factory/DailyProductionReport.tsx",
-        "client/src/pages/factory/FactoryMonthlyProductionDrilldown.tsx",
-        "client/src/pages/factory/FactoryMonthlyProductionMatrix.tsx",
-        "client/src/pages/factory/FactoryProductionIntelHub.tsx",
-        "client/src/pages/factory/ProductionComparison.tsx"
+        "client/src/pages/factory/dailyproductionreport/DailyProductionReport.tsx",
+        "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown.tsx",
+        "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx",
+        "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx",
+        "client/src/pages/factory/productioncomparison/ProductionComparison.tsx"
       ],
       "resource": "factory.production",
       "actions": [
@@ -1345,7 +1345,7 @@
       "mode": "browse",
       "inPage": "gated_graph",
       "pageFiles": [
-        "client/src/pages/factory/FactoryProductionIntelHub.tsx"
+        "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx"
       ]
     },
     {
@@ -1374,7 +1374,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/factory/FactoryShippingContainers.tsx"
+        "client/src/pages/factory/dailyproductionreport/FactoryShippingContainers.tsx"
       ]
     },
     {
@@ -1386,7 +1386,7 @@
         "/factory/containers/new"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryContainerCreate.tsx"
+        "client/src/pages/factory/container-create/FactoryContainerCreate.tsx"
       ],
       "resource": "factory.containers",
       "actions": [
@@ -1407,7 +1407,7 @@
         "/factory/dispatch-batches/:id"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryDispatchBatchDetail.tsx",
+        "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail.tsx",
         "client/src/pages/factory/FactoryDispatchLoadings.tsx",
         "client/src/pages/factory/FactoryLoadingsHub.tsx"
       ],
@@ -1431,9 +1431,9 @@
         "/factory/dispatch-batches/:batchId/rides/:rideId/scan"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryContainerLoadingScan.tsx",
-        "client/src/pages/factory/FactoryDispatchBatchScan.tsx",
-        "client/src/pages/factory/FactoryInvoiceLoadingScan.tsx"
+        "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx",
+        "client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan.tsx",
+        "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan.tsx"
       ],
       "resource": "factory.containers",
       "actions": [
@@ -1456,8 +1456,8 @@
         "/factory/insurance"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryEmployeeDetail.tsx",
-        "client/src/pages/factory/FactoryWorkerDetail.tsx"
+        "client/src/pages/factory/employee-detail/FactoryEmployeeDetail.tsx",
+        "client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetail.tsx"
       ],
       "resource": "factory.employees",
       "actions": [
@@ -1482,8 +1482,8 @@
         "/factory/production-bonuses"
       ],
       "pageFiles": [
-        "client/src/pages/Payroll.tsx",
-        "client/src/pages/factory/FactoryPayrollHub.tsx",
+        "client/src/pages/payroll/Payroll.tsx",
+        "client/src/pages/factory/payroll-hub/FactoryPayrollHub.tsx",
         "client/src/pages/factory/FactoryProductionBonuses.tsx"
       ],
       "resource": "factory.payroll",
@@ -1505,7 +1505,7 @@
         "/factory/barcode-lookup"
       ],
       "pageFiles": [
-        "client/src/pages/BarcodeLookup.tsx"
+        "client/src/pages/barcodelookup/BarcodeLookup.tsx"
       ],
       "resource": "factory.bales",
       "actions": [
@@ -1529,13 +1529,13 @@
         "/factory/transporters"
       ],
       "pageFiles": [
-        "client/src/pages/LedgerMonthlySummary.tsx",
-        "client/src/pages/LedgerVouchers.tsx",
+        "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx",
+        "client/src/pages/ledger-vouchers/LedgerVouchers.tsx",
         "client/src/pages/factory/FactoryAccounts.tsx",
-        "client/src/pages/factory/FactoryContacts.tsx",
-        "client/src/pages/factory/FactoryCustomerStatement.tsx",
+        "client/src/pages/factory/contacts/FactoryContacts.tsx",
+        "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx",
         "client/src/pages/factory/FactoryPartiesHub.tsx",
-        "client/src/pages/factory/FactoryTransporters.tsx"
+        "client/src/pages/factory/transporters/FactoryTransporters.tsx"
       ],
       "resource": "factory.accounting",
       "actions": [
@@ -1556,7 +1556,7 @@
         "/factory/vouchers"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryVouchers.tsx"
+        "client/src/pages/factory/ref-stock-transfer/FactoryVouchers.tsx"
       ],
       "resource": "factory.accounting",
       "actions": [
@@ -1602,7 +1602,7 @@
         "/factory/voucher-detail/:voucherId"
       ],
       "pageFiles": [
-        "client/src/pages/VoucherDetail.tsx"
+        "client/src/pages/voucher-detail/VoucherDetail.tsx"
       ],
       "resource": "factory.accounting",
       "actions": [
@@ -1626,7 +1626,7 @@
         "/factory/create"
       ],
       "pageFiles": [
-        "client/src/pages/AccountingCreate.tsx"
+        "client/src/pages/accountingcreate/AccountingCreate.tsx"
       ],
       "resource": "factory.accounting",
       "actions": [
@@ -1636,7 +1636,7 @@
       "mode": "create",
       "inPage": "component",
       "files": [
-        "client/src/pages/AccountingCreate.tsx"
+        "client/src/pages/accountingcreate/AccountingCreate.tsx"
       ],
       "createOnlyCreate": "suppliers"
     },
@@ -1682,16 +1682,16 @@
         "/factory/broker-visual-statement"
       ],
       "pageFiles": [
-        "client/src/pages/Analytics.tsx",
+        "client/src/pages/analytics/Analytics.tsx",
         "client/src/pages/factory/FactoryAlerts.tsx",
-        "client/src/pages/factory/FactoryBrokerVisualStatement.tsx",
-        "client/src/pages/factory/FactoryDashboard.tsx",
+        "client/src/pages/factory/broker-visual-statement/FactoryBrokerVisualStatement.tsx",
+        "client/src/pages/factory/dashboard/FactoryDashboard.tsx",
         "client/src/pages/factory/FactoryFinancialHub.tsx",
-        "client/src/pages/factory/FactoryFinancialSnapshot.tsx",
-        "client/src/pages/factory/FactoryKpis.tsx",
-        "client/src/pages/factory/FactoryNetPositionDetails.tsx",
-        "client/src/pages/factory/FactoryProductionIntelHub.tsx",
-        "client/src/pages/factory/FactorySupplierHub.tsx"
+        "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshot.tsx",
+        "client/src/pages/factory/kpis/FactoryKpis.tsx",
+        "client/src/pages/factory/factorynetposition/FactoryNetPositionDetails.tsx",
+        "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx",
+        "client/src/pages/factory/supplier-hub/FactorySupplierHub.tsx"
       ],
       "resource": "factory.analytics",
       "actions": [
@@ -1709,7 +1709,7 @@
         "/factory/pos"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryPOS.tsx"
+        "client/src/pages/factory/factorypos/FactoryPOS.tsx"
       ],
       "resource": "retail.pos",
       "actions": [
@@ -1727,7 +1727,7 @@
         "/factory/import"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryImport.tsx"
+        "client/src/pages/factory/factoryimport/FactoryImport.tsx"
       ],
       "resource": "factory.raw_stock",
       "actions": [
@@ -1746,8 +1746,8 @@
         "/factory/rental/shops"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryRentalShops.tsx",
-        "client/src/pages/factory/FactoryRentalWarehouses.tsx"
+        "client/src/pages/factory/rental/FactoryRentalShops.tsx",
+        "client/src/pages/factory/rental/FactoryRentalWarehouses.tsx"
       ],
       "resource": "properties.units",
       "actions": [
@@ -1774,7 +1774,7 @@
         "/factory/rental/payments"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryRentalPayments.tsx"
+        "client/src/pages/factory/rental/FactoryRentalPayments.tsx"
       ],
       "resource": "properties.payments",
       "actions": [
@@ -1801,14 +1801,14 @@
         "/factory/chatbot-settings"
       ],
       "pageFiles": [
-        "client/src/pages/AccountGroups.tsx",
-        "client/src/pages/ChatbotSettings.tsx",
-        "client/src/pages/Settings.tsx",
+        "client/src/pages/account-groups/AccountGroups.tsx",
+        "client/src/pages/chatbot-settings/ChatbotSettings.tsx",
+        "client/src/pages/settings/Settings.tsx",
         "client/src/pages/factory/BaleProductImages.tsx",
         "client/src/pages/factory/CustomerLogosSettings.tsx",
         "client/src/pages/factory/FactoryCatalogTranslations.tsx",
-        "client/src/pages/factory/FactorySettings.tsx",
-        "client/src/pages/factory/LabelBannersSettings.tsx"
+        "client/src/pages/factory/factorysettings/FactorySettings.tsx",
+        "client/src/pages/factory/label-banners-settings/LabelBannersSettings.tsx"
       ],
       "resource": "system.settings",
       "actions": [
@@ -1832,13 +1832,13 @@
         "/factory/conflicts"
       ],
       "pageFiles": [
-        "client/src/pages/BalanceRepair.tsx",
-        "client/src/pages/CompanyDataReset.tsx",
+        "client/src/pages/balance-repair/BalanceRepair.tsx",
+        "client/src/pages/company-data-reset/CompanyDataReset.tsx",
         "client/src/pages/ConflictCenter.tsx",
-        "client/src/pages/DeletedItems.tsx",
-        "client/src/pages/ImportCycleDiagnostics.tsx",
-        "client/src/pages/InventoryRepair.tsx",
-        "client/src/pages/OrphanedRecords.tsx"
+        "client/src/pages/deleted-items/DeletedItems.tsx",
+        "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx",
+        "client/src/pages/inventory-repair/InventoryRepair.tsx",
+        "client/src/pages/orphaned-records/OrphanedRecords.tsx"
       ],
       "resource": "system.maintenance",
       "actions": [
@@ -2149,8 +2149,8 @@
         "/properties/balance-repair"
       ],
       "pageFiles": [
-        "client/src/pages/BalanceRepair.tsx",
-        "client/src/pages/CompanyTransfer.tsx",
+        "client/src/pages/balance-repair/BalanceRepair.tsx",
+        "client/src/pages/company-transfer/CompanyTransfer.tsx",
         "client/src/pages/properties/PropertiesSettings.tsx"
       ],
       "resource": "system.settings",

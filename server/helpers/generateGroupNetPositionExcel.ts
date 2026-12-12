@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import ExcelJS from "exceljs";
@@ -201,5 +202,5 @@ export async function generateGroupNetPositionExcel(snapshot: GroupNetPositionSn
     workbook,
     workbook.worksheets.map((ws) => ({ name: ws.name }))
   );
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return writeWorkbookBuffer(workbook);
 }

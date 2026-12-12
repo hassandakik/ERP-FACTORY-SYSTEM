@@ -137,7 +137,7 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                       <button
                         key={loc.id}
                         type="button"
-                        className="w-full text-left px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
+                        className="w-full text-start px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
                         onMouseDown={(e) => {
                           e.preventDefault();
                           stockTransferForm.setValue(`entries.${index}.sourceLocationId`, loc.id);
@@ -220,7 +220,7 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                   }}
                   placeholder={voucherIdToEdit ? "-1 to reduce, 2 to add" : "0"}
                   data-testid={`input-transfer-quantity-mobile-${index}`}
-                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-right"
+                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
                 />
               </div>
               {!isPOS && (
@@ -233,7 +233,7 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                     onChange={(e) => stockTransferForm.setValue(`entries.${index}.rate`, e.target.value)}
                     placeholder="0.00"
                     data-testid={`input-transfer-rate-mobile-${index}`}
-                    className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-right"
+                    className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
                   />
                 </div>
               )}
@@ -267,7 +267,7 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
           }
           data-testid="button-add-transfer-row-mobile"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 me-2" />
           Add Row
         </Button>
         {!isPOS && <div className="font-bold font-mono text-sm">Total: {formatAmount(transferTotal)}</div>}

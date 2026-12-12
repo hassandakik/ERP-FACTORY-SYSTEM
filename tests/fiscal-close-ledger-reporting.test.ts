@@ -54,7 +54,7 @@ const closeTo = monthEnd(-1);
 const closingMonth = closeTo.slice(0, 7);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companyB: number;
 const ids: Record<string, number> = {};
 let sequence = 0;

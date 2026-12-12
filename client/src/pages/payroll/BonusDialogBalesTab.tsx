@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, RefreshCw, X } from "lucide-react";
@@ -137,8 +138,7 @@ export function BonusDialogBalesTab({
                 )}
               </SelectContent>
             </Select>
-            <Input
-              type="number"
+            <NumericInput
               placeholder="0"
               value={row.qty}
               className="h-9"
@@ -158,8 +158,7 @@ export function BonusDialogBalesTab({
             >
               {row.loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             </Button>
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               placeholder="0.00"
               value={row.rate}
@@ -170,6 +169,7 @@ export function BonusDialogBalesTab({
               data-testid={`input-bales-rate-${idx}`}
             />
             <Button
+              aria-label="Remove"
               type="button"
               size="icon"
               variant="ghost"
@@ -202,7 +202,7 @@ export function BonusDialogBalesTab({
         }
         data-testid="button-add-bales-row"
       >
-        <Plus className="h-4 w-4 mr-1" />
+        <Plus className="h-4 w-4 me-1" />
         Add Shop
       </Button>
 
@@ -260,7 +260,7 @@ export function BonusDialogBalesTab({
             <Separator />
             <div className="flex justify-between text-base font-semibold">
               <span>{validRows.length === 1 ? "Bonus Amount" : "Total Bonus"}</span>
-              <span className="text-green-600 dark:text-green-400 font-mono">{formatAmount(grandTotal)}</span>
+              <span className="text-success-soft-foreground font-mono">{formatAmount(grandTotal)}</span>
             </div>
           </div>
         );

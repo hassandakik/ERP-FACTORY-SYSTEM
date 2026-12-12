@@ -30,7 +30,7 @@ export function FactoryPendingInvoiceVerifyDialog2({ model }: { model: Model }) 
               disabled={returnToLoadingMutation.isPending}
               data-testid="button-confirm-return"
             >
-              <RotateCcw className="mr-2 h-4 w-4" />
+              <RotateCcw className="me-2 h-4 w-4" />
               Confirm Return
             </Button>
           </div>

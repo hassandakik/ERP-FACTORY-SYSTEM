@@ -21,7 +21,7 @@ import {
   writeSheet,
   writeSummarySheet,
   type NetProfitSheetContext,
-} from "../server/routes/netProfitExcelSheets";
+} from "../server/routes/net-profit-excel-sheets/netProfitExcelSheets";
 
 function account(overrides: Record<string, unknown>) {
   return { id: 1, code: "MISC", name: "Misc", accountType: "Expense", subType: null, ...overrides };

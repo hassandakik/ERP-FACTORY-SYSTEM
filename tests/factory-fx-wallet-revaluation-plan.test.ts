@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFactoryWalletRevaluationEntries,
   planFactoryWalletRevaluation,
-} from "../server/services/factory/factoryFxWalletRevaluationPlan";
+} from "../server/services/factory/factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationPlan";
 import { replayFxAgentWallet } from "../server/services/factory/fxAgentWalletState";
 import { toMoney } from "../server/lib/money";
 

@@ -3,7 +3,7 @@ import { isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 import { sql } from "drizzle-orm";
 import { hasRetailSackClaimTx } from "./hasRetailSackClaimTx";
 import type { DbTransaction } from "../../db";
-import { mirroredUsdLines, postFactoryVoucherTx } from "./factoryVoucherPosting";
+import { mirroredUsdLines, postFactoryVoucherTx } from "./factory-voucher-posting/factoryVoucherPosting";
 import {
   assertHardenedFinancialSchemaTx,
   keyOf,

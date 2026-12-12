@@ -1,7 +1,7 @@
 /** Mount the Stock Items page with one page of items and its lookup lists. */
 import React from "react";
 import { screen } from "@testing-library/react";
-import StockItems from "@/pages/StockItems";
+import StockItems from "@/pages/stock-hub/StockItems";
 import type { StockItem } from "@/pages/stockitems/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 

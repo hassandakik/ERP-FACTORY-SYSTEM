@@ -1,6 +1,6 @@
 import type { Request } from "express";
 
-import { requestRole } from "../../services/accounting/accountHistoryPolicy";
+import { requestRole } from "../../services/accounting/account/accountHistoryPolicy";
 
 import { CustomerRouteError } from "./customerErrors";
 

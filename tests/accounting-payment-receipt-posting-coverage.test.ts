@@ -17,7 +17,7 @@ import {
   postPaymentReceiptVoucherTx,
   writePaymentReceiptDaybookEntry,
   type PaymentReceiptInput,
-} from "../server/services/accounting/paymentReceiptVoucherPosting";
+} from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 
 describe("paymentVoucherTotals", () => {
   it("sums blank amounts as zero, rejects non-numbers and divides foreign totals by the rate", () => {

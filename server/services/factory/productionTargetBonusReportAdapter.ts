@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { loadTargetBonusRows, type TargetBonusRow } from "./targetBonusReview";
+import { loadTargetBonusRows, type TargetBonusRow } from "./target-bonus-review/targetBonusReview";
 import type { ProductionBonusHistoryLoadQuery } from "../../routes/factory/factoryProductionTargetBonusReportRoutes";
 import type { ProductionTargetBonusHistoryRow, ProductionTargetBonusStatus } from "@shared/productionTargetBonusReporting";
 

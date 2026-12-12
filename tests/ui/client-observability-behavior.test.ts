@@ -230,3 +230,6 @@ describe("isExpectedUnauthenticatedProbe", () => {
     expect(observability.isExpectedUnauthenticatedProbe(value)).toBe(expected);
   });
 });
+
+// A module, not a script: its top-level names stay out of the scope other test files share when type-checked.
+export {};

@@ -36,7 +36,7 @@ export interface NavSection {
 }
 
 export const baseLinkClasses =
-  "premium-nav-link relative flex items-center gap-2.5 rounded-md py-1.5 pl-3 pr-2.5 text-sm transition-colors";
+  "premium-nav-link relative flex items-center gap-2.5 rounded-md py-1.5 ps-3 pe-2.5 text-sm transition-colors";
 
 export const inactiveClasses = "text-muted-foreground hover:bg-sidebar-accent/40 hover:text-foreground";
 
@@ -79,7 +79,7 @@ export function ActiveRail({ color }: ActiveRailProps) {
   return (
     <span
       aria-hidden
-      className="premium-nav-active-rail absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
+      className="premium-nav-active-rail absolute start-0 top-1.5 bottom-1.5 w-[3px] rounded-e-full"
       style={{ backgroundColor: color }}
     />
   );
@@ -207,7 +207,7 @@ export function SidebarSectionGroup({
         onClick={onToggle}
         aria-expanded={isOpen}
         data-testid={sectionTestId}
-        className="premium-nav-section flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left transition-colors hover:bg-sidebar-accent/30"
+        className="premium-nav-section flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-start transition-colors hover:bg-sidebar-accent/30"
       >
         <span
           className="premium-nav-section-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
@@ -231,7 +231,7 @@ export function SidebarSectionGroup({
         />
       </button>
       {isOpen && (
-        <div className="mt-0.5 space-y-0.5 ml-[13px] border-l-2" style={{ borderColor: `${section.color}28` }}>
+        <div className="mt-0.5 space-y-0.5 ms-[13px] border-s-2" style={{ borderColor: `${section.color}28` }}>
           {section.items.map((item) => (
             <SidebarNavLink
               key={item.url}

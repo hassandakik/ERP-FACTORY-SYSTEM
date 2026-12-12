@@ -1,4 +1,4 @@
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 
 /** Accessible names for the bale product history controls (icon-only back, status filters). */
 export const BACK_BUTTON = labelled("Back", "button-back");

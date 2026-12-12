@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { enforceOfflineOperationScope } from "../middleware/offlineOperationScope";
 import { isValidIsoDate } from "../lib/requestValidation";
-import { registerDaybookPaginationRoutes } from "./daybookPaginationRoutes";
-import { registerRetailTransferDaybookRoutes } from "./retailTransferDaybookRoutes";
+import { registerDaybookPaginationRoutes } from "./voucher/daybookPaginationRoutes";
+import { registerRetailTransferDaybookRoutes } from "./voucher/retailTransferDaybookRoutes";
 import { registerSupplierPurchaseOrderPaginationRoutes } from "./vouchers/supplierPurchaseOrderPaginationRoutes";
 import { registerVoucherPaginationRoutes } from "./vouchers/voucherPaginationRoutes";
 import { registerVoucherQueryRoutes } from "./vouchers/voucherQueryRoutes";

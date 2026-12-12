@@ -4,6 +4,7 @@
  * Extracted from VoucherDetailsDialog.tsx during the Phase 4 god-file split.
  */
 import { ViewVoucherEntry, Employee, LedgerAccount, BankAccount } from ".././types";
+import { formatNumber } from "@/lib/format/numbers";
 
 /** Voucher types whose entries are stock lines rather than ledger debit/credit pairs. */
 export const STOCK_ENTRY_VOUCHER_TYPES = [
@@ -69,7 +70,7 @@ function txCurrencyLabel(entry: ViewVoucherEntry): string | null {
     return `CFA ${Math.round(amt).toLocaleString()}`;
   }
   if (entry.transactionCurrency === "ZMW") {
-    return `K${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `K${formatNumber(amt, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
-  return `${entry.transactionCurrency} ${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${entry.transactionCurrency} ${formatNumber(amt, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

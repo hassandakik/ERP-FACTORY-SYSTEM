@@ -125,7 +125,7 @@ export function AccountDialogs({
                     <button
                       type="button"
                       key={chat.id}
-                      className={`w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between ${
+                      className={`w-full text-start px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between ${
                         waRuleDraft.whatsappChatId === chat.id ? "bg-primary/10" : ""
                       }`}
                       onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: chat.id })}
@@ -203,7 +203,7 @@ export function AccountDialogs({
               disabled={saveWaRuleMutation.isPending || (waRuleDraft.enabled && !waRuleDraft.whatsappChatId)}
               onClick={() => saveWaRuleMutation.mutate(waRuleDraft)}
             >
-              {saveWaRuleMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {saveWaRuleMutation.isPending && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
               Save Rule
             </Button>
           </DialogFooter>

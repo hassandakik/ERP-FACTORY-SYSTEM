@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { base, type Intake } from "./useSackIntakeQueries";
+import { API } from "@/lib/api/endpoints";
 type Context = {
   companyId: number;
   selected: number | null;
@@ -46,9 +47,9 @@ function useConfirmIntake({ companyId, selected, canPostReceipt, setError }: Con
       setError("");
       void queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] });
       void queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, selected] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
-      void invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId);
-      void invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId);
+      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+      void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
+      void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
     },
     onError: (e) => setError(e.message),
   });
@@ -82,9 +83,9 @@ function useReverseIntake({ companyId, selected, canReverse, setError }: Context
         queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] }),
-        invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId),
-        invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId),
+        queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] }),
+        invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
+        invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
       ]);
     },
     onError: (e) => setError(e.message),

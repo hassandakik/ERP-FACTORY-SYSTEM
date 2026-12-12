@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { flagFutureDated, statementWindow } from "../helpers/statementWindow";
 import { presentAccountMigrationStatementRow } from "../../lib/accountMigrationStatementNarration";
-import { summarizeAccountStatementCurrency } from "../../services/accounting/accountStatementCurrency";
+import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 import { toMoney } from "../../lib/money";
 import { parsePositiveInt } from "../../lib/listPagination";
 import type {

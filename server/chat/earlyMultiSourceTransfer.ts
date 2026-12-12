@@ -9,7 +9,7 @@ import {
   RE_STOCK_TRANSFER_ANALYSIS_STRICT,
   RE_TARGET_QTY_HINT,
 } from "./intent";
-import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stockTransferAnalysis";
+import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
 
 // ── Early hard-return route: deterministic multi-source, target-quantity
 // stock transfer (e.g. "410 bales to Kolwezi from Hadi 1, Hadi 2, Hadi 3, and

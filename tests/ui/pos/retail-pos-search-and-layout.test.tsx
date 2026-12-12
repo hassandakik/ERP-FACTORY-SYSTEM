@@ -72,7 +72,7 @@ describe("Retail POS search, scans and layout switches", () => {
     act(() => viewport.resize(390, 844));
 
     const after = await screen.findByRole("dialog", { name: "Line discount / price override" });
-    expect(within(after).getByTestId("retail-line-adjust-value")).toHaveValue(21.5);
+    expect(within(after).getByTestId("retail-line-adjust-value")).toHaveValue("21.5");
     await page.user.type(within(after).getByTestId("retail-line-adjust-reason"), "Price match");
     await page.user.click(within(after).getByTestId("retail-line-adjust-apply"));
     await scanFieldFocused();

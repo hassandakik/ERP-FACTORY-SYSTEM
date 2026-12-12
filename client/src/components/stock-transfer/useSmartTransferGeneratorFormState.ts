@@ -13,6 +13,7 @@ import type {
   StockItemLight,
   StockMeta,
 } from "./smartTransferGeneratorTypes";
+import { API } from "@/lib/api/endpoints";
 
 export interface SmartTransferGeneratorDialogProps {
   open: boolean;
@@ -52,9 +53,9 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const [manualQuantity, setManualQuantity] = useState("1");
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations", "smart-transfer-generator"],
+    queryKey: [API.locations.list.path, "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch("/api/locations", { credentials: "include" });
+      const response = await fetch(API.locations.list.path, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to load locations");
       return response.json();
     },
@@ -62,9 +63,9 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   });
 
   const { data: stockGroups = [] } = useQuery<StockMeta[]>({
-    queryKey: ["/api/stock-groups", "smart-transfer-generator"],
+    queryKey: [API.stockGroups.list.path, "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch("/api/stock-groups", { credentials: "include" });
+      const response = await fetch(API.stockGroups.list.path, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to load stock groups");
       return response.json();
     },
@@ -82,9 +83,9 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   });
 
   const { data: stockItems = [] } = useQuery<StockItemLight[]>({
-    queryKey: ["/api/stock-items/light", "smart-transfer-generator"],
+    queryKey: [API.stockItems.light.path, "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch("/api/stock-items/light", { credentials: "include" });
+      const response = await fetch(API.stockItems.light.path, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to load stock items");
       return response.json();
     },

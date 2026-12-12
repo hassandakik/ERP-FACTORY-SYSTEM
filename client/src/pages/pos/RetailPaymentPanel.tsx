@@ -11,6 +11,8 @@ import {
   RetailPaymentAccountPicker,
   type RetailPaymentAccounts,
 } from "./RetailPaymentAccountSelect";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function RetailPaymentPanel({
   total,
@@ -27,6 +29,8 @@ export function RetailPaymentPanel({
   accounts?: RetailPaymentAccounts;
   customerName?: string | null;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const formId = useId();
   const allocated = value.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const paid = value.reduce(
@@ -48,9 +52,9 @@ export function RetailPaymentPanel({
     <div className="space-y-3 rounded-lg border bg-muted/20 p-3" data-testid="retail-payment-panel">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold">Payment</div>
+          <div className="text-sm font-semibold">{t("pos.retailPaymentPanel.payment")}</div>
           <div className="text-xs text-muted-foreground">
-            Select a cash/bank account. Customer credit posts only to the chosen customer ledger.
+            {t("pos.retailPaymentPanel.selectACashBankAccountCustomer")}
           </div>
         </div>
         <Button
@@ -89,7 +93,7 @@ export function RetailPaymentPanel({
             ]);
           }}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" /> Split
+          <Plus className="me-1 h-3.5 w-3.5" /> {t("pos.retailPaymentPanel.split")}
         </Button>
       </div>
 
@@ -104,7 +108,7 @@ export function RetailPaymentPanel({
           >
             <div>
               <Label htmlFor={`${formId}-method-${index}`} className="text-xs">
-                Account
+                {t("pos.retailPaymentPanel.account")}
               </Label>
               <RetailPaymentAccountPicker
                 id={`${formId}-method-${index}`}
@@ -129,7 +133,7 @@ export function RetailPaymentPanel({
             </div>
             <div>
               <Label htmlFor={`${formId}-amount-${index}`} className="text-xs">
-                Amount
+                {t("pos.retailPaymentPanel.amount")}
               </Label>
               <MoneyInput
                 id={`${formId}-amount-${index}`}
@@ -143,7 +147,7 @@ export function RetailPaymentPanel({
             {payment.method === "cash" ? (
               <div>
                 <Label htmlFor={`${formId}-tendered-${index}`} className="text-xs">
-                  Tendered
+                  {t("pos.retailPaymentPanel.tendered")}
                 </Label>
                 <MoneyInput
                   id={`${formId}-tendered-${index}`}
@@ -153,18 +157,22 @@ export function RetailPaymentPanel({
                   value={payment.tenderedAmount ?? payment.amount}
                   onChange={(event) => update(index, { tenderedAmount: Number(event.target.value) })}
                 />
-                {change > 0 ? <div className="mt-1 text-xs text-muted-foreground">Change {money(change)}</div> : null}
+                {change > 0 ? (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {tNode("pos.retailPaymentPanel.change", { money: money(change) })}
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div>
                 <Label htmlFor={`${formId}-reference-${index}`} className="text-xs">
-                  Reference
+                  {t("pos.retailPaymentPanel.reference")}
                 </Label>
                 <Input
                   id={`${formId}-reference-${index}`}
                   className="mt-1 h-9"
                   value={payment.reference ?? ""}
-                  placeholder="Optional"
+                  placeholder={t("pos.retailPaymentPanel.optional")}
                   onChange={(event) => update(index, { reference: event.target.value })}
                 />
               </div>
@@ -174,7 +182,7 @@ export function RetailPaymentPanel({
                 type="button"
                 size="icon"
                 variant="ghost"
-                aria-label={`Remove payment ${index + 1}`}
+                aria-label={t("pos.retailPaymentPanel.removePayment", { value: String(index + 1) })}
                 disabled={value.length === 1}
                 onClick={() => onChange(value.filter((_, paymentIndex) => paymentIndex !== index))}
               >
@@ -185,17 +193,20 @@ export function RetailPaymentPanel({
         );
       })}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-t pt-2 text-sm" aria-label="Payment totals">
+      <div
+        className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-t pt-2 text-sm"
+        aria-label={t("pos.retailPaymentPanel.paymentTotals")}
+      >
         <div>
-          <div className="text-xs text-muted-foreground">Due</div>
+          <div className="text-xs text-muted-foreground">{t("pos.retailPaymentPanel.due")}</div>
           <div className="font-semibold">{money(total)}</div>
         </div>
         <div>
-          <div className="text-xs text-muted-foreground">Collected</div>
+          <div className="text-xs text-muted-foreground">{t("pos.retailPaymentPanel.collected")}</div>
           <div className="font-semibold">{money(paid)}</div>
         </div>
         <div>
-          <div className="text-xs text-muted-foreground">On account</div>
+          <div className="text-xs text-muted-foreground">{t("pos.retailPaymentPanel.onAccount")}</div>
           <div className="font-semibold">{money(credit)}</div>
         </div>
         <div>

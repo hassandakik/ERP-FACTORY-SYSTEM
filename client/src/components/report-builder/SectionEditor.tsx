@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateSection, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import type { EditorCommand } from "./editorModel";
 import {
@@ -49,11 +49,11 @@ export function SectionEditor({ sheet, section, disabled, apply }: Props) {
       <div className="grid grid-cols-2 gap-2">
         <label className="text-sm">
           Anchor row
-          <Input type="number" min={1} max={50000} value={row} onChange={(e) => setRow(e.target.value)} />
+          <NumericInput min={1} max={50000} value={row} onChange={(e) => setRow(e.target.value)} />
         </label>
         <label className="text-sm">
           Anchor column
-          <Input type="number" min={1} max={512} value={column} onChange={(e) => setColumn(e.target.value)} />
+          <NumericInput min={1} max={512} value={column} onChange={(e) => setColumn(e.target.value)} />
         </label>
       </div>
       <PlacementFields

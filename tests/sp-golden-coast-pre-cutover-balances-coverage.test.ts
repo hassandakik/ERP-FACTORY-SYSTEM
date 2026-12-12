@@ -1,5 +1,5 @@
 /**
- * Golden Coast Phase 3 cutover helpers (server/routes/sp/canonicalPreCutoverBalances.ts):
+ * Golden Coast Phase 3 cutover helpers (server/routes/sp/golden-coast-cutover/canonicalPreCutoverBalances.ts):
  * cash-account parsing, canonical role resolution (missing, ambiguous,
  * inactive), cash-account validation against this company's ledgers and
  * banks, cutover voucher lookups, and pre-cutover balances (opening side
@@ -18,13 +18,13 @@ import {
   parseCashAccount,
   resolveRoleAccounts,
   validateCashAccountTx,
-} from "../server/routes/sp/canonicalPreCutoverBalances";
+} from "../server/routes/sp/golden-coast-cutover/canonicalPreCutoverBalances";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastLedgerRow,
-} from "../server/services/accounting/getGoldenCoastAccountDefinition";
-import { goldenCoastPhase3VoucherNumber } from "../server/services/accounting/goldenCoastCutover";
-import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../server/services/accounting/goldenCoastCutoverMarkers";
+} from "../server/services/accounting/golden-coast-accounts/getGoldenCoastAccountDefinition";
+import { goldenCoastPhase3VoucherNumber } from "../server/services/accounting/golden-coast-cutover/goldenCoastCutover";
+import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../server/services/accounting/golden-coast/goldenCoastCutoverMarkers";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const ROLES = [

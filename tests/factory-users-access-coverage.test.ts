@@ -86,27 +86,27 @@ describe("POST /api/factory/users", () => {
     await withFactoryWorld(async (w) => {
       const post = (agent: Agent, body: Record<string, unknown>) =>
         agent.post("/api/factory/users").set("X-Forwarded-For", ip()).send(body);
-      const unconfirmed = await post(w.agent, { username: "x", password: "abcd" });
+      const unconfirmed = await post(w.agent, { username: "x", password: "abcd-12345" });
       expect(unconfirmed.status).toBe(403);
       expect(unconfirmed.body.message).toBe("Password confirmation required");
 
       const normal = await w.agentFor("Normal User");
       await confirm(normal);
-      expect((await post(normal, { username: "x", password: "abcd" })).status).toBe(403);
+      expect((await post(normal, { username: "x", password: "abcd-12345" })).status).toBe(403);
 
       await confirm(w.agent);
       expect((await post(w.agent, { username: "x" })).body.message).toBe("Username and password are required");
-      expect((await post(w.agent, { username: "x", password: "abc" })).body.message).toBe(
-        "Password must be at least 4 characters"
+      expect((await post(w.agent, { username: "x", password: "nine-char" })).body.message).toBe(
+        "Password must be at least 10 characters."
       );
-      expect((await post(w.agent, { username: w.username, password: "abcd" })).body.message).toBe(
+      expect((await post(w.agent, { username: w.username, password: "abcd-12345" })).body.message).toBe(
         "Username already exists"
       );
 
       const username = `${w.tag}_new`;
       const created = await post(w.agent, {
         username,
-        password: "abcd",
+        password: "abcd-12345",
         pageAccess: [PAGE, "not-a-page"],
         hasErpAccess: false,
       });
@@ -119,7 +119,7 @@ describe("POST /api/factory/users", () => {
       ]);
       expect(role.role).toBe("Normal User");
 
-      const bare = await post(w.agent, { username: `${w.tag}_bare`, password: "abcd", displayName: "Bare" });
+      const bare = await post(w.agent, { username: `${w.tag}_bare`, password: "abcd-12345", displayName: "Bare" });
       expect(bare.body).toMatchObject({ displayName: "Bare", hasFactoryAccess: true, pageAccess: [] });
     });
   });
@@ -200,12 +200,14 @@ describe("PUT /api/factory/users/:userId", () => {
       const put = (id: string, body: Record<string, unknown>) =>
         developer.put(`/api/factory/users/${id}`).set("X-Forwarded-For", ip()).send(body);
 
-      expect((await put(worker, { password: "abc" })).body.message).toBe("Password must be at least 4 characters");
+      expect((await put(worker, { password: "nine-char" })).body.message).toBe(
+        "Password must be at least 10 characters."
+      );
       const taken = await put(worker, { username: w.username });
       expect(taken.status).toBe(500);
       expect(taken.body.message).toBe("Username already taken");
 
-      const renamed = await put(worker, { username: `  ${w.tag}_renamed  `, password: "longer1" });
+      const renamed = await put(worker, { username: `  ${w.tag}_renamed  `, password: "longer-12345" });
       expect(renamed.body).toEqual({ message: "User updated" });
       const [row] = await w.q(`SELECT username FROM users WHERE id = $1`, [worker]);
       expect(row.username).toBe(`${w.tag}_renamed`);

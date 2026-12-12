@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
-import type { VoucherEntryInsertFields } from "./accountingTypes";
+import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import { PostingValidationError, type CentralPostingRequest, type PostingActor } from "./centralPostingEngine";
 import { resolveManualJournalClientRequestId } from "./manualJournalPosting";

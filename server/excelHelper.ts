@@ -2,6 +2,7 @@ import { toArrayBuffer } from "./lib/bufferCompatibility";
 import ExcelJS from "exceljs";
 import type { ServerResponse } from "http";
 import { withHeavyExportSlot } from "./services/heavyExportCoordinator";
+import { writeWorkbookBuffer } from "./lib/exportWorker/workbookWorker";
 
 export interface ExcelWorkbook {
   workbook: ExcelJS.Workbook;
@@ -100,8 +101,7 @@ export function aoaToSheet(workbook: ExcelJS.Workbook, data: unknown[][], sheetN
  */
 export async function writeWorkbook(workbook: ExcelJS.Workbook): Promise<Buffer> {
   return withHeavyExportSlot("excel-buffered", async () => {
-    const buffer = await workbook.xlsx.writeBuffer();
-    return Buffer.from(buffer);
+    return writeWorkbookBuffer(workbook);
   });
 }
 
@@ -119,7 +119,7 @@ export async function writeWorkbookToResponse(
   res.setHeader("Pragma", "no-cache");
 
   try {
-    const buf = await withHeavyExportSlot("excel-http", async () => Buffer.from(await workbook.xlsx.writeBuffer()));
+    const buf = await withHeavyExportSlot("excel-http", () => writeWorkbookBuffer(workbook));
     if (!res.destroyed && !res.writableEnded) res.end(buf);
   } catch (error) {
     if (!res.destroyed && !res.writableEnded) res.destroy(error as Error);

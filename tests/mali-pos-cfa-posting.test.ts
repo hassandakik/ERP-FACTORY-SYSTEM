@@ -15,7 +15,7 @@ const PREFIX = "malicfapost";
 const RATE = "613";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 const today = () => new Date().toISOString().split("T")[0];
 const usd = (cfa: number, rate = Number(RATE)) => (cfa / rate).toFixed(6);

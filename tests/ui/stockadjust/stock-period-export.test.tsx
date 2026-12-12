@@ -5,7 +5,7 @@
 import type ExcelJS from "exceljs";
 import { screen, waitFor } from "@testing-library/react";
 import OpeningStockSummary from "@/pages/OpeningStockSummary";
-import OpeningStockDetail from "@/pages/OpeningStockDetail";
+import OpeningStockDetail from "@/pages/opening-stock-detail/OpeningStockDetail";
 import ClosingStockSummary from "@/pages/ClosingStockSummary";
 import ClosingStockDetail from "@/pages/ClosingStockDetail";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";

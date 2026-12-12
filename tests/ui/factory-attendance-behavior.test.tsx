@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 async function renderAttendance() {
-  const { default: FactoryAttendance } = await import("@/pages/factory/FactoryAttendance");
+  const { default: FactoryAttendance } = await import("@/pages/factory/workers-hub/FactoryAttendance");
   const view = renderWithProviders(<FactoryAttendance />);
   await screen.findByTestId("select-status-1");
   return view;

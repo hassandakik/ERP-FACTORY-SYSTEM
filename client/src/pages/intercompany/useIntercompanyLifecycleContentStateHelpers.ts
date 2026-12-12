@@ -1,3 +1,4 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 // Extracted from ./useIntercompanyLifecycleContentState.ts
 
 export const API = "/api/intercompany-container-trading/lifecycle";
@@ -8,7 +9,7 @@ export const newKey = () =>
     ? crypto.randomUUID()
     : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
 
-export const dateNow = () => new Date().toLocaleDateString("en-CA");
+export const dateNow = () => toIsoLocalDate(new Date());
 
 type Trade = {
   tradeId: number;

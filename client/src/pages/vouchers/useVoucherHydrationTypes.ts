@@ -33,7 +33,7 @@ type HydrationEntry = Pick<
 type HydrationVoucher = Pick<
   Voucher,
   "id" | "voucherType" | "voucherDate" | "description" | "optional" | "currency" | "exchangeRate" | "effectiveDate"
-> & { entries?: HydrationEntry[] | null };
+> & { entries?: HydrationEntry[] | null; editVersion?: string | null };
 
 export interface UseVoucherHydrationProps {
   voucherToEdit: HydrationVoucher | null | undefined;

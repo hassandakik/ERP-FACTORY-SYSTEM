@@ -957,7 +957,17 @@ transaction rolls back, the conflict is written to
 
 ### 4.5 Pause and resume delivery
 
-On the factory server, an Admin or Owner presses **Pause delivery** (or
+The LAN report and relay controls cover the entire site, not one company.
+Before enabling their HTTP access, the deployment owner must approve the company
+whose Admin/Owner users are authorized for that site's full evidence and controls.
+Set `EDGE_SITE_OPERATOR_COMPANY_ID` in the private LAN deployment environment
+(mapped to `FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID` by Compose). An unset value
+keeps the HTTP panel and pause/resume disabled; the DBA/CLI path remains available.
+The active session and resolved permission company must both match the configured
+company. Never copy a company ID from an unrelated deployment or approve a company
+whose operators lack site-wide authority.
+
+On the factory server, an approved Admin or Owner presses **Pause delivery** (or
 **Resume delivery**) in the Offline panel and gives a reason and their
 password. The DBA-owned function `factory_edge_operator_sync_control` checks the
 user and appends a `pause` or `resume` row, with the user's name and reason, to
@@ -1004,7 +1014,7 @@ no request ID or active bale appears twice. Voucher reconciliation follows
 |---|---|---|
 | LAN mode and data proof | `GET /api/edge/status` | mode/writeMode not as planned |
 | Per-operation state | `GET /api/edge/status?operationId=<uuid>` (authenticated) | `conflict` |
-| LAN backlog | `factory-handover-preflight.mjs status`, or `GET /api/edge/operator/status` (LAN, Admin/Owner; also shown in the Offline panel as "Factory server sync status") | `pendingTotal` grows during WAN-up time |
+| LAN backlog | `factory-handover-preflight.mjs status`, or `GET /api/edge/operator/status` (LAN, explicitly approved site-operator company Admin/Owner; also shown in the Offline panel as "Factory server sync status") | `pendingTotal` grows during WAN-up time |
 | Cloud streams | `eventStreamOperatorApply.ts status` | `openConflicts > 0` |
 | Relay paused | `relayPaused: true` in the preflight report | paused longer than planned |
 

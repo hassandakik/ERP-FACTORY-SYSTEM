@@ -8,8 +8,9 @@
  *   myAccess          — factory access data (pageKeys, hiddenCostFields)
  *   factoryDefaultPage — computed landing page for this user
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-const TicketManagement = lazy(() => import("@/pages/TicketManagement"));
+const TicketManagement = lazy(() => import("@/pages/ticket-management/TicketManagement"));
 import { Switch, Route, Redirect } from "wouter";
 import type { ShellUser } from "@/app/shellUser";
 import {
@@ -71,32 +72,32 @@ import {
 } from "@/lazyPages";
 import { factoryPartiesAndAdminRoutes } from "./FactoryPartiesAndAdminRoutes";
 
-const FactoryOptionalVouchers = lazy(() => import("@/pages/OptionalVouchers"));
-const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/FactoryStockQueryWorkspace"));
-const FactoryMonthlyProductionMatrix = lazy(() => import("@/pages/factory/FactoryMonthlyProductionMatrix"));
+const FactoryOptionalVouchers = lazy(() => import("@/pages/optional-vouchers/OptionalVouchers"));
+const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace"));
+const FactoryMonthlyProductionMatrix = lazy(() => import("@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix"));
 const FactoryMonthlyProductionWorkers = lazy(() =>
-  import("@/pages/factory/FactoryMonthlyProductionDrilldown").then((module) => ({
+  import("@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown").then((module) => ({
     default: module.FactoryMonthlyProductionWorkers,
   }))
 );
 const FactoryMonthlyProductionBales = lazy(() =>
-  import("@/pages/factory/FactoryMonthlyProductionDrilldown").then((module) => ({
+  import("@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown").then((module) => ({
     default: module.FactoryMonthlyProductionBales,
   }))
 );
 const FactoryHelpTraining = lazy(() =>
-  import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.FactoryHelpTraining }))
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.FactoryHelpTraining }))
 );
-const AccountGroups = lazy(() => import("@/pages/AccountGroups"));
-const FactoryInvoiceDetailBilingual = lazy(() => import("@/pages/factory/FactoryInvoiceDetailBilingual"));
+const AccountGroups = lazy(() => import("@/pages/account-groups/AccountGroups"));
+const FactoryInvoiceDetailBilingual = lazy(() => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual"));
 const FactoryProductionBonuses = lazy(() => import("@/pages/factory/FactoryProductionBonuses"));
-const FactoryLoadingDispatch = lazy(() => import("@/pages/factory/FactoryLoadingDispatch"));
-const FactoryLoadingDispatchCompare = lazy(() => import("@/pages/factory/FactoryLoadingDispatchCompare"));
-const FactoryLoadingDispatchReport = lazy(() => import("@/pages/factory/FactoryLoadingDispatchReport"));
+const FactoryLoadingDispatch = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatch"));
+const FactoryLoadingDispatchCompare = lazy(() => import("@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare"));
+const FactoryLoadingDispatchReport = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatchReport"));
 const FactoryStockAllocationV5CreateProforma = lazy(
-  () => import("@/pages/factory/FactoryStockAllocationV5CreateProforma")
+  () => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma")
 );
-const FactoryStockAllocationV5EditProforma = lazy(() => import("@/pages/factory/FactoryStockAllocationV5EditProforma"));
+const FactoryStockAllocationV5EditProforma = lazy(() => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma"));
 
 interface FactoryRoutesProps {
   user: ShellUser;
@@ -111,9 +112,10 @@ interface FactoryRoutesProps {
 }
 
 export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRoutesProps) {
-  const isDeveloper = user?.role === "Developer";
-  const isAdminOrDev = user?.role === "Admin" || isDeveloper;
-  const isAdminOwnerOrDev = user?.role === "Admin" || user?.role === "Owner" || isDeveloper;
+  const isDeveloper = hasRolePermission(user?.role, "system.developer");
+  const isAdminOrDev = hasRolePermission(user?.role, "company.admin") || isDeveloper;
+  const isAdminOwnerOrDev =
+    hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner") || isDeveloper;
 
   return (
     <Switch>
@@ -145,7 +147,7 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
       <Route path="/factory/finalize">
         <Redirect replace to="/factory/stock-entry" />
       </Route>
-      {(user?.role === "Admin" || user?.role === "Owner") &&
+      {(hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner")) &&
         !myAccess?.hiddenCostFields?.includes("hide_tab_stockentry_production_targets") && (
           <Route path="/factory/production-bonuses" component={FactoryProductionBonuses} />
         )}

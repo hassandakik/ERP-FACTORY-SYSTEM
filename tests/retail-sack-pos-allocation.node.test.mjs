@@ -1,5 +1,5 @@
-import { planSackStockRemoval } from "../server/services/retail/retailSackPosAllocation.mjs";
-import { projectStockReceipt } from "../server/services/retail/retailSackReceiptProjection.mjs";
+import { planSackStockRemoval } from "../server/services/retail/retail-sack-custody/retailSackPosAllocation.mjs";
+import { projectStockReceipt } from "../server/services/retail/retail-sack-custody/retailSackReceiptProjection.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -7,7 +7,7 @@ import {
   planSackPosReturn,
   applySackPosRangeChanges,
   bookedSackPieceCost,
-} from "../server/services/retail/retailSackPosAllocation.mjs";
+} from "../server/services/retail/retail-sack-custody/retailSackPosAllocation.mjs";
 function range(sackId, quantity, cost, status = "available", offset = 0) {
   return {
     sackId,

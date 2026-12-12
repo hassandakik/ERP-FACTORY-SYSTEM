@@ -10,6 +10,7 @@ import { containerCost, num } from "../utils";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { parseOtwEtaImport } from "./otwEtaCsv";
+import { API } from "@/lib/api/endpoints";
 
 export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers: ContainerWithSupplier[]) {
   const { toast } = useToast();
@@ -62,7 +63,7 @@ export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers:
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       toast({ title: "Import complete", description: `${updated} ETA(s) updated, ${skipped} skipped.` });
     } catch (error) {
       toast({ title: "Import failed", description: getErrorDetails(error).optionalMessage, variant: "destructive" });

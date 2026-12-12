@@ -18,6 +18,7 @@
  *   as a quick adjustment, not at the spreadsheet's rate;
  * - a row that would take the location below zero is refused on the LAN.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "node:crypto";
 import type { Request } from "express";
 import { db } from "../../db";
@@ -40,7 +41,7 @@ export interface LanLocationImportRow {
 
 export async function lanCanImportInventory(req: Request, companyId: number): Promise<boolean> {
   const role = String(req.session.currentRole ?? req.user?.role ?? "");
-  if (role === "Admin" || role === "Developer") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
   const permissions = await loadUserPermissionMap(companyId, role, req.session.userId ?? req.user?.id);
   return canAccess(role, ADJUST_ACTION, permissions);
 }

@@ -1,18 +1,24 @@
 import "./lib/observabilityBootstrap";
 import { randomUUID } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
-import type { Server } from "http";
+import type { IncomingMessage, Server } from "http";
 import type { Express, RequestHandler } from "express";
 import { runWithTraceContext } from "./lib/traceContext";
 import { logger } from "./lib/logger";
+import {
+  startRealtimeBroadcastRelay,
+  type RealtimeBroadcastRelay,
+  type RealtimeBroadcastRelayOptions,
+} from "./lib/realtimeBroadcastRelay";
+import { isAllowedWebSocketOrigin } from "./security/originGuard";
 import {
   normalizeBroadcastCompanyIds,
   normalizeBroadcastUserId,
   shouldDeliverBroadcastToCompanies,
   shouldDeliverBroadcastToUser,
 } from "./lib/broadcastScope";
-import { cleanupScreenFeedWebSocket, type ScreenFeedSocketContext } from "./services/screenFeedWebSocketTransport";
-import { cleanupRemoteControlWebSocket } from "./services/remoteControlWebSocketTransport";
+import { cleanupScreenFeedWebSocket, type ScreenFeedSocketContext } from "./services/screen-feed-web-socket-transport/screenFeedWebSocketTransport";
+import { cleanupRemoteControlWebSocket } from "./services/remote-control-web-socket-transport/remoteControlWebSocketTransport";
 import {
   cleanSessionText,
   rawDataBuffer,
@@ -27,6 +33,24 @@ export type { BroadcastOptions } from "./wsServerHelpers";
 
 let wss: WebSocketServer | null = null;
 let resolveSession: SessionResolver | null = null;
+let relay: RealtimeBroadcastRelay | null = null;
+
+/**
+ * Largest message a browser may send. The biggest valid one is a remote
+ * support screen frame (900 KB plus its header, see
+ * REMOTE_SUPPORT_MAX_FRAME_BYTES); the `ws` default is 100 MiB.
+ */
+export const WS_MAX_PAYLOAD_BYTES = 1024 * 1024;
+/** A socket that has not answered a ping within one interval is dead and is terminated. */
+export const WS_HEARTBEAT_INTERVAL_MS = 30_000;
+/** Broadcasts are skipped for a socket that has this much unsent data queued (a stalled client). */
+const WS_MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
+
+export interface SetupWsOptions {
+  /** Pool used to relay broadcasts between app instances over LISTEN/NOTIFY. */
+  relayPool?: RealtimeBroadcastRelayOptions["pool"];
+  heartbeatIntervalMs?: number;
+}
 
 const socketCompanies = new WeakMap<WebSocket, readonly number[] | null>();
 const socketUsers = new WeakMap<WebSocket, string | null>();
@@ -114,9 +138,22 @@ export function registerWebSocketHttpFallback(app: Express): void {
   });
 }
 
-export function setupWS(server: Server, sessionMiddleware?: RequestHandler): void {
-  wss = new WebSocketServer({ server, path: "/ws" });
+export function setupWS(server: Server, sessionMiddleware?: RequestHandler, options: SetupWsOptions = {}): void {
+  const heartbeatIntervalMs = options.heartbeatIntervalMs ?? WS_HEARTBEAT_INTERVAL_MS;
+  wss = new WebSocketServer({
+    server,
+    path: "/ws",
+    maxPayload: WS_MAX_PAYLOAD_BYTES,
+    verifyClient: ({ origin, req }: { origin: string | undefined; req: IncomingMessage }) => {
+      if (isAllowedWebSocketOrigin(origin, req.headers.host)) return true;
+      logger.warn("[WS] Refused a WebSocket upgrade from another origin.", { origin, host: req.headers.host });
+      return false;
+    },
+  });
   resolveSession = sessionMiddleware ? sessionCompanyResolver(sessionMiddleware) : null;
+  relay = options.relayPool
+    ? startRealtimeBroadcastRelay({ pool: options.relayPool, onRemoteBroadcast: deliverLocally })
+    : null;
 
   wss.on("connection", (ws, request) => {
     const connectionId = `websocket-${randomUUID()}`;
@@ -189,9 +226,23 @@ export function setupWS(server: Server, sessionMiddleware?: RequestHandler): voi
           );
         });
 
+        // Dead-peer cleanup: a socket that did not answer the previous ping
+        // (a laptop that slept, a dropped mobile link) is terminated instead of
+        // lingering with its send buffer.
+        let alive = true;
+        ws.on("pong", () => {
+          alive = true;
+        });
         const pingInterval = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) ws.ping();
-        }, 30_000);
+          if (ws.readyState !== WebSocket.OPEN) return;
+          if (!alive) {
+            ws.terminate();
+            return;
+          }
+          alive = false;
+          ws.ping();
+        }, heartbeatIntervalMs);
+        pingInterval.unref?.();
 
         ws.on("close", () => {
           clearInterval(pingInterval);
@@ -216,9 +267,32 @@ function shouldDeliver(client: WebSocket, options: BroadcastOptions): boolean {
   return true;
 }
 
+/**
+ * Sends `message` to the matching sockets of every app instance: this one
+ * directly, the others through the LISTEN/NOTIFY relay.
+ */
 export function broadcast(message: object, options: BroadcastOptions = {}): void {
   if (!wss) return;
   const data = JSON.stringify(message);
+  deliverLocally(data, options);
+  void relay?.publish(data, options);
+}
+
+/** Stops the server and the relay (tests and shutdown). */
+export async function closeWS(): Promise<void> {
+  const current = wss;
+  const currentRelay = relay;
+  wss = null;
+  relay = null;
+  resolveSession = null;
+  await currentRelay?.stop();
+  if (!current) return;
+  for (const client of current.clients) client.terminate();
+  await new Promise<void>((resolve) => current.close(() => resolve()));
+}
+
+function deliverLocally(data: string, options: BroadcastOptions): void {
+  if (!wss) return;
   runWithTraceContext(
     {
       requestId: `websocket-broadcast-${randomUUID()}`,
@@ -231,7 +305,7 @@ export function broadcast(message: object, options: BroadcastOptions = {}): void
       let skipped = 0;
       wss?.clients.forEach((client) => {
         if (client.readyState !== WebSocket.OPEN) return;
-        if (!shouldDeliver(client, options)) {
+        if (!shouldDeliver(client, options) || client.bufferedAmount > WS_MAX_BUFFERED_BYTES) {
           skipped += 1;
           return;
         }

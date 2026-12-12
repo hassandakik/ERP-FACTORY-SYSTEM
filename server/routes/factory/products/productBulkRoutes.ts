@@ -10,7 +10,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sqlArray } from "../../../lib/sqlArray";
-import { checkFactoryAdmin } from "../_helpers";
+import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts } from "@shared/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { parseMoneyInput } from "../../../lib/money";

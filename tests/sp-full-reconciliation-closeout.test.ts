@@ -9,7 +9,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "spreconclose";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let payableAccountId: number;
 let prepaidAccountId: number;
 let cashAccountId: number;

@@ -1,6 +1,6 @@
 /**
  * Phase 10 read-only dispatch invoice integrity audit
- * (server/services/factory/dispatchInvoiceIntegrity.ts), driven through the
+ * (server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts), driven through the
  * real dispatch workflow inside one rolled-back transaction per test.
  *
  * Pinned: an unknown loading is refused, an unfinalized loading only reports
@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { auditFactoryDispatchInvoiceTx } from "../server/services/factory/dispatchInvoiceIntegrity";
+import { auditFactoryDispatchInvoiceTx } from "../server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { dispatchBase, ledger, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 

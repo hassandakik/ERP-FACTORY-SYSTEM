@@ -6,7 +6,7 @@ Branch: `feature/loading-dispatch-verification-20261109`
 
 ### Server
 
-The Phase 3 module `server/routes/factory/customer-orders/loadingDispatchScanRoutes.ts`
+The Phase 3 module `server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutes.ts`
 is registered before the generic customer-order handlers.
 
 - `GET /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/scans`

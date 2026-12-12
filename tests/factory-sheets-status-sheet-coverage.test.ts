@@ -13,7 +13,7 @@ import {
   getCellRawValue,
   getColLabel,
   upsertStatusSheet,
-} from "../server/routes/factory/factorySheetsRoutesBuildStatusSheet";
+} from "../server/routes/factory/sheets/factorySheetsRoutesBuildStatusSheet";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 describe("STATUS sheet cell readers", () => {

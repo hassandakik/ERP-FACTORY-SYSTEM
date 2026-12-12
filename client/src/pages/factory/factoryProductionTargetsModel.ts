@@ -225,8 +225,8 @@ export function differenceText(target: number | null, produced: number | null) {
 export function differenceClass(target: number | null, produced: number | null) {
   if (target === null || produced === null) return "text-muted-foreground";
   const difference = produced - target;
-  if (difference > 0) return "text-emerald-600 dark:text-emerald-400";
-  if (difference < 0) return "text-red-600 dark:text-red-400";
+  if (difference > 0) return "text-success-soft-foreground";
+  if (difference < 0) return "text-destructive-soft-foreground";
   return "text-foreground";
 }
 

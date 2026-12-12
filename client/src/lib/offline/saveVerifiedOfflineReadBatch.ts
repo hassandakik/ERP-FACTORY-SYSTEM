@@ -34,6 +34,7 @@ import {
   writeColdStartTicket,
   type VerifiedIdentityFacts,
 } from "./saveVerifiedOfflineReadBatchHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export let verifiedScope: (OfflineReadActor & { expiresAt: number; verifiedAt: number; coldStart: boolean }) | null =
   null;
@@ -125,7 +126,7 @@ export function getVerifiedOfflineReadScope(): OfflineReadActor | null {
 /** The live identity responses a verification reads, or null when any request failed. */
 async function fetchIdentityResponses(): Promise<{ user: unknown; selected: unknown; assignments: unknown } | null> {
   const [userRes, companyRes, assignmentsRes] = await Promise.all([
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" }),
+    fetch(API.auth.me.path, { credentials: "include", cache: "no-store" }),
     fetch("/api/auth/session-company", { credentials: "include", cache: "no-store" }),
     fetch("/api/user/companies", { credentials: "include", cache: "no-store" }),
   ]);

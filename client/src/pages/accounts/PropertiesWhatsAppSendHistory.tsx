@@ -17,7 +17,7 @@ export function PropertiesWhatsAppSendHistory({
             <span>
               {item.mode === "scheduled" ? "Auto" : "Manual"} · {new Date(item.created_at).toLocaleString()}
             </span>
-            <span title={item.error || ""} className={item.status === "accepted" ? "text-green-600" : "text-amber-600"}>
+            <span title={item.error || ""} className={item.status === "accepted" ? "text-success-soft-foreground" : "text-warning-soft-foreground"}>
               {item.status === "accepted" ? "Accepted by WhatsApp" : item.status}
             </span>
           </div>

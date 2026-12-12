@@ -1,5 +1,6 @@
 import type { FactoryContainer } from "@shared/schema";
 import { FACTORY_CONTAINER_STATUS_LABELS } from "@shared/factoryStatusPresentation";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface ContainerWithSupplier extends FactoryContainer {
   supplierName?: string | null;
@@ -47,7 +48,7 @@ export function otwCcySymbol(code: string | null | undefined): string {
 }
 
 export function otwFmtCcy(symbol: string, amount: number): string {
-  return `${symbol} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${symbol} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function otwAddToCurrency(map: Record<string, number>, ccy: string, amount: number) {

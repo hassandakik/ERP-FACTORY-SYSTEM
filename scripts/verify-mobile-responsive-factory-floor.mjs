@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import fs from "node:fs/promises";
 import path from "node:path";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
@@ -9,24 +8,24 @@ const read = (file) => readModuleFamily(path.join(ROOT, file));
 const failures = [];
 
 const sources = {
-  rawPage: await read("client/src/pages/factory/ProductionRawStock.tsx"),
+  rawPage: await read("client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx"),
   rawTable: await read("client/src/pages/factory/production-raw-stock/RawStockTable.tsx"),
   mixBatches: await read("client/src/pages/factory/production-raw-stock/MixBatchList.tsx"),
-  containerLoading: await read("client/src/pages/factory/FactoryContainerLoadingScan.tsx"),
+  containerLoading: await read("client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx"),
   scannedPanel: await read("client/src/pages/factory/factorycontainerloadingscan/ScannedBalesPanel.tsx"),
-  dispatchScan: await read("client/src/pages/factory/FactoryDispatchBatchScan.tsx"),
+  dispatchScan: await read("client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan.tsx"),
   images: await read("client/src/pages/factory/BaleProductImages.tsx"),
-  tracking: await read("client/src/pages/factory/FactoryBaleTracking.tsx"),
-  imports: await read("client/src/pages/factory/FactoryImport.tsx"),
-  relabeling: await read("client/src/pages/factory/FactoryBaleRelabeling.tsx"),
-  allocation: await read("client/src/pages/factory/FactoryStockAllocationV5.tsx"),
+  tracking: await read("client/src/pages/factory/bale-tracking/FactoryBaleTracking.tsx"),
+  imports: await read("client/src/pages/factory/factoryimport/FactoryImport.tsx"),
+  relabeling: await read("client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabeling.tsx"),
+  allocation: await read("client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"),
   indexCss: await read("client/src/index.css"),
   // The phone card list lives in its own component since the page was split under
   // the 900-line god-file cap; the desktop table stayed on the page.
   allocationMobile: await read(
     "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5MobileList.tsx"
   ),
-  locationProduct: await read("client/src/pages/factory/FactoryLocationInventoryProductView.tsx"),
+  locationProduct: await read("client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx"),
   mobileCompat: await read("client/src/styles/mobile/mobile-browser-compat.css"),
 };
 
@@ -56,7 +55,7 @@ requireTokens("Mix Batch history", sources.mixBatches, [
   "space-y-3 md:hidden",
   "hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden",
   // The report date input takes its aria-label and data-testid from the
-  // shared labelled() helper (client/src/pages/factory/factoryA11yProps.ts).
+  // shared labelled() helper (client/src/pages/factory/shared/factoryA11yProps.ts).
   'labelled("Report date", "input-mix-batch-date")',
   'data-testid={`button-edit-mix-batch-mobile-${batch.id}`}',
   'data-testid={`button-delete-mix-batch-mobile-${batch.id}`}',
@@ -80,7 +79,7 @@ requireTokens("Dispatch scanner", sources.dispatchScan, [
   'data-testid="factory-dispatch-batch-scan-page"',
   "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row",
   'data-testid="dispatch-scan-proforma-progress"',
-  "w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-l lg:border-t-0",
+  "w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-s lg:border-t-0",
   'className="w-full sm:w-auto"',
 ]);
 
@@ -101,10 +100,8 @@ requireTokens("Bale Tracking", sources.tracking, [
 requireTokens("Factory Import", sources.imports, [
   'data-testid="factory-import-page"',
   'data-testid="factory-import-tabs"',
-  // The shared sideways-scrolling strip and pill tabs replaced the bespoke overflow row.
-  "erp-mobile-scroll-tabs",
-  "PillTabButton",
-  "shrink-0",
+  // The shared tab strip (overflow in its "More" menu, #3769) replaced the bespoke overflow row.
+  "<TabsList",
 ]);
 
 requireTokens("Bale Relabeling", sources.relabeling, [

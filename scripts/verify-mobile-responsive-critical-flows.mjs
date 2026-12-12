@@ -14,8 +14,8 @@ const erpShell = await read("client/src/app/ErpShell.tsx");
 // (test ids and pane classes) now lives in the list/statement panels.
 const agentsList = await read("client/src/pages/agents/AgentListPanel.tsx");
 const agentsStatement = await read("client/src/pages/agents/AgentStatementPanel.tsx");
-const accountGroups = await read("client/src/pages/AccountGroups.tsx");
-const chat = await read("client/src/pages/Chat.tsx");
+const accountGroups = await read("client/src/pages/account-groups/AccountGroups.tsx");
+const chat = await read("client/src/pages/chat/Chat.tsx");
 const rawStock = await read("client/src/pages/factory/production-raw-stock/RawStockTable.tsx");
 const indexCss = await read("client/src/index.css");
 
@@ -88,7 +88,7 @@ for (const [name, source, tokens] of [
   // The approved agent list redesign widened the desktop panel (w-72 -> w-80).
   ["Agents (list panel)", agentsList, ['data-testid="button-add-agent"', '"flex h-full w-80 shrink-0']],
   ["Agents (statement panel)", agentsStatement, ['data-testid="text-agent-account-name"']],
-  ["Account Groups", accountGroups, ['data-testid="button-create-group"', '"w-72 border-r flex flex-col shrink-0']],
+  ["Account Groups", accountGroups, ['data-testid="button-create-group"', '"w-72 border-e flex flex-col shrink-0']],
   ["Chat", chat, ['data-testid="chat-page"', '"w-64 shrink-0 flex flex-col']],
 ]) {
   for (const token of tokens) {

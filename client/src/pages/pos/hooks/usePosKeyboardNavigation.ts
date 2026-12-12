@@ -1,5 +1,11 @@
 import type { SaleRow, InventoryItem } from "../pos-components/posTypes";
-import { POS_COLUMNS, getPosPickerInventory, getPosKeyboardHighlightedIndex, stepPosKeyboardHighlight } from "../utils/posCalculations";
+import {
+  POS_COLUMNS,
+  getPosPickerInventory,
+  getPosKeyboardHighlightedIndex,
+  stepPosKeyboardHighlight,
+} from "../utils/posCalculations";
+import { posText } from "@/i18n/catalog/pos";
 
 interface PosKeyboardNavigationParams {
   rows: SaleRow[];
@@ -81,8 +87,12 @@ export function usePosKeyboardNavigation({
     // A partial name is a search query, not an invalid item yet. Keep the
     // cursor in the input when there are no matches; never show the old
     // misleading validation warning simply for pressing navigation keys.
-    if (isItemNameField && hasUnselectedItem && filteredItems.length === 0 &&
-        (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Enter")) {
+    if (
+      isItemNameField &&
+      hasUnselectedItem &&
+      filteredItems.length === 0 &&
+      (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Enter")
+    ) {
       e.preventDefault();
       return;
     }
@@ -93,8 +103,8 @@ export function usePosKeyboardNavigation({
           if (hasUnselectedItem) {
             e.preventDefault();
             toast({
-              title: "Invalid item",
-              description: "Please select an item from the list.",
+              title: posText("pos.usePosKeyboardNavigation.invalidItem"),
+              description: posText("pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe"),
               variant: "destructive",
             });
             return;
@@ -111,8 +121,8 @@ export function usePosKeyboardNavigation({
           if (hasUnselectedItem) {
             e.preventDefault();
             toast({
-              title: "Invalid item",
-              description: "Please select an item from the list.",
+              title: posText("pos.usePosKeyboardNavigation.invalidItem"),
+              description: posText("pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe"),
               variant: "destructive",
             });
             return;
@@ -129,8 +139,8 @@ export function usePosKeyboardNavigation({
           if (hasUnselectedItem) {
             e.preventDefault();
             toast({
-              title: "Invalid item",
-              description: "Please select an item from the list.",
+              title: posText("pos.usePosKeyboardNavigation.invalidItem"),
+              description: posText("pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe"),
               variant: "destructive",
             });
             return;
@@ -169,7 +179,11 @@ export function usePosKeyboardNavigation({
       case "ArrowRight":
         if (hasUnselectedItem) {
           e.preventDefault();
-          toast({ title: "Invalid item", description: "Please select an item from the list.", variant: "destructive" });
+          toast({
+            title: posText("pos.usePosKeyboardNavigation.invalidItem"),
+            description: posText("pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe"),
+            variant: "destructive",
+          });
           return;
         }
         e.preventDefault();
@@ -187,7 +201,11 @@ export function usePosKeyboardNavigation({
         }
         if (hasUnselectedItem) {
           e.preventDefault();
-          toast({ title: "Invalid item", description: "Please select an item from the list.", variant: "destructive" });
+          toast({
+            title: posText("pos.usePosKeyboardNavigation.invalidItem"),
+            description: posText("pos.usePosKeyboardNavigation.pleaseSelectAnItemFromThe"),
+            variant: "destructive",
+          });
           return;
         }
         if (!e.shiftKey && colIndex < maxCol) {

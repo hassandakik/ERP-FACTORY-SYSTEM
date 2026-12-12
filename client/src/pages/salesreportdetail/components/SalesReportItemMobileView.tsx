@@ -49,7 +49,7 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                       {isExpanded ? (
                         <ChevronDown className="h-4 w-4 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                       )}
                       <span className="font-medium text-sm">{group.stockItemName}</span>
                       {multipleLocations && group.locationBreakdown.length > 1 ? (
@@ -116,7 +116,7 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                               {isLocExpanded ? (
                                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                               ) : (
-                                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
                               )}
                               {multipleLocations &&
                                 (() => {
@@ -142,7 +142,7 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                                 </Badge>
                               )}
                             </div>
-                            <div className="grid grid-cols-2 gap-1 text-xs pl-5">
+                            <div className="grid grid-cols-2 gap-1 text-xs ps-5">
                               <div>
                                 <span className="text-muted-foreground">Qty: </span>
                                 <span className="font-mono">{formatNumber(loc.totalQty)}</span>
@@ -152,7 +152,7 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                                 <span className="font-mono">{formatAmount(loc.totalSales)}</span>
                               </div>
                             </div>
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs pl-5">
+                            <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs ps-5">
                               <span className={`font-mono ${profitColor(loc.costProfit)}`}>
                                 Cost: {formatAmount(Math.abs(loc.costProfit))}
                               </span>

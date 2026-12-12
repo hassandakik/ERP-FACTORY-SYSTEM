@@ -22,7 +22,7 @@ const TEST_PREFIX = "orphanrepair";
 const ROUTE = "/api/factory/repair-orphaned-vouchers";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let workerId: number;
 
 const idOf = (result: { rows: { id: number }[] }): number => result.rows[0].id;
@@ -55,7 +55,7 @@ async function liveVoucherIds(ids: number[]): Promise<number[]> {
   return result.rows.map((row) => row.id);
 }
 
-async function login(username = `${TEST_PREFIX}_testuser`): Promise<request.SuperAgentTest> {
+async function login(username = `${TEST_PREFIX}_testuser`): Promise<ReturnType<typeof request.agent>> {
   const next = request.agent(ctx.app);
   const res = await next.post("/api/auth/login").send({ username, password: "testpassword123" });
   expect(res.status).toBe(200);

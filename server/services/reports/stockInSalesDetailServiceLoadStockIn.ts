@@ -3,6 +3,7 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import Decimal from "decimal.js";
 import { and, desc, eq, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
+import { COMPLETE_HISTORY_ROW_LIMIT, assertHistoryCapacity } from "../../lib/completeHistorySnapshot";
 import {
   containerOffloadItems,
   containerOffloads,
@@ -100,8 +101,8 @@ export async function loadStockIn(filters: StockInSalesDetailFilters): Promise<P
   );
 
   const where = and(...conditions);
-  const requestedLimit = filters.exportAll ? EXPORT_LIMIT : filters.limit;
-  const requestedPage = filters.exportAll ? 1 : filters.stockInPage;
+  const requestedLimit = filters.completeHistory ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.exportAll ? EXPORT_LIMIT : filters.limit;
+  const requestedPage = filters.completeHistory || filters.exportAll ? 1 : filters.stockInPage;
   const offset = (requestedPage - 1) * requestedLimit;
 
   const [countResult, rawRows] = await Promise.all([
@@ -144,6 +145,7 @@ export async function loadStockIn(filters: StockInSalesDetailFilters): Promise<P
   ]);
 
   const total = Number(countResult[0]?.total || 0);
+  if (filters.completeHistory) assertHistoryCapacity(total);
   const rows: StockInDetailRow[] = rawRows.map((row) => {
     const quantity = toNumber(row.quantity, 3);
     const totalValue = toNumber(row.totalValue, 2);
@@ -172,7 +174,7 @@ export async function loadStockIn(filters: StockInSalesDetailFilters): Promise<P
     page: requestedPage,
     limit: requestedLimit,
     totalPages: Math.max(1, Math.ceil(total / requestedLimit)),
-    truncated: filters.exportAll ? total > rows.length : false,
+    truncated: filters.completeHistory || filters.exportAll ? total > rows.length : false,
   };
 }
 
@@ -200,7 +202,7 @@ export async function loadAdjustments(
   );
 
   const where = and(...conditions);
-  const requestedLimit = filters.exportAll ? EXPORT_LIMIT : filters.limit;
+  const requestedLimit = filters.completeHistory ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.exportAll ? EXPORT_LIMIT : filters.limit;
 
   const [countResult, rawRows] = await Promise.all([
     db
@@ -242,6 +244,7 @@ export async function loadAdjustments(
   ]);
 
   const total = Number(countResult[0]?.total || 0);
+  if (filters.completeHistory) assertHistoryCapacity(total);
   const rows: StockAdjustmentDetailRow[] = rawRows.map((row) => {
     const rawQuantity = toNumber(row.quantity, 3);
     const direction = isAdjustmentStockIn(row.adjustmentType, rawQuantity) ? "In" : "Out";
@@ -271,6 +274,6 @@ export async function loadAdjustments(
     page: 1,
     limit: requestedLimit,
     totalPages: Math.max(1, Math.ceil(total / requestedLimit)),
-    truncated: filters.exportAll ? total > rows.length : false,
+    truncated: filters.completeHistory || filters.exportAll ? total > rows.length : false,
   };
 }

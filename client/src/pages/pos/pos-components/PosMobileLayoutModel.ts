@@ -2,7 +2,8 @@
 import type { InventoryItem } from "./posTypes";
 import { getFilteredInventory } from "../utils/posCalculations";
 import { useState } from "react";
-import type { PosMobileLayoutProps } from "./PosMobileLayout";
+import type { PosLineEditing } from "../sale/posSaleContracts";
+import type { SaleRow } from "./posTypes";
 
 export function usePosMobileLayoutModel({
   searchTerm,
@@ -11,11 +12,11 @@ export function usePosMobileLayoutModel({
   ensureItemSellable,
   rows,
 }: {
-  searchTerm: PosMobileLayoutProps["searchTerm"];
-  inventory: PosMobileLayoutProps["inventory"];
-  selectItem: PosMobileLayoutProps["selectItem"];
-  ensureItemSellable: PosMobileLayoutProps["ensureItemSellable"];
-  rows: PosMobileLayoutProps["rows"];
+  searchTerm: string;
+  inventory: InventoryItem[];
+  selectItem: PosLineEditing["selectItem"];
+  ensureItemSellable: PosLineEditing["ensureItemSellable"];
+  rows: SaleRow[];
 }) {
   const filteredInventory = getFilteredInventory(inventory, searchTerm).slice(0, 60);
   const validRows = rows.filter((row) => row.stockItemId && row.quantity > 0);

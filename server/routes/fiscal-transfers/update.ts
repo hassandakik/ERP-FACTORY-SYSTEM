@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { registerStockAdjustmentWasteRoutes } from "../stockAdjustmentWasteRoutes";
+import { registerStockAdjustmentWasteRoutes } from "./stockAdjustmentWasteRoutes";
 
 export function registerStockTransferUpdateRoutes(app: Express) {
   // PUT /api/stock-transfers/:id is served by registerStockTransferLifecycleRoutes

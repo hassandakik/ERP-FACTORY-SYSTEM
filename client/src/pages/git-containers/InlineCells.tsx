@@ -58,7 +58,7 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
       }}
       title="Click to set or edit ETA"
       data-testid={`text-eta-\${container.id}`}
-      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
+      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {container.eta ? (
         fmtDate(container.eta)
@@ -105,7 +105,7 @@ export function InlineDateCell({ id, field, value }: { id: number; field: string
         setEditing(true);
       }}
       title="Click to edit"
-      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
+      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {value ? fmtDate(value) : <span className="text-muted-foreground/50 text-xs">—</span>}
     </button>
@@ -149,7 +149,7 @@ export function InlineNumberCell({
         }}
         onClick={(e) => e.stopPropagation()}
         style={{ width: width ?? "80px" }}
-        className="h-7 rounded-md border border-input bg-background px-2 text-xs text-right focus:outline-hidden focus:ring-1 focus:ring-ring"
+        className="h-7 rounded-md border border-input bg-background px-2 text-xs text-end focus:outline-hidden focus:ring-1 focus:ring-ring"
       />
     );
   const num = parseNum(value);
@@ -162,7 +162,7 @@ export function InlineNumberCell({
         setEditing(true);
       }}
       title="Click to edit"
-      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
+      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {num > 0 ? `${prefix}${fmt(num)}` : <span className="text-muted-foreground/50 text-xs">—</span>}
     </button>
@@ -202,7 +202,7 @@ export function InlineTransporterCell({ id, value }: { id: number; value: string
         setEditing(true);
       }}
       title="Click to change transporter"
-      className="cursor-pointer underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
+      className="cursor-pointer underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {value || <span className="text-muted-foreground/50 text-xs">—</span>}
     </button>

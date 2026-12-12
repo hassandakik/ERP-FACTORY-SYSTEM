@@ -5,12 +5,12 @@ import { requireAuth, requireRole } from "../../auth";
 import { eq, and, isNull, asc } from "drizzle-orm";
 import { ledgerAccounts, locations, bankAccounts } from "@shared/schema";
 import { requireSpCompany, getSpAccount, SP_ACCOUNTS } from "./spHelpers";
-import { getSpSupplierVoucherLinkGapCount } from "./spSupplierVoucherSync";
-import { loadGoldenCoastAccounts, loadGoldenCoastSettings, loadCompanyAccountNames } from "./spGoldenCoastSetupRoutes";
-import { summarizeGoldenCoastAccountSetup } from "../../services/accounting/goldenCoastAccounts";
+import { getSpSupplierVoucherLinkGapCount } from "./migration-rehearsal/spSupplierVoucherSync";
+import { loadGoldenCoastAccounts, loadGoldenCoastSettings, loadCompanyAccountNames } from "./golden-coast-setup/spGoldenCoastSetupRoutes";
+import { summarizeGoldenCoastAccountSetup } from "../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { spWriteFields } from "./spRequestSchemas";
+import { spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const spSetupInput = {
   body: z.strictObject({

@@ -6,8 +6,12 @@
  * revision history). This file owns only the dialog frame, the summary header,
  * the profit filter chips and the footer actions.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { showVoucherNoteItems } from "@shared/voucherNoteItems";
 import { useState } from "react";
 import { FxRevaluationCorrectionDialog } from "./FxRevaluationCorrectionDialog";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { voucherNoteLabels } from "@/i18n/voucherKpiTranslations";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { VoucherCostCenters } from "@/components/financial/VoucherCostCenters";
@@ -24,10 +28,12 @@ import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries"
 import { RetailSaleVoucherDetails, retailSaleIdFromVoucher } from "./voucherdetailsdialog/RetailSaleVoucherDetails";
 import { RetailSupplierReceiptDetails, retailPurchaseIdFromVoucher } from "./RetailSupplierReceiptDetails";
 import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntries";
+import { LocalVoucherNoteItems, VoucherNoteItems } from "./voucherdetailsdialog/VoucherNoteItems";
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
 import { projectGcOwnerWithdrawalForDisplay } from "./voucherGcOwnerWithdrawalDisplay";
+import { API } from "@/lib/api/endpoints";
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 
@@ -66,6 +72,7 @@ export function VoucherDetailsDialog({
   bankAccounts = [],
 }: VoucherDetailsDialogProps) {
   const appMode = useAppMode();
+  const language = useApplicationLanguageCode();
   const company = useOptionalCompany()?.selectedCompany;
   const [correctFxOpen, setCorrectFxOpen] = useState(false);
   const isStockTransferType =
@@ -74,7 +81,7 @@ export function VoucherDetailsDialog({
     selectedVoucher?.voucherType === "Transfer";
 
   const { data: voucherDetail } = useQuery({
-    queryKey: ["/api/vouchers", selectedVoucher?.id, "detail-transfer"],
+    queryKey: [API.vouchers.root.path, selectedVoucher?.id, "detail-transfer"],
     queryFn: async () => {
       const res = await apiRequest("GET", `/api/vouchers/${selectedVoucher!.id}`);
       if (!res.ok) return null;
@@ -92,14 +99,28 @@ export function VoucherDetailsDialog({
     !crossCompanyPreview && company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
   const retailPurchaseId =
-    !crossCompanyPreview && company?.companyType === "retail" && user?.role !== "POS"
+    !crossCompanyPreview && company?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal")
       ? retailPurchaseIdFromVoucher(selectedVoucher)
       : null;
-  const isPOSUser = !user || user?.role === "POS";
+  const localNote = !crossCompanyPreview && showVoucherNoteItems(company?.code, selectedVoucher.voucherType);
+  const ownerNoteItems = crossCompanyPreview?.noteItems;
+  const showNoteItems = localNote || ownerNoteItems !== undefined;
+  // The writer historically used "for customer return" as a default in both directions.
+  const description =
+    showNoteItems &&
+    selectedVoucher.voucherType === "Debit Note" &&
+    selectedVoucher.description === "Debit Note for customer return"
+      ? voucherNoteLabels.stockIssued[language]
+      : selectedVoucher.description;
+  const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
-    (selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (");
-  const mayCorrectFx = !crossCompanyPreview && isAutomaticFx && (user?.role === "Admin" || user?.role === "Owner");
+    ((selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (") ||
+      (selectedVoucher.description ?? "").startsWith("Corrected automatic FX revaluation for "));
+  const mayCorrectFx =
+    !crossCompanyPreview &&
+    isAutomaticFx &&
+    (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner"));
   const resolveEntryName = createEntryNameResolver(employees, ledgerAccounts, bankAccounts);
   const isInvoiceLike =
     selectedVoucher.voucherType === "Purchase" ||
@@ -137,15 +158,26 @@ export function VoucherDetailsDialog({
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                     Description
                   </span>
-                  <p className="text-sm leading-relaxed">{selectedVoucher.description || "No description provided."}</p>
+                  <p className="text-sm leading-relaxed">{description || "No description provided."}</p>
                 </div>
-                <div className="space-y-1 md:text-right">
+                <div className="space-y-1 md:text-end">
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Created At</span>
                   <p className="text-sm font-mono">
                     {formatDisplayDate(selectedVoucher.createdAt)} {formatDisplayTime(selectedVoucher.createdAt)}
                   </p>
                 </div>
               </div>
+            )}
+
+            {open && localNote && company && (
+              <LocalVoucherNoteItems
+                companyId={company.id}
+                voucherId={selectedVoucher.id}
+                voucherType={selectedVoucher.voucherType}
+              />
+            )}
+            {open && ownerNoteItems && (
+              <VoucherNoteItems voucherType={selectedVoucher.voucherType} items={ownerNoteItems} />
             )}
 
             {open && company && retailSaleId !== null && (
@@ -170,7 +202,11 @@ export function VoucherDetailsDialog({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg flex items-center gap-2">
-                  {isRetailSale ? "Accounting entries" : "Entries"}
+                  {showNoteItems
+                    ? voucherNoteLabels.accounting[language]
+                    : isRetailSale
+                      ? "Accounting entries"
+                      : "Entries"}
                   {viewEntriesLoading && <Skeleton className="h-4 w-4 rounded-full" />}
                 </h3>
                 {isSalesLike && !isPOSUser && (
@@ -209,7 +245,7 @@ export function VoucherDetailsDialog({
                       poSupplierBalance={poSupplierBalance}
                       showAccountingEntries={
                         (appMode === "properties" || company?.companyType === "properties") &&
-                        user?.currentRole !== "POS"
+                        !hasRolePermission(user?.currentRole, "pos.terminal")
                       }
                       entryBalances={entryBalances}
                       isPOSUser={isPOSUser}
@@ -291,6 +327,7 @@ export function VoucherDetailsDialog({
             if (!open) onFxCorrectionClosed?.();
           }}
           voucher={selectedVoucher}
+          sameDateByDefault={company?.code === "ZM"}
         />
       )}
     </>

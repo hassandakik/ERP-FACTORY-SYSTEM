@@ -41,7 +41,7 @@ describe("Factory proforma price lines", () => {
     await page.user.type(within(add).getByTestId("input-catalog-search"), "denim");
     await page.user.click(within(add).getByTestId("button-catalog-item-2"));
     expect(within(add).getByText("Auto-filled from price list — you can override")).toBeInTheDocument();
-    expect(within(add).getByTestId("input-line-price")).toHaveValue(61.5);
+    expect(within(add).getByTestId("input-line-price")).toHaveValue("61.5");
     expect(within(add).getByTestId("button-confirm-add-line")).toBeDisabled();
     await page.user.type(within(add).getByTestId("input-line-quantity"), "12");
     await page.user.click(within(add).getByTestId("button-confirm-add-line"));
@@ -60,7 +60,7 @@ describe("Factory proforma price lines", () => {
   it("lets the user change the chosen catalog item before adding", async () => {
     const page = await openAddLine();
     await page.user.click(await screen.findByTestId("button-catalog-item-1"));
-    expect(screen.getByTestId("input-line-price")).toHaveValue(null);
+    expect(screen.getByTestId("input-line-price")).toHaveValue("");
     await page.user.click(screen.getByTestId("button-change-item"));
     expect(screen.getByTestId("button-catalog-item-1")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-cancel-add-line"));
@@ -106,7 +106,7 @@ describe("Factory proforma price lines", () => {
     await expand(page, SUMMER.id);
     await page.user.click(await screen.findByTestId("button-edit-line-101"));
     const edit = dialog("Edit Price Line");
-    expect(within(edit).getByLabelText("Quantity")).toHaveValue(10);
+    expect(within(edit).getByLabelText("Quantity")).toHaveValue("10");
     await page.user.clear(within(edit).getByLabelText("Price per Bale"));
     // A blank price cannot be saved.
     expect(within(edit).getByTestId("button-confirm-edit-line")).toBeDisabled();

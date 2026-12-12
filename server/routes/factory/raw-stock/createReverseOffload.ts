@@ -6,12 +6,12 @@ import type { DbTransaction } from "../../../db";
 import { logAudit } from "../../helpers/auditHelpers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
-import { postFactoryVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { toMoney } from "../../../lib/money";
 import { factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";
 import { restoreRetiredPreOffloadFreightTx } from "../../../services/factory/reverseOffloadFreight";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
-import { sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   REVERSAL_SUCCESS_MESSAGE,
   validateReverseOffloadRequest,

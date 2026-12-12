@@ -14,7 +14,7 @@ import { listFactoryRefTransfers, postFactoryRefTransfer } from "../../../servic
 import { publicTransferRow, validateFactoryRefTransfer } from "../../../services/factory/factoryRefTransferValidation";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
-import { masterBaleRouteFailure } from "../masterBaleRouteContext";
+import { masterBaleRouteFailure } from "../master-bale/masterBaleRouteContext";
 
 const BASE = "/api/factory/ref-stock-transfers";
 const access = requireFactoryTabAccess("factory/vouchers", "hide_tab_vouchers_transfer");

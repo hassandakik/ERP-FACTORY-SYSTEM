@@ -2,7 +2,7 @@ import {
   getProformaCapacitySnapshot,
   type ProformaCapacityExecutor,
   type ProformaCapacitySnapshot,
-} from "./proformaCapacity";
+} from "./proforma-capacity/proformaCapacity";
 import {
   evaluateProformaLoadingAvailability,
   type ProformaCapacityValidation,

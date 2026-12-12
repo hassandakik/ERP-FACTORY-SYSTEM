@@ -1,5 +1,9 @@
 // Extracted from ./excelHelper.ts to keep that module under the source-size cap.
-import ExcelJS from "exceljs";
+// Only types come from ExcelJS: these helpers work on sheet data and on
+// workbooks the caller already has, so importing this module never loads
+// the ExcelJS library. Creating a workbook (`utils.book_new`) needs the
+// library and lives in ./excelHelper.ts, which callers import on demand.
+import type ExcelJS from "exceljs";
 
 export interface ExcelRange {
   s: { r: number; c: number };
@@ -74,8 +78,6 @@ const parseOrigin = (origin: string | { r: number; c: number } | undefined): { r
 };
 
 export const utils = {
-  book_new: () => new ExcelJS.Workbook(),
-
   json_to_sheet: <Row extends object>(data: Row[], options?: { header?: string[] }): JsonSheet<Row> => {
     if (!data || data.length === 0) {
       return { data: [], headers: options?.header ?? [] };

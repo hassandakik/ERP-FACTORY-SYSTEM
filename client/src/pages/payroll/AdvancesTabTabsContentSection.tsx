@@ -1,3 +1,4 @@
+import { useState } from "react";
 // Extracted from ./AdvancesTabDialogSection.tsx
 import { confirmAction } from "@/components/ConfirmHost";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -25,12 +26,15 @@ export function AdvancesTabTabsContentSection({
   | "setAddWorkerDeductionDialogOpen"
   | "workerDeductions"
 >) {
+  const [deductionPage, setDeductionPage] = useState(1);
+  const deductionPages = Math.max(1, Math.ceil(workerDeductions.length / 100));
+  const activeDeductionPage = Math.min(deductionPage, deductionPages);
   return (
     <TabsContent value="worker-deductions" className="pt-4 space-y-4">
       {recordChanges.allowed && (
         <div className="flex justify-end">
           <Button onClick={() => setAddWorkerDeductionDialogOpen(true)} data-testid="button-add-worker-deduction">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Add Deduction
           </Button>
         </div>
@@ -47,9 +51,9 @@ export function AdvancesTabTabsContentSection({
                 <TableHead>Worker</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Reason</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -60,7 +64,7 @@ export function AdvancesTabTabsContentSection({
                   </TableCell>
                 </TableRow>
               ) : (
-                workerDeductions.map((d) => (
+                workerDeductions.slice((activeDeductionPage - 1) * 100, activeDeductionPage * 100).map((d) => (
                   <TableRow key={d.id}>
                     <TableCell>
                       <span className="font-medium">{d.workerName || `Worker #${d.workerId}`}</span>
@@ -71,15 +75,22 @@ export function AdvancesTabTabsContentSection({
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
                       {d.reason || "—"}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-red-600 dark:text-red-400">
+                    <TableCell className="text-end font-mono font-bold text-destructive-soft-foreground">
                       {formatAmount(parseFloat(d.amount || "0"))}
                     </TableCell>
                     <TableCell>
-                      {d.applied ? <Badge variant="success">Paid</Badge> : <Badge variant="warning">Pending</Badge>}
+                      {d.applied ? (
+                        <Badge variant="success">Paid</Badge>
+                      ) : (
+                        <Badge variant="outline" className="border-warning text-warning-soft-foreground">
+                          Pending
+                        </Badge>
+                      )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {recordChanges.allowed && (
                         <Button
+                          aria-label="Delete"
                           size="icon"
                           variant="ghost"
                           className="text-destructive"
@@ -107,6 +118,7 @@ export function AdvancesTabTabsContentSection({
           </Table>
         </div>
       )}
+      {!deductionsLoading && <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-muted-foreground"><span>{workerDeductions.length} deductions · Page {activeDeductionPage} / {deductionPages}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={activeDeductionPage <= 1} onClick={() => setDeductionPage(activeDeductionPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={activeDeductionPage >= deductionPages} onClick={() => setDeductionPage(activeDeductionPage + 1)}>Next</Button></div></div>}
     </TabsContent>
   );
 }

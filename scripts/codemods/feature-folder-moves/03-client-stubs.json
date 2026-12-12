@@ -1,0 +1,20 @@
+{
+  "directory": "client/src/factory, client/src/properties",
+  "generatedBy": "hand-written: fold the vestigial client/src/factory and client/src/properties stubs (audit A7/A9). Rental data hooks go to client/src/hooks/rental: they are shared by the factory, ERP and properties rental pages, and three of them still call fetch() directly, which the layering-debt ratchet would count as new debt under client/src/pages. client/src/properties/config/propertiesNavigation.ts stays where it is because .github/workflows/domain-contracts.yml names it, and propertiesNavigationHelpers.ts stays with it because it is a split fragment of that file.",
+  "moves": {
+    "client/src/factory/config/navigationPresentation.ts": "client/src/pages/factory/config/navigationPresentation.ts",
+    "client/src/factory/scanner/cameraUiErrors.ts": "client/src/pages/factory/scanner/cameraUiErrors.ts",
+    "client/src/factory/scanner/scannerFeedback.ts": "client/src/pages/factory/scanner/scannerFeedback.ts",
+    "client/src/properties/config/historicalRentReportingPolicy.ts": "client/src/pages/properties/config/historicalRentReportingPolicy.ts",
+    "client/src/properties/config/rentalCurrencyBasis.ts": "client/src/pages/properties/config/rentalCurrencyBasis.ts",
+    "client/src/properties/config/rentalModulePolicy.ts": "client/src/pages/properties/config/rentalModulePolicy.ts",
+    "client/src/properties/config/rentalPaymentPresentation.ts": "client/src/pages/properties/config/rentalPaymentPresentation.ts",
+    "client/src/properties/config/rentalReportingPresentation.ts": "client/src/pages/properties/config/rentalReportingPresentation.ts",
+    "client/src/properties/config/rentalSections.ts": "client/src/pages/properties/config/rentalSections.ts",
+    "client/src/properties/hooks/useRentalOverview.ts": "client/src/hooks/rental/useRentalOverview.ts",
+    "client/src/properties/hooks/useRentalPayments.ts": "client/src/hooks/rental/useRentalPayments.ts",
+    "client/src/properties/hooks/useRentalPaymentsFilters.ts": "client/src/hooks/rental/useRentalPaymentsFilters.ts",
+    "client/src/properties/hooks/useRentalReconciliation.ts": "client/src/hooks/rental/useRentalReconciliation.ts",
+    "client/src/properties/hooks/useRentalUnits.ts": "client/src/hooks/rental/useRentalUnits.ts"
+  }
+}

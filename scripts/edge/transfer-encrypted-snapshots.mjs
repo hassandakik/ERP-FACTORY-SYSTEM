@@ -117,7 +117,7 @@ async function processBackup({ id, files }, env, dryRun) {
   try {
     manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   } catch (error) {
-    if (error.code !== "ENOENT") throw new Error("EDGE_SYNC_LOCAL_MANIFEST_INVALID");
+    if (error.code !== "ENOENT") throw new Error("EDGE_SYNC_LOCAL_MANIFEST_INVALID", { cause: error });
   }
 
   if (manifest) {

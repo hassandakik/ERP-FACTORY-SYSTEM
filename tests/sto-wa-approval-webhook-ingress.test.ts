@@ -21,13 +21,13 @@ vi.mock("../server/services/whatsappService", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../server/services/whatsappService")>()),
   getWaSettings: wa.settings,
 }));
-vi.mock("../server/services/stockTransferOrderWhatsAppApprovalWorker", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/stockTransferOrderWhatsAppApprovalWorker")>()),
+vi.mock("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker")>()),
   queueStockTransferOrderWaDecision: worker.queue,
 }));
 
 import { pool } from "../server/db";
-import { createStockTransferOrderApprovalDraft } from "../server/services/stockTransferOrderWhatsAppApprovalBatch";
+import { createStockTransferOrderApprovalDraft } from "../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 import { closeTestServer, setupTestApp } from "./setup";
 import {
   createStoWaFixture,

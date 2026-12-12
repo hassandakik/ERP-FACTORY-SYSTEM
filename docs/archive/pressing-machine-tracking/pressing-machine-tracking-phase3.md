@@ -5,7 +5,7 @@ No merge, deploy, or production database changes in this phase.
 
 ## Delivered source changes
 
-- `client/src/pages/factory/ContinuousPressingScanner.tsx`: machine-assignment-scoped camera panel with one-tap start, continuous video and recognition loop, proper stop on tab change/unmount/background, safe restart on foreground return, optional Wake Lock and torch/continuous autofocus where available.
+- `client/src/pages/factory/bale-stock-entry/ContinuousPressingScanner.tsx`: machine-assignment-scoped camera panel with one-tap start, continuous video and recognition loop, proper stop on tab change/unmount/background, safe restart on foreground return, optional Wake Lock and torch/continuous autofocus where available.
 - `client/src/pages/factory/pressing-scanner/cameraDecoder.ts`: detection using the same native `BarcodeDetector` API currently used by Retail POS, supporting Code 128, Code 39, EAN, UPC and QR when browser-supported.
 - `client/src/pages/factory/pressing-scanner/continuousScanGate.ts`: suppress multiple readings of a single visible barcode, re-arm only once it leaves view, add short cooldown against blurry-frame repeats, accept the next *different* bale immediately.
 - `PressingMachineManagement.tsx` shows an assigned machine's scanner, with local device timestamp down to seconds, elapsed seconds between reads, and optional audio/haptic feedback.

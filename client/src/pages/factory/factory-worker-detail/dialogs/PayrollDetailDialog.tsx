@@ -39,7 +39,7 @@ export function PayrollDetailDialog({
             <DollarSign className="h-4 w-4" />
             Payroll Detail
             {payrollDetail && (
-              <span className="text-sm font-normal text-muted-foreground ml-1">
+              <span className="text-sm font-normal text-muted-foreground ms-1">
                 {payrollDetail.payroll.periodStart?.slice(0, 10)} – {payrollDetail.payroll.periodEnd?.slice(0, 10)}
               </span>
             )}
@@ -68,18 +68,18 @@ export function PayrollDetailDialog({
                   {
                     label: "Bonuses",
                     value: payrollDetail.payroll.bonuses,
-                    className: "text-green-700 dark:text-green-400",
+                    className: "text-success-soft-foreground",
                   },
                   { label: "Overtime Pay", value: payrollDetail.payroll.overtimePay || "0", className: "" },
                   {
                     label: "Advances Deducted",
                     value: payrollDetail.payroll.advances,
-                    className: "text-red-700 dark:text-red-400",
+                    className: "text-destructive-soft-foreground",
                   },
                   {
                     label: "Other Deductions",
                     value: payrollDetail.payroll.deductions || "0",
-                    className: "text-red-700 dark:text-red-400",
+                    className: "text-destructive-soft-foreground",
                   },
                 ].map(({ label, value, className }) => (
                   <div key={label} className="flex justify-between items-center px-3 py-2">
@@ -104,12 +104,12 @@ export function PayrollDetailDialog({
                   {
                     label: "Present Days",
                     value: parseFloat(payrollDetail.payroll.presentDays || "0"),
-                    color: "text-green-700 dark:text-green-400",
+                    color: "text-success-soft-foreground",
                   },
                   {
                     label: "Absent Days",
                     value: parseFloat(payrollDetail.payroll.absentDays || "0"),
-                    color: "text-red-700 dark:text-red-400",
+                    color: "text-destructive-soft-foreground",
                   },
                   { label: "Working Days", value: payrollDetail.payroll.totalWorkingDays || 0, color: "" },
                 ].map(({ label, value, color }) => (
@@ -128,7 +128,7 @@ export function PayrollDetailDialog({
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                 Daily Attendance
                 {payrollDetail.attendance.length > 0 && (
-                  <span className="ml-2 normal-case font-normal">({payrollDetail.attendance.length} records)</span>
+                  <span className="ms-2 normal-case font-normal">({payrollDetail.attendance.length} records)</span>
                 )}
               </p>
               {payrollDetail.attendance.length === 0 ? (
@@ -152,10 +152,10 @@ export function PayrollDetailDialog({
                         const d = new Date(att.attendanceDate + "T00:00:00");
                         const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
                         const statusColors: Record<string, string> = {
-                          Present: "text-green-700 dark:text-green-400",
-                          Late: "text-amber-700 dark:text-amber-400",
+                          Present: "text-success-soft-foreground",
+                          Late: "text-warning-soft-foreground",
                           "Half Day": "text-blue-700 dark:text-blue-400",
-                          Absent: "text-red-700 dark:text-red-400",
+                          Absent: "text-destructive-soft-foreground",
                         };
                         return (
                           <TableRow key={att.id} data-testid={`row-detail-att-${att.id}`}>

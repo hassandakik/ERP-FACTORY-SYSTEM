@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ConsolidationReport, ConsolidatedRow } from "../server/services/accounting/groupConsolidationService";
-import { assertPropertiesCutoverConsolidation } from "../server/services/intercompany/propertiesCutoverConsolidation";
-import { buildPropertiesCutoverWorkpaper } from "../server/services/intercompany/propertiesCutoverWorkpaper";
+import type { ConsolidationReport, ConsolidatedRow } from "../server/services/accounting/group-consolidation/groupConsolidationService";
+import { assertPropertiesCutoverConsolidation } from "../server/services/intercompany/payment-core/propertiesCutoverConsolidation";
+import { buildPropertiesCutoverWorkpaper } from "../server/services/intercompany/payment-core/propertiesCutoverWorkpaper";
 
 const row = (companyId: number, accountKind: "ledger" | "supplier", accountId: number, bookedUsd: string): ConsolidatedRow => ({
   companyId, companyName: "Company " + companyId, companyCode: "C" + companyId,

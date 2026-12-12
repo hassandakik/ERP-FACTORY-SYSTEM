@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ buildSmartTransferBusinessRulePreview: vi.fn() }));
 
-vi.mock("../server/services/smartTransferBusinessRules", () => ({
+vi.mock("../server/services/smart-target-mix/smartTransferBusinessRules", () => ({
   buildSmartTransferBusinessRulePreview: harness.buildSmartTransferBusinessRulePreview,
 }));
 
-import { buildSmartTransferTargetBalancedPreview } from "../server/services/smartTransferTargetMix";
+import { buildSmartTransferTargetBalancedPreview } from "../server/services/smart-target-mix/smartTransferTargetMix";
 
 function line(overrides: Record<string, unknown>) {
   return {

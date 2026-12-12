@@ -1,6 +1,6 @@
 /**
  * Approved Stock Transfer Order Excel delivery worker
- * (server/services/stockTransferOrderWaDeliveryWorker.ts) against the real
+ * (server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts) against the real
  * database. The GREEN API upload is mocked at the whatsappService boundary.
  * Covers the feature gate, same-chat de-duplication, the frozen-destination
  * guard, workbook checksum refusals, failed / uncertain outcomes (never
@@ -31,14 +31,14 @@ vi.mock("../server/services/stockTransferNoCostWorkbook", async (importOriginal)
 });
 
 import { pool } from "../server/db";
-import { snapshotSha256 } from "../server/services/stockTransferOrderApprovedWorkbookSnapshot";
+import { snapshotSha256 } from "../server/services/shared/stockTransferOrderApprovedWorkbookSnapshot";
 import {
   queueStockTransferOrderWaDeliveries,
   quarantineExpiredStockTransferOrderWaClaims,
   startStockTransferOrderWaDeliveryWorker,
   stockTransferOrderWaDeliveryEnabled,
   sweepStockTransferOrderWaDeliveries,
-} from "../server/services/stockTransferOrderWaDeliveryWorker";
+} from "../server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker";
 import {
   createStoWaFixture,
   STO_DEST_CHAT,

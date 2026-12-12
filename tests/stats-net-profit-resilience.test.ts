@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
 
 type FakeResponse = EventEmitter & {
   statusCode: number;
@@ -8,7 +9,7 @@ type FakeResponse = EventEmitter & {
   setHeader: (name: string, value: string) => void;
   status: (code: number) => FakeResponse;
   json: (body: unknown) => FakeResponse;
-  once: (event: string, listener: (...args: any[]) => void) => FakeResponse;
+  once: (event: string, listener: (...args: unknown[]) => void) => FakeResponse;
 };
 
 function response(): FakeResponse {
@@ -33,19 +34,19 @@ function request(companyId?: number, toDate = "2026-01-01") {
   return {
     session: { currentCompanyId: companyId },
     query: { toDate },
-  } as any;
+  } as unknown as Request;
 }
 
 async function registeredMiddleware() {
   const { registerStatsNetProfitResilience } = await import("../server/routes/stats/statsNetProfitResilience");
-  let handler: any;
+  let handler: unknown;
   const app = {
-    get: (_path: string, callback: any) => {
+    get: (_path: string, callback: unknown) => {
       handler = callback;
     },
-  } as any;
+  } as unknown as Parameters<typeof registerStatsNetProfitResilience>[0];
   registerStatsNetProfitResilience(app);
-  return handler as (req: any, res: FakeResponse, next: (error?: unknown) => void) => Promise<void>;
+  return handler as (req: Request, res: FakeResponse, next: (error?: unknown) => void) => Promise<void>;
 }
 
 describe("net-profit resilience middleware", () => {

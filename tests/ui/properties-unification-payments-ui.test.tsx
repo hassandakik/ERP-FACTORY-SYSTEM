@@ -29,7 +29,7 @@ import type { PaymentRow } from "@/pages/properties/RentalPaymentsLog";
 
 import RentalPaymentsLog from "@/pages/properties/RentalPaymentsLog";
 import { PropertiesPaymentsPremium } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremium";
-import { useRentalPaymentsFilters } from "@/properties/hooks/useRentalPaymentsFilters";
+import { useRentalPaymentsFilters } from "@/hooks/rental/useRentalPaymentsFilters";
 
 function payment(id: number, overrides: Partial<PaymentRow> = {}): PaymentRow {
   return {

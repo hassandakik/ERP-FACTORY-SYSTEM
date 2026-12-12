@@ -1,7 +1,7 @@
 // Extracted from ./voucher-sidebar.ts
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { loadErpVoucherSidebarAccounts } from "./loadErpVoucherSidebarAccounts";
+import { loadErpVoucherSidebarAccounts } from "../../services/accounting/loadErpVoucherSidebarAccounts";
 import { getCustomersWithBalances } from "../customers/customerBalanceQuery";
 import {
   vouchers,

@@ -6,6 +6,7 @@
  * logos are no longer shown or managed under the new company. The screens are
  * mounted in the app's real providers with a company the test can switch.
  */
+import { ConfirmHost } from "@/components/ConfirmHost";
 import React from "react";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -62,6 +63,7 @@ function mount(screenElement: React.ReactElement, routes: (api: ReturnType<typeo
               </AppModeProvider>
             </CompanyContext.Provider>
           </ApplicationLanguageProvider>
+          <ConfirmHost />
         </TooltipProvider>
       </QueryClientProvider>
     );
@@ -81,7 +83,7 @@ afterEach(() => cleanup());
 
 describe("Factory selections reset on a company switch", () => {
   it("closes an open transporter statement", async () => {
-    const { default: FactoryTransporters } = await import("@/pages/factory/FactoryTransporters");
+    const { default: FactoryTransporters } = await import("@/pages/factory/transporters/FactoryTransporters");
     const { api, switchCompany } = mount(<FactoryTransporters />, (fake) => {
       fake.get("/api/factory/transporters", [
         { id: 5, companyId: 71, name: "Atlas Haulage", phone: null, totalCharged: 0, totalPaid: 0, outstanding: 0 },
@@ -138,6 +140,7 @@ describe("Factory selections reset on a company switch", () => {
     api.delete("/api/factory/customer-logos/41", { success: true });
     api.get("/api/factory/customers/3/logos", []);
     await user.click(screen.getByTestId("button-delete-logo-41"));
+    await user.click(await screen.findByTestId("button-confirm-confirm"));
     await waitFor(() => expect(screen.queryByTestId("row-logo-41")).not.toBeInTheDocument());
     const logoReads = api.callsTo("GET", "/api/factory/customers/3/logos").length;
     expect(logoReads).toBe(2);

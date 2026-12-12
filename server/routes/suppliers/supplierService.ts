@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 
 import { db, type DbTransaction } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { getSupplierBalanceForContext, resolveParentCompanyId } from "../helpers/supplierBalanceHelpers";
 import { SupplierRouteError } from "./supplierErrors";
 import type { SupplierAuditActor } from "./supplierRequestContext";

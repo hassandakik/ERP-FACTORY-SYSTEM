@@ -20,7 +20,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "opperm";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let factoryCompanyId: number;
 
 /** Sets the user's role in both companies and re-selects one (the session copies the role). */

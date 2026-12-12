@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProductionWorkerLinkControl } from "./ProductionWorkerLinkControl";
@@ -65,7 +66,7 @@ export function ProductionTargetsEditorDialog({
         data-testid="dialog-production-targets-editor"
       >
         <DialogHeader className="shrink-0 border-b px-5 py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3 pr-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 pe-7">
             <div>
               <DialogTitle className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-primary" />
@@ -121,8 +122,8 @@ export function ProductionTargetsEditorDialog({
               <TableRow>
                 <TableHead className="min-w-[300px]">{tr("person")}</TableHead>
                 <TableHead className="min-w-[220px]">{tr("category")}</TableHead>
-                <TableHead className="w-[130px] text-right">{tr("target")}</TableHead>
-                <TableHead className="w-[120px] text-right">{tr("produced")}</TableHead>
+                <TableHead className="w-[130px] text-end">{tr("target")}</TableHead>
+                <TableHead className="w-[120px] text-end">{tr("produced")}</TableHead>
                 <TableHead className="w-[130px]">{tr("status")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -179,8 +180,7 @@ export function ProductionTargetsEditorDialog({
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           min="0"
                           step="1"
                           value={row.targetBales ?? ""}
@@ -188,11 +188,11 @@ export function ProductionTargetsEditorDialog({
                           onChange={(event) =>
                             updateRow(row.personId, { targetBales: targetValue(event.target.value) })
                           }
-                          className="text-right tabular-nums"
+                          className="text-end tabular-nums"
                           data-testid={`input-production-target-${row.personId}`}
                         />
                       </TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">{row.producedBales ?? 0}</TableCell>
+                      <TableCell className="text-end font-semibold tabular-nums">{row.producedBales ?? 0}</TableCell>
                       <TableCell>
                         <Badge variant="outline">
                           {tr(row.status === "Absent" ? "absent" : row.status === "New" ? "new" : "present")}
@@ -207,7 +207,7 @@ export function ProductionTargetsEditorDialog({
         </div>
 
         <DialogFooter className="shrink-0 border-t px-5 py-4 sm:justify-between">
-          <div className="mr-auto text-xs text-muted-foreground">
+          <div className="me-auto text-xs text-muted-foreground">
             {finalized ? tr("productionLockedDetail") : tr("editorChangesSaveTogether")}
           </div>
           <Button
@@ -223,7 +223,7 @@ export function ProductionTargetsEditorDialog({
             disabled={finalized || changedCount === 0 || busy || draftRows.length === 0}
             data-testid="button-save-production-editor"
           >
-            {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {saveMutation.isPending ? tr("saving") : tr("saveChanges")}
           </Button>
         </DialogFooter>

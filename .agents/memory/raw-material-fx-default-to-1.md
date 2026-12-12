@@ -22,5 +22,5 @@ doesn't look set and the currency isn't USD. Exception: when the *current* reque
 body explicitly supplies an fxRateToUsd value (a fresh manual entry), trust it even
 if it equals 1 — only fall back to the "looks set" check when reading a
 previously-stored/fallback rate. Generic display-only paths (`writeDaybookEntry` in
-`server/routes/factory/_helpers.ts`, `factoryDaybookRoutes.ts`) log a warning instead
+`server/routes/factory/helpers/_helpers.ts`, `factoryDaybookRoutes.ts`) log a warning instead
 of blocking, since they're shared by many non-raw-material daybook entry types.

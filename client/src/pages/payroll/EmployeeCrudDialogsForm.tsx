@@ -1,38 +1,23 @@
 import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./EmployeeCrudDialogs.tsx
-import type { usePayrollModel } from "./usePayrollModel";
+import type { EmployeeGroup } from "./payrollTypes";
+import type { PayrollEmployee } from "./payrollContracts";
+import type { EmployeeCreateController } from "./useEmployeeRecords";
+import type { EmployeeGroupsController } from "./useEmployeeGroups";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { MoneyInput } from "@/components/ui/decimal-input";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 
-type PayrollModel = ReturnType<typeof usePayrollModel>;
-
+/** Employee create/delete dialogs and the employee group dialogs. */
 export interface EmployeeCrudDialogsProps {
-  createEmployeeDialogOpen: boolean;
-  setCreateEmployeeDialogOpen: (open: boolean) => void;
-  createEmployeeForm: PayrollModel["createEmployeeForm"];
-  createEmployeeMutation: PayrollModel["createEmployeeMutation"];
-  employeeGroups: PayrollModel["employeeGroups"];
-  deleteConflict: PayrollModel["deleteConflict"];
-  setDeleteConflict: PayrollModel["setDeleteConflict"];
-  handleForceDeleteEmployee: () => void;
-  createGroupDialogOpen: boolean;
-  setCreateGroupDialogOpen: (open: boolean) => void;
-  newGroupName: string;
-  setNewGroupName: (v: string) => void;
-  newGroupDescription: string;
-  setNewGroupDescription: (v: string) => void;
-  createGroupMutation: PayrollModel["createGroupMutation"];
-  groupMembersDialogOpen: boolean;
-  setGroupMembersDialogOpen: (open: boolean) => void;
-  selectedGroupForMembers: PayrollModel["selectedGroupForMembers"];
-  employeeStaff: PayrollModel["employeeStaff"];
-  groupMembers: PayrollModel["groupMembers"];
-  addWorkerToGroupMutation: PayrollModel["addWorkerToGroupMutation"];
-  removeWorkerFromGroupMutation: PayrollModel["removeWorkerFromGroupMutation"];
+  records: EmployeeCreateController;
+  groups: EmployeeGroupsController;
+  employeeGroups: EmployeeGroup[];
+  employeeStaff: PayrollEmployee[];
 }
 
 export function EmployeeCrudDialogsForm({
@@ -40,10 +25,9 @@ export function EmployeeCrudDialogsForm({
   createEmployeeMutation,
   employeeGroups,
   setCreateEmployeeDialogOpen,
-}: Pick<
-  EmployeeCrudDialogsProps,
-  "createEmployeeForm" | "createEmployeeMutation" | "employeeGroups" | "setCreateEmployeeDialogOpen"
->) {
+}: Pick<EmployeeCreateController, "createEmployeeForm" | "createEmployeeMutation" | "setCreateEmployeeDialogOpen"> & {
+  employeeGroups: EmployeeGroup[];
+}) {
   return (
     <Form {...createEmployeeForm}>
       <form
@@ -161,7 +145,7 @@ export function EmployeeCrudDialogsForm({
                 Positive = Credit (owed to employee). Negative = Debit (employee advance).
               </FormDescription>
               <FormControl>
-                <Input type="number" step="0.01" placeholder="0.00" {...field} data-testid="input-opening-balance" />
+                <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-opening-balance" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -206,8 +190,7 @@ export function EmployeeCrudDialogsForm({
                 <FormItem>
                   <FormLabel>Sales Bonus %</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.0001"
                       placeholder="e.g. 0.2"
                       {...field}
@@ -226,8 +209,7 @@ export function EmployeeCrudDialogsForm({
                 <FormItem>
                   <FormLabel>Bales Rate ($/unit)</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       placeholder="e.g. 2.00"
                       {...field}

@@ -33,7 +33,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave17dretail";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let variantId = 0;
 const today = () => getCompanyBusinessDate(undefined);
 

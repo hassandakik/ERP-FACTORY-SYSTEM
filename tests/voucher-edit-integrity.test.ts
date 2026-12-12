@@ -20,7 +20,7 @@ const TEST_PREFIX = "w2vedit";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let customerId: number;
 let customerAccountId: number;
 let otherAccountId: number;

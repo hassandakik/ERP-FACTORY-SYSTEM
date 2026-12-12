@@ -5,12 +5,12 @@ import { containers, containerCharges, purchaseOrders, poLineItems, vouchers, vo
 
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { HttpError } from "../../lib/httpHandlers";
 import { syncIntercoParentVoucher } from "./containerHelpers";
 import { toMoney } from "../../lib/money";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";
-import { usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
+import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import { cents } from "./purchaseOrderItemsUpdateHelpers";

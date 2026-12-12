@@ -21,7 +21,7 @@ import {
   validateRequestKey,
   withTradeScope,
 } from "./tradeSync";
-import { fullPoCost } from "./tradeRevisionMath";
+import { fullPoCost } from "./payment-core/tradeRevisionMath";
 import {
   CODES,
   assertInvoiceInput,

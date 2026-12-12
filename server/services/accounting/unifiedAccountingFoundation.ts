@@ -11,7 +11,7 @@
  * have source_module='ERP' even when they were posted by Rentals. Never
  * rewrite that persisted value to change their accounting domain.
  */
-import { classifyAccountType, type AccountClass } from "./accountClassification";
+import { classifyAccountType, type AccountClass } from "./account/accountClassification";
 
 export type AccountingDomain = "ERP" | "FACTORY" | "RENTALS";
 export type RentalOriginModule = "ERP" | "FACTORY" | "PROPERTIES";

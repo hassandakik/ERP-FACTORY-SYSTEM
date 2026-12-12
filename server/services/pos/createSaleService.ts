@@ -7,7 +7,7 @@ import { logger } from "../../lib/logger";
 import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { logAudit, runIntercompanyPosTransfer } from "../../routes/_helpers";
+import { logAudit, runIntercompanyPosTransfer } from "../../routes/helpers/_helpers";
 import type { CreatePosSaleParams, CreatePosSaleResult, PosSaleResponseItem, PosSaleVoucher } from "./posSaleTypes";
 import { checkIdempotentSale } from "./validateSaleRequest";
 import { isGoldenCoastPosCompany, postGoldenCoastPosAccountingTx } from "./goldenCoastPosAccounting";
@@ -86,7 +86,7 @@ export async function createPosSale(
       voucherNumber = txVoucher.voucherNumber;
 
       const posSaleItemsAndRelieveStock = await createPosSaleItemsAndRelieveStock(
-        { inventoryValidation, parsedLocationId, canSellNegativeStock, currentCompanyId, txVoucher },
+        { inventoryValidation, parsedLocationId, canSellNegativeStock, currentCompanyId, txVoucher, isSpCompany },
         tx
       );
       const { txSaleItems, relievedTotal } = posSaleItemsAndRelieveStock;

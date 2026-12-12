@@ -1,12 +1,12 @@
 // Extracted from ./accountingIntegrityDiagnostic.ts to keep that module under the source-size cap.
 import { sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { classifyAccountType } from "../accountClassification";
-import { LEDGER_GUARD_CONSTRAINTS, LEDGER_INTEGRITY_GUARD_VERSION } from "../ledgerIntegrityGuard";
+import { classifyAccountType } from "../account/accountClassification";
+import { LEDGER_GUARD_CONSTRAINTS, LEDGER_INTEGRITY_GUARD_VERSION } from "./ledgerIntegrityGuard";
 import { CLOSED_PERIOD_GUARD_VERSION } from "../closedPeriodGuard";
-import { VOUCHER_BALANCE_GUARD_VERSION, VOUCHER_HISTORY_MARKER_COLUMN } from "../voucherBalanceGuard";
-import { OPENING_BALANCE_LOCK_VERSION } from "../openingBalanceLock";
-import { CURRENCY_NORMALIZATION_FUNCTION, CURRENCY_NORMALIZATION_GUARD_VERSION } from "../currencyNormalizationGuard";
+import { VOUCHER_BALANCE_GUARD_VERSION, VOUCHER_HISTORY_MARKER_COLUMN } from "./voucherBalanceGuard";
+import { OPENING_BALANCE_LOCK_VERSION } from "../fiscal-review/openingBalanceLock";
+import { CURRENCY_NORMALIZATION_FUNCTION, CURRENCY_NORMALIZATION_GUARD_VERSION } from "./currencyNormalizationGuard";
 import {
   LEDGER_INTEGRITY_WAVE12_TRIGGERS,
   LIVE,

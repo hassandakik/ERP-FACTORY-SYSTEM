@@ -1,6 +1,6 @@
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
-import * as XLSX from "@/lib/excelHelper";
+import { utils as sheetUtils } from "@/lib/excelHelperPlainCellValue";
 import type { AttendanceStatus, PrintLang, ViewMode, WeekDay, WorkerRow } from "./types";
 import { localDateStr, LABELS, STATUS_MARKS, type AttendancePersonKind } from "./utilsBuildRangeSheetHelpers";
 export {
@@ -179,7 +179,7 @@ export function buildWeeklySheet({
 
   const subtitle = `${sheetLabel}  |  ${L.week}: ${weekLabel(weekDays)}${shift ? `  |  ${L.shift}: ${shift}` : ""}  |  ${P.total}: ${workers.length}`;
   const allRows = [[L.title], [subtitle], headers, ...dataRows];
-  const ws = XLSX.utils.aoa_to_sheet(allRows);
+  const ws = sheetUtils.aoa_to_sheet(allRows);
   ws["!cols"] = colWidths;
   ws["!merges"] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
@@ -189,6 +189,7 @@ export function buildWeeklySheet({
 }
 
 export async function exportWeeklyExcel(options: WeeklyExcelOptions) {
+  const XLSX = await import("@/lib/excelHelper");
   const { workers, weekDays, lang, type, kind = "worker" } = options;
   const wb = XLSX.utils.book_new();
   const P = PERSON_LABELS[kind][lang];
@@ -274,7 +275,7 @@ export function buildRangeSheet({
   const totalCols = 2 + dates.length + 2;
   const allRows = [[titleLabel], [rangeLabel], headers, ...dataRows];
 
-  const ws = XLSX.utils.aoa_to_sheet(allRows);
+  const ws = sheetUtils.aoa_to_sheet(allRows);
   ws["!cols"] = [{ wch: 4 }, { wch: 28 }, ...dates.map(() => ({ wch: 6 })), { wch: 9 }, { wch: 9 }];
   ws["!merges"] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },

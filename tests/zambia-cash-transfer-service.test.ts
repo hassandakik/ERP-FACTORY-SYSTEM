@@ -24,19 +24,19 @@ vi.mock("../server/db", () => {
   const tx = { select, execute: async (q: unknown) => void h.executes.push(q) };
   return { db: { transaction: async (work: (t: unknown) => unknown) => work(tx) } };
 });
-vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/accounting/zambiaVoucherRatePolicy")>()),
+vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/accounting/zambia/zambiaVoucherRatePolicy")>()),
   assertApprovedZmwVoucherRate: (...a: unknown[]) => h.rate(...a),
 }));
-vi.mock("../server/services/accounting/cashBankRevaluationService", () => ({
+vi.mock("../server/services/accounting/cash-bank-revaluation/cashBankRevaluationService", () => ({
   getCashBankRevaluation: (...a: unknown[]) => h.balances(...a),
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   postErpVoucherTx: (...a: unknown[]) => h.post(...a),
 }));
 
-import { postZambiaCashTransfer } from "../server/services/accounting/zambiaCashTransferService";
-import { ZambiaVoucherRateError } from "../server/services/accounting/zambiaVoucherRatePolicy";
+import { postZambiaCashTransfer } from "../server/services/accounting/zambia/zambiaCashTransferService";
+import { ZambiaVoucherRateError } from "../server/services/accounting/zambia/zambiaVoucherRatePolicy";
 
 const actor = { userId: "u1", username: "teller" };
 const cash = { id: 11, name: "Cash ZMW", accountType: "Cash", active: true };

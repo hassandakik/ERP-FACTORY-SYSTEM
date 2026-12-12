@@ -3,7 +3,7 @@ import {
   bookedLinkedLocalCharges,
   linkedPoChargeRows,
   liveLinkedLocalCharges,
-} from "../server/services/intercompany/linkedOffloadChargeDisplay";
+} from "../server/services/intercompany/linked-offload-read-model/linkedOffloadChargeDisplay";
 
 const po = {
   freight: "9230.71",

@@ -3,7 +3,7 @@
  * Note created offline on a PC (POST /api/credit-notes). The evidence is the
  * note's inputs as entered and the PC's own id for its voucher; the cloud
  * creates the note through the same service as the live route
- * (server/services/inventory/creditNoteCreate.ts), once. A stock item or cash
+ * (server/services/inventory/credit-note-create/creditNoteCreate.ts), once. A stock item or cash
  * ledger the PC made itself is translated first; one the cloud does not have
  * yet makes the note wait.
  */

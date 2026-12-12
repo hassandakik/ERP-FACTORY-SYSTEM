@@ -15,6 +15,7 @@ const savedPayment = {
   currency: "USD",
   exchangeRate: null,
   effectiveDate: null,
+  editVersion: "version-88-loaded",
   entries: [
     { ledgerAccountId: CASH.id, debitAmount: "0", creditAmount: "120.50", narration: "" },
     { ledgerAccountId: RENT.id, debitAmount: "120.50", creditAmount: "0", narration: "November" },
@@ -67,14 +68,14 @@ describe("Editing a saved voucher", () => {
   it("loads the saved payment into the form", async () => {
     openEdit();
     await waitFor(() => expect(screen.getByTestId("input-account-0")).toHaveValue(RENT.name));
-    expect(screen.getByTestId("input-amount-0")).toHaveValue(120.5);
+    expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50");
     expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 120.50");
   });
 
   it("sends the changed amount as an update to that voucher", async () => {
     const page = openEdit({ api: (api) => api.patch("/api/vouchers/:id/payment-receipt", { id: 88 }) });
     // Loading the saved voucher replaces the entry rows, so look the field up afterwards.
-    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue(120.5));
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50"));
     const amount = screen.getByTestId("input-amount-0");
     await page.user.clear(amount);
     await page.user.type(amount, "150");
@@ -91,10 +92,30 @@ describe("Editing a saved voucher", () => {
     expect(page.sent("POST", "/api/vouchers/payment-receipt")).toEqual([]);
   });
 
+  it("sends the version it loaded and explains a save refused as stale", async () => {
+    const stale = {
+      code: "STALE_DOCUMENT",
+      message: "Someone else saved this document after you opened it.",
+    };
+    const page = openEdit({ api: (api) => api.patch("/api/vouchers/:id/payment-receipt", respond(409, stale)) });
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50"));
+    await saveVoucher(page);
+
+    await waitFor(() => expect(page.sent("PATCH", "/api/vouchers/88/payment-receipt")).toHaveLength(1));
+    expect(page.sent("PATCH", "/api/vouchers/88/payment-receipt")[0]).toMatchObject({
+      expectedVersion: "version-88-loaded",
+    });
+    expect(
+      await screen.findByText(
+        "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("does not let a Create Only user change a saved voucher", async () => {
     const page = openEdit({ role: "Create Only" });
     // Loading the saved voucher replaces the entry rows, so look the field up afterwards.
-    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue(120.5));
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50"));
     const amount = screen.getByTestId("input-amount-0");
     await page.user.clear(amount);
     await page.user.type(amount, "150");
@@ -121,7 +142,7 @@ describe("Voucher in the company's second currency", () => {
     await fillEntry(page, 0, "Rent", "60000");
     // On leaving the field the CFA amount becomes the USD base amount: 60,000 / 600.
     await page.user.tab();
-    expect(screen.getByTestId("input-amount-0")).toHaveValue(100);
+    expect(screen.getByTestId("input-amount-0")).toHaveValue("100.00");
     await waitFor(() => expect(screen.getByTestId("input-account-1")).toHaveFocus());
     await saveVoucher(page);
     await waitFor(() => expect(page.sent("POST", "/api/vouchers/payment-receipt")).toHaveLength(1));

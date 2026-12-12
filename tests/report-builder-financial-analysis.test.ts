@@ -9,11 +9,11 @@ import {
 import { financialConfigSchema } from "../shared/reportBuilder/financialAnalysis";
 import type { ReportSourceRow, ReportSourceResult } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
-import { prepareFinancialAnalysis } from "../server/services/reportBuilder/financialAnalysisEngine";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
-import { renderPlannedWorkbook } from "../server/services/reportBuilder/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
+import { prepareFinancialAnalysis } from "../server/services/reportBuilder/financial-amounts/financialAnalysisEngine";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
+import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
+import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 const usd = { kind: "currency", code: "USD" } as const;
 const cash = { companyId: 1, accountKind: "ledger", accountId: 11 } as const;

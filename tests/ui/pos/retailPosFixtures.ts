@@ -5,8 +5,8 @@
  */
 import type { FakeApi, FakeRequest } from "../fakeApi";
 import type { RetailPosItem, RetailSale } from "@/pages/pos/retailPosTypes";
-import type { RetailCartPreview } from "@/pages/pos/retailWave2Types";
-import type { CartRequestLine, CartRequestOrderDiscount } from "@/pages/pos/retailWave2Api";
+import type { RetailCartPreview } from "@/pages/pos/retailTypes";
+import type { CartRequestLine, CartRequestOrderDiscount } from "@/pages/pos/retailApi";
 
 export const STORE = { id: 5, code: "ST", name: "Downtown Store", city: null, state: null, country: null };
 

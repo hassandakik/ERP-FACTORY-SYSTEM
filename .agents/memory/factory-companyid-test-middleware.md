@@ -3,7 +3,7 @@ name: /api/factory test-session company resolution
 description: why supertest requests to /api/factory/* 404 on a freshly seeded test company even after selecting it
 ---
 
-`/api/factory/*` routes are gated by middleware (`registerFactoryRoutes` in `server/routes/factoryRoutes.ts`) that pins
+`/api/factory/*` routes are gated by middleware (`registerFactoryRoutes` in `server/routes/factory/factoryRoutes.ts`) that pins
 `req.session.factoryCompanyId` on the first factory request of a session. It only recognizes companies with
 `companyType` `"factory"`/`"factory_v2"`; if the currently-selected company doesn't have that type, it silently falls
 back to *some other* active factory-type company already in the DB and pins that instead — so all subsequent

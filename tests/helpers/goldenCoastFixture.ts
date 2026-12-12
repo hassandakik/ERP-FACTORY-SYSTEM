@@ -53,7 +53,7 @@ export function goldenCoastPhase5SaleUrl(fixture: GoldenCoastPhase5Fixture): str
 export interface GoldenCoastPhase5Fixture {
   prefix: string;
   ctx: TestContext;
-  agent: request.SuperAgentTest;
+  agent: ReturnType<typeof request.agent>;
   goldenCoastStockItemId: number;
   secondStockItemId: number;
   saleSideAccountId: number;
@@ -273,7 +273,7 @@ export async function setupGoldenCoastPhase5Fixture(prefix: string): Promise<Gol
     ctx.companyId,
   ]);
 
-  const agent = request.agent(ctx.app) as request.SuperAgentTest;
+  const agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const loginRes = await agent
     .post("/api/auth/login")
     .send({ username: `${prefix}_testuser`, password: "testpassword123" });

@@ -7,6 +7,7 @@
  * caller has none. The access boundary runs it as the `factory-company-pin`
  * policy with the request path relative to /api/factory.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { and, eq, or } from "drizzle-orm";
 import { companies, userCompanyRoles } from "@shared/schema";
@@ -68,7 +69,7 @@ export async function pinFactoryCompany(req: Request, res: Response, next: NextF
       .orderBy(companies.id);
 
     let currentCompany = assignedFactories.find((company) => company.id === session.currentCompanyId) ?? null;
-    if (!currentCompany && session.currentRole === "Developer" && session.currentCompanyId) {
+    if (!currentCompany && hasRolePermission(session.currentRole, "system.developer") && session.currentCompanyId) {
       const [developerCurrent] = await db
         .select({ id: companies.id, companyType: companies.companyType, active: companies.active })
         .from(companies)

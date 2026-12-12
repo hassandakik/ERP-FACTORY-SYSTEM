@@ -1,3 +1,6 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { availabilityColumns, archivedAvailabilityColumns } from "../shippingColumnRules";
 /**
  * ShippingAvailabilityTable — extracted sub-component.
  *
@@ -9,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const deleteArchivedButton = (id: number) => ({
   "aria-label": "Delete",
@@ -30,6 +34,8 @@ export function ShippingAvailabilityTable() {
     newRow,
     setNewRow,
     isLoading,
+    isError,
+    refetch,
     activeRows,
     archivedRows,
     addMutation,
@@ -40,6 +46,12 @@ export function ShippingAvailabilityTable() {
     handleAddKey,
     handleEditKey,
   } = useShippingAvailabilityTableState();
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const canFilter = !isLoading && !isError && !adding && !editing;
+  const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]);
+  const rules = useToolbarColumnRules(canFilter ? activeRows : [], availabilityColumns, scope, "shipping-availability", "Availability filters");
+  const archiveRules = useToolbarColumnRules(!isLoading && !isError ? archivedRows : [], archivedAvailabilityColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]), "shipping-availability-archive", "Archived availability filters");
 
   return (
     <div className="space-y-3">
@@ -47,12 +59,12 @@ export function ShippingAvailabilityTable() {
         <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${expanded ? "border-b" : ""}`}>
           <button
             type="button"
-            className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded((value) => !value)}
             aria-expanded={expanded}
             data-testid="button-toggle-availability"
           >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
             <span>Container Availability</span>
             <span className="text-xs text-muted-foreground">({activeRows.length})</span>
           </button>
@@ -66,13 +78,15 @@ export function ShippingAvailabilityTable() {
               disabled={adding}
               data-testid="button-add-availability"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Row
+              <Plus className="h-3.5 w-3.5 me-1" /> Add Row
             </Button>
           )}
         </div>
 
         {expanded && (
           <div className="overflow-x-auto">
+            <div className="px-3 pt-2">{rules.controls}</div>
+            {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               <TableHeader>
                 <TableRow>
@@ -88,10 +102,12 @@ export function ShippingAvailabilityTable() {
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
+                      <Loader2 className="h-4 w-4 animate-spin inline me-2" />
                       Loading…
                     </TableCell>
                   </TableRow>
+                ) : isError ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-6 text-destructive">Could not load availability. <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button></TableCell></TableRow>
                 ) : activeRows.length === 0 && !adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
@@ -100,7 +116,7 @@ export function ShippingAvailabilityTable() {
                   </TableRow>
                 ) : (
                   <ShippingAvailabilityTableContent
-                    activeRows={activeRows}
+                    activeRows={canFilter ? rules.filteredRows : activeRows}
                     adding={adding}
                     addMutation={addMutation}
                     archiveMutation={archiveMutation}
@@ -133,7 +149,11 @@ export function ShippingAvailabilityTable() {
           data-testid="button-toggle-archived-availability"
         >
           <span className="flex items-center gap-2">
-            {archivedExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {archivedExpanded ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+            )}
             Archived Container Availability
             <span className="text-xs">({archivedRows.length})</span>
           </span>
@@ -147,6 +167,8 @@ export function ShippingAvailabilityTable() {
             </div>
           ) : (
             <div className="overflow-x-auto">
+              <div className="px-3 pt-2">{archiveRules.controls}</div>
+              {archiveRules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>}
               <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
                 <TableHeader>
                   <TableRow>
@@ -160,7 +182,7 @@ export function ShippingAvailabilityTable() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {archivedRows.map((row) => (
+                  {(isError ? archivedRows : archiveRules.filteredRows).map((row) => (
                     <TableRow key={row.id} className="opacity-70" data-testid={`row-archived-avail-${row.id}`}>
                       <TableCell>{row.date}</TableCell>
                       <TableCell>{row.shippingCompany}</TableCell>
@@ -180,12 +202,14 @@ export function ShippingAvailabilityTable() {
                               disabled={archiveMutation.isPending}
                               data-testid={`button-avail-restore-${row.id}`}
                             >
-                              <RotateCcw className="h-3.5 w-3.5 mr-1" /> Restore
+                              <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
                             </Button>
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => deleteMutation.mutate(row.id)}
+                              onClick={async () => {
+                                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
+                              }}
                               disabled={deleteMutation.isPending}
                               {...deleteArchivedButton(row.id)}
                             >

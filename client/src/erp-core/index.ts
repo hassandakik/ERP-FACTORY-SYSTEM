@@ -10,15 +10,6 @@ export type { ErpPageProps } from "./ErpPage";
 
 export { PageActions as ErpPageActions } from "@/components/ui/page-shell";
 export { financialNumberClassName as erpFinancialNumberClassName } from "@/components/ui/page-shell";
-export {
-  WorkspaceSection as ErpSection,
-  WorkspaceSectionHeader as ErpSectionHeader,
-  WorkspaceToolbar as ErpToolbar,
-  WorkspaceToolbarGroup as ErpToolbarGroup,
-  WorkspaceActions as ErpResponsiveActions,
-  ResponsiveTableFrame as ErpTableFrame,
-  FormActionBar as ErpStickyFormActionBar,
-} from "@/components/ui/workspace-layout";
 export { DataTableToolbar as ErpDataTableToolbar } from "@/components/DataTableToolbar";
 export { SearchField as ErpSearchField } from "@/components/ui/search-field";
 export { PeriodFilter as ErpPeriodFilter } from "@/components/ui/period-filter";

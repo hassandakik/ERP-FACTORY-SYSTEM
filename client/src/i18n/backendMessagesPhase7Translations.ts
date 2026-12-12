@@ -1,4 +1,5 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { isUsableTranslationEntry } from "./translationTemplateSafety";
 import type { Phase7BackendMessagesEntry } from "./backendMessagesPhase7TranslationTypes";
 import backendMessagesPhase7TranslationData from "./data/backendMessagesPhase7Translations.json";
 
@@ -96,6 +97,7 @@ const exactEntryByVisibleText = new Map<string, Phase7BackendMessagesEntry>();
 const compiledTemplates: CompiledTemplate[] = [];
 
 for (const entry of backendMessagesPhase7Translations) {
+  if (!isUsableTranslationEntry(entry.en, [entry.ar, entry.fr])) continue;
   resetTemplateRegexes();
   const dynamic = languages.some((language) => hasTemplate(entry[language], language));
   resetTemplateRegexes();

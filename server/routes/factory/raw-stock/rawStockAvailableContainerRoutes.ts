@@ -6,6 +6,7 @@ import { db } from "../../../db";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { isCompanyIsolationError, resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /**
  * Available containers for first or continuation raw-stock receipt.
@@ -122,7 +123,7 @@ export function registerRawStockAvailableContainerRoutes(app: Express): void {
     } catch (error: unknown) {
       logger.error("Error fetching available raw-stock containers", { error });
       if (isCompanyIsolationError(error)) {
-        res.status(403).json({ message: "Forbidden" });
+        res.status(403).json(apiError("ROLE_FORBIDDEN"));
         return;
       }
       res.status(500).json({ message: getErrorMessage(error) });

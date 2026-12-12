@@ -53,7 +53,7 @@ export function StockGroupsViewSection({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
             <SectionHeading className="truncate">{selectedLocationLocal.name}</SectionHeading>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Stock Groups
             </span>
             {canManageLocation && (
@@ -78,9 +78,9 @@ export function StockGroupsViewSection({
                 <MessageCircle
                   className={`h-4 w-4 ${
                     selectedLocationLocal.whatsappGroupChatId && selectedLocationLocal.whatsappStockReportsEnabled
-                      ? "text-green-500"
+                      ? "text-success-soft-foreground"
                       : selectedLocationLocal.whatsappGroupChatId
-                        ? "text-amber-500"
+                        ? "text-warning-soft-foreground"
                         : ""
                   }`}
                 />
@@ -222,7 +222,7 @@ export function StockGroupsActionsBar({
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
+              className="ms-auto h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
               data-testid="button-location-menu"
             >
               Location <ChevronDown className="h-3 w-3" />
@@ -230,11 +230,11 @@ export function StockGroupsActionsBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => openRenameDialog(selectedLocationLocal)}>
-              <Pencil className="h-4 w-4 mr-2" /> Edit / Rename
+              <Pencil className="h-4 w-4 me-2" /> Edit / Rename
             </DropdownMenuItem>
             {canManageWhatsapp && (
               <DropdownMenuItem onClick={() => openWaGroupDialog(selectedLocationLocal)}>
-                <MessageCircle className="h-4 w-4 mr-2" /> WhatsApp Stock Reports
+                <MessageCircle className="h-4 w-4 me-2" /> WhatsApp Stock Reports
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -243,7 +243,7 @@ export function StockGroupsActionsBar({
               onClick={() => setDeleteDialogOpen(true)}
               data-testid="menu-delete-location"
             >
-              <Trash2 className="h-4 w-4 mr-2" /> Delete Location
+              <Trash2 className="h-4 w-4 me-2" /> Delete Location
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

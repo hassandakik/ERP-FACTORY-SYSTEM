@@ -20,7 +20,7 @@ conventions that apply to every change.
   See [manifest-driven-access-consolidation.md](../security/manifest-driven-access-consolidation.md).
 - **Stock moves only through `adjustInventory()`** in `server/inventoryHelper.ts`.
 - **Factory routes** use the `/api/factory/` prefix and live in
-  `server/routes/factory/` and `server/routes/factoryRoutes.ts`.
+  `server/routes/factory/` and `server/routes/factory/factoryRoutes.ts`.
 - **Command palette entries are partly hard-coded** in
   `client/src/components/CommandPalette.tsx`. Add new pages there by hand.
 - Put `data-testid` attributes on interactive and meaningful display elements.

@@ -1,6 +1,6 @@
 /** Fixtures and the mount helper for the Factory Sheets (status builder) tab. */
 import React from "react";
-import FactoryStatusBuilder from "@/pages/factory/FactoryStatusBuilder";
+import FactoryStatusBuilder from "@/pages/factory/dailyproductionreport/FactoryStatusBuilder";
 import type { ApiSheet, CellLink } from "@/pages/factory/factorystatusbuilder/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 

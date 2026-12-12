@@ -20,6 +20,7 @@ import { registerShippingContainerDocumentListRoute } from "./registerShippingCo
 import { registerShippingContainerGhostDocumentCleanupRoute } from "./registerShippingContainerGhostDocumentCleanupRoute";
 import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
 import * as queries from "./documentsQueries";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerShippingContainerDocumentRoutes(app: Express) {
   registerShippingContainerDocumentListRoute(app);
@@ -134,7 +135,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
             "File not found. This file may have been uploaded on a different server instance and is no longer available. Please delete and re-upload the document.",
         });
       // C. Company mismatch → 403
-      if (docRow.companyId !== companyId) return res.status(403).json({ message: "Forbidden" });
+      if (docRow.companyId !== companyId) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       // D. Serve from disk cache if available
       if (fs.existsSync(target)) return res.sendFile(target);
@@ -268,7 +269,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
       // B. No DB row → 404
       if (!row) return res.status(404).json({ message: "File not found" });
       // C. Company mismatch → 403
-      if (row.companyId !== companyId) return res.status(403).json({ message: "Forbidden" });
+      if (row.companyId !== companyId) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       // D. Serve from disk cache if available
       if (fs.existsSync(diskPath)) return res.sendFile(diskPath);

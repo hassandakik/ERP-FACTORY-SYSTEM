@@ -2,7 +2,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { customers, insertCustomerSchema, ledgerAccounts, type Customer } from "@shared/schema";
 import { type DbTransaction } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { CustomerRouteError } from "./customerErrors";
 import type { CustomerAuditActor } from "./customerRequestContext";
 

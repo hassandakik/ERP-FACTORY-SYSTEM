@@ -15,9 +15,9 @@ describe("Bale stock entry cart", () => {
     await scanProduct(page, "hmd-101");
     await scanProduct(page, "P2");
     expect(cartRows()).toEqual(["row-cart-1", "row-cart-2"]);
-    expect(screen.getByTestId("input-qty-1")).toHaveValue(2);
+    expect(screen.getByTestId("input-qty-1")).toHaveValue("2");
     // A product without a bale weight defaults to 25 kg.
-    expect(screen.getByTestId("input-weight-2")).toHaveValue(25);
+    expect(screen.getByTestId("input-weight-2")).toHaveValue("25");
     expect(screen.getByTestId("text-total-qty")).toHaveTextContent("3");
     expect(screen.getByTestId("text-total-kg")).toHaveTextContent("115.0KG");
     expect(screen.getByTestId("button-confirm-stock-entry")).toHaveTextContent("Confirm & Print Labels (3)");
@@ -37,15 +37,15 @@ describe("Bale stock entry cart", () => {
     await page.user.click(screen.getByTestId("button-qty-plus-2"));
     await page.user.click(screen.getByTestId("button-qty-minus-1"));
     expect(cartRows()).toEqual(["row-cart-2"]);
-    expect(screen.getByTestId("input-qty-2")).toHaveValue(3);
+    expect(screen.getByTestId("input-qty-2")).toHaveValue("3");
   });
 
   it("recalculates the total weight when the quantity and kg per bale are typed", async () => {
     const page = openStockEntry();
     await scanProduct(page, "HMD-101");
-    const qty = screen.getByRole("spinbutton", { name: "Quantity for LADY DRESS" });
+    const qty = screen.getByRole("textbox", { name: "Quantity for LADY DRESS" });
     await page.user.type(qty, "4");
-    const weight = screen.getByRole("spinbutton", { name: "Kilograms per bale for LADY DRESS" });
+    const weight = screen.getByRole("textbox", { name: "Kilograms per bale for LADY DRESS" });
     await page.user.clear(weight);
     await page.user.type(weight, "42.5");
     expect(screen.getByTestId("text-total-qty")).toHaveTextContent("14");

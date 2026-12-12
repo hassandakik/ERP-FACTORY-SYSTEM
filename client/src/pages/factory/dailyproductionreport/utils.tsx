@@ -5,6 +5,7 @@
  */
 import type { BucketRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -70,11 +71,11 @@ export function fmtRate(n: number | null | undefined) {
 export function fmtKg(n: number | null | undefined) {
   if (n == null || isNaN(n)) return "0 kg";
   const r = Math.round(n * 10) / 10;
-  return `${r.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 1 })} kg`;
+  return `${formatNumber(r, { minimumFractionDigits: 0, maximumFractionDigits: 1 })} kg`;
 }
 
 export function fmtSalary(n: number): string {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function daysInCalendarMonth(isoDate: string): number {
@@ -218,11 +219,11 @@ export function classifyByGrade(name: string): string {
 }
 
 export function fmtL(n: number) {
-  return new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(n);
+  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 }
 
 export function fmtNL(n: number) {
-  return new Intl.NumberFormat("en-US").format(n);
+  return formatNumber(n, { maximumFractionDigits: 3 });
 }
 
 export function fmtML(n: number): string {

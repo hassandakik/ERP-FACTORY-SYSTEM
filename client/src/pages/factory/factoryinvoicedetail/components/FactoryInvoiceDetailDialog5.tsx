@@ -79,7 +79,7 @@ export function FactoryInvoiceDetailDialog5({ model }: { model: Model }) {
                       disabled={!newRefInput.trim() || exchangeMutation.isPending}
                       data-testid="button-confirm-exchange"
                     >
-                      <ArrowLeftRight className="mr-2 h-4 w-4" />
+                      <ArrowLeftRight className="me-2 h-4 w-4" />
                       {exchangeMutation.isPending ? "Exchanging…" : "Exchange"}
                     </Button>
                   </div>

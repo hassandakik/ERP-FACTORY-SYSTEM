@@ -6,7 +6,7 @@ import {
   resetRemoteSupportMetrics,
   restoreRemoteSupportBootDefaults,
   updateRemoteSupportFlags,
-} from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 describe("screen feed runtime safety", () => {
   beforeEach(() => {

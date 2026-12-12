@@ -16,9 +16,9 @@ import {
   TemplateError,
   type TemplateContext,
 } from "./templateAccess";
-import { TemplateRepository, readDefinition } from "./templateRepository";
-import { nextScheduleOccurrence } from "./scheduleRecurrence";
-import type { ReportRunGrant } from "./runAccess";
+import { TemplateRepository, readDefinition } from "./automation-grant/templateRepository";
+import { nextScheduleOccurrence } from "./automation-grant/scheduleRecurrence";
+import type { ReportRunGrant } from "./automation-grant/runAccess";
 export interface ScheduleGrant extends ReportRunGrant {
   canManageSchedule(
     action: "list" | "create" | "edit" | "enable" | "disable",

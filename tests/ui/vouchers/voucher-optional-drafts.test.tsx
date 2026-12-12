@@ -1,10 +1,10 @@
 /**
- * Optional voucher drafts (client/src/pages/OptionalVouchers.tsx): drafts waiting
+ * Optional voucher drafts (client/src/pages/optional-vouchers/OptionalVouchers.tsx): drafts waiting
  * to be edited, finalised or deleted, with their count and grand total.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import OptionalVouchers from "@/pages/OptionalVouchers";
+import OptionalVouchers from "@/pages/optional-vouchers/OptionalVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { optionalDraft } from "./voucherListFixtures";
 
@@ -133,5 +133,24 @@ describe("Optional voucher drafts", () => {
     expect(await screen.findByRole("heading", { name: "Optional Vouchers" })).toBeInTheDocument();
     expect(screen.queryByTestId("text-optional-grand-total")).toBeNull();
     expect(screen.queryByTestId("text-no-optional-vouchers")).toBeNull();
+  });
+
+  it("filters drafts by Type; the stat pills keep the toolbar scope and the footer follows the rows", async () => {
+    const page = openDrafts();
+    await screen.findByTestId("row-voucher-41");
+    expect(screen.queryByTestId("optional-vouchers-desktop-total")).toBeNull();
+
+    await page.user.click(screen.getByTestId("optional-vouchers-desktop-type"));
+    const filter = await screen.findByRole("dialog", { name: "Type column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "Payment" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("row-voucher-41")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-voucher-42")).toBeNull();
+    expect(screen.getByTestId("text-optional-grand-total")).toHaveTextContent("1,550.5");
+    expect(screen.getByTestId("text-optional-grand-total-footer")).toHaveTextContent("1,250.5");
+    expect(screen.getByTestId("optional-vouchers-filtered")).toHaveTextContent(/1.*2/);
+    expect(screen.getByTestId("button-finalize-voucher-41")).toBeInTheDocument();
   });
 });

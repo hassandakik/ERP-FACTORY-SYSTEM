@@ -7,7 +7,7 @@ import { logAudit } from "../helpers/auditHelpers";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId, parseOptionalId } from "../../lib/parseId";
-import { checkFactoryAdmin } from "../factory/_helpers";
+import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { eq, and, sql } from "drizzle-orm";
 import { rebuildPayrollGenVoucher } from "../payroll/_payrollAccountingHelper";
 import { removeFactoryPayrollPaymentVouchersTx } from "../../services/payroll/factoryPayrollPaymentVoucher";

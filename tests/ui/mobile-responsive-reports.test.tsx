@@ -5,15 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatCard } from "@/components/StatCard";
 import { ChartContainer } from "@/components/ui/chart";
 import {
-  ResponsiveChartDescription,
-  ResponsiveChartHeader,
   ResponsiveChartPanel,
-  ResponsiveChartTitle,
   ResponsiveChartViewport,
   ResponsiveLegendList,
   ResponsiveMetricGrid,
   ResponsiveReportGrid,
-  ResponsiveReportPage,
 } from "@/components/ui/responsive-report";
 import { CategoryPieChart } from "@/pages/factory/dailyproductionreport/components/CategoryPieChart";
 import { MiniPieChart } from "@/pages/factory/dailyproductionreport/components/MiniPieChart";
@@ -24,16 +20,12 @@ afterEach(cleanup);
 describe("Mobile responsiveness Phase 9 dashboards and reports", () => {
   it("lays out report pages with phone-first metric grids and chart panels", () => {
     render(
-      <ResponsiveReportPage data-testid="page">
+      <div>
         <ResponsiveMetricGrid data-testid="metrics">
           <div>KPI</div>
         </ResponsiveMetricGrid>
         <ResponsiveReportGrid data-testid="grid">
           <ResponsiveChartPanel data-testid="panel">
-            <ResponsiveChartHeader>
-              <ResponsiveChartTitle>Sales by month</ResponsiveChartTitle>
-              <ResponsiveChartDescription>Last twelve months</ResponsiveChartDescription>
-            </ResponsiveChartHeader>
             <ResponsiveChartViewport data-testid="viewport">
               <svg width="600" height="200" />
             </ResponsiveChartViewport>
@@ -42,10 +34,9 @@ describe("Mobile responsiveness Phase 9 dashboards and reports", () => {
             </ResponsiveLegendList>
           </ResponsiveChartPanel>
         </ResponsiveReportGrid>
-      </ResponsiveReportPage>
+      </div>
     );
 
-    expect(screen.getByTestId("page")).toHaveAttribute("data-responsive-report-page", "true");
     expect(screen.getByTestId("metrics")).toHaveAttribute("data-responsive-metric-grid", "true");
     expect(screen.getByTestId("metrics").className).toMatch(/min-\[420px\]:grid-cols-2/);
     expect(screen.getByTestId("panel")).toHaveAttribute("data-responsive-chart-panel", "true");
@@ -126,14 +117,14 @@ describe("Mobile responsiveness Phase 9 dashboards and reports", () => {
   it("keeps responsive visualization primitives free from report mutations", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(
-      <ResponsiveReportPage>
+      <div>
         <ResponsiveMetricGrid>
           <StatCard title="A" value="1" />
         </ResponsiveMetricGrid>
         <ChartContainer config={{}}>
           <svg />
         </ChartContainer>
-      </ResponsiveReportPage>
+      </div>
     );
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();

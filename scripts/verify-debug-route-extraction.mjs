@@ -7,7 +7,7 @@ const read = (file) => fs.readFileSync(resolve(file), "utf8");
 const lines = (file) => read(file).split(/\r?\n/).length;
 const failures = [];
 
-const facadePath = "server/routes/debugRoutes.ts";
+const facadePath = "server/routes/debug/debugRoutes.ts";
 const facade = read(facadePath);
 const expectedRegistrars = [
   "registerInventoryDebugRoutes(app);",

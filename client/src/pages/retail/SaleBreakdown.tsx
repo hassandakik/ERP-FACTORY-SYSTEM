@@ -2,6 +2,8 @@
 import { money } from "./retailInventoryTypes";
 import { RetailPhotoGallery } from "./RetailProductImage";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function SaleBreakdown({
   sale,
@@ -10,13 +12,18 @@ export function SaleBreakdown({
   sale: RetailSale;
   formatAmount?: (amount: number) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="space-y-2">
       <div className="hidden grid-cols-[minmax(0,1fr)_4rem_6rem_6rem] gap-3 px-2 text-xs font-medium text-muted-foreground sm:grid">
-        <span>Item</span>
-        <span className="text-right">Qty</span>
-        <span className="text-right">Rate{sale.taxEnabled ? " (incl. tax)" : ""}</span>
-        <span className="text-right">Total</span>
+        <span>{t("retail.saleBreakdown.item")}</span>
+        <span className="text-end">{t("retail.saleBreakdown.qty")}</span>
+        <span className="text-end">
+          {t("retail.saleBreakdown.rate")}
+          {sale.taxEnabled ? " (incl. tax)" : ""}
+        </span>
+        <span className="text-end">{t("retail.saleBreakdown.total")}</span>
       </div>
       {sale.items.map((item) => {
         const paidUnit = item.grossUnitPrice ?? item.unitPrice;
@@ -47,39 +54,51 @@ export function SaleBreakdown({
                 )}
               </div>
             </div>
-            <div className="text-right tabular-nums">
-              <span className="block text-xs text-muted-foreground sm:hidden">Qty</span>
+            <div className="text-end tabular-nums">
+              <span className="block text-xs text-muted-foreground sm:hidden">{t("retail.saleBreakdown.qty")}</span>
               {item.quantity}
             </div>
-            <div className="text-right tabular-nums">
+            <div className="text-end tabular-nums">
               <span className="block text-xs text-muted-foreground sm:hidden">
-                Rate{sale.taxEnabled ? " (incl. tax)" : ""}
+                {t("retail.saleBreakdown.rate")}
+                {sale.taxEnabled ? " (incl. tax)" : ""}
               </span>
               {formatAmount(paidUnit)}
               {Number(item.lineDiscountAmount ?? 0) > 0 && (
-                <div className="text-xs text-destructive">-{formatAmount(item.lineDiscountAmount ?? 0)} discount</div>
+                <div className="text-xs text-destructive">
+                  {tNode("retail.saleBreakdown.discount", {
+                    lineDiscountAmount: formatAmount(item.lineDiscountAmount ?? 0),
+                  })}
+                </div>
               )}
             </div>
-            <div className="text-right font-medium tabular-nums">
-              <span className="block text-xs font-normal text-muted-foreground sm:hidden">Total</span>
+            <div className="text-end font-medium tabular-nums">
+              <span className="block text-xs font-normal text-muted-foreground sm:hidden">
+                {t("retail.saleBreakdown.total")}
+              </span>
               {formatAmount(item.lineTotal ?? item.quantity * paidUnit)}
             </div>
           </div>
         );
       })}
-      {!sale.items.length && <p className="py-2 text-sm text-muted-foreground">No item details are available.</p>}
+      {!sale.items.length && (
+        <p className="py-2 text-sm text-muted-foreground">{t("retail.saleBreakdown.noItemDetailsAreAvailable")}</p>
+      )}
       <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
         <div className="flex justify-between">
-          <span>Total quantity</span>
+          <span>{t("retail.saleBreakdown.totalQuantity")}</span>
           <span>{sale.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
         </div>
         <div className="flex justify-between">
-          <span>Subtotal</span>
+          <span>{t("retail.saleBreakdown.subtotal")}</span>
           <span>{formatAmount(sale.listSubtotal ?? sale.totalAmount)}</span>
         </div>
         {Number(sale.discountTotal ?? 0) > 0 && (
           <div className="flex justify-between text-destructive">
-            <span>Discount{sale.orderDiscountReason ? ` · ${sale.orderDiscountReason}` : ""}</span>
+            <span>
+              {t("retail.saleBreakdown.discount2")}
+              {sale.orderDiscountReason ? ` · ${sale.orderDiscountReason}` : ""}
+            </span>
             <span>-{formatAmount(sale.discountTotal ?? 0)}</span>
           </div>
         )}
@@ -90,7 +109,7 @@ export function SaleBreakdown({
           </div>
         )}
         <div className="flex justify-between text-sm font-semibold text-foreground">
-          <span>Sale total</span>
+          <span>{t("retail.saleBreakdown.saleTotal")}</span>
           <span>{formatAmount(sale.totalAmount)}</span>
         </div>
       </div>

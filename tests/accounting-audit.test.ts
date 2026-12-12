@@ -3,7 +3,7 @@ import {
   auditPhase3Accounting,
   type Phase3AccountingAuditInput,
   type SaleAuditSnapshot,
-} from "../server/services/accounting/accountingAudit";
+} from "../server/services/accounting/accounting-audit/accountingAudit";
 
 function cleanInput(): Phase3AccountingAuditInput {
   return {

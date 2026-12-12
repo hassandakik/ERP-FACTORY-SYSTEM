@@ -20,8 +20,8 @@ import { voucherEntries } from "@shared/schema";
 import type { DatabaseOrTransaction, DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
 import { infrastructurePostingIdentity, insertInfrastructureVoucherTx } from "../infrastructureVoucherIdentity";
-import { retireVouchersByNumberTx } from "../voucherRetirement";
-import { ensureSystemAccounts } from "../systemAccounts";
+import { retireVouchersByNumberTx } from "../voucher-retirement/voucherRetirement";
+import { ensureSystemAccounts } from "../system-accounts/systemAccounts";
 
 export interface LinkedJournalLine {
   ledgerAccountId: number;

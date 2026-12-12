@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryDaybookFiltersModel.ts
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -18,6 +19,7 @@ import type { DaybookEntry, FactoryDaybookUIState } from "./types";
 import { useDaybookTransactionTypes } from "./useDaybookTransactionTypes";
 import { loadFactoryDaybookState } from "./daybookUiState";
 import { shiftPeriod } from "./daybookUtils";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-daybook");
 type StatusFilter = "all" | "exclude" | "only";
@@ -69,9 +71,8 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
   const { selectedCompany } = useCompany();
   const routePrefix: "/properties" | "/factory" = appMode === "properties" ? "/properties" : "/factory";
 
-  const { data: currentUser } = useQuery<{ id?: number; role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isAdminOrOwner =
-    currentUser?.role === "Admin" || currentUser?.role === "Owner" || currentUser?.role === "Developer";
+  const { data: currentUser } = useQuery<{ id?: number; role?: string }>({ queryKey: [API.auth.me.path] });
+  const isAdminOrOwner = hasRolePermission(currentUser?.role, "company.privileged");
 
   // ── Filter state ──────────────────────────────────────────────────────────
   // Restore any saved session state directly in the initializers (not in a
@@ -150,7 +151,7 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
     refetch,
   } = useQuery<DaybookEntry[]>({
     queryKey: [
-      "/api/factory/daybook",
+      API.factory.daybook.path,
       selectedCompany?.id,
       startDate,
       endDate,

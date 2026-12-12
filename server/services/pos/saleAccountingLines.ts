@@ -14,7 +14,7 @@
  */
 import Decimal from "decimal.js";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
-import type { ErpVoucherLine } from "../accounting/erpVoucherPosting";
+import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 
 export interface PosLineTarget {
   ledgerAccountId?: number | null;

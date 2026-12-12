@@ -17,7 +17,7 @@ import {
 } from "@shared/schema";
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { ZERO } from "./registerRawStockAdjustmentReadRoutes";
 import { registerRawStockAdjustmentCreateRoute } from "./registerRawStockAdjustmentCreateRoute";
 

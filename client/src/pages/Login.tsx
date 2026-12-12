@@ -88,7 +88,7 @@ export default function Login() {
             }}
           >
             <button
-              className="absolute top-4 right-4 text-muted-foreground opacity-60 hover:opacity-100 transition-opacity"
+              className="absolute top-4 end-4 text-muted-foreground opacity-60 hover:opacity-100 transition-opacity"
               onClick={handleSkipPasskey}
               aria-label="Close"
             >
@@ -150,7 +150,7 @@ export default function Login() {
             }}
           >
             <button
-              className="absolute top-4 right-4 text-muted-foreground opacity-60 hover:opacity-100 transition-opacity"
+              className="absolute top-4 end-4 text-muted-foreground opacity-60 hover:opacity-100 transition-opacity"
               onClick={handleDeclineBiometrics}
               aria-label="Close"
             >

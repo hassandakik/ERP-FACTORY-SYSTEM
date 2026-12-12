@@ -7,6 +7,9 @@ import { confirmAction, promptText } from "@/components/ConfirmHost";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 type Account = { id: number; name: string; type: "bank" | "cash" };
 type Payment = {
@@ -49,19 +52,24 @@ type PaymentProps = {
   onChanged: () => Promise<unknown>;
 };
 export function RetailSackPayments(props: PaymentProps) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const view = usePayment(props);
   const { data, canPay, access, post } = view;
   if (!access.reconcile) return null;
   return (
     <section className="space-y-3 rounded border p-3">
-      <h4 className="font-medium">Payments on this dispatch</h4>
+      <h4 className="font-medium">{t("retail.retailSackPayments.paymentsOnThisDispatch")}</h4>
       <p className="text-sm">
-        Paired payments USD {data.settlement.paid} · Factory balance USD {data.settlement.factoryOutstanding} · Retail
-        balance USD {data.settlement.retailOutstanding}
+        {tNode("retail.retailSackPayments.pairedPaymentsUsdFactoryBalanceUsd", {
+          paid: data.settlement.paid,
+          factoryOutstanding: data.settlement.factoryOutstanding,
+          retailOutstanding: data.settlement.retailOutstanding,
+        })}
       </p>
       {data.settlement.unallocatedPartyActivity && (
         <p role="alert" className="text-sm">
-          The party ledger has unallocated activity. Review it before recording another payment.
+          {t("retail.retailSackPayments.thePartyLedgerHasUnallocatedActivity")}
         </p>
       )}
       {data.settlement.payments.map((p) => (
@@ -132,10 +140,10 @@ function usePayment({
       ...[
         "retail-inventory-reconciliation",
         "retail-sack-factory-reconciliation",
-        "/api/vouchers",
-        "/api/daybook",
-        "/api/suppliers",
-        "/api/customers",
+        API.vouchers.root.path,
+        API.daybook.root.path,
+        API.suppliers.list.path,
+        API.customers.list.path,
       ].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
     ]);
   });
@@ -172,23 +180,35 @@ function usePayment({
 type PaymentView = ReturnType<typeof usePayment>;
 
 function PaymentHistoryLine({ view, p }: { view: PaymentView; p: Payment }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { canPay, locked } = view;
   return (
     <div className="rounded border p-2 text-sm">
       <p>
-        {p.paymentDate} · {p.transferReference} · USD {p.amount}
+        {tNode("retail.retailSackPayments.usd", {
+          paymentDate: p.paymentDate,
+          transferReference: p.transferReference,
+          amount: p.amount,
+        })}
       </p>
       <p>
-        Factory voucher #{p.factoryVoucherId} · Retail voucher #{p.retailVoucherId}
+        {tNode("retail.retailSackPayments.factoryVoucherRetailVoucher", {
+          factoryVoucherId: p.factoryVoucherId,
+          retailVoucherId: p.retailVoucherId,
+        })}
       </p>
       {p.reversed ? (
         <p>
-          Reversed by Factory voucher #{p.factoryReversalVoucherId} and Retail voucher #{p.retailReversalVoucherId}.
+          {tNode("retail.retailSackPayments.reversedByFactoryVoucherAndRetail", {
+            factoryReversalVoucherId: p.factoryReversalVoucherId,
+            retailReversalVoucherId: p.retailReversalVoucherId,
+          })}
         </p>
       ) : (
         canPay && (
           <Button size="sm" variant="outline" disabled={locked} onClick={() => reversePayment(view, p)}>
-            Reverse payment
+            {t("retail.retailSackPayments.reversePayment")}
           </Button>
         )
       )}
@@ -228,6 +248,8 @@ async function reversePayment(view: PaymentView, p: Payment) {
 }
 
 function NewPayment({ view }: { view: PaymentView }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const {
     data,
     locked,
@@ -246,7 +268,7 @@ function NewPayment({ view }: { view: PaymentView }) {
   } = view;
   return (
     <details>
-      <summary className="cursor-pointer">Record a payment</summary>
+      <summary className="cursor-pointer">{t("retail.retailSackPayments.recordAPayment")}</summary>
       <fieldset disabled={view.editLocked} className="grid gap-2 mt-2 sm:grid-cols-2">
         {accountPicker("Paid from Retail", data.paymentAccounts.retail, retail, setRetail, changed)}
         {accountPicker("Received by Factory", data.paymentAccounts.factory, factory, setFactory, changed)}
@@ -255,10 +277,10 @@ function NewPayment({ view }: { view: PaymentView }) {
           .filter(([, v]) => (cents(v) ?? 0n) > 0n)
           .map(([id, balance]) => (
             <label key={id}>
-              Receipt #{id} · USD {balance} due
+              {tNode("retail.retailSackPayments.receiptUsdDue", { id, balance })}
               <Input
                 inputMode="decimal"
-                placeholder="Amount to apply"
+                placeholder={t("retail.retailSackPayments.amountToApply")}
                 value={amounts[id] ?? ""}
                 onChange={(e) => {
                   const amount = e.currentTarget.value;
@@ -276,7 +298,7 @@ function NewPayment({ view }: { view: PaymentView }) {
         }
         onClick={() => recordPayment(view)}
       >
-        Record USD {total}
+        {tNode("retail.retailSackPayments.recordUsd", { total })}
       </Button>
     </details>
   );
@@ -332,7 +354,7 @@ function accountPicker(
           changed();
         }}
       >
-        <option value="">Choose an account</option>
+        <option value="">{retailText("retail.retailSackPayments.chooseAnAccount")}</option>
         {choices.map((a) => (
           <option key={accountKey(a)} value={accountKey(a)}>
             {a.name} ({a.type})
@@ -344,11 +366,13 @@ function accountPicker(
 }
 
 function PaymentEvidence({ view }: { view: PaymentView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { date, setDate, reference, setReference, evidence, setEvidence, changed } = view;
   return (
     <>
       <label>
-        Payment date
+        {t("retail.retailSackPayments.paymentDate")}
         <Input
           type="date"
           value={date}
@@ -359,7 +383,7 @@ function PaymentEvidence({ view }: { view: PaymentView }) {
         />
       </label>
       <label>
-        Transfer reference
+        {t("retail.retailSackPayments.transferReference")}
         <Input
           value={reference}
           maxLength={160}
@@ -370,7 +394,7 @@ function PaymentEvidence({ view }: { view: PaymentView }) {
         />
       </label>
       <label className="sm:col-span-2">
-        Evidence of payment and receipt
+        {t("retail.retailSackPayments.evidenceOfPaymentAndReceipt")}
         <Input
           value={evidence}
           maxLength={1000}

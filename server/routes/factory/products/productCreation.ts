@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { factoryBaleProducts, users, userCompanyRoles } from "@shared/schema";
 import { db } from "../../../db";
-import { verifySupervisorPassword } from "../_helpers";
+import { verifySupervisorPassword } from "../helpers/_helpers";
 import { cleanProductCode } from "./productArticleCodes";
 import type { createFactoryProductInput } from "./factoryProductRouteSchemas";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";

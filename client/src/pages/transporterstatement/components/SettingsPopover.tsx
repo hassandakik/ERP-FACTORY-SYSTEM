@@ -9,7 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Settings2 } from "lucide-react";
@@ -61,9 +61,8 @@ export function SettingsPopover({
               Days after offload date
             </Label>
             <div className="flex items-center gap-2">
-              <Input
+              <NumericInput
                 id="payment-days"
-                type="number"
                 min={0}
                 max={365}
                 value={days}

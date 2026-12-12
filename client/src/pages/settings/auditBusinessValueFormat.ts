@@ -1,5 +1,6 @@
 // Extracted from ./AuditLogUtils.tsx: display formatting of audited business values.
 import { BUSINESS_FIELD_LABELS, fieldLabel, fmtDate } from "./normalizeAuditChanges";
+import { formatNumber } from "@/lib/format/numbers";
 
 function formatPlainNumber(value: unknown, maximumFractionDigits = 6): string | null {
   const n = typeof value === "number" ? value : Number(String(value));
@@ -39,7 +40,7 @@ function fmtNumericValue(lowerField: string, value: unknown): string | null {
   if (/amount|balance|total|price|cost|debit|credit/.test(lowerField)) {
     const n = Number(String(value));
     if (Number.isFinite(n)) {
-      return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
   }
 

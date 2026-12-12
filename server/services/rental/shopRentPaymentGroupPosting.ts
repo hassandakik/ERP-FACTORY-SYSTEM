@@ -5,7 +5,7 @@ import { inArray } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { findOrCreateLedgerAccount } from "../../routes/rental/shared";
-import { type ErpVoucherLine } from "../accounting/erpVoucherPosting";
+import { type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   loadKitwePayableLines,
   type KitwePayableAllocation,

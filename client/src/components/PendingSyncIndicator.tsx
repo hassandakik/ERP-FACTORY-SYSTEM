@@ -25,7 +25,7 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
         <Link href="/conflicts">
           <Badge
             variant="outline"
-            className="border-transparent bg-warning-soft text-warning-soft-foreground gap-1 text-[11px] cursor-pointer"
+            className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px] cursor-pointer"
             data-testid="conflict-count-badge"
             title={`${conflictCount} sync conflict${conflictCount !== 1 ? "s" : ""} — click to review`}
           >
@@ -38,7 +38,7 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
       {!isOnline && pendingCount > 0 && (
         <Badge
           variant="outline"
-          className="border-transparent bg-warning-soft text-warning-soft-foreground gap-1 text-[11px]"
+          className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
           title={`${pendingCount} action${pendingCount !== 1 ? "s" : ""} queued — will sync when online`}
         >
@@ -57,7 +57,7 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
       {isOnline && !isSyncing && failedCount > 0 && (
         <Badge
           variant="outline"
-          className="border-transparent bg-destructive-soft text-destructive-soft-foreground gap-1 text-[11px]"
+          className="gap-1 border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
           title={`${failedCount} sync failure${failedCount !== 1 ? "s" : ""} — check offline settings`}
         >
@@ -69,7 +69,7 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
       {isOnline && !isSyncing && pendingCount > 0 && failedCount === 0 && (
         <Badge
           variant="outline"
-          className="border-transparent bg-warning-soft text-warning-soft-foreground gap-1 text-[11px]"
+          className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
           title={`${pendingCount} action${pendingCount !== 1 ? "s" : ""} pending sync`}
         >

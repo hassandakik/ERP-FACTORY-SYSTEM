@@ -68,7 +68,7 @@ export const retailSackUiMessages: readonly Phase3SharedUiEntry[] = [
     ar: "تُعرض الصفوف الخمسون الأولى. ستُستورد جميع الصفوف الصالحة.",
     fr: "Les 50 premières lignes sont affichées. Toutes les lignes valides seront importées.",
   },
-  { en: "Excel row", ar: "صف Excel", fr: "Ligne Excel" },
+  { en: "Excel row", ar: "صف إكسل", fr: "Ligne Excel" },
   { en: "Saved items", ar: "الأصناف المحفوظة", fr: "Articles enregistrés" },
   { en: "Size / color", ar: "المقاس / اللون", fr: "Taille / couleur" },
   { en: "No matching items.", ar: "لا توجد أصناف مطابقة.", fr: "Aucun article correspondant." },
@@ -252,7 +252,7 @@ export const retailSackUiMessages: readonly Phase3SharedUiEntry[] = [
   { en: "Date (YYYY-MM-DD)", ar: "التاريخ (YYYY-MM-DD)", fr: "Date (YYYY-MM-DD)" },
   {
     en: "Reason for reversing this payment",
-    ar: "سبب عكس هذه الدفعة",
+    ar: "سبب عكس هذا الدفع",
     fr: "Motif de la contrepassation de ce paiement",
   },
   {

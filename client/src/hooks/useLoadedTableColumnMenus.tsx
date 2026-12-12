@@ -13,10 +13,17 @@ export function defineLoadedTableColumns<Row, const Field extends string>(
   fields: readonly Field[],
   labels: Readonly<Record<Field, string>>,
   kinds: Readonly<Record<Field, HeaderKind>>,
-  values: ColumnValues<Row, Field>
+  values: ColumnValues<Row, Field>,
+  strictComparisons = false
 ) {
-  return { fields, labels, kinds, values, contract: createColumnHeaderContract(fields, kinds) };
+  return { fields, labels, kinds, values, strictComparisons, contract: createColumnHeaderContract(fields, kinds, strictComparisons) };
 }
+
+/** A parent may own the encoded rules when multiple responsive renderers share one dataset. */
+export type ControlledLoadedColumnRules = {
+  encoded: string | null;
+  onChange: (encoded: string | null) => void;
+};
 
 /** Only accept a complete, already authorized list. The scope changes with the active dataset/company. */
 export function useLoadedTableColumnMenus<Row, Field extends string>(
@@ -24,12 +31,20 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   columns: ReturnType<typeof defineLoadedTableColumns<Row, Field>>,
   scope: string,
   testIdPrefix: string,
-  onChange?: () => void
+  onChange?: () => void,
+  controlled?: ControlledLoadedColumnRules
 ) {
-  const { fields, labels, kinds, values, contract } = columns;
-  const [saved, setSaved] = useState({ scope, query: contract.empty });
+  const { fields, labels, kinds, values, contract, strictComparisons } = columns;
+  // Field eligibility can change even when the caller's dataset scope does not.
+  // Never keep hidden-field rules or facets after a permission/column change.
+  const ruleScope = JSON.stringify([scope, fields.map((field) => [field, kinds[field]]), strictComparisons]);
+  const [saved, setSaved] = useState({ scope: ruleScope, query: contract.empty });
   const instance = useId();
-  const query = saved.scope === scope ? saved.query : contract.empty;
+  // Reset on scope change, even if the user switches back without applying another rule.
+  if (saved.scope !== ruleScope) setSaved({ scope: ruleScope, query: contract.empty });
+  const query = controlled
+    ? (controlled.encoded === null ? contract.empty : contract.parse(controlled.encoded) ?? contract.empty)
+    : saved.scope === ruleScope ? saved.query : contract.empty;
   const filteredRows = useMemo(
     () => applyLoadedColumnHeaders(rows, query, values, kinds),
     [rows, query, values, kinds]
@@ -44,18 +59,21 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
 
   function save(next: typeof query) {
     if (!contract.fits(next)) return "Too many selected values.";
-    setSaved({ scope, query: next });
+    if (controlled) controlled.onChange(contract.encode(next));
+    else setSaved({ scope: ruleScope, query: next });
     onChange?.();
   }
 
   function render(field: Field, surface: "desktop" | "mobile") {
     return (
       <ColumnFilterMenu
+        key={JSON.stringify([ruleScope, field, surface])}
         label={labels[field]}
         testId={`${testIdPrefix}-${surface}-${field}`}
         selection={query.filters[field]}
         condition={{
           kind: kinds[field],
+          strictComparisons,
           current: query.conditions?.[field],
           save: (condition) => {
             const next = {
@@ -76,7 +94,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
           return save(next);
         }}
         onSort={(direction) => save({ ...query, sort: direction ? { field, direction } : undefined })}
-        queryKey={[testIdPrefix, instance, scope, field, facets[field]]}
+        queryKey={[testIdPrefix, instance, ruleScope, field, facets[field]]}
         loadOptions={async (search, offset) => searchLoadedColumnFacet(facets[field], search, offset)}
       />
     );
@@ -85,6 +103,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   return {
     active: contract.encode(query) !== null,
     sorted: Boolean(query.sort),
+    sort: query.sort,
     filteredRows,
     render,
     clear: () => save(contract.empty),

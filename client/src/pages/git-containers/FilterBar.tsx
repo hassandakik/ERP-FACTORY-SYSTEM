@@ -275,7 +275,7 @@ export function FilterBar({
                 onClick={clearFilters}
                 data-testid="button-reset-filters"
               >
-                <X className="mr-1 h-3.5 w-3.5" /> Clear all
+                <X className="me-1 h-3.5 w-3.5" /> Clear all
               </Button>
               {onApply && (
                 <Button

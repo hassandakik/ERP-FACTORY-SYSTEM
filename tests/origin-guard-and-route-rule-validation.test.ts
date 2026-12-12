@@ -45,6 +45,25 @@ describe("originGuard", () => {
     expect(reached).toEqual([]);
   });
 
+  it("trusts a write from http://localhost only when NODE_ENV is development", async () => {
+    const { app, reached } = guardedApp();
+    const originalNodeEnv = process.env.NODE_ENV;
+    try {
+      for (const nodeEnv of ["production", "test"]) {
+        process.env.NODE_ENV = nodeEnv;
+        const res = await request(app).post("/api/vouchers").set("Origin", "http://localhost").send({});
+        expect(res.status, nodeEnv).toBe(403);
+        expect(res.body.code).toBe("CSRF_ORIGIN_MISMATCH");
+      }
+      expect(reached).toEqual([]);
+      process.env.NODE_ENV = "development";
+      const allowed = await request(app).post("/api/vouchers").set("Origin", "http://localhost").send({});
+      expect(allowed.status).toBe(200);
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
+
   it("lets safe, non-API, exempt, native, same-host and WebView requests through", async () => {
     const { app, reached } = guardedApp();
     const evil = "https://evil.example";

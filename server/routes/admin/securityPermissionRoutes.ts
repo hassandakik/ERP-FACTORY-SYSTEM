@@ -13,6 +13,7 @@ import {
   normalizePermissionList,
   replaceNamedPermissions,
 } from "../../services/security/namedPermissionService";
+import { apiError } from "@shared/i18n/serverMessages";
 
 function activeCompany(req: Request): number | null {
   const value = req.session.currentCompanyId;
@@ -23,7 +24,7 @@ async function requirePermissionAdministrator(req: Request, res: Response, next:
   try {
     const permissions = await hydrateSessionNamedPermissions(db, req.session);
     if (!permissions.includes("security.permissions.manage")) {
-      return res.status(403).json({ message: "Forbidden" });
+      return res.status(403).json(apiError("ROLE_FORBIDDEN"));
     }
     return next();
   } catch (error) {
@@ -64,7 +65,7 @@ export function registerSecurityPermissionRoutes(app: Express) {
       try {
         const companyId = activeCompany(req);
         const actorUserId = req.session.userId;
-        if (!companyId || !actorUserId) return res.status(403).json({ message: "Forbidden" });
+        if (!companyId || !actorUserId) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         const permissions = normalizePermissionList(req.body?.permissions);
         const saved = await db.transaction((tx) =>
           replaceNamedPermissions(tx, {

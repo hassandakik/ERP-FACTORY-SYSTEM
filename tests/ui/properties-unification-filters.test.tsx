@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { isRentalDayInRange, rentalPeriodBounds } from "../../client/src/properties/config/rentalReportingPresentation";
-import { useRentalPaymentsFilters } from "../../client/src/properties/hooks/useRentalPaymentsFilters";
+import { isRentalDayInRange, rentalPeriodBounds } from "../../client/src/pages/properties/config/rentalReportingPresentation";
+import { useRentalPaymentsFilters } from "../../client/src/hooks/rental/useRentalPaymentsFilters";
 import type { PaymentRow } from "../../client/src/pages/properties/RentalPaymentsLog";
 
 function payment(id: number, date: string, unitId = 1, tenantName = "Tenant A"): PaymentRow {

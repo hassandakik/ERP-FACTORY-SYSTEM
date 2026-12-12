@@ -21,7 +21,7 @@ import {
   pairLines,
   postErpVoucherTx,
   sessionPostingActor,
-} from "../../../services/accounting/erpVoucherPosting";
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 

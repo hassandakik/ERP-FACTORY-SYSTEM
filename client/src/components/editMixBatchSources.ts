@@ -42,9 +42,10 @@ export interface StoredMixBatchSource {
   supplierName: string | null;
   containerNumber: string | null;
   weightKg: string;
-  costPerKg: string;
-  totalCost: string;
-  recordedUnvalued?: boolean;
+  costPerKg: string | null;
+  totalCost: string | null;
+  costVisible?: boolean;
+  recordedUnvalued?: boolean | null;
 }
 
 /**

@@ -8,13 +8,13 @@ import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
-import { roundRetailMoney } from "../../services/retail/retailPricing";
+import { roundRetailMoney } from "../../services/retail/retail-pricing/retailPricing";
 import {
   bestPromotionForLine,
   listActiveRetailPromotions,
   type RetailPromotionRow,
-} from "../../services/retail/retailPromotions";
-import { resolveRetailItemImages } from "../../services/retail/retailSaleService";
+} from "../../services/retail/retail-promotions/retailPromotions";
+import { resolveRetailItemImages } from "../../services/retail/retail-sale/retailSaleService";
 import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
 
 export function registerRetailItemRoutes(app: Express) {

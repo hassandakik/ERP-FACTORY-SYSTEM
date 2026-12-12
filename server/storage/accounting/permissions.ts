@@ -1,6 +1,7 @@
 import { eq, and } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
 import * as schema from "@shared/schema";
+import { invalidatePermissionCache } from "../../services/security/permissionMapCache";
 
 export async function getRoleFeaturePermissions(companyId: number): Promise<schema.RoleFeaturePermission[]> {
   return await db
@@ -43,6 +44,7 @@ export async function upsertRoleFeaturePermission(
       set: { enabled: permission.enabled, updatedAt: new Date() },
     })
     .returning();
+  invalidatePermissionCache({ companyId: permission.companyId });
   return result;
 }
 

@@ -45,7 +45,7 @@ The 210-count is a reproduction of the **old** preview behavior, including 24 ca
 
 ## Implemented code
 
-- `server/services/factory/historicalMixBatchReconciliation.ts`: one company-scoped, **REPEATABLE READ READ ONLY** database snapshot; reconstruct source and batch arithmetic with Decimal, inspect suppliers, containers, upstream mix links, valuation-basis adjustments, deleted records, unvalued sources and current-rate drift. Contains no DML or repair endpoint.
+- `server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation.ts`: one company-scoped, **REPEATABLE READ READ ONLY** database snapshot; reconstruct source and batch arithmetic with Decimal, inspect suppliers, containers, upstream mix links, valuation-basis adjustments, deleted records, unvalued sources and current-rate drift. Contains no DML or repair endpoint.
 - `GET /api/factory/mix-batches?profile=historical-audit`: admin/owner/developer-only JSON report; add `&includeSources=false` for a lighter list.
 - `GET /api/factory/mix-batches?profile=historical-audit&format=csv&level=batches`: all-batch CSV including deleted cohorts and issue classifications.
 - `GET /api/factory/mix-batches?profile=historical-audit&format=csv&level=sources`: source-level CSV with recorded historical USD, current-rate **comparison** (not a repair target), current ownership and adjustment evidence.

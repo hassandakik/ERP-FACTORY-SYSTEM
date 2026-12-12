@@ -9,7 +9,7 @@ import { z } from "zod";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { db } from "../../../db";
-import { requireAuth } from "../../../auth";
+import { requireAuth, requireNonPOS } from "../../../auth";
 import { requireFactoryPageAccess } from "../../../lib/factoryAccessControl";
 import { agentAccounts, freightAccounts } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -76,7 +76,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   };
-  app.post("/api/agent-accounts", requireAuth, validateRequest(pinAccountInput), (req, res) =>
+  app.post("/api/agent-accounts", requireAuth, requireNonPOS, validateRequest(pinAccountInput), (req, res) =>
     addPinnedAgent(req, res)
   );
   app.post(
@@ -100,8 +100,12 @@ export function registerAgentFreightAccountRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   };
-  app.delete("/api/agent-accounts/:accountId", requireAuth, validateRequest(unpinAccountInput), (req, res) =>
-    removePinnedAgent(req, res)
+  app.delete(
+    "/api/agent-accounts/:accountId",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(unpinAccountInput),
+    (req, res) => removePinnedAgent(req, res)
   );
   app.delete(
     "/api/factory/agents/pinned/:accountId",
@@ -130,6 +134,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
   app.post(
     "/api/freight-accounts",
     requireAuth,
+    requireNonPOS,
     validateRequest(pinAccountInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
@@ -156,6 +161,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
   app.delete(
     "/api/freight-accounts/:accountId",
     requireAuth,
+    requireNonPOS,
     validateRequest(unpinAccountInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {

@@ -1,4 +1,4 @@
-import type { useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { isSpecialFactoryCategory } from "./utils";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;

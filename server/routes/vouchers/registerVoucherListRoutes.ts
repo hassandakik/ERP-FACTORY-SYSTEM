@@ -1,4 +1,5 @@
 // Extracted from ./voucherQueryRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import type { Express } from "express";
 import { logger } from "../../lib/logger";
@@ -45,7 +46,7 @@ export function registerVoucherListRoutes(app: Express) {
 
       // Always use the current company role; the session flag may be stale.
       const liveContext = await getActiveCompanyPermissionContext(req);
-      const isPOS = liveContext.role === "POS";
+      const isPOS = hasRolePermission(liveContext.role, "pos.terminal");
 
       let vouchers;
       if (startDate && endDate) {

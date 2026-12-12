@@ -16,6 +16,8 @@ import { POSCustomersSection } from "./POSCustomersSection";
 import { POSCustomerOpeningFields } from "./POSCustomerOpeningFields";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { POSCustomer } from "./usePOSCustomersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const customerColumns = defineLoadedTableColumns(
   ["name", "phone"] as const,
@@ -28,6 +30,8 @@ const customerColumns = defineLoadedTableColumns(
 );
 
 export default function POSCustomers() {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const {
     customers,
     canCreateCustomer,
@@ -72,19 +76,19 @@ export default function POSCustomers() {
   return (
     <div className="container mx-auto p-4 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Customers" subtitle="Manage customer accounts" />
+        <PageHeader title={t("pos.pOSCustomers.customers")} subtitle="Manage customer accounts" />
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           {canCreateCustomer && (
             <DialogTrigger asChild>
               <Button size="sm" data-testid="button-create-customer">
-                <Plus className="mr-2 h-4 w-4" />
-                New Customer
+                <Plus className="me-2 h-4 w-4" />
+                {t("pos.pOSCustomers.newCustomer")}
               </Button>
             </DialogTrigger>
           )}
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Create New Customer</DialogTitle>
+              <DialogTitle>{t("pos.pOSCustomers.createNewCustomer")}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -93,9 +97,13 @@ export default function POSCustomers() {
                   name="legalName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Customer Name *</FormLabel>
+                      <FormLabel>{t("pos.pOSCustomers.customerName")}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Enter customer name" data-testid="input-legal-name" />
+                        <Input
+                          {...field}
+                          placeholder={t("pos.pOSCustomers.enterCustomerName")}
+                          data-testid="input-legal-name"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -106,7 +114,7 @@ export default function POSCustomers() {
                   name="phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
+                      <FormLabel>{t("pos.pOSCustomers.phoneNumber")}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
@@ -127,7 +135,7 @@ export default function POSCustomers() {
                     onClick={() => setIsCreateOpen(false)}
                     data-testid="button-cancel"
                   >
-                    Cancel
+                    {t("pos.pOSCustomers.cancel")}
                   </Button>
                   <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-customer">
                     {createMutation.isPending ? "Creating..." : "Create Customer"}
@@ -143,7 +151,7 @@ export default function POSCustomers() {
         <div className="rounded-lg border bg-muted/40 px-4 py-2.5 flex items-center gap-3">
           <Users className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
-            <p className="text-xs text-muted-foreground leading-none mb-0.5">Total Customers</p>
+            <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.pOSCustomers.totalCustomers")}</p>
             {isLoading ? (
               <Skeleton className="h-5 w-10 mt-0.5" />
             ) : (
@@ -156,7 +164,9 @@ export default function POSCustomers() {
         <div className="rounded-lg border bg-muted/40 px-4 py-2.5 flex items-center gap-3">
           <DollarSign className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
-            <p className="text-xs text-muted-foreground leading-none mb-0.5">Total Receivables</p>
+            <p className="text-xs text-muted-foreground leading-none mb-0.5">
+              {t("pos.pOSCustomers.totalReceivables")}
+            </p>
             {isLoading ? (
               <Skeleton className="h-5 w-20 mt-0.5" />
             ) : (
@@ -177,7 +187,7 @@ export default function POSCustomers() {
           actions={
             hasActiveFilters ? (
               <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-                Reset filters
+                {t("pos.pOSCustomers.resetFilters")}
               </Button>
             ) : undefined
           }
@@ -203,15 +213,17 @@ export default function POSCustomers() {
             {customerHeaders.active && (
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span>
-                  Showing {displayedCustomers.length} of {filteredCustomers.length} customers. Customer totals remain
-                  the full company scope.
+                  {tNode("pos.pOSCustomers.showingOfCustomersCustomerTotalsRemain", {
+                    count: displayedCustomers.length,
+                    count2: filteredCustomers.length,
+                  })}
                 </span>
                 <button type="button" className="underline" onClick={customerHeaders.clear}>
-                  Clear column filters
+                  {t("pos.pOSCustomers.clearColumnFilters")}
                 </button>
               </div>
             )}
-            <div className="flex flex-wrap gap-1 sm:hidden" aria-label="POS customer column filters">
+            <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("pos.pOSCustomers.posCustomerColumnFilters")}>
               {customerColumns.fields.map((field) => customerHeaders.render(field, "mobile"))}
             </div>
             <div className="border rounded-xl overflow-hidden">
@@ -220,14 +232,14 @@ export default function POSCustomers() {
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead className="text-xs">
-                        <span className="sm:hidden">Customer Name</span>
+                        <span className="sm:hidden">{t("pos.pOSCustomers.customerName2")}</span>
                         <span className="hidden sm:inline">{customerHeaders.render("name", "desktop")}</span>
                       </TableHead>
                       <TableHead className="text-xs hidden sm:table-cell">
                         {customerHeaders.render("phone", "desktop")}
                       </TableHead>
-                      <TableHead className="text-xs text-right">Balance</TableHead>
-                      <TableHead className="text-xs">Side</TableHead>
+                      <TableHead className="text-xs text-end">{t("pos.pOSCustomers.balance")}</TableHead>
+                      <TableHead className="text-xs">{t("pos.pOSCustomers.side")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -244,7 +256,7 @@ export default function POSCustomers() {
                         <TableCell className="text-sm hidden sm:table-cell text-muted-foreground">
                           {customer.phone || "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {formatCashAmount(customer.balance || 0)}
                         </TableCell>
                         <TableCell>
@@ -261,7 +273,7 @@ export default function POSCustomers() {
                     {displayedCustomers.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
-                          No customers match these column rules.
+                          {t("pos.pOSCustomers.noCustomersMatchTheseColumnRules")}
                         </TableCell>
                       </TableRow>
                     )}

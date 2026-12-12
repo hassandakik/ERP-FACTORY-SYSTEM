@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import { CheckCircle2, Download, Upload } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type StockItemLite = {
@@ -53,8 +53,10 @@ export function StockNameUpdateImport() {
   const [isReading, setIsReading] = useState(false);
   const [result, setResult] = useState<RenameResult | null>(null);
 
+  // Every code must be matched, so read the complete light list: the legacy
+  // /api/stock-items array holds only the first page.
   const { data: stockItems = [], isLoading: itemsLoading } = useQuery<StockItemLite[]>({
-    queryKey: ["/api/stock-items"],
+    queryKey: [API.stockItems.light.path],
     staleTime: 60_000,
   });
 
@@ -85,8 +87,8 @@ export function StockNameUpdateImport() {
     },
     onSuccess: (data) => {
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({ title: "Names updated", description: data.message });
     },
     onError: (error: Error) => {
@@ -96,6 +98,7 @@ export function StockNameUpdateImport() {
   });
 
   const downloadTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const worksheet = utils.json_to_sheet([
       { Code: "ITEM-001", "New Name": "Replacement Item Name" },
       { Code: "ITEM-002", "New Name": "Another Replacement Name" },
@@ -106,6 +109,7 @@ export function StockNameUpdateImport() {
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const nextFile = event.target.files?.[0] ?? null;
     setFile(nextFile);
     setRows([]);
@@ -231,10 +235,10 @@ export function StockNameUpdateImport() {
             <MobileCardsTable className="w-full text-sm">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
-                  <th className="p-2 text-left">Code</th>
-                  <th className="p-2 text-left">Current Name</th>
-                  <th className="p-2 text-left">New Name</th>
-                  <th className="p-2 text-left">Status</th>
+                  <th className="p-2 text-start">Code</th>
+                  <th className="p-2 text-start">Current Name</th>
+                  <th className="p-2 text-start">New Name</th>
+                  <th className="p-2 text-start">Status</th>
                 </tr>
               </thead>
               <tbody>

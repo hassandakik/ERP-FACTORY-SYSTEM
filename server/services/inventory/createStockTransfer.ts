@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { allocateVoucherNumberTx } from "../accounting/voucherNumbering";
+import { allocateVoucherNumberTx } from "../accounting/voucher/voucherNumbering";
 import { lockInventoryRow } from "../../storage/inventoryRowLock";
 import { applyStockTransferInventoryTx, assertTransferCompanyScopeTx } from "../../storage/stock-ops/transfers-create";
 import { stockTransferNarrationTx } from "./stockTransferNarration";

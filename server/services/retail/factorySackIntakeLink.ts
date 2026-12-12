@@ -5,10 +5,10 @@ import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { assertHardenedFinancialSchemaTx } from "../factory/assertHardenedFinancialSchemaTx";
-import { requireAuthorizedSackPairTx, registerFactoryRetailSackPairTx } from "./factoryRetailSackPair";
-import { reserveFactorySackSchema, reserveFactorySackSourceTx } from "./reserveFactorySackSourceTx";
-import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
-import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
+import { requireAuthorizedSackPairTx, registerFactoryRetailSackPairTx } from "./retail-sack-custody/factoryRetailSackPair";
+import { reserveFactorySackSchema, reserveFactorySackSourceTx } from "./retail-sack-custody/reserveFactorySackSourceTx";
+import { readFactorySackSourceTx } from "./retail-sack-custody/readFactorySackSourceTx";
+import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
 
 export const findFactorySackSchema = z.strictObject({
   factoryCompanyId: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),

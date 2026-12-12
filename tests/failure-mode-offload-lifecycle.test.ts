@@ -20,7 +20,7 @@ import {
   classifySpOffloadState,
   isCompatibleSpOffloadReplay,
 } from "../server/services/sp/spOffloadConcurrencyPolicy";
-import { reconcilePostOffloadMutation } from "../server/services/factory/postOffloadReconciliation";
+import { reconcilePostOffloadMutation } from "../server/services/factory/post-offload-reconciliation/postOffloadReconciliation";
 
 describe("Failure-Mode Suite: Container Offload / Reverse / Re-offload Lifecycle", () => {
   describe("Offload Concurrency & Replay Decision Matrix", () => {

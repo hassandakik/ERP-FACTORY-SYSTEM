@@ -7,6 +7,13 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { baleLabelPrints, factoryBaleProducts, factoryBales, factoryMixBatches } from "@shared/schema";
 import { and, desc, eq, inArray, not, sql } from "drizzle-orm";
+import {
+  markSqlPaginated,
+  parseListPagination,
+  sendLegacyListPage,
+  sendStructuredListPage,
+  wantsListPagination,
+} from "../../../lib/sqlListPage";
 
 export function registerBaleListRoute(app: Express) {
   app.get("/api/factory/bales", requireAuth, async (req: Request, res: Response) => {
@@ -31,9 +38,15 @@ export function registerBaleListRoute(app: Express) {
 
       // Default 100 rows, hard cap 250 — keeps responses under ~200 KB.
       // Use ?page=N for cursor-style pagination; ?limit overrides per-page size (capped at 250).
-      const rowLimit = Math.min(Number(limitQ) || 100, 250);
       const page = pageQ !== undefined ? Math.max(1, Number(pageQ) || 1) : null;
-      const rowOffset = page !== null ? (page - 1) * rowLimit : Math.max(Number(offsetQ) || 0, 0);
+      // limit/offset/pageSize/pagination=1 without ?page= ask for a structured
+      // page (the shape the runtime pagination bridge used to build from this
+      // route's array); with no pagination parameter at all the caller gets the
+      // legacy array and an explicit X-Has-More header.
+      const list = page === null && wantsListPagination(req.query) ? parseListPagination(req.query) : null;
+      const legacy = page === null && list === null;
+      const rowLimit = list ? list.limit : Math.min(Number(limitQ) || 100, 250);
+      const rowOffset = list ? list.offset : page !== null ? (page - 1) * rowLimit : Math.max(Number(offsetQ) || 0, 0);
 
       const conditions = [
         eq(factoryBales.companyId, companyId),
@@ -93,15 +106,19 @@ export function registerBaleListRoute(app: Express) {
           .from(factoryBales)
           .where(and(...conditions))
           .orderBy(desc(factoryBales.createdAt))
-          .limit(rowLimit)
+          // One row past the page tells a legacy caller whether more exist.
+          .limit(legacy ? rowLimit + 1 : rowLimit)
           .offset(rowOffset),
-        page !== null
+        !legacy
           ? db
               .select({ count: sql<string>`COUNT(*)::text` })
               .from(factoryBales)
               .where(and(...conditions))
           : Promise.resolve(null as null),
       ]);
+
+      const hasMoreRows = legacy && bales.length > rowLimit;
+      if (hasMoreRows) bales.length = rowLimit;
 
       const productIds: number[] = Array.from(
         new Set(bales.map((b) => b.productId).filter((id): id is number => id !== null))
@@ -169,9 +186,14 @@ export function registerBaleListRoute(app: Express) {
         const total = Number(countResult[0]?.count ?? 0);
         const totalPages = Math.max(1, Math.ceil(total / rowLimit));
         res.set("Cache-Control", "private, max-age=60");
+        markSqlPaginated(res);
         res.json({ items: results, total, page, limit: rowLimit, totalPages });
+      } else if (list && countResult) {
+        const total = Number(countResult[0]?.count ?? 0);
+        sendStructuredListPage(res, results, { total, ...list });
       } else {
-        res.json(results);
+        // `results` already holds at most rowLimit rows; hasMoreRows says if more exist.
+        sendLegacyListPage(res, results, { limit: rowLimit, hasMore: hasMoreRows });
       }
     } catch (error: unknown) {
       logger.error("Error fetching factory bales:", { error: error });

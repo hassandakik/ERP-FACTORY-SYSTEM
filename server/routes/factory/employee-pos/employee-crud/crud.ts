@@ -7,9 +7,10 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
 import { voucherEntries, employees, vouchers } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, count } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
 import { z } from "zod";
 import {
@@ -51,8 +52,8 @@ const updateEmployeeInput = {
     phone: text,
     monthlySalary: salary.optional(),
     active: z.boolean().optional(),
-    code: z.unknown().optional(), // sent by client/src/pages/factory/FactoryEmployees.tsx edit form; not used
-    joinDate: z.unknown().optional(), // sent by client/src/pages/factory/FactoryEmployees.tsx edit form; not used
+    code: z.unknown().optional(), // sent by client/src/pages/factory/employees/FactoryEmployees.tsx edit form; not used
+    joinDate: z.unknown().optional(), // sent by client/src/pages/factory/employees/FactoryEmployees.tsx edit form; not used
   }),
 } satisfies RequestSchemas;
 
@@ -64,19 +65,22 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const rows = await db
-        .select()
-        .from(employees)
-        .where(
-          and(
-            eq(employees.companyId, companyId),
-            eq(employees.employeeType, "Employee"),
-            sql`${employees.deletedAt} IS NULL`
-          )
-        )
-        .orderBy(employees.firstName);
-
-      res.json(rows);
+      const scope = and(
+        eq(employees.companyId, companyId),
+        eq(employees.employeeType, "Employee"),
+        sql`${employees.deletedAt} IS NULL`
+      );
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(employees)
+            .where(scope)
+            .orderBy(employees.firstName, employees.id)
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(employees).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

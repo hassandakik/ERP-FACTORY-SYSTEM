@@ -538,7 +538,7 @@
     "client/src/pages/accountslegacy/useAccountsLegacyModel.ts": "552696db2f4484864dae5d25951feaa6b2c39a6de7aa7f4fa11d5f5896b72bed",
     "client/src/pages/accountslegacy/useAccountsLegacyStatementModel.ts": "5423f0958ff6e06cdc015bd1b6d480200b3ff30047acf80c58f1061d20c06526",
     "client/src/pages/accountslegacy/useAccountsLegacyStatementSharing.ts": "b3f760a35591a3e2cd3ad21cb4bc928dc0bb4839d68a39980b38ad2df397f888",
-    "client/src/pages/useAccountsState.ts": "6bf1dd352f29e709caccb012893ccb29be9389629cd909cc3a1a6f841867fc8d",
+    "client/src/pages/accounts/useAccountsState.ts": "6bf1dd352f29e709caccb012893ccb29be9389629cd909cc3a1a6f841867fc8d",
     "server/routes/account-transaction-pagination/_helpers.ts": "7adf1f97162383467db767417a96a97ad106a3e88d20856b2ac93e6c984d544b",
     "server/routes/account-transaction-pagination/ledgerStatementQueries.ts": "27dd1812fb17dfa5130f64f6a3febf621da1b0b3b0d286dcc7b10bde5ac865c1",
     "server/routes/account-transaction-pagination/resolveVoucherEntryStatementCursor.ts": "c55ca9319b534720b09e4451ff6a4cf2ae03ca63ece1fa848b432ea3f2e962a5",

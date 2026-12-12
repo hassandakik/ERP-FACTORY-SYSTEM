@@ -4,6 +4,7 @@
  * (including reporting, exports, historical writes and readiness) pass here.
  * Factory has its own page-access boundary and is intentionally untouched.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { getErpUserPageAccess } from "../storage/auth";
 import { effectiveErpPageKeys } from "../services/security/erpViewerPagePolicy";
@@ -25,7 +26,7 @@ export const COST_CENTER_ERP_PAGE_KEY = "accounts";
  * stale per-user allow-list; other non-privileged roles require an explicit assignment.
  */
 export async function hasCostCenterErpPageAccess(companyId: number, userId: string, role: string): Promise<boolean> {
-  if (role === "Admin" || role === "Developer") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
   const [pages, overrides] = await Promise.all([
     getErpUserPageAccess(companyId, userId),
     getApplicableUserFeatureOverrides(companyId, role, userId),

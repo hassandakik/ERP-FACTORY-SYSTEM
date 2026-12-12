@@ -17,7 +17,7 @@ import {
   reviewedFiscalCloseHistoryTx,
   revokeFiscalReviewTx,
   setFiscalReviewPolicyTx,
-} from "../server/services/accounting/fiscalReviewService";
+} from "../server/services/accounting/fiscal-review/fiscalReviewService";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 let seq = 0;

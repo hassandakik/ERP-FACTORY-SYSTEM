@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import Accounts from "@/pages/AccountsLegacy";
+import Accounts from "@/pages/accounts/AccountsLegacy";
 import { account, accountsApi } from "./accountsFixtures";
 
 const LAYOUT_URL = "/api/accounts/display-layout";

@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { EmptyState, LoadingRows } from "@/components/ui/display-state";
 import { PageShell, PageActions, financialNumberClassName as financialNumberClass } from "@/components/ui/page-shell";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 interface StockBale {
   id: number;
@@ -34,6 +36,46 @@ function fmtDate(val: string | null | undefined): string {
   if (isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
+
+function localDay(val: string | null | undefined): string | null {
+  if (!val) return null;
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const baleStatus = (bale: StockBale) =>
+  bale.lockedInLoading ? "Loading" : bale.blockedByOrder ? "Reserved" : "Available";
+
+/*
+ * /api/factory/bale-stock-list returns every IN_STOCK bale of the article (and
+ * location) with no row limit. Rules narrow the rows on screen; the available,
+ * locked and reserved badges and the rows export keep every bale.
+ */
+const stockBaleColumns = defineLoadedTableColumns(
+  ["reference", "code", "weight", "date", "worker", "status"] as const,
+  {
+    reference: "Reference No.",
+    code: "Bale Code",
+    weight: "Weight (kg)",
+    date: "Production Date",
+    worker: "Worker",
+    status: "Status",
+  },
+  { reference: "text", code: "text", weight: "number", date: "date", worker: "text", status: "text" },
+  {
+    reference: (bale: StockBale) => bale.referenceNumber?.trim() || null,
+    code: (bale: StockBale) => bale.baleCode?.trim() || null,
+    weight: (bale: StockBale) => {
+      const kg = parseFloat(bale.weightKg);
+      return Number.isFinite(kg) ? kg.toFixed(2) : null;
+    },
+    date: (bale: StockBale) => localDay(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt),
+    worker: (bale: StockBale) => bale.workerName?.trim() || null,
+    status: baleStatus,
+  }
+);
 
 export default function FactoryStockBaleList() {
   const { selectedCompany } = useCompany();
@@ -69,6 +111,13 @@ export default function FactoryStockBaleList() {
     enabled: Boolean(selectedCompany?.id) && !!articleCode,
   });
 
+  const baleRules = useToolbarColumnRules(
+    bales,
+    stockBaleColumns,
+    JSON.stringify(["factory-stock-bales", selectedCompany?.id, articleCode, locationId]),
+    "factory-stock-bales",
+    "In-stock bales"
+  );
   const available = bales.filter((b) => !b.blockedByOrder);
   const locked = bales.filter((b) => b.lockedInLoading);
   const reserved = bales.filter((b) => b.blockedByOrder && !b.lockedInLoading);
@@ -84,11 +133,15 @@ export default function FactoryStockBaleList() {
           <Badge variant="secondary">{available.length} available</Badge>
           {locked.length > 0 && (
             <Badge variant="warning">
-              <AlertTriangle className="h-3 w-3 mr-1" />
+              <AlertTriangle className="h-3 w-3 me-1" />
               {locked.length} locked in loading
             </Badge>
           )}
-          {reserved.length > 0 && <Badge variant="warning">{reserved.length} reserved for order</Badge>}
+          {reserved.length > 0 && (
+            <Badge variant="warning">
+              {reserved.length} reserved for order
+            </Badge>
+          )}
           <RowsExportMenu
             title={`In Stock Bales ${articleCode}`}
             sheetName="In Stock Bales"
@@ -122,71 +175,86 @@ export default function FactoryStockBaleList() {
           description={`No IN_STOCK bales found for ${articleCode}.`}
         />
       ) : (
-        <div className="rounded-md border overflow-x-auto">
-          <MobileCardsTable className="w-full text-sm border-collapse">
-            <thead>
-              <tr className="bg-muted">
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Reference No.</th>
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Bale Code</th>
-                <th className="text-right px-3 py-2.5 font-medium border-b text-xs">Weight (kg)</th>
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Production Date</th>
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Worker</th>
-                <th className="text-center px-3 py-2.5 font-medium border-b text-xs">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bales.map((bale, idx) => (
-                <tr
-                  key={bale.id}
-                  className={cn(
-                    "border-b last:border-0 transition-colors",
-                    idx % 2 === 0 ? "bg-background" : "bg-muted/20",
-                    bale.blockedByOrder && "opacity-60"
-                  )}
-                  data-testid={`row-bale-${bale.referenceNumber}`}
-                >
-                  <td className="px-3 py-2 font-mono text-xs font-semibold">{bale.referenceNumber}</td>
-                  <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{bale.baleCode}</td>
-                  <td className={cn("px-3 py-2 text-xs", financialNumberClass)}>
-                    <button
-                      className="group flex items-center gap-1 ml-auto hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setWeightEditBale({
-                          id: bale.id,
-                          referenceNumber: bale.referenceNumber,
-                          weightKg: bale.weightKg,
-                        });
-                      }}
-                      title="Correct weight"
-                    >
-                      {parseFloat(bale.weightKg).toFixed(2)}
-                      <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 touch:opacity-60 shrink-0" />
-                    </button>
-                  </td>
-                  <td className="px-3 py-2 text-xs tabular-nums">
-                    {fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt)}
-                  </td>
-                  <td className="px-3 py-2 text-xs text-muted-foreground">{bale.workerName || "—"}</td>
-                  <td className="px-3 py-2 text-center">
-                    {bale.lockedInLoading ? (
-                      <Badge variant="warning" className="text-[11px] px-1.5 h-5">
-                        Loading
-                      </Badge>
-                    ) : bale.blockedByOrder ? (
-                      <Badge variant="warning" className="text-[11px] px-1.5 h-5">
-                        Reserved
-                      </Badge>
-                    ) : (
-                      <Badge variant="success" className="text-[11px] px-1.5 h-5">
-                        Available
-                      </Badge>
-                    )}
-                  </td>
+        <div className="space-y-2">
+          {baleRules.controls}
+          {baleRules.noMatches && (
+            <p className="py-6 text-center text-sm text-muted-foreground">No bales match the column filters.</p>
+          )}
+          <div className="rounded-md border overflow-x-auto">
+            <MobileCardsTable className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="bg-muted">
+                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Reference No.</th>
+                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Bale Code</th>
+                  <th className="text-end px-3 py-2.5 font-medium border-b text-xs">Weight (kg)</th>
+                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Production Date</th>
+                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Worker</th>
+                  <th className="text-center px-3 py-2.5 font-medium border-b text-xs">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </MobileCardsTable>
+              </thead>
+              <tbody>
+                {baleRules.filteredRows.map((bale, idx) => (
+                  <tr
+                    key={bale.id}
+                    className={cn(
+                      "border-b last:border-0 transition-colors",
+                      idx % 2 === 0 ? "bg-background" : "bg-muted/20",
+                      bale.blockedByOrder && "opacity-60"
+                    )}
+                    data-testid={`row-bale-${bale.referenceNumber}`}
+                  >
+                    <td className="px-3 py-2 font-mono text-xs font-semibold">{bale.referenceNumber}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{bale.baleCode}</td>
+                    <td className={cn("px-3 py-2 text-xs", financialNumberClass)}>
+                      <button
+                        className="group flex items-center gap-1 ms-auto hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setWeightEditBale({
+                            id: bale.id,
+                            referenceNumber: bale.referenceNumber,
+                            weightKg: bale.weightKg,
+                          });
+                        }}
+                        title="Correct weight"
+                      >
+                        {parseFloat(bale.weightKg).toFixed(2)}
+                        <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 touch:opacity-60 shrink-0" />
+                      </button>
+                    </td>
+                    <td className="px-3 py-2 text-xs tabular-nums">
+                      {fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt)}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-muted-foreground">{bale.workerName || "—"}</td>
+                    <td className="px-3 py-2 text-center">
+                      {bale.lockedInLoading ? (
+                        <Badge
+                          variant="warning"
+                          className="text-[11px] px-1.5 h-5"
+                        >
+                          Loading
+                        </Badge>
+                      ) : bale.blockedByOrder ? (
+                        <Badge
+                          variant="warning"
+                          className="text-[11px] px-1.5 h-5"
+                        >
+                          Reserved
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="success"
+                          className="text-[11px] px-1.5 h-5"
+                        >
+                          Available
+                        </Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </MobileCardsTable>
+          </div>
         </div>
       )}
 

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { spSales, spSaleLines } from "@shared/schema";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../services/sp/spReleasePolicy";
 import Decimal from "decimal.js";
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { DbTransaction } from "../../db";
 import type { validateSpSaleRequest } from "./validateSpSaleRequest";
 import type { resolveSpSalePayableAccount } from "./resolveSpSalePayableAccount";

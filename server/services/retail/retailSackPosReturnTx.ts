@@ -14,13 +14,13 @@ import {
   bookedTrackedCostTx,
   persistSackPosRangesTx,
 } from "./retailSackPosStockTx";
-import { planSackPosReturn } from "./retailSackPosAllocation.mjs";
-import { projectSackReceipt } from "./retailSackReceiptProjection.mjs";
+import { planSackPosReturn } from "./retail-sack-custody/retailSackPosAllocation.mjs";
+import { projectSackReceipt } from "./retail-sack-custody/retailSackReceiptProjection.mjs";
 import { setSackInventoryQuantity } from "./retailStockLedger";
 import { lockVoucherTx, liveReversalOfTx } from "../accounting/voucherCorrectionHelpers";
-import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
+import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
 
-import { savedSackSaleAllocationSchema, type SackSaleAllocation } from "./retailSackPosEvidence";
+import { savedSackSaleAllocationSchema, type SackSaleAllocation } from "./retail-sack-custody/retailSackPosEvidence";
 
 type ReturnInput = {
   companyId: number;

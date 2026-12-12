@@ -15,7 +15,7 @@ import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { updateCreditNoteTx } from "../services/inventory/creditNoteUpdate";
+import { updateCreditNoteTx } from "../services/inventory/credit-note-update/creditNoteUpdate";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_CREDIT_NOTE_CHANGED_CONFLICT,

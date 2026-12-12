@@ -11,7 +11,7 @@ import { installFakeApi, type FakeApi } from "./fakeApi";
  */
 
 vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).companyMock);
-vi.mock("@/pages/factory/FactoryContainerLoadingScan", () => ({
+vi.mock("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan", () => ({
   default: () => <div data-testid="container-loadings" />,
 }));
 

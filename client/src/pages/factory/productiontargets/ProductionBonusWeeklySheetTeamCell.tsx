@@ -1,7 +1,7 @@
 // Extracted from ./ProductionBonusWeeklySheetView.tsx
 import { UserRound, UsersRound } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { avatarStyles } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
 import type { BonusSheetWorker } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
 import type { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
@@ -31,7 +31,7 @@ export function ProductionBonusWeeklySheetTeamCell({
     <th
       scope="row"
       rowSpan={members.length}
-      className="sticky left-0 z-10 border-b border-r border-border/50 bg-card px-2 py-2 text-left align-top group-hover:bg-muted sm:px-3"
+      className="sticky start-0 z-10 border-b border-e border-border/50 bg-card px-2 py-2 text-start align-top group-hover:bg-muted sm:px-3"
     >
       <div
         className={
@@ -102,7 +102,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                   disabled={!eligible}
                   aria-label={"Select " + member.workerName}
                   onClick={() => onToggle(member.workerId, !selected.includes(member.workerId))}
-                  className="block whitespace-nowrap text-left text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
+                  className="block whitespace-nowrap text-start text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
                 >
                   {member.workerName}
                 </button>
@@ -124,8 +124,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                 {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
                   <label className="mt-2 flex items-center gap-1 text-xs font-medium text-foreground">
                     <span className="shrink-0">Pay $</span>
-                    <Input
-                      type="number"
+                    <NumericInput
                       min="0.01"
                       max="1000000"
                       step="0.01"

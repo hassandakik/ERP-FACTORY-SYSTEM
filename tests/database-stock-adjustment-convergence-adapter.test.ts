@@ -4,7 +4,7 @@ import {
   loadDatabaseCanonicalStockAdjustmentEvidence,
   mergeStockAdjustmentConvergenceEvidence,
   type StockAdjustmentDocumentSnapshot,
-} from "../server/services/inventory/databaseStockAdjustmentConvergenceAdapter";
+} from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockAdjustmentConvergenceAdapter";
 
 const document: StockAdjustmentDocumentSnapshot = {
   sourceType: "stock-adjustment",

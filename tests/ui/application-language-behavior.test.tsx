@@ -18,6 +18,8 @@ import {
   useOptionalApplicationLanguage,
 } from "@/contexts/ApplicationLanguageContext";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
+import { useDirection } from "@radix-ui/react-direction";
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import { installFakeApi, respond, type FakeApi } from "./fakeApi";
 
 vi.mock("@/components/ApplicationInterfaceTranslator", () => ({
@@ -204,6 +206,16 @@ describe("language hooks outside the provider", () => {
     window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "ar");
     expect(renderHook(() => useApplicationLanguageCode()).result.current).toBe("ar");
     window.localStorage.removeItem(APPLICATION_LANGUAGE_STORAGE_KEY);
+  });
+
+  it("gives Radix primitives and module catalogs the reading direction and language", async () => {
+    api.get("/api/language-preference", { preferredLanguage: "ar" });
+    const { result } = renderHook(() => ({ radix: useDirection(), language: useApplicationLanguage().language }), {
+      wrapper,
+    });
+    expect(result.current.radix).toBe("ltr");
+    await waitFor(() => expect(result.current.radix).toBe("rtl"));
+    expect(getInterfaceLanguage()).toBe("ar");
   });
 
   it("useApplicationDirection falls back to the document direction", () => {

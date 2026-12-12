@@ -4,7 +4,7 @@ const harness = vi.hoisted(() => ({
   execute: vi.fn(),
 }));
 vi.mock("../server/db", () => ({ db: { execute: harness.execute } }));
-import { loadNetPositionFxActivity } from "../server/services/accounting/netPositionFxActivity";
+import { loadNetPositionFxActivity } from "../server/services/accounting/net-position-fx-activity/netPositionFxActivity";
 import { buildFxReportAccounts, hasVisibleFxResult } from "../client/src/components/netposition/fxReportAccounts";
 
 const event = (fields: Record<string, unknown> = {}) => ({

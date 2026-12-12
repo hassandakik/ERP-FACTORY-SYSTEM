@@ -16,20 +16,24 @@ import { PageHeader } from "@/components/PageHeader";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { SearchField } from "@/components/ui/search-field";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 export { PriceListUnpricedGroups } from "./PriceListUnpricedGroups";
 
 export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { isAllMode, selectedLocation, selectedLocationId, canEdit, masters } = model;
   return (
     <div className="shrink-0 px-0 pt-3 sm:px-4">
       <PageHeader
-        title="Price List"
+        title={t("pos.priceListToolbar.priceList")}
         icon={<Tag className="h-4 w-4" />}
         meta={
           isAllMode ? (
             <Badge variant="secondary" className="gap-1 shrink-0">
               <Layers className="w-3 h-3" />
-              All Locations
+              {t("pos.priceListToolbar.allLocations")}
             </Badge>
           ) : selectedLocation ? (
             <Badge variant="secondary" className="gap-1 shrink-0">
@@ -49,7 +53,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
             className="gap-1.5"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            Template
+            {t("pos.priceListToolbar.template")}
           </Button>
         )}
         {selectedLocationId && isAllMode && model.canEditPrices && (
@@ -61,7 +65,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
             className="gap-1.5"
           >
             <Upload className="w-3.5 h-3.5" />
-            Upload
+            {t("pos.priceListToolbar.upload")}
           </Button>
         )}
         {selectedLocationId && (
@@ -85,7 +89,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
           accept=".xlsx,.xls"
           className="hidden"
           onChange={model.handleImportFile}
-          aria-label="Price list spreadsheet"
+          aria-label={t("pos.priceListToolbar.priceListSpreadsheet")}
           data-testid="input-import-price-file"
         />
       )}
@@ -94,11 +98,13 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
 }
 
 export function PriceListLocationVisibility({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { isAllMode, selectedLocationId, masters, hiddenLocations } = model;
   if (!isAllMode || !selectedLocationId) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b shrink-0">
-      <span className="text-xs font-medium text-muted-foreground shrink-0">Locations</span>
+      <span className="text-xs font-medium text-muted-foreground shrink-0">{t("pos.priceListToolbar.locations")}</span>
       <div className="w-px h-3.5 bg-border shrink-0" />
       <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
         {masters.map((m) => {
@@ -115,7 +121,7 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
                   : "bg-muted text-foreground border-transparent hover-elevate"
               )}
             >
-              {isHidden ? <EyeOff className="w-3 h-3 mr-1 opacity-60" /> : null}
+              {isHidden ? <EyeOff className="w-3 h-3 me-1 opacity-60" /> : null}
               {m.name}
             </button>
           );
@@ -129,8 +135,8 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
           onClick={() => model.setHiddenLocations(new Set())}
           data-testid="button-show-all-locations"
         >
-          <Eye className="w-3 h-3 mr-1" />
-          Show All
+          <Eye className="w-3 h-3 me-1" />
+          {t("pos.priceListToolbar.showAll")}
         </Button>
         <Button
           variant="ghost"
@@ -139,8 +145,8 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
           onClick={() => model.setHiddenLocations(new Set(masters.map((m) => m.id)))}
           data-testid="button-hide-all-locations"
         >
-          <EyeOff className="w-3 h-3 mr-1" />
-          Hide All
+          <EyeOff className="w-3 h-3 me-1" />
+          {t("pos.priceListToolbar.hideAll")}
         </Button>
       </div>
     </div>
@@ -148,6 +154,8 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
 }
 
 export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const {
     selectedLocationId,
     stockGroups,
@@ -165,13 +173,15 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
         data-testid="input-price-search"
         wrapperClassName="flex-1 min-w-[180px]"
         className="h-9"
-        placeholder="Search by name or code…"
+        placeholder={t("pos.priceListToolbar.searchByNameOrCode")}
         value={model.search}
         onValueChange={model.setSearch}
       />
       {!model.isAllMode && (
-        <div className="flex shrink-0 items-center gap-2" aria-label="Sales history date range">
-          <span className="hidden lg:inline text-xs text-muted-foreground">Sales period</span>
+        <div className="flex shrink-0 items-center gap-2" aria-label={t("pos.priceListToolbar.salesHistoryDateRange")}>
+          <span className="hidden lg:inline text-xs text-muted-foreground">
+            {t("pos.priceListToolbar.salesPeriod")}
+          </span>
           <PeriodFilter
             value={model.salesPeriod}
             onChange={model.setSalesPeriod}
@@ -181,11 +191,15 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
       )}
       {stockGroups.length > 0 && !showUnpriced && (
         <Select value={model.groupFilter} onValueChange={model.setGroupFilter}>
-          <SelectTrigger data-testid="select-group-filter" className="w-40 h-9" aria-label="Stock group">
-            <SelectValue placeholder="All groups" />
+          <SelectTrigger
+            data-testid="select-group-filter"
+            className="w-40 h-9"
+            aria-label={t("pos.priceListToolbar.stockGroup")}
+          >
+            <SelectValue placeholder={t("pos.priceListToolbar.allGroups")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All groups</SelectItem>
+            <SelectItem value="all">{t("pos.priceListToolbar.allGroups")}</SelectItem>
             {stockGroups.map((g) => (
               <SelectItem key={g} value={g}>
                 {g}
@@ -233,7 +247,7 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
           )}
         >
           <EyeOff className="w-3.5 h-3.5" />
-          Hide 0 Qty
+          {t("pos.priceListToolbar.hide0Qty")}
           {zeroQtyCount > 0 && (
             <span
               className={cn(
@@ -258,7 +272,7 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
           )}
         >
           <EyeOff className="w-3.5 h-3.5" />
-          Unpriced
+          {t("pos.priceListToolbar.unpriced")}
           {unpricedCount > 0 && (
             <span
               className={cn(

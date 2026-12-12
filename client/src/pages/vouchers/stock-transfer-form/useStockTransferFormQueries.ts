@@ -8,6 +8,7 @@ import { useAppMode, useModePrefix } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import type { Location, StockItem } from "../stocktransferform/types";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferFormQueries(
   posUser: { assignedLocationId?: number | null } | undefined,
@@ -27,13 +28,13 @@ export function useStockTransferFormQueries(
   const savingTransferRevisionRef = useRef(false);
 
   const { data: stockItems = [] } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
+    queryKey: [API.locations.list.path, selectedCompany?.id],
   });
   const { data: myLocations = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: ["/api/my-locations"],
@@ -44,7 +45,7 @@ export function useStockTransferFormQueries(
   const posLocationName = posLocation?.name || "";
 
   const { data: voucherToEdit } = useQuery({
-    queryKey: ["/api/vouchers", voucherIdToEdit],
+    queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);
@@ -54,7 +55,7 @@ export function useStockTransferFormQueries(
   });
 
   const { data: stockTransferToEdit } = useQuery({
-    queryKey: ["/api/stock-transfers", voucherIdToEdit],
+    queryKey: [API.stockTransfers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/stock-transfers?voucherId=${voucherIdToEdit}`);

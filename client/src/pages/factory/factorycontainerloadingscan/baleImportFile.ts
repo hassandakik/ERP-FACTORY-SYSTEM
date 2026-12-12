@@ -1,4 +1,3 @@
-import * as XLSX from "@/lib/excelHelper";
 
 export type BaleImportPreviewRow = { articleCode: string; qty: number };
 
@@ -21,6 +20,7 @@ export function baleImportRowCount(result: BaleImportParseResult): number {
  * reference; otherwise rows are read as Article Code + Qty.
  */
 export async function parseBaleImportWorkbook(buffer: ArrayBuffer): Promise<BaleImportParseResult> {
+  const XLSX = await import("@/lib/excelHelper");
   const wb = await XLSX.read(new Uint8Array(buffer), { type: "array" });
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws);

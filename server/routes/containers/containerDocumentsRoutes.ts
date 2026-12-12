@@ -8,10 +8,14 @@ import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { stockItems, containerOffloads, containerOffloadItems, poLineItems } from "@shared/schema";
-import { eq, inArray } from "drizzle-orm";
+import { stockItems, containerOffloads, containerOffloadItems, poLineItems, containers, intercompanyTrades } from "@shared/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
+import { sumMoney, toMoney } from "../../lib/money";
 import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
 import { canExportErpCosts } from "../../helpers/exportVisibility";
+import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
 
 export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
@@ -23,22 +27,43 @@ export function registerContainerDocumentsRoutes(app: Express) {
       const containerId = parseId(req.params.id);
 
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
-      const container = await storage.getContainerByIdForCompany(containerId, req.session.currentCompanyId);
+      const companyId = req.session.currentCompanyId;
+      // Match container detail visibility: an active destination may export its
+      // own resale PO, never the Properties supplier or source-company costs.
+      const hasTradeTable = await hasIntercompanyTradesTable();
+      const [container] = await db.select().from(containers)
+        .where(containerDetailVisibilityCondition(containerId, companyId, hasTradeTable)).limit(1);
+      if (!container) return res.status(404).json({ message: "Container not found" });
 
-      if (!container) {
-        return res.status(404).json({ message: "Container not found" });
+      const destinationView = container.companyId !== companyId;
+      const companyPOs = await storage.getPurchaseOrdersByContainerForCompany(containerId, companyId);
+      let purchaseOrders = companyPOs;
+      if (destinationView) {
+        const linked = await db.select({ destinationPoId: intercompanyTrades.destinationPoId })
+          .from(intercompanyTrades)
+          .where(and(
+            eq(intercompanyTrades.physicalContainerId, containerId),
+            eq(intercompanyTrades.sourceCompanyId, container.companyId),
+            eq(intercompanyTrades.destinationCompanyId, companyId),
+            eq(intercompanyTrades.state, "active")
+          )).limit(2);
+        if (linked.length !== 1) {
+          return res.status(linked.length > 1 ? 409 : 404).json({ message: linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found" });
+        }
+        purchaseOrders = companyPOs.filter((po) => po.id === linked[0].destinationPoId);
+        if (purchaseOrders.length !== 1) return res.status(404).json({ message: "Container not found" });
       }
 
-      const supplier = await storage.getSupplierById(container.supplierId);
-      const purchaseOrders = await storage.getPurchaseOrdersByContainerForCompany(
-        containerId,
-        req.session.currentCompanyId
-      );
+      const supplier = destinationView
+        ? await storage.getSupplierById(purchaseOrders[0].supplierId, companyId)
+        : await storage.getSupplierById(container.supplierId);
+      const includeCosts = await canExportErpCosts(req, "container_costs");
 
       // Batch-fetch all PO line items and offload items in parallel
       const poIds = purchaseOrders.map((po) => po.id);
       const [[offloadRecord], allPoLineItems] = await Promise.all([
-        db.select().from(containerOffloads).where(eq(containerOffloads.containerId, containerId)).limit(1).execute(),
+        // Legacy offloads belong to the physical owner, not the destination.
+        destinationView ? [] : db.select().from(containerOffloads).where(eq(containerOffloads.containerId, containerId)).limit(1).execute(),
         poIds.length > 0 ? db.select().from(poLineItems).where(inArray(poLineItems.poId, poIds)).execute() : [],
       ]);
 
@@ -55,7 +80,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
           ? db
               .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
               .from(stockItems)
-              .where(inArray(stockItems.id, poStockIds))
+              .where(and(inArray(stockItems.id, poStockIds), destinationView ? eq(stockItems.companyId, companyId) : undefined))
               .execute()
           : [],
       ]);
@@ -83,13 +108,13 @@ export function registerContainerDocumentsRoutes(app: Express) {
         return {
           poNumber: po.poNumber,
           currency: po.currency,
-          itemsTotal: po.itemsTotal,
-          freight: po.freight,
-          surcharge: po.surcharge,
-          fumigation: po.fumigation,
-          documentCharges: po.documentCharges,
-          discount: po.discount,
-          otherCharges: po.otherCharges,
+          itemsTotal: includeCosts ? po.itemsTotal : null,
+          freight: includeCosts ? po.freight : null,
+          surcharge: includeCosts ? po.surcharge : null,
+          fumigation: includeCosts ? po.fumigation : null,
+          documentCharges: includeCosts ? po.documentCharges : null,
+          discount: includeCosts ? po.discount : null,
+          otherCharges: includeCosts ? po.otherCharges : null,
           status: po.status,
           lineItems: lineItemsForPO.map((item) => {
             const stockItem = item.stockItemId ? stockMap.get(item.stockItemId) : null;
@@ -97,8 +122,8 @@ export function registerContainerDocumentsRoutes(app: Express) {
               stockItemCode: stockItem?.code || "",
               stockItemName: stockItem?.name || item.itemName,
               quantity: item.quantity,
-              rate: item.rate,
-              lineTotal: item.lineTotal,
+              rate: includeCosts ? item.rate : null,
+              lineTotal: includeCosts ? item.lineTotal : null,
             };
           }),
         };
@@ -109,13 +134,13 @@ export function registerContainerDocumentsRoutes(app: Express) {
         const location = await storage.getLocationById(offloadRecord.locationId);
         offloadDetails = {
           locationName: location?.name || "",
-          duties: offloadRecord.duties,
-          officeCharges: offloadRecord.officeCharges,
-          transferCharges: offloadRecord.transferCharges,
-          transportFees: offloadRecord.transportFees,
-          totalCharges: offloadRecord.totalCharges,
+          duties: includeCosts ? offloadRecord.duties : null,
+          officeCharges: includeCosts ? offloadRecord.officeCharges : null,
+          transferCharges: includeCosts ? offloadRecord.transferCharges : null,
+          transportFees: includeCosts ? offloadRecord.transportFees : null,
+          totalCharges: includeCosts ? offloadRecord.totalCharges : null,
           totalBales: offloadRecord.totalBales,
-          additionalCostPerBale: offloadRecord.additionalCostPerBale,
+          additionalCostPerBale: includeCosts ? offloadRecord.additionalCostPerBale : null,
           offloadedAt: offloadRecord.offloadedAt,
           offloadItems: offloadItems.map((item) => {
             const stockItem = item.stockItemId ? stockMap.get(item.stockItemId) : null;
@@ -123,13 +148,18 @@ export function registerContainerDocumentsRoutes(app: Express) {
               stockItemCode: stockItem?.code || "",
               stockItemName: stockItem?.name || "",
               quantity: item.quantity,
-              rate: item.rate,
-              totalValue: item.totalValue,
+              rate: includeCosts ? item.rate : null,
+              totalValue: includeCosts ? item.totalValue : null,
             };
           }),
         };
       }
 
+      // Derive destination amounts only from its authorized local PO.
+      const destinationItems = sumMoney(purchaseOrders.map((po) => po.itemsTotal));
+      const destinationCharges = sumMoney(purchaseOrders.map((po) =>
+        sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]).minus(toMoney(po.discount))
+      ));
       const exportData = {
         exportDate: new Date().toISOString(),
         container: {
@@ -138,12 +168,12 @@ export function registerContainerDocumentsRoutes(app: Express) {
           numberPlate: container.numberPlate || "",
           status: container.status,
           importDate: container.importDate,
-          itemsTotal: container.itemsTotal,
-          chargesTotal: container.chargesTotal,
-          grandTotal: container.grandTotal,
-          itemName: container.itemName,
-          ratePerKg: container.ratePerKg,
-          totalKg: container.totalKg,
+          itemsTotal: !includeCosts ? null : destinationView ? destinationItems.toFixed(2) : container.itemsTotal,
+          chargesTotal: !includeCosts ? null : destinationView ? destinationCharges.toFixed(2) : container.chargesTotal,
+          grandTotal: !includeCosts ? null : destinationView ? destinationItems.plus(destinationCharges).toFixed(2) : container.grandTotal,
+          itemName: destinationView ? null : container.itemName,
+          ratePerKg: includeCosts && !destinationView ? container.ratePerKg : null,
+          totalKg: destinationView ? null : container.totalKg,
         },
         supplier: {
           code: supplier?.code || "",
@@ -170,19 +200,17 @@ export function registerContainerDocumentsRoutes(app: Express) {
       const includeCosts = await canExportErpCosts(req, "container_costs");
       const allContainers = await storage.getAllContainers(req.session.currentCompanyId);
       const workbook = createWorkbook();
+      const details = await loadContainersExportDetails(allContainers, req.session.currentCompanyId);
 
       for (const container of allContainers) {
-        const supplier = await storage.getSupplierById(container.supplierId);
-        const purchaseOrders = await storage.getPurchaseOrdersByContainerForCompany(
-          container.id,
-          req.session.currentCompanyId
-        );
+        const supplierName = details.supplierNames.get(container.supplierId);
+        const purchaseOrders = details.purchaseOrdersByContainer.get(container.id) ?? [];
 
         const sheetData: unknown[][] = [];
 
         sheetData.push(["CONTAINER DETAILS"]);
         sheetData.push(["Container Number", container.containerNumber]);
-        sheetData.push(["Supplier", supplier?.legalName || ""]);
+        sheetData.push(["Supplier", supplierName || ""]);
         sheetData.push(["Status", container.status]);
         sheetData.push(["Import Date", container.importDate]);
         if (includeCosts) {
@@ -211,11 +239,11 @@ export function registerContainerDocumentsRoutes(app: Express) {
           }
           sheetData.push([]);
 
-          const lineItems = await storage.getLineItemsByPO(po.id);
+          const lineItems = details.lineItemsByPo.get(po.id) ?? [];
           if (lineItems.length > 0) {
             sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
             for (const item of lineItems) {
-              const stockItem = item.stockItemId ? await storage.getStockItemById(item.stockItemId) : null;
+              const stockItem = item.stockItemId ? details.stockItems.get(item.stockItemId) : null;
               sheetData.push([
                 stockItem?.code || "",
                 stockItem?.name || item.itemName,
@@ -227,15 +255,11 @@ export function registerContainerDocumentsRoutes(app: Express) {
           }
         }
 
-        const [offloadRecord] = await db
-          .select()
-          .from(containerOffloads)
-          .where(eq(containerOffloads.containerId, container.id))
-          .limit(1);
+        const offloadRecord = details.offloadByContainer.get(container.id);
         if (offloadRecord) {
-          const location = await storage.getLocationById(offloadRecord.locationId);
+          const locationName = details.locationNames.get(offloadRecord.locationId);
           sheetData.push(["OFFLOAD DETAILS"]);
-          sheetData.push(["Location", location?.name || ""]);
+          sheetData.push(["Location", locationName || ""]);
           if (includeCosts) {
             sheetData.push(["Duties", offloadRecord.duties]);
             sheetData.push(["Office Charges", offloadRecord.officeCharges]);
@@ -248,16 +272,13 @@ export function registerContainerDocumentsRoutes(app: Express) {
           sheetData.push(["Offloaded At", offloadRecord.offloadedAt?.toISOString() || ""]);
           sheetData.push([]);
 
-          const offloadItems = await db
-            .select()
-            .from(containerOffloadItems)
-            .where(eq(containerOffloadItems.offloadId, offloadRecord.id));
+          const offloadItems = details.offloadItemsByOffload.get(offloadRecord.id) ?? [];
 
           if (offloadItems.length > 0) {
             sheetData.push(["OFFLOAD ITEMS"]);
             sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Total Value"] : [])]);
             for (const item of offloadItems) {
-              const stockItem = await storage.getStockItemById(item.stockItemId);
+              const stockItem = details.stockItems.get(item.stockItemId);
               sheetData.push([
                 stockItem?.code || "",
                 stockItem?.name || "",

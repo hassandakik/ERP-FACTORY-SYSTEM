@@ -6,7 +6,7 @@ import {
   type ComparisonExpectedBale,
   type ComparisonScan,
   type ComparisonTrip,
-} from "../server/routes/factory/customer-orders/loadingDispatchComparison";
+} from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 const trucks: ComparisonTrip[] = [
   { id: "1", dispatchNumber: 1, status: "OPEN", truckPlate: "Truck A" },

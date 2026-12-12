@@ -1,6 +1,6 @@
 // Extracted from ./EditAccountDialog.tsx
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 
@@ -18,13 +18,7 @@ export function EditAccountOpeningBalanceFields({
           <FormItem>
             <FormLabel>Opening Balance</FormLabel>
             <FormControl>
-              <Input
-                type="number"
-                step="0.01"
-                {...field}
-                value={field.value ?? "0"}
-                data-testid="input-alter-balance"
-              />
+              <NumericInput step="0.01" {...field} value={field.value ?? "0"} data-testid="input-alter-balance" />
             </FormControl>
             <FormMessage />
           </FormItem>

@@ -38,6 +38,11 @@ export const linkedReceiptEffectiveSql = `
           AND a.payload->'dateOnly'='true'::jsonb AND a.payload->>'state'='active'
           AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
           AND pg_input_is_valid(a.payload->>'postingDate','date'))
+        OR (a.payload->>'mode'='git-v2-date-only' AND a.payload->>'version'='2'
+          AND a.payload->>'action'='correct-date' AND a.payload->'dateOnly'='true'::jsonb
+          AND a.payload->>'state'='active' AND a.payload->>'previousPostingDate'=r.posting_date::text
+          AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          AND pg_input_is_valid(a.payload->>'postingDate','date'))
         OR (a.payload->>'mode' IS NULL AND a.payload->>'version'='2' AND a.payload->>'action'='suspend' AND a.payload->>'state'='suspended'
           AND a.payload->>'postingDate' IS NULL)
         OR (a.payload->>'mode' IS NULL AND a.payload->>'version'='2' AND a.payload->>'action'='correct-date' AND a.payload->>'state'='active'

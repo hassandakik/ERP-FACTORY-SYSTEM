@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -19,9 +20,11 @@ import {
 import { users, userCompanyRoles, chatMessages } from "@shared/schema";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
+import { resolveChatAccess } from "../../chat/chatAccess";
 import { chatMessageRateLimiter } from "./_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 type ChatResult = Awaited<ReturnType<typeof chat>>;
 
@@ -79,13 +82,16 @@ export function registerChatbotMessageRoutes(app: Express) {
         const history = await getConversationHistoryForAI(sessionId, 10);
 
         // Get AI response (excluding current message from history context)
+        // The assistant reads only what this user may see through the ERP routes.
+        const access = await resolveChatAccess(req);
         const result = await chat(
           message,
           companyId,
           history.slice(0, -1),
           undefined,
           pageContext,
-          sessionReadFiles ?? []
+          sessionReadFiles ?? [],
+          access
         );
 
         // Save assistant response
@@ -116,7 +122,7 @@ export function registerChatbotMessageRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
+        return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       }
 
       const { sessionId } = req.params;
@@ -141,7 +147,7 @@ export function registerChatbotMessageRoutes(app: Express) {
       }
 
       // Only Admin/Owner can view all chat history
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -174,7 +180,7 @@ export function registerChatbotMessageRoutes(app: Express) {
       }
 
       // Admin/Owner cannot see Developer users' chats; Developer can see everything
-      const isDeveloper = userRole === "Developer";
+      const isDeveloper = hasRolePermission(userRole, "system.developer");
       const filteredHistory = isDeveloper ? history : history.filter((h) => !developerUserIds.has(String(h.userId)));
 
       const enrichedHistory = filteredHistory.map((h) => ({
@@ -193,7 +199,7 @@ export function registerChatbotMessageRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       const companyId = req.session.currentCompanyId;
-      if (!userId || !companyId) return res.status(400).json({ message: "Not authenticated" });
+      if (!userId || !companyId) return res.status(400).json(apiError("NOT_AUTHENTICATED"));
 
       const rows = await db
         .select({
@@ -232,12 +238,13 @@ export function registerChatbotMessageRoutes(app: Express) {
         const userId = req.session.userId;
         const companyId = req.session.currentCompanyId;
         const userRole = req.session.currentRole;
-        if (!userId || !companyId) return res.status(400).json({ message: "Not authenticated" });
+        if (!userId || !companyId) return res.status(400).json(apiError("NOT_AUTHENTICATED"));
 
         const { sessionId } = req.params;
 
-        const isDeveloper = userRole === "Developer";
-        const isAdminOrOwner = userRole === "Admin" || userRole === "Owner";
+        const isDeveloper = hasRolePermission(userRole, "system.developer");
+        const isAdminOrOwner =
+          hasRolePermission(userRole, "company.admin") || hasRolePermission(userRole, "company.owner");
 
         // Determine session owner
         const sessionOwnerRow = await db

@@ -5,6 +5,7 @@
  * handler-verified requireVerifiedBusinessAction guard. Keep this allowlist
  * exact: method + literal path, not a prefix or an HTTP verb guess.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isCreateOnlyVerifiedSignature } from "@shared/createOnlyRolePolicy";
 import { isViewOnlyWriteBlocked } from "./viewOnlyWritePolicy";
 
@@ -19,7 +20,7 @@ export function isCreateOnlyVerifiedCreate(methodInput: string, path: string): b
 }
 
 export function isCreateOnlyWriteBlocked(role: string | null | undefined, methodInput: string, path: string): boolean {
-  if (role !== "Create Only") return false;
+  if (!hasRolePermission(role, "restricted.create_only")) return false;
   const method = methodInput.toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
   // Routing is case-sensitive (server/httpApp.ts), so a differently-cased

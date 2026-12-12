@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   compareProductionOtwPoReferenceCounts,
   verifyOtwPoReferenceScope,
-} from "../server/services/intercompany/verifyOtwPoReferenceScope";
+} from "../server/services/intercompany/payment-core/verifyOtwPoReferenceScope";
 
 const fixture = () => ({
   original: Array.from({ length: 577 }, (_, i) => ({

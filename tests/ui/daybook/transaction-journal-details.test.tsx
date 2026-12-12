@@ -1,8 +1,8 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import Daybook from "@/pages/Daybook";
-import TransactionJournal from "@/pages/TransactionJournal";
+import Daybook from "@/pages/daybook/Daybook";
+import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";
 import { ADMIN, daybookApi, entry, ledgerBalances, page, voucher } from "./daybookFixtures";
 import { journalApi, jv } from "./journalFixtures";
 

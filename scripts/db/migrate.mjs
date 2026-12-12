@@ -26,8 +26,8 @@
  *
  * Guarantees:
  *   - one advisory lock: concurrent runners wait, then fail; never interleave;
- *   - each migration runs in its own transaction with its history row, so a
- *     failure leaves the database exactly as it was before that migration;
+ *   - transactional migrations commit with their history rows. The 0078/0079
+ *     compatibility pair commits together so no partial guards are visible;
  *   - checksums are verified before any write; unknown, modified or
  *     out-of-order history aborts before any write;
  *   - an existing database without history is never migrated from scratch:
@@ -67,8 +67,21 @@ const log = (message, detail) =>
 
 class UsageError extends Error {}
 
+/**
+ * The runner connects as the schema owner. Once the application runs as the
+ * restricted runtime role (docs/engineering/database-runtime-role.md),
+ * DATABASE_URL names that role and MIGRATION_DATABASE_URL names the owner;
+ * without MIGRATION_DATABASE_URL both are the same connection, as before.
+ */
+function migrationConnectionString(env = process.env) {
+  if (env.MIGRATION_DATABASE_URL) return env.MIGRATION_DATABASE_URL;
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  return "";
+}
+
 function connectionString() {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const configured = migrationConnectionString();
+  if (configured) return configured;
   // Factory-edge LAN servers configure PostgreSQL with PG* variables only.
   const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
   if (PGHOST && PGUSER && PGPASSWORD && PGDATABASE) {
@@ -142,27 +155,72 @@ async function recordHistory(client, migration, mode, executionMs, details = nul
   );
 }
 
-async function applyOne(client, migration) {
+// The original 0078 persists a custom setting on 13 functions. PostgreSQL
+// rejects that DDL for ordinary owners, even though transaction-local scope
+// is supported. Keep the original file and history immutable. For a pending
+// 0078 only, defer those clauses to the portable definitions in 0079, with
+// both migrations and history rows in ONE transaction. An installation
+// already at 0078 simply runs 0079 like any other migration.
+const MANAGEMENT_LOCK = "0078_management_lock_coverage_and_deduction_sources";
+const PORTABLE_GUARDS = "0079_portable_management_guard_scope";
+
+function* migrationBatches(migrations) {
+  for (let i = 0; i < migrations.length; i++) {
+    const migration = migrations[i];
+    if (migration.id !== MANAGEMENT_LOCK) {
+      yield [migration];
+      continue;
+    }
+    const next = migrations[++i];
+    if (
+      migration.checksum !== "8d391da8d71a17c986ea187acdf49e922380c3a77b4abca43b4e417adeaa813a" ||
+      next?.id !== PORTABLE_GUARDS ||
+      next.checksum !== "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
+    ) {
+      throw new Error("The management guard upgrade requires the exact registered 0078 and 0079 migrations");
+    }
+    const sql = migration.sql
+      .replace(/^ALTER FUNCTION public\.\w+\([^\n]*\) SET app\.company_scope_maintenance = 'on';$/gm, "")
+      .replace(/^ SET app\.company_scope_maintenance = 'on'$/gm, "");
+    if (sql.includes("app.company_scope_maintenance")) throw new Error("Unexpected 0078 scope clause");
+    yield [{ ...migration, sql }, next];
+  }
+}
+
+async function applyOne(client, migration, companion = null) {
   const started = Date.now();
   if (!migration.transactional) {
     // Reviewed non-transactional migrations (e.g. CREATE INDEX CONCURRENTLY)
     // must be idempotent: a failure part-way is re-run after the fix.
     await client.query("SET lock_timeout = '15s'");
     await client.query("SET statement_timeout = 0");
-    await client.query(migration.sql);
+    for (const statement of migration.statements) await client.query(statement);
     await recordHistory(client, migration, "applied", Date.now() - started, { transactional: false });
     return Date.now() - started;
   }
+  const batch = companion ? [migration, companion] : [migration];
   await client.query("BEGIN");
   try {
     await client.query("SET LOCAL lock_timeout = '15s'");
     await client.query("SET LOCAL statement_timeout = '30min'");
-    await client.query(migration.sql);
-    await recordHistory(client, migration, "applied", Date.now() - started);
+    // Both historical validation and the deduction backfill must see all
+    // companies under FORCE RLS. Commit/rollback clears this local setting.
+    if (migration.id === "0067_validate_historical_constraints" || migration.id === MANAGEMENT_LOCK) {
+      await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
+    }
+    for (const entry of batch) {
+      const before = Date.now();
+      await client.query(entry.sql);
+      const details = entry.id === MANAGEMENT_LOCK ? { guardDefinitions: PORTABLE_GUARDS } : null;
+      await recordHistory(client, entry, "applied", Date.now() - before, details);
+    }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    throw new Error(`Migration ${migration.id} failed and was rolled back: ${error instanceof Error ? error.message : error}`);
+    const ids = batch.map((entry) => entry.id).join(" + ");
+    throw new Error(`Migration ${ids} failed and was rolled back: ${error instanceof Error ? error.message : error}`, {
+      cause: error,
+    });
   }
   return Date.now() - started;
 }
@@ -244,9 +302,9 @@ async function cmdApply() {
         return;
       }
       await client.query(HISTORY_DDL);
-      for (const migration of pending) {
-        const ms = await applyOne(client, migration);
-        log(`Applied ${migration.id} (${ms} ms)`);
+      for (const batch of migrationBatches(pending)) {
+        const ms = await applyOne(client, ...batch);
+        log(`Applied ${batch.map((entry) => entry.id).join(" + ")} (${ms} ms)`);
       }
     });
   } finally {
@@ -355,7 +413,8 @@ async function cmdAdopt(apply, dryRun = false) {
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         throw new Error(
-          `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`
+          `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`,
+          { cause: error }
         );
       }
       log("Adopted baseline", { statements: plan.statements.length, ms: Date.now() - started, notes: plan.notes.length });
@@ -376,8 +435,8 @@ async function cmdAdopt(apply, dryRun = false) {
  *     exactly the same path as `adopt --apply` (one transaction, never drops,
  *     lossless type changes only, NOT VALID constraints on populated tables;
  *     any blocker or data violation refuses and rolls back, changing nothing);
- *   - then apply pending migrations (each in its own transaction, under the
- *     advisory lock); nothing pending is a no-op.
+ *   - then apply pending migrations under the advisory lock, committing the
+ *     0078/0079 upgrade together. Nothing pending is a no-op.
  *
  * Any failure exits non-zero, so the server is not started and the platform
  * keeps the previous release running. SKIP_DEPLOY_MIGRATIONS=1 skips the step
@@ -434,9 +493,9 @@ async function cmdManifest(args) {
     if ((await userRelationCount(client)) !== 0) throw new Error("manifest requires an EMPTY database");
     await client.query(HISTORY_DDL);
     const outputs = [];
-    for (const migration of migrations) {
-      await applyOne(client, migration);
-      if (migration.id === BASELINE_MIGRATION) outputs.push([BASELINE_MANIFEST, await takeCatalogSnapshot(client)]);
+    for (const batch of migrationBatches(migrations)) {
+      await applyOne(client, ...batch);
+      if (batch[0].id === BASELINE_MIGRATION) outputs.push([BASELINE_MANIFEST, await takeCatalogSnapshot(client)]);
     }
     outputs.push([SCHEMA_MANIFEST, await takeCatalogSnapshot(client)]);
     let stale = 0;

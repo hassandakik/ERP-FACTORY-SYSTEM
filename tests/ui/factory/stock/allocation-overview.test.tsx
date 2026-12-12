@@ -35,6 +35,22 @@ describe("Stock allocation overview", () => {
     expect(cells(totalsRow)[0]).toBe("Totals (4 products)");
   });
 
+  it("filters articles by a column rule and keeps the server totals row", async () => {
+    const page = openAllocation();
+    await tableRow("A1");
+    const totalsRow = screen.getByText("Totals").closest("tr")!;
+    const before = cells(totalsRow);
+    await page.user.click(screen.getByTestId("factory-v5-allocation-desktop-code"));
+    const filter = await screen.findByRole("dialog", { name: "Code column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "B2" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryByTestId("row-v5-A1")).not.toBeInTheDocument();
+    expect(await tableRow("B2")).toBeInTheDocument();
+    expect(cells(screen.getByText("Totals").closest("tr")!)).toEqual(before);
+    expect(card("Total Products")).toBe("4");
+  });
+
   it("lists only the open containers of a proforma with planned and remaining bales", async () => {
     const page = openAllocation();
     const table = await expand(page, "A1");
@@ -99,8 +115,8 @@ describe("Stock allocation overview", () => {
     // Once the refetch settles the button confirms with a check for 1.5 s, then
     // returns to the refresh icon. Waiting for both keeps the test from ending
     // before the refetch resolves on a slow machine.
-    await waitFor(() => expect(refresh.querySelector(".text-emerald-500")).not.toBeNull());
-    await waitFor(() => expect(refresh.querySelector(".text-emerald-500")).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(refresh.querySelector(".text-success-soft-foreground")).not.toBeNull());
+    await waitFor(() => expect(refresh.querySelector(".text-success-soft-foreground")).toBeNull(), { timeout: 4000 });
   });
 
   it("shows the load error and retries", async () => {

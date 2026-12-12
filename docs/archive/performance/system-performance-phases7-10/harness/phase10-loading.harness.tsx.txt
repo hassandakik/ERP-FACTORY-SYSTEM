@@ -6,7 +6,7 @@
  */
 import React from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 import { renderPage } from "./pageHarness";
 
 const BALES = 700;

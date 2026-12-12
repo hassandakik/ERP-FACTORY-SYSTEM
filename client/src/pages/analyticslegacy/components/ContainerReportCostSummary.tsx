@@ -91,9 +91,9 @@ export function ContainerReportCostSummary({
                 {isAllCompanies && <TableHead>Company</TableHead>}
                 <TableHead>Status</TableHead>
                 <TableHead>{dateCol}</TableHead>
-                <TableHead className="text-right">Grand Total</TableHead>
-                <TableHead className="text-right">Offloading & Extras</TableHead>
-                <TableHead className="text-right">Total Container Cost</TableHead>
+                <TableHead className="text-end">Grand Total</TableHead>
+                <TableHead className="text-end">Offloading & Extras</TableHead>
+                <TableHead className="text-end">Total Container Cost</TableHead>
               </TableRow>
             </TableHeader>
             <DirectoryChunks
@@ -115,9 +115,9 @@ export function ContainerReportCostSummary({
             <TableBody>
               <TableRow className="font-bold border-t-2">
                 <TableCell colSpan={colSpan - 3}>TOTALS ({visibleContainers.length} containers)</TableCell>
-                <TableCell className="text-right font-mono">{formatAmount(visibleGrandTotal)}</TableCell>
-                <TableCell className="text-right font-mono">{formatAmount(visibleOffloadingCharges)}</TableCell>
-                <TableCell className="text-right font-mono">{formatAmount(visibleTotalCost)}</TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(visibleGrandTotal)}</TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(visibleOffloadingCharges)}</TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(visibleTotalCost)}</TableCell>
               </TableRow>
             </TableBody>
           </Table>

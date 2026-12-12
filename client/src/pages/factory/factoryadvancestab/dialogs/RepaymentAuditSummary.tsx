@@ -39,23 +39,23 @@ export function RepaymentAuditSummary({
           <p className="text-xs text-muted-foreground mb-1">Total Advances</p>
           <p className="font-bold">{summary.total}</p>
         </div>
-        <div className="rounded-md bg-green-50 dark:bg-green-900/20 px-3 py-2 text-center">
+        <div className="rounded-md bg-success-soft px-3 py-2 text-center">
           <p className="text-xs text-muted-foreground mb-1">Already OK</p>
-          <p className="font-bold text-green-700 dark:text-green-400">{summary.ok}</p>
+          <p className="font-bold text-success-soft-foreground">{summary.ok}</p>
         </div>
-        <div className="rounded-md bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-center">
+        <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
           <p className="text-xs text-muted-foreground mb-1">Missing Voucher</p>
-          <p className="font-bold text-amber-700 dark:text-amber-400">{summary.missingVoucher}</p>
+          <p className="font-bold text-warning-soft-foreground">{summary.missingVoucher}</p>
         </div>
-        <div className="rounded-md bg-red-50 dark:bg-red-900/20 px-3 py-2 text-center">
+        <div className="rounded-md bg-destructive-soft px-3 py-2 text-center">
           <p className="text-xs text-muted-foreground mb-1">No Record</p>
-          <p className="font-bold text-red-700 dark:text-red-400">{summary.noRepayment}</p>
+          <p className="font-bold text-destructive-soft-foreground">{summary.noRepayment}</p>
         </div>
       </div>
 
       {auditAdvances.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
-          <CheckCircle2 className="h-8 w-8 text-green-500" />
+          <CheckCircle2 className="h-8 w-8 text-success-soft-foreground" />
           <p className="text-sm font-medium">All repayments are fully accounted for</p>
           <p className="text-xs">Every paid advance has matching voucher entries on the cash account.</p>
         </div>
@@ -109,12 +109,12 @@ export function RepaymentAuditSummary({
                 </div>
                 <div className="px-4 py-3 text-center">
                   <p className="text-xs text-muted-foreground mb-1">Factory Worker Advances</p>
-                  <p className="font-mono font-bold text-green-700 dark:text-green-400">−{fmt(missingTotal)}</p>
+                  <p className="font-mono font-bold text-success-soft-foreground">−{fmt(missingTotal)}</p>
                   <p className="text-xs text-muted-foreground mt-1">Decreases (CR)</p>
                 </div>
                 <div className="px-4 py-3 text-center">
                   <p className="text-xs text-muted-foreground mb-1">Workers Salary Payable</p>
-                  <p className="font-mono font-bold text-amber-700 dark:text-amber-400">−{fmt(missingTotal)}</p>
+                  <p className="font-mono font-bold text-warning-soft-foreground">−{fmt(missingTotal)}</p>
                   <p className="text-xs text-muted-foreground mt-1">Decreases (DR)</p>
                 </div>
               </div>
@@ -124,8 +124,8 @@ export function RepaymentAuditSummary({
           <div className="border rounded-md overflow-hidden">
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
               <span>Worker / Advance Date</span>
-              <span className="text-right">Amount</span>
-              <span className="text-right">Missing</span>
+              <span className="text-end">Amount</span>
+              <span className="text-end">Missing</span>
               <span>Case</span>
               <span>Status</span>
             </div>
@@ -149,13 +149,13 @@ export function RepaymentAuditSummary({
                         className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-sm items-center"
                         data-testid={`row-audit-${a.id}`}
                       >
-                        <span className="text-xs text-muted-foreground pl-2">{formatDate(a.advanceDate)}</span>
-                        <span className="font-mono text-right text-xs">{fmt(a.amount)}</span>
-                        <span className="font-mono text-right font-medium">{fmt(missingAmt)}</span>
+                        <span className="text-xs text-muted-foreground ps-2">{formatDate(a.advanceDate)}</span>
+                        <span className="font-mono text-end text-xs">{fmt(a.amount)}</span>
+                        <span className="font-mono text-end font-medium">{fmt(missingAmt)}</span>
                         <Badge variant="outline" className="text-xs">
                           {a.caseType === "missing_voucher" ? "Case A" : "Case B"}
                         </Badge>
-                        <AlertCircle className="h-4 w-4 text-amber-500" />
+                        <AlertCircle className="h-4 w-4 text-warning-soft-foreground" />
                       </div>
                     );
                   })}
@@ -165,7 +165,7 @@ export function RepaymentAuditSummary({
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
               <span>Total Missing</span>
               <span></span>
-              <span className="font-mono text-right">{fmt(missingTotal)}</span>
+              <span className="font-mono text-end">{fmt(missingTotal)}</span>
               <span></span>
               <span></span>
             </div>

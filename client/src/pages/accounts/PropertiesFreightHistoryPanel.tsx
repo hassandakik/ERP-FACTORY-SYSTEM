@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type Statement = {
@@ -45,7 +46,9 @@ export function PropertiesFreightHistoryPanel({
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const enabled =
-    selectedCompany?.role === "Developer" && selectedCompany.companyType === "properties" && !hideBalances;
+    hasRolePermission(selectedCompany?.role, "system.developer") &&
+    selectedCompany?.companyType === "properties" &&
+    !hideBalances;
   const [open, setOpen] = useState(false);
   const query = useQuery({
     queryKey: ["properties-freight-statement", companyId, accountId],
@@ -89,7 +92,7 @@ export function PropertiesFreightHistoryPanel({
               <thead>
                 <tr>
                   {["Date", "Source", "Voucher", "Particulars", "Debit", "Credit", "Balance"].map((x) => (
-                    <th key={x} scope="col" className="p-2 text-left">
+                    <th key={x} scope="col" className="p-2 text-start">
                       {x}
                     </th>
                   ))}

@@ -5,7 +5,8 @@
  * PaymentReceiptTab.tsx; the parent owns all state and validation.
  */
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
+import { formatNumber } from "@/lib/format/numbers";
 
 export type FxWalletSummary = {
   wallet: { id: number; ledgerAccountId: number; accountName: string };
@@ -32,10 +33,7 @@ export function FxWalletSourceCard({
       </div>
       <p className="font-mono text-sm">
         EUR{" "}
-        {Number(eurAvailable).toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}{" "}
+        {formatNumber(Number(eurAvailable), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
         available
       </p>
     </div>
@@ -126,9 +124,8 @@ export function FxWalletPaymentSection({
           <label className="block text-sm font-medium" htmlFor="fx-voucher-rate">
             Agreed payment rate — USD per 1 EUR
           </label>
-          <Input
+          <NumericInput
             id="fx-voucher-rate"
-            type="number"
             min="0"
             step="any"
             placeholder="e.g. 1.14"
@@ -149,10 +146,7 @@ export function FxWalletPaymentSection({
             <p className="text-xs text-muted-foreground">Agent EUR deduction</p>
             <p className="font-mono font-semibold">
               EUR{" "}
-              {fxEurRequired.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 6,
-              })}
+              {formatNumber(fxEurRequired, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
             </p>
           </div>
         </div>
@@ -165,7 +159,7 @@ export function FxWalletPaymentSection({
       )}
       {directEurPayment && fxSupplierEurBalance !== null && total > fxSupplierEurBalance && (
         fxSupplierEurBasis === "native-ledger" ? (
-          <p className="text-sm text-amber-600" role="status">
+          <p className="text-sm text-warning-soft-foreground" role="status">
             EUR {(total - fxSupplierEurBalance).toFixed(2)} will remain as a supplier advance.
           </p>
         ) : (

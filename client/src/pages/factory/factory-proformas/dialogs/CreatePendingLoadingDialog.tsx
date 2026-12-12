@@ -1,17 +1,19 @@
 /**
- * CreatePendingLoadingDialog — extracted from FactoryProformas.tsx during the Phase 4 split.
- *
- * Props are the parent-scope bindings the block referenced; they were
- * discovered from compiler errors rather than guessed.
+ * CreatePendingLoadingDialog — extracted from FactoryProformas.tsx during the Phase 4 split,
+ * built on FormDialog (validated form, pending-safe submit, discard prompt).
  */
+import { useEffect } from "react";
+import { z } from "zod";
+
 import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+
+const loadingSchema = z.object({ locationId: requiredChoice() });
 
 export function CreatePendingLoadingDialog({
   createLoadingLocationId,
@@ -28,67 +30,62 @@ export function CreatePendingLoadingDialog({
   setCreateLoadingLocationId: FactoryProformasModel["setCreateLoadingLocationId"];
   setCreateLoadingProforma: FactoryProformasModel["setCreateLoadingProforma"];
 }) {
+  const form = useFormDialogForm(loadingSchema, { locationId: "" });
+  const open = !!createLoadingProforma;
+  // The page preselects the only location once the list loads.
+  useEffect(() => {
+    if (open && createLoadingLocationId) form.setValue("locationId", createLoadingLocationId, { shouldValidate: true });
+  }, [open, createLoadingLocationId, form]);
+  const locationId = form.watch("locationId");
+
   return (
-    <Dialog
-      open={!!createLoadingProforma}
-      onOpenChange={(open) => {
-        if (!open) {
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
           setCreateLoadingProforma(null);
           setCreateLoadingLocationId("");
         }
       }}
+      form={form}
+      title="Create Pending Loading"
+      description={
+        <>
+          A new loading will be created from <strong>{createLoadingProforma?.name}</strong>. Bales matching each
+          proforma line will be automatically reserved from the selected location.
+        </>
+      }
+      resetValues={() => ({ locationId: createLoadingLocationId })}
+      onSubmit={async (values) => {
+        if (!createLoadingProforma) return;
+        await createLoadingMutation.mutateAsync({
+          proformaId: createLoadingProforma.id,
+          locationId: values.locationId,
+        });
+      }}
+      pending={createLoadingMutation.isPending}
+      pendingLabel="Creating..."
+      submitLabel="Create Loading"
+      submitDisabled={!locations.some((loc) => String(loc.id) === locationId)}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      submitTestId="button-confirm-create-loading"
+      cancelTestId="button-cancel-create-loading"
     >
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Create Pending Loading</DialogTitle>
-          <DialogDescription>
-            A new loading will be created from <strong>{createLoadingProforma?.name}</strong>. Bales matching each
-            proforma line will be automatically reserved from the selected location.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div>
-            <Label className="text-sm font-medium mb-1 block">Warehouse Location</Label>
-            <Select value={createLoadingLocationId} onValueChange={setCreateLoadingLocationId} disabled={locations.length <= 1}>
-              <SelectTrigger data-testid="select-loading-location">
-                <SelectValue placeholder="Select a location..." />
-              </SelectTrigger>
-              <SelectContent>
-                {locations.map((loc) => (
-                  <SelectItem key={loc.id} value={loc.id.toString()} data-testid={`select-location-option-${loc.id}`}>
-                    {loc.name} {loc.code ? `(${loc.code})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setCreateLoadingProforma(null);
-              setCreateLoadingLocationId("");
-            }}
-            data-testid="button-cancel-create-loading"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              if (!createLoadingProforma || !createLoadingLocationId) return;
-              createLoadingMutation.mutate({
-                proformaId: createLoadingProforma.id,
-                locationId: createLoadingLocationId,
-              });
-            }}
-            disabled={!locations.some(loc => String(loc.id) === createLoadingLocationId) || createLoadingMutation.isPending}
-            data-testid="button-confirm-create-loading"
-          >
-            {createLoadingMutation.isPending ? "Creating..." : "Create Loading"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <FormSelectField
+        control={form.control}
+        name="locationId"
+        label="Warehouse Location"
+        required
+        testId="select-loading-location"
+        placeholder="Select a location..."
+        disabled={locations.length <= 1}
+        options={locations.map((loc) => ({
+          value: loc.id.toString(),
+          label: `${loc.name} ${loc.code ? `(${loc.code})` : ""}`,
+          testId: `select-location-option-${loc.id}`,
+        }))}
+      />
+    </FormDialog>
   );
 }

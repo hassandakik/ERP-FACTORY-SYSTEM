@@ -12,17 +12,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { toMoney } from "../server/lib/money";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
-import { postFactoryVoucherTx } from "../server/services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { loadFactorySupplierLedgerViews } from "../server/routes/factory/suppliers/balance/factorySupplierLedger";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
-import { FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "../server/services/accounting/fxAgentVoucherLock";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
+import { FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "../server/services/accounting/shared/fxAgentVoucherLock";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "fxagentwallet";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let agentAccountId: number;
 let beneficiaryId: number;
 let walletId: number;
@@ -59,7 +59,7 @@ async function walletSnapshot() {
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
   await pool.query(`UPDATE companies SET company_type = 'factory' WHERE id = $1`, [ctx.companyId]);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });

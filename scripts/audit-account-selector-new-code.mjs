@@ -28,7 +28,7 @@ function git(args, { allowFailure = false } = {}) {
     return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (error) {
     if (allowFailure) return "";
-    throw new Error(`git ${args.join(" ")}: ${error.stderr?.toString().trim() ?? error.message}`);
+    throw new Error(`git ${args.join(" ")}: ${error.stderr?.toString().trim() ?? error.message}`, { cause: error });
   }
 }
 

@@ -1,10 +1,8 @@
 import type { FxAgentAccountBalance } from "./accountTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 const fmt = (amount: string) =>
-  Number(amount).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * Display-only denomination projection for a Factory FX ledger.
@@ -41,7 +39,7 @@ export function FxAgentNativeBalance({
 
     return (
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 font-mono tabular-nums" data-testid="fx-agent-native-compact">
-        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+        <span className="text-sm font-semibold text-success-soft-foreground">
           EUR {fmt(wallet.state.eur)}
         </span>
         {hasUsdBalance && (
@@ -50,7 +48,7 @@ export function FxAgentNativeBalance({
           </span>
         )}
         {wallet.currentUsd !== null && (
-          <span className="basis-full text-right text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
+          <span className="basis-full text-end text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
             $ {fmt(wallet.currentUsd)} at Settings rate
           </span>
         )}

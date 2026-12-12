@@ -192,7 +192,7 @@ export function FxAgentEurStatement(props: {
                         }}
                         data-testid={"fx-agent-eur-reverse-" + op.id}
                       >
-                        <RotateCcw className="w-3 h-3 mr-1" /> Reverse conversion
+                        <RotateCcw className="w-3 h-3 me-1" /> Reverse conversion
                       </Button>
                     )}
                   </TableCell>
@@ -205,17 +205,17 @@ export function FxAgentEurStatement(props: {
                     {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
                   </TableCell>
                   {!hideBalances && (
-                    <TableCell className="text-right font-mono whitespace-nowrap">
+                    <TableCell className="text-end font-mono whitespace-nowrap">
                       {Number(op.eurIn) > 0 ? format(op.eurIn) : "—"}
                     </TableCell>
                   )}
                   {!hideBalances && (
-                    <TableCell className="text-right font-mono whitespace-nowrap">
+                    <TableCell className="text-end font-mono whitespace-nowrap">
                       {Number(op.eurOut) > 0 ? format(op.eurOut) : "—"}
                     </TableCell>
                   )}
                   {!hideBalances && (
-                    <TableCell className="text-right font-mono font-semibold whitespace-nowrap">
+                    <TableCell className="text-end font-mono font-semibold whitespace-nowrap">
                       {op.deleted ? "—" : format(op.balance)}
                     </TableCell>
                   )}
@@ -234,9 +234,9 @@ export function FxAgentEurStatement(props: {
               <TableCell colSpan={3}>Closing Balance</TableCell>
               {!hideBalances && (
                 <>
-                  <TableCell className="text-right font-mono">{format(data.totalEurIn)}</TableCell>
-                  <TableCell className="text-right font-mono">{format(data.totalEurOut)}</TableCell>
-                  <TableCell className="text-right font-mono">{format(data.closingEur)}</TableCell>
+                  <TableCell className="text-end font-mono">{format(data.totalEurIn)}</TableCell>
+                  <TableCell className="text-end font-mono">{format(data.totalEurOut)}</TableCell>
+                  <TableCell className="text-end font-mono">{format(data.closingEur)}</TableCell>
                 </>
               )}
             </TableRow>

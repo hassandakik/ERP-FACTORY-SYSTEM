@@ -13,7 +13,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { postPaymentReceiptVoucherTx } from "../server/services/accounting/paymentReceiptVoucherPosting";
+import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { rolledBackApp, withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import {
   WALLET_BOOK_RATE,

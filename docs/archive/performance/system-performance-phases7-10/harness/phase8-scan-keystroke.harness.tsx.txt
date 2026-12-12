@@ -7,8 +7,8 @@
 import React, { Profiler } from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import GroundScan from "@/pages/factory/GroundScan";
-import DailyScan from "@/pages/factory/DailyScan";
+import GroundScan from "@/pages/factory/bale-stock-entry/GroundScan";
+import DailyScan from "@/pages/factory/bale-stock-entry/DailyScan";
 import { renderPage } from "./pageHarness";
 
 const ROWS = Number(process.env.PHASE8_ROWS ?? 2000);

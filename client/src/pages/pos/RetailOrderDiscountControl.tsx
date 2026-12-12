@@ -1,5 +1,6 @@
 import { Percent } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { money } from "./retailPosTypes";
 import {
@@ -7,6 +8,8 @@ import {
   isRetailOrderDiscountReady,
   type RetailOrderDiscountDraft,
 } from "./retailOrderDiscount";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type RetailOrderDiscountControlProps = {
   value: RetailOrderDiscountDraft;
@@ -23,6 +26,8 @@ export function RetailOrderDiscountControl({
   onOpenChange,
   disabled = false,
 }: RetailOrderDiscountControlProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div className="rounded-lg border p-2">
       <button
@@ -34,7 +39,7 @@ export function RetailOrderDiscountControl({
         data-testid="retail-order-discount-toggle"
       >
         <span className="flex items-center gap-1.5">
-          <Percent className="h-3.5 w-3.5" /> Whole-sale discount
+          <Percent className="h-3.5 w-3.5" /> {t("pos.retailOrderDiscountControl.wholeSaleDiscount")}
         </span>
         <span className="text-muted-foreground">
           {value.type === "none" ? "None" : value.type === "percent" ? `${value.value}%` : money(value.value)}
@@ -50,6 +55,8 @@ function RetailOrderDiscountEditor({
   onChange,
   disabled,
 }: Pick<RetailOrderDiscountControlProps, "value" | "onChange" | "disabled">) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const active = value.type !== "none";
   return (
     <div className="mt-2 space-y-2">
@@ -68,19 +75,18 @@ function RetailOrderDiscountEditor({
           <SelectTrigger
             className="h-9 min-w-32 flex-1 text-sm"
             data-testid="retail-order-discount-type"
-            aria-label="Order discount type"
+            aria-label={t("pos.retailOrderDiscountControl.orderDiscountType")}
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">No discount</SelectItem>
-            <SelectItem value="percent">Percent</SelectItem>
-            <SelectItem value="fixed">Fixed amount</SelectItem>
+            <SelectItem value="none">{t("pos.retailOrderDiscountControl.noDiscount")}</SelectItem>
+            <SelectItem value="percent">{t("pos.retailOrderDiscountControl.percent")}</SelectItem>
+            <SelectItem value="fixed">{t("pos.retailOrderDiscountControl.fixedAmount")}</SelectItem>
           </SelectContent>
         </Select>
         {active && (
-          <Input
-            type="number"
+          <NumericInput
             min="0"
             max={value.type === "percent" ? 100 : undefined}
             step="0.01"
@@ -88,7 +94,7 @@ function RetailOrderDiscountEditor({
             disabled={disabled}
             value={Number.isFinite(value.value) && value.value ? value.value : ""}
             onChange={(event) => onChange({ ...value, value: Number(event.target.value) })}
-            aria-label="Order discount value"
+            aria-label={t("pos.retailOrderDiscountControl.orderDiscountValue")}
             data-testid="retail-order-discount-value"
           />
         )}
@@ -97,8 +103,8 @@ function RetailOrderDiscountEditor({
         <>
           <Input
             className="h-9"
-            placeholder="Reason (required)"
-            aria-label="Order discount reason"
+            placeholder={t("pos.retailOrderDiscountControl.reasonRequired")}
+            aria-label={t("pos.retailOrderDiscountControl.orderDiscountReason")}
             maxLength={500}
             disabled={disabled}
             value={value.reason}
@@ -107,7 +113,7 @@ function RetailOrderDiscountEditor({
           />
           {!isRetailOrderDiscountReady(value) && (
             <p className="text-xs text-muted-foreground">
-              Enter a valid discount amount and reason to complete the sale.
+              {t("pos.retailOrderDiscountControl.enterAValidDiscountAmountAnd")}
             </p>
           )}
         </>

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allocateRetailSackCost } from "../server/services/retail/retailSackCostAllocation.mjs";
-import { planSackOffload } from "../server/services/retail/retailSackOffloadPlan.mjs";
-import { valueTrackedSack, reconcileSackBookValue } from "../server/services/retail/retailSackBookValue.mjs";
+import { allocateRetailSackCost } from "../server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs";
+import { planSackOffload } from "../server/services/retail/retail-sack-custody/retailSackOffloadPlan.mjs";
+import { valueTrackedSack, reconcileSackBookValue } from "../server/services/retail/retail-sack-custody/retailSackBookValue.mjs";
 
 function source(cost, quantity, id = 7) {
   const allocation = allocateRetailSackCost(cost, [{ rowNumber: 2, quantity }]);

@@ -113,7 +113,7 @@ vi.mock("../server/lib/parseId", () => ({
 }));
 vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/routes/_helpers", () => ({ logAudit: harness.logAudit }));
+vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("../server/routes/helpers/proformaBarcodeHelpers", () => ({
   buildAliasMap: harness.buildAliasMap,
   resolveBarcode: harness.resolveBarcode,
@@ -141,7 +141,7 @@ vi.mock("@shared/schema", () => ({
   suppliers: { id: "suppliers.id", companyId: "suppliers.companyId" },
 }));
 
-import { registerSupplierProformaRoutes } from "../server/routes/supplierProformaRoutes";
+import { registerSupplierProformaRoutes } from "../server/routes/supplier-proforma/supplierProformaRoutes";
 
 type Handler = (req: any, res: any) => unknown;
 

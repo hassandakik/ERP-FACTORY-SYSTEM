@@ -6,7 +6,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { factoryBaleProductionAttributions } from "@shared/schema";
-import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
+import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { parseStockEntryRequest } from "./parseStockEntryRequest";
 import { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
 import { postStockEntryInventoryTx } from "./postStockEntryInventoryTx";

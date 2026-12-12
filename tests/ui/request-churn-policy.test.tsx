@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import { useAICommandCenterState } from "@/pages/useAICommandCenterState";
+import { useAICommandCenterState } from "@/pages/ai-command-center/useAICommandCenterState";
 import { useGITContainersData } from "@/pages/git-containers/useGITContainersData";
 
 let visibility: DocumentVisibilityState = "visible";

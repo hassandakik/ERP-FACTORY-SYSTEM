@@ -151,9 +151,9 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
                   data-testid="button-export-stock-transfer"
                   className={isPOS ? "pos-transfer-export" : undefined}
                 >
-                  <FileDown className="h-4 w-4 mr-2" />
+                  <FileDown className="h-4 w-4 me-2" />
                   Export
-                  <ChevronDown className="h-4 w-4 ml-1" />
+                  <ChevronDown className="h-4 w-4 ms-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -179,7 +179,7 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
                 onClick={handleTransferSaveAsRevision}
                 data-testid="button-save-transfer-revision"
               >
-                <GitBranch className="h-4 w-4 mr-1" />
+                <GitBranch className="h-4 w-4 me-1" />
                 Save as Revision
               </Button>
             )}

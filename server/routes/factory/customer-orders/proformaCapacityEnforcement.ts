@@ -1,4 +1,4 @@
-import { findProformaCapacityArticle, type ProformaCapacitySnapshot } from "./proformaCapacity";
+import { findProformaCapacityArticle, type ProformaCapacitySnapshot } from "./proforma-capacity/proformaCapacity";
 import { normalizeLoadingArticleCode } from "./bale-scanning/proformaScanPolicy";
 
 export type ProformaCapacityRejectionReason = "not_in_proforma" | "quantity_exceeded";

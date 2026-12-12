@@ -17,9 +17,9 @@ import { resultRows } from "../../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { PERPETUAL_INVENTORY_POSTING_READY, getInventoryCutover } from "./cutover";
-import { companyStockValuation, companyStockValuationAsOf } from "../../inventory/stockValuation";
+import { companyStockValuation, companyStockValuationAsOf } from "../../inventory/stock-valuation/stockValuation";
 import { ledgerBalancesByCode, isSupplierPartnerCompany } from "./linkedJournal";
-import { fxDay } from "../monetaryFxRates";
+import { fxDay } from "../monetary-fx/monetaryFxRates";
 import {
   number,
   fixed,

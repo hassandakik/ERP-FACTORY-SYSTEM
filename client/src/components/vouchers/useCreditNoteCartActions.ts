@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { nextCreditNoteRowKey } from "./CreditNoteTabTypes";
 import type { useCreditNoteFormState } from "./useCreditNoteFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useCreditNoteCartActions({
   locationInventory,
@@ -125,7 +126,7 @@ export function useCreditNoteCartActions({
     onSuccess: (data) => {
       toast({ title: "Created", description: data.message || "Credit/Debit note created successfully" });
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
     },
     onError: (error: ClientErrorLike) => {
@@ -159,7 +160,7 @@ export function useCreditNoteCartActions({
       toast({ title: "Updated", description: data.message || "Credit/Debit note updated successfully" });
       resetForm();
       window.history.pushState({}, "", "/vouchers?tab=credit-note");
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
       queryClient.invalidateQueries({ queryKey: [`/api/credit-notes/${editingVoucherId}`] });
     },

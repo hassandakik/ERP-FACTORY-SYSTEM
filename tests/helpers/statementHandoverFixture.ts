@@ -17,7 +17,7 @@ export type HandoverLine = {
 };
 type FixtureState = {
   ctx: TestContext;
-  agent: request.SuperAgentTest;
+  agent: ReturnType<typeof request.agent>;
   dest: number;
   srcClearing: number;
   destClearing: number;

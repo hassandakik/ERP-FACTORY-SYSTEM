@@ -3,8 +3,6 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const files = {
   responsive: "client/src/components/ui/responsive-accessibility.tsx",
-  financial: "client/src/components/financial/financial-screen.tsx",
-  operations: "client/src/components/operations/operations-screen.tsx",
   dialog: "client/src/components/ui/dialog.tsx",
   // The dialog frame classes (viewport bound, phone sheet) live here since #2173.
   dialogFrame: "client/src/components/ui/phone-sheet.tsx",
@@ -58,23 +56,6 @@ for (const token of [
   'data-horizontal-scroll-region="true"',
 ]) {
   if (!sources.responsive.includes(token)) failures.push(`Responsive primitive contract missing: ${token}`);
-}
-
-for (const [name, source] of [
-  ["financial", sources.financial],
-  ["operations", sources.operations],
-]) {
-  for (const token of [
-    "ResponsiveActions",
-    "ResponsiveToolbar",
-    "HorizontalScrollRegion",
-    "aria-labelledby",
-    "React.useId()",
-    "wrap-break-word",
-    "grid-cols-1",
-  ]) {
-    if (!source.includes(token)) failures.push(`${name} responsive screen contract missing: ${token}`);
-  }
 }
 
 for (const token of [

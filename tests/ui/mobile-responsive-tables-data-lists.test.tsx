@@ -4,15 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => false }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "erp" }));
 
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { HorizontalScrollRegion } from "@/components/ui/responsive-accessibility";
 import {
   ResponsiveDataList,
@@ -103,45 +94,6 @@ describe("Mobile responsiveness Phase 5 tables and data lists", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No customers yet");
   });
 
-  it("keeps pagination usable on narrow touch screens", () => {
-    render(
-      <Pagination>
-        <PaginationContent>
-          <PaginationItem>
-            <PaginationPrevious href="#prev" />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#1" isActive>
-              1
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationEllipsis />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext href="#next" />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
-    );
-
-    const nav = screen.getByRole("navigation", { name: "pagination" });
-    // The strip scrolls sideways instead of wrapping or clipping when it is wider than the screen.
-    expect(nav.className).toContain("overflow-x-auto");
-    expect(nav.querySelector("ul")?.className).toContain("min-w-max");
-    // Previous/Next keep their names when the visible word is hidden on phones.
-    const previous = screen.getByRole("link", { name: "Go to previous page" });
-    const next = screen.getByRole("link", { name: "Go to next page" });
-    for (const link of [previous, next, screen.getByRole("link", { name: "1" })]) {
-      expect(link.className).toMatch(/\bmin-h-11\b/);
-      expect(link.className).toMatch(/\bmin-w-11\b/);
-    }
-    expect(previous.querySelector("span.hidden.sm\\:inline")).toHaveTextContent("Previous");
-    expect(next.querySelector("span.hidden.sm\\:inline")).toHaveTextContent("Next");
-    expect(screen.getByRole("link", { name: "1" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByText("More pages")).toHaveClass("sr-only");
-  });
-
   it("standardizes generic horizontal scroll regions with keyboard scrolling", () => {
     render(
       <HorizontalScrollRegion label="Weekly plan">
@@ -175,7 +127,6 @@ describe("Mobile responsiveness Phase 5 tables and data lists", () => {
     // Primitives are pure presentation: no data fetching modules are pulled in when they load.
     const modules = await Promise.all([
       import("@/components/ui/table"),
-      import("@/components/ui/pagination"),
       import("@/components/ui/responsive-data-list"),
       import("@/components/ui/responsive-accessibility"),
     ]);
@@ -195,13 +146,6 @@ describe("Mobile responsiveness Phase 5 tables and data lists", () => {
             </TableRow>
           </TableBody>
         </Table>
-        <Pagination>
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationLink href="#">1</PaginationLink>
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
         <ResponsiveDataList>
           <ResponsiveDataListItem>row</ResponsiveDataListItem>
         </ResponsiveDataList>

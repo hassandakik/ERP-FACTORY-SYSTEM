@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle } from "lucide-react";
@@ -74,8 +75,7 @@ export function DeductStockDialog({
 
           <div className="space-y-1">
             <Label>Quantity to Deduct (KG)</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.001"
               value={deductKg}
               onChange={(e) => setDeductKg(e.target.value)}

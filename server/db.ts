@@ -2,9 +2,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import { logger } from "./lib/logger";
-import { readDatabaseRuntimeConfig } from "./lib/databaseConfig";
+import { buildPoolConnectionOptions, readDatabaseRuntimeConfig } from "./lib/databaseConfig";
 import { resolveDatabaseSsl } from "./lib/databaseSsl.mjs";
-import { logDatabasePoolSnapshot, logSlowDatabaseQuery } from "./lib/databaseTelemetry";
+import { logDatabasePoolSnapshot } from "./lib/databaseTelemetry";
+import { timeClientQueries } from "./lib/slowQueryLog";
 import { isRequestPerformanceContextActive, recordDatabaseQuery } from "./lib/requestPerformanceContext";
 import { auditActorSettingValues } from "./services/audit/auditActorContext";
 import { desiredDatabaseScope, POOL_PRESSURE_GRACE_MS } from "./dbDesiredDatabaseScope";
@@ -63,6 +64,8 @@ logger.info("Database pool configured", {
   idleTimeoutMillis: databaseRuntimeConfig.idleTimeoutMillis,
   statementTimeoutMillis: databaseRuntimeConfig.statementTimeoutMillis,
   slowQueryThresholdMillis: databaseRuntimeConfig.slowQueryThresholdMillis,
+  lockTimeoutMillis: databaseRuntimeConfig.lockTimeoutMillis,
+  idleInTransactionTimeoutMillis: databaseRuntimeConfig.idleInTransactionTimeoutMillis,
 });
 
 const basePool = new Pool({
@@ -73,7 +76,7 @@ const basePool = new Pool({
   connectionTimeoutMillis: databaseRuntimeConfig.connectionTimeoutMillis,
   idleTimeoutMillis: databaseRuntimeConfig.idleTimeoutMillis,
   allowExitOnIdle: false,
-  options: `-c statement_timeout=${databaseRuntimeConfig.statementTimeoutMillis}`,
+  options: buildPoolConnectionOptions(databaseRuntimeConfig),
 });
 
 /**
@@ -135,6 +138,10 @@ async function ensureDatabaseClientScope(client: PoolClient): Promise<void> {
   clientScopeSignatures.set(client, signature);
 }
 
+// Every leased client logs its own slow statements with a SQL fingerprint and
+// the request route (server/lib/slowQueryLog.ts), inside transactions too.
+const slowQueryThreshold = () => databaseRuntimeConfig.slowQueryThresholdMillis;
+
 const scopedPoolConnect = (async () => {
   // Phase E: inside a pinned scope (server/lib/pinnedDbClient.ts) every lease
   // is the caller's own held transaction.
@@ -143,7 +150,7 @@ const scopedPoolConnect = (async () => {
   const client = await basePool.connect();
   try {
     await ensureDatabaseClientScope(client);
-    return client;
+    return timeClientQueries(client, slowQueryThreshold);
   } catch (error) {
     client.release();
     throw error;
@@ -159,7 +166,8 @@ const scopedPoolQuery = (async (...args: Parameters<typeof basePool.query>) => {
 
   try {
     await ensureDatabaseClientScope(client);
-    return await Reflect.apply(client.query, client, args);
+    const timed = timeClientQueries(client, slowQueryThreshold);
+    return await Reflect.apply(timed.query, timed, args);
   } finally {
     client.release();
     const durationMillis = performance.now() - startedAt;
@@ -167,8 +175,6 @@ const scopedPoolQuery = (async (...args: Parameters<typeof basePool.query>) => {
     if (shouldRecordRequestQuery) {
       recordDatabaseQuery(durationMillis);
     }
-
-    logSlowDatabaseQuery(durationMillis, databaseRuntimeConfig.slowQueryThresholdMillis);
   }
 }) as typeof basePool.query;
 

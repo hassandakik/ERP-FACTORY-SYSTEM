@@ -14,8 +14,8 @@
 
 ## Phase 12 — changes
 
-1. `client/src/properties/config/rentalReportingPresentation.ts`: added `rentalPeriodBounds` and `isRentalDayInRange`, preserving the recorded YYYY-MM-DD calendar date and company business date. Current-month, current-year and rolling 30-day periods are now **inclusive from period start through business today**; future-dated records are excluded. Existing `rentalPeriodStart` and `isRentalDayInPeriod` remain for compatibility with existing callers/tests.
-2. `client/src/properties/hooks/useRentalPaymentsFilters.ts`: uses both date bounds, fails closed on an invalid dated business-calendar boundary, and receives company ID explicitly. Company transitions reset search, period, tenant and unit selections. Invalid tenant/unit values fall back to All immediately and are cleared so they cannot reactivate when removed options return.
+1. `client/src/pages/properties/config/rentalReportingPresentation.ts`: added `rentalPeriodBounds` and `isRentalDayInRange`, preserving the recorded YYYY-MM-DD calendar date and company business date. Current-month, current-year and rolling 30-day periods are now **inclusive from period start through business today**; future-dated records are excluded. Existing `rentalPeriodStart` and `isRentalDayInPeriod` remain for compatibility with existing callers/tests.
+2. `client/src/hooks/rental/useRentalPaymentsFilters.ts`: uses both date bounds, fails closed on an invalid dated business-calendar boundary, and receives company ID explicitly. Company transitions reset search, period, tenant and unit selections. Invalid tenant/unit values fall back to All immediately and are cleared so they cannot reactivate when removed options return.
 3. `client/src/pages/properties/RentalPaymentsLog.tsx`: passes selected company ID to the filter hook. No change to ERP/Factory payment listing period behavior, backend payment posting, cash reconciliation, or receipt totals.
 4. `tests/ui/properties-unification-phase12-filters.test.tsx`: added tests for inclusive boundaries, future dates, invalid calendar dates, leap year, year crossing, company switching and stale selection cleanup.
 
@@ -84,8 +84,8 @@ At the final Phase 13 comparison, `properties-unification-phase12` was **13 comm
 
 ### Implemented
 1. `client/src/properties/config/propertiesNavigation.ts`: fail-closed frontend visibility for a missing/non-Properties selected company or missing selected-company role, avoiding stale session-wide admin/developer visibility. Backend access decisions remain independently authoritative.
-2. `client/src/properties/config/rentalCurrencyBasis.ts`: explicit `USD`, `NON_USD`, `UNKNOWN` classification. No missing currency is silently assumed USD.
-3. `client/src/properties/config/rentalReportingPresentation.ts` and `client/src/pages/properties/property-rental/paymentsReceiptMath.ts`: USD-labelled totals and TSV exports now rely on the same verified-currency policy. Historical values and account reconciliation calculations are unchanged; unknown/foreign-currency exports are withheld rather than invented.
+2. `client/src/pages/properties/config/rentalCurrencyBasis.ts`: explicit `USD`, `NON_USD`, `UNKNOWN` classification. No missing currency is silently assumed USD.
+3. `client/src/pages/properties/config/rentalReportingPresentation.ts` and `client/src/pages/properties/property-rental/paymentsReceiptMath.ts`: USD-labelled totals and TSV exports now rely on the same verified-currency policy. Historical values and account reconciliation calculations are unchanged; unknown/foreign-currency exports are withheld rather than invented.
 4. `client/src/pages/properties/PropertyRentalPage.tsx`, `RentalPaymentsLog.tsx` and `PropertiesPaymentsPremium.tsx`: show an explicit unverified-currency state rather than a fallback USD symbol for missing payment currencies. Preserve recorded numeric values, module endpoints, and read-only source records.
 5. `tests/properties-unification-phase8-presentation.test.ts`: corrected legacy assumptions that a missing currency proves USD.
 6. `tests/properties-unification-phase14-parity.test.ts`: added selected-company role matrix; USD/non-USD/unknown classification; export guard; immutable historical company ID and cutoff; voucher-backed rent, guarantee overlap and ledger-account balance separation.

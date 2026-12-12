@@ -15,7 +15,7 @@ import { containers, containerCharges, purchaseOrders, vouchers } from "@shared/
 import { eq, and, inArray } from "drizzle-orm";
 import { differsByMoreThanTolerance as differs, syncIntercoParentVoucher } from "../containerHelpers";
 import { moneyString, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { resyncPoVoucherCosting } from "./costingVoucherResync";
 import {
   containerNumbersAcrossCompanies,

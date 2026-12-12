@@ -42,7 +42,7 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
   };
 
   return (
-    <div className="flex-1 min-w-[120px] border-r h-9 sm:h-10">
+    <div className="flex-1 min-w-[120px] border-e h-9 sm:h-10">
       <input
         type="text"
         value={

@@ -9,7 +9,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
-import { makeReportWorkerGrant } from "../server/services/reportBuilder/reportGrant";
+import { makeReportWorkerGrant } from "../server/services/reportBuilder/report-grant/reportGrant";
 
 const flags = [
   "REPORT_BUILDER_ENABLED",

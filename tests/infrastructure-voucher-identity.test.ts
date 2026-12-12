@@ -3,7 +3,7 @@ import { and, eq, like, or } from "drizzle-orm";
 
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { accountingPostingRequests, voucherEntries, vouchers } from "../shared/schema";
 import {
   infrastructurePostingIdentity,

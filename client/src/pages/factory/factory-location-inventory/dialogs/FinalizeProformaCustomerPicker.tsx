@@ -57,7 +57,7 @@ export function FinalizeProformaCustomerPicker({
               onClick={() => setShowCreateCustomer(true)}
               data-testid="button-create-customer"
             >
-              <Plus className="h-4 w-4 mr-1" /> New
+              <Plus className="h-4 w-4 me-1" /> New
             </Button>
           </div>
           <div className="max-h-32 overflow-y-auto border rounded-md">
@@ -68,7 +68,7 @@ export function FinalizeProformaCustomerPicker({
                 <button
                   type="button"
                   key={c.id}
-                  className={`block w-full px-3 py-2 text-left cursor-pointer text-sm hover-elevate ${selectedCustomerId === String(c.id) ? "bg-primary/10 font-medium" : ""}`}
+                  className={`block w-full px-3 py-2 text-start cursor-pointer text-sm hover-elevate ${selectedCustomerId === String(c.id) ? "bg-primary/10 font-medium" : ""}`}
                   onClick={() => setSelectedCustomerId(String(c.id))}
                   aria-pressed={selectedCustomerId === String(c.id)}
                   data-testid={`row-customer-${c.id}`}
@@ -112,7 +112,7 @@ function FinalizeProformaNewCustomerForm({
         disabled={!newCustomerName.trim() || createCustomerMutation.isPending}
         data-testid="button-save-new-customer"
       >
-        <Check className="h-4 w-4 mr-1" /> Save
+        <Check className="h-4 w-4 me-1" /> Save
       </Button>
       <Button
         variant="outline"

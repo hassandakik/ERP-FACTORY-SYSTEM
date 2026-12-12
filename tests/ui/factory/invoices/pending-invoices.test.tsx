@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryPendingInvoices from "@/pages/factory/FactoryPendingInvoices";
+import FactoryPendingInvoices from "@/pages/factory/pending-invoices/FactoryPendingInvoices";
 import type { CustomerOrder } from "@/pages/factory/factoryinvoices/types";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE, serveFile } from "./factoryTestKit";

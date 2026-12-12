@@ -23,7 +23,7 @@ vi.mock("@/lib/queryClient", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import { useFactoryLoadingDispatchCompareState } from "@/pages/factory/useFactoryLoadingDispatchCompareState";
+import { useFactoryLoadingDispatchCompareState } from "@/pages/factory/loading-dispatch-compare/useFactoryLoadingDispatchCompareState";
 
 const BASE = "/api/factory/customer-orders/7/loading-dispatches";
 

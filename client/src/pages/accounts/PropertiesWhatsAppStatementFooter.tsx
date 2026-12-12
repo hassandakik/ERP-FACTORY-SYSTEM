@@ -32,14 +32,14 @@ export function PropertiesWhatsAppStatementFooter({
           disabled={busy || !draft.chatId.trim()}
           onClick={() => saveMutation.mutate(draft)}
         >
-          {saveMutation.isPending && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
+          {saveMutation.isPending && <Loader2 className="w-4 h-4 me-1 animate-spin" />}
           Save settings
         </Button>
         <Button type="button" disabled={busy || !draft.chatId.trim()} onClick={() => sendMutation.mutate()}>
           {sendMutation.isPending ? (
-            <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+            <Loader2 className="w-4 h-4 me-1 animate-spin" />
           ) : (
-            <Send className="w-4 h-4 mr-1" />
+            <Send className="w-4 h-4 me-1" />
           )}
           Save &amp; Send Now
         </Button>

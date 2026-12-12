@@ -1,5 +1,5 @@
 import { describe,expect,it } from "vitest";
-import { historicalPolicySnapshot,assertHistoricalPolicySnapshot,selectHistoricalGroupScope } from "../server/services/intercompany/historicalLifecyclePolicy";
+import { historicalPolicySnapshot,assertHistoricalPolicySnapshot,selectHistoricalGroupScope } from "../server/services/intercompany/payment-core/historicalLifecyclePolicy";
 const policy={id:1,sourceCompanyId:10,destinationCompanyId:20,baseCurrency:"USD",relationshipType:"container_trade",sourceReceivableAccountId:100,sourcePurchaseAccountId:101,sourceSalesAccountId:102,sourceCostAccountId:103,destinationGitAccountId:104,destinationSupplierId:100};
 describe("Historical lifecycle immutable posting identities",()=>{
   it("allows distinct ledger identities and a supplier in its own ID namespace",()=>expect(()=>assertHistoricalPolicySnapshot(historicalPolicySnapshot(policy),policy)).not.toThrow());

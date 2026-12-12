@@ -9,7 +9,7 @@ import { pool } from "../server/db";
 import {
   reconcileHistoricalSalesCopy,
   reconcileMigrationOwnedContainers,
-} from "../server/routes/sp/spMigrationFinalCutoverReconcile";
+} from "../server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile";
 import {
   cleanupSpMigrationPair,
   createSpMigrationPair,

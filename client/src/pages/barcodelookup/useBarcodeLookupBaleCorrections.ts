@@ -6,6 +6,7 @@ import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
 import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import { readError } from "./useBarcodeLookupScanActions";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
+import { API } from "@/lib/api/endpoints";
 
 export function useBarcodeLookupBaleCorrections(
   {
@@ -109,7 +110,7 @@ export function useBarcodeLookupBaleCorrections(
   })();
 
   const { data: returnToStockOrderInfo, isLoading: orderInfoLoading } = useQuery<ReturnToStockOrderInfo | null>({
-    queryKey: ["/api/factory/bales", returnableBaleId, "order-info"],
+    queryKey: [API.factory.bales.path, returnableBaleId, "order-info"],
     queryFn: async () => {
       const response = await modeApiRequest("GET", `/api/factory/bales/${returnableBaleId}/order-info`);
       if (!response.ok) return null;

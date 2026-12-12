@@ -133,7 +133,7 @@ const copy = {
     integrityBalanced: "متوازن",
     integrityUnbalanced: "غير متوازن",
     integrityPassed: "الفحوصات الناجحة",
-    integrityWarnings: "التحذيرات",
+    integrityWarnings: "تحذيرات",
     integrityFailures: "الفحوصات الفاشلة",
     integrityCheckCount: "السجلات المتأثرة",
     convergenceTitle: "مطابقة المحاسبة والمخزون",

@@ -87,10 +87,10 @@ export function SpReportsTabsSection({
         aria-label="Supplier Partner reports"
       >
         <TabsTrigger value="profit" data-testid="tab-sp-profit">
-          <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> Profit & Loss
+          <BarChart3 className="h-3.5 w-3.5 me-1.5" /> Profit & Loss
         </TabsTrigger>
         <TabsTrigger value="sales-form" data-testid="tab-sp-salesform">
-          <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Sales Form
+          <FileSpreadsheet className="h-3.5 w-3.5 me-1.5" /> Sales Form
         </TabsTrigger>
       </TabsList>
 

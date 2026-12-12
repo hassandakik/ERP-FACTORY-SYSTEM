@@ -14,7 +14,7 @@ export function RawStockMobileRowSummary({
       <div className="min-w-0">
         <button
           type="button"
-          className="max-w-full truncate text-left text-sm font-semibold text-foreground hover:text-primary hover:underline"
+          className="max-w-full truncate text-start text-sm font-semibold text-foreground hover:text-primary hover:underline"
           onClick={() => openHistory(row)}
           data-testid={`link-mobile-supplier-name-${row.supplierId}`}
         >
@@ -29,7 +29,7 @@ export function RawStockMobileRowSummary({
           )}
         </div>
       </div>
-      <div className="shrink-0 text-right">
+      <div className="shrink-0 text-end">
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Available</div>
         <div className="font-mono text-base font-bold text-foreground">
           {formatNumber(parseFloat(row.freeKg || "0"))} kg

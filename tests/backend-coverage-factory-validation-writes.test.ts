@@ -40,7 +40,7 @@ const EXCLUDED_PATTERNS: RegExp[] = [
 ];
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let emptyFactoryCompanyId: number;
 let routes: Route[] = [];
 let before: Fingerprint;

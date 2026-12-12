@@ -239,3 +239,50 @@ export async function withDurableFinancialOperation<T>(
     };
   });
 }
+
+export type OptionalDurableFinancialOperationInput = Omit<DurableFinancialOperationInput, "idempotencyKey"> & {
+  idempotencyKey: string | null;
+};
+
+/**
+ * `withDurableFinancialOperation` for writers whose callers may not send a
+ * request identity yet. With a key the claim lives and dies with the business
+ * transaction (a retry replays the committed result); without one the
+ * operation runs in a plain transaction exactly as before.
+ */
+export async function withOptionalDurableFinancialOperation<T>(
+  input: OptionalDurableFinancialOperationInput,
+  operation: (
+    tx: DbTransaction
+  ) => Promise<{ value: T; resultReference?: string | number | null; resultStatus?: number }>
+): Promise<DurableFinancialOperationResult<T>> {
+  const { idempotencyKey } = input;
+  if (idempotencyKey) return withDurableFinancialOperation({ ...input, idempotencyKey }, operation);
+  return db.transaction(async (tx) => {
+    const result = await operation(tx);
+    return {
+      value: result.value,
+      replayed: false,
+      resultReference: result.resultReference == null ? null : String(result.resultReference),
+    };
+  });
+}
+
+/**
+ * Read-only lookup of a committed result, for writers that compute their plan
+ * from current balances before opening the transaction: a retry must replay the
+ * original answer before that plan is recomputed (and possibly refused) from
+ * balances the original request already changed.
+ */
+export async function findCompletedFinancialOperation<T>(
+  rawInput: DurableFinancialOperationInput
+): Promise<DurableFinancialOperationResult<T> | null> {
+  const input = validateInput(rawInput);
+  return db.transaction(async (tx) => {
+    const stored = await readStoredRequest<T>(tx, input);
+    if (!stored) return null;
+    assertCompatible(input, stored);
+    if (stored.state !== "completed" || stored.resultBody === null) return null;
+    return { value: stored.resultBody, replayed: true, resultReference: stored.resultReference };
+  });
+}

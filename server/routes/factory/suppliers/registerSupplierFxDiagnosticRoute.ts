@@ -12,7 +12,7 @@ import {
   factorySuppliers,
 } from "@shared/schema";
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
-import { getRawMaterialReconciliation } from "../../../services/factory/rawMaterialReconciliation";
+import { getRawMaterialReconciliation } from "../../../services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 import { lineAmount } from "../../../lib/money";
 
 export const ADMIN_ROLES = ["Admin", "Developer"] as const;

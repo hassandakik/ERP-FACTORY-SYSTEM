@@ -160,7 +160,7 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
         >
           {allSelected ? "Clear selection" : "Select all approved / unpaid"}
         </Button>
-        <strong className="ml-auto tabular-nums">
+        <strong className="ms-auto tabular-nums">
           {chosen.length} selected · {usd(total)}
         </strong>
         <Button
@@ -172,7 +172,7 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
             void download();
           }}
         >
-          <Download className="mr-1 h-4 w-4" /> {exporting ? "Exporting…" : "Export Excel"}
+          <Download className="me-1 h-4 w-4" /> {exporting ? "Exporting…" : "Export Excel"}
         </Button>
         <Button
           type="button"

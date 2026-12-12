@@ -1,7 +1,6 @@
 /**
  * Phase 10 UI consistency contracts, rendered: the shared workspace primitives
- * produce a keyboard-reachable labelled table region, phone-first toolbars and
- * action bars (stacked, then two columns from 360px, then a row), the page
+ * produce phone-first action bars (stacked, then two columns from 360px, then a row), the page
  * header's semantic navigation with record cursor controls fed by the cursor
  * navigation context, and page states whose pending action is busy and
  * disabled while the secondary action is held.
@@ -19,12 +18,7 @@ vi.mock("wouter", async (importOriginal) => ({
   useLocation: () => ["/stock-items/1", vi.fn()],
 }));
 
-import {
-  FormActionBar,
-  ResponsiveTableFrame,
-  WorkspaceActions,
-  WorkspaceToolbar,
-} from "@/components/ui/workspace-layout";
+import { FormActionBar, WorkspaceActions } from "@/components/ui/workspace-layout";
 import { PageHeader } from "@/components/PageHeader";
 import { CursorNavProvider, useCursorNav } from "@/contexts/CursorNavContext";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -34,23 +28,9 @@ const classes = (element: Element) => element.className.split(/\s+/);
 afterEach(() => cleanup());
 
 describe("Phase 10 UI consistency contracts", () => {
-  it("renders a focusable, labelled, horizontally scrolling table frame", () => {
-    render(
-      <ResponsiveTableFrame data-testid="frame" className="max-h-96">
-        <table />
-      </ResponsiveTableFrame>
-    );
-    const frame = screen.getByRole("region", { name: "Scrollable data table" });
-    expect(frame).toHaveAttribute("tabindex", "0");
-    expect(classes(frame)).toEqual(expect.arrayContaining(["overflow-x-auto", "min-w-0", "max-h-96"]));
-  });
-
-  it("stacks toolbars and action bars on phones and lines them up from the small breakpoint", () => {
+  it("stacks action bars on phones and lines them up from the small breakpoint", () => {
     render(
       <>
-        <WorkspaceToolbar data-testid="toolbar">
-          <input aria-label="Search" />
-        </WorkspaceToolbar>
         <FormActionBar data-testid="form-actions">
           <button>Cancel</button>
           <button>Save</button>
@@ -59,9 +39,6 @@ describe("Phase 10 UI consistency contracts", () => {
           <button>Export</button>
         </WorkspaceActions>
       </>
-    );
-    expect(classes(screen.getByTestId("toolbar"))).toEqual(
-      expect.arrayContaining(["flex-col", "sm:flex-row", "[&_input]:w-full", "**:[[role=combobox]]:w-full"])
     );
     for (const id of ["form-actions", "actions"]) {
       // Primary action last in source, first on phones; two columns from 360px; a row from sm.

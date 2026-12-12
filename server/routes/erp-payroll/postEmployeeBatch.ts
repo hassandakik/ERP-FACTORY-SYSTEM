@@ -5,12 +5,12 @@
  * returns the voucher already posted and moves no balance again.
  */
 import type { DbTransaction } from "../../db";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import {
   postErpVoucherTx,
   type ErpPostingResult,
   type ErpVoucherPostingInput,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export async function postEmployeeVoucherTx(
   tx: DbTransaction,

@@ -10,7 +10,7 @@ import {
   RAW_STOCK_IMPORT_AUDIT,
   sendStockImportRefusal,
 } from "../../../services/factory/stockImportPolicy";
-import { requestRole } from "../../../services/accounting/accountHistoryPolicy";
+import { requestRole } from "../../../services/accounting/account/accountHistoryPolicy";
 import { createFactorySupplierTx, updateFactorySupplierTx } from "../suppliers/crud/factorySupplierWrites";
 import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
 import { and, eq, ilike } from "drizzle-orm";

@@ -10,13 +10,15 @@ import { z } from "zod";
 import { logger } from "../../lib/logger";
 import { SESSION_COOKIE_NAME } from "../../services/security/sessionCookiePolicy";
 import { storage } from "../../storage";
+import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 import {
   advanceCurrentSessionAfterPasswordChange,
   replacePasswordAndRevokeSessions,
 } from "../../services/security/userPasswordChangeService";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { hashPassword, verifyPassword } from "../_helpers";
+import { hashPassword, verifyPassword } from "../helpers/_helpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // Logout is public and must always succeed, so only the body shape is checked.
 const logoutInput = { body: emptyBody } satisfies RequestSchemas;
@@ -28,6 +30,44 @@ const changeOwnPasswordInput = {
     confirmPassword: z.string().optional(),
   }),
 } satisfies RequestSchemas;
+
+/**
+ * The signed-in user as GET /api/auth/me returns it (no password), with the
+ * session's current company, role and POS context. Null when signed out.
+ * GET /api/bootstrap answers the same shape.
+ */
+export async function authenticatedUserPayload(req: Request) {
+  if (!req.user) return null;
+  let username = req.user.username || req.session.username;
+  if (!username && req.session.userId) {
+    try {
+      const dbUser = await storage.getUser(req.session.userId);
+      if (dbUser?.username) {
+        username = dbUser.username;
+        req.session.username = username;
+      }
+    } catch (error: unknown) {
+      logger.warn("[auth/me] Could not hydrate username from DB:", { error: getErrorMessage(error) });
+    }
+  }
+  const { password: _password, ...userWithoutPassword } = req.user;
+  return {
+    ...userWithoutPassword,
+    username,
+    currentRole: req.session.currentRole ?? null,
+    currentCompanyId: req.session.currentCompanyId ?? null,
+    currentLocationId: req.session.currentLocationId ?? null,
+    currentPOSStation: req.session.currentPOSStation ?? null,
+    assignedLocationId: req.session.currentLocationId ?? req.user.assignedLocationId ?? null,
+    posStation: req.session.currentPOSStation ?? req.user.posStation ?? null,
+    cashAccountId: req.session.cashAccountId ?? req.user.cashAccountId ?? null,
+    canSellNegativeStock: req.session.canSellNegativeStock ?? req.user.canSellNegativeStock ?? false,
+    posViewOnly: Boolean(req.session.posViewOnly ?? false),
+    daybookEditDays: req.session.daybookEditDays ?? req.user.daybookEditDays ?? null,
+    canAccessCustomers: req.session.canAccessCustomers ?? req.user.canAccessCustomers ?? false,
+    canDeleteRecords: req.session.canDeleteRecords ?? false,
+  };
+}
 
 export function registerCoreAuthSessionRoutes(app: Express) {
   app.post("/api/auth/logout", validateRequest(logoutInput), (req, res) => {
@@ -62,36 +102,9 @@ export function registerCoreAuthSessionRoutes(app: Express) {
   });
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
-    if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-    let username = req.user.username || req.session.username;
-    if (!username && req.session.userId) {
-      try {
-        const dbUser = await storage.getUser(req.session.userId);
-        if (dbUser?.username) {
-          username = dbUser.username;
-          req.session.username = username;
-        }
-      } catch (error: unknown) {
-        logger.warn("[auth/me] Could not hydrate username from DB:", { error: getErrorMessage(error) });
-      }
-    }
-    const { password: _password, ...userWithoutPassword } = req.user;
-    res.json({
-      ...userWithoutPassword,
-      username,
-      currentRole: req.session.currentRole ?? null,
-      currentCompanyId: req.session.currentCompanyId ?? null,
-      currentLocationId: req.session.currentLocationId ?? null,
-      currentPOSStation: req.session.currentPOSStation ?? null,
-      assignedLocationId: req.session.currentLocationId ?? req.user.assignedLocationId ?? null,
-      posStation: req.session.currentPOSStation ?? req.user.posStation ?? null,
-      cashAccountId: req.session.cashAccountId ?? req.user.cashAccountId ?? null,
-      canSellNegativeStock: req.session.canSellNegativeStock ?? req.user.canSellNegativeStock ?? false,
-      posViewOnly: Boolean(req.session.posViewOnly ?? false),
-      daybookEditDays: req.session.daybookEditDays ?? req.user.daybookEditDays ?? null,
-      canAccessCustomers: req.session.canAccessCustomers ?? req.user.canAccessCustomers ?? false,
-      canDeleteRecords: req.session.canDeleteRecords ?? false,
-    });
+    const payload = await authenticatedUserPayload(req);
+    if (!payload) return res.status(401).json(apiError("AUTH_REQUIRED"));
+    res.json(payload);
   });
 
   app.patch(
@@ -104,8 +117,8 @@ export function registerCoreAuthSessionRoutes(app: Express) {
         const { currentPassword, newPassword, confirmPassword } = req.body;
         if (!currentPassword || !newPassword || !confirmPassword)
           return res.status(400).json({ message: "All password fields are required." });
-        if (newPassword.trim().length < 6)
-          return res.status(400).json({ message: "New password must be at least 6 characters." });
+        if (isPasswordTooShort(newPassword))
+          return res.status(400).json({ message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
         if (newPassword !== confirmPassword)
           return res.status(400).json({ message: "New password and confirmation do not match." });
 

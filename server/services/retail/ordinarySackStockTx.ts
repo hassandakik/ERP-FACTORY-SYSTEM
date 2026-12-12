@@ -3,17 +3,17 @@ import { retailStockOperations, retailStockMovements } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { loadSackPosSourcesTx, bookedTrackedCostTx, findOriginalAllocation } from "./retailSackPosStockTx";
-import { planSackStockRemoval, type AvailableRange } from "./retailSackPosAllocation.mjs";
-import { applyPhysicalRangeChange } from "./retailSackStockChanges.mjs";
-import { verifySackCustodyTx, activeSackInventoryAccountTx } from "./retailSackCustody";
-import { assertPriorSackOffloadsTx } from "./assertPriorSackOffloadsTx";
-import { assertSubmittedSackAssetTx } from "./assertSubmittedSackAssetTx";
-import { readSubmittedSack, exactSackRangeValue } from "./retailSackBatchModel";
+import { planSackStockRemoval, type AvailableRange } from "./retail-sack-custody/retailSackPosAllocation.mjs";
+import { applyPhysicalRangeChange } from "./shared/retailSackStockChanges.mjs";
+import { verifySackCustodyTx, activeSackInventoryAccountTx } from "./retail-sack-custody/retailSackCustody";
+import { assertPriorSackOffloadsTx } from "./retail-sack-custody/assertPriorSackOffloadsTx";
+import { assertSubmittedSackAssetTx } from "./retail-sack-custody/assertSubmittedSackAssetTx";
+import { readSubmittedSack, exactSackRangeValue } from "./retail-sack-custody/retailSackBatchModel";
 import { lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
-import { projectStockReceipt } from "./retailSackReceiptProjection.mjs";
-import { postRetailJournalTx, retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
+import { projectStockReceipt } from "./retail-sack-custody/retailSackReceiptProjection.mjs";
+import { postRetailJournalTx, retailSystemAccountIdTx, type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
 import { RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT, type RetailStockValueTracker } from "./retailInventoryJournal";
-import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
+import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
 
 type Basis = {
   companyId: number;

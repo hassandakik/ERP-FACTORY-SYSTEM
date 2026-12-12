@@ -1,10 +1,10 @@
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
-import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priorityAutoAllocation";
-import { recordAutomaticDailyScansTx } from "../factoryDailyScanPolicy";
+import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { recordAutomaticDailyScansTx } from "../daily-scan/factoryDailyScanPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryMixBatches, stockGroups, stockItems } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";

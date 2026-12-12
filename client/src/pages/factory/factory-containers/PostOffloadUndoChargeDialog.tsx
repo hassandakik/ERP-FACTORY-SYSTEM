@@ -2,6 +2,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import type { ContainerWithSupplier } from "@/pages/factory/factory-containers/otwHelpers";
 import type { HistoryRow } from "@/pages/factory/factory-containers/postoffloaddialog/types";
@@ -49,7 +50,7 @@ export function PostOffloadUndoChargeDialog({
       >
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <DialogTitle className="flex items-center gap-2 text-destructive-soft-foreground">
               <AlertTriangle className="h-5 w-5" /> Undo Post-Offload Charge
             </DialogTitle>
           </DialogHeader>
@@ -66,7 +67,7 @@ export function PostOffloadUndoChargeDialog({
                   : ""}
               </p>
             </div>
-            <ul className="text-sm text-muted-foreground list-disc pl-4 space-y-0.5">
+            <ul className="text-sm text-muted-foreground list-disc ps-4 space-y-0.5">
               <li>Container landed cost reverted</li>
               <li>Raw-stock cost per kg reverted</li>
               <li>Supplier locked rate reverted</li>
@@ -75,15 +76,14 @@ export function PostOffloadUndoChargeDialog({
               <li>Reversing daybook entry created</li>
             </ul>
             {isLegacy && (
-              <div className="rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-3 space-y-2">
-                <p className="text-amber-800 dark:text-amber-300 font-medium flex items-center gap-1.5">
+              <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-2">
+                <p className="text-warning-soft-foreground font-medium flex items-center gap-1.5">
                   <AlertTriangle className="h-4 w-4" /> Legacy charge — original supplier rate required
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Enter the supplier locked rate that was in effect immediately before this charge was applied.
                 </p>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.000001"
                   value={undoLegacyRate}
                   onChange={(e) => setUndoLegacyRate(e.target.value)}

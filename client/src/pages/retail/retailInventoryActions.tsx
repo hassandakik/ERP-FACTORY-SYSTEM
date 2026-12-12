@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
-import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 /** Every cached query that shows Retail catalog stock, styles or variants. */
 export function refreshRetailCatalog() {
@@ -69,18 +70,20 @@ interface LabelSelectionBarProps {
 
 /** Fixed bottom bar for the barcodes selected for label printing. */
 export function RetailLabelSelectionBar({ count, printDisabled, onClear, onPrint }: LabelSelectionBarProps) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   if (count === 0) return null;
   return (
     <div data-phone-action-bar="true" className={phoneActionBarClasses}>
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-sm" data-i18n-ui>
-          Selected for labels: {count}
+          {tNode("retail.retailInventoryActions.selectedForLabels", { count })}
         </span>
         <Button variant="ghost" onClick={onClear}>
-          Clear
+          {t("retail.retailInventoryActions.clear")}
         </Button>
         <Button disabled={printDisabled} onClick={onPrint}>
-          <Printer className="mr-2 h-4 w-4" /> Print labels
+          <Printer className="me-2 h-4 w-4" /> {t("retail.retailInventoryActions.printLabels")}
         </Button>
       </div>
     </div>

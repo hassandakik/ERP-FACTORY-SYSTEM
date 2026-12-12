@@ -2,7 +2,7 @@
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { authorizedStockTransferOrderWaWebhook } from "./security/stockTransferOrderWaWebhookAuthentication";
-import { cleanGreenApiCredential } from "./whatsappGroupSettings";
+import { cleanGreenApiCredential } from "./whatsapp-green-api-transport/whatsappGroupSettings";
 import {
   fetchGreenApiReadOnly,
   fetchGreenApiWithAuthFallback,

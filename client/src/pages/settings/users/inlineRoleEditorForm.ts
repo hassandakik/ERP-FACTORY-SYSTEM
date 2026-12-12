@@ -1,4 +1,5 @@
 // Extracted from ./useInlineRoleEditorState.ts: loading, resetting and saving the inline role form.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Dispatch, SetStateAction } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Location, UserCompanyRole } from "@shared/schema";
@@ -62,7 +63,7 @@ export function applyEditingRole(editingRole: UserCompanyRole, setters: RoleForm
   setters.setCanAccessCustomers(editingRole.canAccessCustomers ?? false);
   setters.setCanDeleteRecords(editingRole.canDeleteRecords ?? false);
 
-  if (editingRole.role === "POS") {
+  if (hasRolePermission(editingRole.role, "pos.terminal")) {
     loadPosLocationAssignments(editingRole, setters);
   } else {
     setters.setSelectedLocationIds([]);
@@ -137,7 +138,7 @@ function roleAssignmentPayload(input: RoleSaveInput) {
     canSellNegativeStock: input.canSellNegativeStock,
     posViewOnly: isPOS ? input.posViewOnly : false,
     canAccessCustomers: isPOS ? input.canAccessCustomers : Boolean(input.editingRole?.canAccessCustomers),
-    canDeleteRecords: role === "Manager" || isTester ? input.canDeleteRecords : false,
+    canDeleteRecords: hasRolePermission(role, "company.manager") || isTester ? input.canDeleteRecords : false,
   };
 }
 

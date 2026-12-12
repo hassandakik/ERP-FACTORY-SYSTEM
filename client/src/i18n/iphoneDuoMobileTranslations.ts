@@ -46,7 +46,7 @@ const messages = {
   daysSincePort: { en: "Days since port", ar: "أيام منذ مغادرة الميناء", fr: "Jours depuis le port" },
   truck: { en: "Truck", ar: "الشاحنة", fr: "Camion" },
   documents: { en: "Documents", ar: "المستندات", fr: "Documents" },
-  received: { en: "Received", ar: "تم الاستلام", fr: "Reçus" },
+  received: { en: "Received", ar: "تم الاستلام", fr: "Reçu" },
   pending: { en: "Pending", ar: "قيد الانتظار", fr: "En attente" },
   moreTrackingDetails: { en: "More tracking details", ar: "مزيد من تفاصيل التتبع", fr: "Détails supplémentaires du suivi" },
   transporter: { en: "Transporter", ar: "الناقل", fr: "Transporteur" },

@@ -23,7 +23,7 @@ import { loadESLint } from "eslint";
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
 
-export const LINT_PATTERNS = ["client/src/**/*.{ts,tsx}", "server/**/*.ts", "shared/**/*.ts"];
+export const LINT_PATTERNS = ["client/src/**/*.{ts,tsx}", "server/**/*.ts", "shared/**/*.ts", "scripts/**/*.mjs"];
 export const LINT_REPORT_PATH = "artifacts/lint/eslint-report.json";
 
 const ROOT = process.cwd();

@@ -10,6 +10,7 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { InventoryTableRow } from "./InventoryTableRow";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface InventoryTableProps {
   stockQueryEnabled?: boolean;
@@ -121,30 +122,28 @@ export function InventoryTable({
                 <td className="px-3"></td>
                 {showMovement ? (
                   <>
-                    <td className="px-3 text-right font-mono font-bold text-muted-foreground">
+                    <td className="px-3 text-end font-mono font-bold text-muted-foreground">
                       {Math.floor(totals.opening).toLocaleString()} BL
                     </td>
-                    <td className="px-3 text-right font-mono font-bold">
+                    <td className="px-3 text-end font-mono font-bold">
                       {Math.floor(totals.closing).toLocaleString()} BL
                     </td>
-                    <td className="px-3 text-right font-mono font-bold">
+                    <td className="px-3 text-end font-mono font-bold">
                       {`${totals.movement > 0 ? "+" : ""}${Math.floor(totals.movement).toLocaleString()} BL`}
                     </td>
                   </>
                 ) : (
-                  <td className="px-3 text-right font-mono font-bold">
+                  <td className="px-3 text-end font-mono font-bold">
                     {renderColumnHeader
-                      ? locationQuantityTotal(filteredStockItems).toLocaleString(undefined, {
-                          maximumFractionDigits: 6,
-                        })
+                      ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
                       : Math.floor(totals.closing).toLocaleString()}
-                    <span className="ml-3">BL</span>
+                    <span className="ms-3">BL</span>
                   </td>
                 )}
                 {canViewCost && (
                   <>
                     <td className="px-3"></td>
-                    <td className="px-3 text-right font-mono font-bold">{formatAmount(totals.value)}</td>
+                    <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
                   </>
                 )}
               </tr>

@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import Daybook from "@/pages/Daybook";
+import Daybook from "@/pages/daybook/Daybook";
 import { ADMIN, daybookApi, page, voucher } from "./daybookFixtures";
 
 const line = (

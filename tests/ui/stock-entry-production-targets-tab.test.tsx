@@ -21,10 +21,10 @@ vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")
 vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks")).connectivityMock);
 vi.mock("@/contexts/LocationContext", async () => (await import("./pageMocks")).locationContextMock);
 vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks")).cursorNavMock);
-vi.mock("@/pages/factory/FactoryProductionTargets", () => ({
+vi.mock("@/pages/factory/bale-stock-entry/FactoryProductionTargets", () => ({
   default: () => <div data-testid="production-targets-page" />,
 }));
-vi.mock("@/pages/factory/FactoryAttendance", () => ({ default: () => <div data-testid="attendance-page" /> }));
+vi.mock("@/pages/factory/workers-hub/FactoryAttendance", () => ({ default: () => <div data-testid="attendance-page" /> }));
 
 beforeEach(() => {
   resetPageState();
@@ -42,7 +42,7 @@ const fullAccess = () => [[[FACTORY_MY_ACCESS_URL, 1], factoryFullAccess()]] as 
 describe("Production Targets and Attendance placement", () => {
   it("opens Production Targets inside Bale Stock Entry from the tab link, with no Attendance Register tab", async () => {
     window.history.replaceState(null, "", "/factory/stock-entry?tab=production-targets");
-    const { default: BaleStockEntry } = await import("@/pages/factory/BaleStockEntry");
+    const { default: BaleStockEntry } = await import("@/pages/factory/bale-stock-entry/BaleStockEntry");
     renderWithProviders(<BaleStockEntry />, { seedQueries: fullAccess() });
 
     const tab = await screen.findByTestId("tab-production-targets");
@@ -53,7 +53,7 @@ describe("Production Targets and Attendance placement", () => {
 
   it("keeps Attendance in the Workers hub of Payroll & Benefits", async () => {
     const user = userEvent.setup();
-    const { default: FactoryPayrollHub } = await import("@/pages/factory/FactoryPayrollHub");
+    const { default: FactoryPayrollHub } = await import("@/pages/factory/payroll-hub/FactoryPayrollHub");
     renderWithProviders(<FactoryPayrollHub />, { seedQueries: fullAccess() });
 
     await user.click(await screen.findByRole("tab", { name: /attendance/i }));

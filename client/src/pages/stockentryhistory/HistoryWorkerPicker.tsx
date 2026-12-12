@@ -39,7 +39,7 @@ export function HistoryWorkerPicker({
         aria-label={label}
         aria-haspopup="listbox"
         data-testid={testId}
-        className={`inline-flex items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+        className={`inline-flex items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-start focus-visible:ring-2 focus-visible:ring-ring ${className}`}
         onClick={() => setOpen(true)}
       >
         <span className="truncate">{displayName}</span>

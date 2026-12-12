@@ -66,7 +66,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
             <table className="w-full caption-bottom text-sm border-collapse">
               <thead className="[&_tr]:border-b sticky top-0 z-30">
                 <tr className="border-b">
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground min-w-[200px] sticky top-0 left-0 bg-muted z-50 border-r shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
+                  <th className="h-12 px-4 text-start align-middle font-medium text-muted-foreground min-w-[200px] sticky top-0 start-0 bg-muted z-50 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
                     Item
                   </th>
                   {selectedLocations.map((location) => (
@@ -87,12 +87,12 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
                       {...activationProps(() => toggleGroup(group.id), { role: null })}
                       data-testid={`group-row-${group.id}`}
                     >
-                      <td className="p-4 align-middle font-medium sticky left-0 bg-muted/50 z-20 border-r shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
+                      <td className="p-4 align-middle font-medium sticky start-0 bg-muted/50 z-20 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
                         <div className="flex items-center gap-2">
                           {expandedGroups.has(group.id) ? (
                             <ChevronDown className="h-4 w-4" />
                           ) : (
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                           )}
                           {group.name}
                           <Badge variant="secondary" className="text-xs">
@@ -119,7 +119,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
                             data-testid={`item-row-${item.id}`}
                             className="border-b transition-colors hover:bg-muted/50 bg-background"
                           >
-                            <td className="p-4 align-middle pl-8 sticky left-0 bg-background z-20 border-r shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
+                            <td className="p-4 align-middle ps-8 sticky start-0 bg-background z-20 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
                               <p className="text-sm">{item.name}</p>
                             </td>
                             {selectedLocations.map((location, colIndex) => {

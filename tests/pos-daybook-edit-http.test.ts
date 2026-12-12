@@ -6,7 +6,7 @@ import { cleanupTestData, closeTestServer, getInventoryQty, seedTestData, type T
 
 const PREFIX = `p3pos${Date.now().toString(36)}`;
 let ctx: TestContext;
-let cashier: request.SuperAgentTest;
+let cashier: ReturnType<typeof request.agent>;
 let cashierId = "";
 let voucherId = 0;
 let shiftId = 0;
@@ -42,7 +42,7 @@ beforeAll(async () => {
     [cashierId, ctx.companyId, ctx.locationId]
   );
 
-  cashier = request.agent(ctx.app) as request.SuperAgentTest;
+  cashier = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await cashier.post("/api/auth/login").send({ username, password: "testpassword123" });
   expect(login.status, login.text).toBe(200);
   const selected = await cashier.post("/api/auth/set-company").send({ companyId: ctx.companyId });

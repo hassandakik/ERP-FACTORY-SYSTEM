@@ -4,7 +4,7 @@ import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { fxDay } from "../accounting/monetaryFxRates";
+import { fxDay } from "../accounting/monetary-fx/monetaryFxRates";
 import { writeAuditEvent } from "../audit";
 import type { RentalOriginModule } from "../accounting/unifiedAccountingFoundation";
 

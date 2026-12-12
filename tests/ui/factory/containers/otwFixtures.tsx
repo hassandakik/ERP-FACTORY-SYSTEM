@@ -1,7 +1,7 @@
 /** Fixtures and the mount helper for the on-the-way (OTW) container tracking tab. */
 import React from "react";
 import { screen, within } from "@testing-library/react";
-import FactoryOtwTrackingTab from "@/pages/factory/FactoryOtwTrackingTab";
+import FactoryOtwTrackingTab from "@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab";
 import type { OtwTrackingTabProps } from "@/pages/factory/factoryotwtrackingtab/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { container, type ContainerRow } from "./containerFixtures";

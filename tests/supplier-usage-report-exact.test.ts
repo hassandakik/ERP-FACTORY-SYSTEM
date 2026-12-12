@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const captured = vi.hoisted(() => ({ summaries: [] as Array<Record<string, unknown>> }));
-vi.mock("../server/routes/factory/_helpers", () => ({ getUserHideAllCosts: async () => false }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ getUserHideAllCosts: async () => false }));
 vi.mock("../server/routes/factory-reports/_helpers", () => ({
   generateEmptyExcel: vi.fn(),
   generateEmptyPdf: vi.fn(),

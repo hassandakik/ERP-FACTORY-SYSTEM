@@ -11,7 +11,7 @@
 import Decimal from "decimal.js";
 import type { DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { fxDay } from "../accounting/monetaryFxRates";
+import { fxDay } from "../accounting/monetary-fx/monetaryFxRates";
 import {
   getDuePeriods,
   getRentalBillingDay,

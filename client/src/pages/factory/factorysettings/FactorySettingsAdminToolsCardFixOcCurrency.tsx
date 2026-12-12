@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertTriangle, CheckCircle, DollarSign, Loader2, Search } from "lucide-react";
 import { useFactorySettingsAdminToolsState } from "./useFactorySettingsAdminToolsState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FactorySettingsAdminToolsCardFixOcCurrency({
   ocFixMutation,
@@ -36,9 +37,9 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
             data-testid="button-oc-currency-preview"
           >
             {ocPreviewMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Search className="h-4 w-4 mr-2" />
+              <Search className="h-4 w-4 me-2" />
             )}
             Preview
           </Button>
@@ -49,9 +50,9 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
               data-testid="button-oc-currency-apply"
             >
               {ocFixMutation.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               ) : (
-                <DollarSign className="h-4 w-4 mr-2" />
+                <DollarSign className="h-4 w-4 me-2" />
               )}
               Apply Fix — Re-post as USD ({ocPreview.length} container{ocPreview.length !== 1 ? "s" : ""})
             </Button>
@@ -60,7 +61,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
 
         {ocPreview && ocPreview.length > 0 && (
           <div className="space-y-2" data-testid="section-oc-preview">
-            <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 p-2 bg-amber-50 dark:bg-amber-950/30 rounded-md">
+            <div className="flex items-center gap-2 text-sm text-warning-soft-foreground p-2 bg-warning-soft rounded-md">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>
                 Found <strong>{ocPreview.length}</strong> container{ocPreview.length !== 1 ? "s" : ""} with non-USD
@@ -74,7 +75,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
                   <TableRow>
                     <TableHead>Container</TableHead>
                     <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-end">Amount</TableHead>
                     <TableHead className="text-center">Current Currency</TableHead>
                     <TableHead className="text-center">Will Become</TableHead>
                   </TableRow>
@@ -92,19 +93,16 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
                           </TableCell>
                         )}
                         <TableCell className="text-muted-foreground">{charge.description}</TableCell>
-                        <TableCell className="text-right font-mono">
-                          {parseFloat(charge.amount).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                        <TableCell className="text-end font-mono">
+                          {formatNumber(parseFloat(charge.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="text-center">
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-destructive-soft text-destructive-soft-foreground">
                             {charge.currencyCode}
                           </span>
                         </TableCell>
                         <TableCell className="text-center">
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-soft text-success-soft-foreground">
                             USD
                           </span>
                         </TableCell>
@@ -119,7 +117,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
 
         {ocFixResult && (
           <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm" data-testid="text-oc-fix-result">
-            <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+            <CheckCircle className="h-4 w-4 text-success-soft-foreground shrink-0" />
             <span>
               Done — {ocFixResult.fixed} container{ocFixResult.fixed !== 1 ? "s" : ""} re-posted in USD. The accounting
               ledger now shows USD for those other charges.

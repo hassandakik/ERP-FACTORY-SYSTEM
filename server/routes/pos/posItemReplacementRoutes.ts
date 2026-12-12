@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../auth";
@@ -36,7 +37,7 @@ const bulkReplacementInput = { query: emptyQuery, body: bulkReplacementSchema } 
 
 async function ensureErpCorrectionAccess(req: Request, res: Response): Promise<boolean> {
   const role = req.session?.currentRole ?? req.user?.role;
-  if (role === "POS") {
+  if (hasRolePermission(role, "pos.terminal")) {
     res.status(403).json({ message: "POS item replacement is available from ERP only" });
     return false;
   }
@@ -50,7 +51,7 @@ async function ensureErpCorrectionAccess(req: Request, res: Response): Promise<b
 
   // Mirror /api/my-erp-pages: Admin/Developer have full ERP access, while
   // every other ERP role must explicitly have the POS feature assigned.
-  if (role === "Admin" || role === "Developer") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
   const pageKeys = await storage.getErpUserPageAccess(companyId, userId);
   if (!pageKeys.includes("pos")) {
     res.status(403).json({ message: "You do not have access to POS item replacement" });

@@ -4,7 +4,7 @@
  */
 import { screen } from "@testing-library/react";
 import { vi } from "vitest";
-import BaleStockEntry from "@/pages/factory/BaleStockEntry";
+import BaleStockEntry from "@/pages/factory/bale-stock-entry/BaleStockEntry";
 import { renderPage, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 

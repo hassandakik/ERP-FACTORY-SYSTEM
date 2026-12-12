@@ -9,6 +9,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Contract, Unit } from "../types";
 import { billingDayLabel } from "../utils";
 import { useApiBase } from "../shared";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB: EDIT CONTRACT INFO
@@ -49,9 +51,9 @@ function EditInfoForm({
   const [linkedCompanyId, setLinkedCompanyId] = useState<number | null>(contract.linkedCompanyId ?? null);
 
   const { data: allCompanies = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
     queryFn: async () => {
-      const res = await fetch("/api/companies", { credentials: "include" });
+      const res = await fetch(API.companies.list.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load companies");
       return res.json();
     },
@@ -155,8 +157,7 @@ function EditInfoForm({
           </div>
           <div>
             <Label>Guarantee Amount</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               value={guaranteeAmount}
               onChange={(e) => setGuaranteeAmount(e.target.value)}

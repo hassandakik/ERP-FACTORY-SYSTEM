@@ -77,7 +77,7 @@ function IndividualAccessActions({ state }: { state: IndividualAccessState }) {
           disabled={state.changeCount === 0 || busy}
           data-testid="button-save-individual-access"
         >
-          {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+          {busy && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
           {busy ? tr("saving") : tr("save")}
         </Button>
         <Button
@@ -97,7 +97,7 @@ function IndividualAccessActions({ state }: { state: IndividualAccessState }) {
           {tr("clearAll")}
         </Button>
         {state.changeCount > 0 && (
-          <span className="text-xs text-amber-700 dark:text-amber-300" role="status">
+          <span className="text-xs text-warning-soft-foreground" role="status">
             {state.changeCount} {tr("unsaved")}
           </span>
         )}
@@ -143,7 +143,7 @@ function IndividualAccessBody({ state }: { state: IndividualAccessState }) {
         {tr("role")}: <strong>{data.role}</strong>
       </p>
       {data.self && (
-        <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="individual-access-self">
+        <p className="text-sm text-warning-soft-foreground" data-testid="individual-access-self">
           {tr("selfNote")}
         </p>
       )}
@@ -165,13 +165,13 @@ export function IndividualAccessCard({ userId }: { userId: string | undefined })
                 <UserCog className="h-4 w-4" />
                 {state.tr("title")}
                 {state.activeCount > 0 && (
-                  <Badge variant="secondary" className="ml-1 text-xs font-normal">
+                  <Badge variant="secondary" className="ms-1 text-xs font-normal">
                     {state.activeCount} {state.tr("activeCount")}
                   </Badge>
                 )}
               </CardTitle>
               <div className="text-muted-foreground">
-                {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
               </div>
             </div>
           </CardHeader>

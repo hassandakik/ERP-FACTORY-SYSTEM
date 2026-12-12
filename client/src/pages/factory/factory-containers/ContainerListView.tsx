@@ -84,7 +84,7 @@ export function ContainerListView({
             <>
               {hasActiveFilters && (
                 <Button variant="outline" type="button" onClick={onResetFilters} data-testid="button-reset-filters">
-                  <RotateCcw className="mr-2 h-4 w-4" />
+                  <RotateCcw className="me-2 h-4 w-4" />
                   Reset filters
                 </Button>
               )}
@@ -145,7 +145,7 @@ export function ContainerListView({
                 <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
                   Commission
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+                <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
                   Weight (kg)
                 </TableHead>
                 <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">

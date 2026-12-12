@@ -4,7 +4,7 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import type { useFactoryLocationInventory } from "../../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { useState } from "react";
@@ -22,6 +22,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { API } from "@/lib/api/endpoints";
 
 export function RenameLocationDialog({
   renameDialogOpen,
@@ -51,7 +52,7 @@ export function RenameLocationDialog({
     },
     onSuccess: (result) => {
       toast({ title: "Location deleted", description: `"${result.name}" was archived safely.` });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
       setDeleteMode(false);
       setDeleteConfirm("");

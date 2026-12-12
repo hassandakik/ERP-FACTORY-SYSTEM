@@ -34,9 +34,9 @@ import {
   confirmSackIntake,
   confirmSackIntakeSchema,
   sackConfirmationEnabled,
-} from "../services/retail/confirmSackIntake";
+} from "../services/retail/confirm-sack-intake/confirmSackIntake";
 
-import { changeSackContents, sackContentChangeSchema } from "../services/retail/changeSackContents";
+import { changeSackContents, sackContentChangeSchema } from "../services/retail/change-sack-contents/changeSackContents";
 
 import {
   previewSackSubmission,
@@ -62,7 +62,7 @@ import {
   reverseExternalPendingSack,
   reversePendingSackSchema,
   sackReversalEnabled,
-} from "../services/retail/reverseExternalPendingSack";
+} from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { readFactorySackTripForIntake } from "../services/retail/readFactorySackTripReconciliation";
 
 import {
@@ -75,7 +75,7 @@ import {
   previewFactorySackTripCorrection,
   reverseFactorySackTrip,
   reverseFactorySackTripSchema,
-} from "../services/retail/reverseFactorySackTrip";
+} from "../services/retail/reverse-sack-trip/reverseFactorySackTrip";
 const routeId = z.coerce.number().int().positive().max(2147483647);
 const sackParams = z.strictObject({ id: routeId });
 const paymentInput = {

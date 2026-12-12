@@ -5,7 +5,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { RetailVariantRow } from "./RetailCatalogVariantRow";
-import { sortRetailVariants, type RetailPhotoStatus, type RetailPriceStatus, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import {
+  sortRetailVariants,
+  type RetailPhotoStatus,
+  type RetailPriceStatus,
+  type RetailProduct,
+  type RetailVariant,
+} from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export type RetailVariantAction = "print" | "archive" | "restore" | "delete";
 
@@ -43,10 +51,18 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
       const search = filters.search?.trim().toLowerCase();
       if (search) {
         const compact = normalizeSearchText(search);
-        const matches = (text: string) => text.toLowerCase().includes(search) ||
-          (!!compact && text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").includes(compact));
-        if (!matches([product.code, product.name, product.brand.name].join(" ")) &&
-          !matches([variant.color, variant.size, variant.barcode, variant.sku ?? ""].join(" "))) return false;
+        const matches = (text: string) =>
+          text.toLowerCase().includes(search) ||
+          (!!compact &&
+            text
+              .toLowerCase()
+              .replace(/[^\p{L}\p{N}]+/gu, "")
+              .includes(compact));
+        if (
+          !matches([product.code, product.name, product.brand.name].join(" ")) &&
+          !matches([variant.color, variant.size, variant.barcode, variant.sku ?? ""].join(" "))
+        )
+          return false;
       }
       if (filters.color && norm(variant.color) !== norm(filters.color)) return false;
       if (filters.size && norm(variant.size) !== norm(filters.size)) return false;
@@ -110,12 +126,14 @@ function RetailStyleHeader({
 }: Pick<StyleCardProps, "product" | "onOpenProduct" | "onEdit" | "onArchiveProduct" | "changeDisabledReason"> & {
   styleQuantity: number;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex items-start gap-3 rounded-xl border border-border/50 bg-muted/20 p-3 sm:p-4">
       <div className="min-w-0 flex-1">
         <button
           type="button"
-          className="block max-w-full truncate text-left text-lg font-semibold tracking-tight hover:text-primary hover:underline"
+          className="block max-w-full truncate text-start text-lg font-semibold tracking-tight hover:text-primary hover:underline"
           onClick={() => onOpenProduct(product)}
           data-no-translate
         >
@@ -126,12 +144,12 @@ function RetailStyleHeader({
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground" data-i18n-ui>
-            In stock
+            {t("retail.retailCatalogList.inStock")}
           </span>{" "}
           <strong>{styleQuantity}</strong>
           {!product.active && (
-            <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-xs" data-i18n-ui>
-              Archived
+            <span className="ms-2 rounded-sm bg-muted px-1.5 py-0.5 text-xs" data-i18n-ui>
+              {t("retail.retailCatalogList.archived")}
             </span>
           )}
         </div>
@@ -174,6 +192,8 @@ function RetailStyleCard({
   onVariantAction,
   changeDisabledReason,
 }: StyleCardProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const rows = visibleVariants(product, filters);
   const rowIds = rows.map((variant) => variant.id);
   const allSelected = rowIds.length > 0 && rowIds.every((id) => selected.has(id));
@@ -200,7 +220,7 @@ function RetailStyleCard({
           <div className="space-y-3">
             <label className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
               <Checkbox checked={allSelected} onCheckedChange={(value) => onToggleProduct(rowIds, value === true)} />
-              <span>Select all sizes</span>
+              <span>{t("retail.retailCatalogList.selectAllSizes")}</span>
             </label>
             {rows.map((variant) => (
               <RetailVariantRow

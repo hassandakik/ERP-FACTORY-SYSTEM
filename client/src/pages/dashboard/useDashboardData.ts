@@ -20,6 +20,8 @@ import type {
   ProfitData,
 } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
+import { API } from "@/lib/api/endpoints";
+import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -60,20 +62,38 @@ export function useDashboardData() {
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [importCycleExpanded, setImportCycleExpanded] = useState(false);
 
+  const useErpAdjustments = appMode === "erp" && selectedCompany?.companyType === "erp";
   const {
     data: profitData,
-    isLoading,
-    isError,
-    refetch: refetchProfit,
+    isLoading: profitLoading,
+    isError: profitError,
+    refetch: refetchBaseProfit,
   } = useQuery<ProfitData>({
-    queryKey: ["/api/stats/net-profit", selectedCompany?.id],
+    // The canonical server report includes all financial contributions.
+    queryKey: useErpAdjustments
+      ? ["/api/stats/net-profit", selectedCompany?.id, "dashboard-canonical-position"]
+      : ["/api/stats/net-profit", selectedCompany?.id],
     queryFn: async () => {
-      const response = await modeApiRequest("GET", "/api/stats/net-profit");
+      const url = useErpAdjustments ? "/api/stats/net-profit?stockAdjustments=1" : "/api/stats/net-profit";
+      const response = await modeApiRequest("GET", url);
       if (!response.ok) throw new Error("Failed to fetch net profit");
       return await response.json();
     },
     enabled: !!selectedCompany,
+    ...(useErpAdjustments ? { staleTime: 30_000, refetchOnMount: "always" as const, refetchOnWindowFocus: true } : {}),
   });
+
+  const { incomeStatus, netPositionStatus } = getDashboardFinancialStatus({
+    profitLoading,
+    profitError,
+    hasProfitData: !!profitData,
+    gcRequired: false,
+    gcPending: false,
+    gcAmount: undefined,
+  });
+  const isLoading = netPositionStatus === "loading";
+  const isError = netPositionStatus === "unavailable";
+  const refetchProfit = refetchBaseProfit;
 
   const {
     data: importCycleData,
@@ -112,9 +132,9 @@ export function useDashboardData() {
   // normalize only for this observer. Other screens use the exact same query
   // key and may already have cached either the envelope or a legacy bare array.
   const { data: allAccounts = [] } = useQuery<AccountsAllPayload<Account>, Error, Account[]>({
-    queryKey: ["/api/accounts/all", selectedCompany?.id],
+    queryKey: [API.accounts.all.path, selectedCompany?.id],
     queryFn: async () => {
-      const response = await modeApiRequest("GET", "/api/accounts/all");
+      const response = await modeApiRequest("GET", API.accounts.all.path);
       if (!response.ok) throw new Error("Failed to fetch accounts");
       return (await response.json()) as AccountsAllPayload<Account>;
     },
@@ -234,6 +254,7 @@ export function useDashboardData() {
     importCycleExpanded,
     setImportCycleExpanded,
     profitData,
+    incomeStatus,
     isLoading,
     isError,
     refetchProfit,

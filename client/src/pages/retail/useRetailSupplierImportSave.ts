@@ -5,6 +5,8 @@ import type { RetailSupplierPurchaseDetail } from "./RetailSupplierImportHistory
 import type { SupplierPurchaseResult } from "./retailSupplierImportTypes";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useRetailSupplierImportForm } from "./useRetailSupplierImportForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export { useRetailSupplierImportSpreadsheet } from "./useRetailSupplierImportSpreadsheet";
 
 export function useRetailSupplierImportSave({
@@ -75,6 +77,8 @@ export function useRetailSupplierImportSave({
   | "toast"
   | "uploadedInvoiceCache"
 >) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   /** Inspect the durable receipt identity after a lost network response. Never submit stock again here. */
   const checkPurchaseStatus = async () => {
     try {
@@ -84,8 +88,8 @@ export function useRetailSupplierImportSave({
       });
       if (response.status === 404) {
         toast({
-          title: "No committed receipt found",
-          description: "The purchase is not recorded under this request ID. You may retry the unchanged import.",
+          title: t("retail.useRetailSupplierImportSave.noCommittedReceiptFound"),
+          description: t("retail.useRetailSupplierImportSave.thePurchaseIsNotRecordedUnder"),
         });
         return;
       }
@@ -123,7 +127,7 @@ export function useRetailSupplierImportSave({
       });
     } catch (error) {
       toast({
-        title: "Receipt status check failed",
+        title: t("retail.useRetailSupplierImportSave.receiptStatusCheckFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -152,7 +156,10 @@ export function useRetailSupplierImportSave({
         throw new Error("Resolve all import validation errors before confirming");
       const confirmed = await confirmAction({
         title: "Receive these items from the supplier?",
-        description: summary.totalCost === 0 ? "This records the stock receipt without a financial posting." : "This posts the inventory and supplier credit voucher.",
+        description:
+          summary.totalCost === 0
+            ? "This records the stock receipt without a financial posting."
+            : "This posts the inventory and supplier credit voucher.",
         details: [
           { label: "Items", value: summary.totalUnits },
           { label: "Supplier", value: knownSupplier?.legalName || knownSupplier?.name || "—" },
@@ -225,7 +232,7 @@ export function useRetailSupplierImportSave({
       if (error.message !== "Purchase confirmation cancelled") {
         setPostingError(error instanceof Error ? error.message : String(error));
         toast({
-          title: "Supplier purchase not posted",
+          title: t("retail.useRetailSupplierImportSave.supplierPurchaseNotPosted"),
           description: error instanceof Error ? error.message : String(error),
           variant: "destructive",
         });

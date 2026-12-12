@@ -14,7 +14,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
-import { removeDaybookEntriesForSource } from "../../services/factory/daybookSourceIntegrity";
+import { removeDaybookEntriesForSource } from "../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import { eq, and } from "drizzle-orm";
 import { rebuildPayrollGenVoucher } from "../payroll/_payrollAccountingHelper";
 import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments } from "@shared/schema";

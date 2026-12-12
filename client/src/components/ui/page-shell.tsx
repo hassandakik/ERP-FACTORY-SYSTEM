@@ -43,4 +43,4 @@ export function PageActions({ layout = "compact", className, ...props }: PageAct
   return <div className={cn(PAGE_ACTION_CLASSES[layout], className)} {...props} />;
 }
 
-export const financialNumberClassName = "text-right font-mono tabular-nums";
+export const financialNumberClassName = "text-end font-mono tabular-nums";

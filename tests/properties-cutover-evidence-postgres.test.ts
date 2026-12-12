@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
-import { collectCutoverDocuments } from "../server/services/intercompany/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../server/services/intercompany/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeCutoverEvidence";
-import { auditDigest } from "../server/services/intercompany/cutoverAuditCore";
+import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
+import { auditDigest } from "../server/services/intercompany/payment-core/cutoverAuditCore";
 
 describe("Properties phase 2 database evidence", () => {
   it("captures supplier history in the original posting company, links the historical parent, and does not post anything", async () => {

@@ -89,7 +89,7 @@ export function ComparisonResultView({ result }: { result: BaselineComparisonRes
         Selected-cell comparison only; not proof of full financial equivalence or approval to deliver.
       </p>
       <div className="overflow-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-start text-xs">
           <thead>
             <tr>
               {["Check", "Status", "Original", "Generated", "Difference"].map((h) => (

@@ -8,7 +8,7 @@
 
 - **Voucher payment and receipt exports:** `client/src/pages/vouchers/voucherActions.ts` — summary and detail; original account, voucher date and narration columns; numeric `Amount` / `Total Amount` fields instead of formatted strings. Zero valid entries remains an error; no vouchers are created by export.
 - **Factory Daybook:** `client/src/pages/factory/daybook/factoryDaybookExports.ts` — one-sheet summary and grouped-per-type detailed workbook; original transaction/base currency amounts and six-decimal FX rates; numeric DR/CR columns without collapsing the sides. A linked journal fetch failure or missing entries now **fails closed** rather than presenting a summary line as a detailed journal. No records or postings are modified.
-- **Cost Center exports:** `server/routes/costCenterReportingRoutes.ts` — same five views (`activity`, `summary`, `departments`, `accounts`, `months`), permission/company scope, filters and 5,000-row limit. Native USD/numeric columns are true Excel numbers when safe; large historical high-precision FX numbers remain exact text. Existing CSV/PDF paths unchanged.
+- **Cost Center exports:** `server/routes/cost-center-reporting/costCenterReportingRoutes.ts` — same five views (`activity`, `summary`, `departments`, `accounts`, `months`), permission/company scope, filters and 5,000-row limit. Native USD/numeric columns are true Excel numbers when safe; large historical high-precision FX numbers remain exact text. Existing CSV/PDF paths unchanged.
 - ERP Daybook, ERP Supplier Ledger and related Phase 5 operational financial views already use the shared report helper. Existing role-based UI export controls are unchanged.
 
 ## Nonstructural shared financial branding

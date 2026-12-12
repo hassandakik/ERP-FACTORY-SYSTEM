@@ -30,9 +30,9 @@ export function MixIntegrityMonitorStatus({
           data-testid="button-refresh-mix-integrity-status"
         >
           {isRefreshingMonitor ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 className="me-2 h-4 w-4 animate-spin" />
           ) : (
-            <ShieldCheck className="mr-2 h-4 w-4" />
+            <ShieldCheck className="me-2 h-4 w-4" />
           )}
           Refresh Status
         </Button>

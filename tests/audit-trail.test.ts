@@ -18,7 +18,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
-import { pruneRemoteSupportAuditRows } from "../server/services/remoteSupportAuditRetention";
+import { pruneRemoteSupportAuditRows } from "../server/services/remote-support-audit/remoteSupportAuditRetention";
 import { syncEmployeeBalancesFromEntries } from "../server/routes/helpers/employeeHelpers";
 import { maybeRunAutoTransfer } from "../server/routes/rental/shared/auto-transfer";
 import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";

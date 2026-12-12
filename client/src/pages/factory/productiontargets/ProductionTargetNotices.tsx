@@ -17,7 +17,7 @@ export function ProductionTargetNotices({
     <>
       {showMissingTargets && (
         <div
-          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+          className="rounded-lg border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
           role="status"
         >
           {missingTargetDays} worker-day targets are not configured in this range. The target and expected totals
@@ -26,8 +26,8 @@ export function ProductionTargetNotices({
       )}
 
       {finalized && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-          <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-start gap-3 rounded-lg border border-warning-soft-border bg-warning-soft px-4 py-3">
+          <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
           <div>
             <div className="text-sm font-semibold">{tr("productionLocked")}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">{tr("productionLockedDetail")}</div>

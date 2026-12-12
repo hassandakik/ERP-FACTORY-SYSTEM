@@ -29,7 +29,7 @@ vi.mock("@capacitor/preferences", record("@capacitor/preferences", { Preferences
 vi.mock("@aparajita/capacitor-biometric-auth", record("@aparajita/capacitor-biometric-auth", { BiometricAuth: {} }));
 vi.mock("@simplewebauthn/browser", record("@simplewebauthn/browser"));
 vi.mock("@/hooks/screen-feed-capture-engine", record("screen-feed-capture-engine"));
-vi.mock("@/pages/StockInSalesReport", record("StockInSalesReport"));
+vi.mock("@/pages/stock-in-sales-report/StockInSalesReport", record("StockInSalesReport"));
 vi.mock("@/pages/pos/POSContainerDetail", async (importOriginal) => {
   loaded.add("POSContainerDetail");
   return importOriginal();

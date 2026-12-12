@@ -29,7 +29,7 @@ import { computeCorrectContainerCost } from "../server/services/factory/raw-stoc
 const TEST_PREFIX = "partialoffload";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
   await cleanupTestData(ctx);
-  await closeTestServer(ctx);
+  await closeTestServer();
 }, 30000);
 
 beforeEach(async () => {

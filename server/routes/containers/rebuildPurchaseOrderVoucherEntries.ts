@@ -3,7 +3,7 @@ import { voucherEntries } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import { isCreditOnlyEntry as isCreditOnly, isDebitOnlyEntry as isDebitOnly } from "./containerHelpers";
 import { moneyString } from "../../lib/money";
-import { usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
+import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { Request } from "express";
 import type { DbTransaction } from "../../db";
 import type { updatePurchaseOrderVoucherTotal } from "./updatePurchaseOrderVoucherTotal";

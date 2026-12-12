@@ -7,6 +7,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { insertBankAccountSchema, updateLedgerAccountSchema } from "@shared/schema";
 import type { InsertBankAccount, UpdateLedgerAccount } from "@shared/schema";
 import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
+import { API } from "@/lib/api/endpoints";
 
 export function useAccountsLegacyDialogsModel() {
   const dialogsState = useAccountsLegacyDialogsState();
@@ -93,7 +94,7 @@ export function useAccountsLegacyDialogsModel() {
       editForm.reset();
       queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
       queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Cannot delete", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -140,7 +141,7 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Bank account updated" });
       setBankToEdit(null);
       bankForm.reset();
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
     },
     onError: (err: ClientErrorLike) => {
@@ -162,7 +163,7 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Bank account deleted" });
       setBankToEdit(null);
       bankForm.reset();
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
     },
     onError: (err: ClientErrorLike) => {
@@ -172,7 +173,7 @@ export function useAccountsLegacyDialogsModel() {
 
   const createBankMutation = useMutation({
     mutationFn: async (data: Record<string, unknown>) => {
-      const res = await apiRequest("POST", "/api/bank-accounts", {
+      const res = await apiRequest("POST", API.bankAccounts.list.path, {
         ...data,
         companyId: selectedCompany?.id,
       });
@@ -186,7 +187,7 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Bank account created" });
       setBankToEdit(null);
       bankForm.reset();
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
     },
     onError: (err: ClientErrorLike) => {

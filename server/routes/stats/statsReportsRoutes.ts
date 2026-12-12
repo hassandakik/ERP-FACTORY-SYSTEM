@@ -124,7 +124,7 @@ function registerContainerReportRoutes(app: Express) {
       }
       const inventoryByItem = sumCountedStockByItem(inventoryData);
       const items = summarizeOpeningStockItems(groupItems, inventoryByItem);
-      const stockGroup = await storage.getStockGroupById(parseInt(stockGroupId));
+      const stockGroup = await storage.getStockGroupById(parseInt(stockGroupId), companyId);
       res.json({
         items,
         grandTotal: openingClosingGrandTotal(items),

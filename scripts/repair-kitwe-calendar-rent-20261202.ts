@@ -11,7 +11,7 @@ import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUni
 import { toMoney } from "../server/lib/money";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 import { companyClosedThroughTx } from "../server/services/accounting/voucherCorrection";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { postScheduledGroup } from "../server/services/rental/rentalPaymentPostingServicePostScheduledGroup";
 import { hashGroupId } from "../server/services/rental/rentalPaymentPostingServiceTypes";
 import { writeAuditEvent } from "../server/services/audit";

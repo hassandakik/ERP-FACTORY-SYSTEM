@@ -8,8 +8,8 @@ import * as prettier from "prettier";
 describe("Phase 4 temporary Prettier diagnostic", () => {
   it("emits exact formatted source for Phase 4 files", async () => {
     for (const path of [
-      "server/services/accounting/manualFxCorrectionAudit.ts",
-      "server/services/accounting/manualFxCorrectionVerification.ts",
+      "server/services/accounting/manual-fx-correction-verification/manualFxCorrectionAudit.ts",
+      "server/services/accounting/manual-fx-correction-verification/manualFxCorrectionVerification.ts",
       "tests/zambia-fx-audit.test.ts",
       "tests/zambia-fx-reclassification.database.test.ts",
     ]) {

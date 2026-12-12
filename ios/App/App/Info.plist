@@ -5,7 +5,7 @@
         <key>CFBundleDevelopmentRegion</key>
         <string>en</string>
         <key>CFBundleDisplayName</key>
-        <string>ERP Warehouse</string>
+        <string>Dakzo Systems</string>
         <key>CFBundleExecutable</key>
         <string>$(EXECUTABLE_NAME)</string>
         <key>CFBundleIdentifier</key>
@@ -47,5 +47,9 @@
         <true/>
         <key>NSFaceIDUsageDescription</key>
         <string>Use Face ID to sign in quickly and securely.</string>
+        <key>NSCameraUsageDescription</key>
+        <string>The camera is used to scan barcodes and to take product and ticket photos.</string>
+        <key>NSPhotoLibraryUsageDescription</key>
+        <string>Choose existing photos to attach to products and tickets.</string>
 </dict>
 </plist>

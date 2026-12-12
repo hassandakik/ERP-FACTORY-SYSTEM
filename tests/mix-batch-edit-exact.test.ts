@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 vi.mock("../server/services/factory/rawStockStableCost", () => ({
   getStableSupplierCost: async () => ({
     rows: h.supplierStockRows,
@@ -28,8 +28,8 @@ vi.mock("../server/services/factory/rawStockStableCost", () => ({
 // Wave 11: the route prices sources through baleCostBasis (the supplier's
 // persisted locked rate, else the container's landed USD cost) instead of
 // getLockedSupplierRate; the rate is stubbed there now. These tests pin weights.
-vi.mock("../server/services/factory/baleCostBasis", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/factory/baleCostBasis")>();
+vi.mock("../server/services/factory/bale-cost-basis/baleCostBasis", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/factory/bale-cost-basis/baleCostBasis")>();
   const { default: Decimal } = await import("decimal.js");
   return {
     ...actual,

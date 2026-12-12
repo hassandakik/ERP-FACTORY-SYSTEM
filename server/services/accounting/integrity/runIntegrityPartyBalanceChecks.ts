@@ -2,8 +2,8 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { classifyAccountType } from "../accountClassification";
-import { diagnoseSystemAccounts, SYSTEM_ACCOUNTS } from "../systemAccounts";
+import { classifyAccountType } from "../account/accountClassification";
+import { diagnoseSystemAccounts, SYSTEM_ACCOUNTS } from "../system-accounts/systemAccounts";
 import { getPartyBalances, liveVouchersOf } from "../balances/ledgerBalanceEngine";
 import { LIVE, check, rows, runIntegrityVoucherAndLineChecks } from "./runIntegrityVoucherAndLineChecks";
 

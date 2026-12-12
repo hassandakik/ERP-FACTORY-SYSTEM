@@ -1,11 +1,11 @@
 /**
  * Page-object helpers for the Stock Transfer Order screen
- * (client/src/pages/StockTransferOrder.tsx at /stock-transfer-order).
+ * (client/src/pages/stock-transfer-order/StockTransferOrder.tsx at /stock-transfer-order).
  */
 import { afterEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { ConfirmHost } from "@/components/ConfirmHost";
-import StockTransferOrder from "@/pages/StockTransferOrder.tsx";
+import StockTransferOrder from "@/pages/stock-transfer-order/StockTransferOrder.tsx";
 import type { OrderItem } from "@/pages/stocktransferorder/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 import type { FakeApi } from "../fakeApi";

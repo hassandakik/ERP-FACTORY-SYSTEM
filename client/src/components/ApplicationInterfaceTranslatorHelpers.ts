@@ -45,6 +45,7 @@ import {
   isIntercompanyContainerTradingText,
   translateIntercompanyContainerTradingText,
 } from "@/i18n/intercompanyContainerTradingTranslations";
+import { hasLeakedTranslationSource, isBrokenArabicTranslation } from "@/i18n/translationTemplateSafety";
 
 const HARD_EXCLUDED_SELECTOR = [
   "code",
@@ -66,8 +67,13 @@ const HARD_EXCLUDED_SELECTOR = [
   "[data-contract-reference]",
 ].join(",");
 
+// Table cells and picker options show stored data (account, customer, item
+// names). They are never rewritten unless the markup opts in with
+// data-i18n-ui, even when the text matches a dictionary entry: "Cash" may be
+// an account's name and "No" a boolean value.
 const SOFT_EXCLUDED_SELECTOR = [
-  "option",
+  "option:not([data-i18n-ui])",
+  "[role=option]:not([data-i18n-ui])",
   "td:not([data-i18n-ui])",
   "[role=cell]:not([data-i18n-ui])",
   "[role=gridcell]:not([data-i18n-ui])",
@@ -87,7 +93,6 @@ const ELIGIBLE_TEXT_SELECTOR = [
   "nav a",
   "[role=button]",
   "[role=menuitem]",
-  "[role=option]",
   "[role=tab]",
   "[role=columnheader]",
   "[role=heading]",
@@ -175,6 +180,16 @@ export function translateApprovedInterfaceText(value: string, language: Applicat
   let translated: string | null = null;
   for (const translate of APPROVED_INTERFACE_TRANSLATORS) {
     translated = translate(value, language);
+    // A catalog entry that still holds source code, or an Arabic "translation"
+    // with no Arabic in it, would show garbage to the user.
+    if (
+      translated != null &&
+      (hasLeakedTranslationSource([translated]) ||
+        (language === "ar" && isBrokenArabicTranslation(value, translated)))
+    ) {
+      translated = null;
+      continue;
+    }
     if (translated != null) return translated;
   }
   return translated;
@@ -203,10 +218,12 @@ export function translateTextNode(node: Text, language: ApplicationLanguage) {
 
   const currentValue = node.nodeValue ?? "";
   const memory = getTextMemory(node, currentValue);
-  const approved = isApprovedNonVisualText(memory.source);
-  if (isSoftProtected(parent) && !approved) return;
+  if (isSoftProtected(parent)) {
+    restoreSourceText(node, memory, currentValue);
+    return;
+  }
 
-  if (!isEligibleTextElement(parent) && !approved) {
+  if (!isEligibleTextElement(parent) && !isApprovedNonVisualText(memory.source)) {
     restoreSourceText(node, memory, currentValue);
     return;
   }

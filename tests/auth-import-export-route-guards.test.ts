@@ -25,8 +25,8 @@ import { registerOrderPdfRoutes } from "../server/routes/factory/customer-orders
 import { registerOrderBaleBulkImportRoutes } from "../server/routes/factory/customer-orders/bale-scanning/bulk-import";
 import { registerLocationWhatsappScheduleRoutes } from "../server/routes/location/locationWhatsappScheduleRoutes";
 import { registerFactoryLocationInventoryExportRoutes } from "../server/routes/factory/stock/locationInventoryExportRoutes";
-import { registerWhatsAppFastSendRoutes } from "../server/routes/whatsappFastSendRoutes";
-import { registerWhatsAppRoutes } from "../server/routes/whatsappRoutes";
+import { registerWhatsAppFastSendRoutes } from "../server/routes/whatsapp-fast-send/whatsappFastSendRoutes";
+import { registerWhatsAppRoutes } from "../server/routes/whatsapp/whatsappRoutes";
 
 function fakeApp() {
   const register =
@@ -200,7 +200,7 @@ describe("Phase 33F auth, import, export and integration route guards", () => {
       params: { locationId: "bad" },
     });
     expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({ message: "Invalid location ID" });
+    expect(res.body).toEqual({ code: "INVALID_LOCATION_ID", message: "Invalid location ID" });
 
     res = await invoke("PUT", "/api/locations/:locationId/whatsapp-schedule", {
       session: {},

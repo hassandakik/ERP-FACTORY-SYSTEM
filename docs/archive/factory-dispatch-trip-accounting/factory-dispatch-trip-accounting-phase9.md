@@ -52,17 +52,17 @@ All require authentication and the existing Factory invoicing tab access; sensit
 
 ## Files added
 
-- `server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts`
-- `server/routes/factory/customer-orders/loadingDispatchOrderHistoryData.ts`
-- `server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts`
-- `server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts`
-- `client/src/pages/factory/FactoryDispatchOrderDashboard.tsx`
+- `server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts`
+- `server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryData.ts`
+- `server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewWorkbook.ts`
+- `server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts`
+- `client/src/pages/factory/loading-dispatch/FactoryDispatchOrderDashboard.tsx`
 - `tests/factory-dispatch-order-dashboard-phase9.test.ts` — staged only, NOT EXECUTED.
 
 ## Existing files updated
 
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx`: mount the supervisor dashboard within the existing order Dispatch Management page; no new separate navigation/ERP import workflow.
-- `server/routes/factoryRoutes.ts`: static dashboard routes registered before legacy dynamic trip routes.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx`: mount the supervisor dashboard within the existing order Dispatch Management page; no new separate navigation/ERP import workflow.
+- `server/routes/factory/factoryRoutes.ts`: static dashboard routes registered before legacy dynamic trip routes.
 - `server/services/security/operationalPermissionRoutePolicy.ts`: new Excel workbook requires `exp_excel`.
 - `config/route-manifest.json`: records three new routes.
 - `shared/schema/factory/dispatch-financials.ts`: **repaired malformed, duplicated Phase 7/8 consolidation declaration** and preserved existing signed/finalized constraints. This was a pre-existing source defect found while inspecting for Phase 9.

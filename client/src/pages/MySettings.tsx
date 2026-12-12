@@ -6,23 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { DateFormatSettingsCard } from "@/pages/settings/DateFormatSettingsCard";
 import { FloatingWidgetsSettingsCard } from "@/pages/settings/FloatingWidgetsSettingsCard";
-import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { ChristmasModePreferenceCard } from "@/pages/settings/ChristmasModePreferenceCard";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { translateApplicationText, type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
+import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 
 export default function MySettings() {
-  const t =
-    useOptionalApplicationLanguage()?.t ?? ((key: ApplicationTranslationKey) => translateApplicationText(key, "en"));
   const { toast } = useToast();
-  const factoryMhd = useFactoryMhdView();
-  const { selectedCompany } = useCompany();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -67,8 +59,8 @@ export default function MySettings() {
       setClientError("New password is required.");
       return;
     }
-    if (newPassword.trim().length < 6) {
-      setClientError("New password must be at least 6 characters.");
+    if (isPasswordTooShort(newPassword)) {
+      setClientError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -83,30 +75,6 @@ export default function MySettings() {
     <div className="p-6 max-w-md mx-auto space-y-6">
       <PageHeader title="My Settings" />
       <ChristmasModePreferenceCard />
-
-      {["factory", "factory_v2"].includes(selectedCompany?.companyType ?? "") && (
-        <Card data-testid="settings-factory-mhd-default">
-          <CardHeader>
-            <CardTitle className="text-base">{t("mhd.settingsTitle")}</CardTitle>
-            <CardDescription>{t("mhd.settingsDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Select
-              value={factoryMhd.mode}
-              disabled={factoryMhd.saving}
-              onValueChange={(value) => void factoryMhd.setMode(value as "standard" | "mhd")}
-            >
-              <SelectTrigger data-testid="select-factory-mhd-default">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="standard">{t("mhd.standardView")}</SelectItem>
-                <SelectItem value="mhd">{t("mhd.view")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </CardContent>
-        </Card>
-      )}
 
       <DateFormatSettingsCard />
 

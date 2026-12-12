@@ -1,12 +1,12 @@
 /**
- * Location vouchers (client/src/pages/LocationVouchers.tsx): one stock item's
+ * Location vouchers (client/src/pages/location-vouchers/LocationVouchers.tsx): one stock item's
  * movements at one location, with stock transfers hidden unless asked for, an
  * all-months view, totals worked out from the rows shown, and cost columns
  * hidden from POS cashiers.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import LocationVouchers from "@/pages/LocationVouchers";
+import LocationVouchers from "@/pages/location-vouchers/LocationVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { locationMonth } from "./voucherListFixtures";
 

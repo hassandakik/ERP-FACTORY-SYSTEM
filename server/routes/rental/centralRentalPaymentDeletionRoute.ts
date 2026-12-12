@@ -8,7 +8,7 @@ import { deleteRentalPaymentGroup, type RentalModule } from "../../services/rent
 import { getCompanyId } from "./shared";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { deletePaymentInput } from "./rentalWriteRouteSchemas";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 
 export function registerCentralRentalPaymentDeletionRoute(app: Express, module: RentalModule, urlPrefix: string): void {
   app.delete(

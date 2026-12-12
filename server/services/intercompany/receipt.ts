@@ -1,7 +1,8 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
-import { postLinkedReceiptSettlementTx } from "./linkedReceiptSettlement";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { postLinkedReceiptSettlementTx } from "./receipt/linkedReceiptSettlement";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 /** Phase 5: receive linked goods into the destination ERP, never into Properties stock. */
 import {
   intercompanyAuditEvents,
@@ -11,12 +12,12 @@ import {
 import { db,type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { receiveInventoryAtValue } from "../../inventoryHelper";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
-import { cents } from "./tradeRevisionMath";
-import { exactAmount } from "./cutoverAuditCore";
-import { addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges,postLinkedLocalChargesTx } from "./linkedReceiptLocalCharges";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { exactAmount } from "./payment-core/cutoverAuditCore";
+import { addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges,postLinkedLocalChargesTx } from "./receipt/linkedReceiptLocalCharges";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
 import { loadReceivableLinkedTrade, validateLinkedReceiptInput, receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
@@ -42,7 +43,7 @@ export async function rehearseHistoricalLinkedReceiptTx(
   tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
   trade:Awaited<ReturnType<typeof loadReceivableLinkedTrade>>["trade"]
 ){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
   validateLinkedReceiptInput(input);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
     throw new Error("Historical receipt trade/actor mismatch");

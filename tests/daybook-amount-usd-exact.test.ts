@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../server/db", () => ({ db: {} }));
 
 import { daybookAmountUsd } from "../server/lib/money";
-import { writeDaybookEntry } from "../server/routes/factory/_helpers";
+import { writeDaybookEntry } from "../server/routes/factory/helpers/_helpers";
 
 describe("daybook USD amounts", () => {
   it("converts at the exact product, rounded half away from zero", () => {

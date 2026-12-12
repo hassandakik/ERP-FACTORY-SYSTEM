@@ -1,5 +1,6 @@
 // Extracted from ./FactoryWorkerFormFields.tsx
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
@@ -68,8 +69,7 @@ export function FactoryWorkerEmploymentFields({
       </div>
       <div className="space-y-1">
         <Label className="text-xs">Base Salary</Label>
-        <Input
-          type="number"
+        <NumericInput
           step="0.01"
           value={formData.baseSalary}
           onChange={(e) => updateField("baseSalary", e.target.value)}
@@ -78,8 +78,7 @@ export function FactoryWorkerEmploymentFields({
       </div>
       <div className="space-y-1">
         <Label className="text-xs">Transport Allowance (monthly)</Label>
-        <Input
-          type="number"
+        <NumericInput
           step="0.01"
           value={formData.transportAllowance}
           onChange={(e) => updateField("transportAllowance", e.target.value)}
@@ -88,8 +87,7 @@ export function FactoryWorkerEmploymentFields({
       </div>
       <div className="space-y-1">
         <Label className="text-xs">Per Bale Rate</Label>
-        <Input
-          type="number"
+        <NumericInput
           step="0.0001"
           value={formData.perBaleRate}
           onChange={(e) => updateField("perBaleRate", e.target.value)}
@@ -98,8 +96,7 @@ export function FactoryWorkerEmploymentFields({
       </div>
       <div className="space-y-1">
         <Label className="text-xs">Per KG Rate</Label>
-        <Input
-          type="number"
+        <NumericInput
           step="0.0001"
           value={formData.perKgRate}
           onChange={(e) => updateField("perKgRate", e.target.value)}
@@ -123,8 +120,7 @@ export function FactoryWorkerEmploymentFields({
       {formData.payFrequency === "Weekly" && (
         <div className="space-y-1">
           <Label className="text-xs">Weekly Salary</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             value={formData.weeklySalary}
             onChange={(e) => updateField("weeklySalary", e.target.value)}
@@ -135,8 +131,7 @@ export function FactoryWorkerEmploymentFields({
       {formData.payFrequency === "Bi-Weekly" && (
         <div className="space-y-1">
           <Label className="text-xs">Bi-Weekly Salary</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             value={formData.biWeeklySalary}
             onChange={(e) => updateField("biWeeklySalary", e.target.value)}
@@ -147,8 +142,7 @@ export function FactoryWorkerEmploymentFields({
       {formData.payFrequency === "Hourly" && (
         <div className="space-y-1">
           <Label className="text-xs">Hourly Rate</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.0001"
             value={formData.hourlyRate}
             onChange={(e) => updateField("hourlyRate", e.target.value)}

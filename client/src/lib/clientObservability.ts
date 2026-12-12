@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 const ENDPOINT = "/api/auth/observability/client-error";
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 10;
@@ -32,8 +33,8 @@ export function isExpectedUnauthenticatedProbe(value: unknown): boolean {
   const message = typeof candidate.message === "string" ? candidate.message : "";
   const url = typeof candidate.url === "string" ? candidate.url : "";
   return (
-    url.includes("/api/auth/me") ||
-    message.includes("/api/auth/me") ||
+    url.includes(API.auth.me.path) ||
+    message.includes(API.auth.me.path) ||
     message.includes("Failed to load authenticated user (401)")
   );
 }

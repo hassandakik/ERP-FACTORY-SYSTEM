@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import type { SackContentsRecord } from "./RetailSackContents";
+import { API } from "@/lib/api/endpoints";
 export type Intake = SackContentsRecord & {
   operationId: number;
   sackReference: string;
@@ -56,12 +57,12 @@ export function useSackIntakeQueries(companyId: number, active: boolean, offset:
   });
   const suppliers = useQuery<SupplierOption[]>({
     queryKey: ["retail-supplier-import-suppliers", companyId],
-    queryFn: () => getJson("/api/suppliers"),
+    queryFn: () => getJson(API.suppliers.list.path),
     enabled: active,
   });
   const locations = useQuery<Location[]>({
     queryKey: ["retail-locations", companyId],
-    queryFn: () => getJson("/api/locations"),
+    queryFn: () => getJson(API.locations.list.path),
     enabled: active,
   });
   const detail = useQuery<Intake>({

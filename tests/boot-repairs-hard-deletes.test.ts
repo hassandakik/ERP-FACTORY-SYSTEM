@@ -33,14 +33,14 @@ import {
   postLinkedJournalTx,
   removeLinkedJournalTx,
 } from "../server/services/accounting/perpetualInventory/linkedJournal";
-import { isRetiredVoucherNumber, retiredVoucherNumber } from "../server/services/accounting/voucherRetirement";
+import { isRetiredVoucherNumber, retiredVoucherNumber } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "w16a";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 
 const next = () => {

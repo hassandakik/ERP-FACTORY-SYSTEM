@@ -10,6 +10,7 @@ import { X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -135,14 +136,14 @@ export function RawStockImport() {
                 }}
                 data-testid="button-back-csv-rawstock"
               >
-                <X className="h-4 w-4 mr-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> Cancel
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={importMutation.isPending}
                 data-testid="button-confirm-import-rawstock"
               >
-                {importMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
                 Import {csvData.length} Records
               </Button>
             </div>
@@ -214,31 +215,28 @@ export function RawStockImport() {
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.receivedKg}
               onChange={(e) => onChange(i, "receivedKg", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.001"
               data-testid={`input-rawstock-received-${i}`}
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.usedKg}
               onChange={(e) => onChange(i, "usedKg", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.001"
               data-testid={`input-rawstock-used-${i}`}
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.costPerKg}
               onChange={(e) => onChange(i, "costPerKg", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.0001"
               data-testid={`input-rawstock-cost-${i}`}
             />

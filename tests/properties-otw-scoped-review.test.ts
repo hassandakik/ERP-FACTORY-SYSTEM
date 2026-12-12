@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CutoverBaseline } from "../server/services/intercompany/supplierTransferPlan";
-import { buildPropertiesOtwScopedReview } from "../server/services/intercompany/buildPropertiesOtwScopedReview";
+import type { CutoverBaseline } from "../server/services/intercompany/payment-core/supplierTransferPlan";
+import { buildPropertiesOtwScopedReview } from "../server/services/intercompany/historical-otw-conversion/buildPropertiesOtwScopedReview";
 
 const fixture = () => ({
   schemaVersion: "fixture-v1",

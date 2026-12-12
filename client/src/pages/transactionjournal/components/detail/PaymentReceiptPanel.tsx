@@ -45,7 +45,7 @@ export function PaymentReceiptPanel({
                 <div className="text-sm font-mono mt-2">Balance: {fmt(entryBalances[sourceEntry.id])}</div>
               )}
             </div>
-            <div className="sm:text-right">
+            <div className="sm:text-end">
               <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
               <div className="text-xl md:text-2xl font-bold font-mono">{fmt(total)}</div>
             </div>
@@ -59,7 +59,7 @@ export function PaymentReceiptPanel({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Account</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -75,13 +75,13 @@ export function PaymentReceiptPanel({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{fmt(amount)}</TableCell>
+                    <TableCell className="text-end font-mono">{fmt(amount)}</TableCell>
                   </TableRow>
                 );
               })}
               <TableRow className="font-bold bg-muted/50">
                 <TableCell>Total</TableCell>
-                <TableCell className="text-right font-mono">{fmt(total)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(total)}</TableCell>
               </TableRow>
             </TableBody>
           </Table>

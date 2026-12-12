@@ -22,7 +22,7 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
 
   return (
     <>
-      <div className="w-16 sm:w-24 border-r h-9 sm:h-10">
+      <div className="w-16 sm:w-24 border-e h-9 sm:h-10">
         <input
           type="text"
           inputMode="decimal"
@@ -81,13 +81,13 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
             }
           }}
           placeholder={m.voucherIdToEdit ? "-1 to reduce, 2 to add" : "0"}
-          className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-right"
+          className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
           data-testid={`input-transfer-quantity-${index}`}
         />
       </div>
       {!m.isPOS && (
         <>
-          <div className="w-16 sm:w-24 border-r h-9 sm:h-10">
+          <div className="w-16 sm:w-24 border-e h-9 sm:h-10">
             <input
               type="number"
               step="0.01"
@@ -113,11 +113,11 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
                 }
               }}
               placeholder="0"
-              className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-right"
+              className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
               data-testid={`input-transfer-rate-${index}`}
             />
           </div>
-          <div className="w-20 sm:w-28 border-r h-9 sm:h-10 bg-muted/30 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm">
+          <div className="w-20 sm:w-28 border-e h-9 sm:h-10 bg-muted/30 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm">
             {m.formatAmount(parseFloat(entry?.quantity || "0") * parseFloat(entry?.rate || "0"))}
           </div>
         </>

@@ -46,26 +46,26 @@ export function ScanOverlays({ model }: { model: ScanOverlayState }) {
     <>
       {model.showScanSuccessPopup && (
         <CenterBanner
-          className="bg-green-500 text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-green-300 text-center"
+          className="bg-green-500 text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-success-soft-border text-center"
           lines={["SCANNED", "SUCCESSFULLY"]}
         />
       )}
       {model.showScanErrorPopup && (
         <CenterBanner
-          className="bg-red-600 text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-red-300 text-center"
+          className="bg-destructive text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-destructive-soft-border text-center"
           lines={["SCAN ERROR", "TRY AGAIN"]}
         />
       )}
       {model.pendingBypassOverloadRef !== null && (
         <BypassBanner
-          className="bg-orange-500 text-white rounded-xl px-12 py-6 shadow-2xl border-4 border-orange-700 text-center"
+          className="bg-orange-500 text-white rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
           title="QUANTITY EXCEEDED"
           subtitle="Scan again to add to order"
         />
       )}
       {model.pendingBypassBaleRef !== null && (
         <BypassBanner
-          className="bg-amber-400 text-amber-950 rounded-xl px-12 py-6 shadow-2xl border-4 border-amber-600 text-center"
+          className="bg-amber-400 text-warning-soft-foreground rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
           title="ITEM NOT REQUESTED"
           subtitle="Scan again to bypass"
         />

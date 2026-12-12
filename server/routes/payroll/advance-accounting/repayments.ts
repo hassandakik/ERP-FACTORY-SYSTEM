@@ -16,7 +16,7 @@ import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledger
 
 import { getFactoryCompanyId, receiptAccountCondition, writeDaybookEntry } from "./_helpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { pairLines, postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erpVoucherPosting";
+import { pairLines, postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
 import { findOrCreateLedger } from "../_payrollAccountingHelper";
 import {

@@ -57,7 +57,7 @@ export function StockItemDetailsDialogDetailsTab({
           <h3 className="text-lg font-semibold">Item Details</h3>
           {!isEditingDetails ? (
             <Button onClick={handleEditDetails} variant="outline" size="sm" data-testid="button-edit-details">
-              <Edit className="h-4 w-4 mr-2" />
+              <Edit className="h-4 w-4 me-2" />
               Edit
             </Button>
           ) : (
@@ -68,7 +68,7 @@ export function StockItemDetailsDialogDetailsTab({
                 disabled={updateItemMutation.isPending}
                 data-testid="button-save-details"
               >
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-4 w-4 me-2" />
                 Save
               </Button>
               <Button
@@ -78,7 +78,7 @@ export function StockItemDetailsDialogDetailsTab({
                 disabled={updateItemMutation.isPending}
                 data-testid="button-cancel-details"
               >
-                <X className="h-4 w-4 mr-2" />
+                <X className="h-4 w-4 me-2" />
                 Cancel
               </Button>
             </div>

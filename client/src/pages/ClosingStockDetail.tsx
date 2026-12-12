@@ -12,6 +12,11 @@ import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { closingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 
 interface StockItem {
   id: number;
@@ -35,10 +40,7 @@ interface ClosingStockDetailData {
 
 function formatNumber(value: number | null | undefined, decimals: number = 2): string {
   if (value == null || isNaN(value)) return "";
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  return formatNumberInLanguage(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function formatQty(value: number): string {
@@ -67,6 +69,15 @@ export default function ClosingStockDetail() {
     },
     enabled: !!selectedCompany?.id && !!groupId,
   });
+  const allItems = data?.items ?? [];
+  const items = useLoadedTableColumnMenus(
+    allItems,
+    closingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
+    "closing-stock-items"
+  );
+  const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
+  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -92,6 +103,22 @@ export default function ClosingStockDetail() {
         />
       </PageHeader>
 
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="closing-stock-items-filters" label="Closing stock item column filters">
+          {closingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="closing-stock-items-filtered"
+        />
+      )}
+
       {isPhone ? (
         <div className="space-y-3" data-testid="closing-stock-detail-phone">
           {data?.totals && (
@@ -115,7 +142,8 @@ export default function ClosingStockDetail() {
               isEmpty={!data?.items?.length}
               empty={<EmptyState title="No items found in this stock group." />}
             >
-              {data?.items?.map((item) => (
+              {filteredOut && noMatches}
+              {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
                   data-testid={`card-stock-item-${item.id}`}
@@ -137,13 +165,13 @@ export default function ClosingStockDetail() {
             <div className="bg-primary text-primary-foreground min-w-[420px]">
               <div className="grid grid-cols-5 p-3 font-semibold text-sm">
                 <div className="col-span-2">Item Name</div>
-                <div className="col-span-3 text-center border-l border-primary-foreground/30">Closing Balance</div>
+                <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
               </div>
               <div className="grid grid-cols-5 px-3 pb-2 text-xs">
                 <div className="col-span-2"></div>
-                <div className="text-right">Quantity</div>
-                <div className="text-right">Rate</div>
-                <div className="text-right">Value</div>
+                <div className="text-end">Quantity</div>
+                <div className="text-end">Rate</div>
+                <div className="text-end">Value</div>
               </div>
             </div>
 
@@ -156,17 +184,19 @@ export default function ClosingStockDetail() {
                 </div>
               ) : isError && !data ? (
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : data?.items && data.items.length > 0 ? (
+              ) : filteredOut ? (
+                noMatches
+              ) : allItems.length > 0 ? (
                 <>
-                  {data.items.map((item) => (
+                  {items.filteredRows.map((item) => (
                     <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
                       <div className="col-span-2 font-medium">
-                        <span className="text-muted-foreground text-sm mr-2">[{item.code}]</span>
+                        <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
                         {item.name}
                       </div>
-                      <div className="text-right font-mono text-sm">{formatQty(item.closing.quantity)}</div>
-                      <div className="text-right font-mono text-sm">{formatAmount(item.closing.rate)}</div>
-                      <div className="text-right font-mono text-sm">{formatAmount(item.closing.value)}</div>
+                      <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
+                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
                     </div>
                   ))}
                 </>
@@ -179,9 +209,9 @@ export default function ClosingStockDetail() {
               <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
                 <div className="grid grid-cols-5 p-3 font-bold">
                   <div className="col-span-2">Total</div>
-                  <div className="text-right font-mono">{formatNumber(data.totals.quantity)} BL</div>
-                  <div className="text-right font-mono">{formatAmount(data.totals.rate)}</div>
-                  <div className="text-right font-mono">{formatAmount(data.totals.value)}</div>
+                  <div className="text-end font-mono">{formatNumber(data.totals.quantity)} BL</div>
+                  <div className="text-end font-mono">{formatAmount(data.totals.rate)}</div>
+                  <div className="text-end font-mono">{formatAmount(data.totals.value)}</div>
                 </div>
               </div>
             )}

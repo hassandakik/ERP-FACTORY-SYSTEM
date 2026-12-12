@@ -8,7 +8,7 @@ import {
 
 const infrastructureWriters = [
   "server/routes/payroll/_payrollAccountingHelper.ts",
-  "server/services/accounting/voucherPostingService.ts",
+  "server/services/accounting/voucher/voucherPostingService.ts",
   "server/services/containers/offload-lifecycle/charge-vouchers.ts",
   "server/services/containers/offload-lifecycle/sp-journals.ts",
   "server/services/factory/post-offload-charge/apply.ts",

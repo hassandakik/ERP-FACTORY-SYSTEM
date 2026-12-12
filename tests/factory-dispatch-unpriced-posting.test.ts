@@ -16,7 +16,7 @@ vi.mock("../server/services/factory/assertHardenedFinancialSchemaTx", () => ({
 }));
 vi.mock("../server/services/factory/dispatchTripFinancialSource", () => ({ loadDispatchTripFinancialSource: mocks.source }));
 vi.mock("../server/services/factory/dispatchTripFinancialPostingReversal", () => ({ reverseDispatchTripFinancialTx: vi.fn() }));
-vi.mock("../server/services/factory/factoryVoucherPosting", () => ({ postFactoryVoucherTx: mocks.postVoucher }));
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({ postFactoryVoucherTx: mocks.postVoucher }));
 vi.mock("../server/services/accounting/perpetualInventory/factoryInvoice", () => ({ customerLedgerAccountTx: vi.fn() }));
 vi.mock("../server/services/accounting/perpetualInventory/linkedJournal", () => ({ ledgerAccountByCodeTx: vi.fn() }));
 vi.mock("../server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel", () => ({

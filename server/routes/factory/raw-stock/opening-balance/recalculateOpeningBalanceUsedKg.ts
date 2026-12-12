@@ -4,7 +4,7 @@ import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
-import { checkFactoryAdmin } from "../../_helpers";
+import { checkFactoryAdmin } from "../../helpers/_helpers";
 import { logAudit } from "../../../helpers/auditHelpers";
 import {
   factorySuppliers,

@@ -9,4 +9,4 @@ A naive reconciliation check that flags any container where `reservedKg > remain
 
 **Why:** hit a real production false-positive this way (container ECMU7025820 / batch FMB-2026-0004) before this was understood as a structural, not incidental, property of Model A.
 
-**How to apply:** the only valid proof of a real double-subtraction is when a displayed/calculated free-kg figure is lower than `receivedKg - usedKg` by (approximately) `reservedKg` — i.e. discrepancy ≈ `-reservedKg`. Use `detectDoubleReservedDeduction()` in `server/services/factory/rawMaterialReconciliation.ts` for this exact check; never resurrect the raw `reserved - remaining > EPS` comparison.
+**How to apply:** the only valid proof of a real double-subtraction is when a displayed/calculated free-kg figure is lower than `receivedKg - usedKg` by (approximately) `reservedKg` — i.e. discrepancy ≈ `-reservedKg`. Use `detectDoubleReservedDeduction()` in `server/services/factory/raw-material-reconciliation/rawMaterialReconciliation.ts` for this exact check; never resurrect the raw `reserved - remaining > EPS` comparison.

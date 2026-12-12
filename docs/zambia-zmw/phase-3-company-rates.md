@@ -22,7 +22,7 @@
    - Added strict YYYY-MM-DD calendar-date validation (rejects impossible dates).
    - Applied the shared validators to the company exchange-rate input schema. Dates and rates are validated before database writes.
 
-4. `server/routes/exchangeRateRoutes.ts`
+4. `server/routes/auth/exchangeRateRoutes.ts`
    - Reads and writes are scoped to **the current session company**, even for Developer; a mismatched explicit companyId is rejected instead of falling back or accessing another company's rate.
    - Enforces the company's configured base/display currency pair for rate read requests and POST saves, including XOF -> legacy CFA alias normalization.
    - `GET /api/exchange-rates` supports optional pair filtering for its current company while preserving its existing unfiltered-company response for older callers.

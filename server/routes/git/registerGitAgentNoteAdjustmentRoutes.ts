@@ -2,7 +2,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sql } from "drizzle-orm";
@@ -70,6 +70,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
   app.put(
     "/api/git/agent-note/:companyId/:agentName",
     requireAuth,
+    requireRole("Admin", "Owner"),
     validateRequest(agentNoteInput),
     async (req, res) => {
       try {
@@ -160,6 +161,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
   app.post(
     "/api/git/agent-adjustments/:companyId/:agentName",
     requireAuth,
+    requireRole("Admin", "Owner"),
     validateRequest(createAdjustmentInput),
     async (req, res) => {
       try {
@@ -197,6 +199,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
   app.delete(
     "/api/git/agent-adjustments/:companyId/:agentName/:id",
     requireAuth,
+    requireRole("Admin", "Owner"),
     validateRequest(deleteAdjustmentInput),
     async (req, res) => {
       try {

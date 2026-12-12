@@ -5,7 +5,7 @@
 import React from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryLocationInventory from "@/pages/factory/FactoryLocationInventory";
+import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const INVENTORY = [
@@ -96,9 +96,9 @@ describe("Location inventory proforma", () => {
     await page.user.clear(screen.getByTestId("input-qty-7"));
     await page.user.type(screen.getByTestId("input-qty-7"), "3");
     await page.user.click(screen.getByTestId("button-apply-production-price"));
-    expect(screen.getByTestId("input-price-7")).toHaveValue(8);
+    expect(screen.getByTestId("input-price-7")).toHaveValue("8");
     await page.user.click(screen.getByTestId("button-apply-selling-price"));
-    expect(screen.getByTestId("input-price-7")).toHaveValue(12);
+    expect(screen.getByTestId("input-price-7")).toHaveValue("12");
 
     const box = within(await finalize(page));
     expect(box.getByText("Items (2 selected, 7 bales)")).toBeInTheDocument();
@@ -203,8 +203,8 @@ describe("Location inventory proforma", () => {
   it("replaces an existing proforma's lines from an edit link", async () => {
     const page = openInventory({ search: EDIT_LINK });
     await page.user.click(await screen.findByTestId("row-location-11"));
-    await waitFor(() => expect(screen.getByTestId("input-qty-8")).toHaveValue(2));
-    expect(screen.getByTestId("input-price-8")).toHaveValue(14);
+    await waitFor(() => expect(screen.getByTestId("input-qty-8")).toHaveValue("2"));
+    expect(screen.getByTestId("input-price-8")).toHaveValue("14");
     await page.user.click(screen.getByRole("button", { name: /Update Proforma/ }));
     await waitFor(() =>
       expect(page.sent("PUT", "/api/factory/customer-proformas/50/replace-lines")).toEqual([
@@ -218,7 +218,7 @@ describe("Location inventory proforma", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const page = openInventory({ search: EDIT_LINK });
     await page.user.click(await screen.findByTestId("row-location-11"));
-    await waitFor(() => expect(screen.getByTestId("input-qty-8")).toHaveValue(2));
+    await waitFor(() => expect(screen.getByTestId("input-qty-8")).toHaveValue("2"));
     await page.user.click(screen.getByTestId("button-proforma-autosave-toggle"));
     expect(window.localStorage.getItem("proforma-inventory-autosave")).toBe("true");
     await page.user.clear(screen.getByTestId("input-qty-8"));
@@ -240,7 +240,7 @@ describe("Location inventory proforma", () => {
   it("gives View Only users no way to update a proforma from an edit link", async () => {
     const page = openInventory({ role: "View Only", search: EDIT_LINK });
     await page.user.click(await screen.findByTestId("row-location-11"));
-    await waitFor(() => expect(screen.getByTestId("input-qty-8")).toHaveValue(2));
+    await waitFor(() => expect(screen.getByTestId("input-qty-8")).toHaveValue("2"));
     expect(screen.queryByTestId("button-finalize-proforma-bar")).toBeNull();
     expect(page.writes()).toEqual([]);
   });

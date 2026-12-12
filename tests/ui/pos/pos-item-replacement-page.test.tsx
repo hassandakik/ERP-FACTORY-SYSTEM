@@ -1,11 +1,11 @@
 /**
- * POS Item Replacement (client/src/pages/POSItemReplacement.tsx): pick a shop
+ * POS Item Replacement (client/src/pages/item-replacement/POSItemReplacement.tsx): pick a shop
  * and the wrongly entered item, enter replacement quantities on matching POS
  * lines and apply them in one request.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import POSItemReplacement from "@/pages/POSItemReplacement";
+import POSItemReplacement from "@/pages/item-replacement/POSItemReplacement";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
 const ITEMS = [

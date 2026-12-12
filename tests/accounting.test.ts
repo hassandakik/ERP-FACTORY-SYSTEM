@@ -8,7 +8,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "accttest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 function accountsFromResponse(body: any): any[] {
   return Array.isArray(body) ? body : Array.isArray(body?.accounts) ? body.accounts : [];

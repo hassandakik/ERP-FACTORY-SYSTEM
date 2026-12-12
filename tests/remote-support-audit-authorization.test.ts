@@ -30,7 +30,7 @@ vi.mock("../server/db", () => ({
 
 const { registerScreenFeedRoutes } = await import("../server/routes/screenFeedRoutes");
 const { registerRemoteControlTab, resetRemoteControlSessionStateForTests } =
-  await import("../server/services/remoteControlSessionService");
+  await import("../server/services/remote-control-session/remoteControlSessionService");
 const {
   enqueueRemoteSupportCommandAudit,
   flushRemoteSupportCommandAudits,
@@ -52,8 +52,8 @@ const { screenFeedStore, screenFeedStoreKey, watcherPollStore } = await import("
 // normalized default tab, so seed under that same key.
 const FRAME_KEY_22 = screenFeedStoreKey("22", undefined);
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
-  await import("../server/services/remoteSupportRuntime");
-import type { RemoteControlSession } from "../server/services/remoteControlSessionService";
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
+import type { RemoteControlSession } from "../server/services/remote-control-session/remoteControlSessionService";
 
 function sessionFixture(): RemoteControlSession {
   return {

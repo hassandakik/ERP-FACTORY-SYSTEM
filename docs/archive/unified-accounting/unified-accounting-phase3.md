@@ -15,11 +15,11 @@ question: *which specific posted charge is this payment or credit settling?*
 
 New files:
 
-- `server/services/accounting/partyOpenItemService.ts`
+- `server/services/accounting/party-open-item/partyOpenItemService.ts`
 - `server/services/accounting/ensurePartyOpenItemSchema.ts`
 - `server/services/rental/rentalOpenItemsService.ts`
-- `server/routes/accountingOpenItemRoutes.ts`
-- `client/src/pages/AccountingOpenItems.tsx`
+- `server/routes/unified/accountingOpenItemRoutes.ts`
+- `client/src/pages/accounting-open-items/AccountingOpenItems.tsx`
 
 Routes and navigation are integrated in ERP, Factory, and Properties
 under their existing accounting shells and permissions.

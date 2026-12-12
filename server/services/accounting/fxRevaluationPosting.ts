@@ -25,14 +25,14 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import type { VoucherEntryInsertFields } from "./accountingTypes";
+import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { writeAuditEvent } from "../audit";
-import { postErpEntriesTx } from "./erpVoucherPosting";
-import { getMonetaryFxValuation, type MonetaryFxValuationRow } from "./monetaryFxValuationService";
-import type { MonetaryFxCategory, MonetaryFxRate } from "./monetaryFxValuationCore";
-import { ensureSystemAccounts } from "./systemAccounts";
-import { findLegacyManualFxConflicts, legacyManualFxConflictReason } from "./legacyManualFxGuard";
-import { postedFxRevaluationAdjustmentUsd } from "./fxRevaluationAmount";
+import { postErpEntriesTx } from "./erp-voucher-posting/erpVoucherPosting";
+import { getMonetaryFxValuation, type MonetaryFxValuationRow } from "./monetary-fx/monetaryFxValuationService";
+import type { MonetaryFxCategory, MonetaryFxRate } from "./monetary-fx/monetaryFxValuationCore";
+import { ensureSystemAccounts } from "./system-accounts/systemAccounts";
+import { findLegacyManualFxConflicts, legacyManualFxConflictReason } from "./shared/legacyManualFxGuard";
+import { postedFxRevaluationAdjustmentUsd } from "./shared/fxRevaluationAmount";
 
 export const FX_REVALUATION_SOURCE_TYPE = "fx-unrealized-revaluation";
 /** The only line kind the database accepts with a base amount and no native amount (migration 0011). */

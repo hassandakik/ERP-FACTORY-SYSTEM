@@ -21,7 +21,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "imptest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function login() {
   const res = await agent.post("/api/auth/login").send({

@@ -16,7 +16,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "w7paywk";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let ownWorkers: number[];
 let otherCompanyWorker: number;
 let otherCompanyId: number;

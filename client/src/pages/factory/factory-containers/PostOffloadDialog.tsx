@@ -1,6 +1,6 @@
 import { Pencil, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -158,16 +158,15 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
               ) : (
                 <>
                   {isLegacy && (
-                    <div className="rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-3 space-y-2">
-                      <p className="text-amber-800 dark:text-amber-300 font-medium flex items-center gap-1.5 text-sm">
+                    <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-2">
+                      <p className="text-warning-soft-foreground font-medium flex items-center gap-1.5 text-sm">
                         <AlertTriangle className="h-4 w-4" /> Legacy charge — original supplier rate required
                       </p>
                       <p className="text-xs text-muted-foreground">
                         This charge was created before supplier-rate snapshots were stored. Enter the supplier locked
                         rate that was in effect immediately before this charge. For CYPRUS MODA, enter 0.607861.
                       </p>
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.000001"
                         value={editLegacyRate}
                         onChange={(e) => setEditLegacyRate(e.target.value)}

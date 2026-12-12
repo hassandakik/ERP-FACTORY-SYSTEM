@@ -4,7 +4,7 @@
  * revalidates the signed-in company+operator before posting queued data.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PressingScanCapture, PressingScanOutcome } from "../ContinuousPressingScanner";
+import type { PressingScanCapture, PressingScanOutcome } from "../bale-stock-entry/ContinuousPressingScanner";
 import { queryClient } from "@/lib/queryClient";
 import { isPressingDuplicate, sendQueuedPressingScan, type PressingTransportResult } from "./pressingConfirmClient";
 import {
@@ -16,6 +16,7 @@ import {
   type PressingQueuedScan,
   type PressingPayload,
 } from "./pressingOfflineQueue";
+import { requestPersistentPressingStorage, type PressingStoragePersistence } from "./pressingPersistentStorage";
 import { INITIAL, outcomeFromRow, type PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 export type { PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 
@@ -51,6 +52,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
   const [snapshot, setSnapshot] = useState<PressingQueueSnapshot>(INITIAL);
   // A different company/user must NEVER see even one paint of prior queue state.
   const [snapshotScope, setSnapshotScope] = useState<string | null>(null);
+  const [storagePersistence, setStoragePersistence] = useState<PressingStoragePersistence | null>(null);
   const busy = useRef(false);
   // All HTTP deliveries from this page run strictly one after another on this
   // chain, in capture order. A barcode scanned while an earlier scan is still
@@ -93,8 +95,10 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
       const outcome: PressingTransportResult = await sendQueuedPressingScan(changed);
       // Refresh every report fed by persisted confirmations, including background
       // queue deliveries and duplicate responses that prove a scan already exists.
-      if (scopeRef.current === actorValue.companyId + ":" + actorValue.userId &&
-          (outcome.kind === "confirmed" || (outcome.kind === "rejected" && isPressingDuplicate(outcome.code)))) {
+      if (
+        scopeRef.current === actorValue.companyId + ":" + actorValue.userId &&
+        (outcome.kind === "confirmed" || (outcome.kind === "rejected" && isPressingDuplicate(outcome.code)))
+      ) {
         const root = "/api/factory/pressing-machines/report";
         void queryClient.invalidateQueries({ queryKey: [root] });
         void queryClient.invalidateQueries({ queryKey: [root + "/hourly-targets", actorValue.companyId] });
@@ -252,6 +256,19 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
     void refresh();
   }, [scope, refresh]);
 
+  // Queued scans are the only copy until they sync: ask the browser not to
+  // evict this origin's storage as soon as the scanner opens.
+  useEffect(() => {
+    if (!active) return;
+    let stale = false;
+    void requestPersistentPressingStorage().then((result) => {
+      if (!stale) setStoragePersistence(result);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [active]);
+
   useEffect(() => {
     if (!active || !scope) return;
     const run = () => {
@@ -283,5 +300,6 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
     submit,
     refresh,
     retryNow: () => syncPending(true),
+    storagePersistence,
   };
 }

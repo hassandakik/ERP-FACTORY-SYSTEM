@@ -1,14 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { intercompanyAuditEvents, stockCategories, stockItemCodeAliases, stockItems } from "@shared/schema";
 import type { DbTransaction } from "../server/db";
-import { sourceStockIds } from "../server/services/intercompany/applyHistoricalOtwStockMetadata";
+import { sourceStockIds } from "../server/services/intercompany/payment-core/applyHistoricalOtwStockMetadata";
 import {
   groupHistoricalStockConflicts,
   historicalStockAssignments,
-} from "../server/services/intercompany/historicalOtwStockMapping";
-import { planScopedHistoricalStock } from "../server/services/intercompany/planScopedHistoricalStock";
-
-vi.mock("../server/services/security/transactionCompanyScope", () => ({ assertTransactionCompanyScope: vi.fn() }));
+} from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
+import { planScopedHistoricalStock } from "../server/services/intercompany/payment-core/planScopedHistoricalStock";
 
 const original = (id: number, companyId: number, name: string, stockGroupId: number) => ({
   id,
@@ -75,7 +73,13 @@ describe("source-qualified Properties stock identity", () => {
     };
     const writes: Array<{ table: unknown; data: Record<string, unknown> }> = [];
     let created: Record<string, unknown> | undefined;
+    const scopeStatements: unknown[] = [];
     const tx = {
+      // The real transaction company-scope guard pins app.current_company_id.
+      execute: async (statement: unknown) => {
+        scopeStatements.push(statement);
+        return { rows: [] };
+      },
       select: () => ({
         from: (table: unknown) => ({
           where: () => {
@@ -103,6 +107,9 @@ describe("source-qualified Properties stock identity", () => {
         [67, 987],
       ])
     );
+    expect(scopeStatements.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(scopeStatements[0])).toContain("app.current_company_id");
+    expect(JSON.stringify(scopeStatements[0])).toContain('"10"');
     expect(writes.filter((row) => row.table === stockCategories)).toHaveLength(1);
     expect(writes.filter((row) => row.table === stockItems)).toEqual([
       {

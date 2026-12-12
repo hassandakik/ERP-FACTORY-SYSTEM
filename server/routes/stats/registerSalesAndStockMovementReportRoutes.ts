@@ -12,7 +12,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { inventory, locations, salesItems, stockItems, vouchers } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { countedStockRowValue } from "../../services/inventory/stockValuation";
+import { countedStockRowValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { registerContainerReportRoutes } from "./registerContainerReportRoutes";
 
 const numberValue = (value: unknown) =>

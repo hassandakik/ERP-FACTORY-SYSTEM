@@ -8,8 +8,8 @@
  */
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { HttpError } from "../../lib/httpError";
-import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambiaPurchaseCurrencyGuard";
-import { prepareZmwPurchaseCost } from "../../services/accounting/zambiaPurchaseCosting";
+import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambia/zambiaPurchaseCurrencyGuard";
+import { prepareZmwPurchaseCost } from "../../services/accounting/zambia/zambiaPurchaseCosting";
 import { allocatePoCharges, type PoChargeSplit } from "./poChargeAllocation";
 import type { PoImportPreviewContainer, PoImportPreviewItem } from "./po-import-preview";
 

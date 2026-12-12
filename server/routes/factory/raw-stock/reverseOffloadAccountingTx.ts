@@ -17,7 +17,7 @@ import {
   getAuthoritativeSupplierRemainingKg,
   getLockedSupplierRate,
 } from "../../../services/factory/rawStockLockedRate";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   REVERSAL_STATUS_MESSAGE,
   ReverseOffloadError,

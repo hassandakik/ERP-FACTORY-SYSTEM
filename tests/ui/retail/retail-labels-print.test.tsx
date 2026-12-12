@@ -64,7 +64,7 @@ describe("Retail label print dialog", () => {
   it("prints more than 500 copies in batches of 500 and closes after the last batch", async () => {
     const printer = installPrintStubs();
     const { page, dialog, onOpenChange } = openDialog([BLACK_M, BLACK_L]);
-    const [copiesM] = dialog.getAllByRole("spinbutton", { name: "Copies" });
+    const [copiesM] = dialog.getAllByRole("textbox", { name: "Copies" });
     await page.user.clear(copiesM);
     await page.user.type(copiesM, "520");
     expect(dialog.getByText("521 labels remaining · 500 in the next batch.")).toBeTruthy();

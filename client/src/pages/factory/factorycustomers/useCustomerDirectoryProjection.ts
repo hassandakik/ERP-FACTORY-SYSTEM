@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Customer } from "./types";
-import { summarizeFactoryCustomerBalances } from "../useFactoryCustomersStateTotals";
+import { summarizeFactoryCustomerBalances } from "./useFactoryCustomersStateTotals";
 
 /** Keep the directory's search, filtering and totals stable across unrelated input edits. */
 export function useCustomerDirectoryProjection(

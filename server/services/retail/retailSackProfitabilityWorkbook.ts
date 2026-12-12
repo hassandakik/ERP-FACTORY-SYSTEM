@@ -1,4 +1,4 @@
-import { column, excelDocumentDate, type SackWorkbookScope } from "./retailSackWorkbookColumns";
+import { column, excelDocumentDate, type SackWorkbookScope } from "./shared/retailSackWorkbookColumns";
 import type { SackProfitMetrics, SackProfitReport } from "@shared/retailSackProfitability";
 import {
   buildUniversalExcelWorkbook,

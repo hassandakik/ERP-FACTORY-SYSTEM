@@ -24,6 +24,7 @@ import {
 import { Recipient, ExportSettings, WaRecipient } from "./ExportCenterTypes";
 import { apiRequest } from "@/lib/queryClient";
 import { WhatsAppExportSection } from "./WhatsAppExportSection";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 interface RecipientsTabProps {
   emailRecipients: Recipient[];
@@ -105,7 +106,7 @@ export function RecipientsTab({
             disabled={!newEmail || addEmailRecipient.isPending}
             data-testid="button-add-recipient"
           >
-            <Plus className="h-4 w-4 mr-1" /> Add
+            <Plus className="h-4 w-4 me-1" /> Add
           </Button>
         </div>
         {emailRecipients.length > 0 ? (
@@ -122,9 +123,13 @@ export function RecipientsTab({
                     {new Date(r.created_at).toLocaleDateString()}
                   </span>
                   <Button
+                    aria-label="Remove"
                     size="icon"
                     variant="ghost"
-                    onClick={() => removeEmailRecipient.mutate(r.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Remove")) removeEmailRecipient.mutate(r.id);
+                    }}
+                    disabled={removeEmailRecipient.isPending}
                     data-testid={`button-remove-recipient-${r.id}`}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
@@ -145,18 +150,18 @@ export function RecipientsTab({
       {/* WhatsApp Recipients Summary */}
       <div className="space-y-4">
         <p className="text-sm font-semibold flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-green-600" /> WhatsApp Recipients
+          <MessageSquare className="h-4 w-4 text-success-soft-foreground" /> WhatsApp Recipients
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-md border p-3 space-y-1">
             <p className="font-medium text-muted-foreground">Daily Export Group</p>
             {dailyWaGroup ? (
               <p className="flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
                 {dailyWaGroup.name}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 text-amber-600">
+              <p className="flex items-center gap-1.5 text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Not configured
               </p>
@@ -166,11 +171,11 @@ export function RecipientsTab({
             <p className="font-medium text-muted-foreground">Net Position Export Group</p>
             {npWaGroup ? (
               <p className="flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
                 {npWaGroup.name}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 text-amber-600">
+              <p className="flex items-center gap-1.5 text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Not configured
               </p>
@@ -184,7 +189,7 @@ export function RecipientsTab({
                 {r.isGroup ? (
                   <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
                 ) : (
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-green-500" />
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
                 )}
                 <span className="text-sm font-medium truncate">{r.name}</span>
                 {r.isGroup && (
@@ -193,9 +198,9 @@ export function RecipientsTab({
                   </Badge>
                 )}
                 {r.active ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500 ml-auto shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground ms-auto shrink-0" />
                 ) : (
-                  <XCircle className="h-3.5 w-3.5 text-muted-foreground ml-auto shrink-0" />
+                  <XCircle className="h-3.5 w-3.5 text-muted-foreground ms-auto shrink-0" />
                 )}
               </div>
             ))}
@@ -251,13 +256,14 @@ export function RecipientsTab({
                       placeholder="xxxx xxxx xxxx xxxx"
                       value={gmailPassword}
                       onChange={(e) => setGmailPassword(e.target.value)}
-                      className="pr-10"
+                      className="pe-10"
                       data-testid="input-gmail-password"
                     />
                     <Button
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                       size="icon"
                       variant="ghost"
-                      className="absolute right-0 top-0 h-full"
+                      className="absolute end-0 top-0 h-full"
                       onClick={() => setShowPassword(!showPassword)}
                       type="button"
                     >
@@ -267,7 +273,7 @@ export function RecipientsTab({
                 </div>
               </div>
               <Button onClick={saveGmailSettings} disabled={savingGmail} data-testid="button-save-gmail">
-                {savingGmail ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                {savingGmail ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
                 Save Credentials
               </Button>
             </div>

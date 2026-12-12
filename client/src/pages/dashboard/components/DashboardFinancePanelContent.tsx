@@ -1,4 +1,6 @@
 // Extracted from ./DashboardFinancePanel.tsx
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
+import { useCompany } from "@/contexts/CompanyContext";
 import { cn } from "@/lib/utils";
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 import { useDashboardFinancePanelState } from "./useDashboardFinancePanelState";
@@ -8,6 +10,8 @@ export function DashboardFinancePanelContent({
   isFactoryMode,
   profitData,
 }: Pick<ReturnType<typeof useDashboardFinancePanelState>, "formatAmount" | "isFactoryMode" | "profitData">) {
+  const { selectedCompany } = useCompany();
+  const reportsBalanceSheetPosition = showsErpPositionComparison(selectedCompany);
   return (
     <div className={cn("grid gap-3", isFactoryMode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
       {/* What We Have */}
@@ -52,8 +56,8 @@ export function DashboardFinancePanelContent({
 
       {/* What We Spent — ERP only */}
       {!isFactoryMode && (
-        <div className="rounded-md bg-orange-500/5 border border-orange-500/20 p-4">
-          <h4 className="text-sm font-semibold text-orange-600 dark:text-orange-400 mb-3 flex items-center gap-2">
+        <div className="rounded-md bg-warning-soft border border-warning-soft-border p-4">
+          <h4 className="text-sm font-semibold text-warning-soft-foreground mb-3 flex items-center gap-2">
             <Wallet className="h-3.5 w-3.5" />
             What We Spent
           </h4>
@@ -61,14 +65,14 @@ export function DashboardFinancePanelContent({
             {(profitData?.expenses?.breakdown ?? []).map((item, idx) => (
               <div key={idx} className="flex justify-between gap-2">
                 <span className="text-muted-foreground truncate">{item.name}</span>
-                <span className="font-mono shrink-0 text-orange-600 dark:text-orange-400">
+                <span className="font-mono shrink-0 text-warning-soft-foreground">
                   {formatAmount(item.value)}
                 </span>
               </div>
             ))}
-            <div className="border-t border-orange-500/20 pt-2 mt-2 flex justify-between font-semibold">
+            <div className="border-t border-warning-soft-border pt-2 mt-2 flex justify-between font-semibold">
               <span>Total Expenses</span>
-              <span className="font-mono text-orange-600 dark:text-orange-400">
+              <span className="font-mono text-warning-soft-foreground">
                 {formatAmount(profitData?.expensesTotal ?? 0)}
               </span>
             </div>
@@ -95,10 +99,10 @@ export function DashboardFinancePanelContent({
             <span className="text-muted-foreground">− Liabilities</span>
             <span className="font-mono text-destructive">{formatAmount(profitData?.onUsTotal ?? 0)}</span>
           </div>
-          {!isFactoryMode && (
+          {!isFactoryMode && !reportsBalanceSheetPosition && (
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">− Expenses</span>
-              <span className="font-mono text-orange-600 dark:text-orange-400">
+              <span className="font-mono text-warning-soft-foreground">
                 {formatAmount(profitData?.expensesTotal ?? 0)}
               </span>
             </div>

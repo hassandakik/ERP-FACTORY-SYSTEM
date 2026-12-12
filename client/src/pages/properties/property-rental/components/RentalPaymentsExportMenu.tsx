@@ -1,9 +1,9 @@
 import { Copy } from "lucide-react";
 import { ReportExportMenu, REPORT_EXPORT_LABELS, type ReportExportOption } from "@/components/export/ReportExportMenu";
 import { erpReportFileName, exportErpReportRowsExcel } from "@/erp-core/erpReportExports";
-import { rentalPaymentDateLabel } from "@/properties/config/rentalPaymentPresentation";
+import { rentalPaymentDateLabel } from "@/pages/properties/config/rentalPaymentPresentation";
 import { cashCents } from "../paymentsReceiptMath";
-import type { PaymentRow } from "../../RentalPaymentsLog";
+import type { PaymentRow } from "../../RentalPaymentsLogModel";
 
 const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -70,7 +70,7 @@ export function RentalPaymentsExportMenu({
     options.push({
       id: "copy",
       label: fullHistory ? "Copy Full History" : "Copy Results",
-      icon: <Copy className="mr-2 h-4 w-4" aria-hidden="true" />,
+      icon: <Copy className="me-2 h-4 w-4" aria-hidden="true" />,
       disabled: !canCopy,
       testId: fullHistory ? "button-properties-copy-reconciled-history" : "button-properties-copy-payment-history",
       onSelect: onCopy,

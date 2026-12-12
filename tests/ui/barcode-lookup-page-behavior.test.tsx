@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -58,7 +58,8 @@ vi.mock("@/pages/barcodelookup/components/InfoRow", () => ({
   ),
 }));
 
-import BarcodeLookup from "@/pages/BarcodeLookup";
+import BarcodeLookup from "@/pages/barcodelookup/BarcodeLookup";
+import { providersWrapper } from "./helpers";
 
 const referencePayload = {
   labelPrint: {
@@ -170,7 +171,7 @@ describe("barcode lookup page behavior", () => {
   });
 
   it("auto-detects a reference number and renders its live bale details", async () => {
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     const input = screen.getByTestId("input-lookup-search");
     fireEvent.change(input, { target: { value: "REF001" } });
     expect(screen.getByTestId("button-toggle-search-mode")).toHaveTextContent("Ref #");
@@ -187,7 +188,7 @@ describe("barcode lookup page behavior", () => {
   });
 
   it("auto-detects article mode and lists every matching bale reference", async () => {
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     const input = screen.getByTestId("input-lookup-search");
     fireEvent.change(input, { target: { value: "SH-1" } });
     expect(screen.getByTestId("button-toggle-search-mode")).toHaveTextContent("Article");
@@ -200,8 +201,22 @@ describe("barcode lookup page behavior", () => {
     expect(screen.getByTestId("row-label-2")).toHaveTextContent("Scanned");
   });
 
+  it("filters an article's bale references by the Scanned column", async () => {
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
+    fireEvent.change(screen.getByTestId("input-lookup-search"), { target: { value: "SH-1" } });
+    fireEvent.click(screen.getByTestId("button-lookup-search"));
+    await screen.findByTestId("row-label-2");
+    fireEvent.click(screen.getByTestId("barcode-article-references-desktop-scanned"));
+    const filter = await screen.findByRole("dialog", { name: "Scanned column filter" });
+    fireEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(within(filter).getByRole("checkbox", { name: "Scanned" }));
+    fireEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() => expect(screen.queryByTestId("row-label-1")).toBeNull());
+    expect(screen.getByTestId("row-label-2")).toBeInTheDocument();
+  });
+
   it("accepts a full item name in barcode lookup", async () => {
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     const input = screen.getByTestId("input-lookup-search");
     fireEvent.change(input, { target: { value: "CCR CREME" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -224,7 +239,7 @@ describe("barcode lookup page behavior", () => {
               ],
             },
     }));
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     fireEvent.change(screen.getByTestId("input-lookup-search"), { target: { value: "shirt" } });
     fireEvent.click(screen.getByTestId("button-lookup-search"));
     fireEvent.click(await screen.findByRole("button", { name: "Shirts — SH-1" }));
@@ -235,7 +250,7 @@ describe("barcode lookup page behavior", () => {
   });
 
   it("drills from an article row into the selected reference lookup", async () => {
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     const input = screen.getByTestId("input-lookup-search");
     fireEvent.change(input, { target: { value: "SH-1" } });
     fireEvent.click(screen.getByTestId("button-lookup-search"));
@@ -251,7 +266,7 @@ describe("barcode lookup page behavior", () => {
       ok: true,
       json: async () => ({ ...referencePayload, loadedOnOrder: outboundLoading }),
     });
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     const input = screen.getByTestId("input-lookup-search");
     fireEvent.change(input, { target: { value: "REF001" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -276,7 +291,7 @@ describe("barcode lookup page behavior", () => {
         },
       }),
     });
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
     const input = screen.getByTestId("input-lookup-search");
     fireEvent.change(input, { target: { value: "REF001" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -288,7 +303,7 @@ describe("barcode lookup page behavior", () => {
 
   it("loads a reference supplied in the URL query string automatically", async () => {
     window.history.replaceState({}, "", "/barcode-lookup?ref=REF001");
-    render(<BarcodeLookup />);
+    render(<BarcodeLookup />, { wrapper: providersWrapper() });
 
     await waitFor(() => expect(harness.modeApiRequest).toHaveBeenCalledWith("GET", "/api/lookup/reference/REF001"));
     expect(screen.getByTestId("input-lookup-search")).toHaveValue("REF001");

@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryNetPositionDetails from "@/pages/factory/FactoryNetPositionDetails";
+import FactoryNetPositionDetails from "@/pages/factory/factorynetposition/FactoryNetPositionDetails";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const URL = "/api/factory/net-position";

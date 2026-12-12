@@ -4,7 +4,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { classificationBadge, useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
@@ -64,6 +64,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
             <TableRow key={line.clientId}>
               <TableCell>
                 <Button
+                  aria-label="Details"
                   type="button"
                   variant="ghost"
                   size="icon"
@@ -76,7 +77,11 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                     })
                   }
                 >
-                  {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  {expanded ? (
+                    <ChevronDown className="h-4 w-4" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                  )}
                 </Button>
               </TableCell>
               <TableCell>
@@ -115,18 +120,15 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                   </SelectContent>
                 </Select>
               </TableCell>
-              <TableCell className="text-right font-mono">{formatNumber(line.availableAtSource, 0)}</TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell className="text-end font-mono">{formatNumber(line.availableAtSource, 0)}</TableCell>
+              <TableCell className="text-end font-mono">
                 {formatNumber(line.olderTransferQty + line.newerTransferQty, 0)}
               </TableCell>
-              <TableCell className="text-right font-mono">
-                {formatNumber(line.totalSalesSinceOlderTransfer, 0)}
-              </TableCell>
-              <TableCell className="text-right font-mono">{formatNumber(line.effectiveDestinationStock, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(line.totalSalesSinceOlderTransfer, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(line.effectiveDestinationStock, 0)}</TableCell>
               <TableCell>
-                <Input
-                  className="h-8 text-right font-mono"
-                  type="number"
+                <NumericInput
+                  className="h-8 text-end font-mono"
                   min="0"
                   step="1"
                   value={line.suggestedQuantity}
@@ -135,6 +137,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               </TableCell>
               <TableCell>
                 <Button
+                  aria-label="Remove"
                   type="button"
                   variant="ghost"
                   size="icon"

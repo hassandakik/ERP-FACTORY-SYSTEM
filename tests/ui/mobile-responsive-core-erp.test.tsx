@@ -70,7 +70,7 @@ describe("Mobile responsiveness Phase 6 core ERP", () => {
     expect(screen.getByRole("search", { name: "Daybook filters" })).toBe(screen.getByTestId("filters"));
   });
 
-  it("renders core ERP tabs as a sideways-scrolling, touch-sized tab list", () => {
+  it("renders core ERP tabs as one shared, touch-sized tab list", () => {
     const onChange = vi.fn();
     render(
       <Tabs value="entries" onValueChange={onChange}>
@@ -84,14 +84,13 @@ describe("Mobile responsiveness Phase 6 core ERP", () => {
 
     const list = screen.getByRole("tablist", { name: "Daybook sections" });
     expect(list).toHaveAttribute("data-responsive-tabs", "true");
-    expect(list.className).toContain("overflow-x-auto");
-    expect(list.className).toContain("flex-nowrap");
-    // pan-x alone would block a vertical page swipe that starts on the strip.
-    expect(list.className).not.toContain("touch-pan-x");
+    // One non-wrapping row; tabs that do not fit fold into the "More" menu (ui-tabs.css, #3769).
+    expect(list.className).toContain("ui-tabs-list");
     const [entries, summary] = screen.getAllByRole("tab");
     expect(entries).toHaveAttribute("aria-selected", "true");
     expect(summary).toHaveAttribute("aria-selected", "false");
-    expect(summary.className).toMatch(/\bmin-h-11\b/);
+    // Touch height (2.75rem) comes from the shared .ui-tab rule in ui-tabs.css.
+    expect(summary.className).toMatch(/\bui-tab\b/);
     fireEvent.click(summary);
     expect(onChange).toHaveBeenCalledWith("summary");
   });
@@ -164,7 +163,7 @@ describe("Mobile responsiveness Phase 6 core ERP", () => {
       },
       "/api/stock-items/7": { id: 7, name: "Cotton Bale" },
     });
-    const { default: StockItemHistory } = await import("@/pages/StockItemHistory");
+    const { default: StockItemHistory } = await import("@/pages/stock-item-history/StockItemHistory");
     renderWithProviders(<StockItemHistory />);
 
     expect(document.querySelector("[data-core-erp-page]")).not.toBeNull();

@@ -1,3 +1,5 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
  * Read-only attendance history for one worker or employee, shown as a tab on
  * both detail pages, with the same Excel / PDF / Print export. Each page
@@ -35,6 +37,11 @@ export interface PersonAttendancePanelProps {
   formatDate: (value: string) => string;
 }
 
+const attendanceColumns = defineLoadedTableColumns(
+  ["date", "status"] as const, { date: "Date", status: "Status" }, { date: "date", status: "text" },
+  { date: (r: PersonAttendanceRecord) => r.attendanceDate?.slice(0, 10) || null, status: (r: PersonAttendanceRecord) => r.status }
+);
+
 export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }: PersonAttendancePanelProps) {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -45,7 +52,8 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
   const ready = Boolean(selectedCompany?.id && from && to);
 
   const { data, isLoading, isError, refetch } = useQuery<PersonAttendanceRecord[]>({
-    queryKey: companyQueryKey(endpoint, selectedCompany?.id, from, to),
+    queryKey: companyQueryKey(endpoint, selectedCompany?.id, from, to, selectedCompany?.role),
+    placeholderData: () => undefined,
     enabled: ready,
     queryFn: async () => {
       const params = new URLSearchParams({ startDate: from, endDate: to });
@@ -55,6 +63,8 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     },
   });
   const records = data ?? [];
+  const rules = useToolbarColumnRules(ready && !isLoading && !isError ? records : [], attendanceColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, endpoint, from, to]), "person-attendance", "Attendance column filters");
   const counts = STATUS_OPTIONS.map((status) => ({
     status,
     count: records.filter((record) => record.status === status).length,
@@ -101,7 +111,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     <div className="space-y-4" data-testid="person-attendance-panel">
       <div className="flex flex-wrap items-center gap-3">
         <PeriodFilter value={period} onChange={setPeriod} data-testid="filter-person-attendance-period" />
-        <div className="ml-auto">
+        <div className="ms-auto">
           <ReportExportMenu
             busy={busy}
             disabled={!records.length}
@@ -128,6 +138,8 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
 
       <Card>
         <CardContent className="p-0">
+          <div className="px-3">{rules.controls}</div>
+          {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No attendance rows match the column filters.</p>}
           {!ready ? (
             <EmptyState title="Choose a start and end date" className="border-0" />
           ) : isLoading ? (
@@ -146,7 +158,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {records.map((record) => (
+                {rules.filteredRows.map((record) => (
                   <TableRow key={record.id} data-testid={`row-person-attendance-${record.id}`}>
                     <TableCell className="whitespace-nowrap text-sm">{formatDate(record.attendanceDate)}</TableCell>
                     <TableCell>

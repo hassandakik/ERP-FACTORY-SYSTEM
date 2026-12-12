@@ -6,7 +6,7 @@ import {
   pressingWeeklyScheduleForDay,
   pressingWeeklyScheduleForWeekday,
   pressingWeekdayFromDate,
-} from "../server/routes/factory/pressingDailySchedule";
+} from "../server/routes/factory/pressing-report/pressingDailySchedule";
 import {
   PRESSING_MAX_TARGET_KG,
   canEditPressingTargets,
@@ -15,7 +15,7 @@ import {
   pressingScheduleHours,
   pressingTargetKgSchema,
   pressingWeeklyScheduleInputSchema,
-} from "../server/routes/factory/pressingHourlyTargetRules";
+} from "../server/routes/factory/pressing-report/pressingHourlyTargetRules";
 
 const allHours = (kg: number) => Object.fromEntries(PRESSING_DAILY_HOURS.map((hour) => [String(hour), kg]));
 

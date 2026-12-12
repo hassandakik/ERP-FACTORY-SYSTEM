@@ -7,8 +7,8 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import FactoryMixOptimizer from "@/pages/factory/FactoryMixOptimizer";
-import FactoryProductionIntelHub from "@/pages/factory/FactoryProductionIntelHub";
+import FactoryMixOptimizer from "@/pages/factory/production-intel-hub/FactoryMixOptimizer";
+import FactoryProductionIntelHub from "@/pages/factory/production-intel-hub/FactoryProductionIntelHub";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE, choose } from "../invoices/factoryTestKit";
 
@@ -111,7 +111,7 @@ describe("Mix Optimizer", () => {
     await page.user.type(within(screen.getByTestId("row-material-1")).getByLabelText("KG Available"), "7");
     await page.user.click(within(screen.getByTestId("row-material-0")).getByRole("button", { name: "Remove" }));
     expect(screen.queryByTestId("row-material-1")).not.toBeInTheDocument();
-    expect(within(screen.getByTestId("row-material-0")).getByLabelText("KG Available")).toHaveValue(7);
+    expect(within(screen.getByTestId("row-material-0")).getByLabelText("KG Available")).toHaveValue("7");
   });
 
   it("cannot optimize before a target product is chosen", async () => {

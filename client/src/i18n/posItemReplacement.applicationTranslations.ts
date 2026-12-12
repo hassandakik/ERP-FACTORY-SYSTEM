@@ -28,8 +28,8 @@ export const posItemReplacementTranslations = {
   chooseLocation: { en: "Choose location", ar: "اختر الموقع", fr: "Choisir l’emplacement" },
   wrongItem: { en: "Wrong item in POS", ar: "الصنف الخاطئ في نقطة البيع", fr: "Article erroné dans le POS" },
   correctItem: { en: "Correct item", ar: "الصنف الصحيح", fr: "Article correct" },
-  from: { en: "From", ar: "من", fr: "Du" },
-  to: { en: "To", ar: "إلى", fr: "Au" },
+  from: { en: "From", ar: "من", fr: "De" },
+  to: { en: "To", ar: "إلى", fr: "À" },
   refreshSales: { en: "Refresh sales", ar: "تحديث المبيعات", fr: "Actualiser les ventes" },
   matchingLines: {
     en: "{count} matching POS line(s)",
@@ -66,7 +66,7 @@ export const posItemReplacementTranslations = {
   date: { en: "Date", ar: "التاريخ", fr: "Date" },
   posVoucher: { en: "POS / Voucher", ar: "نقطة البيع / السند", fr: "POS / Pièce" },
   soldQty: { en: "Sold Qty", ar: "الكمية المباعة", fr: "Qté vendue" },
-  rate: { en: "Rate", ar: "السعر", fr: "Prix" },
+  rate: { en: "Rate", ar: "السعر", fr: "Taux" },
   posPrice: { en: "POS Price", ar: "سعر نقطة البيع", fr: "Prix POS" },
   newItemLastSold: {
     en: "New Item Last Sold",

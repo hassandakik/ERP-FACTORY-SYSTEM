@@ -17,7 +17,7 @@ import {
   KNOWN_BALE_STATUSES,
 } from "../../../services/factory/baleStatusPolicy";
 import { deletePhysicalFactoryBalesTx, PhysicalBaleDeletionError } from "../stock/physicalBaleDeletion";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../customer-orders/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../customer-orders/priority-scan-queue/priorityScanQueue";
 
 /** The status vocabulary the routes accept (an unknown status is 400). */
 export const ALLOWED = KNOWN_BALE_STATUSES;

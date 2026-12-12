@@ -158,17 +158,17 @@ export const remoteSupportPhase5Translations: readonly Phase7BackendMessagesEntr
   {
     en: "Frame payload is too large.",
     ar: "حجم بيانات الإطار كبير جدًا.",
-    fr: "La charge utile de la trame est trop volumineuse.",
+    fr: "La charge utile de l’image est trop volumineuse.",
   },
   {
     en: "Frame producer is sending too quickly.",
-    ar: "يتم إرسال الإطارات بسرعة كبيرة.",
-    fr: "Les trames sont envoyées trop rapidement.",
+    ar: "مصدر الإطارات يرسل بسرعة كبيرة.",
+    fr: "La source d’images émet trop rapidement.",
   },
   {
     en: "Invalid watched user ID.",
-    ar: "معرّف المستخدم المُراقَب غير صالح.",
-    fr: "L’identifiant de l’utilisateur surveillé n’est pas valide.",
+    ar: "معرف المستخدم المراقب غير صالح.",
+    fr: "Identifiant d’utilisateur surveillé invalide.",
   },
   { en: "Executed", ar: "تم التنفيذ", fr: "Exécutée" },
   { en: "Blocked", ar: "محظور", fr: "Bloquée" },

@@ -18,6 +18,7 @@
  */
 
 import { isCreateOnlyFeatureAllowed, isCreateOnlyRole } from "@shared/createOnlyRolePolicy";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 export type PermissionRow = {
   role: string;
@@ -44,10 +45,13 @@ export function buildPermissionMap(permissions: PermissionRow[], role: string): 
  */
 function isAllowed(role: string, featureKey: string, permMap: Map<string, boolean>): boolean {
   // Developer and Admin are always allowed — cannot be restricted
-  if (role === "Developer" || role === "Admin") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
 
   // Settings access cannot be enabled for the ERP Tester role in any company.
-  if (role === "ERP Tester" && ["settings", "page_settings", "mod_settings"].includes(featureKey)) {
+  if (
+    hasRolePermission(role, "restricted.erp_tester") &&
+    ["settings", "page_settings", "mod_settings"].includes(featureKey)
+  ) {
     return false;
   }
 
@@ -55,7 +59,7 @@ function isAllowed(role: string, featureKey: string, permMap: Map<string, boolea
 
   if (isCreateOnlyRole(role)) return isCreateOnlyFeatureAllowed(featureKey, stored);
 
-  if (role === "Normal User") {
+  if (hasRolePermission(role, "company.normal_user")) {
     // Deny-by-default: only allow if there is an explicit enabled=true record
     return stored === true;
   }

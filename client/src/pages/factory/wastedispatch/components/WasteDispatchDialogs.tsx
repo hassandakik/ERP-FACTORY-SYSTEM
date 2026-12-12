@@ -88,7 +88,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
               {props.notes && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Notes</span>
-                  <span className="font-medium max-w-xs text-right">{props.notes}</span>
+                  <span className="font-medium max-w-xs text-end">{props.notes}</span>
                 </div>
               )}
             </div>
@@ -109,11 +109,11 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
             >
               {props.submitPending ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" /> Processing...
+                  <Loader2 className="w-4 h-4 animate-spin me-2" /> Processing...
                 </>
               ) : (
                 <>
-                  <Trash2 className="w-4 h-4 mr-2" /> Confirm Disposal
+                  <Trash2 className="w-4 h-4 me-2" /> Confirm Disposal
                 </>
               )}
             </Button>
@@ -149,11 +149,11 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
             >
               {props.deletePending ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" /> Deleting...
+                  <Loader2 className="w-4 h-4 animate-spin me-2" /> Deleting...
                 </>
               ) : (
                 <>
-                  <Trash2 className="w-4 h-4 mr-2" /> Delete &amp; Restore Stock
+                  <Trash2 className="w-4 h-4 me-2" /> Delete &amp; Restore Stock
                 </>
               )}
             </Button>
@@ -166,7 +166,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-green-600" /> Disposal Complete —{" "}
+                <Package className="w-5 h-5 text-success-soft-foreground" /> Disposal Complete —{" "}
                 {props.printData.dispatch.dispatchNumber}
               </DialogTitle>
             </DialogHeader>

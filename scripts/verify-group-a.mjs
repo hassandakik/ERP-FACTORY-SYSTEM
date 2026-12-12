@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-import fs from "node:fs";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const read = (path) => readModuleFamily(path);
 const migration = read("server/startup-schema/011-stock-transfer-revision-integrity.ts");
 const startupIndex = read("server/startup-schema/index.ts");
 const schema = read("shared/schema/erp/stock-movements.ts");
-const service = read("server/services/immutableStockTransferRevisionLifecycle.ts");
+const service = read("server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle.ts");
 const routes = read("server/routes/vouchers/immutableStockTransferRevisionRoutes.ts");
 const voucherRoutes = read("server/routes/voucherRoutes.ts");
 const adminHistory = read("client/src/pages/vouchers/StockTransferRevisionHistory.tsx");

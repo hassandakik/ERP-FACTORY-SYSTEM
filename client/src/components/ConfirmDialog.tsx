@@ -181,7 +181,7 @@ export function ConfirmDialog({
                   <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
                 </div>
               )}
-              <div className="min-w-0 flex-1 text-left">
+              <div className="min-w-0 flex-1 text-start">
                 <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
                   {headerTitle}
                 </AlertDialogTitle>
@@ -245,7 +245,7 @@ export function ConfirmDialog({
           >
             {isLoading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 Working...
               </>
             ) : (

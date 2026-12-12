@@ -35,7 +35,7 @@ export const retailWave3Translations: readonly Phase3SharedUiEntry[] = [
   { en: "Out-of-stock products", ar: "منتجات نفد مخزونها", fr: "Produits en rupture de stock" },
   { en: "Slow-moving inventory", ar: "مخزون بطيء الحركة", fr: "Stock à rotation lente" },
   { en: "Low at", ar: "منخفض في", fr: "Faible à" },
-  { en: "Last sale", ar: "آخر عملية بيع", fr: "Dernière vente" },
+  { en: "Last sale", ar: "آخر بيع", fr: "Dernière vente" },
   { en: "Loading retail reporting…", ar: "جارٍ تحميل تقارير التجزئة…", fr: "Chargement des rapports de détail…" },
   { en: "Nothing to review.", ar: "لا يوجد ما يمكن مراجعته.", fr: "Rien à examiner." },
   {
@@ -164,8 +164,8 @@ export const retailWave3Translations: readonly Phase3SharedUiEntry[] = [
   // classified audit. Cover them rather than loosening the reviewed baseline.
   {
     en: "voucherDate must be a valid YYYY-MM-DD date",
-    ar: "يجب أن يكون تاريخ القسيمة تاريخًا صالحًا بالتنسيق YYYY-MM-DD",
-    fr: "La date du justificatif doit être une date valide au format YYYY-MM-DD",
+    ar: "يجب أن يكون تاريخ السند تاريخًا صالحًا بالتنسيق YYYY-MM-DD",
+    fr: "La date de la pièce doit être une date valide au format YYYY-MM-DD",
   },
   {
     en: "Deleted stock adjustments cannot be changed",

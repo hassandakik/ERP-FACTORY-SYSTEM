@@ -1,7 +1,12 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { requireActionAccess } from "../../lib/permissionMiddleware";
+import { getActiveCompanyPermissionContext, ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
+import { getPosDaybookLocations } from "../../services/pos/posDaybookTransferAccess";
+import { canReadCompleteRevision } from "../../services/security/filterReportReadPolicy";
+import type { Request, Response } from "express";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import {
   approveImmutableStockTransferRevision,
@@ -9,7 +14,7 @@ import {
   listImmutableStockTransferRevisions,
   rejectImmutableStockTransferRevision,
   resolveTransferIdByVoucher,
-} from "../../services/immutableStockTransferRevisionLifecycle";
+} from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import {
   captureStockTransferRevisionReviewTx,
   captureStockTransferRevisionTx,
@@ -35,6 +40,24 @@ import {
  * Register before the legacy revision handlers. These routes own the immutable
  * lifecycle while preserving the existing public endpoint paths.
  */
+async function sendAuthorizedRevisionHistory(req: Request, res: Response, companyId: number, transferId: number) {
+  res.setHeader("Cache-Control", "private, no-store");
+  try {
+    const context = await getActiveCompanyPermissionContext(req);
+    if (context.companyId !== companyId) return res.status(403).json({ message: "Company scope mismatch" });
+    const pos = hasRolePermission(context.role, "pos.terminal");
+    const allowed = context.assignedLocationId !== null ? new Set([context.assignedLocationId]) :
+      pos ? new Set((await getPosDaybookLocations(context)).keys()) : null;
+    const revisions = await listImmutableStockTransferRevisions(companyId, transferId);
+    if (allowed !== null && (!allowed.size || revisions.some(revision => !canReadCompleteRevision(revision, allowed))))
+      return res.status(403).json({ message: "Complete revision history is outside your assigned location scope" });
+    return res.json(revisions);
+  } catch (error) {
+    if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
+    return sendError(res, error, "Read");
+  }
+}
+
 export function registerImmutableStockTransferRevisionRoutes(app: Express) {
   app.post(
     "/api/stock-transfers/:transferId/revisions",
@@ -50,12 +73,13 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
 
         const parsed = revisionSchema.parse(req.body);
         const role = req.user?.role ?? req.session.currentRole;
-        if (role === "POS" && parsed.optional !== true) {
+        if (hasRolePermission(role, "pos.terminal") && parsed.optional !== true) {
           return res.status(403).json({ message: "POS users may only submit revisions for admin review" });
         }
-        const assignedLocationId =
-          role === "POS" ? Number(req.user?.assignedLocationId ?? req.session.currentLocationId ?? 0) || null : null;
-        if (role === "POS" && !assignedLocationId) {
+        const assignedLocationId = hasRolePermission(role, "pos.terminal")
+          ? Number(req.user?.assignedLocationId ?? req.session.currentLocationId ?? 0) || null
+          : null;
+        if (hasRolePermission(role, "pos.terminal") && !assignedLocationId) {
           return res.status(403).json({ message: "POS user has no assigned source location" });
         }
 
@@ -143,7 +167,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
       }
       const transferId = await resolveTransferIdByVoucher(companyId, voucherId);
       if (!transferId) return res.json([]);
-      return res.json(await listImmutableStockTransferRevisions(companyId, transferId));
+      return sendAuthorizedRevisionHistory(req, res, companyId, transferId);
     } catch (error) {
       return sendError(res, error, "Read");
     }
@@ -157,7 +181,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
       if (!Number.isInteger(transferId) || transferId <= 0) {
         return res.status(400).json({ message: "Transfer ID is required" });
       }
-      return res.json(await listImmutableStockTransferRevisions(companyId, transferId));
+      return sendAuthorizedRevisionHistory(req, res, companyId, transferId);
     } catch (error) {
       return sendError(res, error, "Read");
     }

@@ -21,7 +21,7 @@ import { computeCorrectContainerCost } from "../server/services/factory/raw-stoc
 const TEST_PREFIX = "fxmulti";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 beforeAll(async () => {
   ctx = await seedTestData(TEST_PREFIX);

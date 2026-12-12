@@ -47,12 +47,12 @@ Conventions that apply to every module:
 | Route access manifest | `server/security/access/`, `config/route-access-manifest.json` | [security/manifest-driven-access-consolidation.md](security/manifest-driven-access-consolidation.md) |
 | Settings and admin | `client/src/pages/settings/`, `server/routes/admin/` | [security/permissions-control-center-admin-guide.md](security/permissions-control-center-admin-guide.md) |
 | Audit log | `server/services/audit/` | [engineering/audit-framework.md](engineering/audit-framework.md) |
-| Import and Excel export | `server/routes/import/`, `server/routes/ai-import/`, `server/routes/exportRoutes.ts`, `server/services/export-excel/`, `server/services/export-data/` | [universal-excel-export/](universal-excel-export/phase-2-engine.md), [engineering/file-size-limits-20261113.md](engineering/file-size-limits-20261113.md) |
-| WhatsApp | `server/services/whatsappService.ts`, `server/routes/whatsappRoutes.ts`, `server/routes/scheduledWhatsAppMessageRoutes.ts` | [operations/whatsapp.env.example](operations/whatsapp.env.example) |
-| Notifications and real-time refresh | `server/routes/notificationRoutes.ts`, `server/wsServer.ts` | |
-| AI chatbot and AI import | `server/routes/chatbot/`, `server/routes/aiAgentRoutes.ts`, `server/routes/ai-import/`, `shared/schema/erp/ai.ts` | |
+| Import and Excel export | `server/routes/import/`, `server/routes/ai-import/`, `server/routes/export/exportRoutes.ts`, `server/services/export-excel/`, `server/services/export-data/` | [universal-excel-export/](universal-excel-export/phase-2-engine.md), [engineering/file-size-limits-20261113.md](engineering/file-size-limits-20261113.md) |
+| WhatsApp | `server/services/whatsappService.ts`, `server/routes/whatsapp/whatsappRoutes.ts`, `server/routes/scheduledWhatsAppMessageRoutes.ts` | [operations/whatsapp.env.example](operations/whatsapp.env.example) |
+| Notifications and real-time refresh | `server/routes/notification/notificationRoutes.ts`, `server/wsServer.ts` | |
+| AI chatbot and AI import | `server/routes/chatbot/`, `server/routes/application-ai-lazy/aiAgentRoutes.ts`, `server/routes/ai-import/`, `shared/schema/erp/ai.ts` | |
 | Read caching and bandwidth | `server/routes/performance/` | [engineering/bandwidth-cache-hardening.md](engineering/bandwidth-cache-hardening.md) |
-| Remote support | `server/routes/remoteControlSessionRoutes.ts`, `server/routes/screenFeedRoutes.ts` | [operations/remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) |
+| Remote support | `server/routes/remote-control-session/remoteControlSessionRoutes.ts`, `server/routes/screenFeedRoutes.ts` | [operations/remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) |
 | Offline mode and factory LAN (not enabled in production) | `client/src/lib/`, `server/offline/`, `server/edge/`, `server/routes/offline/` | [operations/factory-lan-edge.md](operations/factory-lan-edge.md) |
 | Seasonal appearance | `server/routes/seasonalAppearanceRoutes.ts` | [modules/christmas-mode-v2.md](modules/christmas-mode-v2.md) |
 | Schema and migrations | `shared/schema/`, `migrations/`, `scripts/db/migrate.mjs` | [engineering/database-migrations.md](engineering/database-migrations.md) |

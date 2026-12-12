@@ -12,7 +12,7 @@ vi.mock("./pressing-scanner/cameraDecoder", () => ({
   createCameraDecoder: async () => camera.decoder,
 }));
 
-import { ContinuousPressingScanner, type PressingScanOutcome } from "./ContinuousPressingScanner";
+import { ContinuousPressingScanner, type PressingScanOutcome } from "./bale-stock-entry/ContinuousPressingScanner";
 
 const assignment = {
   assignmentId: 4,

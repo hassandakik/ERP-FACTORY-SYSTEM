@@ -28,7 +28,7 @@ import { getPartyBalances } from "../server/services/accounting/balances/ledgerB
 import { calculateIncomeStatementForPeriod } from "../server/helpers/calculateIncomeStatementForPeriod";
 import { calculateNetPositionAsOf } from "../server/helpers/calculateNetPositionAsOf";
 import { getMonthlyData } from "../server/services/stats/dashboardStatsService";
-import { loadNetProfitDrillDown } from "../server/routes/reportsNetProfitStatementRoutes";
+import { loadNetProfitDrillDown } from "../server/routes/reports/reportsNetProfitStatementRoutes";
 import { runReportImplementation } from "../server/chat/reports/implementations/reportImplementationRegistry";
 import type { DataQueryContext } from "../server/chat/reports/types";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
@@ -57,7 +57,7 @@ const lastYearSameMonth = iso(new Date(Date.UTC(now.getUTCFullYear() - 1, now.ge
 const thisYearMonth = today.slice(0, 7);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const ids: Record<string, number> = {};
 let sequence = 0;
 

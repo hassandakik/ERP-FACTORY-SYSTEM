@@ -17,7 +17,7 @@ function forbidText(relativePath, text, label = text) {
   return contents;
 }
 
-const enginePath = "server/services/factory/factoryCostingEngine.ts";
+const enginePath = "server/services/factory/costing-engine/factoryCostingEngine.ts";
 const engine = read(enginePath);
 for (const invariant of [
   "FACTORY_COST_PRECISION",
@@ -36,7 +36,7 @@ for (const forbidden of ["@shared/schema", "../../db", ".insert(", ".update(", "
 }
 
 const stableFallbackPath = "server/services/factory/rawStockStableCost.ts";
-const stableFallback = requireText(
+requireText(
   stableFallbackPath,
   "calculateWeightedAverageCost",
   "central weighted fallback",
@@ -47,7 +47,7 @@ forbidText(stableFallbackPath, "totalReceivedKgD", "inline receipt-weighted deno
 const lockedRatePath = "server/services/factory/rawStockLockedRate.ts";
 const lockedRate = requireText(
   lockedRatePath,
-  'from "./factoryCostingEngine"',
+  'from "./costing-engine/factoryCostingEngine"',
   "central costing engine import",
 );
 for (const invariant of [
@@ -61,10 +61,10 @@ for (const invariant of [
 }
 forbidText(lockedRatePath, "oldRemaining.times(oldLockedRate)", "inline moving-average formula");
 
-const cascadePath = "server/services/factory/rawStockCostCascade.ts";
+const cascadePath = "server/services/factory/raw-stock-cost-cascade/rawStockCostCascade.ts";
 const cascade = requireText(
   cascadePath,
-  'from "./factoryCostingEngine"',
+  'from "../costing-engine/factoryCostingEngine"',
   "central costing engine import",
 );
 for (const invariant of [
@@ -79,7 +79,7 @@ for (const invariant of [
 }
 forbidText(cascadePath, "dTotalCost = dTotalCost.plus", "inline batch weighted-total loop");
 
-const landedPath = "server/services/factory/containerLandedCost.ts";
+const landedPath = "server/services/factory/costing-engine/containerLandedCost.ts";
 const landed = read(landedPath);
 for (const invariant of [
   "FACTORY_COST_PRECISION",
@@ -90,7 +90,7 @@ for (const invariant of [
   if (!landed.includes(invariant)) failures.push(`${landedPath}: missing ${invariant}`);
 }
 
-const mixBatchPath = "server/services/factory/mixBatchCostingIntegrityService.ts";
+const mixBatchPath = "server/services/factory/mix-batch-costing-integrity/mixBatchCostingIntegrityService.ts";
 const mixBatch = read(mixBatchPath);
 for (const invariant of [
   "calculateWeightedAverageCost",

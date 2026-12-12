@@ -70,10 +70,10 @@ The archive read deliberately does **not** join to current priority configuratio
 
 - `server/startup/priorityScanSchema.ts`: additive idempotent history and allocation fields, indexes and archive independence from physical FKs.
 - `shared/schema/runtime/factory.ts`: matching Drizzle declarations.
-- `server/routes/factory/customer-orders/priorityAutoAllocation.ts`: original source/user/proforma and linked history ID, original reprint color after OFF, reversal evidence.
+- `server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts`: original source/user/proforma and linked history ID, original reprint color after OFF, reversal evidence.
 - `server/routes/factory/customer-orders/bale-scanning/scan.ts`: original manual operator/proforma snapshot.
-- `server/routes/factory/customer-orders/priorityAllocationHistoryRoutes.ts`: new paginated company-scoped history read endpoint.
-- `server/routes/factory/customer-orders/priorityScanConfigRoutes.ts`: route registration.
+- `server/routes/factory/customer-orders/priority-scan-config/priorityAllocationHistoryRoutes.ts`: new paginated company-scoped history read endpoint.
+- `server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts`: route registration.
 - `server/routes/factory/stock/stockRemovalRoutes.ts`, `server/routes/factory/bales/balesCrudRoutes.ts`, `server/routes/factory/customer-orders/bale-scanning/remove.ts`: actor identity on reversal.
 - `tests/automatic-priority-allocation-history-phase2.test.ts`: unrun regression suite.
 

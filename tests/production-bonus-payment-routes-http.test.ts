@@ -1,7 +1,7 @@
 /**
  * HTTP layer of the Production Targets bonus payments, daily
  * (server/routes/factory/factoryTargetBonusPaymentRoutes.ts) and weekly
- * (server/routes/factory/productionTargetBonusWeeklyPaymentRoutes.ts), one
+ * (server/routes/factory/staff-tracking/productionTargetBonusWeeklyPaymentRoutes.ts), one
  * rolled-back transaction per test.
  *
  * Pinned: only Admins/Owners see payment accounts or post; ranges are checked

@@ -1,6 +1,6 @@
 /** Mount the Stock On The Way page with containers in transit and their item lines. */
 import React from "react";
-import StockOTW from "@/pages/StockOTW";
+import StockOTW from "@/pages/stockotw/StockOTW";
 import type { StockOtwWirePayload } from "@/lib/stockOtwWirePayload";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 

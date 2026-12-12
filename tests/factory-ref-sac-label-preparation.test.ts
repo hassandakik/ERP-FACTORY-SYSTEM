@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../server/db", () => ({ db: { transaction: mocks.transaction } }));
 vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: mocks.audit }));
 vi.mock("../server/routes/barcodeImageBandwidthMiddleware", () => ({ renderBarcodeSvg: mocks.render }));
-vi.mock("../server/services/factory/refSacLabelCollision", () => ({ assertRefSacLabelReferencesUnambiguous: mocks.collision }));
+vi.mock("../server/services/factory/shared/refSacLabelCollision", () => ({ assertRefSacLabelReferencesUnambiguous: mocks.collision }));
 
 import { prepareRefSacLabels } from "../server/services/factory/refSacLabels";
 

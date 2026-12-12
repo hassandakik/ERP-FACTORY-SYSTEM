@@ -6,7 +6,7 @@ import {
   resolveFactoryProductName,
   type FactoryCatalogLanguage,
 } from "@shared/factoryBilingualContract";
-import { FACTORY_INVOICE_EXTRA_LABELS } from "./factoryInvoiceTranslations";
+import { FACTORY_INVOICE_EXTRA_LABELS } from "./shared/factoryInvoiceTranslations";
 
 export type FactoryDocumentLanguage = FactoryCatalogLanguage;
 

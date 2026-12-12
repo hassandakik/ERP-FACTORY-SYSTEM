@@ -50,7 +50,7 @@ import {
   companyStockValuation,
   companyStockValuationAsOf,
   type CompanyStockValuation,
-} from "../../inventory/stockValuation";
+} from "../../inventory/stock-valuation/stockValuation";
 import { getInventoryCutover } from "./cutover";
 import { listUnpostedFactoryInvoices, type UnpostedFactoryInvoice } from "./factoryInvoice";
 import { factoryGoodsInTransitHeld } from "./factoryStockJournal";

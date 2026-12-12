@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildErpVoucherEntries } from "../server/services/accounting/erpVoucherPosting";
+import { buildErpVoucherEntries } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { matchesPairedPaymentEntries } from "../server/services/intercompany/verifyPairedPaymentJournals";
 
 describe("paired payment journal evidence", () => {

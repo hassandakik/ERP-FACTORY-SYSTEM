@@ -1,9 +1,11 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import type { Container, Supplier } from "@shared/schema";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import type { SoldContainer, SpContainerWithLines } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 interface SelectedCompany {
   id: number;
@@ -20,12 +22,12 @@ export function useContainerQueries(
   const canExportCosts = !!costFields && !areErpExportCostsHidden(costFields, "container_costs");
 
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string | null }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const _allowedRoles = ["Admin", "Owner", "Developer"];
   const isPrivilegedRole =
     _allowedRoles.includes(currentUser?.currentRole ?? "") || _allowedRoles.includes(currentUser?.role ?? "");
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const {
     data: rawContainers,
@@ -72,10 +74,10 @@ export function useContainerQueries(
     enabled: !!selectedCompany?.id && isSupplierPartner,
   });
 
-  const suppliersPath = isSupplierPartner ? "/api/suppliers" : "/api/suppliers?allowParentFallback=true";
+  const suppliersPath = isSupplierPartner ? API.suppliers.list.path : "/api/suppliers?allowParentFallback=true";
   const { data: suppliers = [], isSuccess: hasLoadedSuppliers } = useQuery<Supplier[]>({
     queryKey: companyQueryKey(
-      "/api/suppliers",
+      API.suppliers.list.path,
       selectedCompany?.id,
       isSupplierPartner ? "strict" : "allow-parent-fallback"
     ),

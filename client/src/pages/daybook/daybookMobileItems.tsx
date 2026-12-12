@@ -107,7 +107,7 @@ export function buildDaybookMobileItems({
         >
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {formatDisplayDate(parseISO(rowDate))}
-            <span className="ml-1.5 font-normal normal-case opacity-70">
+            <span className="ms-1.5 font-normal normal-case opacity-70">
               · {dayRows.length} {dayRows.length === 1 ? "entry" : "entries"}
             </span>
           </span>
@@ -131,14 +131,14 @@ export function buildDaybookMobileItems({
         >
           <div className="flex-1 min-w-0">
             <Badge variant="warning" className="mb-1">
-              <Package className="w-3 h-3 mr-1" />
+              <Package className="w-3 h-3 me-1" />
               Offload
             </Badge>
             {o.suspended && (
-              <Badge variant="outline" data-testid={`badge-offload-suspended-mobile-${o.id}`} className="text-xs ml-1">
-                Suspended
-              </Badge>
-            )}
+            <Badge variant="outline" data-testid={`badge-offload-suspended-mobile-${o.id}`} className="text-xs ms-1">
+              Suspended
+            </Badge>
+          )}
             <p className="text-sm text-muted-foreground truncate">
               {o.containerNumber}
               {o.locationName ? ` — ${o.locationName}` : ""}

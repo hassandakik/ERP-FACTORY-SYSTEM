@@ -3,6 +3,7 @@
  * Neither writes to the legacy role tables nor activates new authorization.
  * SQL migration is explicitly applied later; missing schema fails closed.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { pool } from "../../db";
 import { ACCESS_CONTROL_ACTIONS, ACCESS_CONTROL_RESOURCES, CREATE_ONLY_ROLE } from "@shared/accessControlV2";
 import {
@@ -67,7 +68,7 @@ function revisionNumber(raw: string | number | null | undefined): number {
 }
 
 export function assertV2ChangesSafe(role: string | null, changes: V2RuleChange[]): void {
-  if (role === "Developer" || role === "Admin") {
+  if (hasRolePermission(role, "system.admin")) {
     throw new V2PolicyError(403, "SYSTEM_ROLE_LOCKED", "Elevated roles cannot be edited here");
   }
   for (const change of changes) {

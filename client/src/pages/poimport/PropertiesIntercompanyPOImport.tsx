@@ -2,7 +2,7 @@ import { Download, PackageCheck, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { updatePropertiesContainerDestination } from "./propertiesDestinationSelections";
 import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercompanyPOImportState";
 import { PropertiesIntercompanyPOImportCardSection } from "./PropertiesIntercompanyPOImportCardSection";
@@ -48,7 +48,7 @@ export default function PropertiesIntercompanyPOImport() {
       <PageHeader title="PO Import (Excel)">
         <Button variant="outline" asChild data-testid="button-download-template">
           <a href="/api/po-import/template" download="po-import-template.xlsx">
-            <Download className="mr-2 h-4 w-4" />
+            <Download className="me-2 h-4 w-4" />
             Download Template
           </a>
         </Button>
@@ -140,32 +140,33 @@ export default function PropertiesIntercompanyPOImport() {
                     </div>
                   </div>
                   {container.items && container.items.length > 0 && (
-                    <div className="max-h-[480px] overflow-auto rounded-md border max-sm:max-h-none max-sm:overflow-visible">
-                      <Table mobileLayout="cards" data-mobile-card-density="compact">
-                        <TableHeader className="sticky top-0 z-10 bg-background">
-                          <TableRow>
-                            <TableHead>PO Number</TableHead>
-                            <TableHead>Item Name</TableHead>
-                            <TableHead className="text-right">Quantity</TableHead>
-                            <TableHead className="text-right">Rate</TableHead>
-                            <TableHead className="text-right">Line Total</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {container.items.map((item, itemIdx) => (
-                            <TableRow key={itemIdx}>
-                              <TableCell>{item.poNumber}</TableCell>
-                              <TableCell>{item.itemName || item.barcode || "Unmatched item"}</TableCell>
-                              <TableCell className="text-right">
-                                {Number(item.quantity).toLocaleString("en-US")}
-                              </TableCell>
-                              <TableCell className="text-right">{currency(item.rate)}</TableCell>
-                              <TableCell className="text-right font-medium">{currency(item.lineTotal)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
+                    <DataTable
+                      maxHeight="480px"
+                      columns={[
+                        { id: "po", header: "PO Number", cell: (item) => item.poNumber },
+                        {
+                          id: "item",
+                          header: "Item Name",
+                          cell: (item) => item.itemName || item.barcode || "Unmatched item",
+                        },
+                        {
+                          id: "quantity",
+                          header: "Quantity",
+                          align: "end",
+                          cell: (item) => Number(item.quantity).toLocaleString("en-US"),
+                        },
+                        { id: "rate", header: "Rate", align: "end", cell: (item) => currency(item.rate) },
+                        {
+                          id: "total",
+                          header: "Line Total",
+                          align: "end",
+                          className: "font-medium",
+                          cell: (item) => currency(item.lineTotal),
+                        },
+                      ]}
+                      rows={container.items}
+                      rowKey={(_item, itemIdx) => itemIdx}
+                    />
                   )}
                   <div className="grid grid-cols-2 gap-4 rounded-md bg-muted p-4 md:grid-cols-3">
                     <div>
@@ -177,7 +178,7 @@ export default function PropertiesIntercompanyPOImport() {
                       .map(([label, amount, negative]) => (
                         <div key={label}>
                           <p className="text-sm text-muted-foreground">{label}</p>
-                          <p className={`text-lg font-semibold ${negative ? "text-red-500" : ""}`}>
+                          <p className={`text-lg font-semibold ${negative ? "text-destructive-soft-foreground" : ""}`}>
                             {negative ? "-" : ""}
                             {currency(amount)}
                           </p>
@@ -205,7 +206,7 @@ export default function PropertiesIntercompanyPOImport() {
                   }
                   data-testid="button-verify-destination-stock"
                 >
-                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  <ShieldCheck className="me-2 h-4 w-4" />
                   {verifyStockMutation.isPending ? copy.verifyingStock : copy.verifyStock}
                 </Button>
                 {currentStockReview && (
@@ -225,33 +226,26 @@ export default function PropertiesIntercompanyPOImport() {
               {currentStockReview && (
                 <>
                   <p className="text-xs text-muted-foreground">{copy.stockReviewDetails}</p>
-                  <div className="overflow-x-auto">
-                    <Table mobileLayout="cards" data-mobile-card-density="compact">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{copy.container}</TableHead>
-                          <TableHead>{copy.destination}</TableHead>
-                          <TableHead>{copy.code}</TableHead>
-                          <TableHead>{copy.stockAction}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {currentStockReview.rows.slice(0, 30).map((row) => (
-                          <TableRow key={`${row.containerNumber}:${row.excelRow}`}>
-                            <TableCell>{row.containerNumber}</TableCell>
-                            <TableCell>
-                              {setup?.destinations.find((company) => company.id === row.destinationCompanyId)?.name ??
-                                row.destinationCompanyId}
-                            </TableCell>
-                            <TableCell>
-                              {row.code} — {row.name} ({row.uom})
-                            </TableCell>
-                            <TableCell>{row.action === "create" ? copy.stockCreate : copy.stockReuse}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  <DataTable
+                    columns={[
+                      { id: "container", header: copy.container, cell: (row) => row.containerNumber },
+                      {
+                        id: "destination",
+                        header: copy.destination,
+                        cell: (row) =>
+                          setup?.destinations.find((company) => company.id === row.destinationCompanyId)?.name ??
+                          row.destinationCompanyId,
+                      },
+                      { id: "code", header: copy.code, cell: (row) => `${row.code} — ${row.name} (${row.uom})` },
+                      {
+                        id: "action",
+                        header: copy.stockAction,
+                        cell: (row) => (row.action === "create" ? copy.stockCreate : copy.stockReuse),
+                      },
+                    ]}
+                    rows={currentStockReview.rows.slice(0, 30)}
+                    rowKey={(row) => `${row.containerNumber}:${row.excelRow}`}
+                  />
                   {currentStockReview.rows.length > 30 && (
                     <p className="text-xs text-muted-foreground">{copy.stockReviewMore}</p>
                   )}
@@ -271,7 +265,7 @@ export default function PropertiesIntercompanyPOImport() {
               >
                 {copy.clear}
               </Button>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-muted-foreground">{copy.ready}</p>
                 <Button
                   type="button"
@@ -279,7 +273,7 @@ export default function PropertiesIntercompanyPOImport() {
                   disabled={!readyToPost}
                   onClick={() => importMutation.mutate(companyId)}
                 >
-                  <PackageCheck className="mr-2 h-4 w-4" />
+                  <PackageCheck className="me-2 h-4 w-4" />
                   {importMutation.isPending ? copy.confirming : copy.confirm}
                 </Button>
               </div>
@@ -306,29 +300,22 @@ export default function PropertiesIntercompanyPOImport() {
             <p className="text-sm" data-testid="imported-stock-item-count">
               {copy.importedStockCount}: <strong>{outcome.createdDestinationStockItems ?? 0}</strong>
             </p>
-            <Table mobileLayout="cards" data-mobile-card-density="compact">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{copy.container}</TableHead>
-                  <TableHead>{copy.destination}</TableHead>
-                  <TableHead>{copy.destinationPo}</TableHead>
-                  <TableHead>{copy.landed}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {outcome.containers.map((row) => (
-                  <TableRow key={row.containerNumber}>
-                    <TableCell>{row.containerNumber}</TableCell>
-                    <TableCell>
-                      {setup?.destinations.find((company) => company.id === row.destinationCompanyId)?.name ??
-                        row.destinationCompanyId}
-                    </TableCell>
-                    <TableCell>{row.destinationPoId}</TableCell>
-                    <TableCell>{currency(row.landedTotal)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={[
+                { id: "container", header: copy.container, cell: (row) => row.containerNumber },
+                {
+                  id: "destination",
+                  header: copy.destination,
+                  cell: (row) =>
+                    setup?.destinations.find((company) => company.id === row.destinationCompanyId)?.name ??
+                    row.destinationCompanyId,
+                },
+                { id: "po", header: copy.destinationPo, cell: (row) => row.destinationPoId },
+                { id: "landed", header: copy.landed, cell: (row) => currency(row.landedTotal) },
+              ]}
+              rows={outcome.containers}
+              rowKey={(row) => row.containerNumber}
+            />
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => navigate("/properties/containers")}>{copy.openContainers}</Button>
               <Button variant="outline" onClick={() => navigate("/properties/tracking")}>

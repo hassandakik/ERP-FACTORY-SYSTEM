@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { parseEdgeOperatorStatus } from "@/lib/offline/edgeOperatorStatus";
+
+const companyScope = vi.hoisted(() => ({ id: 5, role: "Admin", switching: false }));
+vi.mock("@/contexts/CompanyContext", () => ({
+  useOptionalCompany: () => ({ selectedCompany: { id: companyScope.id, role: companyScope.role }, isSyncingCompany: companyScope.switching }),
+}));
 
 const report = (overrides: Record<string, unknown> = {}) => ({
   siteId: "11111111-2222-4333-8444-555555555555",
@@ -35,6 +40,9 @@ function mockFetch(status: number, body: unknown) {
 
 afterEach(() => {
   cleanup();
+  companyScope.id = 5;
+  companyScope.role = "Admin";
+  companyScope.switching = false;
   vi.restoreAllMocks();
 });
 
@@ -86,6 +94,27 @@ describe("FactoryEdgeOperatorPanel", () => {
     expect(screen.getByTestId("factory-edge-handover-state").textContent).toBe("Not ready for handover");
     expect(screen.getByTestId("factory-edge-relay-state").textContent).toContain("Delivery to cloud is running");
     expect(screen.getByTestId("factory-edge-stream-stock").textContent).toContain("Not installed on this server");
+  });
+
+  it("clears site evidence during company switching and ignores a late response from the old scope", async () => {
+    let finishOld!: (response: Response) => void;
+    const oldResponse = new Promise<Response>((resolve) => { finishOld = resolve; });
+    const response = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce(() => oldResponse)
+      .mockImplementation(async () => response(403, { code: "EDGE_SITE_OPERATOR_SCOPE_REQUIRED" }));
+    const { rerender } = render(<FactoryEdgeOperatorPanel />);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    companyScope.switching = true;
+    rerender(<FactoryEdgeOperatorPanel />);
+    expect(screen.queryByTestId("factory-edge-operator-panel")).toBeNull();
+    companyScope.id = 9;
+    companyScope.switching = false;
+    rerender(<FactoryEdgeOperatorPanel />);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await act(async () => { finishOld(response(200, report())); await oldResponse; });
+    expect(screen.queryByTestId("factory-edge-operator-panel")).toBeNull();
+    expect((fetchSpy.mock.calls[0][1]?.signal as AbortSignal).aborted).toBe(true);
   });
 
   it("reports handover ready only when nothing is pending", async () => {

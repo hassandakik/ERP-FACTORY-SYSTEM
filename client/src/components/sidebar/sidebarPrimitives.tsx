@@ -243,7 +243,7 @@ export function ModuleFooter({ user, avatarClassName, accent, onLogout }: Module
           </div>
           {/* Online / offline dot */}
           <span
-            className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-sidebar"
+            className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-sidebar"
             style={{ backgroundColor: isOnline ? "#22c55e" : "#6b7280" }}
           />
         </div>

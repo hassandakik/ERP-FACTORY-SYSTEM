@@ -1,7 +1,7 @@
 import type { DbTransaction } from "../../../db";
 import type Decimal from "decimal.js";
 import { sumMoney } from "../../../lib/money";
-import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../factory/factoryVoucherPosting";
+import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@shared/schema";
 

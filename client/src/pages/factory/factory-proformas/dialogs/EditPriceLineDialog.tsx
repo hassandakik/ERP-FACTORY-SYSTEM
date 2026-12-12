@@ -1,113 +1,100 @@
 /**
- * EditPriceLineDialog — extracted from FactoryProformas.tsx during the Phase 4 split.
- *
- * Props are the parent-scope bindings the block referenced; they were
- * discovered from compiler errors rather than guessed.
+ * EditPriceLineDialog — extracted from FactoryProformas.tsx during the Phase 4 split,
+ * built on FormDialog (validated form, pending-safe submit, discard prompt).
  */
-import { useId } from "react";
+import { z } from "zod";
+
 import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { numberText, optionalText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormGrid } from "@/components/ui/form";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DecimalInput, MoneyInput } from "@/components/ui/decimal-input";
-import { FormGrid } from "@/components/ui/form";
-import { FormSubmitButton } from "@/components/FormSubmitButton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+const editLineSchema = z.object({
+  productName: optionalText(),
+  quantity: numberText({ nonNegative: true }),
+  pricePerBale: numberText({ nonNegative: true }),
+  weightPerBaleKg: numberText({ optional: true, nonNegative: true }),
+});
 
 export function EditPriceLineDialog({
   editLineMutation,
   editLineValues,
   editingLine,
   handleEditLine,
-  setEditLineValues,
   setEditingLine,
 }: {
   editLineMutation: FactoryProformasModel["editLineMutation"];
   editLineValues: FactoryProformasModel["editLineValues"];
   editingLine: FactoryProformasModel["editingLine"];
   handleEditLine: FactoryProformasModel["handleEditLine"];
-  setEditLineValues: FactoryProformasModel["setEditLineValues"];
   setEditingLine: FactoryProformasModel["setEditingLine"];
 }) {
-  const formId = useId();
+  const form = useFormDialogForm(editLineSchema, {
+    productName: "",
+    quantity: "",
+    pricePerBale: "",
+    weightPerBaleKg: "",
+  });
   return (
-    <Dialog open={!!editingLine} onOpenChange={(open) => !open && setEditingLine(null)}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Edit Price Line</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="bg-muted p-3 rounded-md mb-2">
-            <p className="text-sm font-semibold">{editingLine?.articleCode}</p>
-            <p className="text-xs text-muted-foreground">{editingLine?.productName}</p>
-          </div>
-          <div>
-            <label htmlFor={`${formId}-product-name`} className="text-sm font-medium mb-1 block">
-              Product Name
-            </label>
-            <Input
-              id={`${formId}-product-name`}
-              value={editLineValues.productName}
-              onChange={(e) => setEditLineValues({ ...editLineValues, productName: e.target.value })}
-              data-testid="input-edit-line-product-name"
-            />
-          </div>
-          <FormGrid minColumnWidth="8rem">
-            <div>
-              <label htmlFor={`${formId}-quantity`} className="text-sm font-medium mb-1 block">
-                Quantity
-              </label>
-              <DecimalInput
-                id={`${formId}-quantity`}
-                step="1"
-                value={editLineValues.quantity}
-                onChange={(e) => setEditLineValues({ ...editLineValues, quantity: e.target.value })}
-                data-testid="input-edit-line-quantity"
-              />
-            </div>
-            <div>
-              <label htmlFor={`${formId}-price`} className="text-sm font-medium mb-1 block">
-                Price per Bale
-              </label>
-              <MoneyInput
-                id={`${formId}-price`}
-                step="0.01"
-                value={editLineValues.pricePerBale}
-                onChange={(e) => setEditLineValues({ ...editLineValues, pricePerBale: e.target.value })}
-                data-testid="input-edit-line-price"
-              />
-            </div>
-            <div>
-              <label htmlFor={`${formId}-weight`} className="text-sm font-medium mb-1 block">
-                KG / Bale
-              </label>
-              <DecimalInput
-                id={`${formId}-weight`}
-                step="0.01"
-                placeholder="e.g. 97"
-                value={editLineValues.weightPerBaleKg}
-                onChange={(e) => setEditLineValues({ ...editLineValues, weightPerBaleKg: e.target.value })}
-                data-testid="input-edit-line-weight"
-              />
-            </div>
-          </FormGrid>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => setEditingLine(null)} data-testid="button-cancel-edit-line">
-              Cancel
-            </Button>
-            <FormSubmitButton
-              type="button"
-              onClick={handleEditLine}
-              disabled={!editLineValues.pricePerBale || !editLineValues.quantity}
-              pending={editLineMutation.isPending}
-              data-testid="button-confirm-edit-line"
-            >
-              Save
-            </FormSubmitButton>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={!!editingLine}
+      onOpenChange={(open) => {
+        if (!open) setEditingLine(null);
+      }}
+      form={form}
+      title="Edit Price Line"
+      resetValues={() => ({
+        productName: editLineValues.productName ?? "",
+        quantity: String(editLineValues.quantity ?? ""),
+        pricePerBale: String(editLineValues.pricePerBale ?? ""),
+        weightPerBaleKg: String(editLineValues.weightPerBaleKg ?? ""),
+      })}
+      onSubmit={(values) => handleEditLine(values)}
+      pending={editLineMutation.isPending}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      submitTestId="button-confirm-edit-line"
+      cancelTestId="button-cancel-edit-line"
+    >
+      <div className="bg-muted p-3 rounded-md">
+        <p className="text-sm font-semibold">{editingLine?.articleCode}</p>
+        <p className="text-xs text-muted-foreground">{editingLine?.productName}</p>
+      </div>
+      <FormTextField
+        control={form.control}
+        name="productName"
+        label="Product Name"
+        testId="input-edit-line-product-name"
+      />
+      <FormGrid minColumnWidth="8rem">
+        <FormNumberField
+          control={form.control}
+          name="quantity"
+          label="Quantity"
+          required
+          testId="input-edit-line-quantity"
+          inputProps={{ step: "1", min: "0" }}
+        />
+        <FormNumberField
+          control={form.control}
+          name="pricePerBale"
+          label="Price per Bale"
+          required
+          testId="input-edit-line-price"
+          inputProps={{ step: "0.01", min: "0" }}
+        />
+        <FormNumberField
+          control={form.control}
+          name="weightPerBaleKg"
+          label="KG / Bale"
+          testId="input-edit-line-weight"
+          inputProps={{ step: "0.01", min: "0", placeholder: "e.g. 97" }}
+        />
+      </FormGrid>
+    </FormDialog>
   );
 }

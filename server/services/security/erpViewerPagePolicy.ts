@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { FEATURE_KEYS } from "@shared/schema";
 
 /**
@@ -11,9 +12,9 @@ import { FEATURE_KEYS } from "@shared/schema";
  * Other roles continue to use their explicitly assigned ERP page keys.
  */
 export function effectiveErpPageKeys(role: string, savedPageKeys: readonly string[]): string[] {
-  if (role === "View Only" || role === "Create Only") {
+  if (hasRolePermission(role, "restricted.view_only") || hasRolePermission(role, "restricted.create_only")) {
     return FEATURE_KEYS.filter((key) => key !== "dashboard" && key !== "settings" && key !== "create");
   }
-  if (role === "Owner") return [...new Set([...savedPageKeys, "daybook"])];
+  if (hasRolePermission(role, "company.owner")) return [...new Set([...savedPageKeys, "daybook"])];
   return [...savedPageKeys];
 }

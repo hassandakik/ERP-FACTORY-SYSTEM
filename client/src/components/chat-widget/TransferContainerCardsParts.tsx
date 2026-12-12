@@ -49,6 +49,7 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
           </span>
         </div>
         <Button
+          aria-label="Dismiss"
           variant="ghost"
           size="icon"
           className="h-5 w-5"
@@ -71,7 +72,7 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
             </p>
             <a href={downloadUrl(draft.proformas[0].id)} target="_blank" rel="noreferrer">
               <Button size="sm" className="w-full h-7 text-xs" data-testid="button-download-verify-excel">
-                <Download className="h-3 w-3 mr-1.5" />
+                <Download className="h-3 w-3 me-1.5" />
                 Download Verification Excel
               </Button>
             </a>
@@ -88,7 +89,7 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
                     className="w-full h-7 text-xs justify-start"
                     data-testid={`button-verify-proforma-${p.id}`}
                   >
-                    <Download className="h-3 w-3 mr-1.5 shrink-0" />
+                    <Download className="h-3 w-3 me-1.5 shrink-0" />
                     {p.reference}
                   </Button>
                 </a>
@@ -104,8 +105,8 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
 // ── Phase 1: Data Query Result Card ──────────────────────────────────
 export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryResult; onDismiss: () => void }) {
   const highlightClass = (h?: string) => {
-    if (h === "positive") return "text-green-600 dark:text-green-400";
-    if (h === "negative") return "text-red-600 dark:text-red-400";
+    if (h === "positive") return "text-success-soft-foreground";
+    if (h === "negative") return "text-destructive-soft-foreground";
     if (h === "muted") return "text-muted-foreground";
     return "";
   };
@@ -121,6 +122,7 @@ export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryRe
           {result.subtitle && <p className="text-xs text-muted-foreground mt-0.5">{result.subtitle}</p>}
         </div>
         <Button
+          aria-label="Dismiss"
           variant="ghost"
           size="icon"
           className="h-5 w-5 shrink-0"
@@ -155,7 +157,7 @@ export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryRe
               <thead>
                 <tr className="bg-muted/40 border-b border-border">
                   {result.table.headers.map((h, i) => (
-                    <th key={i} className="text-left py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">
+                    <th key={i} className="text-start py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">
                       {h}
                     </th>
                   ))}

@@ -1,5 +1,5 @@
 import { describe,expect,it } from "vitest";
-import { verifyLegacySubsidiaryPurchase } from "../server/services/intercompany/historicalPeriodicPurchaseEvidence";
+import { verifyLegacySubsidiaryPurchase } from "../server/services/intercompany/payment-core/historicalPeriodicPurchaseEvidence";
 const po={id:1,companyId:20,poNumber:"PO-01",supplierId:7,voucherId:3,currency:"USD",freightPaidBy:"parent",freight:"20.00",freightOwnAccountId:null,freightParentAccountId:9,nativeLineCount:null,historicalExchangeRate:null};
 const account=(id:number,companyId:number,code:string,accountType:string)=>({id,companyId,code,accountType,active:true,deletedAt:null});
 const voucher=(id:number,companyId:number,voucherType:string,voucherNumber:string)=>({id,companyId,voucherType,voucherNumber,optional:false,deletedAt:null,reversalOfVoucherId:null,currency:"USD",voucherDate:"2026-01-01",effectiveDate:null,totalAmount:"100.00"});

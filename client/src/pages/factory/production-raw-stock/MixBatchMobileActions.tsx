@@ -25,7 +25,7 @@ export function MixBatchMobileActions({
     <div className="flex items-start justify-between gap-3">
       <button
         type="button"
-        className="min-w-0 text-left"
+        className="min-w-0 text-start"
         onClick={() => onViewDetail(batch)}
         data-testid={`link-mix-batch-mobile-${batch.id}`}
       >

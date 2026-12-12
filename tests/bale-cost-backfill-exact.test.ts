@@ -26,7 +26,7 @@ vi.mock("../server/db", () => {
 });
 
 import { registerBalesFinalizeRoutes } from "../server/routes/factory/bales/balesFinalizeRoutes";
-import { baleCostFromMix } from "../server/services/factory/baleCostBasis";
+import { baleCostFromMix } from "../server/services/factory/bale-cost-basis/baleCostBasis";
 
 /** What a numeric(20, 7) column keeps of a written value. */
 const stored = (value: unknown) => new Decimal(String(value)).toDecimalPlaces(7, Decimal.ROUND_HALF_UP).toFixed(7);

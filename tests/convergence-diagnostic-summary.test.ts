@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConvergenceDiagnosticSummary } from "../server/services/accounting/convergenceDiagnosticSummary";
+import { buildConvergenceDiagnosticSummary } from "../server/services/accounting/convergence/convergenceDiagnosticSummary";
 
 describe("compact convergence diagnostic evidence", () => {
   it("counts each domain and code without disclosing amounts or record identities", () => {

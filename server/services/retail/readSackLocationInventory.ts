@@ -4,13 +4,13 @@ import { companies, locations, retailStockOperations } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db, type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { pendingSackLineSchema } from "./retailPendingSackService";
-import { readSubmittedSack } from "./retailSackBatchModel";
+import { pendingSackLineSchema } from "./retail-sack-custody/retailPendingSackService";
+import { readSubmittedSack } from "./retail-sack-custody/retailSackBatchModel";
 import {
   projectSackLocationInventory,
   type SackLocationSource,
   type SackLocationResult,
-} from "./retailSackLocationProjection.mjs";
+} from "./retail-sack-custody/retailSackLocationProjection.mjs";
 
 import { MoneyDecimal } from "../../lib/money";
 

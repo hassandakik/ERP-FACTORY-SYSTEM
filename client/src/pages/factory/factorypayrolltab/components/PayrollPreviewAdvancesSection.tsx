@@ -2,7 +2,7 @@
 import { formatUsd } from "@/lib/moneyDisplay";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import type { PreviewWorkerRow } from "@/pages/factory/factorypayrolltab/types";
 
@@ -32,14 +32,13 @@ export function PayrollPreviewAdvancesSection({
           }
           data-testid={`button-expand-advances-${r.id}`}
         >
-          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
           {r.pendingAdvances.length} outstanding advance{r.pendingAdvances.length !== 1 ? "s" : ""} · Total:{" "}
           {formatUsd(r.totalAdvanceBalance, 2)}
         </Button>
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2 ms-auto">
           <span className="text-xs text-muted-foreground">Deduct:</span>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             min="0"
             max={r.totalAdvanceBalance}

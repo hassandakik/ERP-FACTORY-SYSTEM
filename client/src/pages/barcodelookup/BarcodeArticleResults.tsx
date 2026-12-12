@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BaleStatusBadge } from "./components/BaleStatusBadge";
 import type { ArticleLookupResult, SearchMode } from "./types";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { articleReferenceColumns } from "./articleReferenceColumns";
 
 interface BarcodeArticleResultsProps {
   articleResult: ArticleLookupResult;
@@ -24,6 +27,14 @@ export function BarcodeArticleResults({
   lookupProduct,
   smartNum,
 }: BarcodeArticleResultsProps) {
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
+  const referenceRules = useToolbarColumnRules(
+    articleResult.labelPrints,
+    articleReferenceColumns,
+    JSON.stringify(["barcode-article-references", companyId, articleResult.product?.id ?? searchValue]),
+    "barcode-article-references",
+    "References"
+  );
   if (articleResult.matchingProducts?.length) {
     return (
       <div className="space-y-2 rounded-2xl border border-indigo-200/80 p-4 dark:border-indigo-400/25">
@@ -32,7 +43,7 @@ export function BarcodeArticleResults({
           <Button
             key={item.id}
             variant="outline"
-            className="h-auto w-full justify-start whitespace-normal text-left"
+            className="h-auto w-full justify-start whitespace-normal text-start"
             onClick={() => lookupProduct(item.id, item.name)}
           >
             {item.name} — {item.articleCode || item.code}
@@ -67,11 +78,11 @@ export function BarcodeArticleResults({
           </div>
           <div className="flex items-center gap-4 text-sm">
             <div>
-              <span className="text-xs text-muted-foreground uppercase tracking-wide mr-1.5">Article Code</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide me-1.5">Article Code</span>
               <span className="font-mono font-semibold">{product.articleCode || product.code}</span>
             </div>
             <div>
-              <span className="text-xs text-muted-foreground uppercase tracking-wide mr-1.5">References</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide me-1.5">References</span>
               <span className="font-semibold font-mono">{articleResult.labelPrints.length.toLocaleString()}</span>
             </div>
           </div>
@@ -88,15 +99,16 @@ export function BarcodeArticleResults({
             </Badge>
           </div>
           <div className="text-sm">
-            <span className="text-xs text-muted-foreground uppercase tracking-wide mr-1.5">References</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wide me-1.5">References</span>
             <span className="font-semibold font-mono">{articleResult.labelPrints.length.toLocaleString()}</span>
           </div>
         </div>
       )}
 
+      {referenceRules.controls && <div className="px-4 pt-3">{referenceRules.controls}</div>}
       {articleResult.labelPrints.length > 0 ? (
         <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-slate-50 dark:border-blue-500/20 dark:bg-slate-900">
+          <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-muted dark:border-blue-500/20">
             <TableRow>
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Reference No.
@@ -116,7 +128,14 @@ export function BarcodeArticleResults({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {articleResult.labelPrints.map((labelPrint) => {
+            {referenceRules.noMatches && (
+              <TableRow>
+                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                  No references match the column filters.
+                </TableCell>
+              </TableRow>
+            )}
+            {referenceRules.filteredRows.map((labelPrint) => {
               const baleStatus = labelPrint.baleStatus ?? null;
               const isDeleted = baleStatus === "DELETED" || baleStatus === "REMOVED";
               return (

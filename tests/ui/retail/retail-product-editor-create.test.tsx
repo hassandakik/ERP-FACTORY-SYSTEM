@@ -21,7 +21,8 @@ describe("Retail product editor: create", () => {
     await setField(page, "Size *", "M");
     await setField(page, "Cost", "4.5");
     await setField(page, "Selling price", "12");
-    await setField(page, "Low stock", "3");
+    // The editor no longer offers a low-stock input; new variants keep the default threshold.
+    expect(screen.queryByLabelText("Low stock")).toBeNull();
     // Closed locations are not offered for stock.
     await page.user.click(screen.getByRole("combobox", { name: "Stock location" }));
     expect(screen.queryByRole("option", { name: "Closed Shop" })).toBeNull();
@@ -61,7 +62,7 @@ describe("Retail product editor: create", () => {
               size: "M",
               cost: 4.5,
               sellingPrice: 12,
-              lowStockThreshold: 3,
+              lowStockThreshold: 0,
               stocks: [
                 { locationId: 1, quantity: 10 },
                 { locationId: 2, quantity: 2 },

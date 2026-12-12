@@ -25,7 +25,7 @@
 import { auditLog } from "@shared/schema";
 import { db } from "../db";
 import { logger } from "../lib/logger";
-import { buildRemoteSupportAuditRow, type RemoteSupportAuditInput } from "./remoteSupportAuditRow";
+import { buildRemoteSupportAuditRow, type RemoteSupportAuditInput } from "./shared/remoteSupportAuditRow";
 
 export interface RemoteSupportCommandAuditHealth {
   pending: number;

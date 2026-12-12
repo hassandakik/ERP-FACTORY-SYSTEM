@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { queryClient } from "./queryClient";
 import { resolveFetchUrl as resolveRequestUrl, fetchRequestMethod as requestMethod } from "./fetchRequestUtils";
+import { API } from "@/lib/api/endpoints";
 
 const resolvedQueryClient: QueryClient = queryClient;
 
@@ -17,7 +18,7 @@ function isProfiledQuery(query: { queryKey: readonly unknown[] }): boolean {
   if (typeof first !== "string") return false;
   const pathname = first.split("?")[0];
   return (
-    pathname === "/api/containers" ||
+    pathname === API.containers.list.path ||
     pathname === "/api/containers/otw-items" ||
     pathname === "/api/inventory" ||
     /^\/api\/containers\/\d+$/.test(pathname)
@@ -61,7 +62,7 @@ function installNavigationCacheIsolation(): void {
 }
 
 function profileFor(url: URL): string | null {
-  if (url.pathname === "/api/containers") return "otw-summary";
+  if (url.pathname === API.containers.list.path) return "otw-summary";
   if (url.pathname === "/api/containers/otw-items") return "stock-otw";
   if (
     url.pathname === "/api/inventory" &&

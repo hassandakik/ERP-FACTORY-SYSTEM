@@ -57,7 +57,7 @@ export function POSContainerTrackingPosContainerMobileList({
                 <button
                   type="button"
                   onClick={() => setLocation(`/pos-containers/${container.id}`)}
-                  className="min-h-11 break-all text-left font-mono text-base font-bold text-primary underline-offset-4 hover:underline"
+                  className="min-h-11 break-all text-start font-mono text-base font-bold text-primary underline-offset-4 hover:underline"
                   data-testid={`pos-container-mobile-open-${container.id}`}
                 >
                   {container.containerNumber}
@@ -67,7 +67,7 @@ export function POSContainerTrackingPosContainerMobileList({
                 )}
               </div>
               {isColumnVisible("status") && (
-                <Badge variant="outline" className="pos-container-status max-w-[45%] break-words text-right">
+                <Badge variant="outline" className="pos-container-status max-w-[45%] break-words text-end">
                   {container.status}
                 </Badge>
               )}

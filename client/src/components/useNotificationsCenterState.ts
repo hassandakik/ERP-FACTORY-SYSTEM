@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { NotificationItem, ICRequest, LedgerAccount, TabId } from "./useNotificationsCenterStateTypes";
 
 import { getNavPath } from "./notificationsCenterPresentation";
+import { API } from "@/lib/api/endpoints";
 
 export { TABS, EVENT_META, getNavPath, formatAmount } from "./notificationsCenterPresentation";
 
@@ -150,7 +151,7 @@ export function useNotificationsCenterState() {
 
   // Dest accounts for IC approve dialog
   const { data: destAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyQueryKey("/api/ledger-accounts", approveReq?.destCompanyId),
+    queryKey: companyQueryKey(API.ledgerAccounts.list.path, approveReq?.destCompanyId),
     queryFn: async () => {
       if (!approveReq?.destCompanyId) return [];
       const r = await fetch(`/api/ledger-accounts?companyId=${approveReq.destCompanyId}`, { credentials: "include" });

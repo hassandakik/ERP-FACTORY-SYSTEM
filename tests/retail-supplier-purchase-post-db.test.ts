@@ -1,4 +1,4 @@
-import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/retailSupplierReceiptDaybookSql";
+import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/voucher/retailSupplierReceiptDaybookSql";
 /**
  * Retail supplier purchase receipts against PostgreSQL: catalog rows,
  * inventory, the supplier payable journal and the durable request key are
@@ -10,7 +10,7 @@ import { parseRetailSupplierImportRows } from "../client/src/pages/retail/retail
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
+import { postRetailSupplierPurchase } from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 let seq = 0;

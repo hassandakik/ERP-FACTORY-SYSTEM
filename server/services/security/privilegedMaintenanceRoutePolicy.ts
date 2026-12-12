@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 export const PRIVILEGED_MAINTENANCE_PERMISSION = "administration.repair";
 
 export type PrivilegedMaintenanceOperation =
@@ -68,11 +69,11 @@ export function decidePrivilegedMaintenanceAccess(input: {
   developerBypass: boolean;
   permissions: readonly string[];
 }): PrivilegedMaintenanceAccessDecision {
-  if (input.role === "Developer" && input.developerBypass) {
+  if (hasRolePermission(input.role, "system.developer") && input.developerBypass) {
     return { allowed: true, code: "AUTHORIZED" };
   }
 
-  if (input.role !== "Admin") {
+  if (!hasRolePermission(input.role, "company.admin")) {
     return { allowed: false, code: "PRIVILEGED_MAINTENANCE_ROLE_REQUIRED" };
   }
 

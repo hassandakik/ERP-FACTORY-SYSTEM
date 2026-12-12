@@ -18,7 +18,7 @@ import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { toMoney } from "../lib/money";
-import { accountHistoryErrorResponse } from "../services/accounting/accountHistoryPolicy";
+import { accountHistoryErrorResponse } from "../services/accounting/account/accountHistoryPolicy";
 import { ledgerParentErrorResponse } from "../routes/ledger/ledgerParentErrorResponse";
 import { LedgerAccountUpdateRefusal, updateLedgerAccountTx } from "../routes/ledger/ledgerAccountUpdate";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";

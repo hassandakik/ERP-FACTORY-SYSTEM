@@ -84,7 +84,7 @@ export function LoginSection({
 
       {/* Gold top stripe */}
       <div
-        className="absolute top-0 left-0 right-0 h-[2px] z-10"
+        className="absolute top-0 start-0 end-0 h-[2px] z-10"
         style={{ background: `linear-gradient(90deg, ${GOLD_DARK}, ${GOLD_LIGHT} 50%, ${GOLD_DARK})` }}
       />
 
@@ -104,7 +104,7 @@ export function LoginSection({
       </div>
 
       {/* Theme toggle */}
-      <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 end-4 z-20">
         <ThemeToggle />
       </div>
 
@@ -210,7 +210,7 @@ export function LoginSection({
                   }}
                   data-testid="input-password"
                   autoComplete="current-password"
-                  className="pr-9 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden"
+                  className="pe-9 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden"
                 />
                 <button
                   type="button"
@@ -218,7 +218,7 @@ export function LoginSection({
                   data-testid="button-toggle-password"
                   tabIndex={-1}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center px-2.5 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute inset-y-0 end-0 flex items-center px-2.5 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
                 </button>

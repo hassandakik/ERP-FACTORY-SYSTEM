@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 function moveFocus(input: HTMLInputElement, direction: number, fallback = false) {
   const scope = input.closest("[data-retail-price-editor-scope]");
@@ -18,19 +20,23 @@ function moveFocus(input: HTMLInputElement, direction: number, fallback = false)
 }
 
 function PriceInput({ product, variant }: { product: RetailProduct; variant: RetailVariant }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { toast } = useToast();
   const [draft, setDraft] = useState<{ value: string; expected: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
   const current = draft?.value ?? String(variant.sellingPrice);
-  const label = [product.brand.name, product.category, variant.color, variant.size, variant.barcode].filter(Boolean).join(" · ");
+  const label = [product.brand.name, product.category, variant.color, variant.size, variant.barcode]
+    .filter(Boolean)
+    .join(" · ");
 
   async function save(input: HTMLInputElement) {
     if (inFlight.current) return;
     const value = current.trim();
     const price = Number(value);
     if (!/^(?:\d+(?:\.\d{0,6})?|\.\d{1,6})$/.test(value) || !Number.isFinite(price) || price >= 1e14) {
-      toast({ title: "Enter a valid non-negative selling price", variant: "destructive" });
+      toast({ title: t("retail.retailInlineSellingPrices.enterAValidNonNegativeSelling"), variant: "destructive" });
       return;
     }
     if (!draft || price === draft.expected) {
@@ -54,9 +60,13 @@ function PriceInput({ product, variant }: { product: RetailProduct; variant: Ret
         queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
       ]);
       setDraft(null);
-      toast({ title: "Selling price saved" });
+      toast({ title: t("retail.retailInlineSellingPrices.sellingPriceSaved") });
     } catch (error) {
-      toast({ title: "Could not save selling price", description: (error as Error).message, variant: "destructive" });
+      toast({
+        title: t("retail.retailInlineSellingPrices.couldNotSaveSellingPrice"),
+        description: (error as Error).message,
+        variant: "destructive",
+      });
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -80,9 +90,13 @@ function PriceInput({ product, variant }: { product: RetailProduct; variant: Ret
     <div className="flex items-center gap-1">
       <span aria-hidden="true">$</span>
       <Input
-        type="text" inputMode="decimal" value={current}
-        aria-label={`Selling price for ${label}`} data-retail-price-input
-        aria-busy={saving} readOnly={saving}
+        type="text"
+        inputMode="decimal"
+        value={current}
+        aria-label={t("retail.retailInlineSellingPrices.sellingPriceFor", { label: String(label) })}
+        data-retail-price-input
+        aria-busy={saving}
+        readOnly={saving}
         className="h-9 w-24 min-w-0 tabular-nums"
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft({ value: event.target.value, expected: draft?.expected ?? variant.sellingPrice })}
@@ -92,15 +106,25 @@ function PriceInput({ product, variant }: { product: RetailProduct; variant: Ret
   );
 }
 
-export function RetailInlineSellingPrices({ product, variants, companyKey }: {
-  product: RetailProduct; variants: RetailVariant[]; companyKey: number;
+export function RetailInlineSellingPrices({
+  product,
+  variants,
+  companyKey,
+}: {
+  product: RetailProduct;
+  variants: RetailVariant[];
+  companyKey: number;
 }) {
   if (!variants.length) return <span>—</span>;
   return (
     <div className="space-y-1">
       {variants.map((variant) => (
         <div key={`${companyKey}:${variant.id}`} className="flex flex-wrap items-center gap-1">
-          {variants.length > 1 && <span className="text-xs text-muted-foreground">{variant.color} · {variant.size}</span>}
+          {variants.length > 1 && (
+            <span className="text-xs text-muted-foreground">
+              {variant.color} · {variant.size}
+            </span>
+          )}
           <PriceInput product={product} variant={variant} />
         </div>
       ))}

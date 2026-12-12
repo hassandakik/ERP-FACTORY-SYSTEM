@@ -12,6 +12,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { deleteCorrectionInput } from "./aiImportSchemas";
 import { aiCorrectionMemory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerAiImportCorrectionRoutes(app: Express) {
   // GET /api/ai-import/corrections
@@ -60,7 +61,7 @@ export function registerAiImportCorrectionRoutes(app: Express) {
           .where(eq(aiCorrectionMemory.id, corrId));
 
         if (!existing) return res.status(404).json({ message: "Correction not found" });
-        if (existing.companyId !== companyId) return res.status(403).json({ message: "Forbidden" });
+        if (existing.companyId !== companyId) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
         await db.delete(aiCorrectionMemory).where(eq(aiCorrectionMemory.id, corrId));
         res.json({ success: true });

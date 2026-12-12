@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 const accountTypes = [
   "Indirect Expense",
@@ -92,12 +93,12 @@ export function CreateAccountModal({
         accountType: normalized.accountType,
         subType: normalized.subType || data.subType || undefined,
       };
-      const res = await req("POST", "/api/ledger-accounts", payload);
+      const res = await req("POST", API.ledgerAccounts.list.path, payload);
       return await res.json();
     },
     onSuccess: async (newAccount) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar", companyId] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts", companyId] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, companyId] });
 
       toast({
         title: "Account created",
@@ -220,7 +221,7 @@ export function CreateAccountModal({
               <Button type="submit" disabled={createMutation.isPending} data-testid="button-create-account">
                 {createMutation.isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
                     Creating...
                   </>
                 ) : (

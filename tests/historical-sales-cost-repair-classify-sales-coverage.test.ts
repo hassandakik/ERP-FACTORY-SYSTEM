@@ -10,10 +10,10 @@ import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
-import { classifyCompanySales } from "../server/services/inventory/historicalSalesCostRepairSales";
-import type { CanonicalSaleEvidence } from "../server/services/inventory/proposalFromRecordedRate";
-import type { HistoricalSalesRepairMovement } from "../server/services/inventory/historicalSalesCostRepairEngine";
-import type { RepairCheck, SaleRow } from "../server/services/inventory/historicalSalesCostRepairTypes";
+import { classifyCompanySales } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairSales";
+import type { CanonicalSaleEvidence } from "../server/services/inventory/historical-sales-cost-repair/proposalFromRecordedRate";
+import type { HistoricalSalesRepairMovement } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
+import type { RepairCheck, SaleRow } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 
 const T0 = "2026-03-01T10:00:00.000Z";
 

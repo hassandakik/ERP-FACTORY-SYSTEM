@@ -5,7 +5,7 @@
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
-import Daybook from "@/pages/Daybook";
+import Daybook from "@/pages/daybook/Daybook";
 import { createDaybookFilters } from "@/pages/daybook/filterState";
 import { ADMIN, DAY, daybookApi, page, voucher } from "./daybookFixtures";
 

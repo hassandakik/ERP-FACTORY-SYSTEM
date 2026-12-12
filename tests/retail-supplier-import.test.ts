@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   retailSupplierPurchaseSchema,
   retailSupplierPurchaseFingerprint,
-} from "../server/services/retail/retailSupplierPurchaseService";
+} from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import { savedRetailSupplierPurchaseItems } from "../server/services/retail/retailSupplierPurchaseHistory";
 
 function purchase(overrides: Record<string, unknown> = {}) {

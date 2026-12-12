@@ -3,13 +3,13 @@ import {
   mayOfferRentalPaymentDelete,
   rentalPaymentDateLabel,
   rentalPaymentDeletionImpact,
-} from "../client/src/properties/config/rentalPaymentPresentation";
+} from "../client/src/pages/properties/config/rentalPaymentPresentation";
 import {
   receiptTotals,
   cashCents,
   nonCashCents,
 } from "../client/src/pages/properties/property-rental/paymentsReceiptMath";
-import { getRentalModulePolicy } from "../client/src/properties/config/rentalModulePolicy";
+import { getRentalModulePolicy } from "../client/src/pages/properties/config/rentalModulePolicy";
 
 describe("Phase 9 rental payment UI parity", () => {
   it("shows accurate deletion impact by rental module without implying a Properties auto-transfer", () => {

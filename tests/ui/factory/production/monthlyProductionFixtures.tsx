@@ -1,12 +1,12 @@
 /** Matrix, worker and bale data plus mount helpers for the Monthly Production screens. */
 import React from "react";
-import FactoryMonthlyProductionMatrix from "@/pages/factory/FactoryMonthlyProductionMatrix";
+import FactoryMonthlyProductionMatrix from "@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix";
 import {
   FactoryMonthlyProductionBales,
   FactoryMonthlyProductionWorkers,
-} from "@/pages/factory/FactoryMonthlyProductionDrilldown";
-import type { MatrixResponse } from "@/pages/factory/FactoryMonthlyProductionMatrixCurrentMonth";
-import type { Bale } from "@/pages/factory/FactoryMonthlyProductionWorkers";
+} from "@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown";
+import type { MatrixResponse } from "@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixCurrentMonth";
+import type { Bale } from "@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkers";
 import type { FakeResponse } from "../../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";

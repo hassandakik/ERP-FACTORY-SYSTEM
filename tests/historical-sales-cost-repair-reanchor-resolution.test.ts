@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // with stop, not unique, amplified) is exercised. By default the real
 // implementation runs.
 const reanchorSpy = vi.hoisted(() => ({ fn: null as null | ReturnType<typeof vi.fn> }));
-vi.mock("../server/services/inventory/historicalSalesCostRepairEngineReplay", async (importOriginal) => {
+vi.mock("../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../server/services/inventory/historicalSalesCostRepairEngineReplay")>();
+    await importOriginal<typeof import("../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay")>();
   reanchorSpy.fn = vi.fn(actual.reanchorHistoricalRewindAtRecordedRate);
   return { ...actual, reanchorHistoricalRewindAtRecordedRate: reanchorSpy.fn };
 });
@@ -16,21 +16,21 @@ vi.mock("../server/services/inventory/historicalSalesCostRepairEngineReplay", as
 import {
   proveForwardCostMemoryResets,
   resolveRewindBranchesAndReanchor,
-} from "../server/services/inventory/historicalSalesCostRepairReanchor";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairReanchor";
 import {
   createHistoricalInventoryStateFromSnapshot,
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import {
   historicalSaleProposalFromState,
   type HistoricalReanchorResult,
-} from "../server/services/inventory/historicalSalesCostRepairEngineReplay";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay";
 import type {
   ReanchorRequest,
   RepairCheck,
   RewindAlternate,
-} from "../server/services/inventory/historicalSalesCostRepairTypes";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
 
 const KEY = "1:10:100";

@@ -110,6 +110,7 @@ export interface StockTransferRevision {
   id: number;
   revisionNumber: number;
   optional: boolean;
+  status?: "pending" | "approved" | "rejected" | "cancelled" | "superseded";
   revisionDate?: string | null;
   note?: string | null;
   items?: StockTransferRevisionItem[];
@@ -135,6 +136,7 @@ export interface MonthlyStockMovement {
 export type StockMovementTotals = Omit<MonthlyStockMovement, "month" | "monthName">;
 
 export interface StockMovementSummaryData {
+  costVisible?: boolean;
   monthlyData?: MonthlyStockMovement[];
   grandTotal?: StockMovementTotals;
 }
@@ -151,6 +153,7 @@ export interface StockMovementTransaction {
 }
 
 export interface StockMovementDetailData {
+  costVisible?: boolean;
   inTransactions?: StockMovementTransaction[];
   outTransactions?: StockMovementTransaction[];
 }

@@ -109,12 +109,12 @@ export function CustomerOrderAnalyticsTable({
               <TableRow>
                 <TableHead>Customer / Container</TableHead>
                 <TableHead>Destination</TableHead>
-                <TableHead className="text-right">Total Weight</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-end">Total Weight</TableHead>
+                <TableHead className="text-end">
                   {factoryOrderIncludeCharges ? "Total Cost (With Charges)" : "Total Cost (No Charges)"}
                 </TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Date</TableHead>
+                <TableHead className="text-end">Date</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -134,7 +134,7 @@ export function CustomerOrderAnalyticsTable({
                       <TableCell>
                         <button
                           type="button"
-                          className="flex w-full items-center gap-2 text-left"
+                          className="flex w-full items-center gap-2 text-start"
                           onClick={() => toggleOrderCustomer(customerKey)}
                           aria-expanded={expanded}
                           data-testid={`button-expand-customer-${customerRow.customerId ?? customerIndex}`}
@@ -159,19 +159,19 @@ export function CustomerOrderAnalyticsTable({
                             ? destinations[0]
                             : "Multiple destinations"}
                       </TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {customerRow.totalWeightKg.toLocaleString(undefined, {
                           maximumFractionDigits: 2,
                         })}{" "}
                         kg
                       </TableCell>
-                      <TableCell className="text-right font-mono font-semibold">
+                      <TableCell className="text-end font-mono font-semibold">
                         {formatAmount(customerRow.invoiceTotal)}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {formatNumber(customerRow.invoiceCount)} total
                       </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
+                      <TableCell className="text-end whitespace-nowrap">
                         {formatDisplayDate(customerRow.latestOrderDate)}
                       </TableCell>
                     </TableRow>
@@ -188,7 +188,7 @@ export function CustomerOrderAnalyticsTable({
                         return (
                           <TableRow key={order.orderId} className="bg-background">
                             <TableCell>
-                              <div className="pl-6">
+                              <div className="ps-6">
                                 <button
                                   type="button"
                                   className="font-mono font-semibold text-primary underline underline-offset-4 hover:no-underline"
@@ -214,17 +214,17 @@ export function CustomerOrderAnalyticsTable({
                               </div>
                             </TableCell>
                             <TableCell className="text-sm">{order.destination?.trim() || "—"}</TableCell>
-                            <TableCell className="text-right font-mono">
+                            <TableCell className="text-end font-mono">
                               {order.totalWeightKg.toLocaleString(undefined, {
                                 maximumFractionDigits: 2,
                               })}{" "}
                               kg
                             </TableCell>
-                            <TableCell className="text-right font-mono font-semibold">
+                            <TableCell className="text-end font-mono font-semibold">
                               {formatAmount(order.invoiceTotal)}
                             </TableCell>
                             <TableCell>{statusLabel}</TableCell>
-                            <TableCell className="text-right whitespace-nowrap">
+                            <TableCell className="text-end whitespace-nowrap">
                               {formatDisplayDate(order.orderDate)}
                             </TableCell>
                           </TableRow>

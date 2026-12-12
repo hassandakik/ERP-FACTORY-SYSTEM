@@ -20,6 +20,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
 import { LedgerAccount, BankAccount } from "@shared/schema";
 import { Account } from "../accounts/accountTypes";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("accounts-legacy");
 
@@ -27,7 +28,7 @@ export function useAccountsLegacyDialogsState() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const canCreateBankAccount = recordChanges.canCreate("POST", "/api/bank-accounts");
+  const canCreateBankAccount = recordChanges.canCreate("POST", API.bankAccounts.list.path);
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount, formatHistoricalBaseAmount, isMultiCurrency } = useCurrencyContext();
 
@@ -43,7 +44,7 @@ export function useAccountsLegacyDialogsState() {
   const appMode = useAppMode();
   const accountTabAccess = useAccountTabAccess(appMode, selectedCompany?.id);
   const accountsListUrl: "/api/factory/accounts/list" | "/api/accounts/all" =
-    appMode === "factory" ? "/api/factory/accounts/list" : "/api/accounts/all";
+    appMode === "factory" ? "/api/factory/accounts/list" : API.accounts.all.path;
   const modePrefix = useModePrefix();
   const modeApiRequest = getApiRequest(appMode);
   const [, navigate] = useLocation();
@@ -132,7 +133,7 @@ export function useAccountsLegacyDialogsState() {
     onSuccess: (_, ids) => {
       toast({ title: `Deleted ${ids.length} voucher(s)` });
       setSelectedVoucherIds(new Set());
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/vouchers/search", selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["account-statement", selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: [accountsListUrl, selectedCompany?.id] });

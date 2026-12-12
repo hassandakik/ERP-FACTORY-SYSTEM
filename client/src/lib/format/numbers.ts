@@ -1,0 +1,71 @@
+import { numberLocale, resolveFormatSettings, type FormatSettingsOverride } from "./formatSettings";
+
+type NumericInput = number | string | null | undefined;
+
+export interface NumberFormatOptions extends FormatSettingsOverride {
+  minimumFractionDigits?: number;
+  maximumFractionDigits?: number;
+  /** Text for a blank or non-numeric value (default "0"). */
+  placeholder?: string;
+  signDisplay?: Intl.NumberFormatOptions["signDisplay"];
+  useGrouping?: boolean;
+}
+
+const formatterCache = new Map<string, Intl.NumberFormat>();
+
+function numberFormatter(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = formatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    formatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
+function clampDigits(value: number | undefined, fallback: number): number {
+  return Math.max(0, Math.min(20, value ?? fallback));
+}
+
+/** A plain decimal string goes to Intl as text, so wide fixed-scale API values round exactly. */
+function numericValue(value: NumericInput): number | Intl.StringNumericLiteral | null {
+  if (value == null || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = value.trim();
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) return text as Intl.StringNumericLiteral;
+  const parsed = Number(text);
+  return text !== "" && Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * A number with thousands separators in the user's language: up to 2 decimals
+ * by default, none forced. `formatNumber(1234.5)` → "1,234.5" (en), "1 234,5" (fr).
+ */
+export function formatNumber(value: NumericInput, options: NumberFormatOptions = {}): string {
+  const maximumFractionDigits = clampDigits(options.maximumFractionDigits, 2);
+  const minimumFractionDigits = Math.min(clampDigits(options.minimumFractionDigits, 0), maximumFractionDigits);
+  const numeric = numericValue(value);
+  if (numeric === null) return options.placeholder ?? "0";
+  const { language } = resolveFormatSettings(options);
+  const intlOptions: Intl.NumberFormatOptions = { minimumFractionDigits, maximumFractionDigits };
+  if (options.signDisplay) intlOptions.signDisplay = options.signDisplay;
+  if (options.useGrouping === false) intlOptions.useGrouping = false;
+  return numberFormatter(numberLocale(language), intlOptions).format(numeric);
+}
+
+/** A whole count rounded to an integer: `formatCount(1234.6)` → "1,235". */
+export function formatCount(value: NumericInput, options: FormatSettingsOverride = {}): string {
+  const numeric = Number(value ?? 0);
+  return formatNumber(Number.isFinite(numeric) ? Math.round(numeric) : 0, { ...options, maximumFractionDigits: 0 });
+}
+
+/**
+ * A percentage of a value already in percent units: `formatPercent(12.5)` → "12.5%".
+ * French puts a narrow space before the sign ("12,5 %").
+ */
+export function formatPercent(value: NumericInput, options: NumberFormatOptions = {}): string {
+  const formatted = formatNumber(value, { maximumFractionDigits: 2, ...options });
+  if (options.placeholder !== undefined && formatted === options.placeholder) return formatted;
+  const { language } = resolveFormatSettings(options);
+  return language === "fr" ? `${formatted}\u202f%` : `${formatted}%`;
+}

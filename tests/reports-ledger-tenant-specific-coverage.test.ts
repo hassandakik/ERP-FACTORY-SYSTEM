@@ -1,5 +1,5 @@
 /**
- * The two tenant-pinned branches of server/routes/reportsLedgerRoutes.ts,
+ * The two tenant-pinned branches of server/routes/reports/reportsLedgerRoutes.ts,
  * which only run for fixed production ids (HADI L'SHI company 1 rent ledger
  * 1007 with archived ledger 881; HMD KINSHASA company 8 rent ledger 877).
  * Those ids cannot be created in the shared test database, so this suite
@@ -41,7 +41,7 @@ vi.mock("../server/db", () => {
   };
 });
 
-import { registerReportsLedgerRoutes } from "../server/routes/reportsLedgerRoutes";
+import { registerReportsLedgerRoutes } from "../server/routes/reports/reportsLedgerRoutes";
 
 type Handler = (req: unknown, res: unknown) => Promise<void>;
 

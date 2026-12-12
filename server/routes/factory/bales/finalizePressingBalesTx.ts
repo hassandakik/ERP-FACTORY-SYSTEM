@@ -4,7 +4,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { factoryMixBatches, factoryPressingBatches, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { baleCostFromMix, FACTORY_COST_SCALE, mixCostForPressing } from "../../../services/factory/baleCostBasis";
+import { baleCostFromMix, FACTORY_COST_SCALE, mixCostForPressing } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import type { DbTransaction } from "../../../db";
 import type { validateFinalizeRequest } from "./validateFinalizeRequest";
 

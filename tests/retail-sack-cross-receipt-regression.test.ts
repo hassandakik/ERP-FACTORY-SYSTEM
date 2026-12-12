@@ -5,12 +5,12 @@ import { db } from "../server/db";
 import {
   createRetailTransferDocumentTx,
   deleteRetailTransferDocumentTx,
-} from "../server/services/retail/retailTransferDocuments";
-import { readSackProfitability } from "../server/services/retail/readSackProfitability";
-import { reverseExternalPendingSack } from "../server/services/retail/reverseExternalPendingSack";
+} from "../server/services/retail/retail-transfer-documents/retailTransferDocuments";
+import { readSackProfitability } from "../server/services/retail/read-sack-profitability/readSackProfitability";
+import { reverseExternalPendingSack } from "../server/services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
-import { getRetailDashboard } from "../server/services/retail/retailReporting";
+import { postRetailSupplierPurchase } from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
+import { getRetailDashboard } from "../server/services/retail/retail/retailReporting";
 import { getRetailVariantSalesReport } from "../server/services/retail/retailVariantReports";
 
 it("preserves both original costs through a shared barcode, store transfer, partial return, sale cancellation and receipt reversal", () =>

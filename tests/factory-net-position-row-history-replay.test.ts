@@ -3,7 +3,7 @@
  * Authored for Claude's test run; no CI or database tests are executed here.
  */
 import { describe, expect, it } from "vitest";
-import { replayFactoryRowChanges, type HistoricalChange } from "../server/services/factory/netPositionRowHistoryReader";
+import { replayFactoryRowChanges, type HistoricalChange } from "../server/services/factory/shared/netPositionRowHistoryReader";
 
 function change(
   record_id: number,

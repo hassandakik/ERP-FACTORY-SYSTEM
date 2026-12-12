@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {planDedicatedPropertiesTradingSetup} from "../server/services/intercompany/propertiesTradingSetupPlan";
+import {planDedicatedPropertiesTradingSetup} from "../server/services/intercompany/payment-core/propertiesTradingSetupPlan";
 const co=(id:number,companyType:string)=>({id,name:"Company "+id,companyType,active:true,baseCurrency:"USD"});
 const base={propertiesId:13,destinationIds:[1,7,8,9,19],companies:[co(13,"properties"),...([1,7,8,9,19].map(id=>co(id,"erp"))),co(10,"supplier_partner")],ledgerMasters:[],supplierMasters:[],policies:[]};
 describe("dedicated Properties trading setup",()=>{

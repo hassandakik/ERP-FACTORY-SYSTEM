@@ -1,29 +1,34 @@
 // Extracted from ./with-entries.ts
 import { db } from "../../../db";
 import { assertVoucherEditableTx } from "../../../services/accounting/voucherCorrection";
-import { voucherEntries } from "@shared/schema";
 import { moveSalesVoucherInventoryLocation } from "./salesLocationInventoryEvidence";
 import {
   assertSaleRedateAllowed,
   SaleDateCrossesCutoverError,
 } from "../../../services/accounting/perpetualInventory/saleCogs";
-import type { Response, Request } from "express";
-import type { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
+import { RequestRefusal } from "../../../lib/requestRefusal";
+import type { vouchers } from "@shared/schema";
+import type { VoucherWithEntriesHeaderEdit } from "./validateVoucherWithEntriesUpdate";
 
-export async function guardVoucherWithEntriesCorrection(
-  {
-    existingVoucher,
-    voucher,
-    id,
-  }: Pick<
-    Extract<Awaited<ReturnType<typeof validateVoucherWithEntriesUpdate>>, { done: false }>,
-    "existingVoucher" | "voucher" | "id"
-  >,
-  res: Response,
-  req: Request
-) {
-  const createdEntries: (typeof voucherEntries.$inferSelect)[] = [];
+export interface VoucherWithEntriesCorrectionInput {
+  id: number;
+  existingVoucher: typeof vouchers.$inferSelect;
+  voucher: VoucherWithEntriesHeaderEdit;
+  /** Recorded on the sales location move. */
+  username: string | undefined;
+}
 
+/**
+ * Refuse an edit the correction policy or the sale cut-over forbids (throws; a
+ * cut-over crossing is a RequestRefusal 409), then move a sales voucher's stock
+ * when its location changes (commits on its own, as before).
+ */
+export async function guardVoucherWithEntriesCorrection({
+  existingVoucher,
+  voucher,
+  id,
+  username,
+}: VoucherWithEntriesCorrectionInput): Promise<void> {
   const oldLocationId = existingVoucher.locationId;
   const newLocationId = voucher.locationId !== undefined ? voucher.locationId : oldLocationId;
   const locationChanged = oldLocationId !== newLocationId;
@@ -44,25 +49,23 @@ export async function guardVoucherWithEntriesCorrection(
       saleVoucherId: id,
       voucherType: existingVoucher.voucherType,
       oldDate: existingVoucher.voucherDate,
-      newDate: voucher.voucherDate,
+      newDate: voucher.voucherDate ?? "", // no new date: nothing to check, as before
     });
   } catch (redateError: unknown) {
     if (!(redateError instanceof SaleDateCrossesCutoverError)) throw redateError;
-    return {
-      done: true as const,
-      value: res
-        .status(409)
-        .json({ code: redateError.code, message: redateError.message, effectiveFrom: redateError.effectiveFrom }),
-    };
+    throw new RequestRefusal(409, {
+      code: redateError.code,
+      message: redateError.message,
+      effectiveFrom: redateError.effectiveFrom,
+    });
   }
 
   if (existingVoucher.voucherType === "Sales" && locationChanged && oldLocationId && newLocationId) {
     await db.transaction(async (tx) => {
       await moveSalesVoucherInventoryLocation(tx, existingVoucher, oldLocationId, newLocationId, {
-        username: req.session.username,
+        username,
         reason: `Move sales voucher ${existingVoucher.voucherNumber} from location ${oldLocationId} to ${newLocationId}`,
       });
     });
   }
-  return { done: false as const, createdEntries };
 }

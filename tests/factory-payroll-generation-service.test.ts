@@ -90,7 +90,7 @@ vi.mock("drizzle-orm", () => ({
   lte: (column: unknown, value: unknown) => ({ column, value }),
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
 vi.mock("../server/services/payroll/productionBonusPayrollService", () => ({
   syncProductionBonusProposalsForPeriod: harness.syncProductionBonusProposalsForPeriod,
   attachProductionBonusesToPayroll: harness.attachProductionBonusesToPayroll,

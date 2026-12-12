@@ -3,8 +3,8 @@ import type Decimal from "decimal.js";
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
-import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucherRetirement";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
+import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 
 /**
  * Deletes a voucher the storage way: its stock moves back, its linked POs and

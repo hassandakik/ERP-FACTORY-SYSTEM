@@ -3,6 +3,7 @@ import { visibleVariants, type RetailCatalogFilters } from "./RetailCatalogList"
 import type { RetailLabelRequestItem } from "./retailLabels";
 import { getJson, type RetailCatalogPage, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { RetailLabelSelectionContext } from "./retailInventoryLabelSelection";
+import { retailText } from "@/i18n/catalog/retail";
 
 type LabelItemFor = (product: RetailProduct, variant: RetailVariant) => RetailLabelRequestItem;
 
@@ -57,11 +58,12 @@ export async function selectAllMatchingLabels(ctx: RetailLabelSelectionContext, 
     if (controller.signal.aborted) return;
     selectionCache.current = matches;
     setSelected(new Set(matches.keys()));
-    if (!matches.size) toast({ title: "No matching barcode variants" });
+    if (!matches.size)
+      toast({ title: retailText("retail.retailInventoryBulkLabelSelection.noMatchingBarcodeVariants") });
   } catch (error) {
     if (!controller.signal.aborted) {
       toast({
-        title: "Could not select all barcodes",
+        title: retailText("retail.retailInventoryBulkLabelSelection.couldNotSelectAllBarcodes"),
         description: (error as Error).message,
         variant: "destructive",
       });

@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import Accounts from "@/pages/AccountsLegacy";
+import Accounts from "@/pages/accounts/AccountsLegacy";
 import { ACCOUNTS, CASH, accountsApi } from "./accountsFixtures";
 
 function open(api: RenderPageOptions["api"] = (a) => accountsApi(a), options: Partial<RenderPageOptions> = {}) {

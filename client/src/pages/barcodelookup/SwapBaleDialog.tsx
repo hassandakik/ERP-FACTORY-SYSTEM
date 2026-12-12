@@ -33,7 +33,7 @@ export function SwapBaleDialog({
       <DialogContent className="max-w-md" data-testid="dialog-swap-bale">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowLeftRight className="h-5 w-5 text-amber-500" />
+            <ArrowLeftRight className="h-5 w-5 text-warning-soft-foreground" />
             Swap Bale
           </DialogTitle>
           <DialogDescription>
@@ -81,7 +81,7 @@ export function SwapBaleDialog({
                   <p className="text-xs text-muted-foreground">Status</p>
                   <p>
                     {model.swapPreview.status === "IN_STOCK" ? (
-                      <span className="text-green-600 dark:text-green-400 font-medium">In Stock</span>
+                      <span className="text-success-soft-foreground font-medium">In Stock</span>
                     ) : (
                       <span className="text-destructive font-medium">{model.swapPreview.status}</span>
                     )}

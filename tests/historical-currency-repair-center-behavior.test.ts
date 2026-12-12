@@ -16,7 +16,7 @@ const {
   listHistoricalRepairCases,
   loadHistoricalRepairCase,
   planHistoricalCurrencyRepairs,
-} = await import("../server/services/accounting/historicalCurrencyRepairCenter");
+} = await import("../server/services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter");
 
 type RepairRow = Record<string, unknown>;
 type QueryImpl = (text: string, params?: unknown[]) => Promise<{ rows: RepairRow[] }>;

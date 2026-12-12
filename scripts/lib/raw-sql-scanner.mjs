@@ -367,7 +367,7 @@ export function createProver(ast, facts) {
     }
     // Lookup into a never-written const container of static values.
     if (ts.isElementAccessExpression(node) || ts.isPropertyAccessExpression(node)) {
-      let base = unwrap(node.expression);
+      const base = unwrap(node.expression);
       if (ts.isPropertyAccessExpression(base) || ts.isElementAccessExpression(base)) {
         // nested static containers: X.a.b
         return isStaticPath(node);
@@ -626,7 +626,7 @@ export function scanSource(path, source) {
     const raw = ts.isTemplateExpression(node) ? staticText(node, ast) : node.text;
     if (!/\bEXECUTE\b/i.test(raw)) return;
     for (const m of raw.matchAll(PLPGSQL_EXECUTE)) {
-      const reason = classifyPlpgsqlExecute(m[1].replace(/\u0000/g, "x"));
+      const reason = classifyPlpgsqlExecute(m[1].replaceAll("\u0000", "x"));
       if (!reason) continue;
       const expression = m[0].slice(0, 300);
       const context = enclosingContext(node, ast);

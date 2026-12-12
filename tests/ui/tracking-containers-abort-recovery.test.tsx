@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const company = vi.hoisted(() => ({ current: { id: 7 } as { id: number } | null }));
 vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: company.current }) }));
-vi.mock("@/pages/GITContainers", () => ({ default: () => <div data-testid="git-containers" /> }));
+vi.mock("@/pages/git-containers/GITContainers", () => ({ default: () => <div data-testid="git-containers" /> }));
 
 import TrackingContainersTab from "@/pages/tracking/TrackingContainersTab";
 

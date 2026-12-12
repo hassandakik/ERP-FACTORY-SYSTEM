@@ -189,7 +189,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                   <TableHeader>
                     <TableRow>
                       <TableHead>Container</TableHead>
-                      <TableHead className="text-right">Confirmed allocation</TableHead>
+                      <TableHead className="text-end">Confirmed allocation</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -201,7 +201,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                             aria-label={"Shared amount for " + a.containerNumber}
                             value={manual[a.tradeId] ?? a.suggestedAmount}
                             inputMode="decimal"
-                            className="text-right tabular-nums"
+                            className="text-end tabular-nums"
                             onChange={(e) => setManual((old) => ({ ...old, [a.tradeId]: e.target.value }))}
                           />
                         </TableCell>

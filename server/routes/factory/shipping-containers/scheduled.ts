@@ -13,6 +13,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerScheduledContainerRoutes(app: Express) {
   // Company-scoped scheduled container CRUD
@@ -72,13 +73,13 @@ export function registerScheduledContainerRoutes(app: Express) {
             !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
             Number.isNaN(Date.parse(date))
           ) {
-            return res.status(400).json({ message: "Invalid request data", field: "date" });
+            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "date" });
           }
           updates.date = date;
         }
         if (shippingCompany !== undefined) {
           if (typeof shippingCompany !== "string" || !shippingCompany.trim()) {
-            return res.status(400).json({ message: "Invalid request data", field: "shippingCompany" });
+            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "shippingCompany" });
           }
           updates.shippingCompany = shippingCompany.trim();
         }
@@ -87,7 +88,7 @@ export function registerScheduledContainerRoutes(app: Express) {
           // integer column straight from the request body.
           const parsed = Number(scheduledContainers);
           if (!Number.isInteger(parsed) || parsed < 0) {
-            return res.status(400).json({ message: "Invalid request data", field: "scheduledContainers" });
+            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "scheduledContainers" });
           }
           updates.scheduledContainers = parsed;
         }
@@ -95,7 +96,7 @@ export function registerScheduledContainerRoutes(app: Express) {
         if (details !== undefined) updates.details = details || null;
         if (isArchived !== undefined) {
           if (typeof isArchived !== "boolean") {
-            return res.status(400).json({ message: "Invalid request data", field: "isArchived" });
+            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "isArchived" });
           }
           updates.isArchived = isArchived;
           updates.archivedAt = isArchived ? new Date() : null;

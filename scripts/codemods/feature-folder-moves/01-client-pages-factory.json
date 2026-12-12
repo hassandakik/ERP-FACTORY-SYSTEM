@@ -1,0 +1,1210 @@
+{
+  "directory": "client/src/pages/factory",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "bale-stock-entry",
+      "entries": [
+        "client/src/pages/factory/BaleStockEntry.tsx"
+      ],
+      "files": 50,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch",
+      "entries": [
+        "client/src/pages/factory/FactoryLoadingDispatch.tsx",
+        "client/src/pages/factory/FactoryLoadingDispatchReport.tsx"
+      ],
+      "files": 44,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "bales-hub",
+      "entries": [
+        "client/src/pages/factory/FactoryBalesHub.tsx"
+      ],
+      "files": 29,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "payroll-hub",
+      "entries": [
+        "client/src/pages/factory/FactoryPayrollHub.tsx"
+      ],
+      "files": 29,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factorylocationinventory",
+      "entries": [
+        "client/src/pages/factory/FactoryLocationInventory.tsx"
+      ],
+      "files": 24,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "workers-hub",
+      "entries": [
+        "client/src/pages/factory/FactoryWorkersHub.tsx"
+      ],
+      "files": 22,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "dailyproductionreport",
+      "entries": [
+        "client/src/pages/factory/DailyProductionReport.tsx"
+      ],
+      "files": 17,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "monthly-production-matrix",
+      "entries": [
+        "client/src/pages/factory/FactoryMonthlyProductionMatrix.tsx"
+      ],
+      "files": 17,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-allocation-v5-proforma",
+      "entries": [
+        "client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx",
+        "client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx"
+      ],
+      "files": 17,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "supplier-returns",
+      "entries": [
+        "client/src/pages/factory/FactorySupplierReturns.tsx"
+      ],
+      "files": 16,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "invoice-detail-bilingual",
+      "entries": [
+        "client/src/pages/factory/FactoryInvoiceDetailBilingual.tsx"
+      ],
+      "files": 10,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "pendingloadings",
+      "entries": [
+        "client/src/pages/factory/FactoryPendingLoadings.tsx"
+      ],
+      "files": 10,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "loading-dispatch-compare",
+      "entries": [
+        "client/src/pages/factory/FactoryLoadingDispatchCompare.tsx"
+      ],
+      "files": 9,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "others",
+      "entries": [
+        "client/src/pages/factory/FactoryOthers.tsx"
+      ],
+      "files": 9,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factorypendinginvoiceverify",
+      "entries": [
+        "client/src/pages/factory/FactoryPendingInvoiceVerify.tsx"
+      ],
+      "files": 8,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "baleshistory",
+      "entries": [
+        "client/src/pages/factory/BalesHistory.tsx"
+      ],
+      "files": 7,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factorycustomerstatement",
+      "entries": [
+        "client/src/pages/factory/FactoryCustomerStatement.tsx"
+      ],
+      "files": 7,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factorydispatchbatchdetail",
+      "entries": [
+        "client/src/pages/factory/FactoryDispatchBatchDetail.tsx"
+      ],
+      "files": 7,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "employee-detail",
+      "entries": [
+        "client/src/pages/factory/FactoryEmployeeDetail.tsx"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "invoice-create",
+      "entries": [
+        "client/src/pages/factory/FactoryInvoiceCreate.tsx"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factoryinvoices",
+      "entries": [
+        "client/src/pages/factory/FactoryInvoices.tsx"
+      ],
+      "files": 7,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "stock-query-workspace",
+      "entries": [
+        "client/src/pages/factory/FactoryStockQueryWorkspace.tsx"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "wipersreentry",
+      "entries": [
+        "client/src/pages/factory/WipersReEntry.tsx"
+      ],
+      "files": 7,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "priority-scan",
+      "entries": [
+        "client/src/pages/factory/FactoryPriorityScan.tsx"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "factorybalerelabeling",
+      "entries": [
+        "client/src/pages/factory/FactoryBaleRelabeling.tsx"
+      ],
+      "files": 6,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factoryfinancialsnapshot",
+      "entries": [
+        "client/src/pages/factory/FactoryFinancialSnapshot.tsx"
+      ],
+      "files": 6,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factoryinvoiceloadingscan",
+      "entries": [
+        "client/src/pages/factory/FactoryInvoiceLoadingScan.tsx"
+      ],
+      "files": 6,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factorynetposition",
+      "entries": [
+        "client/src/pages/factory/FactoryNetPositionDetails.tsx"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "transporters",
+      "entries": [
+        "client/src/pages/factory/FactoryTransporters.tsx"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "label-banners-settings",
+      "entries": [
+        "client/src/pages/factory/LabelBannersSettings.tsx"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "document-price-comparison",
+      "entries": [
+        "client/src/pages/factory/FactoryDocumentPriceComparison.tsx"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "broker-visual-statement",
+      "entries": [
+        "client/src/pages/factory/FactoryBrokerVisualStatement.tsx"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "contacts",
+      "entries": [
+        "client/src/pages/factory/FactoryContacts.tsx"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factorycustomers",
+      "entries": [
+        "client/src/pages/factory/FactoryCustomers.tsx"
+      ],
+      "files": 5,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "employees",
+      "entries": [
+        "client/src/pages/factory/FactoryEmployees.tsx"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "reprint-labels",
+      "entries": [
+        "client/src/pages/factory/FactoryReprintLabels.tsx"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "production-summary",
+      "entries": [
+        "client/src/pages/factory/ProductionSummary.tsx"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "wastedispatch",
+      "entries": [
+        "client/src/pages/factory/WasteDispatch.tsx"
+      ],
+      "files": 5,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "container-create",
+      "entries": [
+        "client/src/pages/factory/FactoryContainerCreate.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factory-containers",
+      "entries": [
+        "client/src/pages/factory/FactoryContainers.tsx"
+      ],
+      "files": 4,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "dispatch-batch-scan",
+      "entries": [
+        "client/src/pages/factory/FactoryDispatchBatchScan.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "monthly-production-drilldown",
+      "entries": [
+        "client/src/pages/factory/FactoryMonthlyProductionDrilldown.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "price-list",
+      "entries": [
+        "client/src/pages/factory/FactoryPriceList.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "production-intel-hub",
+      "entries": [
+        "client/src/pages/factory/FactoryProductionIntelHub.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "rental",
+      "entries": [
+        "client/src/pages/factory/FactoryRentalPayments.tsx",
+        "client/src/pages/factory/FactoryRentalShops.tsx",
+        "client/src/pages/factory/FactoryRentalWarehouses.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factorysheetsandsacks",
+      "entries": [
+        "client/src/pages/factory/FactorySheetsAndSacks.tsx"
+      ],
+      "files": 4,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factorystockallocationv5",
+      "entries": [
+        "client/src/pages/factory/FactoryStockAllocationV5.tsx"
+      ],
+      "files": 4,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "stock-item-detail",
+      "entries": [
+        "client/src/pages/factory/FactoryStockItemDetail.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "supplier-statement",
+      "entries": [
+        "client/src/pages/factory/FactorySupplierStatement.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "waste",
+      "entries": [
+        "client/src/pages/factory/FactoryWaste.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "production-raw-stock",
+      "entries": [
+        "client/src/pages/factory/ProductionRawStock.tsx"
+      ],
+      "files": 4,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "container-extra-items-dialog",
+      "entries": [
+        "client/src/pages/factory/ContainerExtraItemsDialog.tsx"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "factory-proformas",
+      "entries": [
+        "client/src/pages/factory/FactoryProformas.tsx"
+      ],
+      "files": 3,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "ref-stock-transfer",
+      "entries": [
+        "client/src/pages/factory/FactoryVouchers.tsx"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "bale-tracking",
+      "entries": [
+        "client/src/pages/factory/FactoryBaleTracking.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "dashboard",
+      "entries": [
+        "client/src/pages/factory/FactoryDashboard.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "kpis",
+      "entries": [
+        "client/src/pages/factory/FactoryKpis.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "opening-balance-edit",
+      "entries": [
+        "client/src/pages/factory/FactoryOpeningBalanceEdit.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "pending-invoices",
+      "entries": [
+        "client/src/pages/factory/FactoryPendingInvoices.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "supplier-hub",
+      "entries": [
+        "client/src/pages/factory/FactorySupplierHub.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "merge-bale-products",
+      "entries": [
+        "client/src/pages/factory/MergeBaleProducts.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "proforma-add-line",
+      "entries": [
+        "client/src/pages/factory/ProformaAddLine.tsx"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factorycontainerloadingscan",
+      "entries": [
+        "client/src/pages/factory/FactoryContainerLoadingScan.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "daybook",
+      "entries": [
+        "client/src/pages/factory/FactoryDaybook.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factoryimport",
+      "entries": [
+        "client/src/pages/factory/FactoryImport.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factorypos",
+      "entries": [
+        "client/src/pages/factory/FactoryPOS.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factorysettings",
+      "entries": [
+        "client/src/pages/factory/FactorySettings.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factory-suppliers",
+      "entries": [
+        "client/src/pages/factory/FactorySuppliers.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factoryworkerdetail",
+      "entries": [
+        "client/src/pages/factory/FactoryWorkerDetail.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "productioncomparison",
+      "entries": [
+        "client/src/pages/factory/ProductionComparison.tsx"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    }
+  ],
+  "kept": [
+    "client/src/pages/factory/BaleProductImages.tsx",
+    "client/src/pages/factory/ContinuousPressingScanner.test.tsx",
+    "client/src/pages/factory/CustomerLogosSettings.tsx",
+    "client/src/pages/factory/FactoryAccounts.tsx",
+    "client/src/pages/factory/FactoryAlerts.tsx",
+    "client/src/pages/factory/FactoryBaleProductHistory.tsx",
+    "client/src/pages/factory/FactoryCatalogTranslations.tsx",
+    "client/src/pages/factory/FactoryContainersHub.tsx",
+    "client/src/pages/factory/FactoryDispatchLoadings.tsx",
+    "client/src/pages/factory/FactoryFinancialHub.tsx",
+    "client/src/pages/factory/FactoryHubAccessState.tsx",
+    "client/src/pages/factory/FactoryInvoicing.tsx",
+    "client/src/pages/factory/FactoryLoadingsHub.tsx",
+    "client/src/pages/factory/FactoryMhdViewManagerPage.tsx",
+    "client/src/pages/factory/FactoryPartiesHub.tsx",
+    "client/src/pages/factory/FactoryProductionBonuses.tsx",
+    "client/src/pages/factory/FactoryRawMaterialsHub.tsx",
+    "client/src/pages/factory/FactoryStockBaleList.tsx",
+    "client/src/pages/factory/FactorySupplierReport.tsx",
+    "client/src/pages/factory/WasteDispatchOptimized.tsx",
+    "client/src/pages/factory/factoryProductionTargetsModel.ts"
+  ],
+  "moves": {
+    "client/src/pages/factory/AccountSelect.tsx": "client/src/pages/factory/transporters/AccountSelect.tsx",
+    "client/src/pages/factory/ActionsTableHead.tsx": "client/src/pages/factory/shared/ActionsTableHead.tsx",
+    "client/src/pages/factory/BaleStockEntry.tsx": "client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx",
+    "client/src/pages/factory/BalesHistory.tsx": "client/src/pages/factory/baleshistory/BalesHistory.tsx",
+    "client/src/pages/factory/BalesHistoryBulkActions.tsx": "client/src/pages/factory/baleshistory/BalesHistoryBulkActions.tsx",
+    "client/src/pages/factory/BalesHistoryGroupSummaryRow.tsx": "client/src/pages/factory/baleshistory/BalesHistoryGroupSummaryRow.tsx",
+    "client/src/pages/factory/BalesHistorySection.tsx": "client/src/pages/factory/baleshistory/BalesHistorySection.tsx",
+    "client/src/pages/factory/BalesHistoryTable.tsx": "client/src/pages/factory/baleshistory/BalesHistoryTable.tsx",
+    "client/src/pages/factory/BalesHistoryTableBodySection.tsx": "client/src/pages/factory/baleshistory/BalesHistoryTableBodySection.tsx",
+    "client/src/pages/factory/BreakdownStatCard.tsx": "client/src/pages/factory/factorylocationinventory/BreakdownStatCard.tsx",
+    "client/src/pages/factory/BrokerStatementExportMenu.tsx": "client/src/pages/factory/broker-visual-statement/BrokerStatementExportMenu.tsx",
+    "client/src/pages/factory/ContainerExtraExcelPanel.tsx": "client/src/pages/factory/container-extra-items-dialog/ContainerExtraExcelPanel.tsx",
+    "client/src/pages/factory/ContainerExtraItemsArticleSearch.tsx": "client/src/pages/factory/container-extra-items-dialog/ContainerExtraItemsArticleSearch.tsx",
+    "client/src/pages/factory/ContainerExtraItemsDialog.tsx": "client/src/pages/factory/container-extra-items-dialog/ContainerExtraItemsDialog.tsx",
+    "client/src/pages/factory/ContinuousPressingScanner.tsx": "client/src/pages/factory/bale-stock-entry/ContinuousPressingScanner.tsx",
+    "client/src/pages/factory/ContinuousPressingScannerTypes.ts": "client/src/pages/factory/bale-stock-entry/ContinuousPressingScannerTypes.ts",
+    "client/src/pages/factory/CreateProformaV5DetailsForm.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DetailsForm.tsx",
+    "client/src/pages/factory/CreateProformaV5Drawer.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer.tsx",
+    "client/src/pages/factory/CreateProformaV5DrawerFooter.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DrawerFooter.tsx",
+    "client/src/pages/factory/CreateProformaV5DrawerHeader.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DrawerHeader.tsx",
+    "client/src/pages/factory/CreateProformaV5DrawerSection.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DrawerSection.tsx",
+    "client/src/pages/factory/CreateProformaV5DrawerSectionContent.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DrawerSectionContent.tsx",
+    "client/src/pages/factory/CreateProformaV5StockToolbar.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5StockToolbar.tsx",
+    "client/src/pages/factory/CustomerLoading.tsx": "client/src/pages/factory/bales-hub/CustomerLoading.tsx",
+    "client/src/pages/factory/CustomerLoadingCardSection.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingCardSection.tsx",
+    "client/src/pages/factory/CustomerLoadingColumnsDialog.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingColumnsDialog.tsx",
+    "client/src/pages/factory/CustomerLoadingHistoryDialog.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingHistoryDialog.tsx",
+    "client/src/pages/factory/CustomerLoadingProductList.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingProductList.tsx",
+    "client/src/pages/factory/CustomerLoadingProductToolbar.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingProductToolbar.tsx",
+    "client/src/pages/factory/CustomerLoadingProformaDialog.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingProformaDialog.tsx",
+    "client/src/pages/factory/CustomerLoadingSummaryCards.tsx": "client/src/pages/factory/bales-hub/CustomerLoadingSummaryCards.tsx",
+    "client/src/pages/factory/DailyProductionReport.tsx": "client/src/pages/factory/dailyproductionreport/DailyProductionReport.tsx",
+    "client/src/pages/factory/DailyScan.tsx": "client/src/pages/factory/bale-stock-entry/DailyScan.tsx",
+    "client/src/pages/factory/DailyScanContent.tsx": "client/src/pages/factory/bale-stock-entry/DailyScanContent.tsx",
+    "client/src/pages/factory/DailyScanFeedback.tsx": "client/src/pages/factory/bale-stock-entry/DailyScanFeedback.tsx",
+    "client/src/pages/factory/DailyScanSection.tsx": "client/src/pages/factory/bale-stock-entry/DailyScanSection.tsx",
+    "client/src/pages/factory/DailyScanTypes.ts": "client/src/pages/factory/bale-stock-entry/DailyScanTypes.ts",
+    "client/src/pages/factory/DispatchDashboardCharges.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardCharges.tsx",
+    "client/src/pages/factory/DispatchDashboardHeader.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardHeader.tsx",
+    "client/src/pages/factory/DispatchDashboardHistoryPanel.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardHistoryPanel.tsx",
+    "client/src/pages/factory/DispatchDashboardHistoryRows.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardHistoryRows.tsx",
+    "client/src/pages/factory/DispatchDashboardPoFiles.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardPoFiles.tsx",
+    "client/src/pages/factory/DispatchDashboardSummary.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardSummary.tsx",
+    "client/src/pages/factory/DispatchDashboardTripRows.tsx": "client/src/pages/factory/loading-dispatch/DispatchDashboardTripRows.tsx",
+    "client/src/pages/factory/EditProformaV5Drawer.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx",
+    "client/src/pages/factory/EditProformaV5DrawerModel.ts": "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5DrawerModel.ts",
+    "client/src/pages/factory/EditProformaV5LinesTable.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5LinesTable.tsx",
+    "client/src/pages/factory/EditProformaV5StockToolbar.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5StockToolbar.tsx",
+    "client/src/pages/factory/FactoryAdvancesTab.tsx": "client/src/pages/factory/workers-hub/FactoryAdvancesTab.tsx",
+    "client/src/pages/factory/FactoryAttendance.tsx": "client/src/pages/factory/workers-hub/FactoryAttendance.tsx",
+    "client/src/pages/factory/FactoryAttendanceCardSection.tsx": "client/src/pages/factory/workers-hub/FactoryAttendanceCardSection.tsx",
+    "client/src/pages/factory/FactoryAttendanceCardSectionContent.tsx": "client/src/pages/factory/workers-hub/FactoryAttendanceCardSectionContent.tsx",
+    "client/src/pages/factory/FactoryBaleRelabeling.tsx": "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabeling.tsx",
+    "client/src/pages/factory/FactoryBaleRelabelingCardSection.tsx": "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabelingCardSection.tsx",
+    "client/src/pages/factory/FactoryBaleRelabelingSection.tsx": "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabelingSection.tsx",
+    "client/src/pages/factory/FactoryBaleRelabelingToolbar.tsx": "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabelingToolbar.tsx",
+    "client/src/pages/factory/FactoryBaleTracking.tsx": "client/src/pages/factory/bale-tracking/FactoryBaleTracking.tsx",
+    "client/src/pages/factory/FactoryBaleTrackingDetailsCard.tsx": "client/src/pages/factory/bale-tracking/FactoryBaleTrackingDetailsCard.tsx",
+    "client/src/pages/factory/FactoryBalesHub.tsx": "client/src/pages/factory/bales-hub/FactoryBalesHub.tsx",
+    "client/src/pages/factory/FactoryBrokerContainersCard.tsx": "client/src/pages/factory/broker-visual-statement/FactoryBrokerContainersCard.tsx",
+    "client/src/pages/factory/FactoryBrokerVisualStatement.tsx": "client/src/pages/factory/broker-visual-statement/FactoryBrokerVisualStatement.tsx",
+    "client/src/pages/factory/FactoryComparisonFilterBar.tsx": "client/src/pages/factory/document-price-comparison/FactoryComparisonFilterBar.tsx",
+    "client/src/pages/factory/FactoryContacts.tsx": "client/src/pages/factory/contacts/FactoryContacts.tsx",
+    "client/src/pages/factory/FactoryContactsSection.tsx": "client/src/pages/factory/contacts/FactoryContactsSection.tsx",
+    "client/src/pages/factory/FactoryContactsSectionContent.tsx": "client/src/pages/factory/contacts/FactoryContactsSectionContent.tsx",
+    "client/src/pages/factory/FactoryContainerCreate.tsx": "client/src/pages/factory/container-create/FactoryContainerCreate.tsx",
+    "client/src/pages/factory/FactoryContainerCreateCard.tsx": "client/src/pages/factory/container-create/FactoryContainerCreateCard.tsx",
+    "client/src/pages/factory/FactoryContainerCreateCardSection.tsx": "client/src/pages/factory/container-create/FactoryContainerCreateCardSection.tsx",
+    "client/src/pages/factory/FactoryContainerLoadingScan.tsx": "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx",
+    "client/src/pages/factory/FactoryContainerTracking.tsx": "client/src/pages/factory/production-intel-hub/FactoryContainerTracking.tsx",
+    "client/src/pages/factory/FactoryContainers.tsx": "client/src/pages/factory/factory-containers/FactoryContainers.tsx",
+    "client/src/pages/factory/FactoryContainersDialogSection.tsx": "client/src/pages/factory/factory-containers/FactoryContainersDialogSection.tsx",
+    "client/src/pages/factory/FactoryContainersTypes.ts": "client/src/pages/factory/factory-containers/FactoryContainersTypes.ts",
+    "client/src/pages/factory/FactoryCustomerPriceListTab.tsx": "client/src/pages/factory/factorycustomerstatement/FactoryCustomerPriceListTab.tsx",
+    "client/src/pages/factory/FactoryCustomerStatement.tsx": "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx",
+    "client/src/pages/factory/FactoryCustomerStatementSection.tsx": "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementSection.tsx",
+    "client/src/pages/factory/FactoryCustomerStatementTab.tsx": "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementTab.tsx",
+    "client/src/pages/factory/FactoryCustomerStatementTransactionsTable.tsx": "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementTransactionsTable.tsx",
+    "client/src/pages/factory/FactoryCustomers.tsx": "client/src/pages/factory/factorycustomers/FactoryCustomers.tsx",
+    "client/src/pages/factory/FactoryCustomersContent.tsx": "client/src/pages/factory/factorycustomers/FactoryCustomersContent.tsx",
+    "client/src/pages/factory/FactoryCustomersSection.tsx": "client/src/pages/factory/factorycustomers/FactoryCustomersSection.tsx",
+    "client/src/pages/factory/FactoryDashboard.tsx": "client/src/pages/factory/dashboard/FactoryDashboard.tsx",
+    "client/src/pages/factory/FactoryDashboardTypes.ts": "client/src/pages/factory/dashboard/FactoryDashboardTypes.ts",
+    "client/src/pages/factory/FactoryDaybook.tsx": "client/src/pages/factory/daybook/FactoryDaybook.tsx",
+    "client/src/pages/factory/FactoryDispatchBatchDetail.tsx": "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail.tsx",
+    "client/src/pages/factory/FactoryDispatchBatchDetailBody.tsx": "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailBody.tsx",
+    "client/src/pages/factory/FactoryDispatchBatchDetailModel.ts": "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailModel.ts",
+    "client/src/pages/factory/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx",
+    "client/src/pages/factory/FactoryDispatchBatchScan.tsx": "client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan.tsx",
+    "client/src/pages/factory/FactoryDispatchBatchScanSummary.tsx": "client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScanSummary.tsx",
+    "client/src/pages/factory/FactoryDispatchCloseExcelDialog.tsx": "client/src/pages/factory/loading-dispatch/FactoryDispatchCloseExcelDialog.tsx",
+    "client/src/pages/factory/FactoryDispatchCombinedInvoicePanel.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx",
+    "client/src/pages/factory/FactoryDispatchInvoicePreviewDialog.tsx": "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchInvoicePreviewDialog.tsx",
+    "client/src/pages/factory/FactoryDispatchOrderDashboard.tsx": "client/src/pages/factory/loading-dispatch/FactoryDispatchOrderDashboard.tsx",
+    "client/src/pages/factory/FactoryDispatchOrderDashboardTypes.ts": "client/src/pages/factory/loading-dispatch/FactoryDispatchOrderDashboardTypes.ts",
+    "client/src/pages/factory/FactoryDispatchOrderFinancialReview.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx",
+    "client/src/pages/factory/FactoryDispatchReopenRideDialog.tsx": "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchReopenRideDialog.tsx",
+    "client/src/pages/factory/FactoryDispatchReportSummaryTables.tsx": "client/src/pages/factory/loading-dispatch/FactoryDispatchReportSummaryTables.tsx",
+    "client/src/pages/factory/FactoryDispatchReportTableFilters.tsx": "client/src/pages/factory/loading-dispatch/FactoryDispatchReportTableFilters.tsx",
+    "client/src/pages/factory/FactoryDocumentPriceComparison.tsx": "client/src/pages/factory/document-price-comparison/FactoryDocumentPriceComparison.tsx",
+    "client/src/pages/factory/FactoryDocumentPriceComparisonParts.tsx": "client/src/pages/factory/document-price-comparison/FactoryDocumentPriceComparisonParts.tsx",
+    "client/src/pages/factory/FactoryEmployeeAdvancesTab.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTab.tsx",
+    "client/src/pages/factory/FactoryEmployeeAdvancesTabDialog.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTabDialog.tsx",
+    "client/src/pages/factory/FactoryEmployeeAdvancesTabSection.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTabSection.tsx",
+    "client/src/pages/factory/FactoryEmployeeAdvancesTabTypes.ts": "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTabTypes.ts",
+    "client/src/pages/factory/FactoryEmployeeAttendanceTab.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeAttendanceTab.tsx",
+    "client/src/pages/factory/FactoryEmployeeAttendanceTabCard.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeAttendanceTabCard.tsx",
+    "client/src/pages/factory/FactoryEmployeeBonusesTab.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeBonusesTab.tsx",
+    "client/src/pages/factory/FactoryEmployeeBonusesTabSection.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeBonusesTabSection.tsx",
+    "client/src/pages/factory/FactoryEmployeeBonusesTabSectionContent.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeBonusesTabSectionContent.tsx",
+    "client/src/pages/factory/FactoryEmployeeDetail.tsx": "client/src/pages/factory/employee-detail/FactoryEmployeeDetail.tsx",
+    "client/src/pages/factory/FactoryEmployeeDetailDialogSection.tsx": "client/src/pages/factory/employee-detail/FactoryEmployeeDetailDialogSection.tsx",
+    "client/src/pages/factory/FactoryEmployeeDetailTypes.ts": "client/src/pages/factory/employee-detail/FactoryEmployeeDetailTypes.ts",
+    "client/src/pages/factory/FactoryEmployeePayrollTab.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTab.tsx",
+    "client/src/pages/factory/FactoryEmployeePayrollTabDialog.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTabDialog.tsx",
+    "client/src/pages/factory/FactoryEmployeeProfileCard.tsx": "client/src/pages/factory/employee-detail/FactoryEmployeeProfileCard.tsx",
+    "client/src/pages/factory/FactoryEmployeeWithdrawDialog.tsx": "client/src/pages/factory/employee-detail/FactoryEmployeeWithdrawDialog.tsx",
+    "client/src/pages/factory/FactoryEmployeeWithdrawalsTab.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx",
+    "client/src/pages/factory/FactoryEmployeeWithdrawalsTabDialog.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTabDialog.tsx",
+    "client/src/pages/factory/FactoryEmployeeWithdrawalsTabHelpers.ts": "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTabHelpers.ts",
+    "client/src/pages/factory/FactoryEmployees.tsx": "client/src/pages/factory/employees/FactoryEmployees.tsx",
+    "client/src/pages/factory/FactoryEmployeesDialogSection.tsx": "client/src/pages/factory/employees/FactoryEmployeesDialogSection.tsx",
+    "client/src/pages/factory/FactoryEmployeesHub.tsx": "client/src/pages/factory/payroll-hub/FactoryEmployeesHub.tsx",
+    "client/src/pages/factory/FactoryEmployeesTable.tsx": "client/src/pages/factory/employees/FactoryEmployeesTable.tsx",
+    "client/src/pages/factory/FactoryEmployeesToolbar.tsx": "client/src/pages/factory/employees/FactoryEmployeesToolbar.tsx",
+    "client/src/pages/factory/FactoryFinalizedSaleReturns.tsx": "client/src/pages/factory/others/FactoryFinalizedSaleReturns.tsx",
+    "client/src/pages/factory/FactoryFinancialSnapshot.tsx": "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshot.tsx",
+    "client/src/pages/factory/FactoryFinancialSnapshotAccounts.tsx": "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshotAccounts.tsx",
+    "client/src/pages/factory/FactoryFinancialSnapshotAdvanceCard.tsx": "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshotAdvanceCard.tsx",
+    "client/src/pages/factory/FactoryFinancialSnapshotCashBankCard.tsx": "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshotCashBankCard.tsx",
+    "client/src/pages/factory/FactoryFinancialSnapshotPageModel.ts": "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshotPageModel.ts",
+    "client/src/pages/factory/FactoryFinancialSnapshotSupplierCard.tsx": "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshotSupplierCard.tsx",
+    "client/src/pages/factory/FactoryImport.tsx": "client/src/pages/factory/factoryimport/FactoryImport.tsx",
+    "client/src/pages/factory/FactoryInsurance.tsx": "client/src/pages/factory/payroll-hub/FactoryInsurance.tsx",
+    "client/src/pages/factory/FactoryInsuranceCardSection.tsx": "client/src/pages/factory/payroll-hub/FactoryInsuranceCardSection.tsx",
+    "client/src/pages/factory/FactoryInsuranceDialogSection.tsx": "client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx",
+    "client/src/pages/factory/FactoryInsuranceGenerateDialog.tsx": "client/src/pages/factory/payroll-hub/FactoryInsuranceGenerateDialog.tsx",
+    "client/src/pages/factory/FactoryInsuranceToolbar.tsx": "client/src/pages/factory/payroll-hub/FactoryInsuranceToolbar.tsx",
+    "client/src/pages/factory/FactoryInvoiceAddChargeParts.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceAddChargeParts.tsx",
+    "client/src/pages/factory/FactoryInvoiceAddChargeSection.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceAddChargeSection.tsx",
+    "client/src/pages/factory/FactoryInvoiceChargesCard.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceChargesCard.tsx",
+    "client/src/pages/factory/FactoryInvoiceCreate.tsx": "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx",
+    "client/src/pages/factory/FactoryInvoiceCreateContent.tsx": "client/src/pages/factory/invoice-create/FactoryInvoiceCreateContent.tsx",
+    "client/src/pages/factory/FactoryInvoiceCreateSection.tsx": "client/src/pages/factory/invoice-create/FactoryInvoiceCreateSection.tsx",
+    "client/src/pages/factory/FactoryInvoiceCreateSectionCard.tsx": "client/src/pages/factory/invoice-create/FactoryInvoiceCreateSectionCard.tsx",
+    "client/src/pages/factory/FactoryInvoiceCreateTypes.ts": "client/src/pages/factory/invoice-create/FactoryInvoiceCreateTypes.ts",
+    "client/src/pages/factory/FactoryInvoiceDetail.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail.tsx",
+    "client/src/pages/factory/FactoryInvoiceDetailBilingual.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual.tsx",
+    "client/src/pages/factory/FactoryInvoiceDetailHeader.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailHeader.tsx",
+    "client/src/pages/factory/FactoryInvoiceDetailPageModel.ts": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailPageModel.ts",
+    "client/src/pages/factory/FactoryInvoiceLinesTable.tsx": "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable.tsx",
+    "client/src/pages/factory/FactoryInvoiceLoadingActiveSession.tsx": "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingActiveSession.tsx",
+    "client/src/pages/factory/FactoryInvoiceLoadingProgress.tsx": "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingProgress.tsx",
+    "client/src/pages/factory/FactoryInvoiceLoadingScan.tsx": "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan.tsx",
+    "client/src/pages/factory/FactoryInvoiceLoadingStartSessionCard.tsx": "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingStartSessionCard.tsx",
+    "client/src/pages/factory/FactoryInvoices.tsx": "client/src/pages/factory/factoryinvoices/FactoryInvoices.tsx",
+    "client/src/pages/factory/FactoryInvoicesFilterTabs.tsx": "client/src/pages/factory/factoryinvoices/FactoryInvoicesFilterTabs.tsx",
+    "client/src/pages/factory/FactoryInvoicesSearchToolbar.tsx": "client/src/pages/factory/factoryinvoices/FactoryInvoicesSearchToolbar.tsx",
+    "client/src/pages/factory/FactoryInvoicesSection.tsx": "client/src/pages/factory/factoryinvoices/FactoryInvoicesSection.tsx",
+    "client/src/pages/factory/FactoryKpis.tsx": "client/src/pages/factory/kpis/FactoryKpis.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatch.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchArticleComparison.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchArticleComparison.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchBaleManifest.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchBaleManifest.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchCompare.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchCompareCardSection.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareCardSection.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchCompareContent.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareContent.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchCompareParts.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareParts.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchComparePartsTypes.ts": "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes.ts",
+    "client/src/pages/factory/FactoryLoadingDispatchComparePendingLoadingFinalReconciliation.tsx": "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePendingLoadingFinalReconciliation.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchDetail.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchDetail.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchFinance.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchFinance.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchFinanceDispatchTripChargeForm.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchFinanceDispatchTripChargeForm.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchLedgerAccountPicker.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLedgerAccountPicker.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchLifecycle.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycle.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchLifecycleDialog.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycleDialog.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchLifecycleDispatchLifecycle.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycleDispatchLifecycle.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchOverview.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchOverview.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchOverviewTabs.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchOverviewTabs.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchPageHeaderSection.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPageHeaderSection.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchPostingPanel.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchReport.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchScanner.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchScanner.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchScannerCardSection.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchScannerCardSection.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchScannerCardSectionContent.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchScannerCardSectionContent.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchStateAndTripRows.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchStateAndTripRows.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchTripEditor.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor.tsx",
+    "client/src/pages/factory/FactoryLoadingDispatchTripSummary.tsx": "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchTripSummary.tsx",
+    "client/src/pages/factory/FactoryLocationInventory.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventory.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryLocationView.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryLocationView.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryModel.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryProductRenderers.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductRenderers.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryProductTable.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductTable.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryProductToolbar.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductToolbar.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryProductView.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx",
+    "client/src/pages/factory/FactoryLocationInventoryRedesign.css": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryRedesign.css",
+    "client/src/pages/factory/FactoryLocationInventoryRedesignBase.css": "client/src/pages/factory/shared/FactoryLocationInventoryRedesignBase.css",
+    "client/src/pages/factory/FactoryLocationInventorySectionTotal.tsx": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventorySectionTotal.tsx",
+    "client/src/pages/factory/FactoryLostBaleList.tsx": "client/src/pages/factory/ref-stock-transfer/FactoryLostBaleList.tsx",
+    "client/src/pages/factory/FactoryMasterBales.tsx": "client/src/pages/factory/bales-hub/FactoryMasterBales.tsx",
+    "client/src/pages/factory/FactoryMixOptimizer.tsx": "client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx",
+    "client/src/pages/factory/FactoryMixOptimizerTypes.ts": "client/src/pages/factory/production-intel-hub/FactoryMixOptimizerTypes.ts",
+    "client/src/pages/factory/FactoryMonthlyProductionDrilldown.tsx": "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown.tsx",
+    "client/src/pages/factory/FactoryMonthlyProductionMatrix.tsx": "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx",
+    "client/src/pages/factory/FactoryMonthlyProductionMatrixContent.tsx": "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixContent.tsx",
+    "client/src/pages/factory/FactoryMonthlyProductionMatrixCurrentMonth.ts": "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixCurrentMonth.ts",
+    "client/src/pages/factory/FactoryMonthlyProductionMatrixDialogSection.tsx": "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixDialogSection.tsx",
+    "client/src/pages/factory/FactoryMonthlyProductionMatrixSection.tsx": "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx",
+    "client/src/pages/factory/FactoryMonthlyProductionWorkers.tsx": "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkers.tsx",
+    "client/src/pages/factory/FactoryMonthlyProductionWorkersParts.tsx": "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkersParts.tsx",
+    "client/src/pages/factory/FactoryNetPositionDetails.tsx": "client/src/pages/factory/factorynetposition/FactoryNetPositionDetails.tsx",
+    "client/src/pages/factory/FactoryNetPositionDetailsCategoryGroup.tsx": "client/src/pages/factory/factorynetposition/FactoryNetPositionDetailsCategoryGroup.tsx",
+    "client/src/pages/factory/FactoryNetPositionDetailsCollapsibleSection.tsx": "client/src/pages/factory/factorynetposition/FactoryNetPositionDetailsCollapsibleSection.tsx",
+    "client/src/pages/factory/FactoryNetPositionDetailsContent.tsx": "client/src/pages/factory/factorynetposition/FactoryNetPositionDetailsContent.tsx",
+    "client/src/pages/factory/FactoryOpeningBalanceEdit.tsx": "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx",
+    "client/src/pages/factory/FactoryOthers.tsx": "client/src/pages/factory/others/FactoryOthers.tsx",
+    "client/src/pages/factory/FactoryOtwTrackingTab.tsx": "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTab.tsx",
+    "client/src/pages/factory/FactoryOtwTrackingTabModel.ts": "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTabModel.ts",
+    "client/src/pages/factory/FactoryOtwTrackingTable.tsx": "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTable.tsx",
+    "client/src/pages/factory/FactoryPOS.tsx": "client/src/pages/factory/factorypos/FactoryPOS.tsx",
+    "client/src/pages/factory/FactoryPayrollHub.tsx": "client/src/pages/factory/payroll-hub/FactoryPayrollHub.tsx",
+    "client/src/pages/factory/FactoryPayrollTab.tsx": "client/src/pages/factory/workers-hub/FactoryPayrollTab.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceContainerForm.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceContainerForm.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceOrderLinesFallback.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceOrderLinesFallback.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceProformaDialog.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceProformaDialog.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceVerify.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceVerifyActions.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerifyActions.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceVerifyCardSection.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerifyCardSection.tsx",
+    "client/src/pages/factory/FactoryPendingInvoiceVerifyPageHeaderSection.tsx": "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerifyPageHeaderSection.tsx",
+    "client/src/pages/factory/FactoryPendingInvoices.tsx": "client/src/pages/factory/pending-invoices/FactoryPendingInvoices.tsx",
+    "client/src/pages/factory/FactoryPendingLoadings.tsx": "client/src/pages/factory/pendingloadings/FactoryPendingLoadings.tsx",
+    "client/src/pages/factory/FactoryPendingLoadingsDialogSection.tsx": "client/src/pages/factory/pendingloadings/FactoryPendingLoadingsDialogSection.tsx",
+    "client/src/pages/factory/FactoryPendingLoadingsSummary.tsx": "client/src/pages/factory/pendingloadings/FactoryPendingLoadingsSummary.tsx",
+    "client/src/pages/factory/FactoryPendingLoadingsToolbar.tsx": "client/src/pages/factory/pendingloadings/FactoryPendingLoadingsToolbar.tsx",
+    "client/src/pages/factory/FactoryPendingLoadingsTypes.ts": "client/src/pages/factory/pendingloadings/FactoryPendingLoadingsTypes.ts",
+    "client/src/pages/factory/FactoryPriceList.tsx": "client/src/pages/factory/price-list/FactoryPriceList.tsx",
+    "client/src/pages/factory/FactoryPriceListTable.tsx": "client/src/pages/factory/price-list/FactoryPriceListTable.tsx",
+    "client/src/pages/factory/FactoryPriorityScan.tsx": "client/src/pages/factory/priority-scan/FactoryPriorityScan.tsx",
+    "client/src/pages/factory/FactoryPriorityScanSection.tsx": "client/src/pages/factory/priority-scan/FactoryPriorityScanSection.tsx",
+    "client/src/pages/factory/FactoryPriorityScanTypes.ts": "client/src/pages/factory/priority-scan/FactoryPriorityScanTypes.ts",
+    "client/src/pages/factory/FactoryProductionIntelHub.tsx": "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx",
+    "client/src/pages/factory/FactoryProductionTargets.tsx": "client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx",
+    "client/src/pages/factory/FactoryProductionTargetsContent.tsx": "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsContent.tsx",
+    "client/src/pages/factory/FactoryProductionTargetsReportCapture.tsx": "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsReportCapture.tsx",
+    "client/src/pages/factory/FactoryProductionTargetsSection.tsx": "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsSection.tsx",
+    "client/src/pages/factory/FactoryProformas.tsx": "client/src/pages/factory/factory-proformas/FactoryProformas.tsx",
+    "client/src/pages/factory/FactoryProformasContent.tsx": "client/src/pages/factory/factory-proformas/FactoryProformasContent.tsx",
+    "client/src/pages/factory/FactoryRefSacPanel.tsx": "client/src/pages/factory/bales-hub/FactoryRefSacPanel.tsx",
+    "client/src/pages/factory/FactoryRefSacReportPanel.tsx": "client/src/pages/factory/stock-query-workspace/FactoryRefSacReportPanel.tsx",
+    "client/src/pages/factory/FactoryRefStockTransfer.tsx": "client/src/pages/factory/ref-stock-transfer/FactoryRefStockTransfer.tsx",
+    "client/src/pages/factory/FactoryRentalPayments.tsx": "client/src/pages/factory/rental/FactoryRentalPayments.tsx",
+    "client/src/pages/factory/FactoryRentalShops.tsx": "client/src/pages/factory/rental/FactoryRentalShops.tsx",
+    "client/src/pages/factory/FactoryRentalWarehouses.tsx": "client/src/pages/factory/rental/FactoryRentalWarehouses.tsx",
+    "client/src/pages/factory/FactoryReprintLabels.tsx": "client/src/pages/factory/reprint-labels/FactoryReprintLabels.tsx",
+    "client/src/pages/factory/FactoryReprintLabelsSection.tsx": "client/src/pages/factory/reprint-labels/FactoryReprintLabelsSection.tsx",
+    "client/src/pages/factory/FactoryReprintLabelsSectionContent.tsx": "client/src/pages/factory/reprint-labels/FactoryReprintLabelsSectionContent.tsx",
+    "client/src/pages/factory/FactorySalesDispatchSwitcher.tsx": "client/src/pages/factory/shared/FactorySalesDispatchSwitcher.tsx",
+    "client/src/pages/factory/FactorySettings.tsx": "client/src/pages/factory/factorysettings/FactorySettings.tsx",
+    "client/src/pages/factory/FactorySheetsAndSacks.tsx": "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks.tsx",
+    "client/src/pages/factory/FactorySheetsAndSacksCardSection.tsx": "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx",
+    "client/src/pages/factory/FactorySheetsAndSacksSection.tsx": "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksSection.tsx",
+    "client/src/pages/factory/FactoryShippingContainers.tsx": "client/src/pages/factory/dailyproductionreport/FactoryShippingContainers.tsx",
+    "client/src/pages/factory/FactoryShippingContainersModel.ts": "client/src/pages/factory/dailyproductionreport/FactoryShippingContainersModel.ts",
+    "client/src/pages/factory/FactoryShippingContainersTable.tsx": "client/src/pages/factory/dailyproductionreport/FactoryShippingContainersTable.tsx",
+    "client/src/pages/factory/FactoryStatusBuilder.tsx": "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilder.tsx",
+    "client/src/pages/factory/FactoryStatusBuilderSheetBody.tsx": "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilderSheetBody.tsx",
+    "client/src/pages/factory/FactoryStatusBuilderSheetCell.tsx": "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilderSheetCell.tsx",
+    "client/src/pages/factory/FactoryStockAllocationV5.tsx": "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx",
+    "client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx",
+    "client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx",
+    "client/src/pages/factory/FactoryStockAllocationV5ProformaRow.tsx": "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5ProformaRow.tsx",
+    "client/src/pages/factory/FactoryStockAllocationV5Table.tsx": "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5Table.tsx",
+    "client/src/pages/factory/FactoryStockAllocationV5Toolbar.tsx": "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5Toolbar.tsx",
+    "client/src/pages/factory/FactoryStockItemCurrentStockCard.tsx": "client/src/pages/factory/stock-item-detail/FactoryStockItemCurrentStockCard.tsx",
+    "client/src/pages/factory/FactoryStockItemDetail.tsx": "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx",
+    "client/src/pages/factory/FactoryStockItemLoadingCard.tsx": "client/src/pages/factory/stock-item-detail/FactoryStockItemLoadingCard.tsx",
+    "client/src/pages/factory/FactoryStockItemSalesCard.tsx": "client/src/pages/factory/stock-item-detail/FactoryStockItemSalesCard.tsx",
+    "client/src/pages/factory/FactoryStockQuerySalesPanel.tsx": "client/src/pages/factory/stock-query-workspace/FactoryStockQuerySalesPanel.tsx",
+    "client/src/pages/factory/FactoryStockQuerySalesTrendChart.tsx": "client/src/pages/factory/stock-query-workspace/FactoryStockQuerySalesTrendChart.tsx",
+    "client/src/pages/factory/FactoryStockQueryWorkspace.tsx": "client/src/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace.tsx",
+    "client/src/pages/factory/FactoryStockQueryWorkspaceSection.tsx": "client/src/pages/factory/stock-query-workspace/FactoryStockQueryWorkspaceSection.tsx",
+    "client/src/pages/factory/FactorySupplierCurrencyGroupCard.tsx": "client/src/pages/factory/supplier-statement/FactorySupplierCurrencyGroupCard.tsx",
+    "client/src/pages/factory/FactorySupplierHub.tsx": "client/src/pages/factory/supplier-hub/FactorySupplierHub.tsx",
+    "client/src/pages/factory/FactorySupplierReturns.tsx": "client/src/pages/factory/supplier-returns/FactorySupplierReturns.tsx",
+    "client/src/pages/factory/FactorySupplierReturnsContent.tsx": "client/src/pages/factory/supplier-returns/FactorySupplierReturnsContent.tsx",
+    "client/src/pages/factory/FactorySupplierReturnsEntryForm.tsx": "client/src/pages/factory/supplier-returns/FactorySupplierReturnsEntryForm.tsx",
+    "client/src/pages/factory/FactorySupplierReturnsSection.tsx": "client/src/pages/factory/supplier-returns/FactorySupplierReturnsSection.tsx",
+    "client/src/pages/factory/FactorySupplierScoreboard.tsx": "client/src/pages/factory/supplier-hub/FactorySupplierScoreboard.tsx",
+    "client/src/pages/factory/FactorySupplierStatement.tsx": "client/src/pages/factory/supplier-statement/FactorySupplierStatement.tsx",
+    "client/src/pages/factory/FactorySupplierStatementUsdEstimate.tsx": "client/src/pages/factory/supplier-statement/FactorySupplierStatementUsdEstimate.tsx",
+    "client/src/pages/factory/FactorySuppliers.tsx": "client/src/pages/factory/factory-suppliers/FactorySuppliers.tsx",
+    "client/src/pages/factory/FactoryTransporters.tsx": "client/src/pages/factory/transporters/FactoryTransporters.tsx",
+    "client/src/pages/factory/FactoryTransportersFilterTable.tsx": "client/src/pages/factory/transporters/FactoryTransportersFilterTable.tsx",
+    "client/src/pages/factory/FactoryTransportersPaymentDialog.tsx": "client/src/pages/factory/transporters/FactoryTransportersPaymentDialog.tsx",
+    "client/src/pages/factory/FactoryTransportersTransporterStatement.tsx": "client/src/pages/factory/transporters/FactoryTransportersTransporterStatement.tsx",
+    "client/src/pages/factory/FactoryVouchers.tsx": "client/src/pages/factory/ref-stock-transfer/FactoryVouchers.tsx",
+    "client/src/pages/factory/FactoryWaste.tsx": "client/src/pages/factory/waste/FactoryWaste.tsx",
+    "client/src/pages/factory/FactoryWasteCard.tsx": "client/src/pages/factory/waste/FactoryWasteCard.tsx",
+    "client/src/pages/factory/FactoryWasteHelpers.ts": "client/src/pages/factory/waste/FactoryWasteHelpers.ts",
+    "client/src/pages/factory/FactoryWorkerAttendanceGrid.tsx": "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceGrid.tsx",
+    "client/src/pages/factory/FactoryWorkerAttendanceGridRows.tsx": "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceGridRows.tsx",
+    "client/src/pages/factory/FactoryWorkerAttendanceReport.tsx": "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceReport.tsx",
+    "client/src/pages/factory/FactoryWorkerAttendanceReportSection.tsx": "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceReportSection.tsx",
+    "client/src/pages/factory/FactoryWorkerBonusesTab.tsx": "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx",
+    "client/src/pages/factory/FactoryWorkerBonusesTabContent.tsx": "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTabContent.tsx",
+    "client/src/pages/factory/FactoryWorkerDetail.tsx": "client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetail.tsx",
+    "client/src/pages/factory/FactoryWorkers.tsx": "client/src/pages/factory/workers-hub/FactoryWorkers.tsx",
+    "client/src/pages/factory/FactoryWorkersHub.tsx": "client/src/pages/factory/workers-hub/FactoryWorkersHub.tsx",
+    "client/src/pages/factory/FinalizedContainerReferenceDialog.tsx": "client/src/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog.tsx",
+    "client/src/pages/factory/FinalizedSaleReturnImport.tsx": "client/src/pages/factory/others/FinalizedSaleReturnImport.tsx",
+    "client/src/pages/factory/FinalizedSaleReturnImportHelpers.ts": "client/src/pages/factory/others/FinalizedSaleReturnImportHelpers.ts",
+    "client/src/pages/factory/GroundScan.tsx": "client/src/pages/factory/bale-stock-entry/GroundScan.tsx",
+    "client/src/pages/factory/GroundScanModel.ts": "client/src/pages/factory/bale-stock-entry/GroundScanModel.ts",
+    "client/src/pages/factory/LabelBannerColorCard.tsx": "client/src/pages/factory/label-banners-settings/LabelBannerColorCard.tsx",
+    "client/src/pages/factory/LabelBannersAddColorFileField.tsx": "client/src/pages/factory/label-banners-settings/LabelBannersAddColorFileField.tsx",
+    "client/src/pages/factory/LabelBannersSettings.tsx": "client/src/pages/factory/label-banners-settings/LabelBannersSettings.tsx",
+    "client/src/pages/factory/LabelBannersSettingsCard.tsx": "client/src/pages/factory/label-banners-settings/LabelBannersSettingsCard.tsx",
+    "client/src/pages/factory/MergeBaleProducts.tsx": "client/src/pages/factory/merge-bale-products/MergeBaleProducts.tsx",
+    "client/src/pages/factory/PerEmployeeView.tsx": "client/src/pages/factory/payroll-hub/PerEmployeeView.tsx",
+    "client/src/pages/factory/PressingCorrectionReview.tsx": "client/src/pages/factory/bale-stock-entry/PressingCorrectionReview.tsx",
+    "client/src/pages/factory/PressingCorrectionReviewHelpers.ts": "client/src/pages/factory/bale-stock-entry/PressingCorrectionReviewHelpers.ts",
+    "client/src/pages/factory/PressingHistoryReport.tsx": "client/src/pages/factory/bale-stock-entry/PressingHistoryReport.tsx",
+    "client/src/pages/factory/PressingHistoryReportContent.tsx": "client/src/pages/factory/bale-stock-entry/PressingHistoryReportContent.tsx",
+    "client/src/pages/factory/PressingHistoryReportPressingReportFilters.tsx": "client/src/pages/factory/bale-stock-entry/PressingHistoryReportPressingReportFilters.tsx",
+    "client/src/pages/factory/PressingHistoryReportSection.tsx": "client/src/pages/factory/bale-stock-entry/PressingHistoryReportSection.tsx",
+    "client/src/pages/factory/PressingHourlyTargetCells.tsx": "client/src/pages/factory/bale-stock-entry/PressingHourlyTargetCells.tsx",
+    "client/src/pages/factory/PressingHourlyTargets.tsx": "client/src/pages/factory/bale-stock-entry/PressingHourlyTargets.tsx",
+    "client/src/pages/factory/PressingHourlyTargetsHeader.tsx": "client/src/pages/factory/bale-stock-entry/PressingHourlyTargetsHeader.tsx",
+    "client/src/pages/factory/PressingHourlyTargetsTable.tsx": "client/src/pages/factory/bale-stock-entry/PressingHourlyTargetsTable.tsx",
+    "client/src/pages/factory/PressingMachineManagement.tsx": "client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx",
+    "client/src/pages/factory/PressingMachineScanControls.tsx": "client/src/pages/factory/bale-stock-entry/PressingMachineScanControls.tsx",
+    "client/src/pages/factory/PressingOfflineQueueStatus.tsx": "client/src/pages/factory/bale-stock-entry/PressingOfflineQueueStatus.tsx",
+    "client/src/pages/factory/PressingWorkerTotals.tsx": "client/src/pages/factory/bale-stock-entry/PressingWorkerTotals.tsx",
+    "client/src/pages/factory/PriorityScanColorLetter.tsx": "client/src/pages/factory/priority-scan/PriorityScanColorLetter.tsx",
+    "client/src/pages/factory/PriorityScanLoadingControl.tsx": "client/src/pages/factory/pendingloadings/PriorityScanLoadingControl.tsx",
+    "client/src/pages/factory/ProductionComparison.tsx": "client/src/pages/factory/productioncomparison/ProductionComparison.tsx",
+    "client/src/pages/factory/ProductionRawStock.tsx": "client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx",
+    "client/src/pages/factory/ProductionRawStockHeader.tsx": "client/src/pages/factory/production-raw-stock/ProductionRawStockHeader.tsx",
+    "client/src/pages/factory/ProductionRawStockTableSection.tsx": "client/src/pages/factory/production-raw-stock/ProductionRawStockTableSection.tsx",
+    "client/src/pages/factory/ProductionSummary.tsx": "client/src/pages/factory/production-summary/ProductionSummary.tsx",
+    "client/src/pages/factory/ProductionSummaryHelpers.ts": "client/src/pages/factory/production-summary/ProductionSummaryHelpers.ts",
+    "client/src/pages/factory/ProductionSummaryKpiCards.tsx": "client/src/pages/factory/production-summary/ProductionSummaryKpiCards.tsx",
+    "client/src/pages/factory/ProductionSummaryToday.tsx": "client/src/pages/factory/production-summary/ProductionSummaryToday.tsx",
+    "client/src/pages/factory/ProductionSummaryWeekMonth.tsx": "client/src/pages/factory/production-summary/ProductionSummaryWeekMonth.tsx",
+    "client/src/pages/factory/ProformaAddLine.tsx": "client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx",
+    "client/src/pages/factory/RefSacGenerationForm.tsx": "client/src/pages/factory/bales-hub/RefSacGenerationForm.tsx",
+    "client/src/pages/factory/RefSacGenerationParts.tsx": "client/src/pages/factory/bales-hub/RefSacGenerationParts.tsx",
+    "client/src/pages/factory/RefSacLabelControls.tsx": "client/src/pages/factory/bales-hub/RefSacLabelControls.tsx",
+    "client/src/pages/factory/RefSacNetPositionDisclosureCard.tsx": "client/src/pages/factory/factorynetposition/RefSacNetPositionDisclosureCard.tsx",
+    "client/src/pages/factory/RefSacReportTables.tsx": "client/src/pages/factory/stock-query-workspace/RefSacReportTables.tsx",
+    "client/src/pages/factory/RefSacRows.tsx": "client/src/pages/factory/bales-hub/RefSacRows.tsx",
+    "client/src/pages/factory/V5ProformaMobileLines.tsx": "client/src/pages/factory/stock-allocation-v5-proforma/V5ProformaMobileLines.tsx",
+    "client/src/pages/factory/WasteDispatch.tsx": "client/src/pages/factory/wastedispatch/WasteDispatch.tsx",
+    "client/src/pages/factory/WasteDispatchCardSection.tsx": "client/src/pages/factory/wastedispatch/WasteDispatchCardSection.tsx",
+    "client/src/pages/factory/WasteDispatchHistoryCard.tsx": "client/src/pages/factory/wastedispatch/WasteDispatchHistoryCard.tsx",
+    "client/src/pages/factory/WipersReEntry.tsx": "client/src/pages/factory/wipersreentry/WipersReEntry.tsx",
+    "client/src/pages/factory/WipersReEntryCardSection.tsx": "client/src/pages/factory/wipersreentry/WipersReEntryCardSection.tsx",
+    "client/src/pages/factory/WipersReEntryCleanupCard.tsx": "client/src/pages/factory/wipersreentry/WipersReEntryCleanupCard.tsx",
+    "client/src/pages/factory/WipersReEntryCreatePanel.tsx": "client/src/pages/factory/wipersreentry/WipersReEntryCreatePanel.tsx",
+    "client/src/pages/factory/baleStockEntryDailyScan.css": "client/src/pages/factory/bale-stock-entry/baleStockEntryDailyScan.css",
+    "client/src/pages/factory/baleStockEntryGroundScan.css": "client/src/pages/factory/bale-stock-entry/baleStockEntryGroundScan.css",
+    "client/src/pages/factory/baleStockEntryModern.css": "client/src/pages/factory/bale-stock-entry/baleStockEntryModern.css",
+    "client/src/pages/factory/baleStockEntryRefresh.css": "client/src/pages/factory/bale-stock-entry/baleStockEntryRefresh.css",
+    "client/src/pages/factory/balesExplorerModern.css": "client/src/pages/factory/bales-hub/balesExplorerModern.css",
+    "client/src/pages/factory/balesExplorerTableAndToolbar.css": "client/src/pages/factory/bales-hub/balesExplorerTableAndToolbar.css",
+    "client/src/pages/factory/containerExtraExcel.ts": "client/src/pages/factory/container-extra-items-dialog/containerExtraExcel.ts",
+    "client/src/pages/factory/createFactoryLocationProductRowRenderer.tsx": "client/src/pages/factory/factorylocationinventory/createFactoryLocationProductRowRenderer.tsx",
+    "client/src/pages/factory/createGroundScanWorkbookStyles.ts": "client/src/pages/factory/bale-stock-entry/createGroundScanWorkbookStyles.ts",
+    "client/src/pages/factory/customerLoadingAvailability.test.ts": "client/src/pages/factory/bales-hub/customerLoadingAvailability.test.ts",
+    "client/src/pages/factory/customerLoadingAvailability.ts": "client/src/pages/factory/bales-hub/customerLoadingAvailability.ts",
+    "client/src/pages/factory/customerLoadingFormat.ts": "client/src/pages/factory/shared/customerLoadingFormat.ts",
+    "client/src/pages/factory/customerLoadingHelpers.ts": "client/src/pages/factory/bales-hub/customerLoadingHelpers.ts",
+    "client/src/pages/factory/customerLoadingTypes.ts": "client/src/pages/factory/bales-hub/customerLoadingTypes.ts",
+    "client/src/pages/factory/dispatchCloseManifestWorkbook.ts": "client/src/pages/factory/loading-dispatch/dispatchCloseManifestWorkbook.ts",
+    "client/src/pages/factory/dispatchReportTableColumns.ts": "client/src/pages/factory/loading-dispatch/dispatchReportTableColumns.ts",
+    "client/src/pages/factory/downloadFactoryPdf.ts": "client/src/pages/factory/shared/downloadFactoryPdf.ts",
+    "client/src/pages/factory/erpSupplierReturnMatchWorkbook.test.ts": "client/src/pages/factory/supplier-returns/erpSupplierReturnMatchWorkbook.test.ts",
+    "client/src/pages/factory/erpSupplierReturnMatchWorkbook.ts": "client/src/pages/factory/supplier-returns/erpSupplierReturnMatchWorkbook.ts",
+    "client/src/pages/factory/erpSupplierReturnPostedWorkbook.test.ts": "client/src/pages/factory/supplier-returns/erpSupplierReturnPostedWorkbook.test.ts",
+    "client/src/pages/factory/erpSupplierReturnPostedWorkbook.ts": "client/src/pages/factory/supplier-returns/erpSupplierReturnPostedWorkbook.ts",
+    "client/src/pages/factory/factoryA11yProps.ts": "client/src/pages/factory/shared/factoryA11yProps.ts",
+    "client/src/pages/factory/factoryAttendanceRefresh.css": "client/src/pages/factory/workers-hub/factoryAttendanceRefresh.css",
+    "client/src/pages/factory/factoryAttendanceRegister.css": "client/src/pages/factory/workers-hub/factoryAttendanceRegister.css",
+    "client/src/pages/factory/factoryAttendanceTypes.ts": "client/src/pages/factory/workers-hub/factoryAttendanceTypes.ts",
+    "client/src/pages/factory/factoryComparisonFilters.ts": "client/src/pages/factory/document-price-comparison/factoryComparisonFilters.ts",
+    "client/src/pages/factory/factoryDocumentPriceComparison.ts": "client/src/pages/factory/document-price-comparison/factoryDocumentPriceComparison.ts",
+    "client/src/pages/factory/factoryDocumentPriceComparisonQueries.ts": "client/src/pages/factory/document-price-comparison/factoryDocumentPriceComparisonQueries.ts",
+    "client/src/pages/factory/factoryOtwTrackingRows.ts": "client/src/pages/factory/dailyproductionreport/factoryOtwTrackingRows.ts",
+    "client/src/pages/factory/factoryRecordChangeAccess.ts": "client/src/pages/factory/invoice-detail-bilingual/factoryRecordChangeAccess.ts",
+    "client/src/pages/factory/factoryReprintLabelsPrinting.ts": "client/src/pages/factory/reprint-labels/factoryReprintLabelsPrinting.ts",
+    "client/src/pages/factory/factoryTrackingModern.css": "client/src/pages/factory/shared/factoryTrackingModern.css",
+    "client/src/pages/factory/factoryTrackingSurfaces.css": "client/src/pages/factory/shared/factoryTrackingSurfaces.css",
+    "client/src/pages/factory/factoryTransporterFilterModel.ts": "client/src/pages/factory/transporters/factoryTransporterFilterModel.ts",
+    "client/src/pages/factory/fetchGroundScanComparison.ts": "client/src/pages/factory/bale-stock-entry/fetchGroundScanComparison.ts",
+    "client/src/pages/factory/finalizedSaleReturnImportFile.ts": "client/src/pages/factory/others/finalizedSaleReturnImportFile.ts",
+    "client/src/pages/factory/finalizedSaleReturnMatchWorkbook.test.ts": "client/src/pages/factory/others/finalizedSaleReturnMatchWorkbook.test.ts",
+    "client/src/pages/factory/finalizedSaleReturnMatchWorkbook.ts": "client/src/pages/factory/others/finalizedSaleReturnMatchWorkbook.ts",
+    "client/src/pages/factory/getDailyScanPriority.tsx": "client/src/pages/factory/bale-stock-entry/getDailyScanPriority.tsx",
+    "client/src/pages/factory/groundScanExport.ts": "client/src/pages/factory/bale-stock-entry/groundScanExport.ts",
+    "client/src/pages/factory/invalidateRefSacReports.ts": "client/src/pages/factory/bales-hub/invalidateRefSacReports.ts",
+    "client/src/pages/factory/monthlyProductionExcelExport.test.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionExcelExport.test.ts",
+    "client/src/pages/factory/monthlyProductionExcelExport.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionExcelExport.ts",
+    "client/src/pages/factory/monthlyProductionExcelExportModel.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionExcelExportModel.ts",
+    "client/src/pages/factory/monthlyProductionRowOrder.test.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionRowOrder.test.ts",
+    "client/src/pages/factory/monthlyProductionRowOrder.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionRowOrder.ts",
+    "client/src/pages/factory/monthlyProductionWorkbookDrilldown.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionWorkbookDrilldown.ts",
+    "client/src/pages/factory/monthlyProductionWorkbookStyle.ts": "client/src/pages/factory/monthly-production-matrix/monthlyProductionWorkbookStyle.ts",
+    "client/src/pages/factory/pressingCameraSession.ts": "client/src/pages/factory/bale-stock-entry/pressingCameraSession.ts",
+    "client/src/pages/factory/pressingHourlyTargetActions.ts": "client/src/pages/factory/bale-stock-entry/pressingHourlyTargetActions.ts",
+    "client/src/pages/factory/pressingHourlyTargetsExport.ts": "client/src/pages/factory/bale-stock-entry/pressingHourlyTargetsExport.ts",
+    "client/src/pages/factory/pressingWorkerRanking.ts": "client/src/pages/factory/bale-stock-entry/pressingWorkerRanking.ts",
+    "client/src/pages/factory/priorityScanHistory.ts": "client/src/pages/factory/priority-scan/priorityScanHistory.ts",
+    "client/src/pages/factory/proformaA11y.tsx": "client/src/pages/factory/shared/proformaA11y.tsx",
+    "client/src/pages/factory/refSacLabelHtml.ts": "client/src/pages/factory/bales-hub/refSacLabelHtml.ts",
+    "client/src/pages/factory/refSacLabelZpl.ts": "client/src/pages/factory/bales-hub/refSacLabelZpl.ts",
+    "client/src/pages/factory/refSacPrintReadiness.ts": "client/src/pages/factory/bales-hub/refSacPrintReadiness.ts",
+    "client/src/pages/factory/statusBuilderCellKeys.ts": "client/src/pages/factory/dailyproductionreport/statusBuilderCellKeys.ts",
+    "client/src/pages/factory/stockEntryApprovedDesign.css": "client/src/pages/factory/bale-stock-entry/stockEntryApprovedDesign.css",
+    "client/src/pages/factory/supplierReturnAllocationReview.test.ts": "client/src/pages/factory/supplier-returns/supplierReturnAllocationReview.test.ts",
+    "client/src/pages/factory/supplierReturnAllocationReview.ts": "client/src/pages/factory/supplier-returns/supplierReturnAllocationReview.ts",
+    "client/src/pages/factory/supplierReturnQuantityValidation.test.ts": "client/src/pages/factory/supplier-returns/supplierReturnQuantityValidation.test.ts",
+    "client/src/pages/factory/supplierReturnQuantityValidation.ts": "client/src/pages/factory/supplier-returns/supplierReturnQuantityValidation.ts",
+    "client/src/pages/factory/useBalesHistoryState.ts": "client/src/pages/factory/baleshistory/useBalesHistoryState.ts",
+    "client/src/pages/factory/useContinuousPressingScannerCameraState.ts": "client/src/pages/factory/bale-stock-entry/useContinuousPressingScannerCameraState.ts",
+    "client/src/pages/factory/useContinuousPressingScannerState.ts": "client/src/pages/factory/bale-stock-entry/useContinuousPressingScannerState.ts",
+    "client/src/pages/factory/useCreateProformaV5DrawerState.ts": "client/src/pages/factory/stock-allocation-v5-proforma/useCreateProformaV5DrawerState.ts",
+    "client/src/pages/factory/useCustomerLoadingActions.ts": "client/src/pages/factory/bales-hub/useCustomerLoadingActions.ts",
+    "client/src/pages/factory/useCustomerLoadingData.ts": "client/src/pages/factory/bales-hub/useCustomerLoadingData.ts",
+    "client/src/pages/factory/useCustomerLoadingState.ts": "client/src/pages/factory/bales-hub/useCustomerLoadingState.ts",
+    "client/src/pages/factory/useDailyScanState.ts": "client/src/pages/factory/bale-stock-entry/useDailyScanState.ts",
+    "client/src/pages/factory/useEditProformaV5DrawerState.ts": "client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerState.ts",
+    "client/src/pages/factory/useEditProformaV5DrawerStateTypes.ts": "client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerStateTypes.ts",
+    "client/src/pages/factory/useFactoryAttendanceData.ts": "client/src/pages/factory/workers-hub/useFactoryAttendanceData.ts",
+    "client/src/pages/factory/useFactoryAttendanceState.ts": "client/src/pages/factory/workers-hub/useFactoryAttendanceState.ts",
+    "client/src/pages/factory/useFactoryBaleRelabelingState.ts": "client/src/pages/factory/factorybalerelabeling/useFactoryBaleRelabelingState.ts",
+    "client/src/pages/factory/useFactoryBaleRelabelingState2.ts": "client/src/pages/factory/factorybalerelabeling/useFactoryBaleRelabelingState2.ts",
+    "client/src/pages/factory/useFactoryBrokerVisualStatementData.ts": "client/src/pages/factory/broker-visual-statement/useFactoryBrokerVisualStatementData.ts",
+    "client/src/pages/factory/useFactoryBrokerVisualStatementState.tsx": "client/src/pages/factory/broker-visual-statement/useFactoryBrokerVisualStatementState.tsx",
+    "client/src/pages/factory/useFactoryContactsState.tsx": "client/src/pages/factory/contacts/useFactoryContactsState.tsx",
+    "client/src/pages/factory/useFactoryContactsStateModel.ts": "client/src/pages/factory/contacts/useFactoryContactsStateModel.ts",
+    "client/src/pages/factory/useFactoryContainerCreateState.ts": "client/src/pages/factory/container-create/useFactoryContainerCreateState.ts",
+    "client/src/pages/factory/useFactoryContainersState.ts": "client/src/pages/factory/factory-containers/useFactoryContainersState.ts",
+    "client/src/pages/factory/useFactoryCustomerStatementData.ts": "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementData.ts",
+    "client/src/pages/factory/useFactoryCustomerStatementState.ts": "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementState.ts",
+    "client/src/pages/factory/useFactoryCustomersState.ts": "client/src/pages/factory/factorycustomers/useFactoryCustomersState.ts",
+    "client/src/pages/factory/useFactoryCustomersStateTotals.ts": "client/src/pages/factory/factorycustomers/useFactoryCustomersStateTotals.ts",
+    "client/src/pages/factory/useFactoryDispatchBatchDetailState.tsx": "client/src/pages/factory/factorydispatchbatchdetail/useFactoryDispatchBatchDetailState.tsx",
+    "client/src/pages/factory/useFactoryDispatchBatchScanState.tsx": "client/src/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanState.tsx",
+    "client/src/pages/factory/useFactoryDispatchBatchScanStateTypes.ts": "client/src/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanStateTypes.ts",
+    "client/src/pages/factory/useFactoryDispatchOrderDashboardState.tsx": "client/src/pages/factory/loading-dispatch/useFactoryDispatchOrderDashboardState.tsx",
+    "client/src/pages/factory/useFactoryEmployeeAdvancesTabState.ts": "client/src/pages/factory/payroll-hub/useFactoryEmployeeAdvancesTabState.ts",
+    "client/src/pages/factory/useFactoryEmployeeAttendanceTabState.tsx": "client/src/pages/factory/payroll-hub/useFactoryEmployeeAttendanceTabState.tsx",
+    "client/src/pages/factory/useFactoryEmployeeBonusesTabState.ts": "client/src/pages/factory/payroll-hub/useFactoryEmployeeBonusesTabState.ts",
+    "client/src/pages/factory/useFactoryEmployeeDetailData.ts": "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailData.ts",
+    "client/src/pages/factory/useFactoryEmployeeDetailState.ts": "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailState.ts",
+    "client/src/pages/factory/useFactoryEmployeePayrollTabState.ts": "client/src/pages/factory/payroll-hub/useFactoryEmployeePayrollTabState.ts",
+    "client/src/pages/factory/useFactoryEmployeeWithdrawalsTabState.ts": "client/src/pages/factory/payroll-hub/useFactoryEmployeeWithdrawalsTabState.ts",
+    "client/src/pages/factory/useFactoryEmployeesState.ts": "client/src/pages/factory/employees/useFactoryEmployeesState.ts",
+    "client/src/pages/factory/useFactoryFinalizedSaleReturnsState.ts": "client/src/pages/factory/others/useFactoryFinalizedSaleReturnsState.ts",
+    "client/src/pages/factory/useFactoryInsuranceState.tsx": "client/src/pages/factory/payroll-hub/useFactoryInsuranceState.tsx",
+    "client/src/pages/factory/useFactoryInvoiceCreateData.ts": "client/src/pages/factory/invoice-create/useFactoryInvoiceCreateData.ts",
+    "client/src/pages/factory/useFactoryInvoiceCreateState.ts": "client/src/pages/factory/invoice-create/useFactoryInvoiceCreateState.ts",
+    "client/src/pages/factory/useFactoryInvoiceLoadingScanData.ts": "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanData.ts",
+    "client/src/pages/factory/useFactoryInvoiceLoadingScanState.ts": "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanState.ts",
+    "client/src/pages/factory/useFactoryInvoicesData.ts": "client/src/pages/factory/factoryinvoices/useFactoryInvoicesData.ts",
+    "client/src/pages/factory/useFactoryInvoicesGrouping.tsx": "client/src/pages/factory/factoryinvoices/useFactoryInvoicesGrouping.tsx",
+    "client/src/pages/factory/useFactoryInvoicesState.ts": "client/src/pages/factory/factoryinvoices/useFactoryInvoicesState.ts",
+    "client/src/pages/factory/useFactoryKpisState.ts": "client/src/pages/factory/kpis/useFactoryKpisState.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchCompareState.ts": "client/src/pages/factory/loading-dispatch-compare/useFactoryLoadingDispatchCompareState.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchFinanceState.ts": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchFinanceState.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchLifecycleState.ts": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchLifecycleState.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchPosting.ts": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchPosting.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchReportState.tsx": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportState.tsx",
+    "client/src/pages/factory/useFactoryLoadingDispatchReportStateTypes.ts": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportStateTypes.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchScannerState.ts": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchScannerState.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchScannerStateHelpers.ts": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchScannerStateHelpers.ts",
+    "client/src/pages/factory/useFactoryLoadingDispatchState.tsx": "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchState.tsx",
+    "client/src/pages/factory/useFactoryLocationCostVisibility.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationCostVisibility.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryActions.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryActions.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryData.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryData.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryEditModeEffects.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryEditModeEffects.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryProforma.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProforma.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryProformaActions.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaActions.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryProformaMutations.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaMutations.ts",
+    "client/src/pages/factory/useFactoryLocationInventorySelection.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventorySelection.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryState.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryState.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryStockData.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryStockData.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryViewQueries.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryViewQueries.ts",
+    "client/src/pages/factory/useFactoryLocationInventoryViewState.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryViewState.ts",
+    "client/src/pages/factory/useFactoryLocationStockQueries.ts": "client/src/pages/factory/factorylocationinventory/useFactoryLocationStockQueries.ts",
+    "client/src/pages/factory/useFactoryMonthlyProductionBalesState.ts": "client/src/pages/factory/monthly-production-drilldown/useFactoryMonthlyProductionBalesState.ts",
+    "client/src/pages/factory/useFactoryMonthlyProductionMatrixCategories.ts": "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixCategories.ts",
+    "client/src/pages/factory/useFactoryMonthlyProductionMatrixData.ts": "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixData.ts",
+    "client/src/pages/factory/useFactoryMonthlyProductionMatrixReordering.tsx": "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixReordering.tsx",
+    "client/src/pages/factory/useFactoryMonthlyProductionMatrixRows.ts": "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixRows.ts",
+    "client/src/pages/factory/useFactoryMonthlyProductionMatrixState.tsx": "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixState.tsx",
+    "client/src/pages/factory/useFactoryNetPositionDetailsState.ts": "client/src/pages/factory/factorynetposition/useFactoryNetPositionDetailsState.ts",
+    "client/src/pages/factory/useFactoryOpeningBalanceEditState.ts": "client/src/pages/factory/opening-balance-edit/useFactoryOpeningBalanceEditState.ts",
+    "client/src/pages/factory/useFactoryPendingInvoiceVerifyState.ts": "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyState.ts",
+    "client/src/pages/factory/useFactoryPendingInvoicesState.tsx": "client/src/pages/factory/pending-invoices/useFactoryPendingInvoicesState.tsx",
+    "client/src/pages/factory/useFactoryPendingLoadingCardRenderer.tsx": "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingCardRenderer.tsx",
+    "client/src/pages/factory/useFactoryPendingLoadingsData.ts": "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsData.ts",
+    "client/src/pages/factory/useFactoryPendingLoadingsState.tsx": "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsState.tsx",
+    "client/src/pages/factory/useFactoryPriceListData.ts": "client/src/pages/factory/price-list/useFactoryPriceListData.ts",
+    "client/src/pages/factory/useFactoryPriceListState.ts": "client/src/pages/factory/price-list/useFactoryPriceListState.ts",
+    "client/src/pages/factory/useFactoryPriorityScanSession.ts": "client/src/pages/factory/priority-scan/useFactoryPriorityScanSession.ts",
+    "client/src/pages/factory/useFactoryPriorityScanState.ts": "client/src/pages/factory/priority-scan/useFactoryPriorityScanState.ts",
+    "client/src/pages/factory/useFactoryProductionTargetsData.ts": "client/src/pages/factory/bale-stock-entry/useFactoryProductionTargetsData.ts",
+    "client/src/pages/factory/useFactoryProductionTargetsState.ts": "client/src/pages/factory/bale-stock-entry/useFactoryProductionTargetsState.ts",
+    "client/src/pages/factory/useFactoryProformasState.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasState.ts",
+    "client/src/pages/factory/useFactoryRentalSections.ts": "client/src/pages/factory/rental/useFactoryRentalSections.ts",
+    "client/src/pages/factory/useFactoryReprintLabelsState.ts": "client/src/pages/factory/reprint-labels/useFactoryReprintLabelsState.ts",
+    "client/src/pages/factory/useFactorySheetsAndSacksState.tsx": "client/src/pages/factory/factorysheetsandsacks/useFactorySheetsAndSacksState.tsx",
+    "client/src/pages/factory/useFactoryShippingContainersData.ts": "client/src/pages/factory/dailyproductionreport/useFactoryShippingContainersData.ts",
+    "client/src/pages/factory/useFactoryShippingContainersFilters.ts": "client/src/pages/factory/dailyproductionreport/useFactoryShippingContainersFilters.ts",
+    "client/src/pages/factory/useFactoryStatusBuilderData.ts": "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderData.ts",
+    "client/src/pages/factory/useFactoryStatusBuilderSheetEditing.ts": "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderSheetEditing.ts",
+    "client/src/pages/factory/useFactoryStatusBuilderState.tsx": "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderState.tsx",
+    "client/src/pages/factory/useFactoryStockQueryWorkspaceState.ts": "client/src/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState.ts",
+    "client/src/pages/factory/useFactorySupplierReturns.ts": "client/src/pages/factory/supplier-returns/useFactorySupplierReturns.ts",
+    "client/src/pages/factory/useFactorySupplierReturnsData.ts": "client/src/pages/factory/supplier-returns/useFactorySupplierReturnsData.ts",
+    "client/src/pages/factory/useFactorySupplierReturnsFileActions.ts": "client/src/pages/factory/supplier-returns/useFactorySupplierReturnsFileActions.ts",
+    "client/src/pages/factory/useFactorySupplierReturnsState.ts": "client/src/pages/factory/supplier-returns/useFactorySupplierReturnsState.ts",
+    "client/src/pages/factory/useFactorySupplierStatementState.tsx": "client/src/pages/factory/supplier-statement/useFactorySupplierStatementState.tsx",
+    "client/src/pages/factory/useFactoryWasteState.ts": "client/src/pages/factory/waste/useFactoryWasteState.ts",
+    "client/src/pages/factory/useFactoryWorkerAttendanceReportData.ts": "client/src/pages/factory/workers-hub/useFactoryWorkerAttendanceReportData.ts",
+    "client/src/pages/factory/useFactoryWorkerAttendanceReportModel.ts": "client/src/pages/factory/workers-hub/useFactoryWorkerAttendanceReportModel.ts",
+    "client/src/pages/factory/useFactoryWorkerAttendanceReportState.ts": "client/src/pages/factory/workers-hub/useFactoryWorkerAttendanceReportState.ts",
+    "client/src/pages/factory/useFactoryWorkerBonusesTabState.tsx": "client/src/pages/factory/workers-hub/useFactoryWorkerBonusesTabState.tsx",
+    "client/src/pages/factory/useFinalizedSaleReturnImportState.ts": "client/src/pages/factory/others/useFinalizedSaleReturnImportState.ts",
+    "client/src/pages/factory/useGroundScanState.tsx": "client/src/pages/factory/bale-stock-entry/useGroundScanState.tsx",
+    "client/src/pages/factory/useLabelBannersSettingsData.ts": "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts",
+    "client/src/pages/factory/useLabelBannersSettingsState.tsx": "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsState.tsx",
+    "client/src/pages/factory/useMergeBaleProductsState.ts": "client/src/pages/factory/merge-bale-products/useMergeBaleProductsState.ts",
+    "client/src/pages/factory/usePerEmployeeViewState.ts": "client/src/pages/factory/payroll-hub/usePerEmployeeViewState.ts",
+    "client/src/pages/factory/usePressingHistoryReportState.ts": "client/src/pages/factory/bale-stock-entry/usePressingHistoryReportState.ts",
+    "client/src/pages/factory/usePressingHourlyTargetsState.tsx": "client/src/pages/factory/bale-stock-entry/usePressingHourlyTargetsState.tsx",
+    "client/src/pages/factory/usePriorityScanLoadingControlState.ts": "client/src/pages/factory/pendingloadings/usePriorityScanLoadingControlState.ts",
+    "client/src/pages/factory/useProductionRawStockData.ts": "client/src/pages/factory/production-raw-stock/useProductionRawStockData.ts",
+    "client/src/pages/factory/useProformaAddLineState.ts": "client/src/pages/factory/proforma-add-line/useProformaAddLineState.ts",
+    "client/src/pages/factory/useRefSacLabelPrinting.ts": "client/src/pages/factory/bales-hub/useRefSacLabelPrinting.ts",
+    "client/src/pages/factory/useWasteDispatchData.tsx": "client/src/pages/factory/wastedispatch/useWasteDispatchData.tsx",
+    "client/src/pages/factory/useWasteDispatchState.ts": "client/src/pages/factory/wastedispatch/useWasteDispatchState.ts",
+    "client/src/pages/factory/useWipersReEntryData.ts": "client/src/pages/factory/wipersreentry/useWipersReEntryData.ts",
+    "client/src/pages/factory/useWipersReEntryPrinting.ts": "client/src/pages/factory/wipersreentry/useWipersReEntryPrinting.ts",
+    "client/src/pages/factory/useWipersReEntryState.ts": "client/src/pages/factory/wipersreentry/useWipersReEntryState.ts"
+  }
+}

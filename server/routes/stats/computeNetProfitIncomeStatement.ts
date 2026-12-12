@@ -5,7 +5,7 @@ import {
   classifyAccountType,
   expenseCategory,
   isIndirectIncome,
-} from "../../services/accounting/accountClassification";
+} from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney } from "../../lib/money";
 import { statsNetProfitRoutesStep } from "./statsNetProfitRoutesStep";
 import type { Request, Response } from "express";
@@ -125,8 +125,8 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
 
   // ERP Stock In Hand - location inventory at weighted-average cost,
   // computed in ./netProfitStockSection.
-  const { value: stockOnFloor } = await resolveErpNetPositionStock(companyId, toDate, ledgerStock, snp1.retailStock);
-  if (snp1.retailStock ? stockOnFloor !== 0 : stockOnFloor > 0) {
+  const { value: stockOnFloor, excludedAnomalyValue: inventoryExcludedAnomalyValue } = await resolveErpNetPositionStock(companyId, toDate, ledgerStock, snp1.retailStock, companyRecord?.companyType === "erp");
+  if (snp1.retailStock || companyRecord?.companyType === "erp" ? stockOnFloor !== 0 : stockOnFloor > 0) {
     snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOnFloor);
     categoryTotals["asset_Stock In Hand"] = stockOnFloor;
     forUsAccounts.push({
@@ -196,5 +196,6 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
     onUsBreakdown,
     expensesBreakdown,
     incomeBreakdown,
+    inventoryExcludedAnomalyValue,
   };
 }

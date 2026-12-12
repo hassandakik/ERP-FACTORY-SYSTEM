@@ -7,7 +7,7 @@ import { MoneyDecimal } from "../server/lib/money";
 import {
   replayHistoricalRawEvents,
   valueHistoricalRawStates,
-} from "../server/services/factory/netPositionHistoricalInventory";
+} from "../server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory";
 
 type Input = Parameters<typeof replayHistoricalRawEvents>[0][number];
 const event = (overrides: Partial<Input>): Input => ({

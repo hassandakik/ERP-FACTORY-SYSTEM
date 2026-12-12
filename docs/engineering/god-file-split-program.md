@@ -101,7 +101,7 @@ are split.
 | Lines | File | Pinned by |
 |---|---|---|
 | 1976 | `server/chatService.ts` | `phase6-chat-report-domains` |
-| 1906 | `client/src/pages/factory/FactoryContainerLoadingScan.tsx` | `ui/bandwidth-phase-1-page-polling` |
+| 1906 | `client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx` | `ui/bandwidth-phase-1-page-polling` |
 | 1626 | `client/src/pages/vouchers/JournalForm.tsx` | `frontend-layout` |
 | 1133 | `client/src/pages/ContainerLoadingScan.tsx` | `ui/bandwidth-phase-1-page-polling` |
 

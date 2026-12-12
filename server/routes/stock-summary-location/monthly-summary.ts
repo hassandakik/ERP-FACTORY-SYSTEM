@@ -14,7 +14,7 @@ import {
   buildInventoryValuationReconciliation,
   inventorySnapshotFromStoredValues,
 } from "../../services/inventory/inventoryValuationSnapshot";
-import { calculateHistoricalLocationInventory } from "../_helpers";
+import { calculateHistoricalLocationInventory } from "../helpers/_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { inventory } from "@shared/schema";

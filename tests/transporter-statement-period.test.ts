@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { windowTransporterStatement } from "../server/routes/transporterStatementPeriod";
+import { windowTransporterStatement } from "../server/routes/transporter-statement/transporterStatementPeriod";
 
 const rows = [
   { id: 1, date: "2026-11-10", runningBalance: "500.00" },

@@ -146,7 +146,7 @@ export function FactoryWorkerDetailTabs({
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
                     <p
-                      className={`text-xl font-bold ${model.netBalance >= 0 ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
+                      className={`text-xl font-bold ${model.netBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       data-testid="stat-net-balance"
                     >
                       {fmt(model.netBalance)}
@@ -157,7 +157,7 @@ export function FactoryWorkerDetailTabs({
                 <Card>
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Total Paid</p>
-                    <p className="text-xl font-bold text-green-700 dark:text-green-400" data-testid="stat-total-paid">
+                    <p className="text-xl font-bold text-success-soft-foreground" data-testid="stat-total-paid">
                       ${fmtNum(model.totalPaid)}
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Salary only</p>
@@ -167,7 +167,7 @@ export function FactoryWorkerDetailTabs({
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Pending</p>
                     <p
-                      className="text-xl font-bold text-amber-700 dark:text-amber-400"
+                      className="text-xl font-bold text-warning-soft-foreground"
                       data-testid="stat-total-pending"
                     >
                       ${fmtNum(model.totalPending)}
@@ -179,7 +179,7 @@ export function FactoryWorkerDetailTabs({
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Advances Left</p>
                     <p
-                      className={`text-xl font-bold ${model.advancesLeft > 0 ? "text-red-700 dark:text-red-400" : "text-muted-foreground"}`}
+                      className={`text-xl font-bold ${model.advancesLeft > 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
                       data-testid="stat-advances-left"
                     >
                       {fmt(model.advancesLeft)}

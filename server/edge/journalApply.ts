@@ -22,7 +22,7 @@ import { MoneyDecimal, toMoney } from "../lib/money";
 import { erpRateToDaybookFxRateToUsd } from "../services/accounting/currencyAmounts";
 import { JournalVoucherInputError, postJournalVoucherTx } from "../services/accounting/journalVoucherPosting";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
-import { ZambiaVoucherRateError } from "../services/accounting/zambiaVoucherRatePolicy";
+import { ZambiaVoucherRateError } from "../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9JournalInputs } from "./journalEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";

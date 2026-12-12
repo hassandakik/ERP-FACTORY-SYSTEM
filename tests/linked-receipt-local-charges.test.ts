@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges} from "../server/services/intercompany/linkedReceiptLocalCharges";
+import {addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges} from "../server/services/intercompany/receipt/linkedReceiptLocalCharges";
 import {receiptFingerprint,type ReceiveIntercompanyTradeInput} from "../server/services/intercompany/loadReceivableLinkedTrade";
 
 const charges=[{kind:"duties" as const,description:"Duties",amount:"8500",creditAccountId:40},{kind:"transport" as const,description:"Transport fees",amount:"11500",creditAccountId:26}];

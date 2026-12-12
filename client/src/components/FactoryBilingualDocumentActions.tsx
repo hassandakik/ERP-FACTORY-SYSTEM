@@ -56,7 +56,7 @@ export function FactoryBilingualDocumentActions() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline">
-            <Download className="mr-2 h-4 w-4" />
+            <Download className="me-2 h-4 w-4" />
             Document language
           </Button>
         </DropdownMenuTrigger>

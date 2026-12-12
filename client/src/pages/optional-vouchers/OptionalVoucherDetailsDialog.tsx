@@ -21,6 +21,7 @@ import {
   selectBalanceDisplayEntries,
   selectCashAccountId,
 } from "../daybook/voucherBalanceSelection";
+import { API } from "@/lib/api/endpoints";
 
 interface OptionalVoucherDetailsDialogProps {
   voucher: Voucher | null;
@@ -45,23 +46,23 @@ export function OptionalVoucherDetailsDialog({
   const [entryBalances, setEntryBalances] = useState<Record<number, string>>({});
 
   const { data: currentUser } = useQuery<AuthMe>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyDataKey("/api/ledger-accounts", selectedCompany?.id),
+    queryKey: companyDataKey(API.ledgerAccounts.list.path, selectedCompany?.id),
     enabled: open && !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
 
   const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
-    queryKey: companyDataKey("/api/bank-accounts", selectedCompany?.id),
+    queryKey: companyDataKey(API.bankAccounts.list.path, selectedCompany?.id),
     enabled: open && !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
 
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyDataKey("/api/employees", selectedCompany?.id),
+    queryKey: companyDataKey(API.employees.list.path, selectedCompany?.id),
     enabled: open && !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });

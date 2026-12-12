@@ -5,7 +5,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
 import { containers, updateContainerTrackingSchema, userCompanyRoles, type InsertContainer } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { getEtaTrackingSummary } from "../../services/jsonCargoTrackingService";
+import { getEtaTrackingSummary } from "../../services/json-cargo-tracking/jsonCargoTrackingService";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { registerContainerEtaRoutes } from "./registerContainerEtaRoutes";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";

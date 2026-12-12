@@ -1,7 +1,8 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { API } from "@/lib/api/endpoints";
 
 const GLOBAL_QUERY_URLS = new Set([
-  "/api/auth/me",
+  API.auth.me.path,
   "/api/user/companies",
   "/api/build-info",
   "/api/csrf-token",
@@ -65,7 +66,7 @@ export function removeCompanySessionQueries(
     (typeof navigator === "undefined" || navigator.onLine !== false)
   ) {
     void client.resetQueries({
-      queryKey: ["/api/auth/me"],
+      queryKey: [API.auth.me.path],
       exact: true,
     });
   }

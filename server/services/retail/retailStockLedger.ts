@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { retailStockMovements, retailVariantInventory } from "@shared/schema";
 import { MoneyDecimal } from "../../lib/money";
 import { db } from "../../db";
-import { assertNoLiveSackStockTx } from "./retailSackStockGuard";
+import { assertNoLiveSackStockTx } from "./shared/retailSackStockGuard";
 
 export type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

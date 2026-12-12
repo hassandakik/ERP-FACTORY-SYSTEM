@@ -9,7 +9,7 @@ vi.mock("../server/auth", () => ({
   requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 
-import { registerFactoryGroundScanRoutes } from "../server/routes/factory/factoryGroundScanRoutes";
+import { registerFactoryGroundScanRoutes } from "../server/routes/factory/ground-scan/factoryGroundScanRoutes";
 
 function appWithFactorySession() {
   const app = express();

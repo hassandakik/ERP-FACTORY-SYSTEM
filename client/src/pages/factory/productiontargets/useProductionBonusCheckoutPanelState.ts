@@ -171,12 +171,12 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     },
   });
   const saveRate = useMutation({
-    mutationFn: () => {
+    mutationFn: (rate?: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request("POST", "/api/factory/staff-tracking/production-bonuses/rate", {
         workerId: editingRate!.workerId,
         effectiveFrom: localDateStr(new Date()),
-        ratePerBale: newRate,
+        ratePerBale: rate ?? newRate,
       });
     },
     onSuccess: () => {
@@ -187,7 +187,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     onError: (error: Error) => toast({ title: t("rateFailed"), description: error.message, variant: "destructive" }),
   });
   const reverseMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: (reason?: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request(
         "POST",
@@ -195,7 +195,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
         {
           confirm: true,
           reversalDate: paymentDate,
-          reason: reverseReason,
+          reason: reason ?? reverseReason,
         }
       );
     },

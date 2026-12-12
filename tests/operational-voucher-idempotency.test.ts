@@ -12,7 +12,7 @@ import { auditWriteEvidence } from "../scripts/audit-write-evidence.mjs";
 import {
   isPhase4OperationalVoucherRequest,
   resolvePhase4OperationalVoucherCompanyId,
-} from "../server/services/accounting/operationalVoucherRequestBoundary";
+} from "../server/services/accounting/operational-voucher-request-boundary/operationalVoucherRequestBoundary";
 
 const voucherReview = ratchetsDocument.ratchets["voucher-write-evidence-review"];
 const writeEvidenceBaseline = ratchetsDocument.ratchets["write-evidence-baseline"];

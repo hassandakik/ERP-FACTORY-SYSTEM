@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chooseStockTransferOrderWaApprovalLeaders,
   stockTransferOrderWaBusinessConflictCode,
-} from "../server/services/stockTransferOrderWhatsAppDecisionPolicy";
+} from "../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppDecisionPolicy";
 
 describe("Stock Transfer Order WhatsApp Phase 4 batch selection", () => {
   it("selects one leader for every order, not per source location", () => {

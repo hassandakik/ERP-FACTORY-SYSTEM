@@ -4,10 +4,10 @@ import type {DbTransaction} from "../../db";
 import {assertTransactionCompanyScope} from "../security/transactionCompanyScope";
 import {getPartyBalance} from "../accounting/balances/ledgerBalanceEngine";
 import {companyBusinessDate} from "../accounting/companyBusinessDate";
-import {postErpVoucherTx} from "../accounting/erpVoucherPosting";
-import {auditDigest,exactAmount} from "./cutoverAuditCore";
+import {postErpVoucherTx} from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import {auditDigest,exactAmount} from "./payment-core/cutoverAuditCore";
 import {assertTestCutoverDatabase,withAuthorizedTestCutoverWriter} from "./propertiesTestCutoverAuthority";
-import {signedPair} from "./tradeRevisionMath";
+import {signedPair} from "./payment-core/tradeRevisionMath";
 import {originalFreightIdentity,FREIGHT_HANDOVER_EVENT,freightHandoverKey} from "./historicalFreightAccount";
 import {IMPORT_LOCK} from "./tradeSyncLoadTradeTx";
 

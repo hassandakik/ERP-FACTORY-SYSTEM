@@ -26,7 +26,7 @@ import * as schema from "../shared/schema";
 import {
   getRawMaterialReconciliation,
   detectDoubleReservedDeduction,
-} from "../server/services/factory/rawMaterialReconciliation";
+} from "../server/services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 import {
   signRepairToken,
   verifyRepairToken,
@@ -37,7 +37,7 @@ import { loadRecalcFingerprintInputs, computeRecalcFingerprint } from "../server
 const TEST_PREFIX = "rmrepair2";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 
 async function cleanupFactoryTables(companyId: number) {
@@ -77,7 +77,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
   await cleanupTestData(ctx);
-  await closeTestServer(ctx);
+  await closeTestServer();
 }, 30000);
 
 describe("1. detectDoubleReservedDeduction (Model A false-positive fix)", () => {

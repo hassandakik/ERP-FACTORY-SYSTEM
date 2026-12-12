@@ -26,7 +26,7 @@ export function NetProfitPurchaseAccountsRow({
           {expandedNetProfitSections.has("purchaseAccounts") ? (
             <ChevronDown className="h-4 w-4" />
           ) : (
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
           )}
           Purchase Accounts
           {netProfitData.leftPane.purchaseAccounts.count > 0 && (
@@ -48,7 +48,7 @@ export function NetProfitPurchaseAccountsRow({
                   data-testid={`row-purchase-account-${acc.id}`}
                 >
                   <span className="flex items-center gap-2">
-                    <ChevronRight className="h-3 w-3" />
+                    <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
                     {acc.name}
                   </span>
                   <span className="font-mono">

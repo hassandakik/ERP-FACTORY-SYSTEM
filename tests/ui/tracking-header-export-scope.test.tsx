@@ -62,3 +62,12 @@ it("shares the typed condition across desktop and mobile and replaces checkbox s
   mobile.props.onApply();
   expect(query).toBeNull();
 });
+
+it("offers every visible OTW data field without broadening the quick-export projection", () => {
+  const fields = visibleTrackingHeaderFields({ supplier: true, company: true, shopName: true, eta: true, cost: true, freight: true, truckNo: true, location: true, borderDate: true, maxOffload: true, delayed: true, docs: true, docsSent: true, transporter: true, transportFee: true, agent: true, dutyFee: true, notes: true, blDocs: true });
+  expect(fields).toHaveLength(20);
+  expect(fields).toContain("cost");
+  expect(fields).toContain("dutyFee");
+  const result = TrackingRowsExport({ rows: activeCompanyRows, fields, ready: true, allCompanies: false });
+  expect(result?.props.columns.map((column: { header: string }) => column.header)).toEqual(["Container #", "Supplier", "ETA DAS", "Truck #", "Location"]);
+});

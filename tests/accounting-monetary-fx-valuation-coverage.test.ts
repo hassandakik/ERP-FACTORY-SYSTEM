@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { monetaryAccountValuationTx } from "../server/services/accounting/monetaryFxValuation";
+import { monetaryAccountValuationTx } from "../server/services/accounting/monetary-fx/monetaryFxValuation";
 
 const value = (world: FactoryWorld, accountKind: "ledger" | "bank", accountId: number, asOfDate = "2026-06-30") =>
   db.transaction((tx) =>

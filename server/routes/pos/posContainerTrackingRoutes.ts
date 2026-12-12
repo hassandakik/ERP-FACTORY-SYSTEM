@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { containers, locations, poLineItems, stockItems, userCompanyRoles } from "@shared/schema";
@@ -162,7 +163,8 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
     async (req, res) => {
       try {
         // requireRole also lets Developers through; do not permit them on this POS-only endpoint.
-        if (req.user?.role !== "POS") return res.status(403).json({ message: "POS role required" });
+        if (!hasRolePermission(req.user?.role, "pos.terminal"))
+          return res.status(403).json({ message: "POS role required" });
 
         const context = await resolvePosTrackingContext(req, res);
         if (!context) return;

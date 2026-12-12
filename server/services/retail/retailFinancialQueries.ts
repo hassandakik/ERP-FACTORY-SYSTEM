@@ -3,7 +3,7 @@ import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { bankAccounts, ledgerAccounts, posShifts, retailCashMovements, retailPosPayments } from "@shared/schema";
 import { db, pool } from "../../db";
-import { getRetailAccountingSettings } from "./retailAccountingSettingsService";
+import { getRetailAccountingSettings } from "./retail-accounting-settings/retailAccountingSettingsService";
 import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
 
 /** Read-only Retail payment, shift and reconciliation queries. */

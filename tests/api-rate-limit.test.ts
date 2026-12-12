@@ -136,6 +136,21 @@ describe("global api rate limit", () => {
     await agent.post("/api/vouchers/payment-receipt").expect(429);
   });
 
+  it("buckets anonymous callers on the address the trusted proxy saw, not a client-written X-Forwarded-For entry", async () => {
+    const { apiRateLimit } = await loadLimiter({
+      API_RATE_LIMIT_MAX: "100",
+      API_RATE_LIMIT_ANON_MAX: "2",
+      API_RATE_LIMIT_WINDOW_MS: "60000",
+    });
+    const agent = request(buildApp(apiRateLimit));
+    // The client invents a new left-most entry each time; the proxy appends the real address.
+    await agent.get("/api/ping").set("X-Forwarded-For", "198.51.100.1, 203.0.113.40").expect(200);
+    await agent.get("/api/ping").set("X-Forwarded-For", "198.51.100.2, 203.0.113.40").expect(200);
+    await agent.get("/api/ping").set("X-Forwarded-For", "198.51.100.3, 203.0.113.40").expect(429);
+    // A different real address still has its own budget.
+    await agent.get("/api/ping").set("X-Forwarded-For", "198.51.100.3, 203.0.113.41").expect(200);
+  });
+
   it("never limits health probes, bootstrap endpoints, preflights, or non-API traffic", async () => {
     const { apiRateLimit } = await loadLimiter({
       API_RATE_LIMIT_MAX: "100",

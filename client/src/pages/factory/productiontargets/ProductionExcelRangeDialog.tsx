@@ -186,7 +186,7 @@ export function ProductionExcelRangeDialog({
             onClick={() => onExport(dates)}
             data-testid="production-excel-confirm-export"
           >
-            {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+            {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
             {exporting ? tr("exportingWeeklyExcel") : tr("exportWeeklyExcel")}
           </Button>
         </DialogFooter>

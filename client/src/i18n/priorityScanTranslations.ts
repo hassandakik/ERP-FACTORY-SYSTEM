@@ -66,7 +66,7 @@ const priorityScanTranslations = {
     fr: "Aucun chargement n’a le scan prioritaire activé.",
   },
   scanned: { en: "scanned", ar: "ممسوح", fr: "scannées" },
-  active: { en: "Active", ar: "نشط", fr: "Active" },
+  active: { en: "Active", ar: "نشط", fr: "Actif" },
   thisSession: { en: "Today's priority scans", ar: "مسح الأولوية اليوم", fr: "Scans prioritaires du jour" },
   referenceProductOnly: {
     en: "Reference and product only.",

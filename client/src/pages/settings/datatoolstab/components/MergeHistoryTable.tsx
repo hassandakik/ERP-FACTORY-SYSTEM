@@ -80,7 +80,7 @@ export function MergeHistoryTable({
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                     {new Date(log.mergedAt).toLocaleDateString()}
                     {log.source === "historical" && (
-                      <Badge variant="outline" className="ml-2 text-[11px]">
+                      <Badge variant="outline" className="ms-2 text-[11px]">
                         Historical
                       </Badge>
                     )}
@@ -93,7 +93,7 @@ export function MergeHistoryTable({
                         onClick={() => setHistoricalRestoreTarget(log)}
                         data-testid={`button-hist-restore-${log.mergedItemId}`}
                       >
-                        <RotateCcw className="h-3 w-3 mr-1" />
+                        <RotateCcw className="h-3 w-3 me-1" />
                         Restore
                       </Button>
                     ) : (
@@ -103,7 +103,7 @@ export function MergeHistoryTable({
                         onClick={() => setUnmergeTarget(log)}
                         data-testid={`button-unmerge-${log.id}`}
                       >
-                        <RotateCcw className="h-3 w-3 mr-1" />
+                        <RotateCcw className="h-3 w-3 me-1" />
                         Unmerge
                       </Button>
                     )}

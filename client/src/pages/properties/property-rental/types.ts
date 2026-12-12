@@ -84,7 +84,7 @@ export type Payment = {
 
 export // ── Props ──────────────────────────────────────────────────
 interface Props {
-  rentalModule: import("@/properties/config/rentalModulePolicy").RentalModule;
+  rentalModule: import("@/pages/properties/config/rentalModulePolicy").RentalModule;
   unitType: "WAREHOUSE" | "SHOP";
   testIdPrefix: string;
 }

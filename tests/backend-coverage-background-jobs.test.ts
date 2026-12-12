@@ -46,7 +46,7 @@ describe("Phase 28 scheduler lifecycle", () => {
     const first = tick();
     await Promise.all([tick(), tick(), tick()]);
 
-    expect(run).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1)); // after the cross-instance lease
     expect(logger.warn).toHaveBeenCalledTimes(3);
     expect(logger.warn).toHaveBeenCalledWith(
       "cron tick skipped: previous run still in progress",
@@ -86,13 +86,13 @@ describe("Phase 28 scheduler lifecycle", () => {
 
     const first = tick();
     await tick();
-    expect(run).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
 
     firstGate.reject(new Error("first run failed"));
     await expect(first).resolves.toBeUndefined();
 
     const retry = tick();
-    expect(run).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
     secondGate.resolve();
     await retry;
   });

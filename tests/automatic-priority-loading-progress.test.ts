@@ -6,7 +6,7 @@ import { getLoadingProformaProgress } from "../server/routes/factory/customer-or
 import type {
   ProformaCapacitySnapshot,
   ProformaCapacityArticle,
-} from "../server/routes/factory/customer-orders/proformaCapacity";
+} from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 
 function article(articleCode: string, requestedQty: number, own: number, siblings: number) {
   return {

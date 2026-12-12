@@ -1,6 +1,6 @@
 /**
  * Storage request signing and access-check failure handling in
- * server/routes/trainingMediaRoutes.ts: the S3 (SigV4) signer refuses every
+ * server/routes/training-media/trainingMediaRoutes.ts: the S3 (SigV4) signer refuses every
  * unsafe configuration, the Vercel gateway client refuses an unapproved
  * gateway or short secret and re-uses fresh grants, and a permission lookup
  * failure is a 503 on playback and a silent omission from the listing.
@@ -26,7 +26,7 @@ import {
   registerTrainingMediaRoutes,
   resetPublishedTrainingRegistryCache,
   signedTrainingObjectRequest,
-} from "../server/routes/trainingMediaRoutes";
+} from "../server/routes/training-media/trainingMediaRoutes";
 import { TRAINING_MANIFEST_KEY } from "../shared/trainingMediaManifest";
 
 const GATEWAY = "https://erp-training-storage-access.vercel.app";

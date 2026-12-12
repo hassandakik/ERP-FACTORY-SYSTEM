@@ -7,7 +7,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { assertVoucherEditableTx, companyClosedThroughTx } from "../accounting/voucherCorrection";
 import { updateStockAdjustment } from "../../storage/stock-ops/updateStockAdjustment";
 import { deleteStockAdjustmentVoucher } from "../stockAdjustmentDeletion";
-import { logAudit } from "../../routes/_helpers";
+import { logAudit } from "../../routes/helpers/_helpers";
 
 export type CorrectionRow = { date: string; location: string; name: string; produced: number };
 export type CorrectionSelection = { voucherId: number; lineId: number; token: string; remove: number };

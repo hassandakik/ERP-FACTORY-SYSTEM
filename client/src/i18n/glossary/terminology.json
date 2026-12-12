@@ -1,0 +1,1291 @@
+{
+  "description": "One Arabic and one French term per English source. Every catalog entry under client/src/i18n with this English text must use these words; scripts/audit-i18n-terminology.mjs enforces it and --write applies it. Seeded 2026-12-09 from the 324 English sources that had conflicting translations across catalogs: the variant used most in hand-written catalogs was kept (accounting catalogs weighted higher, machine-generated inventory lowest), with reviewed overrides for accounting terms (Voucher = سند / Pièce, Receipt = قبض / Encaissement, Credit Note = إشعار دائن / Avoir, From = من / De, To = إلى / À, reversal = contrepassation).",
+  "terms": {
+    "Absent": {
+      "ar": "غائب",
+      "fr": "Absent"
+    },
+    "Access denied: Invalid location": {
+      "ar": "تم رفض الوصول: موقع غير صالح",
+      "fr": "Accès refusé : emplacement non valide"
+    },
+    "Action": {
+      "ar": "إجراء",
+      "fr": "Action"
+    },
+    "Active": {
+      "ar": "نشط",
+      "fr": "Actif"
+    },
+    "Add a note for this loading...": {
+      "ar": "أضف ملاحظة لهذا التحميل...",
+      "fr": "Ajouter une note pour ce chargement..."
+    },
+    "Add Worker": {
+      "ar": "إضافة عامل",
+      "fr": "Ajouter un ouvrier"
+    },
+    "Adjust": {
+      "ar": "تعديل",
+      "fr": "Ajuster"
+    },
+    "All": {
+      "ar": "الكل",
+      "fr": "Tout"
+    },
+    "All Accounts": {
+      "ar": "كل الحسابات",
+      "fr": "Tous les comptes"
+    },
+    "All categories": {
+      "ar": "كل الفئات",
+      "fr": "Toutes les catégories"
+    },
+    "All Companies": {
+      "ar": "كل الشركات",
+      "fr": "Toutes les entreprises"
+    },
+    "All Containers": {
+      "ar": "كل الحاويات",
+      "fr": "Tous les conteneurs"
+    },
+    "All Customers": {
+      "ar": "كل العملاء",
+      "fr": "Tous les clients"
+    },
+    "All Employees": {
+      "ar": "كل الموظفين",
+      "fr": "Tous les employés"
+    },
+    "All Grades": {
+      "ar": "كل الدرجات",
+      "fr": "Toutes les qualités"
+    },
+    "All Items": {
+      "ar": "كل الأصناف",
+      "fr": "Tous les articles"
+    },
+    "All locations": {
+      "ar": "كل المواقع",
+      "fr": "Tous les emplacements"
+    },
+    "All Statuses": {
+      "ar": "كل الحالات",
+      "fr": "Tous les statuts"
+    },
+    "All stock groups": {
+      "ar": "جميع مجموعات المخزون",
+      "fr": "Tous les groupes de stock"
+    },
+    "All Suppliers": {
+      "ar": "كل الموردين",
+      "fr": "Tous les fournisseurs"
+    },
+    "All Tenants": {
+      "ar": "كل المستأجرين",
+      "fr": "Tous les locataires"
+    },
+    "All types": {
+      "ar": "كل الأنواع",
+      "fr": "Tous les types"
+    },
+    "All Units": {
+      "ar": "كل الوحدات",
+      "fr": "Toutes les unités"
+    },
+    "All Workers": {
+      "ar": "كل العمال",
+      "fr": "Tous les travailleurs"
+    },
+    "Allocated": {
+      "ar": "المخصص",
+      "fr": "Alloué"
+    },
+    "Already scanned": {
+      "ar": "تم مسحها بالفعل",
+      "fr": "Déjà scannée"
+    },
+    "Applied": {
+      "ar": "مُطبّق",
+      "fr": "Appliqué"
+    },
+    "Article": {
+      "ar": "الصنف",
+      "fr": "Article"
+    },
+    "Article code": {
+      "ar": "رمز الصنف",
+      "fr": "Code article"
+    },
+    "Article Code": {
+      "ar": "رمز الصنف",
+      "fr": "Code article"
+    },
+    "Attendance": {
+      "ar": "الحضور",
+      "fr": "Présence"
+    },
+    "available": {
+      "ar": "متاح",
+      "fr": "disponible"
+    },
+    "Balanced": {
+      "ar": "متوازن",
+      "fr": "Équilibrée"
+    },
+    "bales": {
+      "ar": "بالات",
+      "fr": "balles"
+    },
+    "Bales Produced": {
+      "ar": "البالات المنتجة",
+      "fr": "Balles produites"
+    },
+    "barcode": {
+      "ar": "الباركود",
+      "fr": "code-barres"
+    },
+    "batch": {
+      "ar": "الدفعة",
+      "fr": "lot"
+    },
+    "Batch": {
+      "ar": "الدفعة",
+      "fr": "Lot"
+    },
+    "Bonus": {
+      "ar": "مكافأة",
+      "fr": "Prime"
+    },
+    "By": {
+      "ar": "بواسطة",
+      "fr": "Par"
+    },
+    "category": {
+      "ar": "الفئة",
+      "fr": "catégorie"
+    },
+    "Change": {
+      "ar": "التغيير",
+      "fr": "Variation"
+    },
+    "Charge name...": {
+      "ar": "اسم التكلفة...",
+      "fr": "Nom des frais..."
+    },
+    "Choose a location from the panel on the left.": {
+      "ar": "اختر موقعًا من اللوحة الموجودة على اليسار.",
+      "fr": "Choisissez un emplacement dans le panneau de gauche."
+    },
+    "Clear filters": {
+      "ar": "مسح عوامل التصفية",
+      "fr": "Effacer les filtres"
+    },
+    "Clear selection": {
+      "ar": "إلغاء التحديد",
+      "fr": "Effacer la sélection"
+    },
+    "Closed": {
+      "ar": "مغلقة",
+      "fr": "Fermé"
+    },
+    "Company": {
+      "ar": "الشركة",
+      "fr": "Société"
+    },
+    "Comparison period": {
+      "ar": "فترة المقارنة",
+      "fr": "Période comparée"
+    },
+    "Condensed": {
+      "ar": "مختصر",
+      "fr": "Condensé"
+    },
+    "Confirm Finalize": {
+      "ar": "تأكيد الإنهاء",
+      "fr": "Confirmer la finalisation"
+    },
+    "container": {
+      "ar": "الحاوية",
+      "fr": "conteneur"
+    },
+    "Container Loading": {
+      "ar": "تحميل الحاوية",
+      "fr": "Chargement du conteneur"
+    },
+    "Containers OTW": {
+      "ar": "حاويات في الطريق",
+      "fr": "Conteneurs en route"
+    },
+    "Continue Scanning": {
+      "ar": "متابعة المسح",
+      "fr": "Continuer le scan"
+    },
+    "Could not save plan": {
+      "ar": "تعذر حفظ الخطة",
+      "fr": "Impossible d’enregistrer le plan"
+    },
+    "Creating...": {
+      "ar": "جارٍ الإنشاء...",
+      "fr": "Création..."
+    },
+    "Credit": {
+      "ar": "دائن",
+      "fr": "Crédit"
+    },
+    "Credit Note": {
+      "ar": "إشعار دائن",
+      "fr": "Avoir"
+    },
+    "Current": {
+      "ar": "الحالي",
+      "fr": "Actuel"
+    },
+    "Custom": {
+      "ar": "مخصص",
+      "fr": "Personnalisé"
+    },
+    "Customer created": {
+      "ar": "تم إنشاء العميل",
+      "fr": "Client créé"
+    },
+    "Customer name": {
+      "ar": "اسم العميل",
+      "fr": "Nom du client"
+    },
+    "Daily Total": {
+      "ar": "الإجمالي اليومي",
+      "fr": "Total du jour"
+    },
+    "Decrease quantity": {
+      "ar": "إنقاص الكمية",
+      "fr": "Diminuer la quantité"
+    },
+    "Destination:": {
+      "ar": "الوجهة:",
+      "fr": "Destination :"
+    },
+    "Detailed": {
+      "ar": "مفصل",
+      "fr": "Détaillé"
+    },
+    "Diff": {
+      "ar": "الفرق",
+      "fr": "Écart"
+    },
+    "Difference": {
+      "ar": "الفرق",
+      "fr": "Écart"
+    },
+    "Direction": {
+      "ar": "الاتجاه",
+      "fr": "Sens"
+    },
+    "Discard": {
+      "ar": "تجاهل",
+      "fr": "Abandonner"
+    },
+    "Discarded": {
+      "ar": "مُلغى",
+      "fr": "Abandonné"
+    },
+    "Discount": {
+      "ar": "الخصم",
+      "fr": "Remise"
+    },
+    "Displays the mobile sidebar.": {
+      "ar": "يعرض شريط التنقل الجانبي على الهاتف.",
+      "fr": "Affiche la barre de navigation sur mobile."
+    },
+    "Docs sent": {
+      "ar": "المستندات المرسلة",
+      "fr": "Documents envoyés"
+    },
+    "Documents": {
+      "ar": "المستندات",
+      "fr": "Documents"
+    },
+    "Download Ref Number template": {
+      "ar": "تنزيل قالب رقم المرجع",
+      "fr": "Télécharger le modèle de référence"
+    },
+    "Download Template": {
+      "ar": "تنزيل القالب",
+      "fr": "Télécharger le modèle"
+    },
+    "Edit Voucher": {
+      "ar": "تعديل السند",
+      "fr": "Modifier la pièce"
+    },
+    "Employee Expected": {
+      "ar": "المتوقع للموظفين",
+      "fr": "Prévision employés"
+    },
+    "Entries": {
+      "ar": "القيود",
+      "fr": "Écritures"
+    },
+    "Excel export failed": {
+      "ar": "فشل تصدير إكسل",
+      "fr": "Échec de l'export Excel"
+    },
+    "Excel exported": {
+      "ar": "تم تصدير ملف Excel",
+      "fr": "Fichier Excel exporté"
+    },
+    "Excel import failed": {
+      "ar": "تعذّر استيراد إكسل",
+      "fr": "Échec de l'import Excel"
+    },
+    "Excel row": {
+      "ar": "صف إكسل",
+      "fr": "Ligne Excel"
+    },
+    "Excel template": {
+      "ar": "قالب Excel",
+      "fr": "Modèle Excel"
+    },
+    "Expected to Load": {
+      "ar": "المتوقع تحميله",
+      "fr": "Chargement prévu"
+    },
+    "Export CSV": {
+      "ar": "تصدير CSV",
+      "fr": "Exporter CSV"
+    },
+    "Export Excel": {
+      "ar": "تصدير Excel",
+      "fr": "Exporter vers Excel"
+    },
+    "Export matched Excel": {
+      "ar": "تصدير المطابقة إلى إكسل",
+      "fr": "Exporter les correspondances Excel"
+    },
+    "Exporting...": {
+      "ar": "جارٍ التصدير...",
+      "fr": "Export en cours..."
+    },
+    "Extra": {
+      "ar": "إضافي",
+      "fr": "Supplément"
+    },
+    "Factory supplier": {
+      "ar": "مورّد المصنع",
+      "fr": "Fournisseur de l’usine"
+    },
+    "Failed to load stock groups": {
+      "ar": "فشل تحميل مجموعات المخزون",
+      "fr": "Échec du chargement des groupes de stock"
+    },
+    "Finalize": {
+      "ar": "إنهاء",
+      "fr": "Finaliser"
+    },
+    "Finalized": {
+      "ar": "منتهٍ",
+      "fr": "Finalisé"
+    },
+    "Frame payload is too large.": {
+      "ar": "حجم بيانات الإطار كبير جدًا.",
+      "fr": "La charge utile de l’image est trop volumineuse."
+    },
+    "Frame producer is sending too quickly.": {
+      "ar": "مصدر الإطارات يرسل بسرعة كبيرة.",
+      "fr": "La source d’images émet trop rapidement."
+    },
+    "Frequency": {
+      "ar": "التكرار",
+      "fr": "Fréquence"
+    },
+    "From": {
+      "ar": "من",
+      "fr": "De"
+    },
+    "Garbage": {
+      "ar": "النفايات",
+      "fr": "Déchets"
+    },
+    "Grades": {
+      "ar": "الدرجات",
+      "fr": "Qualités"
+    },
+    "Import Excel": {
+      "ar": "استيراد Excel",
+      "fr": "Importer Excel"
+    },
+    "Include zero stock": {
+      "ar": "تضمين المخزون الصفري",
+      "fr": "Inclure le stock nul"
+    },
+    "Invalid Excel file": {
+      "ar": "ملف إكسل غير صالح",
+      "fr": "Fichier Excel invalide"
+    },
+    "Invalid watched user ID.": {
+      "ar": "معرف المستخدم المراقب غير صالح.",
+      "fr": "Identifiant d’utilisateur surveillé invalide."
+    },
+    "Inventory": {
+      "ar": "الجرد",
+      "fr": "Inventaire"
+    },
+    "Inventory sections": {
+      "ar": "أقسام الجرد",
+      "fr": "Sections de l’inventaire"
+    },
+    "Item name": {
+      "ar": "اسم الصنف",
+      "fr": "Désignation"
+    },
+    "Item Name": {
+      "ar": "اسم الصنف",
+      "fr": "Nom de l’article"
+    },
+    "items": {
+      "ar": "أصناف",
+      "fr": "articles"
+    },
+    "Items": {
+      "ar": "الأصناف",
+      "fr": "Articles"
+    },
+    "Items:": {
+      "ar": "الأصناف:",
+      "fr": "Articles :"
+    },
+    "Journal Entry": {
+      "ar": "قيد يومية",
+      "fr": "Écriture comptable"
+    },
+    "kg": {
+      "ar": "كغ",
+      "fr": "kg"
+    },
+    "Last 1 Month": {
+      "ar": "آخر شهر",
+      "fr": "Le dernier mois"
+    },
+    "Last bale scanned in this session:": {
+      "ar": "آخر بالة تم مسحها في هذه الجلسة:",
+      "fr": "Dernière balle scannée dans cette session :"
+    },
+    "Last Month": {
+      "ar": "الشهر الماضي",
+      "fr": "Le mois dernier"
+    },
+    "Last sale": {
+      "ar": "آخر بيع",
+      "fr": "Dernière vente"
+    },
+    "Last Scanned": {
+      "ar": "آخر مسح",
+      "fr": "Dernier scan"
+    },
+    "Ledger account": {
+      "ar": "حساب دفتر الأستاذ",
+      "fr": "Compte du grand livre"
+    },
+    "Less Loaded": {
+      "ar": "تحميل أقل",
+      "fr": "Chargement insuffisant"
+    },
+    "Lines": {
+      "ar": "البنود",
+      "fr": "Lignes"
+    },
+    "Link": {
+      "ar": "ربط",
+      "fr": "Lier"
+    },
+    "Loaded": {
+      "ar": "محمّل",
+      "fr": "Chargé"
+    },
+    "Loading Date": {
+      "ar": "تاريخ التحميل",
+      "fr": "Date de chargement"
+    },
+    "Loading history...": {
+      "ar": "جارٍ تحميل السجل...",
+      "fr": "Chargement de l'historique..."
+    },
+    "Loading history…": {
+      "ar": "جارٍ تحميل السجل…",
+      "fr": "Chargement de l’historique…"
+    },
+    "Location Name": {
+      "ar": "اسم الموقع",
+      "fr": "Nom de l’emplacement"
+    },
+    "Log out": {
+      "ar": "تسجيل الخروج",
+      "fr": "Déconnexion"
+    },
+    "Low stock": {
+      "ar": "المخزون منخفض",
+      "fr": "Stock insuffisant"
+    },
+    "Manual": {
+      "ar": "يدوي",
+      "fr": "Manuel"
+    },
+    "Missing": {
+      "ar": "مفقود",
+      "fr": "Manquant"
+    },
+    "Move": {
+      "ar": "نقل",
+      "fr": "Déplacer"
+    },
+    "Move down": {
+      "ar": "نقل لأسفل",
+      "fr": "Descendre"
+    },
+    "Move up": {
+      "ar": "نقل لأعلى",
+      "fr": "Monter"
+    },
+    "Needs review": {
+      "ar": "بحاجة إلى مراجعة",
+      "fr": "Vérification requise"
+    },
+    "Negative Only": {
+      "ar": "الأرصدة السالبة فقط",
+      "fr": "Soldes négatifs seulement"
+    },
+    "New Voucher": {
+      "ar": "سند جديد",
+      "fr": "Nouvelle pièce"
+    },
+    "No active proforma found. Loading will proceed without price references.": {
+      "ar": "لا توجد بروفرما نشطة. سيستمر التحميل بدون مراجع أسعار.",
+      "fr": "Aucune proforma active. Le chargement continuera sans référence de prix."
+    },
+    "No bales scanned yet": {
+      "ar": "لم يتم مسح أي بالات بعد",
+      "fr": "Aucune balle scannée"
+    },
+    "No company selected": {
+      "ar": "لم يتم اختيار شركة",
+      "fr": "Aucune société sélectionnée"
+    },
+    "No containers match the selected filters.": {
+      "ar": "لا توجد حاويات تطابق عوامل التصفية.",
+      "fr": "Aucun conteneur ne correspond aux filtres."
+    },
+    "No locations.": {
+      "ar": "لا توجد مواقع.",
+      "fr": "Aucun emplacement."
+    },
+    "No proforma": {
+      "ar": "بدون بروفرما",
+      "fr": "Sans proforma"
+    },
+    "No.": {
+      "ar": "الرقم",
+      "fr": "N°"
+    },
+    "Not on Proforma — Allowed": {
+      "ar": "غير موجود في البروفرما — مسموح",
+      "fr": "Hors proforma — Autorisé"
+    },
+    "Not selected": {
+      "ar": "غير محدد",
+      "fr": "Non sélectionné"
+    },
+    "Not sent": {
+      "ar": "لم تُرسل",
+      "fr": "Non envoyés"
+    },
+    "Offline": {
+      "ar": "غير متصل",
+      "fr": "Hors ligne"
+    },
+    "Offload": {
+      "ar": "التفريغ",
+      "fr": "Déchargement"
+    },
+    "Offloaded": {
+      "ar": "تم التفريغ",
+      "fr": "Déchargé"
+    },
+    "On Proforma": {
+      "ar": "ضمن البروفرما",
+      "fr": "Sur la proforma"
+    },
+    "On The Way": {
+      "ar": "في الطريق",
+      "fr": "En route"
+    },
+    "Only months with movement are shown": {
+      "ar": "يتم عرض الأشهر التي تحتوي على حركة فقط",
+      "fr": "Seuls les mois comportant des mouvements sont affichés"
+    },
+    "Open": {
+      "ar": "مفتوحة",
+      "fr": "Ouvert"
+    },
+    "Optional note (e.g. Rush order, Handle with care)": {
+      "ar": "ملاحظة اختيارية (مثلاً: طلب مستعجل، التعامل بحذر)",
+      "fr": "Note facultative (ex. Urgent, Manipuler avec soin)"
+    },
+    "Order Summary": {
+      "ar": "ملخص الطلب",
+      "fr": "Résumé de la commande"
+    },
+    "Other": {
+      "ar": "أخرى",
+      "fr": "Autre"
+    },
+    "Outstanding Balance": {
+      "ar": "الرصيد المستحق",
+      "fr": "Solde impayé"
+    },
+    "Paid From": {
+      "ar": "مدفوع من",
+      "fr": "Payé depuis"
+    },
+    "Pause delivery": {
+      "ar": "إيقاف الإرسال مؤقتاً",
+      "fr": "Suspendre l’envoi"
+    },
+    "Pay from Cash / Bank (USD)": {
+      "ar": "الدفع من النقد أو البنك (دولار)",
+      "fr": "Payer depuis caisse / banque (USD)"
+    },
+    "Payment": {
+      "ar": "دفع",
+      "fr": "Paiement"
+    },
+    "Pending": {
+      "ar": "قيد الانتظار",
+      "fr": "En attente"
+    },
+    "Period A": {
+      "ar": "الفترة أ",
+      "fr": "Période A"
+    },
+    "Period B": {
+      "ar": "الفترة ب",
+      "fr": "Période B"
+    },
+    "Permissions are still loading": {
+      "ar": "لا تزال الأذونات قيد التحميل",
+      "fr": "Les autorisations sont encore en cours de chargement"
+    },
+    "Planned": {
+      "ar": "المخطط",
+      "fr": "Planifié"
+    },
+    "Please retry.": {
+      "ar": "يرجى المحاولة مجدداً.",
+      "fr": "Veuillez réessayer."
+    },
+    "PO Import company scope does not match the active company.": {
+      "ar": "نطاق شركة استيراد أمر الشراء لا يطابق الشركة النشطة.",
+      "fr": "Le périmètre de société de l’import du bon de commande ne correspond pas à la société active."
+    },
+    "Posted": {
+      "ar": "مرحّل",
+      "fr": "Comptabilisé"
+    },
+    "Present": {
+      "ar": "حاضر",
+      "fr": "Présent"
+    },
+    "Preview failed": {
+      "ar": "فشلت المعاينة",
+      "fr": "Échec de l'aperçu"
+    },
+    "Priced": {
+      "ar": "مسعّرة",
+      "fr": "Tarifés"
+    },
+    "Printed labels with the old barcode will stop scanning. Change this barcode?": {
+      "ar": "الملصقات المطبوعة بالباركود القديم ستتوقف عن المسح. هل تريد تغيير هذا الباركود؟",
+      "fr": "Les étiquettes imprimées avec l’ancien code-barres ne seront plus lisibles. Modifier ce code-barres ?"
+    },
+    "Priority color must be one of the 11 approved HEX colors.": {
+      "ar": "يجب أن يكون لون الأولوية أحد الألوان الأحد عشر المعتمدة بصيغة HEX.",
+      "fr": "La couleur de priorité doit être l’une des 11 couleurs HEX approuvées."
+    },
+    "Processing...": {
+      "ar": "جارٍ التنفيذ...",
+      "fr": "Traitement..."
+    },
+    "Product Comparison": {
+      "ar": "مقارنة المنتجات",
+      "fr": "Comparaison par produit"
+    },
+    "Production Profit": {
+      "ar": "ربح الإنتاج",
+      "fr": "Bénéfice de production"
+    },
+    "Proforma": {
+      "ar": "البروفرما",
+      "fr": "Proforma"
+    },
+    "Proforma capacity returned for the wrong loading order": {
+      "ar": "تم إرجاع سعة الفاتورة الأولية لطلب تحميل غير صحيح",
+      "fr": "La capacité de la proforma a été renvoyée pour le mauvais ordre de chargement"
+    },
+    "Purchase Order Deleted": {
+      "ar": "تم حذف أمر شراء",
+      "fr": "Bon de commande supprimé"
+    },
+    "Purchase Order Updated": {
+      "ar": "تم تعديل أمر شراء",
+      "fr": "Bon de commande modifié"
+    },
+    "Qty / Container": {
+      "ar": "الكمية لكل حاوية",
+      "fr": "Quantité par conteneur"
+    },
+    "Rate": {
+      "ar": "السعر",
+      "fr": "Taux"
+    },
+    "Read-only": {
+      "ar": "قراءة فقط",
+      "fr": "Lecture seule"
+    },
+    "Reason for reversing this payment": {
+      "ar": "سبب عكس هذا الدفع",
+      "fr": "Motif de la contrepassation de ce paiement"
+    },
+    "Receipt": {
+      "ar": "قبض",
+      "fr": "Encaissement"
+    },
+    "Received": {
+      "ar": "تم الاستلام",
+      "fr": "Reçu"
+    },
+    "Received In": {
+      "ar": "مستلم في",
+      "fr": "Reçu dans"
+    },
+    "Reconciliation": {
+      "ar": "التسوية",
+      "fr": "Rapprochement"
+    },
+    "Reference": {
+      "ar": "المرجع",
+      "fr": "Référence"
+    },
+    "Refreshing…": {
+      "ar": "جارٍ التحديث…",
+      "fr": "Actualisation…"
+    },
+    "Rejected": {
+      "ar": "مرفوض",
+      "fr": "Rejeté"
+    },
+    "Remaining": {
+      "ar": "المتبقي",
+      "fr": "Restant"
+    },
+    "Remove": {
+      "ar": "حذف",
+      "fr": "Supprimer"
+    },
+    "Remove allocation": {
+      "ar": "حذف التوزيع",
+      "fr": "Supprimer répartition"
+    },
+    "Remove Bale": {
+      "ar": "إزالة البالة",
+      "fr": "Retirer la balle"
+    },
+    "Remove bale from loading?": {
+      "ar": "إزالة البالة من التحميل؟",
+      "fr": "Retirer la balle du chargement ?"
+    },
+    "Removed By": {
+      "ar": "أزالها",
+      "fr": "Retiré par"
+    },
+    "Report": {
+      "ar": "تقرير",
+      "fr": "Rapport"
+    },
+    "Request failed": {
+      "ar": "فشل الطلب",
+      "fr": "Échec de la requête"
+    },
+    "Resume": {
+      "ar": "استئناف",
+      "fr": "Reprendre"
+    },
+    "Resume delivery": {
+      "ar": "استئناف الإرسال",
+      "fr": "Reprendre l’envoi"
+    },
+    "Resuming Loading": {
+      "ar": "استئناف التحميل",
+      "fr": "Reprise du chargement"
+    },
+    "Retail POS": {
+      "ar": "نقطة بيع التجزئة",
+      "fr": "Caisse détail"
+    },
+    "Retry failed": {
+      "ar": "فشلت إعادة المحاولة",
+      "fr": "Échec de la nouvelle tentative"
+    },
+    "Return bale to stock": {
+      "ar": "إرجاع البالة إلى المخزون",
+      "fr": "Remettre la balle en stock"
+    },
+    "Return date": {
+      "ar": "تاريخ الإرجاع",
+      "fr": "Date de retour"
+    },
+    "Returned": {
+      "ar": "المرتجع",
+      "fr": "Retourné"
+    },
+    "Reversal failed": {
+      "ar": "فشل العكس",
+      "fr": "Échec de la contrepassation"
+    },
+    "review": {
+      "ar": "مراجعة",
+      "fr": "à vérifier"
+    },
+    "Review": {
+      "ar": "مراجعة",
+      "fr": "Revue"
+    },
+    "Review this loading against the reusable proforma. Statuses are informational and apply to this loading only.": {
+      "ar": "راجع هذا التحميل مقابل البروفرما القابلة لإعادة الاستخدام. الحالات للمعلومات وتخص هذا التحميل فقط.",
+      "fr": "Vérifiez ce chargement par rapport à la proforma réutilisable. Les statuts sont informatifs et ne concernent que ce chargement."
+    },
+    "Sale canceled": {
+      "ar": "بيع ملغى",
+      "fr": "Vente annulée"
+    },
+    "Sale settings": {
+      "ar": "إعدادات البيع",
+      "fr": "Paramètres de vente"
+    },
+    "Save note": {
+      "ar": "حفظ الملاحظة",
+      "fr": "Enregistrer la note"
+    },
+    "Save settings": {
+      "ar": "حفظ الإعدادات",
+      "fr": "Enregistrer les paramètres"
+    },
+    "Saved on this laptop": {
+      "ar": "محفوظ على هذا الحاسوب",
+      "fr": "Enregistré sur cet ordinateur"
+    },
+    "Saving…": {
+      "ar": "جارٍ الحفظ…",
+      "fr": "Enregistrement…"
+    },
+    "Scan": {
+      "ar": "مسح",
+      "fr": "Scanner"
+    },
+    "Scan Bale": {
+      "ar": "مسح البالة",
+      "fr": "Scanner une balle"
+    },
+    "Scan failed": {
+      "ar": "فشل المسح",
+      "fr": "Échec du scan"
+    },
+    "Scan or type bale code...": {
+      "ar": "امسح أو اكتب رمز البالة...",
+      "fr": "Scannez ou saisissez le code de la balle..."
+    },
+    "Scanned": {
+      "ar": "تم المسح",
+      "fr": "Scanné"
+    },
+    "Scanned Bales": {
+      "ar": "البالات الممسوحة",
+      "fr": "Balles scannées"
+    },
+    "Schedule": {
+      "ar": "الجدول",
+      "fr": "Planification"
+    },
+    "Search accounts...": {
+      "ar": "ابحث عن الحسابات...",
+      "fr": "Rechercher des comptes..."
+    },
+    "Search by name or code...": {
+      "ar": "ابحث بالاسم أو الرمز...",
+      "fr": "Rechercher par nom ou code..."
+    },
+    "Search by name, container, supplier, grade or category...": {
+      "ar": "ابحث بالاسم أو الحاوية أو المورد أو الدرجة أو الفئة...",
+      "fr": "Rechercher par nom, conteneur, fournisseur, qualité ou catégorie..."
+    },
+    "Search containers...": {
+      "ar": "ابحث عن الحاويات...",
+      "fr": "Rechercher des conteneurs..."
+    },
+    "Search customers...": {
+      "ar": "ابحث عن العملاء...",
+      "fr": "Rechercher des clients..."
+    },
+    "Search items...": {
+      "ar": "ابحث عن الأصناف...",
+      "fr": "Rechercher des articles..."
+    },
+    "Search locations...": {
+      "ar": "ابحث عن المواقع...",
+      "fr": "Rechercher des emplacements..."
+    },
+    "Search suppliers...": {
+      "ar": "ابحث عن الموردين...",
+      "fr": "Rechercher des fournisseurs..."
+    },
+    "Search workers...": {
+      "ar": "البحث عن عامل...",
+      "fr": "Rechercher un ouvrier..."
+    },
+    "Searching…": {
+      "ar": "جارٍ البحث…",
+      "fr": "Recherche…"
+    },
+    "Select Location": {
+      "ar": "اختر الموقع",
+      "fr": "Sélectionner l’emplacement"
+    },
+    "Send time": {
+      "ar": "وقت الإرسال",
+      "fr": "Heure d’envoi"
+    },
+    "Sent": {
+      "ar": "تم الإرسال",
+      "fr": "Envoyé"
+    },
+    "Settings saved": {
+      "ar": "تم حفظ الإعدادات",
+      "fr": "Paramètres enregistrés"
+    },
+    "Sheets and sacks sections": {
+      "ar": "أقسام الأغطية والأكياس",
+      "fr": "Sections bâches et sacs"
+    },
+    "Short": {
+      "ar": "عجز",
+      "fr": "Manquant"
+    },
+    "Show All": {
+      "ar": "إظهار الكل",
+      "fr": "Afficher tout"
+    },
+    "Show Zero Rows": {
+      "ar": "إظهار الصفوف الصفرية",
+      "fr": "Afficher les lignes à zéro"
+    },
+    "Sidebar": {
+      "ar": "شريط التنقل الجانبي",
+      "fr": "Barre de navigation"
+    },
+    "Size": {
+      "ar": "المقاس",
+      "fr": "Taille"
+    },
+    "Sold": {
+      "ar": "المباع",
+      "fr": "Vendu"
+    },
+    "Standard": {
+      "ar": "قياسي",
+      "fr": "Standard"
+    },
+    "Start New Loading": {
+      "ar": "بدء تحميل جديد",
+      "fr": "Nouveau chargement"
+    },
+    "Stock allocation sections": {
+      "ar": "أقسام تخصيص المخزون",
+      "fr": "Sections d’affectation du stock"
+    },
+    "Stock On The Way": {
+      "ar": "المخزون في الطريق",
+      "fr": "Stock en route"
+    },
+    "Summary": {
+      "ar": "الملخص",
+      "fr": "Résumé"
+    },
+    "supplier": {
+      "ar": "المورد",
+      "fr": "fournisseur"
+    },
+    "Supplier (optional)": {
+      "ar": "المورد (اختياري)",
+      "fr": "Fournisseur (facultatif)"
+    },
+    "Tap a location above to view prices.": {
+      "ar": "اضغط على موقع أعلاه لعرض الأسعار.",
+      "fr": "Touchez un emplacement ci-dessus pour afficher les prix."
+    },
+    "Target": {
+      "ar": "الهدف",
+      "fr": "Objectif"
+    },
+    "Template": {
+      "ar": "قالب",
+      "fr": "Modèle"
+    },
+    "Template download failed": {
+      "ar": "فشل تنزيل القالب",
+      "fr": "Échec du téléchargement du modèle"
+    },
+    "The selected parent freight account does not belong to the linked parent company": {
+      "ar": "حساب الشحن الخاص بالشركة الأم المحدد لا ينتمي إلى الشركة الأم المرتبطة",
+      "fr": "Le compte de fret de la société mère sélectionné n’appartient pas à la société mère liée"
+    },
+    "This will mark the loading as complete and send it for office verification.": {
+      "ar": "سيتم اعتبار التحميل مكتملاً وإرساله للتحقق المكتبي.",
+      "fr": "Le chargement sera marqué terminé puis envoyé pour vérification au bureau."
+    },
+    "To": {
+      "ar": "إلى",
+      "fr": "À"
+    },
+    "Toggle Sidebar": {
+      "ar": "فتح أو إغلاق شريط التنقل الجانبي",
+      "fr": "Afficher ou masquer la barre de navigation"
+    },
+    "Total (kg)": {
+      "ar": "الإجمالي (كغ)",
+      "fr": "Total (kg)"
+    },
+    "Total Balance": {
+      "ar": "إجمالي الرصيد",
+      "fr": "Solde total"
+    },
+    "Total Bales:": {
+      "ar": "إجمالي البالات:",
+      "fr": "Total balles :"
+    },
+    "Total Expected": {
+      "ar": "إجمالي المتوقع",
+      "fr": "Total attendu"
+    },
+    "Total KG": {
+      "ar": "إجمالي الكيلوغرامات",
+      "fr": "Poids total (kg)"
+    },
+    "Total Payroll": {
+      "ar": "إجمالي الرواتب",
+      "fr": "Paie totale"
+    },
+    "Total Products": {
+      "ar": "إجمالي المنتجات",
+      "fr": "Total des produits"
+    },
+    "Total Purchases": {
+      "ar": "إجمالي المشتريات",
+      "fr": "Total des achats"
+    },
+    "Total Quantity": {
+      "ar": "إجمالي الكمية",
+      "fr": "Quantité totale"
+    },
+    "Total Receipts": {
+      "ar": "إجمالي المقبوضات",
+      "fr": "Total des encaissements"
+    },
+    "Total Revenue": {
+      "ar": "إجمالي الإيرادات",
+      "fr": "Chiffre d’affaires total"
+    },
+    "Total Sales": {
+      "ar": "إجمالي المبيعات",
+      "fr": "Total des ventes"
+    },
+    "Total Suppliers": {
+      "ar": "إجمالي الموردين",
+      "fr": "Total des fournisseurs"
+    },
+    "Total Value": {
+      "ar": "القيمة الإجمالية",
+      "fr": "Valeur totale"
+    },
+    "Total Weight": {
+      "ar": "إجمالي الوزن",
+      "fr": "Poids total"
+    },
+    "Total Weight:": {
+      "ar": "إجمالي الوزن:",
+      "fr": "Poids total :"
+    },
+    "Total Wiper + Garbage": {
+      "ar": "إجمالي المماسح + النفايات",
+      "fr": "Total chiffons + déchets"
+    },
+    "Total Workers": {
+      "ar": "إجمالي العمال",
+      "fr": "Total des ouvriers"
+    },
+    "Transfer": {
+      "ar": "التحويل",
+      "fr": "Transfert"
+    },
+    "Transfer stock between locations": {
+      "ar": "نقل المخزون بين المواقع",
+      "fr": "Transférer le stock entre les emplacements"
+    },
+    "Trial balance": {
+      "ar": "ميزان المراجعة",
+      "fr": "Balance générale"
+    },
+    "Truck": {
+      "ar": "الشاحنة",
+      "fr": "Camion"
+    },
+    "Try again": {
+      "ar": "حاول مرة أخرى",
+      "fr": "Réessayer"
+    },
+    "Unable to prepare remote control.": {
+      "ar": "تعذر تجهيز التحكم عن بُعد.",
+      "fr": "Impossible de préparer le contrôle à distance."
+    },
+    "Unallocated": {
+      "ar": "غير المخصص",
+      "fr": "Non alloué"
+    },
+    "Uncategorized": {
+      "ar": "غير مُصنّف",
+      "fr": "Sans catégorie"
+    },
+    "Unique Items": {
+      "ar": "أصناف فريدة",
+      "fr": "Articles uniques"
+    },
+    "Unpriced": {
+      "ar": "غير مسعّرة",
+      "fr": "Sans prix"
+    },
+    "Unresolved": {
+      "ar": "غير محلول",
+      "fr": "Non résolu"
+    },
+    "Unsaved changes": {
+      "ar": "تغييرات غير محفوظة",
+      "fr": "Modifications non enregistrées"
+    },
+    "Used": {
+      "ar": "مستخدم",
+      "fr": "Utilisé"
+    },
+    "User": {
+      "ar": "المستخدم",
+      "fr": "Utilisateur"
+    },
+    "Validate Loading": {
+      "ar": "التحقق من التحميل",
+      "fr": "Valider le chargement"
+    },
+    "Variance": {
+      "ar": "الفرق",
+      "fr": "Écart"
+    },
+    "Voucher": {
+      "ar": "سند",
+      "fr": "Pièce"
+    },
+    "Voucher Deleted": {
+      "ar": "تم حذف السند",
+      "fr": "Pièce supprimée"
+    },
+    "Voucher Details": {
+      "ar": "تفاصيل السند",
+      "fr": "Détails de la pièce"
+    },
+    "Voucher ID": {
+      "ar": "معرّف السند",
+      "fr": "ID de la pièce"
+    },
+    "Voucher Number": {
+      "ar": "رقم السند",
+      "fr": "Numéro de pièce"
+    },
+    "Voucher Type": {
+      "ar": "نوع السند",
+      "fr": "Type de pièce"
+    },
+    "voucherDate must be a valid YYYY-MM-DD date": {
+      "ar": "يجب أن يكون تاريخ السند تاريخًا صالحًا بالتنسيق YYYY-MM-DD",
+      "fr": "La date de la pièce doit être une date valide au format YYYY-MM-DD"
+    },
+    "vouchers": {
+      "ar": "السندات",
+      "fr": "pièces"
+    },
+    "Warnings": {
+      "ar": "تحذيرات",
+      "fr": "Avertissements"
+    },
+    "Weekly": {
+      "ar": "أسبوعي",
+      "fr": "Hebdomadaire"
+    },
+    "What We Have": {
+      "ar": "ما لنا",
+      "fr": "Ce que nous avons"
+    },
+    "What We Owe": {
+      "ar": "ما علينا",
+      "fr": "Ce que nous devons"
+    },
+    "WhatsApp Group": {
+      "ar": "مجموعة واتساب",
+      "fr": "Groupe WhatsApp"
+    },
+    "WhatsApp send failed": {
+      "ar": "فشل الإرسال عبر واتساب",
+      "fr": "Échec de l’envoi WhatsApp"
+    },
+    "Wipers": {
+      "ar": "المماسح",
+      "fr": "Chiffons"
+    },
+    "Worker": {
+      "ar": "عامل",
+      "fr": "Ouvrier"
+    },
+    "Worker Remaining": {
+      "ar": "المتبقي للعمال",
+      "fr": "Reste dû aux ouvriers"
+    },
+    "Worker sections": {
+      "ar": "أقسام العمال",
+      "fr": "Sections des ouvriers"
+    },
+    "Workers": {
+      "ar": "العمال",
+      "fr": "Ouvriers"
+    },
+    "Workers + Transport": {
+      "ar": "العمال + النقل",
+      "fr": "Ouvriers + transport"
+    },
+    "Yearly": {
+      "ar": "سنوي",
+      "fr": "Annuel"
+    },
+    "Your password": {
+      "ar": "كلمة المرور",
+      "fr": "Votre mot de passe"
+    }
+  },
+  "exceptions": {
+    "Empty": "Verb and adjective: the Factory container-loading screen reads its own key for the Empty (vider / تفريغ) action, while the text-matched inventory translates the Empty status (vide / فارغ).",
+    "Ready": "The production-bonus checkout reads its own key for the Ready-to-pay filter (À payer / الجاهزون); elsewhere Ready is a status (Prêt / جاهز).",
+    "Loading #${data.id} is separate and ready for scanning": "Kept by two template engines with different placeholder syntax ({0} in factoryContainerLoading, {{0}} in the generated inventory); each catalog only matches its own form.",
+    "Duty on container ${container.containerNumber}": "Kept by two template engines with different placeholder syntax ({0} and {{0}}); each catalog only matches its own form."
+  }
+}

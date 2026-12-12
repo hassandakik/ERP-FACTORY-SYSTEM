@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type ExcelJS from "exceljs";
-import { allocateRetailSackCost } from "../server/services/retail/retailSackCostAllocation.mjs";
+import { allocateRetailSackCost } from "../server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs";
 import {
   projectSackLocationInventory,
   type SackLocationSource,
-} from "../server/services/retail/retailSackLocationProjection.mjs";
+} from "../server/services/retail/retail-sack-custody/retailSackLocationProjection.mjs";
 import { buildRetailSackLocationWorkbook } from "../server/services/retail/retailSackLocationWorkbook";
 import { readExcel, writeWorkbook } from "../server/excelHelper";
 

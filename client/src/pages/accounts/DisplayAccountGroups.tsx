@@ -73,7 +73,7 @@ export default function DisplayAccountGroups() {
           e.preventDefault();
           drop(item.key, item.parentKey);
         }}
-        className={`flex flex-wrap items-center gap-2 border-b last:border-b-0 px-3 py-2 ${isGroup ? "bg-muted/40 font-semibold" : ""} ${depth ? "pl-9" : ""}`}
+        className={`flex flex-wrap items-center gap-2 border-b last:border-b-0 px-3 py-2 ${isGroup ? "bg-muted/40 font-semibold" : ""} ${depth ? "ps-9" : ""}`}
         data-testid={`display-layout-${item.key}`}
       >
         <GripVertical
@@ -191,7 +191,7 @@ export default function DisplayAccountGroups() {
                 });
               }}
             >
-              <RefreshCw className="h-4 w-4 mr-1" /> Refresh Layout
+              <RefreshCw className="h-4 w-4 me-1" /> Refresh Layout
             </Button>
             {canEditLayout && (
               <>
@@ -201,16 +201,16 @@ export default function DisplayAccountGroups() {
                   onClick={createGroup}
                   disabled={!newName.trim()}
                 >
-                  <Plus className="h-4 w-4 mr-1" /> New display group
+                  <Plus className="h-4 w-4 me-1" /> New display group
                 </Button>
                 <ErpPendingButton
                   onClick={() => save.mutate()}
                   disabled={!dirty}
                   pending={save.isPending}
                   pendingLabel="Saving…"
-                  className="ml-auto"
+                  className="ms-auto"
                 >
-                  <Save className="h-4 w-4 mr-1" />
+                  <Save className="h-4 w-4 me-1" />
                   Save for all users
                 </ErpPendingButton>
               </>
@@ -232,7 +232,7 @@ export default function DisplayAccountGroups() {
             {nodes.length === 0 && <EmptyState title="No ledger accounts yet." className="rounded-none border-0" />}
           </div>
           {dirty && (
-            <p className="text-sm text-amber-600">
+            <p className="text-sm text-warning-soft-foreground">
               You have unsaved changes. Click Save for all users to publish the order.
             </p>
           )}

@@ -16,7 +16,7 @@ import {
   factorySessionActor,
   postFactoryVoucherTx,
   type FactoryVoucherLine,
-} from "../../../../services/factory/factoryVoucherPosting";
+} from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 

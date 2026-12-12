@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import type { db } from "../../db";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
-import { Phase3AccountingAuditError, type StockAccountingAuditSnapshot } from "./accountingAudit";
+import { Phase3AccountingAuditError, type StockAccountingAuditSnapshot } from "./accounting-audit/accountingAudit";
 
 type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

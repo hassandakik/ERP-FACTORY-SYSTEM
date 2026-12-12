@@ -34,11 +34,11 @@ vi.mock("@/contexts/CurrencyContext", () => ({
   useCurrencyContext: () => ({ formatAmount: (value: number) => String(value) }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock("@/pages/StockItems", () => ({ default: () => <div>Stock items content</div> }));
-vi.mock("@/pages/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
+vi.mock("@/pages/stock-hub/StockItems", () => ({ default: () => <div>Stock items content</div> }));
+vi.mock("@/pages/stock-hub/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
 vi.mock("@/pages/LocationInventory", () => ({ default: () => <div>Location inventory content</div> }));
-vi.mock("@/pages/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
-vi.mock("@/pages/StockOTWContent", () => ({ StockOTWContent: () => <div>On the way content</div> }));
+vi.mock("@/pages/containers-page/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
+vi.mock("@/pages/stockotw/StockOTWContent", () => ({ StockOTWContent: () => <div>On the way content</div> }));
 
 import StockHub from "@/pages/StockHub";
 import InventoryHub from "@/pages/InventoryHub";
@@ -194,9 +194,9 @@ describe("Properties Stock navigation", () => {
 
 describe("On The Way data", () => {
   it("reads the live OTW container summary and the v2 OTW items", async () => {
-    vi.doUnmock("@/pages/StockOTWContent");
+    vi.doUnmock("@/pages/stockotw/StockOTWContent");
     vi.resetModules();
-    const { default: StockOTW } = await import("@/pages/StockOTW");
+    const { default: StockOTW } = await import("@/pages/stockotw/StockOTW");
     const keys: string[] = [];
     mountAt(
       "/stock?tab=otw",

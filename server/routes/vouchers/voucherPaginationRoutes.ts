@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
@@ -139,7 +140,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
       }
 
       const liveContext = await getActiveCompanyPermissionContext(req);
-      const isPos = liveContext.role === "POS";
+      const isPos = hasRolePermission(liveContext.role, "pos.terminal");
       // Transfer values are hidden from POS: numeric filters must use the same
       // zero amount, or a cashier could infer costs by varying min/max ranges.
       const amountForFilter = isPos

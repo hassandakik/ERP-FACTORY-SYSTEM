@@ -126,7 +126,7 @@ export function SessionRow({
             disabled={isRevoking}
             data-testid={`button-revoke-${session.sid.slice(0, 8)}`}
           >
-            <LogOut className="h-4 w-4 mr-2" />
+            <LogOut className="h-4 w-4 me-2" />
             Revoke
           </Button>
         )}

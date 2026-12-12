@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StockTransferDraft } from "./chatWidgetTypes";
 import { cn } from "@/lib/utils";
 import { formatOtwLine } from "./TransferContainerCardsParts";
+import { formatNumber } from "@/lib/format/numbers";
 export { VerifyContainerCard, DataQueryResultCard } from "./TransferContainerCardsParts";
 
 // ── Stock Transfer Confirmation Card ───────────────────────────────
@@ -130,7 +131,7 @@ export function StockTransferConfirmCard({
             No items currently qualify for transfer based on stock and sales data.
           </p>
         ) : (
-          <div className="border-t pt-1.5 mt-1.5 space-y-2 max-h-72 overflow-y-auto pr-1">
+          <div className="border-t pt-1.5 mt-1.5 space-y-2 max-h-72 overflow-y-auto pe-1">
             {editItems.map((item, i) => {
               const qty = parseFloat(item.qtyStr) || 0;
               const insufficient = item.currentStock !== undefined && qty > item.currentStock;
@@ -186,14 +187,14 @@ export function StockTransferConfirmCard({
                           prev.map((it, idx) => (idx === i ? { ...it, qtyStr: e.target.value } : it))
                         )
                       }
-                      className={`text-right text-foreground bg-background border rounded-sm px-1 py-0.5 text-[11px] w-full ${insufficient ? "border-destructive" : ""}`}
+                      className={`text-end text-foreground bg-background border rounded-sm px-1 py-0.5 text-[11px] w-full ${insufficient ? "border-destructive" : ""}`}
                       data-testid={`input-transfer-qty-${i}`}
                     />
                     <span
-                      className={`text-right text-[11px] ${insufficient ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+                      className={`text-end text-[11px] ${insufficient ? "text-destructive font-semibold" : "text-muted-foreground"}`}
                     >
                       {item.currentStock !== undefined
-                        ? item.currentStock.toLocaleString(undefined, { maximumFractionDigits: 2 })
+                        ? formatNumber(item.currentStock, { maximumFractionDigits: 2 })
                         : "—"}
                     </span>
                     {isAnalysis && (
@@ -260,7 +261,7 @@ export function StockTransferConfirmCard({
           </p>
         )}
         {isAnalysis && (
-          <p className="text-[11px] text-amber-600 dark:text-amber-400 border-t pt-1">
+          <p className="text-[11px] text-warning-soft-foreground border-t pt-1">
             This is optional. Inventory will not move until approved/posted.
           </p>
         )}
@@ -273,7 +274,7 @@ export function StockTransferConfirmCard({
           disabled={isSubmitting}
           data-testid="button-dismiss-stock-transfer"
         >
-          <XCircle className="h-3.5 w-3.5 mr-1" /> Dismiss
+          <XCircle className="h-3.5 w-3.5 me-1" /> Dismiss
         </Button>
         <Button
           size="sm"
@@ -282,9 +283,9 @@ export function StockTransferConfirmCard({
           data-testid="button-confirm-stock-transfer"
         >
           {isSubmitting ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
           ) : (
-            <ArrowLeftRight className="h-3.5 w-3.5 mr-1" />
+            <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
           )}
           {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
         </Button>

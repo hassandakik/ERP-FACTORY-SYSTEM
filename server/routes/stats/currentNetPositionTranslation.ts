@@ -1,10 +1,10 @@
 // Extracted from ./statsMultiCurrencyRoutes.ts (the current monetary FX translation of the live Net Position payload).
 import Decimal from "decimal.js";
-import type { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValuationService";
+import type { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
 import {
   applyVerifiedMonetaryFxOverlay,
   type MonetaryNetPositionPayload,
-} from "../../services/accounting/monetaryFxReportOverlay";
+} from "../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 
 type MonetaryFxValuation = Awaited<ReturnType<typeof getMonetaryFxValuation>>;
 type MonetaryFxOverlay = ReturnType<typeof applyVerifiedMonetaryFxOverlay>;

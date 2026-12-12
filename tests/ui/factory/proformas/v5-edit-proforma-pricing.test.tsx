@@ -57,13 +57,13 @@ describe("V5 Edit Proforma pricing and filters", () => {
     await waitFor(() => expect(agreed).toBeEnabled());
     expect(agreed).toHaveAttribute("title", "Apply 2 saved agreed price(s) for this customer");
     // Linking a destination alone leaves the existing per-kg price as it was.
-    expect(screen.getByTestId("input-edit-v5-kgprice-A1")).toHaveValue(0.8);
+    expect(screen.getByTestId("input-edit-v5-kgprice-A1")).toHaveValue("0.8");
 
     await page.user.click(agreed);
     expect(
       await screen.findByText("1 matching article price updated. Click Save to save the proforma.")
     ).toBeInTheDocument();
-    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue(44);
+    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("44");
     // 2 bales × 44
     expect(tile("Total Value")).toBe("88");
     expect(page.writes()).toEqual([]);
@@ -98,10 +98,10 @@ describe("V5 Edit Proforma pricing and filters", () => {
     const page = await openOld();
     await page.user.click(screen.getByTestId("button-edit-v5-mode-bale-A1"));
     await page.user.click(screen.getByTestId("button-edit-v5-apply-prod-price"));
-    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue(30);
+    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("30");
     await page.user.click(screen.getByTestId("button-edit-v5-apply-sell-price"));
-    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue(40);
-    expect(screen.getByTestId("input-edit-v5-price-B2")).toHaveValue(55);
+    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("40");
+    expect(screen.getByTestId("input-edit-v5-price-B2")).toHaveValue("55");
     await page.user.click(screen.getByTestId("button-edit-v5-mode-kg-B2"));
     await page.user.type(screen.getByTestId("input-edit-v5-kgprice-B2"), "2");
     await page.user.type(screen.getByTestId("input-edit-v5-qty-B2"), "1");
@@ -148,8 +148,8 @@ describe("V5 Edit Proforma pricing and filters", () => {
     await page.user.clear(mobile.getByTestId("v5-edit-mobile-price-A1"));
     await page.user.type(mobile.getByTestId("v5-edit-mobile-price-A1"), "1");
     await page.user.type(mobile.getByTestId("v5-edit-mobile-qty-B2"), "1");
-    expect(screen.getByTestId("input-edit-v5-qty-B2")).toHaveValue(1);
+    expect(screen.getByTestId("input-edit-v5-qty-B2")).toHaveValue("1");
     await page.user.click(mobile.getByTestId("v5-edit-mobile-clear-A1"));
-    expect(screen.getByTestId("input-edit-v5-qty-A1")).toHaveValue(0);
+    expect(screen.getByTestId("input-edit-v5-qty-A1")).toHaveValue("0");
   });
 });

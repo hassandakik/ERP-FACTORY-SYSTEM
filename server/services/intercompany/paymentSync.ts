@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { createHash } from "node:crypto";
 /** Confirmed physical transfers: destination Payment and Properties Receipt, atomic and audited. */
 import { eq, sql } from "drizzle-orm";
@@ -9,20 +10,20 @@ import {
   intercompanyTrades,
 } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
+import { validCutoverDate } from "./payment-core/cutoverAuditCore";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { sumMoney } from "../../lib/money";
-import { cents } from "./tradeRevisionMath";
-import { validCutoverDate } from "./cutoverAuditCore";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { cents } from "./payment-core/tradeRevisionMath";
 import { type EditIdentity, postingDay, rejectEdit, validateRequestKey, withTradeScope } from "./tradeSync";
-import { type PaymentCurrency } from "./paymentMoney";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./paymentAllocationCore";
+import { type PaymentCurrency } from "./payment-core/paymentMoney";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./payment-core/paymentAllocationCore";
 import { accessiblePaymentPair, accountTarget } from "./accessiblePaymentPair";
 import { paymentLines } from "./confirmMirroredPayment";
 import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 import { loadTradeTx } from "./tradeSyncLoadTradeTx";
-import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
+import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
 export { accessiblePaymentPair } from "./accessiblePaymentPair";
 export type { CashRef, ManualPoChoice, MirroredPaymentInput } from "./accessiblePaymentPair";
 export { confirmMirroredPayment } from "./confirmMirroredPayment";
@@ -77,7 +78,7 @@ export async function reverseMirroredPayment(input:MirroredReversalInput,actor:E
  * are never replayed as new cash. Caller must roll back the disposable test.
  */
 export async function rehearseHistoricalPaymentReversalTx(tx:DbTransaction,input:MirroredReversalInput,actor:EditIdentity){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical reversal is disposable Developer rehearsal only");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical reversal is disposable Developer rehearsal only");
   const fingerprint=validateReversal(input,true);
   const [payment]=await tx.select().from(intercompanyContainerPayments).where(eq(intercompanyContainerPayments.id,input.paymentId));
   if(!payment||![payment.sourceCompanyId,payment.destinationCompanyId].includes(actor.initiatingCompanyId))rejectEdit("Historical payment not found or outside company pair");

@@ -1,5 +1,5 @@
 // Extracted from ./employeeNetPositionRoutes.ts: inventory valuation and the uninvoiced order pipeline for the Factory Net Position.
-import { loadHistoricalFactoryPipeline } from "../../../services/factory/netPositionHistoricalPipeline";
+import { loadHistoricalFactoryPipeline } from "../../../services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline";
 import { db } from "../../../db";
 import { customerOrders, customers } from "@shared/schema";
 import { eq, and, desc, inArray, lte } from "drizzle-orm";

@@ -1,7 +1,7 @@
 // Extracted from ./FactoryFxAgentWalletCardView.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { confirmAction } from "@/components/ConfirmHost";
 import { fmt } from "./useFactoryFxAgentWalletCardState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
@@ -51,9 +51,8 @@ export function FactoryFxAgentWalletForms({
         <label className="text-xs" htmlFor="fx-agent-usd">
           USD to convert
         </label>
-        <Input
+        <NumericInput
           id="fx-agent-usd"
-          type="number"
           min="0"
           step="0.01"
           value={usdAmount}
@@ -62,9 +61,8 @@ export function FactoryFxAgentWalletForms({
         <label className="text-xs" htmlFor="fx-agent-convert-rate">
           Agreed rate: USD per 1 EUR
         </label>
-        <Input
+        <NumericInput
           id="fx-agent-convert-rate"
-          type="number"
           min="0"
           step="any"
           placeholder="e.g. 1.1115"
@@ -99,9 +97,8 @@ export function FactoryFxAgentWalletForms({
         <label className="text-xs" htmlFor="fx-agent-eur">
           EUR to use
         </label>
-        <Input
+        <NumericInput
           id="fx-agent-eur"
-          type="number"
           min="0"
           step="0.01"
           value={eurAmount}
@@ -110,9 +107,8 @@ export function FactoryFxAgentWalletForms({
         <label className="text-xs" htmlFor="fx-agent-settle-rate">
           Agreed payment rate: USD per 1 EUR
         </label>
-        <Input
+        <NumericInput
           id="fx-agent-settle-rate"
-          type="number"
           min="0"
           step="any"
           placeholder="e.g. 1.14"

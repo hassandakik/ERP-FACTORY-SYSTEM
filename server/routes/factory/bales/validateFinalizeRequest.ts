@@ -1,7 +1,7 @@
 // Extracted from ./balesFinalizeRoutes.ts
 import type { Request, Response } from "express";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
-import { checkFactoryAdmin } from "../_helpers";
+import { checkFactoryAdmin } from "../helpers/_helpers";
 
 export async function validateFinalizeRequest(req: Request, res: Response) {
   if (!checkFactoryAdmin(req, res)) return { done: true as const, value: undefined };

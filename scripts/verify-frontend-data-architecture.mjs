@@ -67,7 +67,7 @@ for (const required of [
   if (!daybookHook.includes(required)) failures.push(`usePaginatedDaybookVouchers missing ${required}`);
 }
 
-const daybook = read("client/src/pages/Daybook.tsx");
+const daybook = read("client/src/pages/daybook/Daybook.tsx");
 for (const required of [
   "companyDataKey(offloadsUrl",
   "invalidateCompanyApiFamily",

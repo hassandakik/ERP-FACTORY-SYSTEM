@@ -5,12 +5,12 @@
  */
 
 import { db as globalDb, type DatabaseOrTransaction, type DbTransaction } from "../../db";
-import { postErpVoucherTx, type ErpVoucherLine } from "../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx, type ErpVoucherLine } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { eq, and, sql, ne, isNull } from "drizzle-orm";
 import { ledgerAccounts, vouchers, factoryPayrolls, factoryWorkers } from "@shared/schema";
 import { allocatePayrollAccountingAmounts, moneyFromCents } from "../../services/accounting/payrollAccountingAmounts";
-import { retireVouchersTx } from "../../services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 
 /**
  * Find or create a ledger account by name for a company.

@@ -52,7 +52,8 @@ describe("Phase 5 Properties and Rentals translations", () => {
     ).toBe(
       "Régularisation prématurée : le mois 2026-08 a été comptabilisé avant la date de facturation 2026-08-20 (contrat 77)"
     );
-    expect(translatePhase5PropertiesRentalsText("KOLWEZI/A1", "ar")).toBe("KOLWEZI/A1");
+    // A bare "group/unit" value is data: no catch-all "${a}/${b}" template claims it.
+    expect(translatePhase5PropertiesRentalsText("KOLWEZI/A1", "ar")).toBeNull();
   });
 
   it("switches directly between Arabic and French", () => {

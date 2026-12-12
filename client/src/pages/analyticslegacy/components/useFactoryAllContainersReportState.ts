@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { factoryReportStatus, isFactoryReportContainer } from "./factoryContainerReportStatus";
+import { API } from "@/lib/api/endpoints";
 
 type ContainerRow = {
   id: number;
@@ -54,9 +55,9 @@ export function useFactoryAllContainersReportState() {
     isError,
     refetch,
   } = useQuery<ContainerRow[]>({
-    queryKey: ["/api/factory/containers"],
+    queryKey: [API.factory.containers.path],
     queryFn: async () => {
-      const response = await fetch("/api/factory/containers", { credentials: "include" });
+      const response = await fetch(API.factory.containers.path, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to load factory containers");
       return response.json() as Promise<ContainerRow[]>;
     },

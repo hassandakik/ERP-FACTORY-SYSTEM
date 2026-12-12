@@ -9,7 +9,7 @@ import { requireSpCompany } from "./spHelpers";
 import { resultRows } from "../../lib/queryResult";
 import { z } from "zod";
 import { stringParam, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { spWriteFields } from "./spRequestSchemas";
+import { spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const setPermissionInput = {
   params: z.strictObject({ userId: stringParam, permission: stringParam }),

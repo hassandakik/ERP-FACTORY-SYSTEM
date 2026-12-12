@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import fs from "node:fs";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const failures = [];
@@ -33,10 +32,11 @@ expectTokens("client/src/styles/mobile/erp-mobile-operations.css", [
 for (const file of [
   "client/src/pages/InventoryHub.tsx",
   "client/src/pages/StockHub.tsx",
-  "client/src/pages/SalesToolsHub.tsx",
-  "client/src/pages/PartiesHub.tsx",
+  "client/src/pages/sales-tools-hub/SalesToolsHub.tsx",
+  "client/src/pages/parties-hub/PartiesHub.tsx",
 ]) {
-  expectTokens(file, ["erp-mobile-scroll-tabs", "shrink-0"]);
+  // Hub sections use the shared TabsList, which folds overflow into its "More" menu (#3769).
+  expectTokens(file, ["<TabsList", "<TabsTrigger"]);
 }
 
 expectTokens("client/src/pages/containers/ActiveContainersTable.tsx", [
@@ -55,25 +55,25 @@ expectTokens("client/src/pages/containers/ContainerFilters.tsx", [
 expectTokens("client/src/pages/transactionjournal/components/JournalFilters.tsx", [
   // Filters are full width on phones and fixed width from sm up (restyled in #2973).
   'className="w-full min-w-0 space-y-1.5 sm:w-auto"',
-  "w-full rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[150px]",
-  "w-full rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[112px]",
-  "w-full rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[138px]",
+  "w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[150px]",
+  "w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[112px]",
+  "w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[138px]",
   'className="flex flex-col gap-2 sm:flex-row"',
 ]);
 
 // These operational pages already ship explicit mobile-card/list alternatives.
 const mobileDataPages = [
   "client/src/pages/StockQuery.tsx",
-  "client/src/pages/StockOTW.tsx",
-  "client/src/pages/OffloadItemSearch.tsx",
-  "client/src/pages/StockTransfers.tsx",
-  "client/src/pages/OptionalVouchers.tsx",
-  "client/src/pages/CombinedInventory.tsx",
-  "client/src/pages/StockItemHistory.tsx",
-  "client/src/pages/StockItemVouchers.tsx",
-  "client/src/pages/BarcodeManager.tsx",
-  "client/src/pages/OrphanedRecords.tsx",
-  "client/src/pages/DeletedItems.tsx",
+  "client/src/pages/stockotw/StockOTW.tsx",
+  "client/src/pages/stock-hub/OffloadItemSearch.tsx",
+  "client/src/pages/sales-tools-hub/StockTransfers.tsx",
+  "client/src/pages/optional-vouchers/OptionalVouchers.tsx",
+  "client/src/pages/stockotw/CombinedInventory.tsx",
+  "client/src/pages/stock-item-history/StockItemHistory.tsx",
+  "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx",
+  "client/src/pages/barcode-manager/BarcodeManager.tsx",
+  "client/src/pages/orphaned-records/OrphanedRecords.tsx",
+  "client/src/pages/deleted-items/DeletedItems.tsx",
 ];
 for (const file of mobileDataPages) {
   const source = read(file);

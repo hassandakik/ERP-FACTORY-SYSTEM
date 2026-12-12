@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 /**
@@ -19,9 +20,10 @@ import {
   assertNotIntercompanyTransferLeg,
   sendIntercompanyTransferLegRefusal,
 } from "../../../services/accounting/intercompanyTransferLegGuard";
-import { syncEmployeeBalancesFromEntries } from "../../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import { vouchers, voucherEntries } from "@shared/schema";
+import { apiError } from "@shared/i18n/serverMessages";
 import { eq } from "drizzle-orm";
 import { applyVoucherOptionalInventoryChange } from "./optionalInventoryEvidence";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
@@ -33,7 +35,7 @@ import {
   storedEntriesAsAmountInput,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVoucherTypes";
 import {
@@ -62,11 +64,11 @@ const updateVoucherInput = {
       .array(
         z.strictObject({
           ...replacementEntryFields,
-          accountName: z.unknown().optional(), // sent by client/src/pages/Daybook.tsx edit form; not used
+          accountName: z.unknown().optional(), // sent by client/src/pages/daybook/Daybook.tsx edit form; not used
         })
       )
       .optional(),
-    voucherType: z.unknown().optional(), // sent by client/src/pages/Daybook.tsx edit form; not used
+    voucherType: z.unknown().optional(), // sent by client/src/pages/daybook/Daybook.tsx edit form; not used
     totalAmount: z.unknown().optional(), // sent by the stock transfer/adjustment forms; not used
   }),
 } satisfies RequestSchemas;
@@ -89,10 +91,10 @@ export function registerVoucherUpdateRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied: Voucher belongs to a different company" });
       }
 
-      const isPOS = req.session.currentRole === "POS";
+      const isPOS = hasRolePermission(req.session.currentRole, "pos.terminal");
       if (isPOS) {
         if (existingVoucher.voucherType !== "Stock Transfer") {
-          return res.status(403).json({ message: "Access denied: This resource is not available for POS users" });
+          return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
         }
         const updates: VoucherUpdate = {};
         if (req.body.voucherDate !== undefined) updates.voucherDate = req.body.voucherDate;
@@ -125,8 +127,8 @@ export function registerVoucherUpdateRoutes(app: Express) {
 
       const userRole = req.session.currentRole;
       if (!userRole) return res.status(403).json({ message: "User role not found" });
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
-        if (userRole === "Manager") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
+        if (hasRolePermission(userRole, "company.manager")) {
           const existingDate = new Date(existingVoucher.voucherDate);
           const today = new Date();
           today.setHours(0, 0, 0, 0);

@@ -1,4 +1,3 @@
-import * as XLSX from "@/lib/excelHelper";
 import type { OrderBale } from "./types";
 
 export interface BaleGroup {
@@ -47,6 +46,7 @@ export function summarizeLoadedBales(bales: OrderBale[]) {
 
 /** Downloads the bulk-import template for scanning by ref number or by article code. */
 export async function downloadBaleImportTemplate(mode: "ref" | "articleCode"): Promise<void> {
+  const XLSX = await import("@/lib/excelHelper");
   const wb = XLSX.utils.book_new();
   let ws;
   if (mode === "ref") {

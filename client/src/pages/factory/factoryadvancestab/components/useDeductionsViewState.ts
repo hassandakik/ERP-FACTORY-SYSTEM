@@ -8,8 +8,13 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { DeductionRecord } from "../types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
+import { useCompany } from "@/contexts/CompanyContext";
+import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
 export function useDeductionsViewState() {
   const { formatDisplayDate } = useDateFormat();
+  const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
 
@@ -30,27 +35,25 @@ export function useDeductionsViewState() {
     workerId: "",
     amount: "",
     reason: "",
-    deductionDate: new Date().toLocaleDateString("en-CA"),
+    deductionDate: toIsoLocalDate(new Date()),
   });
 
   const { data: workers = [] } = useQuery<FactoryWorker[]>({
-    queryKey: ["/api/factory/workers"],
+    queryKey: [API.factory.workers.path],
     queryFn: async () => {
-      const res = await fetch("/api/factory/workers", { credentials: "include" });
+      const res = await fetch(API.factory.workers.path, { credentials: "include" });
       return res.json();
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
 
-  const { data: deductions = [], isLoading } = useQuery<DeductionRecord[]>({
-    queryKey: ["/api/factory/worker-deductions"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/worker-deductions", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch deductions");
-      return res.json();
-    },
+  const { data, isLoading, isError, error, refetch } = useQuery<DeductionRecord[]>({
+    queryKey: ["/api/factory/worker-deductions", selectedCompany?.id, selectedCompany?.role],
+    enabled: !!selectedCompany?.id,
+    queryFn: ({ signal }) => readCompleteWorkerDeductions<DeductionRecord>(selectedCompany!.id, signal),
   });
+  const deductions = isError ? [] : data ?? [];
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -68,7 +71,7 @@ export function useDeductionsViewState() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
       toast({ title: "Deduction recorded" });
       setAddOpen(false);
-      setForm({ workerId: "", amount: "", reason: "", deductionDate: new Date().toLocaleDateString("en-CA") });
+      setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
     },
     onError: (err: Error) => {
       if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
@@ -128,6 +131,9 @@ export function useDeductionsViewState() {
     setForm,
     workers,
     isLoading,
+    isError,
+    error,
+    refetch,
     createMutation,
     deleteMutation,
     filtered,

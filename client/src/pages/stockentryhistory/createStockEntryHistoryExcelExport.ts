@@ -1,5 +1,4 @@
 // Extracted from ./reportsLegacy.ts
-import * as XLSX from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import type { GroupRow } from "./types";
 import { buildWorkerMatrix } from "./utils";
@@ -18,6 +17,7 @@ export function createStockEntryHistoryExcelExport(
   toDate: StockEntryHistoryReportsInput["toDate"]
 ) {
   async function exportExcel() {
+    const XLSX = await import("@/lib/excelHelper");
     const wb = XLSX.utils.book_new();
 
     const summaryRows = filteredGroups.map((g) => ({

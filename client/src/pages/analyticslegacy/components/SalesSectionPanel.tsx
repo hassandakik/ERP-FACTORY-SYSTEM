@@ -154,9 +154,9 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                 <TableHead>Date</TableHead>
                                 <TableHead>Customer</TableHead>
                                 <TableHead>Payment Account</TableHead>
-                                <TableHead className="text-right">Items</TableHead>
-                                <TableHead className="text-right">Quantity</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
+                                <TableHead className="text-end">Items</TableHead>
+                                <TableHead className="text-end">Quantity</TableHead>
+                                <TableHead className="text-end">Amount</TableHead>
                               </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -164,7 +164,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                 <TableRow key={transaction.id}>
                                   <TableCell>
                                     <button
-                                      className="text-left hover:underline text-primary cursor-pointer"
+                                      className="text-start hover:underline text-primary cursor-pointer"
                                       onClick={() => {
                                         const params = new URLSearchParams();
                                         params.set("displayDate", formatDisplayDate(transaction.voucherDate));
@@ -187,9 +187,9 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   <TableCell className="text-muted-foreground text-sm">
                                     {transaction.paymentAccountName || transaction.cashAccountName || "—"}
                                   </TableCell>
-                                  <TableCell className="text-right">{transaction.itemCount}</TableCell>
-                                  <TableCell className="text-right">{transaction.totalQuantity}</TableCell>
-                                  <TableCell className="text-right font-mono">
+                                  <TableCell className="text-end">{transaction.itemCount}</TableCell>
+                                  <TableCell className="text-end">{transaction.totalQuantity}</TableCell>
+                                  <TableCell className="text-end font-mono">
                                     {formatAmount(transaction.totalAmount)}
                                   </TableCell>
                                 </TableRow>

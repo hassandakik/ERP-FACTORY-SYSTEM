@@ -1,4 +1,6 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { fetchAppBootstrap, seedBootstrapQueries } from "@/lib/appBootstrap";
+import { sessionKeys } from "@/lib/queryKeys";
 import {
   parseAuthenticatedUser,
   parseSessionCompany,
@@ -8,8 +10,8 @@ import {
   type UserCompanyAssignment,
 } from "./sessionContracts";
 
-export const authenticatedUserQueryKey = ["/api/auth/me"] as const;
-export const userCompaniesQueryKey = ["/api/user/companies"] as const;
+export const authenticatedUserQueryKey = sessionKeys.authenticatedUser();
+export const userCompaniesQueryKey = sessionKeys.userCompanies();
 export const sessionCompanyQueryKey = ["/api/auth/session-company"] as const;
 
 async function readUnknownJson(response: Response): Promise<unknown> {
@@ -30,6 +32,29 @@ export async function fetchAuthenticatedUser(signal?: AbortSignal): Promise<Auth
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`Failed to load authenticated user (${response.status})`);
   return parseAuthenticatedUser(await readUnknownJson(response));
+}
+
+/**
+ * The first load of the signed-in user goes through GET /api/bootstrap, which
+ * also seeds the companies, preferences, company settings and ERP page access
+ * that the shell reads next, so those screens start without their own
+ * requests. Later reloads of the user (and any bootstrap that is unavailable,
+ * e.g. before a company is chosen) use GET /api/auth/me as before.
+ */
+export async function loadAuthenticatedUser(
+  client: QueryClient,
+  signal?: AbortSignal
+): Promise<AuthenticatedUser | null> {
+  if (client.getQueryData(authenticatedUserQueryKey) === undefined) {
+    const outcome = await fetchAppBootstrap(signal);
+    if (outcome.kind === "signed-out") return null;
+    if (outcome.kind === "loaded") {
+      const user = parseAuthenticatedUser(outcome.bootstrap.user);
+      seedBootstrapQueries(client, outcome.bootstrap);
+      return user;
+    }
+  }
+  return fetchAuthenticatedUser(signal);
 }
 
 export async function fetchUserCompanies(signal?: AbortSignal): Promise<UserCompanyAssignment[]> {
@@ -58,7 +83,7 @@ export function authenticatedUserQueryOptions() {
     (window.location.pathname === "/login" || window.location.pathname.startsWith("/login/"));
   return queryOptions({
     queryKey: authenticatedUserQueryKey,
-    queryFn: ({ signal }) => fetchAuthenticatedUser(signal),
+    queryFn: ({ signal, client }) => loadAuthenticatedUser(client, signal),
     select: (cachedValue) => parseAuthenticatedUser(cachedValue),
     // A confirmed 401 resolves to null above and is not retried. These retries
     // are only for transport/5xx failures so brief server hiccups cannot look

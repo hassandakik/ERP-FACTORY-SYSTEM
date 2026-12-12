@@ -47,7 +47,7 @@ function LinkPreview({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border bg-muted/40 px-3 py-2">
       <p className="text-xs text-muted-foreground mb-1">{label}</p>
-      <p className={`text-sm font-mono font-medium ${error ? "text-red-500" : ""}`}>{value}</p>
+      <p className={`text-sm font-mono font-medium ${error ? "text-destructive-soft-foreground" : ""}`}>{value}</p>
     </div>
   );
 }

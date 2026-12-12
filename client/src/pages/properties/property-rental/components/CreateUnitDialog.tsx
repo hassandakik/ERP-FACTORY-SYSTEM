@@ -1,24 +1,30 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
- * CreateUnitDialog — extracted sub-component.
+ * CreateUnitDialog — extracted sub-component, built on FormDialog.
  *
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
-import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { z } from "zod";
+
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { optionalText, requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { useApiBase } from "../shared";
 
-export // ──────────────────────────────────────────────────────────
-// CREATE UNIT DIALOG
-// ──────────────────────────────────────────────────────────
-function CreateUnitDialog({
+const unitSchema = z.object({
+  unitNumber: requiredText(),
+  locationGroup: requiredText(),
+  size: optionalText(),
+  dimensions: optionalText(),
+  notes: optionalText(),
+});
+type UnitValues = z.infer<typeof unitSchema>;
+
+export function CreateUnitDialog({
   unitType,
   onClose,
   testIdPrefix,
@@ -29,10 +35,16 @@ function CreateUnitDialog({
 }) {
   const apiBase = useApiBase();
   const { toast } = useToast();
-  const [form, setForm] = useState({ unitNumber: "", locationGroup: "", size: "", dimensions: "", notes: "" });
+  const form = useFormDialogForm(unitSchema, {
+    unitNumber: "",
+    locationGroup: "",
+    size: "",
+    dimensions: "",
+    notes: "",
+  });
 
   const create = useMutation({
-    mutationFn: () => apiRequest("POST", apiBase + "/units", { ...form, unitType }),
+    mutationFn: (values: UnitValues) => apiRequest("POST", apiBase + "/units", { ...values, unitType }),
     onSuccess: () => {
       toast({ title: "Unit created" });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
@@ -42,77 +54,59 @@ function CreateUnitDialog({
   });
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent data-testid={`dialog-${testIdPrefix}-create`}>
-        <DialogHeader>
-          <DialogTitle>Add New {unitType === "WAREHOUSE" ? "Warehouse" : "Shop"}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label>Unit # *</Label>
-            <Input
-              value={form.unitNumber}
-              onChange={(e) => setForm((f) => ({ ...f, unitNumber: e.target.value }))}
-              placeholder="e.g. KOLWEZI A1"
-              data-testid={`input-${testIdPrefix}-unit-number`}
-            />
-          </div>
-          <div>
-            <Label>Location Group *</Label>
-            <Input
-              value={form.locationGroup}
-              onChange={(e) => setForm((f) => ({ ...f, locationGroup: e.target.value.toUpperCase() }))}
-              placeholder="e.g. KOLWEZI / LSHI / KIWELE"
-              data-testid={`input-${testIdPrefix}-location`}
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <Label>Size</Label>
-              <Input
-                value={form.size}
-                onChange={(e) => setForm((f) => ({ ...f, size: e.target.value }))}
-                placeholder="420 m²"
-                data-testid={`input-${testIdPrefix}-size`}
-              />
-            </div>
-            <div>
-              <Label>Dimensions</Label>
-              <Input
-                value={form.dimensions}
-                onChange={(e) => setForm((f) => ({ ...f, dimensions: e.target.value }))}
-                placeholder="35 X 12"
-                data-testid={`input-${testIdPrefix}-dim`}
-              />
-            </div>
-          </div>
-          <div>
-            <Label>Notes</Label>
-            <Textarea
-              value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-              rows={2}
-              data-testid={`input-${testIdPrefix}-notes`}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => create.mutate()}
-            disabled={!form.unitNumber || !form.locationGroup || create.isPending}
-            data-testid={`button-${testIdPrefix}-create-submit`}
-          >
-            {create.isPending ? "Saving…" : "Create"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      form={form}
+      title={`Add New ${unitType === "WAREHOUSE" ? "Warehouse" : "Shop"}`}
+      onSubmit={(values) => create.mutateAsync(values)}
+      pending={create.isPending}
+      submitLabel="Create"
+      otherErrors="caller"
+      contentTestId={`dialog-${testIdPrefix}-create`}
+      submitTestId={`button-${testIdPrefix}-create-submit`}
+      bodyClassName="gap-3"
+    >
+      <FormTextField
+        control={form.control}
+        name="unitNumber"
+        label="Unit #"
+        required
+        testId={`input-${testIdPrefix}-unit-number`}
+        inputProps={{ placeholder: "e.g. KOLWEZI A1" }}
+      />
+      <FormTextField
+        control={form.control}
+        name="locationGroup"
+        label="Location Group"
+        required
+        transform={(value) => value.toUpperCase()}
+        testId={`input-${testIdPrefix}-location`}
+        inputProps={{ placeholder: "e.g. KOLWEZI / LSHI / KIWELE" }}
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <FormTextField
+          control={form.control}
+          name="size"
+          label="Size"
+          testId={`input-${testIdPrefix}-size`}
+          inputProps={{ placeholder: "420 m²" }}
+        />
+        <FormTextField
+          control={form.control}
+          name="dimensions"
+          label="Dimensions"
+          testId={`input-${testIdPrefix}-dim`}
+          inputProps={{ placeholder: "35 X 12" }}
+        />
+      </div>
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label="Notes"
+        testId={`input-${testIdPrefix}-notes`}
+        textareaProps={{ rows: 2 }}
+      />
+    </FormDialog>
   );
 }
-
-// ──────────────────────────────────────────────────────────
-// UNIT ACTION DIALOG (4 tabs + ledger)
-// ──────────────────────────────────────────────────────────

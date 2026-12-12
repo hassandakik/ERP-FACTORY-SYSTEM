@@ -1,5 +1,5 @@
 // Extracted from ./InlineRoleEditorView.tsx
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { PosLocationManager } from "./PosLocationManager";
@@ -62,8 +62,7 @@ export function InlineRoleEditorContent({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label className="text-xs">POS Station</Label>
-          <Input
-            type="number"
+          <NumericInput
             min={1}
             max={6}
             placeholder="1–6"
@@ -75,8 +74,7 @@ export function InlineRoleEditorContent({
         </div>
         <div className="space-y-1.5">
           <Label className="text-xs">Daybook Edit Days</Label>
-          <Input
-            type="number"
+          <NumericInput
             min={0}
             placeholder="0 = no edit"
             value={daybookEditDays}

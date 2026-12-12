@@ -8,14 +8,14 @@ import {
 } from "../shared/reportBuilder/templateDefinition";
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
-import { prepareWorkbookImport } from "../server/services/reportBuilder/excelImport";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
-import { renderPlannedWorkbook } from "../server/services/reportBuilder/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
-import { readBoundedWorkbookZip } from "../server/services/reportBuilder/importZip";
-import { parseXml, child, children } from "../server/services/reportBuilder/importXml";
-import { StyleRegistry } from "../server/services/reportBuilder/styleRegistry";
+import { prepareWorkbookImport } from "../server/services/reportBuilder/import-template-draft/excelImport";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
+import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
+import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import { readBoundedWorkbookZip } from "../server/services/reportBuilder/automation-grant/importZip";
+import { parseXml, child, children } from "../server/services/reportBuilder/automation-grant/importXml";
+import { StyleRegistry } from "../server/services/reportBuilder/automation-grant/styleRegistry";
 
 const columns = [
   { key: "companyId", type: "integer", nullable: false },

@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPayrollDataModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { projectionDates } from "./utils";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -12,6 +13,8 @@ import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { AttendanceEntry, CashAccount, PayrollGroup, PayrollRecord, PreviewWorkerRow } from "./types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryPayrollState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -23,11 +26,11 @@ export function useFactoryPayrollState() {
   const [payOpen, setPayOpen] = useState(false);
   const [payTargetId, setPayTargetId] = useState<number | null>(null);
   const [payCashAccountId, setPayCashAccountId] = useState("");
-  const [payPaymentDate, setPayPaymentDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [payPaymentDate, setPayPaymentDate] = useState(toIsoLocalDate(new Date()));
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkPayOpen, setBulkPayOpen] = useState(false);
   const [bulkCashAccountId, setBulkCashAccountId] = useState("");
-  const [bulkPaymentDate, setBulkPaymentDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [bulkPaymentDate, setBulkPaymentDate] = useState(toIsoLocalDate(new Date()));
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [undoTargetId, setUndoTargetId] = useState<number | null>(null);
   const [deleteBatchGroup, setDeleteBatchGroup] = useState<PayrollGroup | null>(null);
@@ -80,8 +83,8 @@ export function useFactoryPayrollState() {
     halfDayDates: AttendanceEntry[];
   } | null>(null);
 
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: payrolls, isLoading } = useQuery<PayrollRecord[]>({
     queryKey: companyQueryKey("/api/factory/payrolls", companyId),
@@ -89,7 +92,7 @@ export function useFactoryPayrollState() {
   });
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: companyQueryKey("/api/factory/workers", companyId, "picker"),
+    queryKey: companyQueryKey(API.factory.workers.path, companyId, "picker"),
     queryFn: (context) =>
       getQueryFn<FactoryWorker[]>({ on401: "throw" })({
         ...context,

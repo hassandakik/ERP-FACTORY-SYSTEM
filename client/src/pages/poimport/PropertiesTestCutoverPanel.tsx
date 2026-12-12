@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import {PropertiesCreditHandoverPanel} from "./PropertiesCreditHandoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 export type TestOtwReview = {
   baselineDigest: string;
@@ -112,8 +113,7 @@ export function PropertiesTestCutoverPanel(props: {
   const result = commit.data ?? status.data?.result;
   const download = () => {
     if (!result) return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}));
-    const a=document.createElement("a");a.href=url;a.download="properties-test-cutover-result-"+result.id+".json";a.click();URL.revokeObjectURL(url);
+    downloadJson(result,"properties-test-cutover-result-"+result.id+".json");
   };
   const check = async () => {
     const refreshed=await status.refetch();

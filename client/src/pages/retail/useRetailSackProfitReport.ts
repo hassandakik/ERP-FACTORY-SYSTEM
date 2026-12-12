@@ -4,6 +4,7 @@ import type { SackProfitReport } from "@shared/retailSackProfitability";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { profitHref, profitQuery, readProfitFilters, type ProfitFilters } from "./retailSackProfitabilityFilters";
+import { API } from "@/lib/api/endpoints";
 
 export const profitEndpoint = "/api/retail/sack-profitability";
 export const profitPageSize = 40;
@@ -73,7 +74,7 @@ export function useRetailSackProfitReport(scope: ProfitReportScope) {
   const report = useProfitData(scope, queryKey, offset);
   const locations = useQuery({
     queryKey: ["retail-locations", companyId],
-    queryFn: ({ signal }) => getJson<Location[]>("/api/locations", signal),
+    queryFn: ({ signal }) => getJson<Location[]>(API.locations.list.path, signal),
     enabled: !assignedLocationId,
     staleTime: 60_000,
     retry: false,

@@ -4,11 +4,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { buildCompanyTransferPostingRequest } from "../server/services/accounting/companyTransferPosting";
-import { zambiaTransferVoucherNumber } from "../server/services/accounting/zambiaIntercompanyTransfer";
+import { zambiaTransferVoucherNumber } from "../server/services/accounting/zambia/zambiaIntercompanyTransfer";
 import {
   assertHistoricalUsdPurchaseCost,
   isUnsupportedNativeZmwPurchase,
-} from "../server/services/accounting/zambiaPurchaseCurrencyGuard";
+} from "../server/services/accounting/zambia/zambiaPurchaseCurrencyGuard";
 
 const common = {
   companyId: 19,

@@ -100,25 +100,25 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 
 describe("Wave H zero-coverage production surfaces", () => {
   it("mounts ContainerDetail and reaches its missing-container contract", async () => {
-    const { default: ContainerDetail } = await import("@/pages/ContainerDetail");
+    const { default: ContainerDetail } = await import("@/pages/container-detail-page/ContainerDetail");
     renderWithProviders(<ContainerDetail />);
     expect(await screen.findByText("Container not found")).toBeInTheDocument();
   });
 
   it("mounts FactoryInvoiceDetail and reaches its missing-invoice contract", async () => {
-    const { default: FactoryInvoiceDetail } = await import("@/pages/factory/FactoryInvoiceDetail");
+    const { default: FactoryInvoiceDetail } = await import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail");
     renderWithProviders(<FactoryInvoiceDetail />);
     expect(await screen.findByTestId("text-not-found")).toHaveTextContent("Invoice not found");
   });
 
   it("mounts FactoryOtwTrackingTab and renders its empty OTW state", async () => {
-    const { default: FactoryOtwTrackingTab } = await import("@/pages/factory/FactoryOtwTrackingTab");
+    const { default: FactoryOtwTrackingTab } = await import("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab");
     renderWithProviders(<FactoryOtwTrackingTab />);
     expect(await screen.findByText("No containers currently on the way.")).toBeInTheDocument();
   });
 
   it("mounts FactoryStockAllocationV5 and exposes the create-proforma action", async () => {
-    const { default: FactoryStockAllocationV5 } = await import("@/pages/factory/FactoryStockAllocationV5");
+    const { default: FactoryStockAllocationV5 } = await import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5");
     renderWithProviders(
       <TooltipProvider>
         <FactoryStockAllocationV5 />
@@ -128,7 +128,7 @@ describe("Wave H zero-coverage production surfaces", () => {
   });
 
   it("mounts the V5 create-proforma drawer with a real allocation row", async () => {
-    const { default: CreateProformaV5Drawer } = await import("@/pages/factory/CreateProformaV5Drawer");
+    const { default: CreateProformaV5Drawer } = await import("@/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer");
     const articleRows = [
       {
         articleCode: "BAL-101",

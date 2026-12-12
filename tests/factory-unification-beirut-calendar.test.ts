@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { factoryLocalDate, factoryLocalDateFromInstant, factoryPastCalendarDates } from "../shared/factoryLocalDate";
-import { factoryCameraErrorMessage } from "../client/src/factory/scanner/cameraUiErrors";
+import { factoryCameraErrorMessage } from "../client/src/pages/factory/scanner/cameraUiErrors";
 import { ContinuousScanGate } from "../client/src/pages/factory/pressing-scanner/continuousScanGate";
-import { factoryScanStateLabel, factoryScanIsConfirmed } from "../client/src/factory/scanner/scannerFeedback";
+import { factoryScanStateLabel, factoryScanIsConfirmed } from "../client/src/pages/factory/scanner/scannerFeedback";
 
 describe("Factory Phase 5 Beirut calendar", () => {
   it("handles calendar midnight independent of UTC and across DST", () => {

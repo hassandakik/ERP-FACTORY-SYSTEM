@@ -12,7 +12,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 
 const decisionSchema = z
   .object({

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useFactoryLoadingDispatchState } from "@/pages/factory/FactoryLoadingDispatchStateAndTripRows";
+import { useFactoryLoadingDispatchState } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchStateAndTripRows";
 
 const route = vi.hoisted(() => ({ dispatchId: undefined as string | undefined }));
 

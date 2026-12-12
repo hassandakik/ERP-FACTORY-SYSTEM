@@ -32,6 +32,17 @@ describe("Main catch-up translations", () => {
     expect(translateMainCatchUpText("Not a catalogued phrase", "fr")).toBeNull();
   });
 
+  it("translates the 2026-12-09 catch-up text, including server refusals rendered with their values", () => {
+    expect(translateMainCatchUpText("Search tickets", "fr")).toBe("Rechercher des tickets");
+    expect(translateMainCatchUpText("Approve Stock Transfer Orders", "ar")).toBe("الموافقة على أوامر تحويل المخزون");
+    expect(translateMainCatchUpText("Credit handover balance mismatch: 4512", "fr")).toBe(
+      "Écart de solde de passation de crédit : 4512",
+    );
+    expect(translateMainCatchUpText("Review evidence required for MSCU1234567", "ar")).toBe(
+      "أدلة المراجعة مطلوبة لـ MSCU1234567",
+    );
+  });
+
   it("translates rendered template messages with their captured values", () => {
     expect(isMainCatchUpText("Barcode image missing for BJR-123")).toBe(true);
     expect(translateMainCatchUpText("Barcode image missing for BJR-123", "fr")).toContain("BJR-123");

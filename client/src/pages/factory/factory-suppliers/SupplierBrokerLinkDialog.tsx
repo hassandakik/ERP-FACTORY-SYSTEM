@@ -1,15 +1,9 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { SupplierWithBalance } from "./factorySupplierTypes";
 
 interface Props {
@@ -20,8 +14,11 @@ interface Props {
   onConfirm: (parentId: number | null) => void;
 }
 
+const linkSchema = z.object({ destination: requiredChoice() });
+
 export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPending, onConfirm }: Props) {
-  const [destination, setDestination] = useState("");
+  const form = useFormDialogForm(linkSchema, { destination: "" });
+  const destination = form.watch("destination");
   const currentBroker = allSuppliers.find((account) => account.id === supplier.parentId);
   const parentIds = new Set(allSuppliers.map((account) => account.parentId));
   const brokers = allSuppliers.filter(
@@ -37,56 +34,40 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
   const validDestination = destination === "standalone" || !!selectedBroker;
 
   return (
-    <Dialog
+    <FormDialog
       open
-      onOpenChange={(open) => {
-        if (!open && !isPending) onClose();
+      onOpenChange={(open) => !open && onClose()}
+      form={form}
+      title="Change Broker / Unlink Supplier"
+      description={
+        <>
+          {supplier.name} — <span>Current broker</span>: {currentBroker?.name ?? supplier.parentId}
+        </>
+      }
+      onSubmit={() => {
+        if (destination === "standalone") onConfirm(null);
+        else if (selectedBroker) onConfirm(selectedBroker.id);
       }}
+      pending={isPending}
+      pendingLabel="Saving..."
+      submitDisabled={!validDestination}
+      submitLabel={destination === "standalone" ? "Confirm Unlink" : "Confirm Move"}
+      otherErrors="caller"
+      submitTestId="button-confirm-supplier-broker-link"
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Change Broker / Unlink Supplier</DialogTitle>
-          <DialogDescription>
-            {supplier.name} — <span>Current broker</span>: {currentBroker?.name ?? supplier.parentId}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <Label htmlFor="supplier-broker-destination">New broker</Label>
-          <Select value={destination} onValueChange={setDestination} disabled={isPending}>
-            <SelectTrigger id="supplier-broker-destination" data-testid="select-supplier-broker-destination">
-              <SelectValue placeholder="Choose a destination" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="standalone">Unlink — standalone supplier</SelectItem>
-              {brokers.map((broker) => (
-                <SelectItem key={broker.id} value={String(broker.id)}>
-                  {broker.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-sm text-muted-foreground">
-            No supplier, container, payment, voucher or FX transfer will be deleted or rewritten. Existing broker
-            statement and settlement balances may be regrouped, including historical reports that use the current
-            supplier link. Review the old and new broker balances before confirming.
-          </p>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!validDestination || isPending}
-            onClick={() => {
-              if (destination === "standalone") onConfirm(null);
-              else if (selectedBroker) onConfirm(selectedBroker.id);
-            }}
-            data-testid="button-confirm-supplier-broker-link"
-          >
-            {isPending ? "Saving..." : destination === "standalone" ? "Confirm Unlink" : "Confirm Move"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <FormSelectField
+        control={form.control}
+        name="destination"
+        label="New broker"
+        testId="select-supplier-broker-destination"
+        placeholder="Choose a destination"
+        disabled={isPending}
+        options={[
+          { value: "standalone", label: "Unlink — standalone supplier" },
+          ...brokers.map((broker) => ({ value: String(broker.id), label: broker.name })),
+        ]}
+        description="No supplier, container, payment, voucher or FX transfer will be deleted or rewritten. Existing broker statement and settlement balances may be regrouped, including historical reports that use the current supplier link. Review the old and new broker balances before confirming."
+      />
+    </FormDialog>
   );
 }

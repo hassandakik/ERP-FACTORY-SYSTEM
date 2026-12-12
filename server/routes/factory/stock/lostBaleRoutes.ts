@@ -9,7 +9,7 @@ import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { positiveIntParam, validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { applyFactoryBaleStockActionTx, markFactoryBalesLostTx, previewLostFactoryBales } from "../../../services/factory/factoryLostBales";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
-import { masterBaleRouteFailure } from "../masterBaleRouteContext";
+import { masterBaleRouteFailure } from "../master-bale/masterBaleRouteContext";
 import { factoryRefStockContext } from "./refStockTransferRoutes";
 
 const LOST = "/api/factory/ref-stock-transfers/lost";

@@ -120,7 +120,7 @@ describe("Retail stock transfer voucher dialog", () => {
     expect(search.query.get("locationId")).toBe("5");
     expect(search.query.get("search")).toBe("be");
     await page.user.click(belt);
-    expect(within(dialog()).getByLabelText("Quantity for Canvas Belt 200003")).toHaveValue(1);
+    expect(within(dialog()).getByLabelText("Quantity for Canvas Belt 200003")).toHaveValue("1");
     expect(within(dialog()).getByText("Total units").nextSibling).toHaveTextContent("4");
 
     const notes = within(dialog()).getByLabelText("Transfer notes");

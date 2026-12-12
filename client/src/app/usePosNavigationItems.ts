@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ComponentType } from "react";
 import { useLocation } from "wouter";
 import {
@@ -184,7 +185,7 @@ export function usePosNavigationItems({
           },
         ]
       : []),
-    ...(user?.role === "Developer"
+    ...(hasRolePermission(user?.role, "system.developer")
       ? [
           {
             label: "Chat",

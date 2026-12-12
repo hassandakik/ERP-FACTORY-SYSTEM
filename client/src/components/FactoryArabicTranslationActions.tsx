@@ -79,7 +79,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
         )}
         {canImport && recordChanges.allowed && (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)} data-testid="button-import-arabic-names">
-            <Upload className="mr-2 h-4 w-4" /> Import Arabic Names
+            <Upload className="me-2 h-4 w-4" /> Import Arabic Names
           </Button>
         )}
       </div>
@@ -185,10 +185,10 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
                     <table className="w-full text-xs">
                       <thead className="sticky top-0 bg-background">
                         <tr className="border-b">
-                          <th className="p-2 text-left">Row</th>
-                          <th className="p-2 text-left">Article code</th>
-                          <th className="p-2 text-left">Status</th>
-                          <th className="p-2 text-left">Reason</th>
+                          <th className="p-2 text-start">Row</th>
+                          <th className="p-2 text-start">Article code</th>
+                          <th className="p-2 text-start">Status</th>
+                          <th className="p-2 text-start">Reason</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -211,7 +211,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
           <DialogFooter className="flex-wrap gap-2">
             {canExport && rejectedRows && rejectedRows.length > 0 && (
               <Button variant="outline" onClick={downloadErrors}>
-                <FileSpreadsheet className="mr-2 h-4 w-4" /> Download error workbook
+                <FileSpreadsheet className="me-2 h-4 w-4" /> Download error workbook
               </Button>
             )}
             <Button

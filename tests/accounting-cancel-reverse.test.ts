@@ -8,7 +8,7 @@ const TEST_PREFIX = "p8acctrev";
 const VOUCHER_DATE = "2026-09-11";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 type EntryRow = {
   id: number;

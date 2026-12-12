@@ -15,21 +15,30 @@ import { factoryPayrolls, factoryWorkerAdvances } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { loadWorkerAdvanceReceipts, loadWorkerStatementData } from "./loadWorkerStatementData";
-import { buildWorkerStatementEntries } from "./buildWorkerStatementEntries";
+import {
+  loadWorkerAdvanceReceipts,
+  loadWorkerStatementData,
+  type WorkerStatementQuery,
+} from "../../../services/payroll/workerStatementData";
+import { buildWorkerStatementEntries } from "../../../services/payroll/workerStatementEntries";
+import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
 import { renderWorkerStatementPdf } from "./renderWorkerStatementPdf";
+
+/** The statement request's worker, company and period; a 400 refusal for a bad id or no company. */
+function statementQuery(req: Request): WorkerStatementQuery {
+  const workerId = parseId(req.params.id);
+  if (workerId === null) throw new PayrollServiceError(400, "Invalid id");
+  if (isNaN(workerId)) throw new PayrollServiceError(400, "Invalid worker ID");
+  const companyId = getFactoryCompanyId(req);
+  if (!companyId) throw new PayrollServiceError(400, "No company selected");
+  const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+  return { workerId, companyId, startDate, endDate };
+}
 
 export function registerWorkerStatementReadRoutes(app: Express) {
   app.get("/api/factory/workers/:id/statement", requireAuth, async (req: Request, res: Response) => {
     try {
-      const workerId = parseId(req.params.id);
-      if (workerId === null) return res.status(400).json({ message: "Invalid id" });
-      if (isNaN(workerId)) return res.status(400).json({ message: "Invalid worker ID" });
-
-      const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-      const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+      const { workerId, companyId, startDate, endDate } = statementQuery(req);
 
       const advanceConditions = [
         eq(factoryWorkerAdvances.workerId, workerId),
@@ -136,6 +145,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
 
       res.json(entries);
     } catch (error: unknown) {
+      if (error instanceof PayrollServiceError) return res.status(error.statusCode).json({ message: error.message });
       logger.error("Error fetching factory worker statement:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -144,9 +154,9 @@ export function registerWorkerStatementReadRoutes(app: Express) {
   // ── Factory Worker Statement PDF ──────────────────────────────────────────
   app.get("/api/factory/workers/:id/statement-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const workerStatementDataResult = await loadWorkerStatementData(req, res);
-      if (workerStatementDataResult.done) return workerStatementDataResult.value;
-      const { companyId, startDate, endDate, workerName, advances, payrolls, receipts } = workerStatementDataResult;
+      const { companyId, startDate, endDate, workerName, advances, payrolls, receipts } = await loadWorkerStatementData(
+        statementQuery(req)
+      );
 
       const workerStatementEntriesResult = await buildWorkerStatementEntries({
         advances,
@@ -237,6 +247,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
 
       doc.end();
     } catch (err: unknown) {
+      if (err instanceof PayrollServiceError) return res.status(err.statusCode).json({ message: err.message });
       logger.error("Worker statement PDF error:", { error: err });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
     }

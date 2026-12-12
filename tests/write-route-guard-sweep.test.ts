@@ -315,7 +315,6 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/factory/raw-stock/:rawStockId/assign-to-bales",
   "POST /api/factory/raw-stock/adjustment",
   "POST /api/factory/raw-stock/deduct-received",
-  "POST /api/factory/raw-stock/offload",
   "POST /api/factory/raw-stock/opening-balance",
   "POST /api/factory/raw-stock/recalc-opening",
   "POST /api/factory/raw-stock/recalc/historical-replay/apply",
@@ -418,11 +417,9 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/system/parent-company",
   "POST /api/voucher-entries",
   "POST /api/voucher-entries/transfer-account",
-  "POST /api/vouchers",
   "POST /api/vouchers/:id/finalize",
   "POST /api/vouchers/bulk-delete",
   "POST /api/vouchers/journal",
-  "POST /api/vouchers/with-entries",
   "PUT /api/factory/daybook/:entryId",
   "PUT /api/factory/pos/sales/:id",
   "PUT /api/intercompany-links/:id",
@@ -457,7 +454,7 @@ afterAll(() => {
  * drop the one assertion that holds for them, so they are swept explicitly.
  *
  * The stock-adjustment and waste-dispatch routes joined them when Phase 5 made
- * stock-adjustment totals atomic: server/routes/stockAdjustmentWasteRoutes.ts
+ * stock-adjustment totals atomic: server/routes/fiscal-transfers/stockAdjustmentWasteRoutes.ts
  * now hands its writes to stockAdjustmentCreateHandler and storage, so its own
  * text no longer names a sensitive table, but the routes still move stock.
  *
@@ -492,11 +489,21 @@ afterAll(() => {
  * and the cloud replay share it, and the route file no longer names the
  * voucher-entries table; the route still posts vouchers and their entries.
  *
+ * POST /api/vouchers, POST /api/vouchers/with-entries and POST
+ * /api/factory/raw-stock/offload joined them in the 2026-12 module
+ * recomposition (audit 4.2): their writes moved to
+ * services/accounting/voucherWithEntriesCreate.ts and
+ * services/factory/rawStockOffload/, so the route files no longer name the
+ * voucher, entry or raw-stock tables; the routes still post them.
+ *
  * POST /api/factory/fx-agent-wallets/:id/reverse-conversion (#2392) moves FX
  * wallet money by appending a reversal row to factory_fx_agent_wallet_operations,
  * a table the coverage audit does not list as sensitive, so it is swept here.
  */
 const DELEGATED_WRITE_ROUTES = [
+  "POST /api/vouchers",
+  "POST /api/vouchers/with-entries",
+  "POST /api/factory/raw-stock/offload",
   "POST /api/vouchers/payment-receipt",
   "POST /api/factory/fx-agent-wallets/:id/reverse-conversion",
   "DELETE /api/factory/v3/loads/:id/bales/:baleId",

@@ -4,7 +4,7 @@ import { HttpError } from "./httpHandlers";
 export function getSessionUserId(request: Request): string {
   const userId = request.session.userId;
   if (!userId) {
-    throw new HttpError(401, "Not authenticated");
+    throw HttpError.coded(401, "NOT_AUTHENTICATED");
   }
   return userId;
 }

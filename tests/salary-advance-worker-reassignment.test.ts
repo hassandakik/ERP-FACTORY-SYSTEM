@@ -6,7 +6,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 
 const PREFIX = "saedit";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let fromWorkerId: number;
 let toWorkerId: number;
 

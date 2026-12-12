@@ -10,7 +10,7 @@ import {
   factoryProductionPositionMemberships,
   factoryWorkers,
 } from "@shared/schema";
-import { checkFactoryAdmin } from "../../_helpers";
+import { checkFactoryAdmin } from "../../helpers/_helpers";
 import {
   emptyBody,
   emptyQuery,

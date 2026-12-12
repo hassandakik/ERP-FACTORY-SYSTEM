@@ -18,6 +18,7 @@ import { getAvailableProviders } from "./chat/aiProviders";
 import { type UserPreferences } from "./chat/erpContext";
 import { type FilePatchDraft } from "./chat/codeAgentContext";
 import { runChatWithProviders } from "./runChatWithProviders";
+import { NO_CHAT_DATA_ACCESS, type ChatAccess } from "./chat/chatAccess";
 
 export { getERPContext, clearERPContextCache } from "./chat/erpContext";
 export { getConfiguredProviders } from "./chat/aiProviders";
@@ -36,7 +37,8 @@ export async function chat(
   conversationHistory: { role: string; content: string }[] = [],
   userPreferences?: UserPreferences,
   pageContext?: { currentRoute?: string; entityType?: string; entityId?: number; entityName?: string },
-  sessionReadFiles?: string[]
+  sessionReadFiles?: string[],
+  access: ChatAccess = NO_CHAT_DATA_ACCESS
 ): Promise<{
   response: string;
   suggestions: string[];
@@ -71,6 +73,7 @@ export async function chat(
     companyId,
     userPreferences,
     available,
-    conversationHistory
+    conversationHistory,
+    access
   );
 }

@@ -28,7 +28,7 @@ The source-check results do **not** establish operational correctness.
 ## Phase 8 fixes committed
 
 - `client/src/pages/factory/factoryworkers/useFactoryWorkersModel.tsx`: disabled six company-sensitive worker reads until a selected company exists; keys remain URL-first for legacy invalidations. No worker payroll or amount-due arithmetic changed.
-- `client/src/pages/factory/FactoryProductionTargets.tsx`: include selected-company ID in the effect that clears local editable production rows/dialogs when the query scope changes. No target, bonus or payroll calculations changed.
+- `client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx`: include selected-company ID in the effect that clears local editable production rows/dialogs when the query scope changes. No target, bonus or payroll calculations changed.
 - `client/src/pages/factory/factoryproformas/useFactoryProformasModel.ts`: selected-company-scope the location picker cache and disable its read until a selected company exists.
 - `scripts/verify-factory-unification.mjs`: dependency-free, read-only Node source audit for registry, routing, selected-company guards, V5 projection, accounting cutoff and suite presence. It performs **no** server calls or writes, does not start CI and is not a Vitest replacement.
 

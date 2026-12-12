@@ -4,6 +4,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { readJson, type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 
 export interface TransferItem {
   variantId: number;
@@ -43,8 +44,8 @@ const RETAIL_STOCK_QUERY_KEYS = [
 
 function invalidateAfterTransferEdit(companyId: number) {
   return Promise.all([
-    invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId),
-    invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId),
+    invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
+    invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
     ...RETAIL_STOCK_QUERY_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   ]);
 }
@@ -92,7 +93,7 @@ export function useRetailTransferVoucher({
   const [revision, setRevision] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const detail = useQuery({
-    queryKey: ["/api/daybook", companyId, "retail-transfer-detail", transferId],
+    queryKey: [API.daybook.root.path, companyId, "retail-transfer-detail", transferId],
     queryFn: () => readJson<RetailTransferDocument>(url),
     staleTime: 0,
   });
@@ -127,7 +128,7 @@ export function useRetailTransferVoucher({
       ).json() as Promise<RetailTransferDocument>;
     },
     onSuccess: async (updated) => {
-      queryClient.setQueryData(["/api/daybook", companyId, "retail-transfer-detail", transferId], updated);
+      queryClient.setQueryData([API.daybook.root.path, companyId, "retail-transfer-detail", transferId], updated);
       load(updated);
       setEditing(false);
       toast({ title: "Stock transfer updated" });

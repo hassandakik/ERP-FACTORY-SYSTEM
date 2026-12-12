@@ -55,7 +55,7 @@ export function CostCenterAutomationRuleRow({
       {canWrite && (
         <div className="flex gap-1">
           <Button variant="outline" size="sm" onClick={() => editRule(rows)}>
-            <Pencil className="h-3 w-3 mr-1" /> Edit
+            <Pencil className="h-3 w-3 me-1" /> Edit
           </Button>
           <Button
             variant="ghost"

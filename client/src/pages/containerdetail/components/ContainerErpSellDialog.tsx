@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 
@@ -73,7 +74,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
                 <FormItem>
                   <FormLabel>Commission</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="0.00" {...field} data-testid="input-commission" />
+                    <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-commission" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

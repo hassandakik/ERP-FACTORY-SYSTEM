@@ -6,7 +6,7 @@ import {
   calculateWeightedAverageCost,
   factoryRatesEqual,
   formatFactoryTotal,
-} from "./factoryCostingEngine";
+} from "./costing-engine/factoryCostingEngine";
 
 export interface FactoryCostingBatchMismatch {
   batchId: number;

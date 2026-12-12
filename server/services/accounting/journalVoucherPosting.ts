@@ -8,7 +8,7 @@
  * caller's transaction. A repeat of the same source id is a replay.
  */
 import type { DbTransaction } from "../../db";
-import { syncEmployeeBalancesFromEntries } from "../../routes/_helpers";
+import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import { writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
 import {
   journalBaseTotal,
@@ -18,9 +18,9 @@ import {
 } from "../../routes/vouchers/syncJournalToOrderCharge";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import type { PostingActor } from "./centralPostingEngine";
-import { postManualVoucherTx } from "./erpVoucherPosting";
-import { isVoucherAccountType, voucherEntryAccountLink } from "./voucherEntryAccountLink";
-import { assertApprovedZmwVoucherRate } from "./zambiaVoucherRatePolicy";
+import { postManualVoucherTx } from "./erp-voucher-posting/erpVoucherPosting";
+import { isVoucherAccountType, voucherEntryAccountLink } from "./voucher/voucherEntryAccountLink";
+import { assertApprovedZmwVoucherRate } from "./zambia/zambiaVoucherRatePolicy";
 
 export interface JournalVoucherEntryInput {
   type: "DR" | "CR";

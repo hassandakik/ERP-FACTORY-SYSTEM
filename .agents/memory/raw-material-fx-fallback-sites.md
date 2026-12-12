@@ -18,8 +18,8 @@ it through `resolveStoredFxRate` / `resolveStoredFxRateOrThrow` (in
   `looksSet` is false.
 
 ## Explicitly out of scope (documented, not missed)
-`server/routes/factory/_helpers.ts`'s `writeDaybookEntry` and
-`server/routes/factory/factoryDaybookRoutes.ts` narration/display fallbacks operate on
+`server/routes/factory/helpers/_helpers.ts`'s `writeDaybookEntry` and
+`server/routes/factory/customers-core/factoryDaybookRoutes.ts` narration/display fallbacks operate on
 **general vouchers** (payroll, sales, and other non-raw-material daybook entries), not
 raw-material containers/charges/commissions. They were left as-is — already loudly
 warn on non-USD unresolved rates — per the separate accounting-engine audit's

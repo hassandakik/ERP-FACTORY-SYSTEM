@@ -8,7 +8,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { requireAuth } from "../../../auth";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryDaybookEntries } from "@shared/schema";

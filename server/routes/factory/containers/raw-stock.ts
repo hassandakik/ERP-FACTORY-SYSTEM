@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { registerFactoryRawStockRoutes } from "../factoryRawStockRoutes";
+import { registerFactoryRawStockRoutes } from "./factoryRawStockRoutes";
 
 export function registerFactoryContainerRawStockDelegation(app: Express) {
   // ───────────────────────────────────────────────

@@ -148,7 +148,7 @@ export function renderAuditLogFilters(
             onClick={handleReset}
             disabled={activityLoading}
           >
-            <X className="h-3 w-3 mr-1" /> Reset
+            <X className="h-3 w-3 me-1" /> Reset
           </Button>
         )}
 

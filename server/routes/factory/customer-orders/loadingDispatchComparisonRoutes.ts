@@ -19,7 +19,7 @@ import {
   type ComparisonExpectedBale,
   type ComparisonScan,
   type ComparisonTrip,
-} from "./loadingDispatchComparison";
+} from "./loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 const loadingAccess = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 function numeric(value: unknown): number {

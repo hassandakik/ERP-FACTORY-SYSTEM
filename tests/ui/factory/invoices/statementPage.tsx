@@ -3,7 +3,7 @@
  */
 import React from "react";
 import { ConfirmHost } from "@/components/ConfirmHost";
-import FactoryCustomerStatement from "@/pages/factory/FactoryCustomerStatement";
+import FactoryCustomerStatement from "@/pages/factory/factorycustomerstatement/FactoryCustomerStatement";
 import type {
   BalanceEntry,
   PriceListEntry,

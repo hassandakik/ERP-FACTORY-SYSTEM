@@ -8,6 +8,8 @@ import { makeKey, type RetailPaymentDraft, type RetailSale } from "./retailPosTy
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import type { useRetailPOSCatalog } from "./useRetailPOSCatalog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function useRetailPOSSaleMutations({
   selectedLocation,
@@ -60,6 +62,8 @@ export function useRetailPOSSaleMutations({
     ReturnType<typeof useRetailPOSCatalog>,
     "preview" | "previewQuery" | "previewSignature" | "checkoutItems" | "refreshRetailPos"
   >) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const saleMutation = useMutation({
     // The approval token can be passed explicitly so the retry right after a manager
     // approves uses the fresh token instead of the state value from this render.
@@ -126,11 +130,15 @@ export function useRetailPOSSaleMutations({
       const code = (error as Error & { code?: string }).code;
       if (status === 428 && code === "DISCOUNT_APPROVAL_REQUIRED") {
         setApprovalRequest({ open: true, reasons: preview?.policy.reasons ?? [], pending: false, error: null });
-        toast({ title: "Manager approval required", description: error.message });
+        toast({ title: t("pos.useRetailPOSSaleMutations.managerApprovalRequired"), description: error.message });
         return;
       }
       if (status === 409 && error.message.includes("Insufficient stock")) void refreshRetailPos();
-      toast({ title: "Sale failed", description: error.message, variant: "destructive" });
+      toast({
+        title: t("pos.useRetailPOSSaleMutations.saleFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
       focusScan();
     },
   });
@@ -152,8 +160,10 @@ export function useRetailPOSSaleMutations({
       setApprovalToken(data.approvalToken);
       setApprovalRequest({ open: false, reasons: [], pending: false, error: null });
       toast({
-        title: "Discount approved",
-        description: `Approved by ${data.managerName ?? "manager"}. Completing sale…`,
+        title: t("pos.useRetailPOSSaleMutations.discountApproved"),
+        description: t("pos.useRetailPOSSaleMutations.approvedByCompletingSale", {
+          managerName: String(data.managerName ?? "manager"),
+        }),
       });
       saleMutation.mutate({ approvalToken: data.approvalToken });
     },

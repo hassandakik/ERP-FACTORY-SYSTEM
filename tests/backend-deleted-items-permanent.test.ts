@@ -19,7 +19,7 @@ const PREFIX_B = "w4delB";
 
 let a: TestContext;
 let b: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function count(sql: string, params: unknown[]) {
   const result = await pool.query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM ${sql}`, params);
@@ -44,7 +44,7 @@ async function softDeletedStockItem(ctx: TestContext, code: string, quantity = "
 beforeAll(async () => {
   a = await seedTestData(PREFIX_A);
   b = await seedTestData(PREFIX_B);
-  agent = request.agent(a.app) as request.SuperAgentTest;
+  agent = request.agent(a.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX_A}_testuser`, password: "testpassword123" });

@@ -12,17 +12,17 @@ export type { SmartTransferGeneratorDialogProps } from "./useSmartTransferGenera
 export function classificationBadge(classification: PerformanceClassification): string {
   switch (classification) {
     case "strong_seller":
-      return "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
+      return "border-success-soft-border bg-success-soft text-success-soft-foreground";
     case "good_seller":
-      return "border-green-300 bg-green-50 text-green-700 dark:border-green-700 dark:bg-green-950/40 dark:text-green-300";
+      return "border-success-soft-border bg-success-soft text-success-soft-foreground";
     case "normal_seller":
       return "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300";
     case "slow_seller":
-      return "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300";
+      return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
     case "overstocked":
     case "no_recent_sales":
     default:
-      return "border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-950/40 dark:text-slate-300";
+      return "border-border bg-muted text-foreground";
   }
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupErpNetPositionTransit } from "../server/services/accounting/groupErpNetPositionTransit";
-import { projectCutoverOtw, type CutoverOtwRow } from "../server/services/accounting/propertiesCutoverOtwProjection";
+import { projectCutoverOtw, type CutoverOtwRow } from "../server/services/accounting/erp-net-position-otw/propertiesCutoverOtwProjection";
 
 const stock = { code: "STOCK_OTW", name: "Stock On The Way", category: "Stock OTW", value: 4_188_483.12 };
 const newImport = {

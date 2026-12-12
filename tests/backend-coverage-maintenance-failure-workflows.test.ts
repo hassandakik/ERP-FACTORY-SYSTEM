@@ -29,7 +29,7 @@ const MAINTENANCE =
 const EXCLUDED = /(whatsapp|email|openai|ai-|carrier|tracking|backup|restore|upload|import-excel)/i;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companies: Record<Mode, number>;
 let routes: RouteCase[] = [];
 let before: Record<Mode, Record<string, string>>;

@@ -8,6 +8,7 @@ import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows
 import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferOrderProcessing({
   destinationLocationId,
@@ -145,8 +146,8 @@ export function useStockTransferOrderProcessing({
           ? "Successfully updated stock transfer voucher"
           : "Successfully created stock transfer voucher",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers", editVoucherId] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       if (editVoucherId) navigate("/daybook");

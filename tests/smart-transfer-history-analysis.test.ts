@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inArray, like } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
-import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smartTransferHistoryAnalysis";
+import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
 
 const RUN_ID = `stha-${Date.now()}`;
 let companyId = 0;

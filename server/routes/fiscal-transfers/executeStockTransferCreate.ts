@@ -1,4 +1,5 @@
 // Extracted from ./create.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -21,7 +22,7 @@ import type { readStockTransferCreateBody } from "./readStockTransferCreateBody"
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);
-  if (context.role !== "POS" || !context.assignedLocationId) {
+  if (!hasRolePermission(context.role, "pos.terminal") || !context.assignedLocationId) {
     return null;
   }
   return context.assignedLocationId;
@@ -244,7 +245,7 @@ export async function executeStockTransferCreate(
     // the POS user's assigned location, not the transfer destination. A
     // replay already sent it; sending again would notify the branch twice
     // about one delivery.
-    if (req.user?.role === "POS" && !txResult.replayed)
+    if (hasRolePermission(req.user?.role, "pos.terminal") && !txResult.replayed)
       setImmediate(async () => {
         try {
           const recipientLocationId = await resolvePosTransferRecipientLocationId(req);

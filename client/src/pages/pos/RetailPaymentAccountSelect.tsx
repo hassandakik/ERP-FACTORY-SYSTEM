@@ -1,5 +1,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { RetailPaymentDraft } from "./retailPosTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface RetailPaymentAccounts {
   ledgers: Array<{ id: number; code: string; name: string; accountType: string }>;
@@ -79,6 +81,8 @@ export function RetailPaymentAccountPicker({
   className?: string;
   ariaLabel?: string;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const options = [
     ...(accounts?.ledgers ?? []).map((account) => ({
       value: `ledger:${account.id}`,
@@ -99,7 +103,7 @@ export function RetailPaymentAccountPicker({
       options={options}
       value={value}
       onChange={onValueChange}
-      placeholder="Select account"
+      placeholder={t("pos.retailPaymentAccountSelect.selectAccount")}
       ariaLabel={ariaLabel ?? "Payment account"}
       className={className}
       allowClear

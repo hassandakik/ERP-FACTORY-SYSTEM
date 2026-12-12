@@ -16,7 +16,7 @@ import {
   updateRetailPromotion,
   validateRetailPromotionInput,
   type RetailPromotionRow,
-} from "../server/services/retail/retailPromotions";
+} from "../server/services/retail/retail-promotions/retailPromotions";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const AT = new Date("2026-10-20T12:00:00Z");

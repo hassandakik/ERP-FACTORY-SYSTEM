@@ -3,7 +3,7 @@ import { logger } from "../../lib/logger";
 import { vouchers, voucherEntries, intercompanyPosConfigs } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
-import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { VoucherCorrectionError, editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 import type Decimal from "decimal.js";
 import { toMoney, type MoneyInput } from "../../lib/money";

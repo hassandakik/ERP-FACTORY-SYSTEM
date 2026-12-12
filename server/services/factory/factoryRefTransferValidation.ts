@@ -10,7 +10,7 @@ import { factoryTransferRef, type FactoryTransferInput, type FactoryTransferRow 
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
-import { committedFactoryBaleIds } from "./factoryBaleCommitments";
+import { committedFactoryBaleIds } from "./shared/factoryBaleCommitments";
 
 export type TransferCandidate = FactoryTransferRow & {
   stockItemId?: number;

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -179,7 +180,7 @@ export function registerChatbotAlertRoutes(app: Express) {
         const userRole = req.session.currentRole;
 
         // Only Admin/Owner can toggle chatbot
-        if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+        if (!hasRolePermission(userRole, "company.privileged")) {
           return res.status(403).json({ message: "Access denied" });
         }
 
@@ -190,7 +191,7 @@ export function registerChatbotAlertRoutes(app: Express) {
 
         // Admin/Owner manage users of their own company only; a user with no
         // role here answers exactly like a missing one. Developers manage all.
-        if (userRole !== "Developer") {
+        if (!hasRolePermission(userRole, "system.developer")) {
           const companyId = req.session.currentCompanyId;
           if (!companyId) return res.status(400).json({ message: "No company selected" });
           const [member] = await db
@@ -220,7 +221,7 @@ export function registerChatbotAlertRoutes(app: Express) {
     try {
       const userRole = req.session.currentRole;
 
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Access denied" });
       }
 

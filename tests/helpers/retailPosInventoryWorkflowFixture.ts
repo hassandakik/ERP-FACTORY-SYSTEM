@@ -17,7 +17,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 let PREFIX = "";
 export let ctx: TestContext;
-export let agent: request.SuperAgentTest;
+export let agent: ReturnType<typeof request.agent>;
 export let shirtId = 0; // $40, cost $16
 export let capId = 0; // $30, cost $10
 export let customerId = 0;

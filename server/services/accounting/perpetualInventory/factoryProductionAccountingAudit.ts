@@ -16,7 +16,7 @@ import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { companyBusinessDate } from "../companyBusinessDate";
-import { fxDay } from "../monetaryFxRates";
+import { fxDay } from "../monetary-fx/monetaryFxRates";
 import { getInventoryCutover, PERPETUAL_INVENTORY_POSTING_READY } from "./cutover";
 import { factoryStockValuation } from "./factoryValuation";
 import { factoryGoodsInTransitHeld, factoryStockJournalNumber } from "./factoryStockJournal";

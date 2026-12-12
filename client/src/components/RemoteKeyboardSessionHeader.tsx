@@ -44,7 +44,7 @@ export function RemoteKeyboardSessionHeader({
           onClick={() => void stopKeyboard()}
           data-testid="button-disable-remote-keyboard"
         >
-          {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Square className="mr-1 h-3 w-3" />}
+          {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <Square className="me-1 h-3 w-3" />}
           {t("Stop keyboard")}
         </Button>
       ) : (
@@ -55,7 +55,7 @@ export function RemoteKeyboardSessionHeader({
           onClick={() => void enableKeyboard()}
           data-testid="button-enable-remote-keyboard"
         >
-          {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="mr-1 h-3 w-3" />}
+          {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="me-1 h-3 w-3" />}
           {t("Enable keyboard")}
         </Button>
       )}

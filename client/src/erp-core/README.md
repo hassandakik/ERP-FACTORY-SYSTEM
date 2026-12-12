@@ -5,7 +5,7 @@ Use `@/erp-core` for new ERP-mode page presentation. This folder is a **composit
 ## Existing authoritative primitives
 
 - `ErpPage` composes the existing `PageShell` and `PageHeader`. Keep `layout="padded"` for old stock/report pages, `layout="workspace"` for new workspace screens, and `layout="core-erp"` where the ERP phone layout needs it.
-- `ErpSection`, `ErpToolbar`, `ErpPageActions`, `ErpDataTableToolbar` and `ErpSearchField` all reuse the existing shared components. Do not copy their markup into a new ERP implementation.
+- `ErpPageActions`, `ErpDataTableToolbar` and `ErpSearchField` all reuse the existing shared components. Do not copy their markup into a new ERP implementation.
 - `ErpLoadingState`, `ErpEmptyState`, `ErpErrorState` and `ErpSuccessState` reuse `page-state.tsx`. Existing specialized stock/report empty states are retained until their dedicated migration.
 - `ErpStatCard`, `ErpCard` and `ErpBadge` are aliases, not new KPI/status implementations.
 

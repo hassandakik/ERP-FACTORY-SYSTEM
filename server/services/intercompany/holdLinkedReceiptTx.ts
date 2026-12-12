@@ -9,7 +9,7 @@ type Current = {
   tradeId:number; relationshipId:number; sourceCompanyId:number; containerId:number;
   originalPostingDate:string; locationId:number; basis:string; state:"active"|"suspended"; version:number; hold:boolean;
   postingDate:string|null; heldPostingDate:string|null;
-  localChargeVoucherId:number|null; heldOptionalVoucherIds:unknown; stockHold:{stockApplied?:boolean;stockDay?:string;stock?:PeriodicHoldStock[]}|null;
+  localChargeVoucherId:number|null; chargedExcelReceipt:boolean; heldOptionalVoucherIds:unknown; stockHold:{stockApplied?:boolean;stockDay?:string;stock?:PeriodicHoldStock[]}|null;
 };
 
 function rowsOf<T>(result:unknown):T[] {
@@ -37,7 +37,12 @@ export async function loadLinkedReceiptHoldStateTx(
       (SELECT a.payload->'optionalVoucherIds' FROM public.intercompany_audit_events a
         WHERE a.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':'||effective.version::text
           AND a.event_type='intercompany-linked-receipt-lifecycle') AS "heldOptionalVoucherIds",
-      r.local_charge_voucher_id AS "localChargeVoucherId"
+      r.local_charge_voucher_id AS "localChargeVoucherId",
+      (r.accounting_basis='git' AND r.local_charge_total>0 AND EXISTS (
+        SELECT 1 FROM public.intercompany_import_batch_containers bc
+        JOIN public.intercompany_import_batches b ON b.id=bc.batch_id
+        WHERE bc.trade_id=t.id AND b.origin_kind='excel'
+      )) AS "chargedExcelReceipt"
     FROM public.intercompany_destination_receipts r
     JOIN public.intercompany_trades t ON t.id=r.trade_id AND t.destination_company_id=r.destination_company_id
       AND t.relationship_id=r.relationship_id AND t.state='active'
@@ -63,6 +68,10 @@ export async function holdLinkedReceiptTx(
     throw new Error("A reason is required");
   }
   const current=await loadLinkedReceiptHoldStateTx(tx,input);
+  if (current.chargedExcelReceipt) {
+    throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE",
+      "This offload has capitalized local charges. Stock and its payment vouchers must be corrected together.");
+  }
   if(current.version!==input.expectedVersion) throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","Linked receipt changed; refresh the offload and try again");
   if(input.expectedPostingDate && input.expectedPostingDate !== (current.postingDate??current.heldPostingDate??current.originalPostingDate)) {
     throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","The linked offload date changed; refresh the offload and try again");

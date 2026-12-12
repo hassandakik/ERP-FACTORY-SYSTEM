@@ -257,7 +257,7 @@ class FakeAudioContext {
   }
 }
 
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 
 const reply = (body: unknown) => ({ ok: true, json: async () => body, text: async () => "" }) as unknown as Response;
 
@@ -489,6 +489,17 @@ describe("factory container loading scan behavior", () => {
       )
     ).toHaveLength(1);
 
+    expect(await screen.findByText("QUANTITY EXCEEDED")).toBeInTheDocument();
+    expect(input).toHaveValue("");
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    expect(
+      harness.apiRequest.mock.calls.filter(
+        ([method, url]) => method === "POST" && url === "/api/factory/customer-orders/77/bales"
+      )
+    ).toHaveLength(1);
+
+    // Only a newly entered barcode can authorize the second scan.
     fireEvent.change(input, { target: { value: "REF-OVER" } });
     fireEvent.keyDown(input, { key: "Enter" });
 

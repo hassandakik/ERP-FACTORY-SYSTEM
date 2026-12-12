@@ -17,6 +17,8 @@ import {
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
+import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export function useBalesHistoryRowActions({
   editingNameValue,
@@ -71,13 +73,13 @@ export function useBalesHistoryRowActions({
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       setReturnToStockBale(null);
       const invoiceMsg = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${parseFloat(data.newGrandTotal || "0").toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
         : "";
       toast({ title: "Bale returned to stock", description: `Bale removed from order.${invoiceMsg}` });
     },
@@ -93,7 +95,7 @@ export function useBalesHistoryRowActions({
       return await modeApiRequest("POST", `/api/factory/bales/${id}/repack`, {});
     },
     onSuccess: async (response) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       setRepackConfirm(null);
       const data = await response.json();
       toast({ title: "Bale repacked", description: `New reference: ${data.newRefNum}` });
@@ -185,7 +187,7 @@ export function useBalesHistoryRowActions({
         label.priorityOrderId = result.priorityAllocation.orderId;
         label.priorityNumber = result.priorityAllocation.priority;
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
     } catch (error) {
       toast({
         title: "Reprint preparation failed",

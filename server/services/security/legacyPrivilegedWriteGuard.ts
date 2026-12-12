@@ -9,6 +9,7 @@ import {
 } from "./privilegedOperationPolicy";
 import { hydrateSessionNamedPermissions } from "./namedPermissionService";
 import { persistSecurityEvent } from "./securityAuditRuntime";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export interface LegacyPrivilegedWriteOptions {
   action: string;
@@ -111,7 +112,7 @@ export function requireLegacyPrivilegedWrite(options: LegacyPrivilegedWriteOptio
       } catch (auditError) {
         logger.error("Security audit persistence failed:", { error: auditError });
       }
-      return res.status(403).json({ message: "Forbidden" });
+      return res.status(403).json(apiError("ROLE_FORBIDDEN"));
     }
   };
 }

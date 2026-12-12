@@ -38,7 +38,24 @@ describe("layering debt ratchet", () => {
       "raw-fetch": { "client/src/pages/A.tsx": 1 },
       "route-db": { "server/routes/x/direct.ts": 1 },
       "vi-mock": { "tests/a.test.ts": 2 },
+      "route-step-chain": {},
+      "route-business-logic": {},
     });
+  });
+
+  it("counts step-chained route files and route files that write to the database", () => {
+    const root = fixture({
+      "server/routes/x/step.ts": "export async function loadStep(req, res) {\n  return { done: true as const, value: res.json({}) };\n}\n",
+      "server/routes/x/handler.ts": "const s1 = await loadStep(req, res);\nif (s1.done) return s1.value;\n",
+      "server/routes/x/writes.ts": "await db\n  .insert(things)\n  .values(row);\n",
+      "server/routes/x/tx.ts": "await db.transaction(async (tx) => tx.update(things).set({}));\n",
+      "server/routes/x/thin.ts": 'app.delete("/api/x", h);\nmap.delete(1);\n// db.insert(x)\nconst r = await updateThing(input);\n',
+      "server/routes/x/writes.test.ts": "await db.insert(things);\n",
+      "server/services/x.ts": "await db.insert(things);\n",
+    });
+    const result = measure(root);
+    expect(result["route-step-chain"]).toEqual({ "server/routes/x/handler.ts": 1, "server/routes/x/step.ts": 1 });
+    expect(result["route-business-logic"]).toEqual({ "server/routes/x/tx.ts": 1, "server/routes/x/writes.ts": 1 });
   });
 
   it("fails a rise or a new file and reports a fall as a drawdown", () => {

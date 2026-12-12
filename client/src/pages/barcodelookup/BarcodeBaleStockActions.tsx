@@ -73,7 +73,7 @@ export function BarcodeBaleStockActions({ bale, reference, location, onUpdated }
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid={recover ? "button-recover-lost-bale" : "button-move-stock-bale"}>
-        {recover ? <Undo2 className="mr-1 h-4 w-4" /> : <ArrowLeftRight className="mr-1 h-4 w-4" />}
+        {recover ? <Undo2 className="me-1 h-4 w-4" /> : <ArrowLeftRight className="me-1 h-4 w-4" />}
         {recover ? "Return to Stock" : "Move to Location"}
       </Button>
       <Dialog open={open} onOpenChange={next => { if (!busy) setOpen(next); }}>

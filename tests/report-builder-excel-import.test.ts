@@ -1,9 +1,9 @@
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { prepareWorkbookImport } from "../server/services/reportBuilder/excelImport";
-import { readBoundedWorkbookZip } from "../server/services/reportBuilder/importZip";
-import { parseXml } from "../server/services/reportBuilder/importXml";
+import { prepareWorkbookImport } from "../server/services/reportBuilder/import-template-draft/excelImport";
+import { readBoundedWorkbookZip } from "../server/services/reportBuilder/automation-grant/importZip";
+import { parseXml } from "../server/services/reportBuilder/automation-grant/importXml";
 import { REPORT_IMPORT_LIMITS } from "../server/services/reportBuilder/importLimits";
 
 async function fixture() {

@@ -4,12 +4,12 @@ import { qualityMatches, publicationPreviewEligible, type QualityEvidence } from
 import { publishTemplateSchema } from "../shared/reportBuilder/templateCommands";
 import { templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
-import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/qualityWorkbook";
-import { reconcileDataset } from "../server/services/reportBuilder/qualityReconciliation";
-import { validateReportOutput } from "../server/services/reportBuilder/reportQualityGate";
-import { artifactDigest } from "../server/services/reportBuilder/generatedArtifact";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
+import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/report-generation/qualityWorkbook";
+import { reconcileDataset } from "../server/services/reportBuilder/report-generation/qualityReconciliation";
+import { validateReportOutput } from "../server/services/reportBuilder/report-generation/reportQualityGate";
+import { artifactDigest } from "../server/services/reportBuilder/automation-grant/generatedArtifact";
 const id = "00000000-0000-4000-8000-000000000001",
   version = "00000000-0000-4000-8000-000000000002",
   run = "00000000-0000-4000-8000-000000000003";

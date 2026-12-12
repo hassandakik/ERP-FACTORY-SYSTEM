@@ -406,7 +406,7 @@ describe("Two-stage transfers through RETAIL-IN-TRANSIT", () => {
 
 describe("Retail transfer location assignments", () => {
   // A non-manager clerk assigned only to the second store.
-  let clerk: request.SuperAgentTest;
+  let clerk: ReturnType<typeof request.agent>;
   let otherStoreTransferId = 0;
 
   beforeAll(async () => {

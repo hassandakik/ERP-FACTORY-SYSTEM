@@ -12,7 +12,7 @@ const { transaction, execute, executeReportSource, authorizeReportSource } = vi.
   authorizeReportSource: vi.fn(),
 }));
 vi.mock("../server/db", () => ({ db: { transaction } }));
-vi.mock("../server/services/reportBuilder/sourceEngine", () => ({
+vi.mock("../server/services/reportBuilder/source-engine/sourceEngine", () => ({
   assertIndependentReportTransaction: vi.fn(),
   authorizeReportSource,
   executeReportSource,
@@ -22,8 +22,8 @@ vi.mock("../server/services/reportBuilder/sourceEngine", () => ({
   ],
 }));
 
-import { captureReportSnapshot } from "../server/services/reportBuilder/reportSnapshot";
-import { reportDateAt } from "../server/services/reportBuilder/snapshotProvenance";
+import { captureReportSnapshot } from "../server/services/reportBuilder/report-generation/reportSnapshot";
+import { reportDateAt } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 const grant = { canRead: async () => true };
 const inScope = <T>(work: () => T) =>

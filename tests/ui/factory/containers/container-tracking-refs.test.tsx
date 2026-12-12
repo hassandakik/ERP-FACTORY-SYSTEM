@@ -6,8 +6,8 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
-import FactoryContainerTracking from "@/pages/factory/FactoryContainerTracking";
-import { FinalizedContainerReferenceDialog } from "@/pages/factory/FinalizedContainerReferenceDialog";
+import FactoryContainerTracking from "@/pages/factory/production-intel-hub/FactoryContainerTracking";
+import { FinalizedContainerReferenceDialog } from "@/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog";
 import type { OrderDetail } from "@/pages/factory/factoryinvoicedetail/types";
 import { renderPage, respond, type RenderedPage } from "../../pageHarness";
 

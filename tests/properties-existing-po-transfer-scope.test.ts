@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existingPoTransferScope } from "../server/services/intercompany/existingPoReview";
+import { existingPoTransferScope } from "../server/services/intercompany/list-existing-po-review/existingPoReview";
 
 const otw = { containerStatus: "OTW", offloadDate: null, hasOffloadEvidence: false, containerDeleted: false };
 

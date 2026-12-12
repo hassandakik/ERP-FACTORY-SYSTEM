@@ -7,7 +7,7 @@
 import { expect } from "vitest";
 
 import { db } from "../../server/db";
-import { postFactoryVoucherTx } from "../../server/services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { FactoryWorld } from "./rolledBackFactoryApp";
 
 export const today = () => new Date().toISOString().slice(0, 10);

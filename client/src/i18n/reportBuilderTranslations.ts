@@ -27,8 +27,8 @@ const reportBuilderPhrases = [
   { en: "Could not load permissions", ar: "تعذّر تحميل الصلاحيات", fr: "Impossible de charger les autorisations" },
   {
     en: "Permissions are still loading",
-    ar: "لا تزال الصلاحيات قيد التحميل",
-    fr: "Les autorisations sont en cours de chargement",
+    ar: "لا تزال الأذونات قيد التحميل",
+    fr: "Les autorisations sont encore en cours de chargement",
   },
   {
     en: "Switch to this company to change its access",

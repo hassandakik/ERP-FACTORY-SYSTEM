@@ -28,10 +28,10 @@ export function AdvancesStatsCards({
             </span>
           </div>
           <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-            <Banknote className="h-4 w-4 text-amber-500" />
+            <Banknote className="h-4 w-4 text-warning-soft-foreground" />
             <span className="text-muted-foreground">Outstanding</span>
             <span
-              className="font-semibold font-mono text-amber-600 dark:text-amber-400"
+              className="font-semibold font-mono text-warning-soft-foreground"
               data-testid="text-advances-outstanding"
             >
               {fmt(stats.totalOutstanding)}

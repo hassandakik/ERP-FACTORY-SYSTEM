@@ -47,7 +47,11 @@ describe("Retail sales history — search", () => {
     await page.user.click(screen.getByTestId("retail-history-export"));
     await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledTimes(1));
     const [url] = mocks.downloadFromUrl.mock.calls[0] as unknown as [string];
-    expect(url).toBe("/api/pos/retail/sales/export.csv?receipt=R-001001&search=linen&barcode=ZR-0001&locationId=4");
+    const exported = new URL(url, "https://fixture.invalid");
+    expect(exported.pathname).toBe("/api/pos/retail/sales/export.csv");
+    expect(Object.fromEntries(exported.searchParams)).toEqual({
+      receipt: "R-001001", search: "linen", barcode: "ZR-0001", locationId: "4", timeZone: "UTC",
+    });
   });
 
   it("shows each sale's lines, discounts, tax and total", async () => {

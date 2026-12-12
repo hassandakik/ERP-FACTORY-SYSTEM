@@ -1,33 +1,58 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
- * ItemFormDialog — extracted sub-component.
- *
- * Extracted from FactorySheetsAndSacks.tsx during the Phase 4 god-file split.
+ * ItemFormDialog — extracted from FactorySheetsAndSacks.tsx during the Phase 4
+ * god-file split, built on FormDialog.
  */
-import { useId, useState, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import {
+  FormNumberField,
+  FormSelectField,
+  FormTextareaField,
+  FormTextField,
+} from "@/components/form-dialog/FormDialogFields";
+import { numberText, optionalText, requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormGrid } from "@/components/ui/form";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { FormSubmitButton } from "@/components/FormSubmitButton";
-import { Input } from "@/components/ui/input";
-import { DecimalInput, MoneyInput } from "@/components/ui/decimal-input";
-import { FormGrid } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 import type { SheetsAndSacksItem } from "../types";
 import { TYPES } from "../utils";
 import { ColorPicker } from "./ColorPicker";
-import { formatUsd } from "@/lib/moneyDisplay";
 
 const usd = (value: string | number) => formatUsd(parseFloat(String(value) || "0"), 2);
 
-export // ─── Item Form Dialog ─────────────────────────────────────────────────────────
-function ItemFormDialog({
+const itemSchema = z.object({
+  type: z.string(),
+  name: requiredText("Name is required"),
+  size: optionalText(),
+  packQty: numberText({ optional: true, nonNegative: true, integer: true }),
+  pcsPerPack: numberText({ optional: true, nonNegative: true, integer: true }),
+  unitPrice: numberText({ optional: true, nonNegative: true }),
+  rowColor: z.string(),
+  notes: optionalText(),
+});
+type ItemValues = z.infer<typeof itemSchema>;
+
+function valuesOf(existing?: SheetsAndSacksItem | null): ItemValues {
+  return {
+    type: existing?.type ?? "Sheet",
+    name: existing?.name ?? "",
+    size: existing?.size ?? "",
+    packQty: existing?.packQty != null ? String(existing.packQty) : "",
+    pcsPerPack: existing?.pcsPerPack != null ? String(existing.pcsPerPack) : "",
+    unitPrice: existing?.unitPrice != null ? String(existing.unitPrice) : "",
+    rowColor: existing?.rowColor ?? "",
+    notes: existing?.notes ?? "",
+  };
+}
+
+export function ItemFormDialog({
   open,
   onClose,
   existing,
@@ -37,18 +62,10 @@ function ItemFormDialog({
   existing?: SheetsAndSacksItem | null;
 }) {
   const { toast } = useToast();
-  const formId = useId();
-  const [type, setType] = useState<string>(existing?.type ?? "Sheet");
-  const [name, setName] = useState(existing?.name ?? "");
-  const [size, setSize] = useState(existing?.size ?? "");
-  const [packQty, setPackQty] = useState(existing?.packQty != null ? String(existing.packQty) : "");
-  const [pcsPerPack, setPcsPerPack] = useState(existing?.pcsPerPack != null ? String(existing.pcsPerPack) : "");
-  const [unitPrice, setUnitPrice] = useState(existing?.unitPrice ?? "");
-  const [rowColor, setRowColor] = useState(existing?.rowColor ?? "");
-  const [notes, setNotes] = useState(existing?.notes ?? "");
-
-  const totalPcs = useMemo(() => (parseInt(packQty) || 0) * (parseInt(pcsPerPack) || 0), [packQty, pcsPerPack]);
-  const totalValue = useMemo(() => totalPcs * (parseFloat(unitPrice) || 0), [totalPcs, unitPrice]);
+  const form = useFormDialogForm(itemSchema, valuesOf(existing));
+  const [packQty, pcsPerPack, unitPrice, rowColor] = form.watch(["packQty", "pcsPerPack", "unitPrice", "rowColor"]);
+  const totalPcs = (parseInt(packQty) || 0) * (parseInt(pcsPerPack) || 0);
+  const totalValue = totalPcs * (parseFloat(unitPrice) || 0);
 
   const recordChanges = useExistingRecordChangeAccess();
   const saveMutation = useMutation({
@@ -75,141 +92,88 @@ function ItemFormDialog({
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
 
-  const handleSubmit = () => {
-    if (!name.trim()) {
-      toast({ title: "Name is required", variant: "destructive" });
-      return;
-    }
-    saveMutation.mutate({
-      type,
-      name: name.trim(),
-      size: size.trim() || null,
-      quantity: totalPcs,
-      packQty: packQty !== "" ? parseInt(packQty) : null,
-      pcsPerPack: pcsPerPack !== "" ? parseInt(pcsPerPack) : null,
-      unitPrice: parseFloat(unitPrice) || 0,
-      rowColor: rowColor || null,
-      notes: notes.trim() || null,
-    });
-  };
-
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{existing ? "Edit Item" : "Add Item"}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-type`}>Type</Label>
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger id={`${formId}-type`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {t}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-name`}>
-              Name <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id={`${formId}-name`}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Purple Sheet 50kg"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-size`}>Size / Weight</Label>
-            <Input
-              id={`${formId}-size`}
-              value={size}
-              onChange={(e) => setSize(e.target.value)}
-              placeholder="e.g. 50kg, 100×80cm"
-            />
-          </div>
-          <FormGrid minColumnWidth="9rem" className="gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-packs`}>Qty (packs)</Label>
-              <DecimalInput
-                id={`${formId}-packs`}
-                step="1"
-                min="0"
-                value={packQty}
-                onChange={(e) => setPackQty(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-pieces`}># / Pack (pcs)</Label>
-              <DecimalInput
-                id={`${formId}-pieces`}
-                step="1"
-                min="0"
-                value={pcsPerPack}
-                onChange={(e) => setPcsPerPack(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-          </FormGrid>
-          <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Total pcs</span>
-            <span className="font-mono font-semibold">{totalPcs.toLocaleString("en-US")}</span>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-price`}>Price per piece ($)</Label>
-            <MoneyInput
-              id={`${formId}-price`}
-              min="0"
-              step="0.001"
-              value={unitPrice}
-              onChange={(e) => setUnitPrice(e.target.value)}
-              placeholder="0.000"
-            />
-          </div>
-          <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Total value</span>
-            <span className="font-mono font-semibold">{usd(totalValue)}</span>
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">Row Color</p>
-            <ColorPicker value={rowColor} onChange={setRowColor} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-notes`}>Notes</Label>
-            <Textarea
-              id={`${formId}-notes`}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional notes..."
-              className="resize-none"
-              rows={2}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <FormSubmitButton
-            type="button"
-            onClick={handleSubmit}
-            pending={saveMutation.isPending}
-            pendingLabel="Saving…"
-          >
-            {existing ? "Update" : "Add Item"}
-          </FormSubmitButton>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      form={form}
+      title={existing ? "Edit Item" : "Add Item"}
+      resetValues={() => valuesOf(existing)}
+      onSubmit={(values) =>
+        saveMutation.mutateAsync({
+          type: values.type,
+          name: values.name,
+          size: values.size || null,
+          quantity: totalPcs,
+          packQty: values.packQty !== "" ? parseInt(values.packQty) : null,
+          pcsPerPack: values.pcsPerPack !== "" ? parseInt(values.pcsPerPack) : null,
+          unitPrice: parseFloat(values.unitPrice) || 0,
+          rowColor: values.rowColor || null,
+          notes: values.notes || null,
+        })
+      }
+      pending={saveMutation.isPending}
+      submitLabel={existing ? "Update" : "Add Item"}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+    >
+      <FormSelectField
+        control={form.control}
+        name="type"
+        label="Type"
+        options={TYPES.map((t) => ({ value: t, label: t }))}
+      />
+      <FormTextField
+        control={form.control}
+        name="name"
+        label="Name"
+        required
+        inputProps={{ placeholder: "e.g. Purple Sheet 50kg" }}
+      />
+      <FormTextField
+        control={form.control}
+        name="size"
+        label="Size / Weight"
+        inputProps={{ placeholder: "e.g. 50kg, 100×80cm" }}
+      />
+      <FormGrid minColumnWidth="9rem" className="gap-3">
+        <FormNumberField
+          control={form.control}
+          name="packQty"
+          label="Qty (packs)"
+          inputProps={{ step: "1", min: "0", placeholder: "0" }}
+        />
+        <FormNumberField
+          control={form.control}
+          name="pcsPerPack"
+          label="# / Pack (pcs)"
+          inputProps={{ step: "1", min: "0", placeholder: "0" }}
+        />
+      </FormGrid>
+      <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
+        <span className="text-muted-foreground">Total pcs</span>
+        <span className="font-mono font-semibold">{totalPcs.toLocaleString("en-US")}</span>
+      </div>
+      <FormNumberField
+        control={form.control}
+        name="unitPrice"
+        label="Price per piece ($)"
+        inputProps={{ step: "0.001", min: "0", placeholder: "0.000" }}
+      />
+      <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
+        <span className="text-muted-foreground">Total value</span>
+        <span className="font-mono font-semibold">{usd(totalValue)}</span>
+      </div>
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium">Row Color</p>
+        <ColorPicker value={rowColor} onChange={(color) => form.setValue("rowColor", color, { shouldDirty: true })} />
+      </div>
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label="Notes"
+        textareaProps={{ placeholder: "Optional notes...", className: "resize-none", rows: 2 }}
+      />
+    </FormDialog>
   );
 }
-
-// ─── Deduct Dialog ────────────────────────────────────────────────────────────

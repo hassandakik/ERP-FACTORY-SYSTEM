@@ -70,7 +70,7 @@ function ReturnToStockOrderNotices({ info, releasingOpenLoading }: { info: Order
         </p>
       )}
       {info.status === "FINALIZED" && multipleBales && (
-        <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-sm">
+        <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft text-warning-soft-foreground text-sm">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <p>
             This order is <strong>finalized</strong>. Removing this bale will reduce invoice{" "}

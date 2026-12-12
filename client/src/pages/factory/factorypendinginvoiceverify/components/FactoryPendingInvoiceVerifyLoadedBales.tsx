@@ -27,15 +27,15 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
             <TableRow>
               <TableHead>Article</TableHead>
               <TableHead>Product</TableHead>
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="text-right">Weight (kg)</TableHead>
+              <TableHead className="text-end">Qty</TableHead>
+              <TableHead className="text-end">Weight (kg)</TableHead>
               {isAdminOrOwner && (
-                <TableHead className="text-right">
+                <TableHead className="text-end">
                   {verification.loadedItems.some((g) => g.pricingMode === "per_kg") ? "Price/KG" : "Price"}
                 </TableHead>
               )}
-              {isAdminOrOwner && <TableHead className="text-right">Total Price</TableHead>}
-              <TableHead className="text-right text-teal-500 dark:text-teal-400">Stock</TableHead>
+              {isAdminOrOwner && <TableHead className="text-end">Total Price</TableHead>}
+              <TableHead className="text-end text-teal-500 dark:text-teal-400">Stock</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -61,14 +61,14 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
                     {group.articleCode}
                   </TableCell>
                   <TableCell className="text-sm">{group.productName}</TableCell>
-                  <TableCell className="text-right font-mono">{group.qty}</TableCell>
-                  <TableCell className="text-right font-mono">{fmtNum(group.totalWeight || 0)}</TableCell>
-                  {isAdminOrOwner && <TableCell className="text-right font-mono">{fmtNum(unitRate)}</TableCell>}
+                  <TableCell className="text-end font-mono">{group.qty}</TableCell>
+                  <TableCell className="text-end font-mono">{fmtNum(group.totalWeight || 0)}</TableCell>
+                  {isAdminOrOwner && <TableCell className="text-end font-mono">{fmtNum(unitRate)}</TableCell>}
                   {isAdminOrOwner && (
-                    <TableCell className="text-right font-mono font-semibold">{fmtNum(displayTotal)}</TableCell>
+                    <TableCell className="text-end font-mono font-semibold">{fmtNum(displayTotal)}</TableCell>
                   )}
                   <TableCell
-                    className="text-right font-mono text-teal-600 dark:text-teal-400"
+                    className="text-end font-mono text-teal-600 dark:text-teal-400"
                     data-testid={`text-loaded-stock-${group.articleCode}`}
                   >
                     {(group.stockQty ?? 0) > 0 ? (

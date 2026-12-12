@@ -7,9 +7,10 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
 import { factoryPosSales, factoryPosSaleItems, ledgerAccounts } from "@shared/schema";
-import { eq, and, desc, inArray, isNull, asc } from "drizzle-orm";
+import { eq, and, desc, inArray, isNull, asc, count } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../../../services/accounting/postableLedgerAccountPolicy";
 
 export function registerPosSalesReadRoutes(app: Express) {
@@ -48,12 +49,18 @@ export function registerPosSalesReadRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const sales = await db
-        .select()
-        .from(factoryPosSales)
-        .where(eq(factoryPosSales.companyId, companyId))
-        .orderBy(desc(factoryPosSales.createdAt));
-      res.json(sales);
+      const scope = eq(factoryPosSales.companyId, companyId);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factoryPosSales)
+            .where(scope)
+            .orderBy(desc(factoryPosSales.createdAt), desc(factoryPosSales.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factoryPosSales).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

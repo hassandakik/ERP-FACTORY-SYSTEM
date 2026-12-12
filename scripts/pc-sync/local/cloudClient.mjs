@@ -37,7 +37,7 @@ export function createCloudClient(baseUrl, { fetch: doFetch = fetch, cookie = ""
     });
     const setCookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
     if (setCookies.length) sessionCookie = setCookies.map((c) => c.split(";")[0]).join("; ");
-    let json = null;
+    let json;
     try {
       json = await res.json();
     } catch {

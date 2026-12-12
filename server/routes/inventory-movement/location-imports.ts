@@ -29,6 +29,7 @@ import {
   locationImportBudget,
   locationImportConcurrency,
 } from "./location-importsHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerLocationImportRoutes(app: Express) {
   // Update cost prices by barcode for a location
@@ -58,7 +59,7 @@ export function registerLocationImportRoutes(app: Express) {
       try {
         const locationId = parseInt(req.params.locationId);
         if (isNaN(locationId)) {
-          return res.status(400).json({ message: "Invalid location ID" });
+          return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         }
 
         if (!req.session.currentCompanyId) {

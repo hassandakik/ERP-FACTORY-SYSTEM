@@ -4,9 +4,9 @@ import { voucherEntries } from "@shared/schema";
 
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
-import { planReadinessResolutionTx } from "../../inventory/inventoryReadinessResolution";
+import { planReadinessResolutionTx } from "../../inventory/inventory-readiness-resolution/inventoryReadinessResolution";
 import { infrastructurePostingIdentity, insertInfrastructureVoucherTx } from "../infrastructureVoucherIdentity";
-import { ensureSystemAccounts } from "../systemAccounts";
+import { ensureSystemAccounts } from "../system-accounts/systemAccounts";
 import { factoryCutoverBlockerMessage, factoryCutoverBlockers } from "./factoryCutoverBlockers";
 import { PERPETUAL_INVENTORY_POSTING_READY, getInventoryCutover } from "./cutover";
 import {

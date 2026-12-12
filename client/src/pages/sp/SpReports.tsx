@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -109,9 +110,8 @@ export default function SpReports() {
               <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
                 Correct final profit (USD)
               </label>
-              <Input
+              <NumericInput
                 id="sp-correct-net-profit"
-                type="number"
                 step="0.01"
                 value={correctedProfit}
                 onChange={(event) => setCorrectedProfit(event.target.value)}

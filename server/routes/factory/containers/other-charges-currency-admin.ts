@@ -17,12 +17,12 @@ import { z } from "zod";
 const fixOtherChargesCurrencyInput = {
   body: z.strictObject({ containerIds: z.array(z.union([z.number(), z.string()])) }),
 } satisfies RequestSchemas;
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { factoryContainers, factoryDaybookEntries, factoryContainerOtherCharges, vouchers } from "@shared/schema";
 import { eq, and, sql, ilike, ne } from "drizzle-orm";
-import { postFactoryVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Express) {
   // Preview and apply are both administrative repair operations. Developer is

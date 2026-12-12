@@ -12,7 +12,7 @@ export const formatNumericValue = (value: string | number): string => {
 };
 
 export const profitColor = (v: number) =>
-  v > 0 ? "text-green-600 dark:text-green-400" : v < 0 ? "text-red-600 dark:text-red-400" : "";
+  v > 0 ? "text-success-soft-foreground" : v < 0 ? "text-destructive-soft-foreground" : "";
 
 export const LOCATION_PALETTE = [
   {
@@ -23,9 +23,9 @@ export const LOCATION_PALETTE = [
   },
   {
     dot: "bg-emerald-500",
-    text: "text-emerald-700 dark:text-emerald-300",
+    text: "text-success-soft-foreground",
     badge:
-      "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700",
+      "bg-success-soft text-success-soft-foreground border border-success-soft-border",
   },
   {
     dot: "bg-violet-500",
@@ -35,15 +35,15 @@ export const LOCATION_PALETTE = [
   },
   {
     dot: "bg-amber-500",
-    text: "text-amber-700 dark:text-amber-300",
+    text: "text-warning-soft-foreground",
     badge:
-      "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700",
+      "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
   },
   {
-    dot: "bg-rose-500",
-    text: "text-rose-700 dark:text-rose-300",
+    dot: "bg-destructive",
+    text: "text-destructive-soft-foreground",
     badge:
-      "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700",
+      "bg-destructive-soft text-destructive-soft-foreground border border-destructive-soft-border",
   },
   {
     dot: "bg-cyan-500",
@@ -53,9 +53,9 @@ export const LOCATION_PALETTE = [
   },
   {
     dot: "bg-orange-500",
-    text: "text-orange-700 dark:text-orange-300",
+    text: "text-warning-soft-foreground",
     badge:
-      "bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-700",
+      "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
   },
   {
     dot: "bg-pink-500",

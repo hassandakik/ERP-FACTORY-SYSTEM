@@ -121,7 +121,7 @@ export function startScheduler() {
   cron.schedule(
     "20 * * * *",
     createSchedulerTick("recurringJournals", async () => {
-      const { runDueRecurringJournals } = await import("../accounting/recurringJournalService");
+      const { runDueRecurringJournals } = await import("../accounting/recurring-journal/recurringJournalService");
       await runDueRecurringJournals();
     }),
     { timezone: "UTC" }
@@ -198,7 +198,7 @@ export function startScheduler() {
     "30 3 * * *",
     createSchedulerTick("convergenceReconciliation", async () => {
       const { runScheduledConvergenceReconciliation } =
-        await import("../accounting/scheduledConvergenceReconciliation");
+        await import("../accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation");
       await runScheduledConvergenceReconciliation();
     }),
     {

@@ -20,14 +20,14 @@ import { storage } from "../../storage";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { removeFactoryDaybookMirrorTx } from "../../services/accounting/factoryDaybookMirrorRemoval";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { getClientDate } from "../../lib/dateUtils";
 import {
   isPaymentReceiptVoucherType,
   shouldUseCentralPaymentReceiptDeletion,
-} from "../../services/accounting/paymentReceiptDeletionPolicy";
+} from "../../services/accounting/payment-receipt/paymentReceiptDeletionPolicy";
 import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
-import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import type { DatabaseOrTransaction } from "../../db";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 

@@ -1,10 +1,12 @@
 /**
  * Production static client serving.
  *
- * Serves the built SPA from server/public with proper cache headers, returns
- * a hard 404 for missing /assets/* files (so the index.html fallback is never
- * served as JavaScript), and falls back to index.html for SPA routing.
- * Extracted from server/index.ts; behaviour is unchanged.
+ * serveProductionStaticAssets serves the built SPA files from server/public
+ * with proper cache headers and returns a hard 404 for missing /assets/* files
+ * (so the index.html fallback is never served as JavaScript). server/index.ts
+ * mounts it BEFORE the session middleware, so asset requests never read or
+ * touch the session row. serveProductionClient, mounted after every route,
+ * adds the JSON 404 for unknown /api paths and the index.html SPA fallback.
  */
 import express from "express";
 import type { Express } from "express";
@@ -17,14 +19,15 @@ export function registerMissingApiJsonHandler(app: Express): void {
   });
 }
 
-export function serveProductionClient(app: Express): void {
-  // Custom static file serving with proper cache headers
+function builtClientPath(): string {
   const distPath = path.resolve(import.meta.dirname, "public");
-
   if (!fs.existsSync(distPath)) {
     throw new Error(`Could not find the build directory: ${distPath}, make sure to build the client first`);
   }
+  return distPath;
+}
 
+export function serveProductionStaticAssets(app: Express, distPath: string = builtClientPath()): void {
   // Serve static assets with cache control
   app.use(
     express.static(distPath, {
@@ -48,7 +51,9 @@ export function serveProductionClient(app: Express): void {
   app.use("/assets", (_req, res) => {
     res.status(404).end();
   });
+}
 
+export function serveProductionClient(app: Express, distPath: string = builtClientPath()): void {
   // API routes must never fall through to the SPA's HTML index page. A missing
   // API route otherwise returns HTTP 200 + <!DOCTYPE html>, breaking JSON readers.
   registerMissingApiJsonHandler(app);

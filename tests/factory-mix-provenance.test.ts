@@ -9,7 +9,7 @@ import {
   buildPhase4ProvenanceReport,
   classifySupplierStockCoverage,
   phase4MixProvenanceCsv,
-} from "../server/services/factory/mixProvenanceAudit";
+} from "../server/services/factory/mix-provenance-audit/mixProvenanceAudit";
 
 describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
   it("covers a negative receipt row only when a corresponding ADD stock pool exists", () => {

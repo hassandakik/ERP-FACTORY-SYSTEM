@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AlertTriangle, ArrowRight, KeyRound, MessageCircle, Settings } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { translateApprovedInterfaceText } from "@/components/ApplicationInterfaceTranslator";
+import { useApprovedInterfaceTextTranslator } from "@/hooks/useApprovedInterfaceTextTranslator";
 import { SearchField } from "@/components/ui/search-field";
 import { searchAny } from "@shared/searchNormalization";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +76,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
   const [location] = useLocation();
   const [query, setQuery] = useState("");
   const { t, language } = useApplicationLanguage();
+  const translateInterfaceText = useApprovedInterfaceTextTranslator(language);
   const { selectedCompany } = useCompany();
   const { conflictCount } = useConnectivity();
   const { isItemVisible, sections: visibleSections } = useErpVisibleSections(user);
@@ -159,7 +160,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
 
   const needle = query.trim();
   // Search English and translated labels with the shared case/accent/punctuation normalization.
-  const matches = (text: string) => searchAny(needle, text, translateApprovedInterfaceText(text, language));
+  const matches = (text: string) => searchAny(needle, text, translateInterfaceText(text));
   const filtered = needle
     ? groups
         .map((group) => ({

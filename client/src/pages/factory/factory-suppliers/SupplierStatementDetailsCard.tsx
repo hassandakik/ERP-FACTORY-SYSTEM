@@ -15,7 +15,7 @@ export function SupplierStatementDetailsCard({
     <div className="rounded-xl border overflow-hidden">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 text-left cursor-pointer hover-elevate"
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 text-start cursor-pointer hover-elevate"
         onClick={() => toggleStmtSection("supplierDetails")}
         aria-expanded={!collapsedStmtSections.has("supplierDetails")}
       >

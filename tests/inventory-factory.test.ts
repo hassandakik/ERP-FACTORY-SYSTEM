@@ -46,12 +46,12 @@ import {
 } from "../server/services/accounting/perpetualInventory/factoryCutoverBlockers";
 import { perpetualReadinessReport } from "../server/services/accounting/perpetualInventory/readiness";
 import { syncContainerStockInTx } from "../server/services/accounting/perpetualInventory/stockReceipts";
-import { assertStockEntryHasCostedMixTx } from "../server/services/factory/baleCostBasis";
+import { assertStockEntryHasCostedMixTx } from "../server/services/factory/bale-cost-basis/baleCostBasis";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { createStockAdjustment } from "../server/storage/stock-ops/transfers-create";
 import { updateStockAdjustment } from "../server/storage/stock-ops/transfers-update";
-import { provisionalTransferImportRate } from "../server/routes/stockTransferImportPosting";
+import { provisionalTransferImportRate } from "../server/routes/import/stockTransferImportPosting";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
@@ -66,7 +66,7 @@ const today = day(0);
 const CUTOVER = "2026-01-01";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let customerId: number;
 let sequence = 0;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("wave17b-test", work);

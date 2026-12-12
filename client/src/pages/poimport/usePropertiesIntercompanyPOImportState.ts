@@ -24,6 +24,7 @@ import {
   type WorkbookPreview,
 } from "./PropertiesIntercompanyPOImportTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function usePropertiesIntercompanyPOImportState() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -38,7 +39,7 @@ export function usePropertiesIntercompanyPOImportState() {
   const [preview, setPreview] = useState<WorkbookPreview | null>(null);
   const [previewCompanyId, setPreviewCompanyId] = useState<number | null>(null);
   const [supplierId, setSupplierId] = useState("");
-  const [importDate, setImportDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [importDate, setImportDate] = useState(toIsoLocalDate(new Date()));
   const [defaultDestinationId, setDefaultDestinationId] = useState("");
   const [destinations, setDestinations] = useState<PropertiesContainerDestinations>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);

@@ -201,7 +201,9 @@ try {
 } catch (error) {
   try {
     await client.query("ROLLBACK");
-  } catch {}
+  } catch {
+    // Nothing to roll back: the failure happened outside a transaction.
+  }
   report.error = error instanceof Error ? error.message : String(error);
   console.error(`FAIL  ${report.error}`);
   finish(1);

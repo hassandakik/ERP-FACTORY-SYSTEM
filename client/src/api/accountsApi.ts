@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 
 export const accountsApi = {
   createLedgerAccount: (data: {
@@ -8,7 +9,7 @@ export const accountsApi = {
     parentId?: number | null;
     companyId?: number;
     [key: string]: unknown;
-  }) => apiRequest("POST", "/api/ledger-accounts", data),
+  }) => apiRequest("POST", API.ledgerAccounts.list.path, data),
 
   updateLedgerAccount: (
     id: number,

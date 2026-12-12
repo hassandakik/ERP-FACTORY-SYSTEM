@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryWorkerDetailState.ts
-import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
+import { FACTORY_WORKERS_HUB_TABS } from "@/pages/factory/config/navigationPresentation";
 import type { useFactoryWorkerDetailContext } from "./useFactoryWorkerDetailContext";
 
 export function useFactoryWorkerDetailTabVisibility({

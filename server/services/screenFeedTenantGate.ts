@@ -10,10 +10,11 @@
  * selection). Every other controller must share an active company with the
  * target — either via live presence or a heartbeating ERP browser tab.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { userPresence } from "@shared/schema";
 import { db } from "../db";
-import { listRemoteControlTabs } from "./remoteControlSessionService";
+import { listRemoteControlTabs } from "./remote-control-session/remoteControlSessionService";
 
 const PRESENCE_TTL_MS = 3 * 60 * 1000;
 
@@ -73,7 +74,7 @@ export async function assertScreenFeedTenantAccess(
   const controllerCompanyId = positiveCompanyId(input.controllerCompanyId);
   const role = String(input.controllerRole ?? "");
 
-  if (role === "Developer") {
+  if (hasRolePermission(role, "system.developer")) {
     const tabCompany = tabCompanyForTarget(watchedUserId, controllerCompanyId);
     const presenceCompany = tabCompany ?? (await presenceCompanyLookup(watchedUserId));
     const companyId = controllerCompanyId ?? presenceCompany;

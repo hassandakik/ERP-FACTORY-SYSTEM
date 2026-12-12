@@ -25,7 +25,7 @@
       "classification": "hybrid",
       "phaseOwner": "2A",
       "entryPoints": ["POST /api/vouchers/journal", "journal edit", "journal delete"],
-      "evidence": ["server/services/accounting/manualJournalPosting.ts", "server/services/accounting/voucherLifecycleService.ts", "server/routes/voucherRoutes.ts"],
+      "evidence": ["server/services/accounting/manualJournalPosting.ts", "server/services/accounting/voucher-lifecycle/voucherLifecycleService.ts", "server/routes/voucherRoutes.ts"],
       "centralizedSubset": "active journals with stable client identity; active Journal edit and deletion",
       "passthrough": "optional drafts and optional lifecycle transitions"
     },
@@ -43,7 +43,7 @@
       "classification": "hybrid",
       "phaseOwner": "2B",
       "entryPoints": ["POST /api/vouchers/payment-receipt", "Payment/Receipt edit", "Payment/Receipt delete"],
-      "evidence": ["server/services/accounting/paymentReceiptPosting.ts", "server/services/accounting/paymentReceiptDeletionPolicy.ts", "server/services/accounting/voucherLifecycleService.ts", "server/routes/voucherRoutes.ts"],
+      "evidence": ["server/services/accounting/payment-receipt/paymentReceiptPosting.ts", "server/services/accounting/payment-receipt/paymentReceiptDeletionPolicy.ts", "server/services/accounting/voucher-lifecycle/voucherLifecycleService.ts", "server/routes/voucherRoutes.ts"],
       "centralizedSubset": "active identified Payment/Receipt creation, active edit, and plain active deletion",
       "passthrough": "optional vouchers, POS receipts, payroll vouchers, and specialized deletion workflows"
     },
@@ -60,7 +60,7 @@
       "classification": "legacy-isolated",
       "phaseOwner": "2C",
       "entryPoints": ["stock transfer create", "stock transfer edit", "stock transfer delete"],
-      "evidence": ["server/routes/voucherRoutes.ts", "server/services/stockTransferDeletion.ts"],
+      "evidence": ["server/routes/voucherRoutes.ts", "server/services/stock-transfer-deletion/stockTransferDeletion.ts"],
       "reason": "source and destination inventory plus accounting must converge atomically"
     },
     {
@@ -84,7 +84,7 @@
       "classification": "legacy-isolated",
       "phaseOwner": "2D",
       "entryPoints": ["factory customer-order charge posting"],
-      "evidence": ["server/routes/factory/customer-orders/orderChargesRoutes.ts"],
+      "evidence": ["server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts"],
       "reason": "order-charge posting is a specialized factory accounting path outside the generic voucher subset"
     },
     {

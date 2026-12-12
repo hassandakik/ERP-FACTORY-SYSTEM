@@ -15,7 +15,7 @@ let locationId: number;
 let stockItemId: number;
 let bankAccountId: number;
 let payableAccountId: number;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function accountId(subType: string): Promise<number> {
   const result = await pool.query<{ id: number }>(

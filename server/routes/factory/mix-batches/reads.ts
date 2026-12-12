@@ -1,3 +1,5 @@
+import { maskMixCosts } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
  * factoryMixBatchRoutes: FactoryMixBatchRead endpoints.
  *
@@ -16,25 +18,31 @@ import { toMoney } from "../../../lib/money";
 import {
   getHistoricalMixBatchReconciliation,
   historicalMixAuditCsv,
-} from "../../../services/factory/historicalMixBatchReconciliation";
-import { getPhase4MixProvenanceReport, phase4MixProvenanceCsv } from "../../../services/factory/mixProvenanceAudit";
+} from "../../../services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation";
+import { getPhase4MixProvenanceReport, phase4MixProvenanceCsv } from "../../../services/factory/mix-provenance-audit/mixProvenanceAudit";
 import {
   getPhase5MixDownstreamReconciliation,
   phase5MixDownstreamCsv,
-} from "../../../services/factory/mixDownstreamAudit";
-import { getPhase6MixLifecycleReport, phase6MixLifecycleCsv } from "../../../services/factory/mixLifecycleAudit";
-import { getMixMonitorStatus } from "../../../services/factory/mixIntegrityMonitor";
+} from "../../../services/factory/mix-downstream-audit/mixDownstreamAudit";
+import { getPhase6MixLifecycleReport, phase6MixLifecycleCsv } from "../../../services/factory/mix-lifecycle-audit/mixLifecycleAudit";
+import { getMixMonitorStatus } from "../../../services/factory/mix-integrity-monitor/mixIntegrityMonitor";
 
 export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
+      if (!reportAccess) return;
+
+      if (["integrity-monitor", "lifecycle-audit", "downstream-audit", "raw-provenance-audit", "historical-audit"].includes(String(req.query.profile)) && !reportAccess.visibility.costs) {
+        return res.status(403).json({ message: "Recorded mix costs are restricted." });
+      }
 
       // Phase 7: lightweight stored monitor status. This GET does not
       // trigger a full scan or write any alert.
       if (req.query.profile === "integrity-monitor") {
-        const role = String(req.session.currentRole || req.session.role || "")
+        const role = String(reportAccess.context.role)
           .trim()
           .toLowerCase();
         if (!["admin", "owner", "developer", "dev"].includes(role)) {
@@ -48,7 +56,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
 
       // Phase 6: historical status, used kg and carry-forward integrity.
       if (req.query.profile === "lifecycle-audit") {
-        const role = String(req.session.currentRole || req.session.role || "")
+        const role = String(reportAccess.context.role)
           .trim()
           .toLowerCase();
         if (!["admin", "owner", "developer", "dev"].includes(role)) {
@@ -69,7 +77,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
 
       // Phase 5: all-mix downstream production/bale/sales/GL lineage.
       if (req.query.profile === "downstream-audit") {
-        const role = String(req.session.currentRole || req.session.role || "")
+        const role = String(reportAccess.context.role)
           .trim()
           .toLowerCase();
         if (!["admin", "owner", "developer", "dev"].includes(role)) {
@@ -91,7 +99,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       // Phase 4 supplier and ADD/raw-stock provenance. Access and exports
       // are privileged and never mutate historical production records.
       if (req.query.profile === "raw-provenance-audit") {
-        const role = String(req.session.currentRole || req.session.role || "")
+        const role = String(reportAccess.context.role)
           .trim()
           .toLowerCase();
         if (!["admin", "owner", "developer", "dev"].includes(role)) {
@@ -117,7 +125,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       // adding an unregistered dynamic route or changing route order.
       if (req.query.profile === "historical-audit") {
         // Deleted mix source rows and complete costing provenance are sensitive.
-        const role = String(req.session.currentRole || req.session.role || "")
+        const role = String(reportAccess.context.role)
           .trim()
           .toLowerCase();
         if (!["admin", "owner", "developer", "dev"].includes(role)) {
@@ -165,10 +173,10 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
           .orderBy(desc(factoryMixBatches.createdAt));
 
         return res.json(
-          rows.map((batch) => ({
+          rows.map((batch) => maskMixCosts({
             ...batch,
             remainingKg: toMoney(batch.totalWeightKg).minus(toMoney(batch.usedKg)).toFixed(3),
-          }))
+          }, reportAccess.visibility.costs))
         );
       }
 
@@ -196,8 +204,8 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       });
 
       res.set("X-ERP-Payload-Profile", "mix-batches-historical-stored-costs");
-      res.set("Cache-Control", "private, max-age=10");
-      res.json(enriched);
+      res.set("Cache-Control", "private, no-store");
+      res.json(enriched.map(row => maskMixCosts(row, reportAccess.visibility.costs)));
     } catch (error: unknown) {
       logger.error("Error fetching mix batches:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -211,7 +219,10 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
+      if (!reportAccess) return;
 
+      if (!reportAccess.visibility.costs) return res.status(403).json({ message: "Recorded mix costs are restricted." });
       const result = await pool.query(
         `SELECT s.id,
                 s.mix_batch_id AS "mixBatchId",
@@ -255,6 +266,8 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
+      if (!reportAccess) return;
 
       const id = parseId(req.params.id);
 
@@ -266,8 +279,8 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
 
       if (!batch) return res.status(404).json({ message: "Mix batch not found" });
 
-      res.set("Cache-Control", "private, max-age=30");
-      res.json({ ...batch, remainingKg: toMoney(batch.totalWeightKg).minus(toMoney(batch.usedKg)).toFixed(3) });
+      res.set("Cache-Control", "private, no-store");
+      res.json(maskMixCosts({ ...batch, remainingKg: toMoney(batch.totalWeightKg).minus(toMoney(batch.usedKg)).toFixed(3) }, reportAccess.visibility.costs));
     } catch (error: unknown) {
       logger.error("Error fetching mix batch:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

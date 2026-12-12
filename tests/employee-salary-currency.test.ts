@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { salaryZmwToUsd } from "../server/routes/employeeSalaryCurrency";
+import { salaryZmwToUsd } from "../server/routes/employee/employeeSalaryCurrency";
 describe("Kwacha salary entry", () => {
   it("converts Kwacha salary to USD once", () => {
     expect(salaryZmwToUsd("2150", "21.5")).toBe("100.00");

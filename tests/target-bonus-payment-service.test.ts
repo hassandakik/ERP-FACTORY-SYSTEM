@@ -27,7 +27,7 @@ vi.mock("../server/lib/httpHandlers", () => ({
     }
   },
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   postErpVoucherTx: harness.voucher,
 }));
 vi.mock("../server/services/factory/factoryDaybookWriter", () => ({
@@ -40,7 +40,7 @@ vi.mock("../server/routes/helpers/auditHelpers", () => ({
 import {
   postTargetBonusPayments,
   reverseTargetBonusPayment,
-} from "../server/services/factory/targetBonusPaymentService";
+} from "../server/services/factory/target-bonus-payment/targetBonusPaymentService";
 
 const actor = { userId: "user-admin", username: "Administrator" };
 const command = {

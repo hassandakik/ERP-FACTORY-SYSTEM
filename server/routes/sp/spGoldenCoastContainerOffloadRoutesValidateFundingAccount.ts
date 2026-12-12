@@ -7,12 +7,12 @@ import { privilegedRequestBudget } from "../../middleware/privilegedEndpointSecu
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
-} from "../../services/accounting/goldenCoastAccounts";
+} from "../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import type {
   GoldenCoastPhase8PostingAccount,
   GoldenCoastPhase8RoleAccounts,
-} from "../../services/accounting/goldenCoastContainerOffload";
-import { type DbLike, isGoldenCoastCompany } from "./spGoldenCoastCutoverFifoRoutes";
+} from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
+import { type DbLike, isGoldenCoastCompany } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { GoldenCoastPhase8RouteError } from "./spGoldenCoastRouteSupport";
 
 export const phase8RequestBudget = privilegedRequestBudget({ maxBodyBytes: 64 * 1024, maxCollectionItems: 100 });

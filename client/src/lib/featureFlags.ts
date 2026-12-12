@@ -10,3 +10,7 @@
  *            no IndexedDB access, no UI indicators. Best for performance.
  */
 export const OFFLINE_MODE_ENABLED = false;
+
+// Narrow, independently reversible rollout. The wider offline stack stays off.
+export const OFFLINE_POS_CASH_ENABLED = import.meta.env.VITE_OFFLINE_POS_CASH_ENABLED === "1";
+export const SHOW_BROWSER_OFFLINE_CONTROLS = OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED;

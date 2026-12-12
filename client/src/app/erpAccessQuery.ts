@@ -1,4 +1,4 @@
-import { companyQueryKey } from "@/lib/companyQueryScope";
+import { sessionKeys } from "@/lib/queryKeys";
 import { accessQueryPolicy } from "@/lib/queryPolicies";
 
 /**
@@ -11,7 +11,7 @@ export function erpPageAccessQueryOptions(
   hasUser: boolean,
 ) {
   return {
-    queryKey: companyQueryKey("/api/my-erp-pages", companyId),
+    queryKey: sessionKeys.erpPages(companyId),
     ...accessQueryPolicy,
     enabled: Boolean(hasUser && companyId != null),
   };

@@ -5,14 +5,14 @@ Scope: source-code audit only (no production database writes, migrations or depl
 Branch: `feature/erp-supplier-returns-multi-container-average-cost`
 
 ## Source inspection
-- `server/routes/erpSupplierReturnRoutes.ts`: candidate matching, supplier and USD checks, preview, commit, audit history.
+- `server/routes/debug/erpSupplierReturnRoutes.ts`: candidate matching, supplier and USD checks, preview, commit, audit history.
 - `server/inventoryHelper.ts`: authoritative issue valuation and average cost.
 - `server/services/inventory/stockMovementIntegrityService.ts`: movement contract and validation.
 - `server/services/inventory/databaseStockMovementAdapter.ts`: movement persistence, idempotency and scope.
 - `migrations/controlled/20261113_001_erp_supplier_offload_returns.sql`: existing return batch/line audit schema.
-- `client/src/pages/factory/FactorySupplierReturns.tsx`: Excel import, single-source selection, preview and commit.
-- `client/src/pages/factory/erpSupplierReturnMatchWorkbook.ts` and its existing Vitest coverage.
-- `client/src/pages/factory/supplierReturnQuantityValidation.test.ts` and `package.json` scripts.
+- `client/src/pages/factory/supplier-returns/FactorySupplierReturns.tsx`: Excel import, single-source selection, preview and commit.
+- `client/src/pages/factory/supplier-returns/erpSupplierReturnMatchWorkbook.ts` and its existing Vitest coverage.
+- `client/src/pages/factory/supplier-returns/supplierReturnQuantityValidation.test.ts` and `package.json` scripts.
 - `scripts/audit-erp-supplier-inventory-cost.ts`: historical provenance auditor; not a general supplier-return reconciler.
 
 ## Verified behavior
@@ -52,7 +52,7 @@ npm run verify:migrations
 ```
 Focused existing front-end tests:
 ```sh
-node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts client/src/pages/factory/erpSupplierReturnMatchWorkbook.test.ts client/src/pages/factory/supplierReturnQuantityValidation.test.ts
+node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts client/src/pages/factory/supplier-returns/erpSupplierReturnMatchWorkbook.test.ts client/src/pages/factory/supplier-returns/supplierReturnQuantityValidation.test.ts
 ```
 
 ## Phase 1 exit

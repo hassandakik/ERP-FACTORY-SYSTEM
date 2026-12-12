@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 const prefix = "/api/intercompany-container-trading";
 
@@ -103,12 +104,7 @@ export function PropertiesProductionCutoverPanel({
     retry: false,
     mutationFn: async (body: NonNullable<typeof reviewedBody>) => {
       const evidence = await (await apiRequest("POST", prefix + "/production-cutover-review-export", body)).json();
-      const file = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = file;
-      link.download = "properties-production-otw-review.json";
-      link.click();
-      URL.revokeObjectURL(file);
+      downloadJson(evidence, "properties-production-otw-review.json");
     },
   });
   const start = () => {

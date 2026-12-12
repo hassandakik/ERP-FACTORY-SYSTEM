@@ -545,7 +545,7 @@ async function recordOne(page, id, tour) {
   await selectFixtureCompany(page, tour.company);
   const dir = path.join(output, id);
   await fs.mkdir(dir, { recursive: true });
-  let blocked = [];
+  const blocked = [];
   await page.setRequestInterception(true);
   const onRequest = (request) => {
     const method = request.method().toUpperCase();

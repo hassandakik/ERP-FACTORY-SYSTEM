@@ -8,8 +8,8 @@ import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { translateInterfaceTree } from "@/components/ApplicationInterfaceTranslator";
-import { FactoryComparisonFilters } from "@/pages/factory/FactoryComparisonFilterBar";
-import { defaultComparisonFilters } from "@/pages/factory/factoryComparisonFilters";
+import { FactoryComparisonFilters } from "@/pages/factory/document-price-comparison/FactoryComparisonFilterBar";
+import { defaultComparisonFilters } from "@/pages/factory/document-price-comparison/factoryComparisonFilters";
 import { translateMainCatchUpText } from "@/i18n/mainCatchUpTranslations";
 
 afterEach(cleanup);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
+import { confirmSackIntake } from "../server/services/retail/confirm-sack-intake/confirmSackIntake";
 import { db } from "../server/db";
 import {
   saveSackIntakeDraft,

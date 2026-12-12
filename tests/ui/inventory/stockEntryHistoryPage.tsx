@@ -1,6 +1,6 @@
 /** Mount Stock Entry History with today's bale groups, workers and production targets. */
 import React from "react";
-import StockEntryHistory from "@/pages/StockEntryHistory";
+import StockEntryHistory from "@/pages/stockentryhistory/StockEntryHistory";
 import { groupKey } from "@/pages/stockentryhistory/groupBaleHelpers";
 import type { BaleDetail, GroupRow, StockEntryHistoryPage } from "@/pages/stockentryhistory/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";

@@ -29,7 +29,7 @@ vi.mock("@/lib/queryClient", async (importOriginal) => ({
   apiRequest: api.apiRequest,
 }));
 
-import DailyScan from "@/pages/factory/DailyScan";
+import DailyScan from "@/pages/factory/bale-stock-entry/DailyScan";
 
 function bale(i: number, scanned: boolean) {
   return {

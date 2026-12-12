@@ -1,4 +1,4 @@
-import { FEATURE_KEYS } from "./schema";
+import { FEATURE_KEYS } from "./erpFeatureCatalog";
 
 /**
  * ERP Tester is a company-scoped operational role assignable to any company.

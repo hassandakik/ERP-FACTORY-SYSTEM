@@ -1,9 +1,9 @@
 // Extracted from ./immutableStockTransferRevisionRoutes.ts
 import type { Request, Response } from "express";
 import { logger } from "../../lib/logger";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import type { DbTransaction } from "../../db";
-import { type ImmutableRevisionResult } from "../../services/immutableStockTransferRevisionLifecycle";
+import { type ImmutableRevisionResult } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import { sendRevisedTransferWhatsApp } from "../../helpers/sendRevisedTransferWhatsApp";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";

@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -153,8 +154,7 @@ export function PaymentForm({
         </div>
         <div>
           <Label>Amount Received ({form.currency})</Label>
-          <Input
-            type="number"
+          <NumericInput
             step={form.currency === "CFA" ? "1" : "0.01"}
             value={form.amount}
             onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
@@ -164,8 +164,7 @@ export function PaymentForm({
         {form.currency !== "USD" && (
           <div>
             <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.000001"
               min="0"
               value={form.exchangeRate}
@@ -218,7 +217,7 @@ export function PaymentForm({
       )}
 
       {!form.cashAccountId && (
-        <p className="text-xs text-amber-600 dark:text-amber-400">
+        <p className="text-xs text-warning-soft-foreground">
           {apiBase === "/api/properties/rental"
             ? "Select a Properties cash/bank account. This receipt stays in Properties."
             : "Select a cash/bank account so this payment is posted to the Daybook."}

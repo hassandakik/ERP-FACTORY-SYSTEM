@@ -1,6 +1,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ContainerFormBody.tsx
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -82,9 +83,9 @@ export function ContainerFormPricing({
                 {sym}
                 {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 {currency !== "USD" && (
-                  <span className="text-xs text-muted-foreground font-normal ml-1"> {currency}</span>
+                  <span className="text-xs text-muted-foreground font-normal ms-1"> {currency}</span>
                 )}
-                <span className="text-xs text-muted-foreground font-normal ml-1.5">
+                <span className="text-xs text-muted-foreground font-normal ms-1.5">
                   ({rate.toLocaleString("en-US", { maximumFractionDigits: 7 })} ×{" "}
                   {kg.toLocaleString("en-US", { maximumFractionDigits: 2 })} kg)
                 </span>
@@ -95,7 +96,7 @@ export function ContainerFormPricing({
                 <span className="text-muted-foreground text-xs">≈ in USD</span>
                 <span className="font-mono tabular-nums text-xs text-muted-foreground">
                   ${totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-                  <span className="ml-1.5 opacity-70">
+                  <span className="ms-1.5 opacity-70">
                     ({sym}
                     {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} × {fx} FX)
                   </span>
@@ -142,8 +143,7 @@ export function ContainerFormPricing({
               </button>
             )}
           </div>
-          <Input
-            type="number"
+          <NumericInput
             value={fxRate}
             onChange={(e) => setFxRate(e.target.value)}
             disabled={currency === "USD" || fxRateSource === "auto"}
@@ -154,7 +154,7 @@ export function ContainerFormPricing({
         </div>
       </div>
       {currency !== "USD" && fxRateSource === "auto" && fxIsSuggestion && (
-        <p className="text-xs text-amber-600 dark:text-amber-400" data-testid="container-auto-fx-suggestion">
+        <p className="text-xs text-warning-soft-foreground" data-testid="container-auto-fx-suggestion">
           This is a suggested dated FX quote, not yet a recorded rate. Create/Update will confirm and audit the rate
           before saving. Admin or Owner permission is required.
         </p>
@@ -177,8 +177,7 @@ export function ContainerFormPricing({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <Label>Commission Amount</Label>
-          <Input
-            type="number"
+          <NumericInput
             value={formData.commissionAmount}
             onChange={(e) => setFormData((f) => ({ ...f, commissionAmount: e.target.value }))}
             placeholder="0.00"

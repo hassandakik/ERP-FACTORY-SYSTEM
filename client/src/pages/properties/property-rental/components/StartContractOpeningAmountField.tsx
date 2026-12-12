@@ -3,7 +3,7 @@
  * server prorates the opening period by calendar days.
  */
 import type { Dispatch, SetStateAction } from "react";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 
 export function StartContractOpeningAmountField<T extends { openingAmount: string }>({
@@ -18,8 +18,7 @@ export function StartContractOpeningAmountField<T extends { openingAmount: strin
   return (
     <div>
       <Label>Agreed Opening Amount</Label>
-      <Input
-        type="number"
+      <NumericInput
         min="0"
         step="0.01"
         value={form.openingAmount}

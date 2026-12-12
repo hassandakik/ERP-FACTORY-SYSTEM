@@ -94,7 +94,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
             disabled={pay.isPending || !chosen.length || !accountId || !isDate(paymentDate) || tooMany}
             onClick={() => pay.mutate()}
           >
-            {pay.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {pay.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {t("approvePay")} {usd(total)}
           </Button>
         </DialogFooter>

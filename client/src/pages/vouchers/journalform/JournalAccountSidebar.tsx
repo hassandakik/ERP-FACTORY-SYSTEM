@@ -40,7 +40,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
               onClick={() => handleOpenCreateAccountModal("journal", activeJournalRow ?? undefined)}
               data-testid="button-journal-create-account"
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <Plus className="h-4 w-4 me-1" />
               New
             </Button>
             <button
@@ -104,7 +104,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
                   type="button"
                   onClick={() => handleJournalAccountSelect(account)}
                   className={cn(
-                    "w-full text-left px-3 py-2 rounded-md text-sm hover-elevate active-elevate-2 flex items-center justify-between gap-2",
+                    "w-full text-start px-3 py-2 rounded-md text-sm hover-elevate active-elevate-2 flex items-center justify-between gap-2",
                     isHighlighted && "bg-accent",
                     isSelected && "bg-primary/10"
                   )}
@@ -118,11 +118,11 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
                       "text-xs font-mono",
                       account.type === "employee" || account.type === "supplier"
                         ? balance >= 0
-                          ? "text-red-600 dark:text-red-400"
-                          : "text-emerald-600 dark:text-emerald-400"
+                          ? "text-destructive-soft-foreground"
+                          : "text-success-soft-foreground"
                         : balance >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
+                          ? "text-success-soft-foreground"
+                          : "text-destructive-soft-foreground"
                     )}
                   >
                     {formatAmount(Math.abs(balance))}

@@ -14,7 +14,7 @@ import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { propertyUnits, propertyContracts, insertPropertyUnitSchema } from "@shared/schema";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createUnitInput, deleteUnitInput, updateUnitInput } from "../rentalWriteRouteSchemas";

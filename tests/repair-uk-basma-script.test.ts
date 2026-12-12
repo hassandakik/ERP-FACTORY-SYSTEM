@@ -36,7 +36,7 @@ vi.mock("../server/services/security/databaseScopeRuntimeContext", () => ({
   createTenantDatabaseScope: () => ({}),
   runWithDatabaseScopeRuntimeContext: (_scope: unknown, work: () => unknown) => work(),
 }));
-vi.mock("../server/services/factory/factoryVoucherPosting", () => ({
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
   postFactoryVoucherTx: async (_tx: unknown, request: PostedVoucher) => {
     if (state.recordPostings) state.posted.push(request);
     return { id: 1 };

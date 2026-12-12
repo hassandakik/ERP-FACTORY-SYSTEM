@@ -49,7 +49,7 @@ function ImportDialog({ model }: { model: ProfitModel }) {
           <div className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground space-y-1">
             <p className="font-medium text-foreground">Expected Excel format:</p>
             <p>Row 1 = headers. Supported column names (case-insensitive):</p>
-            <ul className="list-disc list-inside space-y-0.5 ml-1">
+            <ul className="list-disc list-inside space-y-0.5 ms-1">
               <li>
                 <strong>Code</strong> (required) — item code from ERP
               </li>
@@ -92,7 +92,7 @@ function ImportDialog({ model }: { model: ProfitModel }) {
             disabled={!model.importPreview || model.importPreview.rows.length === 0 || model.importLoading}
             data-testid="button-confirm-import"
           >
-            <Upload className="w-4 h-4 mr-2" />
+            <Upload className="w-4 h-4 me-2" />
             Add {model.importPreview?.rows.length ?? 0} Item(s) to Analysis
           </Button>
         </DialogFooter>
@@ -106,8 +106,8 @@ function ImportPreview({ model }: { model: ProfitModel }) {
   return (
     <div className="space-y-3">
       {preview.notFound.length > 0 && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-          <p className="text-sm font-medium text-amber-600 dark:text-amber-400 mb-1">
+        <div className="rounded-lg border border-warning-soft-border bg-warning-soft p-3">
+          <p className="text-sm font-medium text-warning-soft-foreground mb-1">
             {preview.notFound.length} code(s) not found in ERP:
           </p>
           <p className="text-xs text-muted-foreground font-mono">{preview.notFound.join(", ")}</p>
@@ -122,7 +122,7 @@ function ImportPreview({ model }: { model: ProfitModel }) {
                   {["Code", "Name", "Cost Price", "Avg Sell", "Profit", "Status"].map((heading) => (
                     <th
                       key={heading}
-                      className={`${heading === "Name" || heading === "Code" ? "text-left" : heading === "Status" ? "text-center" : "text-right"} px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide`}
+                      className={`${heading === "Name" || heading === "Code" ? "text-start" : heading === "Status" ? "text-center" : "text-end"} px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide`}
                     >
                       {heading}
                     </th>
@@ -142,14 +142,14 @@ function ImportPreview({ model }: { model: ProfitModel }) {
                     >
                       <td className="px-3 py-2 font-mono text-xs">{row.code}</td>
                       <td className="px-3 py-2 text-xs max-w-[200px] truncate">{row.name}</td>
-                      <td className="px-3 py-2 text-right text-xs tabular-nums">
+                      <td className="px-3 py-2 text-end text-xs tabular-nums">
                         {costPrice != null ? `$${costPrice.toFixed(2)}` : "—"}
                       </td>
-                      <td className="px-3 py-2 text-right text-xs tabular-nums">
+                      <td className="px-3 py-2 text-end text-xs tabular-nums">
                         {sellPrice != null ? `$${sellPrice.toFixed(2)}` : "—"}
                       </td>
                       <td
-                        className={`px-3 py-2 text-right text-xs tabular-nums font-semibold ${profit != null && profit > 0 ? "text-emerald-500" : profit != null && profit < 0 ? "text-red-500" : "text-muted-foreground"}`}
+                        className={`px-3 py-2 text-end text-xs tabular-nums font-semibold ${profit != null && profit > 0 ? "text-success-soft-foreground" : profit != null && profit < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
                       >
                         {profit != null ? `${profit < 0 ? "-" : ""}$${Math.abs(profit).toFixed(2)}` : "—"}
                       </td>
@@ -197,7 +197,7 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
             <Summary label="No PO Price" value={summary.missingPoCount} danger={summary.missingPoCount > 0} />
           </div>
           {summary.losingCount > 0 && (
-            <div className="flex gap-2 items-start rounded-lg border border-red-500/30 bg-red-500/5 p-2.5 text-sm text-red-600 dark:text-red-400">
+            <div className="flex gap-2 items-start rounded-lg border border-destructive-soft-border bg-destructive-soft p-2.5 text-sm text-destructive-soft-foreground">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{summary.losingCount} item(s) are cost-losing. Review before confirming.</span>
             </div>
@@ -226,7 +226,7 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
             Cancel
           </Button>
           <Button onClick={model.handleSaveProforma} disabled={model.isSaving} data-testid="button-confirm-save">
-            {model.isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+            {model.isSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Save className="w-4 h-4 me-2" />}
             {model.isSaving ? "Saving..." : "Save Proforma"}
           </Button>
         </DialogFooter>
@@ -239,7 +239,7 @@ function Summary({ label, value, danger = false }: { label: string; value: strin
   return (
     <div className="rounded-lg border p-2.5 bg-muted/30">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`text-sm font-semibold ${danger ? "text-red-500" : ""}`}>{value}</div>
+      <div className={`text-sm font-semibold ${danger ? "text-destructive-soft-foreground" : ""}`}>{value}</div>
     </div>
   );
 }

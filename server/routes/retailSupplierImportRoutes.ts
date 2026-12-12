@@ -9,7 +9,7 @@ import { describeRetailSupplierBarcode } from "../services/retail/retailSupplier
 import {
   postRetailSupplierPurchase,
   retailSupplierPurchaseSchema,
-} from "../services/retail/retailSupplierPurchaseService";
+} from "../services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import {
   listRetailSupplierPurchases,
   getRetailSupplierPurchaseDetail,

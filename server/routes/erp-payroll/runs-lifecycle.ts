@@ -1,3 +1,5 @@
+import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
+import { restoreRunAdvanceDeductionsTx } from "../../services/payroll/advanceDeductionSources";
 /**
  * payrollRoutes: PayrollRunLifecycle endpoints.
  *
@@ -6,21 +8,14 @@
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { eq, and, inArray, isNull, sql } from "drizzle-orm";
+import { HttpError } from "../../lib/httpError";
+import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { payrollRunActionInput } from "./payrollWriteSchemas";
-import {
-  erpPayrollRunItems,
-  erpPayrollRuns,
-  factoryWorkerDeductions,
-  salaryAdvanceDeductions,
-  salaryAdvances,
-  vouchers,
-} from "@shared/schema";
-import { MoneyDecimal, toMoney } from "../../lib/money";
+import { erpPayrollRunItems, erpPayrollRuns, factoryWorkerDeductions, vouchers } from "@shared/schema";
 
 export function registerPayrollRunLifecycleRoutes(app: Express) {
   // Delete a DRAFT payroll run
@@ -66,6 +61,12 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
           .where(and(eq(erpPayrollRuns.id, runId), eq(erpPayrollRuns.companyId, companyId)));
         if (!run) return res.status(404).json({ message: "Payroll run not found" });
         if (run.status !== "PAID") return res.status(400).json({ message: "Only PAID runs can be undone" });
+        const correction = await readPayrollCorrectionEligibility(companyId, runId, run.date, run.status, []);
+        if (correction.locked || correction.revision)
+          return res.status(409).json({
+            code: "MANAGEMENT_PAYROLL_LOCKED",
+            message: "Use Correct closed payroll; the original payment and deductions must remain intact.",
+          });
 
         await db.transaction(async (tx) => {
           // 1. Find and soft-delete the SAL- voucher tied to this run
@@ -83,46 +84,10 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
             await tx.update(vouchers).set({ deletedAt: new Date() }).where(eq(vouchers.id, v.id));
           }
 
-          // 2. Reverse advance deductions for each run item
-          const runItems = await tx.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
-          const payMonth = run.date.substring(0, 7);
-
-          for (const item of runItems) {
-            const deductAmt = toMoney(item.deduction);
-            if (deductAmt.lte(0) || !item.employeeId) continue;
-
-            // Find advance deductions recorded for this payroll month for this employee's advances
-            const empAdvances = await tx
-              .select({ id: salaryAdvances.id })
-              .from(salaryAdvances)
-              .where(and(eq(salaryAdvances.employeeId, item.employeeId), eq(salaryAdvances.companyId, companyId)));
-            const advanceIds = empAdvances.map((a) => a.id);
-            if (advanceIds.length === 0) continue;
-
-            const deductions = await tx
-              .select()
-              .from(salaryAdvanceDeductions)
-              .where(
-                and(
-                  inArray(salaryAdvanceDeductions.salaryAdvanceId, advanceIds),
-                  eq(salaryAdvanceDeductions.payrollMonth, payMonth)
-                )
-              );
-
-            for (const ded of deductions) {
-              const dedAmt = toMoney(ded.deductionAmount);
-              const [adv] = await tx.select().from(salaryAdvances).where(eq(salaryAdvances.id, ded.salaryAdvanceId));
-              if (!adv) continue;
-              // Exact: the reversal puts back the cents the deduction took, capped at the advance.
-              const restoredBal = toMoney(adv.remainingBalance).plus(dedAmt);
-              const newBal = MoneyDecimal.min(restoredBal, toMoney(adv.amount));
-              await tx
-                .update(salaryAdvances)
-                .set({ remainingBalance: newBal.toFixed(2), fullyPaid: false })
-                .where(eq(salaryAdvances.id, adv.id));
-              await tx.delete(salaryAdvanceDeductions).where(eq(salaryAdvanceDeductions.id, ded.id));
-            }
-          }
+          // 2. Restore exactly this run's linked advance deductions. Month-only
+          // evidence is never used: another run or a manual deduction of the
+          // same month stays intact, and ambiguous legacy rows need review.
+          await restoreRunAdvanceDeductionsTx(tx, companyId, runId);
 
           // 3. Restore one-time worker deductions applied by this ERP payroll run.
           await tx
@@ -141,7 +106,9 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
 
         res.json({ message: "Payroll run reversed to draft" });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        const status = e instanceof HttpError ? e.statusCode : 500;
+        const code = (e as { code?: unknown } | null)?.code;
+        res.status(status).json({ message: getErrorMessage(e), ...(typeof code === "string" ? { code } : {}) });
       }
     }
   );

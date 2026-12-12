@@ -1,11 +1,11 @@
 import { format } from "date-fns";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   useStockTransferOrderRevisionAndImport,
   type UseStockTransferOrderWorkflowsInput,
 } from "./useStockTransferOrderRevisionAndImport";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferOrderWorkflows({
   editVoucherId,
@@ -91,6 +91,7 @@ export function useStockTransferOrderWorkflows({
   };
 
   const exportPreviewExcel = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const workbook = utils.book_new();
     const worksheet = workbook.addWorksheet("Transfer Order");
     worksheet.addRow(["Item Name", "Qty"]);
@@ -198,10 +199,10 @@ export function useStockTransferOrderWorkflows({
         items: revisionItems,
       });
 
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers", editVoucherId] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
       queryClient.invalidateQueries({
-        queryKey: ["/api/stock-transfers", existingTransfer.id, "revisions"],
+        queryKey: [API.stockTransfers.root.path, existingTransfer.id, "revisions"],
       });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });

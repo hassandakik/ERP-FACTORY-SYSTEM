@@ -13,7 +13,7 @@ import {
   validateCentralPostingRequest,
   type CentralPostingRequest,
 } from "../server/services/accounting/centralPostingEngine";
-import type { VoucherEntryInsertFields } from "../server/services/accounting/accountingTypes";
+import type { VoucherEntryInsertFields } from "../server/services/accounting/account/accountingTypes";
 
 /** USD leg: 10 USD out of the USD cash account (IDENTITY). */
 function usdLeg(overrides: Partial<VoucherEntryInsertFields> = {}): VoucherEntryInsertFields {

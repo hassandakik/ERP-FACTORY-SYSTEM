@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHistoricalOtwGroupPreflight } from "../server/services/intercompany/historicalOtwGroupPreflight";
+import { buildHistoricalOtwGroupPreflight } from "../server/services/intercompany/capture-cutover-baseline/historicalOtwGroupPreflight";
 
 const physical = (id: number, companyId: number, status = "OTW") => ({
   id, companyId, containerNumber: "C" + id, status, deleted: false, offloadDate: null,

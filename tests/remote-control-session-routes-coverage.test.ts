@@ -1,5 +1,5 @@
 /**
- * Remote-control session routes (server/routes/remoteControlSessionRoutes.ts)
+ * Remote-control session routes (server/routes/remote-control-session/remoteControlSessionRoutes.ts)
  * with auth/permission middleware mocked and the remote-support audit writer
  * mocked at its module boundary: controller-role refusals, wrong-company
  * sessions, audit-unavailable fail-closed paths, SSE streams, command results
@@ -19,21 +19,21 @@ vi.mock("../server/lib/permissionMiddleware", () => ({
   requireActionAccess: () => (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 const audit = vi.hoisted(() => ({ fail: false, events: [] as string[] }));
-vi.mock("../server/services/remoteSupportAuditService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/remoteSupportAuditService")>()),
+vi.mock("../server/services/remote-support-audit/remoteSupportAuditService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/remote-support-audit/remoteSupportAuditService")>()),
   writeRemoteSupportAudit: async (input: { event: string }) => {
     audit.events.push(input.event);
     if (audit.fail) throw new Error("audit db down");
   },
 }));
 
-const { registerRemoteControlSessionRoutes } = await import("../server/routes/remoteControlSessionRoutes");
-const commands = await import("../server/services/remoteControlCommandService");
-const sessions = await import("../server/services/remoteControlSessionService");
+const { registerRemoteControlSessionRoutes } = await import("../server/routes/remote-control-session/remoteControlSessionRoutes");
+const commands = await import("../server/services/remote-control-command/remoteControlCommandService");
+const sessions = await import("../server/services/remote-control-session/remoteControlSessionService");
 const { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } =
   await import("../server/services/remoteSupportRollout");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
-  await import("../server/services/remoteSupportRuntime");
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 const auditQueue = await import("../server/services/remoteSupportCommandAuditQueue");
 
 const CONTROLLER: RouteSession = {
@@ -131,7 +131,7 @@ describe("controller-only reads", () => {
   });
 
   it("returns the keyboard authorization with the controller's active session, so no second read is needed", async () => {
-    const keyboard = await import("../server/services/remoteKeyboardCommandService");
+    const keyboard = await import("../server/services/remote-keyboard-command/remoteKeyboardCommandService");
     keyboard.resetRemoteKeyboardCommandStateForTests();
     try {
       const session = startSession();

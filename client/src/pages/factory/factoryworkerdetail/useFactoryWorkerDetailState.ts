@@ -8,6 +8,8 @@ import { useFactoryWorkerDetailTabVisibility } from "./useFactoryWorkerDetailTab
 import { useFactoryWorkerEndContractState } from "./useFactoryWorkerEndContractState";
 import { useFactoryWorkerDetailRecords } from "./useFactoryWorkerDetailRecords";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryWorkerDetailState() {
   const factoryWorkerDetailContext = useFactoryWorkerDetailContext();
   const {
@@ -75,7 +77,7 @@ export function useFactoryWorkerDetailState() {
 
   const [editOpen, setEditOpen] = useState(false);
 
-  const [advanceDate, setAdvanceDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [advanceDate, setAdvanceDate] = useState(toIsoLocalDate(new Date()));
   const [advanceAmount, setAdvanceAmount] = useState("");
   const [advanceNotes, setAdvanceNotes] = useState("");
   const [advanceRepaymentType, setAdvanceRepaymentType] = useState("salary_deduction");
@@ -83,7 +85,7 @@ export function useFactoryWorkerDetailState() {
   const [showAdvanceForm, setShowAdvanceForm] = useState(false);
 
   const [repayAdvanceId, setRepayAdvanceId] = useState<number | null>(null);
-  const [repayDate, setRepayDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [repayDate, setRepayDate] = useState(toIsoLocalDate(new Date()));
   const [repayAmount, setRepayAmount] = useState("");
   const [repayCashAccountId, setRepayCashAccountId] = useState("");
   const [repayNotes, setRepayNotes] = useState("");
@@ -97,7 +99,7 @@ export function useFactoryWorkerDetailState() {
   const getEndOfMonth = (dateStr: string): string => {
     const d = new Date(dateStr + "T00:00:00");
     const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-    return lastDay.toLocaleDateString("en-CA");
+    return toIsoLocalDate(lastDay);
   };
 
   const {
@@ -105,7 +107,7 @@ export function useFactoryWorkerDetailState() {
     isLoading: workerLoading,
     error: workerError,
   } = useQuery<WorkerWithStats>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch worker");
@@ -115,7 +117,7 @@ export function useFactoryWorkerDetailState() {
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery<WorkerStats>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "stats"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "stats"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/stats`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch stats");
@@ -125,7 +127,7 @@ export function useFactoryWorkerDetailState() {
   });
 
   const { data: payrolls, isLoading: payrollsLoading } = useQuery<PayrollRecord[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "payrolls"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "payrolls"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/payrolls`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch payrolls");

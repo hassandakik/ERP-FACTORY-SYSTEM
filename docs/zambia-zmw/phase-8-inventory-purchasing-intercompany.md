@@ -18,7 +18,7 @@ is registered and must be applied through the versioned runner at release time.
 
 ### ZMW parent-linked intercompany transfers
 
-- New `server/services/accounting/zambiaIntercompanyTransfer.ts` resolves an explicitly ZMW-denominated transfer. Requires the source or destination to be the *sole* active USD/ZMW-configured subsidiary, the other to be its actual linked parent, and both sides to be authorized by the existing company-access boundary.
+- New `server/services/accounting/zambia/zambiaIntercompanyTransfer.ts` resolves an explicitly ZMW-denominated transfer. Requires the source or destination to be the *sole* active USD/ZMW-configured subsidiary, the other to be its actual linked parent, and both sides to be authorized by the existing company-access boundary.
 - `assertApprovedZmwVoucherRate` checks the selected company's approved, effective-dated rate against the exact supplied rate for the transaction date. Missing, mismatched, or future FX fails closed.
 - Converts native K to USD once for the common 6dp historical base, with decimal-safe arithmetic and no current rate or guessed rate. Rejects unsupported currencies, malformed amount, sub-cent base for ZMW, and fractional-ngwee inputs beyond two decimals.
 - `companyTransferPosting.ts` writes original ZMW debit/credit, historical exchange rate, rate convention, original USD base, and backward-compatible USD accounting debit/credit on **only** the Zambia side. The parent side remains historical USD. Idempotency fingerprint distinguishes ZMW original amount/rate, preserving the original USD path.
@@ -31,7 +31,7 @@ is registered and must be applied through the versioned runner at release time.
 
 **Current limitation:** This branch does *not yet* store a ZMW native PO price/charge ledger with locked dated FX in the PO, container, line and landed-cost schemas. The existing purchase import, PO editor, voucher, goods-in-transit and stock costing infrastructure treats those numerical fields as **USD historical amounts**. Accepting a bare `purchase_orders.currency="ZMW"` would post raw Kwacha 1:1 to USD ledger/inventory and parent.
 
-- New `server/services/accounting/zambiaPurchaseCurrencyGuard.ts` explicitly refuses unsupported native-ZMW PO costs with a controlled HTTP 409 rather than silently treating Kwacha as USD.
+- New `server/services/accounting/zambia/zambiaPurchaseCurrencyGuard.ts` explicitly refuses unsupported native-ZMW PO costs with a controlled HTTP 409 rather than silently treating Kwacha as USD.
 - Enforced at `server/storage/containers-store/purchase-orders.ts` **before** purchase-order creation or any parent/journal writes.
 - Enforced before any container, voucher, ledger or intercompany side effect on `/api/po-import/import` and AI `/api/chatbot/confirm-po-import`; Excel `/api/po-import/validate` provides the same explanatory warning.
 - Enforced on both line-item and charge-only `PATCH /api/purchase-orders/:id` paths, including attempts to relabel existing USD-valued prices as ZMW.

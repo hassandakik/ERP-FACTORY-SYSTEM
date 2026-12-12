@@ -1,4 +1,5 @@
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
+import { DataTable } from "@/components/ui/data-table";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -15,7 +16,7 @@ import {
   type ExpenseAccount,
   type BudgetRow,
 } from "./useCostCenterReportsStateHelpers";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { formatNumber } from "@/lib/format/numbers";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -30,7 +31,7 @@ function dateEnd(): string {
 }
 
 export const fmt = (v: string | number | null | undefined) =>
-  Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(Number(v || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : "Request failed");
 
@@ -229,49 +230,52 @@ export function CostCenterReportsSection({
   "activity" | "activityError" | "activityLoading" | "navigateTo"
 >) {
   return (
-    <div>
-      {activityLoading && <p className="p-3 text-sm">Loading source transactions…</p>}
-      {activityError && <p className="p-3 text-sm text-destructive">{message(activityError)}</p>}
-      <MobileCardsTable className="w-full text-sm min-w-[780px]">
-        <thead className="bg-muted/40">
-          <tr className="text-left">
-            <th className="p-2">Date / Source</th>
-            <th className="p-2">Cost Center</th>
-            <th className="p-2">Account</th>
-            <th className="p-2">Treatment</th>
-            <th className="p-2 text-right">Original amount</th>
-            <th className="p-2 text-right">USD</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(activity?.activity || []).map((x) => (
-            <tr className="border-t" key={x.companyId + ":" + x.id}>
-              <td className="p-2">
-                <p>{x.sourceDate?.slice(0, 10)}</p>
-                {x.voucherId || x.factoryDaybookEntryId ? (
-                  <button className="text-primary text-xs hover:underline text-left" onClick={() => navigateTo(x)}>
-                    {x.voucherNumber || "Daybook #" + x.factoryDaybookEntryId}
-                  </button>
-                ) : (
-                  <span className="text-xs">Allocation #{x.id}</span>
-                )}
-              </td>
-              <td className="p-2">
-                {x.costCenterCode} — {x.costCenterName}
-              </td>
-              <td className="p-2">{x.accountName}</td>
-              <td className="p-2">
-                <span className="block">{x.treatment}</span>
-                <span className="text-xs text-muted-foreground">{x.allocationOrigin}</span>
-              </td>
-              <td className="p-2 text-right font-mono">
-                {x.currency} {fmt(x.amountNative)}
-              </td>
-              <td className="p-2 text-right font-mono">{fmt(x.amountUsd)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </MobileCardsTable>
-    </div>
+    <DataTable
+      minimumWidth="780px"
+      loading={activityLoading}
+      loadingMessage="Loading source transactions…"
+      error={activityError}
+      errorMessage={activityError ? message(activityError) : undefined}
+      columns={[
+        {
+          id: "source",
+          header: "Date / Source",
+          cell: (x) => (
+            <>
+              <p>{x.sourceDate?.slice(0, 10)}</p>
+              {x.voucherId || x.factoryDaybookEntryId ? (
+                <button className="text-primary text-xs hover:underline text-start" onClick={() => navigateTo(x)}>
+                  {x.voucherNumber || "Daybook #" + x.factoryDaybookEntryId}
+                </button>
+              ) : (
+                <span className="text-xs">Allocation #{x.id}</span>
+              )}
+            </>
+          ),
+        },
+        { id: "center", header: "Cost Center", cell: (x) => `${x.costCenterCode} — ${x.costCenterName}` },
+        { id: "account", header: "Account", value: (x) => x.accountName },
+        {
+          id: "treatment",
+          header: "Treatment",
+          cell: (x) => (
+            <>
+              <span className="block">{x.treatment}</span>
+              <span className="text-xs text-muted-foreground">{x.allocationOrigin}</span>
+            </>
+          ),
+        },
+        {
+          id: "original",
+          header: "Original amount",
+          numeric: true,
+          className: "font-mono",
+          cell: (x) => `${x.currency} ${fmt(x.amountNative)}`,
+        },
+        { id: "usd", header: "USD", numeric: true, className: "font-mono", cell: (x) => fmt(x.amountUsd) },
+      ]}
+      rows={activity?.activity || []}
+      rowKey={(x) => x.companyId + ":" + x.id}
+    />
   );
 }

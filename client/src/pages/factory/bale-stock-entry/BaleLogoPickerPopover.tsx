@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ImagePlus } from "lucide-react";
 import type { CustomerLogoRow, CustomerOption } from "./types";
 import { LOGO_CUSTOMER_TRIGGER } from "./stockEntryA11y";
+import { API } from "@/lib/api/endpoints";
 
 export function BaleLogoPickerPopover({
   productId,
@@ -24,7 +25,7 @@ export function BaleLogoPickerPopover({
 }) {
   const [pickerCustomerId, setPickerCustomerId] = useState("none");
   const { data: logos = [] } = useQuery<CustomerLogoRow[]>({
-    queryKey: ["/api/factory/customers", pickerCustomerId, "logos"],
+    queryKey: [API.factory.customers.path, pickerCustomerId, "logos"],
     queryFn: () =>
       fetch(`/api/factory/customers/${pickerCustomerId}/logos`, { credentials: "include" }).then((r) => r.json()),
     enabled: pickerCustomerId !== "none",

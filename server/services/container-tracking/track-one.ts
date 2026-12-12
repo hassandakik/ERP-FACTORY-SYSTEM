@@ -3,7 +3,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
-import { refreshContainerEta as refreshJsonCargoEta } from "../jsonCargoTrackingService";
+import { refreshContainerEta as refreshJsonCargoEta } from "../json-cargo-tracking/jsonCargoTrackingService";
 import { normalizeJsonCargoCarrier } from "../../lib/trackingProviders/jsonCargoProvider";
 import { resolveProvider } from "../../lib/trackingProviders/providerResolver";
 import { logAndConfirmEta, logEtaResolution, resolveEtaFromProvider } from "./eta";

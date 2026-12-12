@@ -7,7 +7,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sql } from "drizzle-orm";
@@ -66,6 +66,7 @@ export function registerGitAgentRoutes(app: Express) {
   app.post(
     "/api/git/agent-prepaid/:companyId/:agentName/set-all",
     requireAuth,
+    requireRole("Admin", "Owner"),
     validateRequest(setAllPrepaidInput),
     async (req, res) => {
       try {
@@ -109,6 +110,7 @@ export function registerGitAgentRoutes(app: Express) {
   app.post(
     "/api/git/agent-prepaid/:companyId/:agentName/replace",
     requireAuth,
+    requireRole("Admin", "Owner"),
     validateRequest(replacePrepaidInput),
     async (req, res) => {
       try {

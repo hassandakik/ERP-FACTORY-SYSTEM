@@ -40,11 +40,11 @@ afterEach(() => window.history.replaceState({}, "", "/"));
  * what those screens render — mounting them for real would drag their own data
  * requirements in and make a failure here ambiguous.
  */
-vi.mock("@/pages/StockInSalesReportDetail", () => ({
+vi.mock("@/pages/stock-in-sales-report/StockInSalesReportDetail", () => ({
   default: () => <div data-testid="stub-detail-view" />,
 }));
 
-vi.mock("@/pages/StockInSalesReportComparison", () => ({
+vi.mock("@/pages/stock-in-sales-report/StockInSalesReportComparison", () => ({
   default: () => <div data-testid="stub-comparison-view" />,
 }));
 
@@ -90,7 +90,7 @@ function setView(view: string | null): void {
 describe("StockInSalesReport view dispatch", () => {
   it("renders the summary when no view is requested", async () => {
     setView(null);
-    const { default: StockInSalesReport } = await import("@/pages/StockInSalesReport");
+    const { default: StockInSalesReport } = await import("@/pages/stock-in-sales-report/StockInSalesReport");
     renderReport(<StockInSalesReport />);
 
     expect(await screen.findByTestId("period-filter-stock-in-sales-report")).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("StockInSalesReport view dispatch", () => {
   it("changes the report grouping with the selected period", async () => {
     const user = userEvent.setup();
     setView(null);
-    const { default: StockInSalesReport } = await import("@/pages/StockInSalesReport");
+    const { default: StockInSalesReport } = await import("@/pages/stock-in-sales-report/StockInSalesReport");
     renderReport(<StockInSalesReport />);
 
     expect(
@@ -128,7 +128,7 @@ describe("StockInSalesReport view dispatch", () => {
 
   it("renders the detail view for ?view=detail", async () => {
     setView("detail");
-    const { default: StockInSalesReport } = await import("@/pages/StockInSalesReport");
+    const { default: StockInSalesReport } = await import("@/pages/stock-in-sales-report/StockInSalesReport");
     renderReport(<StockInSalesReport />);
 
     expect(await screen.findByTestId("stub-detail-view")).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe("StockInSalesReport view dispatch", () => {
 
   it("renders the comparison view for ?view=comparison", async () => {
     setView("comparison");
-    const { default: StockInSalesReport } = await import("@/pages/StockInSalesReport");
+    const { default: StockInSalesReport } = await import("@/pages/stock-in-sales-report/StockInSalesReport");
     renderReport(<StockInSalesReport />);
 
     expect(await screen.findByTestId("stub-comparison-view")).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("StockInSalesReport view dispatch", () => {
 
   it("switches views in place without unmounting the element", async () => {
     setView(null);
-    const { default: StockInSalesReport } = await import("@/pages/StockInSalesReport");
+    const { default: StockInSalesReport } = await import("@/pages/stock-in-sales-report/StockInSalesReport");
     const { client, rerender } = renderReport(<StockInSalesReport />);
     expect(await screen.findByTestId("period-filter-stock-in-sales-report")).toBeInTheDocument();
 

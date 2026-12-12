@@ -13,6 +13,7 @@ import { MutationResultPanel } from "./postoffloaddialog/components/MutationResu
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import { PostOffloadDialogDialogSectionContent } from "./PostOffloadDialogDialogSectionContent";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function PostOffloadDialogDialogSection({
   activeCharges,
   chargeHistory,
@@ -87,7 +88,7 @@ export function PostOffloadDialogDialogSection({
                   <button
                     type="button"
                     onClick={() => setHistoryExpanded((v) => !v)}
-                    className="flex items-center gap-1 text-sm font-semibold w-full text-left"
+                    className="flex items-center gap-1 text-sm font-semibold w-full text-start"
                   >
                     Post-Offload Charge History
                     {historyExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -110,9 +111,9 @@ export function PostOffloadDialogDialogSection({
                                     : ""}
                                   {" · "}
                                   {charge.fxRateConfirmed ? (
-                                    <span className="text-green-600 dark:text-green-400">FX ✓</span>
+                                    <span className="text-success-soft-foreground">FX ✓</span>
                                   ) : (
-                                    <span className="text-amber-600 dark:text-amber-400">FX unconfirmed</span>
+                                    <span className="text-warning-soft-foreground">FX unconfirmed</span>
                                   )}
                                   {charge.fxRateDate ? ` · ${charge.fxRateDate}` : ""}
                                 </p>
@@ -122,7 +123,7 @@ export function PostOffloadDialogDialogSection({
                                   </p>
                                 )}
                                 {isLegacy && (
-                                  <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                                  <p className="text-xs text-warning-soft-foreground flex items-center gap-1">
                                     <AlertTriangle className="h-3 w-3" /> Legacy — rate input required for edit/undo
                                   </p>
                                 )}
@@ -140,11 +141,11 @@ export function PostOffloadDialogDialogSection({
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-7 w-7 text-red-500 hover:text-red-700"
+                                  className="h-7 w-7 text-destructive-soft-foreground hover:text-destructive-soft-foreground"
                                   onClick={() => {
                                     setUndoCharge(charge);
                                     setUndoLegacyRate("");
-                                    setUndoDate(new Date().toLocaleDateString("en-CA"));
+                                    setUndoDate(toIsoLocalDate(new Date()));
                                   }}
                                   title="Undo charge"
                                 >
@@ -160,9 +161,9 @@ export function PostOffloadDialogDialogSection({
                       {undoneCharges.map((charge) => (
                         <div key={charge.id} className="px-3 py-2 opacity-50">
                           <div className="flex items-center gap-2">
-                            <Trash2 className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                            <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
                             <span className="text-muted-foreground text-xs line-through">{charge.description}</span>
-                            <span className="text-muted-foreground text-xs ml-auto shrink-0">
+                            <span className="text-muted-foreground text-xs ms-auto shrink-0">
                               {charge.currencyCode} {parseFloat(charge.amount).toFixed(2)} · Undone{" "}
                               {charge.deletedAt ? new Date(charge.deletedAt).toLocaleDateString() : ""}
                             </span>
@@ -200,7 +201,7 @@ export function PostOffloadDialogDialogSection({
                   () =>
                     postOffloadMutation.mutate({
                       containerId: container.id,
-                      txDate: txDate || new Date().toLocaleDateString("en-CA"),
+                      txDate: txDate || toIsoLocalDate(new Date()),
                       charges: valid.map((c) => ({
                         description: c.description || "Post-offload charge",
                         amount: c.amount,

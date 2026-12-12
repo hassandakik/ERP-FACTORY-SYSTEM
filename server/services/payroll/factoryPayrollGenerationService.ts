@@ -1,7 +1,7 @@
 import { finishWithAudit, type AuditTxHook } from "../../lib/auditTxHook";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { writeDaybookEntry } from "../../routes/factory/_helpers";
+import { writeDaybookEntry } from "../../routes/factory/helpers/_helpers";
 import { rebuildPayrollGenVoucher } from "../../routes/payroll/_payrollAccountingHelper";
 import { assertNoOverlappingPayroll } from "./payrollPeriodOverlapPolicy";
 import { MoneyDecimal, toMoney } from "../../lib/money";

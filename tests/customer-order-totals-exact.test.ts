@@ -9,7 +9,7 @@ import { getTableName } from "drizzle-orm";
 
 vi.mock("../server/db", () => ({ db: {} }));
 
-import { recalculateOrderTotals } from "../server/routes/factory/_helpers";
+import { recalculateOrderTotals } from "../server/routes/factory/helpers/_helpers";
 
 describe("customer order totals", () => {
   it("writes exact line averages and totals", async () => {

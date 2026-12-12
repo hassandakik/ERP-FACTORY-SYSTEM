@@ -10,15 +10,15 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "supscope";
 
 let ctx: TestContext;
-let parentAgent: request.SuperAgentTest;
-let childAgent: request.SuperAgentTest;
+let parentAgent: ReturnType<typeof request.agent>;
+let childAgent: ReturnType<typeof request.agent>;
 let childCompanyId: number;
 let childCashLedgerId: number;
 let parentSupplierId: number;
 let childSupplierId: number;
 let originalParentCompanyId: number | null;
 
-async function setCompany(agent: request.SuperAgentTest, companyId: number) {
+async function setCompany(agent: ReturnType<typeof request.agent>, companyId: number) {
   const response = await agent.post("/api/auth/set-company").send({ companyId });
   if (response.status !== 200) {
     throw new Error(`set-company failed: ${response.status} ${JSON.stringify(response.body)}`);

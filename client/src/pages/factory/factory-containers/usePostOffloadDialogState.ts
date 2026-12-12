@@ -2,6 +2,7 @@
 import type { HistoryRow, PostOffloadDialogProps } from "./postoffloaddialog/types";
 import { usePostOffloadChargeState } from "./usePostOffloadChargeState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }: PostOffloadDialogProps) {
   const postOffloadChargeState = usePostOffloadChargeState(container);
   const {
@@ -66,7 +67,7 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
     setEditAmount(charge.amount);
     setEditCcy(charge.currencyCode || "USD");
     setEditLedgerId(charge.ledgerAccountId ? String(charge.ledgerAccountId) : "");
-    setEditTxDate(new Date().toLocaleDateString("en-CA"));
+    setEditTxDate(toIsoLocalDate(new Date()));
     setEditLegacyRate("");
     setEditResult(null);
   };

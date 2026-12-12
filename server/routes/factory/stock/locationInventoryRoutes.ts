@@ -11,6 +11,7 @@ import { eq, and, inArray, isNull, not } from "drizzle-orm";
 import { amount, plus } from "./locationInventoryRoutesAmount";
 import { registerLocationInventoryExcelExportRoute } from "./registerLocationInventoryExcelExportRoute";
 import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryLocationInventoryRoutes(app: Express) {
   registerLocationInventoryReadRoutes(app);
@@ -26,7 +27,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
       const locationId = parseId(req.params.locationId);
 
       if (locationId === null) return res.status(400).json({ message: "Invalid id" });
-      if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+      if (isNaN(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
       const bookView = req.query.view === "book";
       if (bookView) {
@@ -171,7 +172,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
       const locationId = parseId(req.params.locationId);
 
       if (locationId === null) return res.status(400).json({ message: "Invalid id" });
-      if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+      if (isNaN(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
       // --- stock (same logic as base endpoint) ---
       const bales = await db

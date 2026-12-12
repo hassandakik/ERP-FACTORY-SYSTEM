@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 
 import type { DbTransaction } from "../../../db";
 import type { findFactoryFxRateOnOrBefore } from "../../factory/factoryFxRateOnDate";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../factory/factoryVoucherPosting";
+import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 import { postLinkedJournalTx, type LinkedJournalLine } from "./linkedJournal";
 
 export const FACTORY_INVOICE_SOURCE = "perpetual-factory-invoice";

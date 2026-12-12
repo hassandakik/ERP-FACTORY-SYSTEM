@@ -60,7 +60,7 @@ The canonical removal journal reuses the existing production key format, so all 
 - `server/routes/factory/stock/physicalBaleDeletion.ts` — centralized physical deletion service.
 - `server/routes/factory/stock/stockRemovalRoutes.ts` — supervised list and per-product routes now use centralized reversal.
 - `server/routes/factory/bales/balesCrudRoutes.ts` — general delete and single/bulk `DELETED` status routes now use centralized reversal; revival and `REMOVED` bypass blocked.
-- `server/routes/factory/customer-orders/priorityAutoAllocation.ts` — post-proforma-lock destination order locking/status recheck.
+- `server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts` — post-proforma-lock destination order locking/status recheck.
 - `server/startup/priorityScanSchema.ts` — idempotent permanent deletion audit DDL.
 - `shared/schema/runtime/factory.ts` — Drizzle audit table declaration.
 - `server/routes/admin/deleted-items/restore.ts` — guard against inventoryless restoration.

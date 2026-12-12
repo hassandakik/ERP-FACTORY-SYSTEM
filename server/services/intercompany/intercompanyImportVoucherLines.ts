@@ -1,7 +1,7 @@
 // Extracted from ./postIntercompanyImportDocuments.ts — its argument type and the voucher/PO line builders it uses.
-import type { ErpVoucherLine } from "../accounting/erpVoucherPosting";
-import { technicalProfitNettingLines } from "./technicalProfitNetting";
-import { money } from "./containerTradingWorkbook";
+import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { technicalProfitNettingLines } from "./payment-core/technicalProfitNetting";
+import { money } from "./container-trading-workbook/containerTradingWorkbook";
 import type { postIntercompanyImportTxStep1, postIntercompanyImportTxStep2 } from "./getTradingSetup";
 
 export type PostIntercompanyImportDocumentsArgs = Pick<

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoucherDraft } from "./chatWidgetTypes";
+import { formatNumber } from "@/lib/format/numbers";
 export { AccountQueryResultCard } from "./AccountQueryResultCard";
 
 // ── Voucher Confirmation Card ────────────────────────────────────────
@@ -93,9 +94,9 @@ export function VoucherConfirmCard({
             className={`grid ${hasBalanceBefore ? "grid-cols-[1fr_60px_60px_60px]" : "grid-cols-[1fr_60px_60px]"} gap-2 text-[11px] font-semibold text-muted-foreground uppercase`}
           >
             <span>Account</span>
-            {hasBalanceBefore && <span className="text-right">Balance</span>}
-            <span className="text-right">Debit</span>
-            <span className="text-right">Credit</span>
+            {hasBalanceBefore && <span className="text-end">Balance</span>}
+            <span className="text-end">Debit</span>
+            <span className="text-end">Credit</span>
           </div>
           {editEntries.map((e, i) => (
             <div
@@ -106,9 +107,9 @@ export function VoucherConfirmCard({
                 {e.accountName}
               </span>
               {hasBalanceBefore && (
-                <span className="text-right text-muted-foreground">
+                <span className="text-end text-muted-foreground">
                   {e.balanceBefore !== undefined
-                    ? e.balanceBefore.toLocaleString(undefined, { maximumFractionDigits: 0 })
+                    ? formatNumber(e.balanceBefore, { maximumFractionDigits: 0 })
                     : "—"}
                 </span>
               )}
@@ -116,7 +117,7 @@ export function VoucherConfirmCard({
                 type="number"
                 value={e.debitStr}
                 onChange={(ev) => setEntryField(i, "debitStr", ev.target.value)}
-                className="w-full text-right text-xs bg-background border rounded-sm px-1 py-0.5"
+                className="w-full text-end text-xs bg-background border rounded-sm px-1 py-0.5"
                 placeholder="0"
                 data-testid={`input-debit-${i}`}
               />
@@ -124,7 +125,7 @@ export function VoucherConfirmCard({
                 type="number"
                 value={e.creditStr}
                 onChange={(ev) => setEntryField(i, "creditStr", ev.target.value)}
-                className="w-full text-right text-xs bg-background border rounded-sm px-1 py-0.5"
+                className="w-full text-end text-xs bg-background border rounded-sm px-1 py-0.5"
                 placeholder="0"
                 data-testid={`input-credit-${i}`}
               />
@@ -135,16 +136,16 @@ export function VoucherConfirmCard({
           >
             <span>Total</span>
             {hasBalanceBefore && <span></span>}
-            <span className={`text-right ${balanced ? "text-foreground" : "text-destructive"}`}>
-              {totalDebit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <span className={`text-end ${balanced ? "text-foreground" : "text-destructive"}`}>
+              {formatNumber(totalDebit, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
-            <span className={`text-right ${balanced ? "text-foreground" : "text-destructive"}`}>
-              {totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <span className={`text-end ${balanced ? "text-foreground" : "text-destructive"}`}>
+              {formatNumber(totalCredit, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>
         {!balanced && (
-          <p className="text-[11px] text-destructive text-right">Voucher must be balanced (Debit = Credit)</p>
+          <p className="text-[11px] text-destructive text-end">Voucher must be balanced (Debit = Credit)</p>
         )}
       </div>
       <div className="px-3 py-2 border-t flex gap-2 justify-end">

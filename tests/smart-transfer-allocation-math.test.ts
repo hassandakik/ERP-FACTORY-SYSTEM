@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateWholeUnitsByWeight } from "../server/services/smartTransferAllocation";
+import { allocateWholeUnitsByWeight } from "../server/services/smart-target-mix/smartTransferAllocation";
 
 describe("allocateWholeUnitsByWeight", () => {
   it("hits the requested whole-unit target without exceeding capacities", () => {

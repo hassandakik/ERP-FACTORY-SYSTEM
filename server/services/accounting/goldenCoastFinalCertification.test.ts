@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { buildGoldenCoastPhase3CutoverPlan, type GoldenCoastPhase3CutoverInput } from "./goldenCoastCutover";
+import { buildGoldenCoastPhase3CutoverPlan, type GoldenCoastPhase3CutoverInput } from "./golden-coast-cutover/goldenCoastCutover";
 import {
   buildGoldenCoastPhase5SalePostings,
   goldenCoastPhase5SaleDigest,
   parseGoldenCoastPhase5SaleInput,
   planGoldenCoastPhase5Sale,
   type GoldenCoastFifoLot,
-} from "./goldenCoastPosSale";
+} from "./golden-coast-pos-sale/goldenCoastPosSale";
 import {
   buildGoldenCoastPhase6SpecialLocationDeductionPosting,
   planGoldenCoastPhase6SpecialLocationDeduction,
-} from "./goldenCoastSpecialLocationDeduction";
+} from "./golden-coast/goldenCoastSpecialLocationDeduction";
 import {
   buildGoldenCoastPhase7TransferPostings,
   goldenCoastPhase7TransferDigest,
   parseGoldenCoastPhase7TransferInput,
   planGoldenCoastPhase7Transfer,
-} from "./goldenCoastHadiTransfer";
+} from "./golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import {
   buildGoldenCoastPhase8FundingPosting,
   buildGoldenCoastPhase8OffloadPosting,
@@ -26,26 +26,26 @@ import {
   planGoldenCoastPhase8Funding,
   planGoldenCoastPhase8Offload,
   type GoldenCoastPhase8FundedContainerState,
-} from "./goldenCoastContainerOffload";
+} from "./golden-coast-container-offload/goldenCoastContainerOffload";
 import {
   GOLDEN_COAST_PHASE9_CONFIRMATION,
   buildGoldenCoastPhase9WithdrawalPosting,
   goldenCoastPhase9WithdrawalDigest,
   parseGoldenCoastPhase9WithdrawalInput,
   planGoldenCoastPhase9Withdrawal,
-} from "./goldenCoastHassanSavingsWithdrawal";
+} from "./golden-coast/goldenCoastHassanSavingsWithdrawal";
 import {
   buildGoldenCoastPhase10SettlementPosting,
   goldenCoastPhase10SettlementDigest,
   parseGoldenCoastPhase10SettlementInput,
   planGoldenCoastPhase10Settlement,
-} from "./goldenCoastSalesCashSettlement";
+} from "./golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
 import {
   buildGoldenCoastPhase11MonthlyClosePosting,
   goldenCoastPhase11CloseDigest,
   parseGoldenCoastPhase11CloseInput,
   planGoldenCoastPhase11MonthlyClose,
-} from "./goldenCoastMonthlyClose";
+} from "./golden-coast-monthly-close/goldenCoastMonthlyClose";
 
 interface PostingEntryLike {
   ledgerAccountId?: number | null;

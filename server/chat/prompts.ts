@@ -89,8 +89,11 @@ async function loadToolData(intent: ChatIntent, companyId: number, userMessage: 
 function buildToolSystemPrompt(
   intent: ChatIntent,
   data: ToolData,
-  pageContext?: { currentRoute?: string; entityType?: string; entityId?: number; entityName?: string }
+  pageContext?: { currentRoute?: string; entityType?: string; entityId?: number; entityName?: string },
+  showCosts = true
 ): string {
+  // Cost, profit and margin tokens are left out for a user without cost visibility (audit SEC-05).
+  const costs = (text: string) => (showCosts ? text : "");
   const today = new Date().toISOString().slice(0, 10);
   let prompt = `You are ERP Assistant, an AI for a business ERP/POS system. Today is ${today}.`;
   if (pageContext?.currentRoute) prompt += ` The user is on page: ${pageContext.currentRoute}.`;
@@ -107,7 +110,7 @@ function buildToolSystemPrompt(
           items
             .map(
               (i) =>
-                `- ${i.name} (${i.code}): qty=${i.totalQty}, sellingPrice=${i.sellingPrice}, avgCost=${i.avgCost}, value=${i.totalValue}, pricing=${i.pricingStatus}`
+                `- ${i.name} (${i.code}): qty=${i.totalQty}, sellingPrice=${i.sellingPrice}${costs(`, avgCost=${i.avgCost}, value=${i.totalValue}, pricing=${i.pricingStatus}`)}`
             )
             .join("\n") + "\n";
       }
@@ -115,7 +118,7 @@ function buildToolSystemPrompt(
         prompt += `\n## LOCATION BREAKDOWN for ${items[0]?.name}:\n`;
         prompt +=
           locationBreakdown
-            .map((l) => `- ${l.location}: qty=${l.quantity}, avgCost=${l.avgCost}, value=${l.totalValue}`)
+            .map((l) => `- ${l.location}: qty=${l.quantity}${costs(`, avgCost=${l.avgCost}, value=${l.totalValue}`)}`)
             .join("\n") + "\n";
       }
       if (lowStock.length > 0) {
@@ -167,18 +170,18 @@ function buildToolSystemPrompt(
     case "sales_query": {
       const { summary, matchedItems, salesHistory } = data as ToolDataByIntent["sales_query"];
       prompt += `\n## SALES SUMMARY:\n`;
-      prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}, profit=${summary.today.profit}, margin=${summary.today.margin}, transactions=${summary.today.transactions}\n`;
-      prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}, transactions=${summary.thisMonth.transactions}\n`;
+      prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}${costs(`, profit=${summary.today.profit}, margin=${summary.today.margin}`)}, transactions=${summary.today.transactions}\n`;
+      prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}${costs(`, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}`)}, transactions=${summary.thisMonth.transactions}\n`;
       if (summary.topItemsThisMonth.length > 0) {
         prompt += `\nTop items this month:\n`;
         prompt +=
           summary.topItemsThisMonth
-            .map((i) => `- ${i.name}: revenue=${i.revenue}, profit=${i.profit}, qty=${i.qty}`)
+            .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
             .join("\n") + "\n";
       }
       if (matchedItems.length > 0) {
         prompt += `\n## MATCHED ITEM: ${matchedItems[0].name} (${matchedItems[0].code})\n`;
-        prompt += `Current stock: qty=${matchedItems[0].totalQty}, sellingPrice=${matchedItems[0].sellingPrice}, avgCost=${matchedItems[0].avgCost}\n`;
+        prompt += `Current stock: qty=${matchedItems[0].totalQty}, sellingPrice=${matchedItems[0].sellingPrice}${costs(`, avgCost=${matchedItems[0].avgCost}`)}\n`;
       }
       if (salesHistory.length > 0) {
         prompt += `\nRecent sales history for this item:\n`;
@@ -187,7 +190,7 @@ function buildToolSystemPrompt(
             .slice(0, 10)
             .map(
               (s) =>
-                `- ${s.date} | ${s.voucherNumber} | qty=${s.qty} | price=${s.sellingPrice} | cost=${s.costPrice} | profit=${s.profit}`
+                `- ${s.date} | ${s.voucherNumber} | qty=${s.qty} | price=${s.sellingPrice}${costs(` | cost=${s.costPrice} | profit=${s.profit}`)}`
             )
             .join("\n") + "\n";
       }
@@ -197,20 +200,20 @@ function buildToolSystemPrompt(
     case "business_summary": {
       const { summary, lowStock, pricingHealth } = data as ToolDataByIntent["business_summary"];
       prompt += `\n## BUSINESS SUMMARY:\n`;
-      prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}, cost=${summary.today.cost}, profit=${summary.today.profit}, margin=${summary.today.margin}, transactions=${summary.today.transactions}\n`;
-      prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}, cost=${summary.thisMonth.cost}, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}, transactions=${summary.thisMonth.transactions}\n`;
+      prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}${costs(`, cost=${summary.today.cost}, profit=${summary.today.profit}, margin=${summary.today.margin}`)}, transactions=${summary.today.transactions}\n`;
+      prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}${costs(`, cost=${summary.thisMonth.cost}, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}`)}, transactions=${summary.thisMonth.transactions}\n`;
       prompt += `Open Purchase Orders: ${summary.openPurchaseOrders}\n`;
       if (summary.topItemsThisMonth.length > 0) {
         prompt += `\nTop items this month:\n`;
         prompt +=
           summary.topItemsThisMonth
-            .map((i) => `- ${i.name}: revenue=${i.revenue}, profit=${i.profit}, qty=${i.qty}`)
+            .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
             .join("\n") + "\n";
       }
       if (lowStock.length > 0) {
         prompt += `\nLow stock alerts (${lowStock.length} items): ${lowStock.map((i) => `${i.name} (${i.qty} left)`).join(", ")}\n`;
       }
-      if (pricingHealth.filter((i) => i.status === "LOSING").length > 0) {
+      if (showCosts && pricingHealth.filter((i) => i.status === "LOSING").length > 0) {
         const losing = pricingHealth.filter((i) => i.status === "LOSING");
         prompt += `\nPricing issues — selling below cost: ${losing.map((i) => `${i.name} (gap=${i.priceGap})`).join(", ")}\n`;
       }

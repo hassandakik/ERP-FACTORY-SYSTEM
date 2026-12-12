@@ -5,7 +5,7 @@ import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
 import { bankAccounts, companies, ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import type { CentralPostingResult } from "../accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../accounting/database-posting-dependencies/databasePostingDependencies";
 
 /**
  * The standard POS sale remains the source document. These postings only move

@@ -14,7 +14,7 @@ const periodFilter = readModuleFamily(path.join(ROOT, "client/src/components/ui/
 // The ERP Daybook filters render through the shared Daybook filter bar.
 const daybookFilters = `${await read("client/src/pages/daybook/DaybookFilters.tsx")}\n${await read("client/src/components/daybook/DaybookFilterBar.tsx")}`;
 // Read the page with its extracted siblings (see ./lib/readModuleFamily.mjs).
-const stockHistory = readModuleFamily(path.join(ROOT, "client/src/pages/StockItemHistory.tsx"));
+const stockHistory = readModuleFamily(path.join(ROOT, "client/src/pages/stock-item-history/StockItemHistory.tsx"));
 const browserCompat = readModuleFamily(path.join(ROOT, "client/src/styles/mobile/mobile-browser-compat.css"));
 const failures = [];
 
@@ -39,14 +39,18 @@ for (const token of [
 for (const token of [
   'role="tablist"',
   'data-responsive-tabs="true"',
-  // touch-auto (not pan-x) so a vertical page swipe that starts on the strip still scrolls the page.
-  "overflow-x-auto overscroll-x-contain touch-auto",
-  "flex-nowrap",
+  // Tabs that do not fit move into the "More" menu (#3769) instead of a sideways scroll strip.
+  'className="ui-tabs-more"',
+  'className="ui-tabs-list"',
   'role="tab"',
   "aria-selected={active}",
-  "min-h-11",
 ]) {
   if (!tabs.includes(token)) failures.push(`Responsive tabs contract missing: ${token}`);
+}
+
+const tabsCss = await read("client/src/styles/ui-tabs.css");
+for (const token of [".ui-tabs-list {", "flex-wrap: nowrap;", ".ui-tabs-more", "min-height: 2.75rem;"]) {
+  if (!tabsCss.includes(token)) failures.push(`Responsive tabs stylesheet missing: ${token}`);
 }
 
 for (const token of [

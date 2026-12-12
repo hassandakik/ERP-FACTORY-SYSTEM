@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withRolledBackPool } from "./helpers/routedPoolClient";
-import { computeHistoricalFactoryAssetLiabilityOperations } from "../server/services/factory/netPositionHistoricalAssets";
+import { computeHistoricalFactoryAssetLiabilityOperations } from "../server/services/factory/netpositionhistoricalassets/netPositionHistoricalAssets";
 import { FACTORY_ROW_HISTORY_VERSION } from "../server/services/audit/factoryRowHistory";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 

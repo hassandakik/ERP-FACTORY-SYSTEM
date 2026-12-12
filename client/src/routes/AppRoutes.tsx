@@ -1,4 +1,6 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect } from "react";
+import { OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { Redirect, useLocation, useSearch } from "wouter";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { PosRoutes } from "./PosRoutes";
@@ -26,12 +28,12 @@ interface RouterProps {
  * - Delegates dashboard, accounts, vouchers, daybook, parties and all other ERP pages to ErpRoutes.
  */
 export function Router({ user, posImportEnabled }: RouterProps) {
-  const isPOS = user?.role === "POS";
+  const isPOS = hasRolePermission(user?.role, "pos.terminal");
   const [location, navigate] = useLocation();
   const search = useSearch();
 
   useEffect(() => {
-    if (isPOS && window.location.pathname === "/pos") {
+    if (isPOS && !OFFLINE_POS_CASH_ENABLED && window.location.pathname === "/pos") {
       navigate("/");
     }
   }, [isPOS, navigate]);

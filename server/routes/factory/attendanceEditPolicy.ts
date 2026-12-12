@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { and, eq } from "drizzle-orm";
@@ -95,9 +96,9 @@ export async function requireAttendanceEditApproval(
       .limit(1);
     if (
       requester?.active &&
-      (requester.role === "Admin" ||
-        requester.role === "Developer" ||
-        (requester.role === "Owner" && olderDates.every((date) => new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)))
+      (hasRolePermission(requester.role, "system.admin") ||
+        (hasRolePermission(requester.role, "company.owner") &&
+          olderDates.every((date) => new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)))
     ) {
       return { id: requester.id, username: requester.username, authorizationMethod: "authenticated_role" };
     }
@@ -135,7 +136,7 @@ export async function requireAttendanceEditApproval(
   if (
     !admin ||
     !admin.active ||
-    admin.role !== "Admin" ||
+    !hasRolePermission(admin.role, "company.admin") ||
     !(await verifyPasswordBcryptOnly(password, admin.password))
   ) {
     res.status(401).json({ message: "Invalid Admin credentials for this factory company" });

@@ -11,6 +11,7 @@ import {
   assertNoInventoryCutoverTx,
   sendInventoryCutoverRefusal,
 } from "../../services/accounting/perpetualInventory/cutoverRefusal";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export const locationImportBudget = privilegedRequestBudget({
   maxBodyBytes: 1024 * 1024,
@@ -63,7 +64,7 @@ export async function handleImportCostPrices(req: Request, res: Response) {
   try {
     const locationId = parseInt(req.params.locationId);
     if (isNaN(locationId)) {
-      return res.status(400).json({ message: "Invalid location ID" });
+      return res.status(400).json(apiError("INVALID_LOCATION_ID"));
     }
 
     if (!req.session.currentCompanyId) {

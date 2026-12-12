@@ -5,8 +5,8 @@
  * it returns its bales to stock with an undo.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
-import type { PendingLoad, Proforma } from "@/pages/factory/FactoryPendingLoadingsTypes";
+import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
+import type { PendingLoad, Proforma } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const ORDERS = "/api/factory/customer-orders";

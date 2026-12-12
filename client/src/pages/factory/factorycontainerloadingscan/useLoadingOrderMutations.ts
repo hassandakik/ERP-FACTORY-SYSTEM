@@ -8,6 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { queryClient, keyStartsWith } from "@/lib/queryClient";
 import type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
+import { API } from "@/lib/api/endpoints";
 export type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
 
 export function useLoadingOrderMutations({
@@ -49,11 +50,11 @@ export function useLoadingOrderMutations({
     },
     onSuccess: () => {
       queryClient.invalidateQueries(
-        { queryKey: ["/api/factory/customer-orders", orderId], exact: true, refetchType: "active" },
+        { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
       queryClient.invalidateQueries({
-        queryKey: ["/api/factory/customer-orders", orderId, "bale-removals"],
+        queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
       });
       refreshSharedLoadingQueues();
       void queryClient.invalidateQueries({
@@ -87,11 +88,11 @@ export function useLoadingOrderMutations({
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(
-        { queryKey: ["/api/factory/customer-orders", orderId], exact: true, refetchType: "active" },
+        { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
       queryClient.invalidateQueries({
-        queryKey: ["/api/factory/customer-orders", orderId, "bale-removals"],
+        queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
       });
       refreshSharedLoadingQueues();
       queryClient.invalidateQueries({
@@ -153,7 +154,7 @@ export function useLoadingOrderMutations({
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(
-        { queryKey: ["/api/factory/customer-orders", orderId], exact: true, refetchType: "active" },
+        { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
       refreshSharedLoadingQueues();
@@ -201,7 +202,7 @@ export function useLoadingOrderMutations({
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(
-        { predicate: keyStartsWith("/api/factory/customer-orders"), refetchType: "active" },
+        { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
         { cancelRefetch: false }
       );
       const nextLoading = data?.nextLoading as { id: number; remainingBales: number } | undefined;
@@ -264,7 +265,7 @@ export function useLoadingOrderMutations({
     },
     onSuccess: () => {
       queryClient.invalidateQueries(
-        { predicate: keyStartsWith("/api/factory/customer-orders"), refetchType: "active" },
+        { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
         { cancelRefetch: false }
       );
       toast({ title: "Note saved" });

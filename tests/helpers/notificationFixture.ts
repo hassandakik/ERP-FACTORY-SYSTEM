@@ -4,7 +4,7 @@ import request from "supertest";
 import { createECDH, randomUUID } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
 import { vi } from "vitest";
-import { registerNotificationRoutes } from "../../server/routes/notificationRoutes";
+import { registerNotificationRoutes } from "../../server/routes/notification/notificationRoutes";
 import { withRolledBackPool } from "./routedPoolClient";
 
 export interface NotificationWorld {

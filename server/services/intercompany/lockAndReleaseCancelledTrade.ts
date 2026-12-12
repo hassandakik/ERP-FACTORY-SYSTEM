@@ -9,10 +9,10 @@ import {
   intercompanyTrades,
 } from "@shared/schema";
 import { MoneyDecimal } from "../../lib/money";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./paymentAllocationCore";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./payment-core/paymentAllocationCore";
 import { loadTradeTx, rejectEdit, requireUnreceived, type EditIdentity } from "./tradeSync";
-import { cents } from "./tradeRevisionMath";
-import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
 import type { DbTransaction } from "../../db";
 import type { loadCancellableTrade } from "./loadCancellableTrade";
 import { type CancelIntercompanyTradeInput } from "./loadCancellableTrade";

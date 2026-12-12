@@ -15,6 +15,7 @@ import {
 import { useLoadingOrderMutations } from "./useLoadingOrderMutations";
 import { useFactoryContainerLoadingScanData } from "./useFactoryContainerLoadingScanData";
 import { useFactoryContainerLoadingScanCreateOrder } from "./useFactoryContainerLoadingScanCreateOrder";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryContainerLoadingScanMutations({
   capacityProformaId,
@@ -144,7 +145,7 @@ export function useFactoryContainerLoadingScanMutations({
           return next;
         });
       }
-      queryClient.setQueryData<OrderDetail>(["/api/factory/customer-orders", orderId], data);
+      queryClient.setQueryData<OrderDetail>([API.factory.customerOrders.path, orderId], data);
       refreshSharedLoadingQueues();
       void queryClient.invalidateQueries({
         queryKey: ["/api/factory/bale-stock-count"],
@@ -160,8 +161,7 @@ export function useFactoryContainerLoadingScanMutations({
     },
     onError: (error: Error, variables: AddLoadingBaleInput) => {
       const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
-      // Overload and not-in-proforma are soft rejections: arm a bypass so the
-      // same code scanned a second time goes through.
+      // Arm only the rejected code; a fresh second scan is required.
       if ((error as unknown as Error & { overloaded: unknown }).overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
         setPendingBypassBaleRef(null);
@@ -190,6 +190,8 @@ export function useFactoryContainerLoadingScanMutations({
         setScanCode("");
         return;
       }
+      setPendingBypassBaleRef(null);
+      setPendingBypassOverloadRef(null);
       setScanFlash("error");
       setShowScanErrorPopup(true);
       setCameraScanFeedback({

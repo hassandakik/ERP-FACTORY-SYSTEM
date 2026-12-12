@@ -17,7 +17,7 @@ import { runWithDatabaseMaintenanceScope } from "../server/services/security/dat
 import {
   applyFactoryFxLegacyRepair,
   planFactoryFxLegacyRepair,
-} from "../server/services/factory/factoryFxLegacyRepair";
+} from "../server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 
 const PREFIX = `fxr${Date.now().toString(36)}`;
 

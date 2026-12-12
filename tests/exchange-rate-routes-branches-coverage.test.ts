@@ -1,5 +1,5 @@
 /**
- * Company exchange-rate routes (server/routes/exchangeRateRoutes.ts) over HTTP
+ * Company exchange-rate routes (server/routes/auth/exchangeRateRoutes.ts) over HTTP
  * in one rolled-back company per test: another company's id on every read,
  * unconfigured and configured pairs, pair-filter refusals, asOf validation and
  * future dates, check-today with today's, an older and an invalid stored rate,

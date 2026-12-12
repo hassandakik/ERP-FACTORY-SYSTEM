@@ -7,7 +7,7 @@ import {
   remainingAdvanceAt,
   replayWorkerAdvances,
   sumRentalContractPositions,
-} from "../server/services/factory/netPositionHistoricalAssets";
+} from "../server/services/factory/netpositionhistoricalassets/netPositionHistoricalAssets";
 
 describe("Factory Net Position Phase 6 historical worker advances", () => {
   it("replays the original advance and only the repayments selected by the caller's date cutoff", () => {

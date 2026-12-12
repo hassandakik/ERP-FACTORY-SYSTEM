@@ -56,11 +56,11 @@ export function RevisionItemsTable({ items, label }: { items: AuditItem[]; label
         >
           <span>Item</span>
           <span>Source</span>
-          <span className="text-right">Before</span>
-          <span className="text-right">After</span>
-          <span className="text-right">Change</span>
-          {showRate && <span className="text-right">Rate</span>}
-          {showTotal && <span className="text-right">Total</span>}
+          <span className="text-end">Before</span>
+          <span className="text-end">After</span>
+          <span className="text-end">Change</span>
+          {showRate && <span className="text-end">Rate</span>}
+          {showTotal && <span className="text-end">Total</span>}
         </div>
         {items.map((item, index) => {
           const view = describeRevisionItem(item, index);

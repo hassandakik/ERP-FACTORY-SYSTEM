@@ -8,7 +8,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import PressingOfflineQueueStatus from "@/pages/factory/PressingOfflineQueueStatus";
+import PressingOfflineQueueStatus from "@/pages/factory/bale-stock-entry/PressingOfflineQueueStatus";
 import { isSafeToQueue } from "@/lib/offlineQueue";
 
 const row = (barcode: string, state: string, extra: Record<string, unknown> = {}) => ({

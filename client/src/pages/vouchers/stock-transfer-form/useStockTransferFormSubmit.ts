@@ -2,7 +2,6 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import type { TransferInventoryItem } from "./useTransferFormDerived";
@@ -10,6 +9,7 @@ import type { StockTransferLineItem, TransferRevision } from "./transferFormType
 import { computeTransferRevisionDiff } from "./transferRevisionDiff";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { useStockTransferFormMutations } from "./useStockTransferFormMutations";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferFormSubmit({
   isPOS,
@@ -115,7 +115,7 @@ export function useStockTransferFormSubmit({
       const transferRevisionPath = `/api/stock-transfers/${transferId}/revisions`;
       const voucherRevisionPath = `/api/stock-transfers/by-voucher/${voucherIdToEdit}/revisions`;
       await Promise.all([
-        queryClient.refetchQueries({ queryKey: ["/api/stock-transfers", transferId, "revisions"] }),
+        queryClient.refetchQueries({ queryKey: [API.stockTransfers.root.path, transferId, "revisions"] }),
         queryClient.refetchQueries({ queryKey: [transferRevisionPath] }),
         queryClient.refetchQueries({ queryKey: [voucherRevisionPath] }),
       ]);
@@ -123,7 +123,7 @@ export function useStockTransferFormSubmit({
       setTransferRevisionDialogOpen(false);
       setTransferRevisionsExpanded(true);
       const refreshedRevisions = queryClient.getQueryData<TransferRevision[]>([
-        "/api/stock-transfers",
+        API.stockTransfers.root.path,
         transferId,
         "revisions",
       ]);
@@ -213,6 +213,7 @@ export function useStockTransferFormSubmit({
   };
 
   const handleExportStockTransfer = async (detailed: boolean) => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = stockTransferForm.getValues();
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")

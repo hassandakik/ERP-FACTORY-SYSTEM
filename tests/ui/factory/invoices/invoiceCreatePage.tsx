@@ -3,8 +3,8 @@
  */
 import React from "react";
 import { screen } from "@testing-library/react";
-import FactoryInvoiceCreate from "@/pages/factory/FactoryInvoiceCreate";
-import type { OrderBale, OrderDetail } from "@/pages/factory/FactoryInvoiceCreateTypes";
+import FactoryInvoiceCreate from "@/pages/factory/invoice-create/FactoryInvoiceCreate";
+import type { OrderBale, OrderDetail } from "@/pages/factory/invoice-create/FactoryInvoiceCreateTypes";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";
 import { FACTORY_AXE } from "./factoryTestKit";

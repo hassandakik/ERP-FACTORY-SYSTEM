@@ -14,14 +14,14 @@ import {
   ACCOUNT_OPENING_CHANGE_FORBIDDEN_CODE,
   AccountHistoryError,
   assertAccountChangeAllowed,
-} from "../server/services/accounting/accountHistoryPolicy";
+} from "../server/services/accounting/account/accountHistoryPolicy";
 import {
   getOrCreateInventoryControlAccount,
   InventoryControlAccountConflictError,
 } from "../server/services/accounting/inventoryControlAccount";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
-import { LEDGER_INTEGRITY_GUARD_VERSION } from "../server/services/accounting/ledgerIntegrityGuard";
-import { isSystemResolvedAccountCode } from "../server/services/accounting/systemAccounts";
+import { LEDGER_INTEGRITY_GUARD_VERSION } from "../server/services/accounting/integrity/ledgerIntegrityGuard";
+import { isSystemResolvedAccountCode } from "../server/services/accounting/system-accounts/systemAccounts";
 import { findOrCreateLedger } from "../server/routes/payroll/core/_helpers";
 import { purgeOldSoftDeletes } from "../server/services/scheduler/maintenance";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
@@ -30,7 +30,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave18bacct";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const extraCompanyIds: number[] = [];
 let sequence = 0;
 const nextNumber = () => `${PREFIX}-${++sequence}`;

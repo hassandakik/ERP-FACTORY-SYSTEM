@@ -7,7 +7,7 @@ import { pinnedDbClient } from "../../lib/pinnedDbClient";
 import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import type { ActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
 import { writeAuditEvent } from "../audit/auditService";
-import { assertRefSacLabelReferencesUnambiguous } from "./refSacLabelCollision";
+import { assertRefSacLabelReferencesUnambiguous } from "./shared/refSacLabelCollision";
 
 const m = factoryMasterBales;
 const s = factoryRefSacs;

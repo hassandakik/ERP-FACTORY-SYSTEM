@@ -77,7 +77,7 @@ export function ContainerSpViewFilters({
             setStatusFilter("ALL");
           }}
         >
-          <X className="h-4 w-4 mr-1" /> Clear
+          <X className="h-4 w-4 me-1" /> Clear
         </Button>
       )}
     </div>

@@ -148,7 +148,7 @@ describe("analytics account math", () => {
     expect(calculateNetAccountTotal(accounts)).toBe(95);
   });
 
-  it("hides only Inventory and SP profit correction suspense from the Assets view and total", () => {
+  it("hides internal inventory, transit and suspense rows from the Assets view and total", () => {
     const candidates = [
       account({ accountId: 10, type: "ledger", code: "INVENTORY", name: "Inventory", accountType: "Asset", balance: 40.36 }),
       account({
@@ -160,6 +160,9 @@ describe("analytics account math", () => {
       account({ accountId: 14, type: "bank", code: "B-1", name: "Bank", balance: 100 }),
       account({ accountId: 15, type: "fixedAsset", code: "F-1", name: "Vehicle", balance: 200 }),
       account({ accountId: 16, type: "ledger", code: "LIABILITY", name: "Liability", accountType: "Liability", balance: 500 }),
+      account({ accountId: 19, type: "ledger", code: "PCT-GIT-13", name: "Goods in transit — Trading", accountType: "Asset", balance: 101560.50 }),
+      account({ accountId: 20, type: "ledger", code: "GOODS_IN_TRANSIT", name: "Renamed system account", accountType: "Asset", balance: 42 }),
+      account({ accountId: 21, type: "ledger", code: "IC-GIT-11", name: "Intercompany goods in transit", accountType: "Asset", balance: 10 }),
     ];
     const visible = candidates.filter(isVisibleAnalyticsAssetAccount);
     expect(visible.map((acc) => acc.accountId)).toEqual([12, 13, 14, 15]);

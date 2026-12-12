@@ -13,6 +13,8 @@ import {
   type SupplierRawStock,
 } from "./editMixBatchSources";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useEditMixBatchFormState(
   readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
   open: EditMixBatchDialogProps["open"],
@@ -21,7 +23,7 @@ export function useEditMixBatchFormState(
   const { toast } = useToast();
   // Read-only company roles always get the view-only form of this dialog.
   const recordChanges = useExistingRecordChangeAccess();
-  const readOnly = readOnlyProp || !recordChanges.allowed;
+  const initiallyReadOnly = readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
   const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
   const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
   const [selectedSourceId, setSelectedSourceId] = useState<string>("");
@@ -35,13 +37,13 @@ export function useEditMixBatchFormState(
   const [sourceReview, setSourceReview] = useState<SourceEditReview | null>(null);
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
-    queryKey: ["/api/factory/raw-stock"],
-    enabled: open && !readOnly,
+    queryKey: [API.factory.rawStock.path],
+    enabled: open && !initiallyReadOnly,
   });
 
   const { data: existingBatches } = useQuery<FactoryMixBatch[]>({
-    queryKey: ["/api/factory/mix-batches"],
-    enabled: open && !readOnly,
+    queryKey: [API.factory.mixBatches.path],
+    enabled: open && !initiallyReadOnly,
   });
 
   // Fetch current sources for this batch
@@ -49,8 +51,11 @@ export function useEditMixBatchFormState(
     data: currentSources,
     isLoading: sourcesLoading,
     isError: sourcesError,
+    isFetching: sourcesFetching,
   } = useQuery<StoredMixBatchSource[]>({
-    queryKey: ["/api/factory/mix-batches", batch?.id, "sources"],
+    queryKey: [API.factory.mixBatches.path, batch?.id, "sources", batch?.companyId],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const response = await fetch(`/api/factory/mix-batches/${batch!.id}/sources`, { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load mix batch sources");
@@ -59,13 +64,16 @@ export function useEditMixBatchFormState(
     enabled: open && !!batch,
   });
 
+  const costsUnavailable = sourcesFetching || sourcesError || !currentSources || currentSources.some(source => source.costVisible === false);
+  const readOnly = Boolean(initiallyReadOnly || costsUnavailable);
+
   // Pre-load fields when batch + sources are ready
   useEffect(() => {
     if (readOnly || !open || !batch || !currentSources || !supplierStock || initialized) return;
 
     setBatchName(batch.name || "");
     setNotes(batch.notes || "");
-    setBatchDate(batch.batchDate || new Date().toLocaleDateString("en-CA"));
+    setBatchDate(batch.batchDate || toIsoLocalDate(new Date()));
 
     // Aggregate supplier sources by supplierId
     const supplierMap = new Map<
@@ -83,10 +91,10 @@ export function useEditMixBatchFormState(
         const weight = parseFloat(src.weightKg);
         const currentCost =
           batch.status === "COMPLETED" || batch.status === "CLOSED"
-            ? parseFloat(src.costPerKg)
+            ? parseFloat(src.costPerKg ?? "0")
             : srcBatch
               ? parseFloat(srcBatch.costPerKg || "0")
-              : parseFloat(src.costPerKg);
+              : parseFloat(src.costPerKg ?? "0");
         const existing = batchSourceList.find((item) => item.sourceId === src.sourceBatchId);
         if (existing) {
           existing.weightKg += weight;
@@ -197,5 +205,6 @@ export function useEditMixBatchFormState(
     currentSources,
     sourcesLoading,
     sourcesError,
+    costsUnavailable,
   };
 }

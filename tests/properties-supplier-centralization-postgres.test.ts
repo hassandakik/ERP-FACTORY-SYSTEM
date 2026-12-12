@@ -2,24 +2,24 @@ import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
-import { collectCutoverDocuments } from "../server/services/intercompany/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../server/services/intercompany/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeCutoverEvidence";
+import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
 import {
   prepareSupplierTransferPlan,
   type CutoverBaseline,
-} from "../server/services/intercompany/supplierTransferPlan";
-import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
-import { applySupplierTransferRehearsalTx } from "../server/services/intercompany/applySupplierTransferRehearsalTx";
+} from "../server/services/intercompany/payment-core/supplierTransferPlan";
+import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/payment-core/cutoverAuditCore";
+import { applySupplierTransferRehearsalTx } from "../server/services/intercompany/payment-core/applySupplierTransferRehearsalTx";
 import {
   previouslyTransferredSupplierIds,
   SUPPLIER_HISTORY_EVENT,
-} from "../server/services/intercompany/supplierHistoryEvidence";
+} from "../server/services/intercompany/payment-core/supplierHistoryEvidence";
 import {
   buildPhase2ParentReview,
   buildPhase2SupplierReview,
   buildPhase2CreditReview,
-} from "../server/services/intercompany/phase2ReviewEvidence";
+} from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
 import { companies, intercompanyAuditEvents, propertiesSupplierAliases } from "@shared/schema";
 import { inArray, eq, and } from "drizzle-orm";
 

@@ -5,7 +5,7 @@ import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { importGradeCategoryTemplateInput, updateCategoriesInput } from "./transferAdjRouteSchemas";
-import { spreadsheetUpload, logAudit } from "../../_helpers";
+import { spreadsheetUpload, logAudit } from "../../helpers/_helpers";
 import { stockItems, stockGrades, stockCategories } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { readExcel, sheetToJson } from "../../../excelHelper";

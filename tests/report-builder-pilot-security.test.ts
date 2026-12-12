@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pilotMembershipAllowed, reportBuilderEnabled } from "../server/services/reportBuilder/pilotPolicy";
+import { pilotMembershipAllowed, reportBuilderEnabled } from "../server/services/reportBuilder/report-grant/pilotPolicy";
 import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";
 import { REPORT_BUILDER_USE_PERMISSION } from "../shared/reportBuilder/pilotRoles";
 import { accountCursor, readAccountCursor } from "../server/services/reportBuilder/reportApiCursor";

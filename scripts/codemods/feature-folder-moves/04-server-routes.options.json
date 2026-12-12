@@ -1,0 +1,13 @@
+{
+  "hubs": ["applicationRoutes.ts"],
+  "subfolderOwners": true,
+  "stripSuffixes": ["RouteRegistry", "RouteSchemas", "Routes", "Route"],
+  "external": [],
+  "names": {
+    "stockTransferExportWhatsAppRoutes.ts": "stock-transfer-export-whatsapp",
+    "registerBaleReprintAndSettingsRoutes.ts": "bale-reprint-and-settings",
+    "costCenterRouteSchemas.ts": "cost-center-schemas"
+  },
+  "merge": [],
+  "place": {}
+}

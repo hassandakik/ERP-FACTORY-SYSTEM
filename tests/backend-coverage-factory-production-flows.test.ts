@@ -21,7 +21,7 @@ type MovementFingerprint = {
 };
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let productId: number;
 let workerId: number;
 let primaryPositionId: number;
@@ -65,7 +65,7 @@ async function inventoryQuantity(stockItemId: number, locationId: number): Promi
 
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
 
   await pool.query(`UPDATE companies SET company_type = 'factory' WHERE id = $1`, [ctx.companyId]);
   await pool.query(

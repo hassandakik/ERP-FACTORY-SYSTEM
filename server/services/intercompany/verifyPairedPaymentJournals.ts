@@ -3,8 +3,8 @@ import { accountingPostingRequests, intercompanyContainerPayments, voucherEntrie
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erpVoucherPosting";
-import { TARGET_FIELDS } from "../accounting/erpVoucherPostingHelpers";
+import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { TARGET_FIELDS } from "../accounting/erp-voucher-posting/erpVoucherPostingHelpers";
 import { lockVoucherTx, liveReversalOfTx } from "../accounting/voucherCorrectionHelpers";
 
 type Payment = typeof intercompanyContainerPayments.$inferSelect;

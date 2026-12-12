@@ -13,7 +13,7 @@ import {
 } from "./reportShardSupport";
 import type { DataQueryContext } from "../types";
 import { plusMoney, toMoney, MoneyDecimal } from "../../../lib/money";
-import { classifyAccountType, expenseCategory } from "../../../services/accounting/accountClassification";
+import { classifyAccountType, expenseCategory } from "../../../services/accounting/account/accountClassification";
 import { notFiscalClosingVoucher } from "../../../services/accounting/balances/periodReportRules";
 
 export async function runPhase1OutstandingSuppliers({

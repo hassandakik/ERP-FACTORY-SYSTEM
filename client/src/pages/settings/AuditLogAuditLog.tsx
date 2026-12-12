@@ -180,7 +180,7 @@ export function AuditLog({
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead className="w-[150px] h-10 pl-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <TableHead className="w-[150px] h-10 ps-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Time
                 </TableHead>
                 <TableHead className="w-[220px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -189,7 +189,7 @@ export function AuditLog({
                 <TableHead className="w-[170px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Action
                 </TableHead>
-                <TableHead className="h-10 pr-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <TableHead className="h-10 pe-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Module
                 </TableHead>
               </TableRow>

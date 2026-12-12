@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allocateFactorySackTrip } from "../server/services/retail/allocateFactorySackTrip.mjs";
+import { allocateFactorySackTrip } from "../server/services/retail/retail-sack-custody/allocateFactorySackTrip.mjs";
 const base = {
   currency: "USD",
   goodsSubtotal: "300.00",

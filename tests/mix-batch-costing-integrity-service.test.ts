@@ -5,7 +5,7 @@ import {
   type LockedSupplierCostState,
   type MixBatchCostingAdapter,
   type MixBatchCostingRequest,
-} from "../server/services/factory/mixBatchCostingIntegrityService";
+} from "../server/services/factory/mix-batch-costing-integrity/mixBatchCostingIntegrityService";
 
 function request(): MixBatchCostingRequest {
   return {

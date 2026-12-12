@@ -38,7 +38,7 @@ export { getGreenApiHost } from "./whatsappGreenApiTransport";
 export { normaliseChatId, getWaSettings, getWaSettingsById, getActiveRecipients } from "./whatsappSettingsStore";
 export type { WaSettings, WaRecipient } from "./whatsappSettingsStore";
 
-export * from "./whatsappGroupSettings";
+export * from "./whatsapp-green-api-transport/whatsappGroupSettings";
 
 // ─── Shared upload helper (form-data package — the only reliable method) ──────
 

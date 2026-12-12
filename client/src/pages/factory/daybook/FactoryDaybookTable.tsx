@@ -31,11 +31,11 @@ const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:bor
 function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
   return (
     <TableRow className="bg-muted/20">
-      <TableCell className="sticky left-0 z-10 bg-inherit pl-16 text-sm">
+      <TableCell className="sticky start-0 z-10 bg-inherit ps-16 text-sm">
         {row.count} bale{row.count !== 1 ? "s" : ""}
       </TableCell>
       <TableCell />
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
           {model.showAmounts && (
             <span className="whitespace-nowrap font-mono text-sm font-medium tabular-nums">
@@ -80,7 +80,7 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
           onClick={toggle}
           className="cursor-pointer hover:bg-muted/40"
         >
-          <TableCell className="sticky left-0 z-10 bg-inherit pl-10">
+          <TableCell className="sticky start-0 z-10 bg-inherit ps-10">
             <button
               type="button"
               onClick={(event) => {
@@ -89,12 +89,12 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
               }}
               aria-expanded={isExpanded}
               data-testid={`button-toggle-condensed-${row.date}-${row.txType}`}
-              className="flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-w-0 items-center gap-2 rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {isExpanded ? (
                 <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
               )}
               <Badge variant={variant} className={className}>
                 {formatTxType(row.txType)}
@@ -102,8 +102,8 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
               <span className="sr-only"> on {row.date}</span>
             </button>
           </TableCell>
-          <TableCell className="text-right font-mono text-sm text-muted-foreground tabular-nums">{row.count}</TableCell>
-          <TableCell className="text-right font-mono font-medium tabular-nums">
+          <TableCell className="text-end font-mono text-sm text-muted-foreground tabular-nums">{row.count}</TableCell>
+          <TableCell className="text-end font-mono font-medium tabular-nums">
             {model.showAmounts && (
               <>
                 {currencySymbol(row.currencyCode)}
@@ -220,13 +220,13 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
         >
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 z-10 bg-muted pl-4">
+              <TableHead className="sticky start-0 z-10 bg-muted ps-4">
                 <span className="inline-flex items-center gap-1">
                   {model.columnHeaders?.render("date", "desktop") ?? "Date"} / {model.columnHeaders?.render("type", "desktop") ?? "Type"}
                 </span>
               </TableHead>
-              <TableHead className="text-right">Count</TableHead>
-              <TableHead className="text-right">
+              <TableHead className="text-end">Count</TableHead>
+              <TableHead className="text-end">
                 {showAmounts ? "Total" : <span className="sr-only">Actions</span>}
               </TableHead>
             </TableRow>
@@ -235,11 +235,11 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
             <Fragment key={date}>
               <TableBody className={BODY_CLASS}>
                 <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
-                  <TableCell className="sticky left-0 z-10 bg-inherit pl-4 text-sm font-semibold">
+                  <TableCell className="sticky start-0 z-10 bg-inherit ps-4 text-sm font-semibold">
                     {formatDisplayDate(date + "T00:00:00")}
                   </TableCell>
                   <TableCell />
-                  <TableCell className="text-right font-mono font-semibold tabular-nums">
+                  <TableCell className="text-end font-mono font-semibold tabular-nums">
                     {showAmounts && (
                       <div className="space-y-0.5">
                         {dayTotals.get(date)!.map(([currency, total]) => (
@@ -247,7 +247,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
                             {currencySymbol(currency)}
                             {formatNumber(total)}
                             {currency !== "USD" && (
-                              <span className="ml-1 text-xs text-muted-foreground">{currency}</span>
+                              <span className="ms-1 text-xs text-muted-foreground">{currency}</span>
                             )}
                           </div>
                         ))}

@@ -41,7 +41,7 @@ Default server page size is 100 and the hard maximum is 250.
 
 ## Factory Daybook
 
-`server/routes/factory/factoryDaybookPaginationRoutes.ts` performs in PostgreSQL:
+`server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts` performs in PostgreSQL:
 
 - real daybook filtering;
 - live voucher replacement;
@@ -96,7 +96,7 @@ Per-group bale expansion, detailed mode, print output, Worker PDF, WhatsApp PDF,
 
 ## V5 stock allocation
 
-`server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts` replaces the previous paginated path that built the complete model and then called `slice()`.
+`server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutes.ts` replaces the previous paginated path that built the complete model and then called `slice()`.
 
 It now:
 
@@ -147,7 +147,7 @@ Native route pagination remains preferred because it reduces database work as we
 
 ## Registration and source-transform safety
 
-The new factory pagination handlers are registered before legacy factory modules in `server/routes/factoryRoutes.ts`. Each calls `next()` when pagination is not requested.
+The new factory pagination handlers are registered before legacy factory modules in `server/routes/factory/factoryRoutes.ts`. Each calls `next()` when pagination is not requested.
 
 `build/viteHeavyListPaginationPlugin.ts` applies exact transforms to the large existing frontend files instead of replacing their full source through the GitHub connector. Every transform fails loudly when its source marker is missing or ambiguous.
 

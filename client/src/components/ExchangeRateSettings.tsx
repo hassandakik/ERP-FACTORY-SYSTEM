@@ -1,6 +1,7 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +78,7 @@ export function ExchangeRateSettings() {
               disabled={!todayRateCheck?.today}
               data-testid="button-add-exchange-rate"
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <Plus className="h-4 w-4 me-1" />
               Set Rate
             </Button>
           )}
@@ -99,7 +100,7 @@ export function ExchangeRateSettings() {
         )}
 
         {todayRateCheck && !todayRateCheck.hasRate && (
-          <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="exchange-rate-not-today">
+          <p className="text-sm text-warning-soft-foreground" data-testid="exchange-rate-not-today">
             No rate recorded for {todayRateCheck.today}.{" "}
             {latestRate
               ? "The most recent earlier rate remains available for applicable new transactions."
@@ -121,9 +122,8 @@ export function ExchangeRateSettings() {
                             1 {company?.baseCurrency} = X {company?.displayCurrency}
                           </FormLabel>
                           <FormControl>
-                            <Input
+                            <NumericInput
                               {...field}
-                              type="number"
                               step="0.000001"
                               placeholder={`Enter ${displayCurrency} per ${baseCurrency}`}
                               data-testid="input-exchange-rate"
@@ -153,7 +153,7 @@ export function ExchangeRateSettings() {
                       disabled={createRateMutation.isPending || !todayRateCheck?.today}
                       data-testid="button-save-exchange-rate"
                     >
-                      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 mr-2 animate-spin" />}
+                      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
                       Save Rate
                     </Button>
                     <Button

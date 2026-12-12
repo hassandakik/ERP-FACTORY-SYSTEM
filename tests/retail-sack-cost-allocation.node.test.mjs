@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allocateRetailSackCost, retailSackRangeCost } from "../server/services/retail/retailSackCostAllocation.mjs";
+import { allocateRetailSackCost, retailSackRangeCost } from "../server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs";
 
 test("200 dollars over 200 pieces uses physical quantity", () => {
   const result = allocateRetailSackCost("200", [

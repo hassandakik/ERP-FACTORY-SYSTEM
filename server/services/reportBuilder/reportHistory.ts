@@ -11,12 +11,12 @@ import {
 import { compileTemplateSnapshot } from "@shared/reportBuilder/templateDefinition";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { authorizeDefinition, parseCommand, templateContext, TemplateError } from "./templateAccess";
-import { TemplateRepository, readDefinition } from "./templateRepository";
-import { authorizeReportSource } from "./sourceEngine";
+import { TemplateRepository, readDefinition } from "./automation-grant/templateRepository";
+import { authorizeReportSource } from "./source-engine/sourceEngine";
 import { ReportSourceError } from "@shared/reportBuilder/dataSources";
-import { sha256 } from "./snapshotProvenance";
-import { snapshotRequestCompanyIds } from "./reportRunScope";
-import type { ReportRunGrant } from "./runAccess";
+import { sha256 } from "./automation-grant/snapshotProvenance";
+import { snapshotRequestCompanyIds } from "./automation-grant/reportRunScope";
+import type { ReportRunGrant } from "./automation-grant/runAccess";
 type Run = typeof reportRuns.$inferSelect;
 type Artifact = typeof reportArtifacts.$inferSelect;
 function owner(grant: ReportRunGrant) {

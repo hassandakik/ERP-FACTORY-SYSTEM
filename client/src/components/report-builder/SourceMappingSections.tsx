@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { AccountMappingPicker } from "./AccountMappingPicker";
 import type { MappingAdapter, MappingCatalog } from "./mappingModel";
@@ -96,7 +97,7 @@ function RecordScopeFields({ draft }: { draft: SourceMappingDraft }) {
       )}
       <label>
         Maximum rows
-        <Input type="number" min={1} max={5000} value={maxRows} onChange={(e) => setMaxRows(e.target.value)} />
+        <NumericInput min={1} max={5000} value={maxRows} onChange={(e) => setMaxRows(e.target.value)} />
       </label>
     </>
   );

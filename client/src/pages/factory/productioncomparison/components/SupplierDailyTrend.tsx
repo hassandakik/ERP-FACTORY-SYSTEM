@@ -28,7 +28,7 @@ export function SupplierDailyTrend({ rows, supplier, increased }: {
       role="img"
       aria-label={(supplier || "All suppliers") + ": observed daily weight " + fmtKg(start[1]) + " kg on " + start[0] + " to " + fmtKg(end[1]) + " kg on " + end[0]}
       viewBox="0 0 116 35"
-      className="ml-auto h-9 w-28"
+      className="ms-auto h-9 w-28"
     >
       <title>Daily material usage for the selected period (observed dates only)</title>
       {points.length === 1 ? (

@@ -27,8 +27,8 @@ vi.mock("@/pages/factory/pressing-scanner/pressingReportClient", async (importOr
   ...(await importOriginal<typeof import("@/pages/factory/pressing-scanner/pressingReportClient")>()),
   exportPressingReport: h.exportReport,
 }));
-vi.mock("@/pages/factory/PressingCorrectionReview", () => ({ default: () => <div data-testid="correction-review" /> }));
-vi.mock("@/pages/factory/PressingHourlyTargets", async () => {
+vi.mock("@/pages/factory/bale-stock-entry/PressingCorrectionReview", () => ({ default: () => <div data-testid="correction-review" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/PressingHourlyTargets", async () => {
   const { useEffect } = await import("react");
   function HourlyTargetsStub(props: {
     companyId: number;
@@ -60,7 +60,7 @@ vi.mock("@/pages/factory/PressingHourlyTargets", async () => {
   return { default: HourlyTargetsStub };
 });
 
-import PressingHistoryReport from "@/pages/factory/PressingHistoryReport";
+import PressingHistoryReport from "@/pages/factory/bale-stock-entry/PressingHistoryReport";
 import { queryClient } from "@/lib/queryClient";
 
 const requests: URL[] = [];
@@ -107,7 +107,9 @@ function server(supervisor: boolean) {
         mode: "condensed",
         asOf: "2026-11-10T10:00:00Z",
       };
-      return new Response(JSON.stringify(body), { status: 200 });
+      const { rows, ...metadata } = body;
+      const result = url.searchParams.get("history") === "complete" ? { companyId: 7, snapshotToken: "pressing-test", offset: 0, total: rows.length, items: rows, nextOffset: null, metadata } : body;
+      return new Response(JSON.stringify(result), { status: 200 });
     })
   );
 }
@@ -187,14 +189,16 @@ describe("Pressing history report", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: /Scanned Items/ }));
     const table = await screen.findByRole("table");
-    expect(within(table).getByRole("columnheader", { name: "Product name" })).toBeInTheDocument();
-    expect(within(table).getByText("Summer shirts")).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: "Filter Product" })).toBeInTheDocument();
+    expect(await within(table).findByText("Summer shirts")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Export Excel/ }));
     await waitFor(() => expect(h.exportReport).toHaveBeenCalledTimes(1));
     expect(h.exportReport).toHaveBeenCalledWith(
       expect.objectContaining({ mode: "condensed", from: "2026-11-10", to: "2026-11-10" }),
-      ["productionDate", "operatorName", "productName", "bales", "weightKg", "firstScanAt", "lastScanAt"]
+      ["productionDate", "operatorName", "productName", "bales", "weightKg", "firstScanAt", "lastScanAt"],
+      undefined,
+      expect.objectContaining({ total: 1, rows: expect.arrayContaining([expect.objectContaining({ productName: "Summer shirts" })]) })
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Manage scans" }));

@@ -16,14 +16,14 @@ import {
 } from "../../lib/validateRequest";
 import { ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { evaluateRetailDiscountPolicy } from "../../services/retail/retailDiscountApproval";
-import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retailPricing";
-import { listActiveRetailPromotions } from "../../services/retail/retailPromotions";
+import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retail-pricing/retailPricing";
+import { listActiveRetailPromotions } from "../../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import {
   prepareRetailSalePricing,
   resolveRetailItemImages,
   type RetailSaleLineRequest,
-} from "../../services/retail/retailSaleService";
+} from "../../services/retail/retail-sale/retailSaleService";
 import { registerRetailItemRoutes } from "./registerRetailItemRoutes";
 import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
 

@@ -6,10 +6,10 @@ import { logger } from "../../lib/logger";
 import {
   ConvergenceReconciliationError,
   reconcileConvergenceTx,
-} from "../../services/accounting/convergenceReconciliation";
+} from "../../services/accounting/convergence/convergenceReconciliation";
 import { createDatabaseConvergenceAdapter } from "../../services/accounting/databaseConvergenceAdapter";
-import { buildConvergenceDiagnosticSummary } from "../../services/accounting/convergenceDiagnosticSummary";
-import { loadDatabaseStockConvergenceSnapshots } from "../../services/inventory/databaseStockConvergenceSnapshots";
+import { buildConvergenceDiagnosticSummary } from "../../services/accounting/convergence/convergenceDiagnosticSummary";
+import { loadDatabaseStockConvergenceSnapshots } from "../../services/inventory/database-stock-convergence-snapshots/databaseStockConvergenceSnapshots";
 
 const convergenceAdapter = createDatabaseConvergenceAdapter(loadDatabaseStockConvergenceSnapshots);
 

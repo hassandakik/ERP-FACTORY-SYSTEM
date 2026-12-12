@@ -4,7 +4,7 @@
  * filters, and creating a new trip with the exact request.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryLoadingDispatch from "@/pages/factory/FactoryLoadingDispatch";
+import FactoryLoadingDispatch from "@/pages/factory/loading-dispatch/FactoryLoadingDispatch";
 import { renderPage, respond } from "../../pageHarness";
 import { LIST_URL, ORDER_URL, TRIP_URL, buildTrip, dispatchList, loadingOrder } from "./loadingDispatchFixtures";
 import { openDispatch, waitForSent } from "./loadingDispatchPage";

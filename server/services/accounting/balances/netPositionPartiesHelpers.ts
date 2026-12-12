@@ -48,7 +48,7 @@ export const NET_POSITION_NOT_IN_LEDGER_LABEL =
  * Neither companies.parent_company_id nor the global parentCompanyId setting
  * removes them any more. (The factory net position uses factory suppliers.)
  */
-export { ERP_NET_POSITION_INCLUDES_SUPPLIERS } from "../erpNetPositionPartyOptions";
+export { ERP_NET_POSITION_INCLUDES_SUPPLIERS } from "../netPositionRules";
 
 export interface NetPositionPartyOptions {
   /** As-of date (inclusive); null for everything posted. */
@@ -65,6 +65,8 @@ export interface NetPositionPartyOptions {
   codes: "erp" | "factory";
   /** Report the payroll page's employees.current_balance over the ledger as a memo line. */
   payrollCurrentBalanceMemo?: boolean;
+  /** ERP financial reports use posted employee balances and dated worker advances. */
+  canonicalErpPayroll?: boolean;
   /** Bank accounts (bank_accounts master rows) as cash/bank lines. */
   banks?: boolean;
   /**

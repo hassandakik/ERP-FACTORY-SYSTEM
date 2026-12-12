@@ -122,9 +122,7 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
           },
         ];
       }),
-    // isPinnedVisible changes identity every render; its inputs are covered by sections.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sections, t]
+    [t, isPinnedVisible]
   );
 
   const groups = useMemo<ShellNavSheetGroup[]>(() => {
@@ -161,8 +159,7 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
       })),
       { label: "Tools", color: NAV_COLOR.utility, items: tools.filter(keep) },
     ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabs, sections, isAdmin, isDeveloper, user?.role]);
+  }, [tabs, sections, isAdmin, isDeveloper, user?.role, isPinnedVisible]);
 
   return (
     <>

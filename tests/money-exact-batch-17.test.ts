@@ -16,7 +16,7 @@ import { buildAllocationsForPayment } from "../server/services/rental/rentalPaym
 const TEST_PREFIX = "mexact17";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let employeeIds: number[];
 let foreignCompanyId: number;
 let foreignEmployeeId: number;

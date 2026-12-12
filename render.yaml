@@ -1,30 +1,29 @@
-# Render Blueprint: the INTENDED production settings, not a copy of what runs.
+# Render Blueprint describing the live production resources.
 #
-# Status (checked against the Render API on 2026-11-23):
-# - This file is not what is deployed. The live web service is "HMD SYSTEM"
-#   (srv-d6kibgtactks739u7vl0, plan standard) and the live database is
-#   "database" (dpg-d75mfh0ule4c73ctksfg-a, PostgreSQL 18, plan basic_1gb).
-#   The names, plans and build command below differ from those.
-# - The settings here are the ones the repository enforces and wants live:
-#   autoDeployTrigger: checksPass (tests/render-safe-deploy-gate.test.ts), the
-#   /api/health/ready health check, the public-registry `npm ci`, and the memory
-#   and pool budgets pinned by scripts/verify-program6f-export-resource-controls.mjs.
-#   The live service currently auto-deploys on every commit; switch it to
-#   "after CI checks pass" in the Render dashboard.
-# - The memory values were sized for a 512 MB starter instance. Re-size them,
-#   together with the verify-program6f pins, before applying this file to the
-#   standard-plan service.
-# - Do not rename the service or database here without first checking whether a
-#   Render Blueprint is linked to this repository: a renamed resource can be
-#   created as a new, separately billed one.
+# Checked against the Render API on 2026-12-09: web service "HMD SYSTEM"
+# (srv-d6kibgtactks739u7vl0, standard plan, 2 GB, oregon) and database
+# "database" (dpg-d75mfh0ule4c73ctksfg-a, PostgreSQL 18, basic_1gb, 15 GB disk).
+# No Render Blueprint syncs this file, so editing it changes nothing live.
+# Before linking one, confirm the names below still match, or Render may create
+# new, separately billed resources.
+#
+# Differences from live that are intentional and need a dashboard change:
+# - autoDeployTrigger: checksPass (tests/render-safe-deploy-gate.test.ts). The
+#   live service still deploys on every commit. Until GitHub Actions runs again
+#   no check will pass, so set the live service to manual deploys instead and
+#   deploy commits that passed the local PR Checks run.
+# - The environment variables below are the intended values; compare them with
+#   the dashboard before relying on them. Memory limits are sized for 2 GB and
+#   pinned by scripts/verify-program6f-export-resource-controls.mjs.
 # See docs/RUNBOOK.md, "What runs in production".
 
 services:
   - type: web
-    name: erp-pos-system
+    name: HMD SYSTEM
     runtime: node
-    plan: starter
-    buildCommand: npm ci --registry=https://registry.npmjs.org/ && npm run build
+    plan: standard
+    region: oregon
+    buildCommand: npm ci && node build.mjs
     buildEnvVars:
       - key: NODE_OPTIONS
         value: "--max-old-space-size=4096"
@@ -34,18 +33,17 @@ services:
         value: production
       - key: NODE_VERSION
         value: 24.22.2
-      # Starter is a 512 MB service. Keep the JS heap below the container
+      # Standard is a 2 GB service. Keep the JS heap well below the container
       # ceiling so native buffers, compression, sockets, and exports retain
       # headroom instead of letting Render be the first OOM protection layer.
       - key: NODE_OPTIONS
-        value: "--max-old-space-size=320"
+        value: "--max-old-space-size=1280"
       - key: MEMORY_SOFT_RSS_MB
-        value: "384"
+        value: "1536"
       - key: MEMORY_HARD_RSS_MB
-        value: "448"
-      # Release idle PostgreSQL clients aggressively on the 256 MB database.
-      # Peak capacity remains adequate for the existing endpoint concurrency
-      # guards while steady-state connection memory drops after traffic bursts.
+        value: "1792"
+      # Release idle PostgreSQL clients after bursts. Peak capacity remains
+      # adequate for the existing endpoint concurrency guards.
       - key: PG_POOL_MAX
         value: "8"
       - key: PG_POOL_MIN
@@ -56,7 +54,7 @@ services:
         value: "2"
       - key: DATABASE_URL
         fromDatabase:
-          name: erp-database
+          name: database
           property: connectionString
       - key: SESSION_SECRET
         generateValue: true
@@ -69,7 +67,10 @@ services:
     autoDeployTrigger: checksPass
 
 databases:
-  - name: erp-database
-    databaseName: erp_db
+  - name: database
+    databaseName: erp_db_qscj_64lv_e7rz_8744_2lm3
     user: erp_user
-    plan: basic-256mb
+    plan: basic-1gb
+    postgresMajorVersion: "18"
+    region: oregon
+    diskSizeGB: 15

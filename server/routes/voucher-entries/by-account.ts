@@ -12,7 +12,7 @@ import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { vouchers, voucherEntries, ledgerAccounts, customers } from "@shared/schema";
 import { eq, and, desc, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { parseBoundedPagination, wantsBoundedPagination } from "../../lib/boundedPagination";

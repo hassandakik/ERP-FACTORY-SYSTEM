@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -91,7 +92,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
 
         <button
           type="button"
-          className="w-full rounded-md border border-dashed border-muted-foreground/30 px-3 py-3 flex items-center gap-2 text-left text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
+          className="w-full rounded-md border border-dashed border-muted-foreground/30 px-3 py-3 flex items-center gap-2 text-start text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
           onClick={handleMobileAddRow}
           data-testid="mobile-add-entry-card"
         >
@@ -166,7 +167,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
                     key={`${account.type}-${account.id}`}
                     type="button"
                     className={cn(
-                      "w-full text-left px-4 py-3 border-b border-muted/40 flex items-center justify-between gap-3 active-elevate-2",
+                      "w-full text-start px-4 py-3 border-b border-muted/40 flex items-center justify-between gap-3 active-elevate-2",
                       isSelected && "bg-accent"
                     )}
                     onClick={() => handleMobileAccountSelect(account)}
@@ -188,15 +189,14 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
           <div className="px-4 py-4 border-t shrink-0">
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground shrink-0 w-16">Amount</span>
-              <Input
+              <NumericInput
                 ref={mobileAmountInputRef}
-                type="number"
                 inputMode="decimal"
                 step="0.01"
                 placeholder="0.00"
                 value={mobileAmountStr}
                 onChange={(event) => setMobileAmountStr(event.target.value)}
-                className="flex-1 font-mono text-right h-12 text-lg"
+                className="flex-1 font-mono text-end h-12 text-lg"
                 data-testid="input-mobile-entry-amount"
               />
             </div>

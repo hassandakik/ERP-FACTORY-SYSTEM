@@ -61,7 +61,7 @@ The shift summary shows total sales, cash collected, and any variances. (Needs v
 
 ## WhatsApp Invoice / Report
 
-WhatsApp sending is confirmed in `server/routes/posRoutes.ts`. Three WhatsApp endpoints exist:
+WhatsApp sending is confirmed in `server/routes/pos/posRoutes.ts`. Three WhatsApp endpoints exist:
 
 | Endpoint | Purpose |
 |---|---|

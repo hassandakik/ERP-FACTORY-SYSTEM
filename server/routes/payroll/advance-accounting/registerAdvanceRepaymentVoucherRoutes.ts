@@ -14,7 +14,7 @@ import {
 } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 import { toMoney } from "../../../lib/money";
-import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 

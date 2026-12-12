@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +10,7 @@ import { fmt } from "./utils";
 import { AdvanceRow } from "./components/AdvanceRow";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function FactoryWorkerAdvancesPanelCardSectionCardContent({
   advanceAmount,
   advanceCashAccountId,
@@ -111,8 +113,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Amount ($)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 step="0.01"
                 placeholder="0.00"
@@ -199,8 +200,8 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
           <TableRow>
             <TableHead className="w-8"></TableHead>
             <TableHead>Date</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="text-right">Remaining</TableHead>
+            <TableHead className="text-end">Amount</TableHead>
+            <TableHead className="text-end">Remaining</TableHead>
             <TableHead>Type</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Notes</TableHead>
@@ -232,7 +233,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
                         canChangeExistingRecords
                           ? () => {
                               setRepayAdvanceId(adv.id);
-                              setRepayDate(new Date().toLocaleDateString("en-CA"));
+                              setRepayDate(toIsoLocalDate(new Date()));
                               setRepayAmount("");
                               setRepayCashAccountId("");
                               setRepayNotes("");

@@ -68,7 +68,7 @@ export function useEditMixBatchDialogState({
   hideCosts = false,
   errorMessage,
 }: EditMixBatchDialogProps) {
-  const editMixBatchFormState = useEditMixBatchFormState(readOnlyProp, open, batch);
+  const editMixBatchFormState = useEditMixBatchFormState(readOnlyProp || hideCosts, open, batch);
   const {
     toast: _toast,
     recordChanges: _recordChanges,
@@ -93,7 +93,7 @@ export function useEditMixBatchDialogState({
     handleAddSource,
     handleRemoveSource,
     handleUpdateSourceWeight,
-    hideCosts,
+    hideCosts: hideCosts || formFields.costsUnavailable || Boolean(batch && "costVisible" in batch && batch.costVisible === false),
     onOpenChange,
     open,
   };

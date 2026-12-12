@@ -12,7 +12,7 @@ import {
   mapTargetAccount,
   requireCompletedAction,
   resolveSupplier,
-} from "../server/routes/sp/spMigrationRehearsalCommon";
+} from "../server/routes/sp/migration-rehearsal/spMigrationRehearsalCommon";
 import {
   captureRouteHandlers,
   cleanupSpMigrationPair,

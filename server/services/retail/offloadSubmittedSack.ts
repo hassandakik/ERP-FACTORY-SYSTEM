@@ -8,15 +8,15 @@ import { MoneyDecimal } from "../../lib/money";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { companyClosedThroughTx } from "../accounting/voucherCorrectionHelpers";
-import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
+import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
 import { addMovement, lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
-import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
-import { postRetailJournalTx, type RetailJournalActor } from "./retailLedgerPosting";
-import { readOffloadSource } from "./retailSackOffloadSource";
-import { assertSubmittedSackAssetTx } from "./assertSubmittedSackAssetTx";
-import { assertPriorSackOffloadsTx } from "./assertPriorSackOffloadsTx";
-import { planSackOffload, summarizeSackOffload } from "./retailSackOffloadPlan.mjs";
-import { projectSackOffload, reconcileSackOffload } from "./retailSackOffloadProjection.mjs";
+import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
+import { postRetailJournalTx, type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
+import { readOffloadSource } from "./retail-sack-custody/retailSackOffloadSource";
+import { assertSubmittedSackAssetTx } from "./retail-sack-custody/assertSubmittedSackAssetTx";
+import { assertPriorSackOffloadsTx } from "./retail-sack-custody/assertPriorSackOffloadsTx";
+import { planSackOffload, summarizeSackOffload } from "./retail-sack-custody/retailSackOffloadPlan.mjs";
+import { projectSackOffload, reconcileSackOffload } from "./retail-sack-custody/retailSackOffloadProjection.mjs";
 
 const id = z.number().int().positive().max(2147483647);
 const quantity = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -42,7 +42,7 @@ export const sackOffloadSchema = z.strictObject({
 });
 export const sackOffloadEnabled = () => process.env.RETAIL_SACK_OFFLOAD_ENABLED === "true";
 type Selection = z.infer<typeof selection>;
-export { readOffloadSource } from "./retailSackOffloadSource";
+export { readOffloadSource } from "./retail-sack-custody/retailSackOffloadSource";
 
 export const sackOffloadResultSchema = z
   .object({

@@ -26,7 +26,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "v2effhttp";
 const OTHER_PREFIX = "v2effother";
 
-type Agent = request.SuperAgentTest;
+type Agent = ReturnType<typeof request.agent>;
 
 async function addMember(ctx: TestContext, suffix: string, role: string): Promise<{ id: string; roleRowId: number }> {
   const bcrypt = await import("bcryptjs");

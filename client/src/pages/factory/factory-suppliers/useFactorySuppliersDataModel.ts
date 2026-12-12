@@ -7,6 +7,7 @@ import type { DirectContainer } from "./AssignContainersDialog";
 import type { BulkFxPreview } from "./factorySupplierTypes";
 import { responseMessage } from "./useFactorySuppliersModelTypes";
 import { useFactorySuppliersUiState } from "./useFactorySuppliersUiState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactorySuppliersDataModel() {
   const { selectedCompany } = useCompany();
@@ -100,7 +101,7 @@ export function useFactorySuppliersDataModel() {
   } = factorySuppliersUiState;
 
   const { data: directContainersData, isLoading: directContainersLoading } = useQuery<DirectContainer[]>({
-    queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers", companyId],
+    queryKey: [API.factory.suppliers.path, parentViewSupplierId, "direct-containers", companyId],
     queryFn: (context) =>
       getQueryFn<DirectContainer[]>({ on401: "throw" })({
         ...context,
@@ -110,7 +111,7 @@ export function useFactorySuppliersDataModel() {
   });
 
   const { data: ledgerAccounts } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", companyId],
+    queryKey: [API.ledgerAccounts.pickerWithHidden.path, companyId],
     enabled: !!companyId && !!paymentDialogSupplier,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
@@ -147,7 +148,7 @@ export function useFactorySuppliersDataModel() {
     onSuccess: () => {
       setBulkFxOpen(false);
       setBulkFxPreview(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: "Bulk FX Settlement recorded" });
     },
     onError: (error: Error) =>

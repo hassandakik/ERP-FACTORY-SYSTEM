@@ -14,7 +14,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import {} from "@shared/schema";
 import { sql } from "drizzle-orm";
 import type { RawQueryRow } from "../../../db";

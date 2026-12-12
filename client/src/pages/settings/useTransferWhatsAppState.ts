@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 
 interface CompanyWaSetting {
   companyId: number;
@@ -48,7 +49,7 @@ export function useTransferWhatsAppState() {
   });
 
   const { data: locations = [], isLoading: locLoading } = useQuery<LocationItem[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: expanded,
   });
 
@@ -98,7 +99,7 @@ export function useTransferWhatsAppState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       toast({ title: "Saved", description: `Transfer group updated for location.` });
       setLocDialogOpen(false);
     },

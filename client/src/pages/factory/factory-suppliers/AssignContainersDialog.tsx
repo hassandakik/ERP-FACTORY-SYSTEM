@@ -7,6 +7,7 @@ import { Package } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface DirectContainer {
   id: number;
@@ -32,7 +33,7 @@ interface AssignContainersDialogProps {
 function fmtKg(v: string | null) {
   if (!v) return null;
   const n = parseFloat(v);
-  return isNaN(n) ? null : n.toLocaleString("en-US", { maximumFractionDigits: 0 }) + " kg";
+  return isNaN(n) ? null : formatNumber(n, { maximumFractionDigits: 0 }) + " kg";
 }
 
 function fmtAmt(v: string | null, cc: string) {
@@ -40,7 +41,7 @@ function fmtAmt(v: string | null, cc: string) {
   const n = parseFloat(v);
   if (isNaN(n)) return null;
   if (cc === "USD") return formatUsd(n, 2);
-  return `${cc} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${cc} ${formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function AssignContainersDialog({

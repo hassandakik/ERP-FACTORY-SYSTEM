@@ -9,8 +9,10 @@ import {
   boolean,
   timestamp,
   uniqueIndex,
+  index,
   jsonb,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -103,26 +105,25 @@ export const factoryCategories = pgTable(
     id: serial("id").primaryKey(),
     companyId: integer("company_id").notNull(),
     name: varchar("name", { length: 100 }).notNull(),
+    nameAr: varchar("name_ar", { length: 100 }),
+    nameFr: varchar("name_fr", { length: 100 }),
     isActive: boolean("is_active").notNull().default(true),
     deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => ({
-    uniqueCompanyName: uniqueIndex("factory_categories_company_name_unique").on(t.companyId, t.name),
+  (table) => ({
+    uniqueCompanyName: uniqueIndex("factory_categories_company_name_unique").on(table.companyId, table.name),
   })
 );
 
 export const insertFactoryCategorySchema = createInsertSchema(factoryCategories)
-  .omit({
-    id: true,
-    createdAt: true,
-    updatedAt: true,
-    deletedAt: true,
-  })
+  .omit({ id: true, createdAt: true, updatedAt: true, deletedAt: true })
   .extend({
     companyId: z.number().min(1, "Company is required"),
     name: z.string().min(1, "Category name is required"),
+    nameAr: z.string().optional().nullable(),
+    nameFr: z.string().optional().nullable(),
     isActive: z.boolean().optional(),
   });
 
@@ -135,7 +136,11 @@ export const factoryBaleProducts = pgTable(
     code: varchar("code", { length: 50 }).notNull(),
     articleCode: varchar("article_code", { length: 50 }),
     name: text("name").notNull(),
+    nameAr: text("name_ar"),
+    nameFr: text("name_fr"),
     description: text("description"),
+    descriptionAr: text("description_ar"),
+    descriptionFr: text("description_fr"),
     weightPerBaleKg: decimal("weight_per_bale_kg", { precision: 10, scale: 2 }),
     categoryId: integer("category_id"),
     source: text("source"),
@@ -147,28 +152,32 @@ export const factoryBaleProducts = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => ({
-    uniqueCompanyCode: uniqueIndex("factory_bale_products_company_code_unique").on(t.companyId, t.code),
+  (table) => ({
+    uniqueCompanyCode: uniqueIndex("factory_bale_products_company_code_unique").on(table.companyId, table.code),
     uniqueCompanyArticleCode: uniqueIndex("factory_bale_products_company_article_code_unique").on(
-      t.companyId,
-      t.articleCode
+      table.companyId,
+      table.articleCode
+    ),
+    normalizedCompanyArticleCode: index("factory_bale_products_company_article_code_normalized_idx").using(
+      "btree",
+      table.companyId,
+      sql`upper(btrim(${table.articleCode}))`
     ),
   })
 );
 
 export const insertFactoryBaleProductSchema = createInsertSchema(factoryBaleProducts)
-  .omit({
-    id: true,
-    createdAt: true,
-    updatedAt: true,
-    deletedAt: true,
-  })
+  .omit({ id: true, createdAt: true, updatedAt: true, deletedAt: true })
   .extend({
     companyId: z.number().min(1, "Company is required"),
     code: z.string().optional(),
     articleCode: z.string().optional().nullable(),
     name: z.string().min(1, "Product name is required"),
+    nameAr: z.string().optional().nullable(),
+    nameFr: z.string().optional().nullable(),
     description: z.string().optional().nullable(),
+    descriptionAr: z.string().optional().nullable(),
+    descriptionFr: z.string().optional().nullable(),
     weightPerBaleKg: z.string().optional().nullable(),
     sellingPrice: z.string().optional().nullable(),
     productionPrice: z.string().optional().nullable(),

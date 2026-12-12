@@ -12,11 +12,11 @@ import {
   type ScreenFeedFailureInfo,
   type ScreenFrame,
 } from "../screenFeedStore";
-import { isRemoteControlControllerRole } from "../services/remoteControlSessionService";
+import { isRemoteControlControllerRole } from "../services/remote-control-session/remoteControlSessionService";
 import { screenFeedLiveHub } from "../services/screenFeedLiveHub";
 import { sanitizeScreenFeedFailure } from "../services/screenFeedService";
 import { assertScreenFeedTenantAccess } from "../services/screenFeedTenantGate";
-import { isRemoteSupportEnabled } from "../services/remoteSupportRuntime";
+import { isRemoteSupportEnabled } from "../services/remote-support-runtime/remoteSupportRuntime";
 
 export const WATCHER_TIMEOUT_MS = 12000;
 export const LIVE_STATUS_REFRESH_MS = 4000;

@@ -161,7 +161,7 @@ export function CompaniesTabAlertDialogSection({
                 Inactive companies may be permanently deleted. Select the financial-history option below if the company
                 has transactions or balances. Deletion removes associated records, including:
               </p>
-              <ul className="list-disc list-inside text-sm space-y-1 ml-2">
+              <ul className="list-disc list-inside text-sm space-y-1 ms-2">
                 <li>All locations and inventory</li>
                 <li>All ledger accounts and bank accounts</li>
                 <li>All vouchers and transactions</li>

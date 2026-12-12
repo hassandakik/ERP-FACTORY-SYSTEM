@@ -10,7 +10,7 @@ import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { updateMixBatchInput } from "./mixBatchWriteSchemas";
-import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
+import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
 import { CompletedMixBatchSourceEditError, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
 import { applyMixBatchUpdateTx } from "./applyMixBatchUpdateTx";

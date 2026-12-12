@@ -15,7 +15,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { bulkDepositInput, singleEmployeeAdjustmentInput } from "./payrollWriteSchemas";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { employeeGroupMembers, employeeGroups, employees } from "@shared/schema";
 import {
   erpRequestSourceId,
@@ -23,7 +23,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor,
   type ErpVoucherLine,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export function registerPayrollEmployeeDepositRoutes(app: Express) {
   // Payroll - Employee Balance Deposit

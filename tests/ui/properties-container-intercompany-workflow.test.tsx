@@ -31,6 +31,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguageCode: () => "en",
   useApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
+  useOptionalApplicationLanguage: () => null,
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/lib/queryClient", async (importOriginal) => ({

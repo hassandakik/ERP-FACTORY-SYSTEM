@@ -15,7 +15,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "emprecalcexact";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let employeeId: number;
 
 async function postEmployeeCredit(number: string, amount: string, optional: boolean) {

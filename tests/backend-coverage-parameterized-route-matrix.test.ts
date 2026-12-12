@@ -50,7 +50,7 @@ const EXCLUDED_PATTERNS: RegExp[] = [
 ];
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sweepServer: http.Server;
 let parentCompanyId: number;
 let companySequence = 0;

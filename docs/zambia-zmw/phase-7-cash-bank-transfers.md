@@ -9,20 +9,20 @@ Single branch: `feature/zambia-zmw-multicurrency`. User explicitly deferred CI, 
 ### Company-specific cash/bank ZMW opening balances
 
 - Extended `shared/schema/accounting.ts` currency input validators to accept ZMW, retaining USD/CFA and the existing native/base opening metadata columns. No migration or conversion of existing stored accounts.
-- `server/routes/accountCurrencyRoutes.ts` rejects new ZMW opening metadata for a company not configured with USD base and ZMW display.
+- `server/routes/ledger/accountCurrencyRoutes.ts` rejects new ZMW opening metadata for a company not configured with USD base and ZMW display.
 - Existing `normalizeOpeningBalanceCurrency` (Phase 6) preserves the native amount, historical rate, original USD base and side. It does NOT use today's exchange rate for old openings.
 - Accounts that have unresolved historical native currency amounts remain flagged provisional; they are not silently treated as USD.
 
 ### Current cash/bank translation — display/report only
 
-- New `server/services/accounting/cashBankTranslationRates.ts` retrieves the company-scoped, effective-dated USD/ZMW rate only when USD/ZMW is configured; missing/invalid rate is null, not rate=1. It retains the existing Mali CFA/XOF lookup.
-- `server/services/accounting/cashBankRevaluationService.ts` and `cashLedgerAccountSummaryService.ts` track *native balances by currency*: USD, CFA and ZMW are never added as if they were all USD. Translate ZMW using `ZMW / ZMW-per-USD` at the selected current snapshot rate. Keep `historicalBaseBalance` unchanged. Report null/provisional translated total when a native currency cannot be translated.
+- New `server/services/accounting/cash-bank-translation-rates/cashBankTranslationRates.ts` retrieves the company-scoped, effective-dated USD/ZMW rate only when USD/ZMW is configured; missing/invalid rate is null, not rate=1. It retains the existing Mali CFA/XOF lookup.
+- `server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts` and `cashLedgerAccountSummaryService.ts` track *native balances by currency*: USD, CFA and ZMW are never added as if they were all USD. Translate ZMW using `ZMW / ZMW-per-USD` at the selected current snapshot rate. Keep `historicalBaseBalance` unchanged. Report null/provisional translated total when a native currency cannot be translated.
 - Added `currentZmwPerUsd` to the cash/bank summary and current Net Position translation response (`server/routes/stats/statsMultiCurrencyRoutes.ts`). Retained `currentCfaPerUsd` for Mali compatibility.
 - **IMPORTANT:** `asOf` in these cash/bank functions selects the currency-translation rate cutoff; it does NOT date-cut ledger entries. Any historically dated report must use its dedicated historical aggregation rather than calling this current-state cash/bank function. Phase 10 must verify this boundary.
 
 ### Same-company USD / ZMW conversion voucher
 
-- New `server/services/accounting/zambiaCashTransferService.ts` creates a single journal with:
+- New `server/services/accounting/zambia/zambiaCashTransferService.ts` creates a single journal with:
   - One USD-accounting-base credit to the source cash/bank account
   - One USD-accounting-base debit to the destination cash/bank account
   - An explicitly stored original currency amount per line: source/destination USD or ZMW
@@ -37,9 +37,9 @@ Single branch: `feature/zambia-zmw-multicurrency`. User explicitly deferred CI, 
 
 ### API and Accounts UI
 
-- `POST /api/accounts/multi-currency/zambia-transfer` in `server/routes/accountCurrencyRoutes.ts` is current-company-scoped, authenticated and restricted to Admin/Owner (Developer accepted by existing role policy).
+- `POST /api/accounts/multi-currency/zambia-transfer` in `server/routes/ledger/accountCurrencyRoutes.ts` is current-company-scoped, authenticated and restricted to Admin/Owner (Developer accepted by existing role policy).
 - New `client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx` shows cash/bank source and destination, native funds available, transfer date, original currency, amount and dated-rate converted estimate. It rejects incomplete/missing-rate requests and retains request IDs when a network error might require a safe replay.
-- The panel mounts under Accounts' View Accounts tab in `client/src/pages/AccountsLegacy.tsx`, but only renders when the active company is USD/ZMW and user's role can post.
+- The panel mounts under Accounts' View Accounts tab in `client/src/pages/accounts/AccountsLegacy.tsx`, but only renders when the active company is USD/ZMW and user's role can post.
 - Same-currency USD->USD or ZMW->ZMW cash movements intentionally remain on ordinary journal/accounting workflows; the new dedicated transfer endpoint handles actual USD<->ZMW conversion.
 
 ## Claude verification tasks (do NOT run during ChatGPT implementation)

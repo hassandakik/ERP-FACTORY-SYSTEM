@@ -32,6 +32,8 @@ export function AdvancesTab(props: AdvancesTabProps) {
     deductionForm,
     deductionMutation,
     deductionsLoading,
+    deductionsFailed,
+    deductionsError,
     deleteAdvanceMutation,
     deleteWorkerDeductionMutation,
     formatAmount,
@@ -91,12 +93,12 @@ export function AdvancesTab(props: AdvancesTabProps) {
     <TableRow>
       <TableHead>Worker</TableHead>
       <TableHead>Date</TableHead>
-      <TableHead className="text-right">Amount</TableHead>
-      <TableHead className="text-right">Remaining</TableHead>
+      <TableHead className="text-end">Amount</TableHead>
+      <TableHead className="text-end">Remaining</TableHead>
       <TableHead>Type</TableHead>
       <TableHead>Status</TableHead>
       <TableHead>Notes</TableHead>
-      <TableHead className="text-right">Actions</TableHead>
+      <TableHead className="text-end">Actions</TableHead>
     </TableRow>
   );
 
@@ -128,14 +130,14 @@ export function AdvancesTab(props: AdvancesTabProps) {
               </div>
             </div>
             <div className="border rounded-md p-4 flex items-center gap-3">
-              <TrendingDown className="h-8 w-8 text-amber-500 shrink-0" />
+              <TrendingDown className="h-8 w-8 text-warning-soft-foreground shrink-0" />
               <div>
                 <p className="text-xs text-muted-foreground">Outstanding</p>
                 <p className="text-lg font-bold">{formatAmount(stats.outstanding)}</p>
               </div>
             </div>
             <div className="border rounded-md p-4 flex items-center gap-3">
-              <Activity className="h-8 w-8 text-green-500 shrink-0" />
+              <Activity className="h-8 w-8 text-success-soft-foreground shrink-0" />
               <div>
                 <p className="text-xs text-muted-foreground">Active Advances</p>
                 <p className="text-lg font-bold">{stats.active}</p>
@@ -211,7 +213,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
         />
 
         {/* ── Worker Deductions sub-tab ── */}
-        <AdvancesTabTabsContentSection
+        {deductionsFailed ? <TabsContent value="worker-deductions"><p role="alert" className="p-4">{deductionsError?.message ?? "Complete worker deductions are unavailable."}</p></TabsContent> : <AdvancesTabTabsContentSection
           deductionsLoading={deductionsLoading}
           deleteWorkerDeductionMutation={deleteWorkerDeductionMutation}
           formatAmount={formatAmount}
@@ -219,7 +221,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
           recordChanges={recordChanges}
           setAddWorkerDeductionDialogOpen={setAddWorkerDeductionDialogOpen}
           workerDeductions={workerDeductions}
-        />
+        />}
       </Tabs>
 
       <AdvanceReassignDialog
@@ -247,7 +249,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
         form={addWorkerDeductionForm}
         workerStaff={workerStaff}
         isPending={addWorkerDeductionMutation.isPending}
-        onSubmit={(data) => addWorkerDeductionMutation.mutate(data)}
+        onSubmit={(data) => addWorkerDeductionMutation.mutateAsync(data)}
       />
 
       {/* ── Record Repayment Dialog ── */}

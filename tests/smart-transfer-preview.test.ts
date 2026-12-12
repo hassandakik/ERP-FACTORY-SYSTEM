@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
-import { buildSmartTransferPreview } from "../server/services/smartTransferAllocation";
+import { buildSmartTransferPreview } from "../server/services/smart-target-mix/smartTransferAllocation";
 
 const PREFIX = `smart-preview-${Date.now()}`;
 

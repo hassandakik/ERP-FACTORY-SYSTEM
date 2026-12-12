@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { computeContainerLandedCost } from "../server/services/factory/containerLandedCost";
+import { computeContainerLandedCost } from "../server/services/factory/costing-engine/containerLandedCost";
 
 type Container = Parameters<typeof computeContainerLandedCost>[0];
 type Charge = Parameters<typeof computeContainerLandedCost>[1][number];

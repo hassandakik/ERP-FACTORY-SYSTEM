@@ -2,7 +2,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, type RequestSchemas } from "../../lib/validateRequest";
 
 // resetCompanyId() only compares an optional companyId with the session company
-// (Number(...)); client/src/pages/useCompanyDataResetState.ts sends
+// (Number(...)); client/src/pages/company-data-reset/useCompanyDataResetState.ts sends
 // parseInt(selectedCompanyId), which is null in JSON when nothing is selected.
 const requestedCompanyId = z.union([z.number(), z.string()]).nullable().optional();
 

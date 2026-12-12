@@ -3,7 +3,7 @@
  * route with the loading, its trips and (for a trip) the scan history answered.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryLoadingDispatch from "@/pages/factory/FactoryLoadingDispatch";
+import FactoryLoadingDispatch from "@/pages/factory/loading-dispatch/FactoryLoadingDispatch";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import { renderPage, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";

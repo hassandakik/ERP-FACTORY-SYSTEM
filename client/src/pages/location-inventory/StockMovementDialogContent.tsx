@@ -152,7 +152,7 @@ export function StockMovementDialogContent({
                         txn.isOpeningBalance ? "bg-muted/25 font-medium" : "bg-background"
                       )}
                     >
-                      <td className="border-r border-border/40 px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">
+                      <td className="border-e border-border/40 px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">
                         {dispDate}
                       </td>
                       <MovementParticulars
@@ -161,15 +161,15 @@ export function StockMovementDialogContent({
                         editUrl={editUrl}
                         locationName={stockMovementItem?.locationName}
                       />
-                      <td className="border-r border-border/40 px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                      <td className="border-e border-border/40 px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
                         {txn.vchType}
                       </td>
                       <td className={inNumberCell}>{fmtN(txn.inwardQty, 0)}</td>
                       <td className={inNumberCell}>{fmtA(txn.inwardRate)}</td>
-                      <td className={cn(inNumberCell, "border-r border-border/40")}>{fmtA(txn.inwardValue)}</td>
+                      <td className={cn(inNumberCell, "border-e border-border/40")}>{fmtA(txn.inwardValue)}</td>
                       <td className={outNumberCell}>{fmtN(txn.outwardQty, 0)}</td>
                       <td className={outNumberCell}>{displayIssuedAmount(txn.outwardRate, txn.saleValue, fmtA)}</td>
-                      <td className={cn(outNumberCell, "border-r border-border/40")}>
+                      <td className={cn(outNumberCell, "border-e border-border/40")}>
                         {displayIssuedAmount(txn.outwardValue, txn.saleValue, fmtA)}
                       </td>
                       <td className={closingNumberCell}>{fmtN(txn.closingQty, 0)}</td>
@@ -186,16 +186,16 @@ export function StockMovementDialogContent({
                     const lastTxn = smDrillData.transactions[smDrillData.transactions.length - 1];
                     return (
                       <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
-                        <td colSpan={3} className="border-r border-border/50 px-4 py-3.5 text-sm">
+                        <td colSpan={3} className="border-e border-border/50 px-4 py-3.5 text-sm">
                           Total
                         </td>
                         <td className={inNumberCell}>{fmtN(t.inwardQty, 0)}</td>
                         <td className={inNumberCell}>{fmtA(t.inwardRate)}</td>
-                        <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtA(t.inwardValue)}</td>
+                        <td className={cn(inNumberCell, "border-e border-border/50")}>{fmtA(t.inwardValue)}</td>
                         <MovementSalesCells
                           movement={t}
                           cellClass={outNumberCell}
-                          borderClass="border-r border-border/50"
+                          borderClass="border-e border-border/50"
                           fmtQty={fmtN}
                           fmtRate={fmtA}
                           fmtValue={fmtA}
@@ -254,13 +254,13 @@ function MovementParticulars({
   locationName?: string | null;
 }) {
   return (
-    <td className="border-r border-border/40 px-4 py-3.5">
+    <td className="border-e border-border/40 px-4 py-3.5">
       {editUrl ? (
         <button
           onClick={() => {
             window.open(editUrl, "_blank", "noopener,noreferrer");
           }}
-          className="max-w-[260px] truncate text-left font-medium text-foreground transition-colors hover:text-primary hover:underline"
+          className="max-w-[260px] truncate text-start font-medium text-foreground transition-colors hover:text-primary hover:underline"
           data-testid={`link-drill-particulars-${idx}`}
         >
           {txn.particulars}

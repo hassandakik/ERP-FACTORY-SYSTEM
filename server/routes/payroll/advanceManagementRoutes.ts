@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
@@ -5,7 +6,7 @@ import type { Express, Request, Response } from "express";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { eq, and, sql, inArray } from "drizzle-orm";
-import { postErpVoucherTx } from "../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   assertVoucherEditableTx,
   recordVoucherEditAuditTx,
@@ -48,7 +49,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const currentRole = req.session.currentRole;
-        if (currentRole !== "Admin" && currentRole !== "Owner" && currentRole !== "Developer") {
+        if (!hasRolePermission(currentRole, "company.privileged")) {
           return res.status(403).json({ message: "Only Admin or Owner can update advance cash accounts" });
         }
         const companyId = getFactoryCompanyId(req);

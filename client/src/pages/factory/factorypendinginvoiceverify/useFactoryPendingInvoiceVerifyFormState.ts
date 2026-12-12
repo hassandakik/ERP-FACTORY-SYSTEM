@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -10,6 +11,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FinalizePreview, OrderDetail, VerificationSummary } from "./types";
 import { useFactoryPendingInvoiceVerifyReviewMutations } from "./useFactoryPendingInvoiceVerifyReviewMutations";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryPendingInvoiceVerifyFormState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -35,7 +38,6 @@ export function useFactoryPendingInvoiceVerifyFormState() {
 
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showReturnDialog, setShowReturnDialog] = useState(false);
-  const [approveNotes, setApproveNotes] = useState("");
   const [showFinalizePreview, setShowFinalizePreview] = useState(false);
   const [finalizePreview, setFinalizePreview] = useState<FinalizePreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -43,7 +45,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   const [unpricedItems, setUnpricedItems] = useState<string[]>([]);
   const [pendingFinalizeData, setPendingFinalizeData] = useState<FinalizePreview | null>(null);
   const [showFixBalesDialog, setShowFixBalesDialog] = useState(false);
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [invoiceDate, setInvoiceDate] = useState(toIsoLocalDate(new Date()));
 
   const [showProformaDialog, setShowProformaDialog] = useState(false);
   const [showViewProformaDialog, setShowViewProformaDialog] = useState(false);
@@ -54,7 +56,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   const [recoverTab, setRecoverTab] = useState<"auto" | "manual">("auto");
 
   const { data: verification, isLoading: verificationLoading } = useQuery<VerificationSummary>({
-    queryKey: ["/api/factory/customer-orders", orderId, "verification"],
+    queryKey: [API.factory.customerOrders.path, orderId, "verification"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-orders/${orderId}/verification-summary`, {
         credentials: "include",
@@ -71,7 +73,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   });
 
   const { data: orderDetail, isLoading: orderLoading } = useQuery<OrderDetail>({
-    queryKey: ["/api/factory/customer-orders", orderId],
+    queryKey: [API.factory.customerOrders.path, orderId],
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
       if (!res.ok) {
@@ -84,12 +86,11 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   });
 
   const { data: currentUser } = useQuery<{ role?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
     retry: false,
   });
-  const isAdminOrOwner =
-    currentUser?.role === "Admin" || currentUser?.role === "Owner" || currentUser?.role === "Developer";
-  const isDeveloper = currentUser?.role === "Developer";
+  const isAdminOrOwner = hasRolePermission(currentUser?.role, "company.privileged");
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: ledgerAccounts = [] } = useQuery<{ id: number; name: string; code: string; accountType: string }[]>({
     // Charges must be posted to individual ledgers, not group headers or parent accounts.
@@ -175,7 +176,6 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   const { verifyMutation, returnToLoadingMutation, assignContainerMutation } =
     useFactoryPendingInvoiceVerifyReviewMutations({ modeApiRequest, navigate, orderId, toast });
   return {
-    approveNotes,
     assignContainerMutation,
     bookingInfo,
     chargeAccountOpen,
@@ -205,7 +205,6 @@ export function useFactoryPendingInvoiceVerifyFormState() {
     returnToLoadingMutation,
     selectedProforma,
     selectedProformaId,
-    setApproveNotes,
     setBookingInfo,
     setChargeAccountOpen,
     setChargeAmount,
@@ -268,7 +267,7 @@ export function useFactoryPendingInvoiceVerifyAddCharge({
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
       setChargeName("");
       setChargeLedgerAccountId("");
       setChargeAmount("");

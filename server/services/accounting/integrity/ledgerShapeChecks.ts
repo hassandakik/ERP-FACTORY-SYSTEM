@@ -16,8 +16,8 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { VOUCHER_HISTORY_MARKER_COLUMN } from "../voucherBalanceGuard";
-import { voucherTypesWithLedgerExpectation } from "../voucherLedgerExpectation";
+import { VOUCHER_HISTORY_MARKER_COLUMN } from "./voucherBalanceGuard";
+import { voucherTypesWithLedgerExpectation } from "../accounting-audit/voucherLedgerExpectation";
 import type { IntegrityCheck } from "./accountingIntegrityDiagnostic";
 
 const SAMPLE_LIMIT = 20;

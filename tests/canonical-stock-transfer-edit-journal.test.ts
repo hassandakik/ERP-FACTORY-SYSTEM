@@ -23,7 +23,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "cantxedit";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 interface JournalRow {
   movement_kind: string;

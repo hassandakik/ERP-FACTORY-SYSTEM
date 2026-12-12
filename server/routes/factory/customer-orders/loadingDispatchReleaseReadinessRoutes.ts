@@ -8,7 +8,7 @@ import { parseId } from "../../../lib/parseId";
 import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
 import { factoryDispatchReleaseReadinessTx } from "../../../services/factory/dispatchReleaseReadiness";
-import { auditFactoryDispatchInvoiceTx } from "../../../services/factory/dispatchInvoiceIntegrity";
+import { auditFactoryDispatchInvoiceTx } from "../../../services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity";
 
 const gate=requireFactoryTabAccess("factory/invoicing","hide_invoicing_loadings_tab");
 export function registerFactoryDispatchReleaseReadinessRoutes(app:Express):void{

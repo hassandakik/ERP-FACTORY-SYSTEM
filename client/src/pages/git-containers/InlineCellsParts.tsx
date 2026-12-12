@@ -68,7 +68,7 @@ export function InlineTextCell({
       }}
       title="Click to edit"
       className={cn(
-        "cursor-text text-left underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
+        "cursor-text text-start underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
         mono && "font-mono"
       )}
     >
@@ -103,13 +103,14 @@ export function InlineBoolCell({ id, field, value }: { id: number; field: string
 
         mutation.mutate(patch);
       }}
+      disabled={mutation.isPending}
       title={field === "docReceived" ? "Toggle docs and set Docs Sent date automatically" : "Click to toggle"}
       className="flex items-center justify-center"
     >
       {value ? (
-        <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+        <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
       ) : (
-        <XCircle className="h-3.5 w-3.5 text-red-500" />
+        <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground" />
       )}
     </button>
   );

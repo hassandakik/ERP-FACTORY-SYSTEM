@@ -1,3 +1,5 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
+import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +18,7 @@ import type {
   StockMovementTransaction,
 } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { formatNumber } from "@/lib/format/numbers";
 
 type DetailDialogProps = {
   detailData: unknown;
@@ -47,10 +50,10 @@ export function DetailDialog({
     detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
 
   const typeBadgeClass = (type: string) => {
-    if (type === "Sale") return "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300";
-    if (type.startsWith("Transfer In")) return "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300";
+    if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
+    if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
     if (type.startsWith("Transfer Out"))
-      return "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300";
+      return "bg-warning-soft text-warning-soft-foreground";
     if (type.startsWith("Adjustment")) return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
     if (type === "Credit Note") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
     return "bg-muted text-muted-foreground";
@@ -74,6 +77,17 @@ export function DetailDialog({
   const totalValue = rows.reduce((sum, row) => sum + displayValue(row), 0);
   const avgRate = totalQty > 0 ? totalValue / totalQty : 0;
   const showReference = detailDirection === "in";
+  const columns: StockReportColumn<StockMovementTransaction>[] = [
+    { id: "type", label: "Type", kind: "text", value: (r) => r.type },
+    { id: "date", label: "Date", kind: "date", value: (r) => r.date?.slice(0, 10) || null },
+    ...(showReference ? [{ id: "reference", label: "Reference", kind: "text" as const, value: (r: StockMovementTransaction) => r.reference }] : []),
+    { id: "qty", label: "Qty", kind: "number", value: (r) => r.qty },
+    { id: "rate", label: "Rate", kind: "number", value: displayRate },
+    { id: "value", label: "Value", kind: "number", value: displayValue },
+  ];
+  const allowedColumns = permittedStockHistoryFilterColumns(columns, typedDetailData?.costVisible, ["rate", "value"]);
+  const menus = useStockReportColumnMenus(rows, allowedColumns,
+    JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]), "transfer-movement-detail");
 
   return (
     <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
@@ -81,9 +95,9 @@ export function DetailDialog({
         <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
             {detailDirection === "in" ? (
-              <span className="text-green-700 dark:text-green-400">Stock In</span>
+              <span className="text-success-soft-foreground">Stock In</span>
             ) : (
-              <span className="text-red-700 dark:text-red-400">Stock Out</span>
+              <span className="text-destructive-soft-foreground">Stock Out</span>
             )}
             <span className="text-muted-foreground font-normal">—</span>
             <span>
@@ -95,6 +109,7 @@ export function DetailDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {!detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
           {detailLoading ? (
             <div className="space-y-2 p-4">
@@ -110,16 +125,17 @@ export function DetailDialog({
             <MobileCardsTable className="w-full text-sm border-collapse">
               <thead className="sticky top-0 z-10 bg-muted border-b">
                 <tr>
-                  <th className="text-left px-3 py-2 font-medium">Type</th>
-                  <th className="text-left px-3 py-2 font-medium">Date</th>
-                  {showReference && <th className="text-left px-3 py-2 font-medium">Reference</th>}
-                  <th className="text-right px-3 py-2 font-medium">Qty</th>
-                  <th className="text-right px-3 py-2 font-medium">Rate</th>
-                  <th className="text-right px-3 py-2 font-medium">Value</th>
+                  <th className="text-start px-3 py-2 font-medium">Type</th>
+                  <th className="text-start px-3 py-2 font-medium">Date</th>
+                  {showReference && <th className="text-start px-3 py-2 font-medium">Reference</th>}
+                  <th className="text-end px-3 py-2 font-medium">Qty</th>
+                  <th className="text-end px-3 py-2 font-medium">Rate</th>
+                  <th className="text-end px-3 py-2 font-medium">Value</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((transaction, index) => (
+                {menus.filteredRows.length === 0 && <tr><td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">No matching transactions.</td></tr>}
+                {menus.filteredRows.map((transaction, index) => (
                   <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
                     <td className="px-3 py-2">
                       <span
@@ -132,18 +148,13 @@ export function DetailDialog({
                     {showReference && (
                       <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{transaction.reference}</td>
                     )}
-                    <td className="text-right px-3 py-2 tabular-nums font-medium">
-                      {(transaction.qty || 0).toLocaleString(undefined, {
-                        maximumFractionDigits: 2,
-                      })}
+                    <td className="text-end px-3 py-2 tabular-nums font-medium">
+                      {formatNumber((transaction.qty || 0), { maximumFractionDigits: 2 })}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums text-muted-foreground">
-                      {displayRate(transaction).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                    <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
+                      {formatNumber(displayRate(transaction), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums">{formatAmount(displayValue(transaction))}</td>
+                    <td className="text-end px-3 py-2 tabular-nums">{formatAmount(displayValue(transaction))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -151,16 +162,13 @@ export function DetailDialog({
                 <tr>
                   <td colSpan={showReference ? 3 : 2} className="px-3 py-2 text-xs text-muted-foreground">
                     {rows.length} transaction{rows.length !== 1 ? "s" : ""} · Avg rate:{" "}
-                    {avgRate.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(avgRate, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
-                  <td className="text-right px-3 py-2 tabular-nums">
-                    {totalQty.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  <td className="text-end px-3 py-2 tabular-nums">
+                    {formatNumber(totalQty, { maximumFractionDigits: 2 })}
                   </td>
                   <td />
-                  <td className="text-right px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
+                  <td className="text-end px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
                 </tr>
               </tfoot>
             </MobileCardsTable>

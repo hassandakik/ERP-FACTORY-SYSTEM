@@ -8,6 +8,7 @@ import { CreateFormShell } from "./CreateFormShell";
 import { Truck } from "lucide-react";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
 
@@ -68,9 +69,8 @@ function SupplierForm({
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <Input
+                    <NumericInput
                       {...field}
-                      type="number"
                       step="0.01"
                       placeholder="0.00"
                       data-testid="input-opening-balance"

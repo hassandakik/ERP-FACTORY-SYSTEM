@@ -4,7 +4,7 @@ import {
   calculateSellThroughPercentage,
   calendarDaysInclusive,
   classifyTransferPerformance,
-} from "../server/services/smartTransferPerformance";
+} from "../server/services/shared/smartTransferPerformance";
 
 describe("smart transfer performance calculations", () => {
   it("calculates sell-through without exceeding 100 percent", () => {

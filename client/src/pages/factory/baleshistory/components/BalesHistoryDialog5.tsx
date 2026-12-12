@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
+import { formatNumber } from "@/lib/format/numbers";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
@@ -73,10 +74,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
                   <span className="text-muted-foreground">Current total</span>
                   <span className="font-mono">
                     $
-                    {parseFloat(returnToStockOrderInfo.grandTotal || "0").toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(parseFloat(returnToStockOrderInfo.grandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -93,7 +91,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
               )}
 
               {returnToStockOrderInfo.status === "FINALIZED" && returnToStockOrderInfo.totalBalesInOrder > 1 && (
-                <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-sm">
+                <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft text-warning-soft-foreground text-sm">
                   <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
                   <p>
                     This order is <strong>finalized</strong>. Removing this bale will reduce invoice{" "}

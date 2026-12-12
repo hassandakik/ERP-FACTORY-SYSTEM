@@ -32,7 +32,7 @@ vi.mock("../server/services/accounting/balances/partyLineRules", () => ({
   customerOwnedLinePredicate: () => "TRUE",
   liveVoucherPredicate: () => "TRUE",
 }));
-vi.mock("../server/services/accounting/accountStatementCurrency", () => ({
+vi.mock("../server/services/accounting/account/accountStatementCurrency", () => ({
   summarizeAccountStatementCurrency: () => [],
 }));
 vi.mock("@shared/schema", () => ({

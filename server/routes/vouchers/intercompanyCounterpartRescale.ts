@@ -30,6 +30,7 @@ import { and, eq, or } from "drizzle-orm";
 import { factoryDaybookEntries, interCompanyTransfers, voucherEntries, vouchers } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
+import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
 import { MONEY_DECIMAL_PLACES, MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
@@ -141,6 +142,7 @@ export async function syncIntercompanyCounterpartTx(
     .where(and(eq(vouchers.id, otherVoucherId), eq(vouchers.companyId, otherCompanyId)));
   if (!live || live.deletedAt) return;
   const editContext = await assertVoucherEditableTx(tx, otherVoucherId, { companyId: otherCompanyId });
+  noteRealtimeCompanyWrite(otherCompanyId);
 
   const otherEntries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, otherVoucherId));
   const shapes = new Set(

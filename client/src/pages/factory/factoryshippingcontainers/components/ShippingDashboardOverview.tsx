@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import type { DisplayRow } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { StatCard, statToneFromColor } from "@/components/StatCard";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
@@ -39,7 +38,41 @@ function Metric({
   icon: ReactNode;
   tone: "blue" | "emerald" | "amber" | "rose" | "violet" | "cyan";
 }) {
-  return <StatCard compact title={label} value={value} hint={caption} icon={icon} tone={statToneFromColor(tone)} />;
+  const tones = {
+    blue: ["border-blue-500/35", "bg-blue-500/15 text-blue-600 dark:text-blue-300"],
+    emerald: ["border-success-soft-border", "bg-success-soft text-success-soft-foreground"],
+    amber: ["border-warning-soft-border", "bg-warning-soft text-warning-soft-foreground"],
+    rose: ["border-destructive-soft-border", "bg-destructive-soft text-destructive-soft-foreground"],
+    violet: ["border-violet-500/35", "bg-violet-500/15 text-violet-600 dark:text-violet-300"],
+    cyan: ["border-cyan-500/35", "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"],
+  } as const;
+  const [border, iconStyle] = tones[tone];
+  return (
+    <div
+      className={
+        "relative min-w-0 overflow-hidden rounded-xl border bg-card px-3 py-3 shadow-sm dark:bg-[hsl(var(--factory-hue)_54%_14%)] " +
+        border
+      }
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-lg " + iconStyle}>{icon}</span>
+        <div className="min-w-0">
+          <p className="truncate text-[11px] font-medium text-muted-foreground" title={label}>
+            {label}
+          </p>
+          <p
+            className="truncate text-xl font-extrabold leading-tight tracking-tight tabular-nums text-foreground"
+            title={String(value)}
+          >
+            {value}
+          </p>
+        </div>
+      </div>
+      <p className="mt-1.5 truncate text-[10px] text-muted-foreground" title={caption}>
+        {caption}
+      </p>
+    </div>
+  );
 }
 
 /** Compact overview with only persisted/derived current shipping values. */
@@ -66,7 +99,7 @@ export function ShippingDashboardOverview({
   return (
     <div className="space-y-3">
       <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-blue-50 p-3.5 dark:bg-[hsl(var(--factory-hue)_63%_14%)] sm:p-4">
-        <div className="pointer-events-none absolute -right-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
+        <div className="pointer-events-none absolute -end-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/20">
@@ -109,7 +142,7 @@ export function ShippingDashboardOverview({
                 onClick={onOpenInvoicing}
                 data-testid="button-shipping-open-invoicing"
               >
-                <ClipboardList className="mr-1.5 h-4 w-4" /> Add Order
+                <ClipboardList className="me-1.5 h-4 w-4" /> Add Order
               </Button>
             )}
           </div>

@@ -73,7 +73,7 @@ Adjustments are recorded in `stockAdjustmentVouchers` and `stockAdjustmentItems`
 
 ## Location Inventory Endpoint
 
-`GET /api/inventory` (in `server/routes/inventoryRoutes.ts`):
+`GET /api/inventory` (in `server/routes/inventory/inventoryRoutes.ts`):
 
 - Requires `requireAuth`.
 - Scoped to `req.session.currentCompanyId`.

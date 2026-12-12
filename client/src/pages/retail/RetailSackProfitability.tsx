@@ -14,6 +14,8 @@ import {
   type ProfitReportScope,
   type ProfitReportView,
 } from "./useRetailSackProfitReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const positiveId = (value: string) => /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647;
 
@@ -33,6 +35,8 @@ function unavailableMessage(current: boolean, invalid: boolean, access: { allowe
 }
 
 export default function RetailSackProfitability({ basePath }: { basePath: string }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const access = useSackProfitabilityAccess();
   const exportAccess = useCan("retail.stock_items", "export", {
@@ -48,10 +52,13 @@ export default function RetailSackProfitability({ basePath }: { basePath: string
   if (!selectedCompany || message) {
     return (
       <section className="space-y-3 p-6">
-        <PageHeader title="Sack profitability" icon={<ChartNoAxesCombined className="h-6 w-6" />} />
+        <PageHeader
+          title={t("retail.retailSackProfitability.sackProfitability")}
+          icon={<ChartNoAxesCombined className="h-6 w-6" />}
+        />
         <p role="status">{message}</p>
         <Button variant="outline" onClick={() => navigate(basePath)}>
-          Back
+          {t("retail.retailSackProfitability.back")}
         </Button>
       </section>
     );
@@ -72,6 +79,8 @@ export default function RetailSackProfitability({ basePath }: { basePath: string
 }
 
 function ReportHeader({ view }: { view: ProfitReportView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { detail, scope, applied, open, selection, report } = view;
   const { sackId, compared } = scope;
   const subtitle = detail
@@ -106,7 +115,7 @@ function ReportHeader({ view }: { view: ProfitReportView }) {
         </Button>
       )}
       <Button variant="outline" disabled={report.isFetching} onClick={refresh}>
-        <RefreshCw className="h-4 w-4" /> Refresh
+        <RefreshCw className="h-4 w-4" /> {t("retail.retailSackProfitability.refresh")}
       </Button>
       <SackReportExcelButton
         companyId={scope.companyId}
@@ -120,6 +129,8 @@ function ReportHeader({ view }: { view: ProfitReportView }) {
 }
 
 function Report(scope: ProfitReportScope) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const view = useRetailSackProfitReport(scope);
   const { data, applied, open } = view;
   return (
@@ -136,9 +147,11 @@ function Report(scope: ProfitReportScope) {
       />
       {!!scope.compared.length && !scope.sackId && (
         <div className="flex items-center gap-3 text-sm">
-          <span>Comparing {scope.compared.length} selected sacks</span>
+          <span>
+            {tNode("retail.retailSackProfitability.comparingSelectedSacks", { count: scope.compared.length })}
+          </span>
           <Button size="sm" variant="outline" onClick={() => open(applied)}>
-            Show all sacks
+            {t("retail.retailSackProfitability.showAllSacks")}
           </Button>
         </div>
       )}

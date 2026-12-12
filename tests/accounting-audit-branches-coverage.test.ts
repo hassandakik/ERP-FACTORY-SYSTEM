@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { auditPhase3Accounting, type Phase3AccountingAuditInput } from "../server/services/accounting/accountingAudit";
+import { auditPhase3Accounting, type Phase3AccountingAuditInput } from "../server/services/accounting/accounting-audit/accountingAudit";
 
 function base(overrides: Partial<Phase3AccountingAuditInput> = {}): Phase3AccountingAuditInput {
   return {

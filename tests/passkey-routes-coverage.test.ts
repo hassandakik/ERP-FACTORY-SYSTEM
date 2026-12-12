@@ -1,5 +1,5 @@
 /**
- * WebAuthn passkey routes (server/routes/passkeyRoutes.ts) over HTTP in one
+ * WebAuthn passkey routes (server/routes/passkey/passkeyRoutes.ts) over HTTP in one
  * rolled-back company per test. The WebAuthn verification library
  * (@simplewebauthn/server) is mocked at the module boundary: option generation
  * returns a fresh challenge and each verification is scripted per test, so the

@@ -3,12 +3,14 @@
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
-import {useQuery} from "@tanstack/react-query";
-import {ArrowLeft} from "lucide-react";
-import {Button} from "@/components/ui/button";
-import {Skeleton} from "@/components/ui/skeleton";
-import type {PosUser, TransferDetail} from "../types";
-import {EditableTransferDetail} from "./EditableTransferDetail";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { PosUser, TransferDetail } from "../types";
+import { EditableTransferDetail } from "./EditableTransferDetail";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export // ─── Detail shell ─────────────────────────────────────────────────────────────
 function TransferOrderDetail({
@@ -20,6 +22,8 @@ function TransferOrderDetail({
   posUser: PosUser;
   onBack: () => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { data: detail, isLoading } = useQuery<TransferDetail>({
     queryKey: ["/api/pos-transfer-detail", voucherId],
     queryFn: async () => {
@@ -42,10 +46,10 @@ function TransferOrderDetail({
     return (
       <div className="p-4 space-y-3">
         <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 mr-1.5" />
-          Back
+          <ArrowLeft className="h-4 w-4 me-1.5 rtl:-scale-x-100" />
+          {t("pos.transferOrderDetail.back")}
         </Button>
-        <p className="text-sm text-destructive">Failed to load order.</p>
+        <p className="text-sm text-destructive">{t("pos.transferOrderDetail.failedToLoadOrder")}</p>
       </div>
     );
   }

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import FactoryDispatchCombinedInvoicePanel from "@/pages/factory/FactoryDispatchCombinedInvoicePanel";
+import FactoryDispatchCombinedInvoicePanel from "@/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel";
 
 afterEach(cleanup);
 

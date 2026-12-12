@@ -1,7 +1,7 @@
 /** Mount the V5 Stock Allocation overview over one allocation snapshot. */
 import React from "react";
 import { screen, within } from "@testing-library/react";
-import FactoryStockAllocationV5 from "@/pages/factory/FactoryStockAllocationV5";
+import FactoryStockAllocationV5 from "@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5";
 import type { V5Row, V5Totals } from "@/pages/factory/factorystockallocationv5/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 

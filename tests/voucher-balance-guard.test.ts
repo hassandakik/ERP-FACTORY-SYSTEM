@@ -20,7 +20,7 @@ import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { normalizedLineFields } from "./helpers/normalizedVoucherLine";
 import { hasTrigger, schemaManifest } from "./helpers/schemaManifest";
 import { ENGINE_ROUNDING_NARRATION, ROUNDING_ACCOUNT_CODE } from "../server/services/accounting/engineRounding";
-import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "../server/services/accounting/voucherBalanceGuard";
+import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "../server/services/accounting/integrity/voucherBalanceGuard";
 
 const PREFIX = `vbg${Date.now().toString(36)}`;
 let companyId: number;

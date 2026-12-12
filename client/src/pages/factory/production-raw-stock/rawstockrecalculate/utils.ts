@@ -5,6 +5,6 @@
  */
 import {lazy} from "react";
 
-export const BatchDetail = lazy(() => import("@/pages/BatchDetail"));
+export const BatchDetail = lazy(() => import("@/pages/batch-detail/BatchDetail"));
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────

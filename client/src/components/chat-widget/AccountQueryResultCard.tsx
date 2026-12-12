@@ -3,13 +3,14 @@ import { useLocation } from "wouter";
 import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccountQueryResult } from "./chatWidgetTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 // ── Account Query Result Card ────────────────────────────────────────
 export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQueryResult; onDismiss: () => void }) {
   const [, setLocation] = useLocation();
-  const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtAmt = (s: string | undefined) =>
-    s ? parseFloat(s).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
+    s ? formatNumber(parseFloat(s), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
 
   const headerColor = "border-teal-500/30 bg-teal-500/5";
   const headerBg = "bg-teal-500/10";
@@ -38,7 +39,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
           >
             Open
           </Button>
-          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
+          <Button aria-label="Dismiss" variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
             <X className="h-3 w-3" />
           </Button>
         </div>
@@ -48,7 +49,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
         <div className="px-3 py-3">
           <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
           <p
-            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-red-500 dark:text-red-400"}`}
+            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
           >
             {(result.balance ?? 0) < 0 ? "-" : ""}
             {fmt(Math.abs(result.balance ?? 0))}
@@ -85,9 +86,9 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                         </p>
                         <span className="text-[11px] text-muted-foreground">{tx.voucherDate}</span>
                       </div>
-                      <div className="text-right shrink-0">
+                      <div className="text-end shrink-0">
                         <p
-                          className={`text-xs font-semibold ${isDebit ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+                          className={`text-xs font-semibold ${isDebit ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                         >
                           {isDebit ? "Dr" : "Cr"} {fmtAmt(String(amt))}
                         </p>
@@ -125,7 +126,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                       <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{m.description || "—"}</p>
                       <span className="text-[11px] text-muted-foreground">{m.voucherDate}</span>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <p className="text-[11px] text-muted-foreground">Balance after</p>
                       <p className="text-xs font-semibold">{fmt(m.balanceAfter)}</p>
                     </div>

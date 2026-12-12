@@ -5,11 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   classifiedVoucherTypes,
   classifyVoucherLedgerExpectation,
-} from "../server/services/accounting/voucherLedgerExpectation";
+} from "../server/services/accounting/accounting-audit/voucherLedgerExpectation";
 import {
   reconcileConvergenceTx,
   type AccountingConvergenceSnapshot,
-} from "../server/services/accounting/convergenceReconciliation";
+} from "../server/services/accounting/convergence/convergenceReconciliation";
 
 const tx = { execute: async () => ({ rows: [] }) } as never;
 

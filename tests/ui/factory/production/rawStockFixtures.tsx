@@ -1,6 +1,6 @@
 /** Shared fixtures and the mount helper for the Factory Raw Production screen. */
 import React from "react";
-import ProductionRawStock from "@/pages/factory/ProductionRawStock";
+import ProductionRawStock from "@/pages/factory/production-raw-stock/ProductionRawStock";
 import type { RawStockRow } from "@/pages/factory/production-raw-stock/RawStockTable";
 import type { MixBatchPrintRow, MixBatchRow } from "@/pages/factory/production-raw-stock/MixBatchList";
 import type { FakeResponse } from "../../fakeApi";

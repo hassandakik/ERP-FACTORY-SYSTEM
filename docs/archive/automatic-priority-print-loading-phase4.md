@@ -62,10 +62,10 @@ All `/api/bale-label-prints` and `/api/bale-label-prints/reprint` company IDs us
 ## Code files
 
 - `server/routes/factory/stock/stockEntryRoutes.ts`: atomic Stock Entry, original stock journal, queue lock and response.
-- `server/routes/factory/customer-orders/priorityAutoAllocation.ts`: final per-loading authoritative capacity validation.
+- `server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts`: final per-loading authoritative capacity validation.
 - `client/src/pages/factory/bale-stock-entry/StockEntryTab.tsx`: status/queue refresh and immutable color handoff.
 - `client/src/pages/factory/bale-stock-entry/StockEntryPrinting.ts`: awaited server print preflight and authoritative color merge.
-- `server/routes/baleRoutes.ts`: company-scoped print preparation for new Stock Entry and existing bales.
+- `server/routes/bale/baleRoutes.ts`: company-scoped print preparation for new Stock Entry and existing bales.
 - `tests/setup.ts`: isolated factory test-company prefix.
 - `tests/automatic-priority-stock-entry-phase4.test.ts`: **authored but not executed** integration regressions.
 

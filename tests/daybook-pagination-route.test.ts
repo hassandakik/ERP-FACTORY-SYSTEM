@@ -1,15 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: any[]) => unknown>(),
+  handlers: new Map<string, (req: unknown, res: unknown) => unknown>(),
   assignedLocations: [{ locationId: 17 }, { locationId: 18 }],
   poolQuery: vi.fn(),
+  // hasLinkedOffloadReadSchema (0ad4ea33): non-POS pages without a cost-center
+  // filter probe for the intercompany receipt tables before adding linked
+  // destination offloads to the Daybook.
+  linkedOffloadSchemaPresent: true,
 }));
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/db", () => ({
   db: {
     select: () => ({ from: () => ({ where: async () => harness.assignedLocations }) }),
+    execute: async () => ({ rows: [{ present: harness.linkedOffloadSchemaPresent }] }),
   },
   pool: { query: harness.poolQuery },
 }));
@@ -20,7 +25,7 @@ vi.mock("../server/middleware/costCenterErpPageAccess", () => ({
   hasCostCenterErpPageAccess: vi.fn(async () => true),
 }));
 
-import { registerDaybookPaginationRoutes } from "../server/routes/daybookPaginationRoutes";
+import { registerDaybookPaginationRoutes } from "../server/routes/voucher/daybookPaginationRoutes";
 
 describe("ERP Daybook pagination route", () => {
   beforeEach(() => {
@@ -39,7 +44,7 @@ describe("ERP Daybook pagination route", () => {
       ],
     });
     registerDaybookPaginationRoutes({
-      get: (path: string, ...callbacks: Array<(...args: any[]) => unknown>) => {
+      get: (path: string, ...callbacks: Array<(req: unknown, res: unknown) => unknown>) => {
         harness.handlers.set(path, callbacks.at(-1)!);
       },
     } as never);
@@ -92,6 +97,7 @@ describe("ERP Daybook pagination route", () => {
     expect(headers.get("X-Page-Size")).toBe("250");
     expect(headers.get("X-Total-Pages")).toBe("2");
     const [query, values] = harness.poolQuery.mock.calls[0];
+    expect(query).not.toContain("linked_offload_rows");
     expect(query).toContain("v.voucher_type =");
     expect(query).toContain("v.optional = false");
     expect(query).toContain("v.location_id = ANY");
@@ -230,6 +236,9 @@ describe("ERP Daybook pagination route", () => {
     expect(sql).toContain("NULLS LAST, sort_date DESC");
     expect(sql.match(/NULLS LAST, sort_date DESC/g)).toHaveLength(2);
     expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
+    // Admin without a cost-center filter: linked destination offloads are in the
+    // combined rows, so the column rules and paging apply to them too.
+    expect(sql).toContain("UNION ALL SELECT * FROM linked_offload_rows");
     expect(values).toEqual(expect.arrayContaining([["Receipt", "Offload"], "depot", "10.25", 100, 200]));
   });
 

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import type { Express } from "express";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
@@ -171,7 +172,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Fire-and-forget: POS notifications go to the group configured for the
       // POS user's assigned location, not the transfer destination.
-      if (req.user?.role === "POS")
+      if (hasRolePermission(req.user?.role, "pos.terminal"))
         setImmediate(async () => {
           try {
             const recipientLocationId = await resolvePosTransferRecipientLocationId(req);

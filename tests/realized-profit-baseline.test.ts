@@ -10,7 +10,7 @@ import { companies } from "../shared/schema";
 const TEST_PREFIX = "spbaseline";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let voucherIds: number[] = [];
 
 async function loginAsAdmin(): Promise<void> {

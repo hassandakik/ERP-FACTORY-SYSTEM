@@ -18,9 +18,9 @@
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import FactoryMixOptimizer from "@/pages/factory/FactoryMixOptimizer";
-import { useFactoryStatusBuilderState } from "@/pages/factory/useFactoryStatusBuilderState";
-import { useFactoryInvoiceCreateData } from "@/pages/factory/useFactoryInvoiceCreateData";
+import FactoryMixOptimizer from "@/pages/factory/production-intel-hub/FactoryMixOptimizer";
+import { useFactoryStatusBuilderState } from "@/pages/factory/dailyproductionreport/useFactoryStatusBuilderState";
+import { useFactoryInvoiceCreateData } from "@/pages/factory/invoice-create/useFactoryInvoiceCreateData";
 import type { ApiSheet } from "@/pages/factory/factorystatusbuilder/types";
 import {
   COMPANY_A,
@@ -193,13 +193,13 @@ describe("Mix optimizer draft on a company switch", () => {
     expect(screen.getByTestId("row-material-1")).toBeInTheDocument();
     await user.clear(screen.getByTestId("input-kg-available-0"));
     await user.type(screen.getByTestId("input-kg-available-0"), "500");
-    expect(screen.getByTestId("input-kg-available-0")).toHaveValue(500);
+    expect(screen.getByTestId("input-kg-available-0")).toHaveValue("500");
 
     switchCompany();
     // Once company B's suppliers and products load, one blank material row is left.
     expect(await screen.findByTestId("row-material-0")).toBeInTheDocument();
     expect(screen.queryByTestId("row-material-1")).not.toBeInTheDocument();
-    expect(screen.getByTestId("input-kg-available-0")).toHaveValue(0);
+    expect(screen.getByTestId("input-kg-available-0")).toHaveValue("0");
     const target = await screen.findByTestId("select-trigger-target-product");
     expect(target).not.toHaveTextContent("Alpha Mix");
     expect(target).toHaveTextContent("Select a product");

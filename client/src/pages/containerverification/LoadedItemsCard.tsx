@@ -16,6 +16,7 @@ import { Pencil, Plus, RefreshCw, Save, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
@@ -99,16 +100,16 @@ export function LoadedItemsCard({
               disabled={autoPopulatePending}
               data-testid="button-load-from-pos"
             >
-              <RefreshCw className={`mr-1 h-3 w-3 ${autoPopulatePending ? "animate-spin" : ""}`} />
+              <RefreshCw className={`me-1 h-3 w-3 ${autoPopulatePending ? "animate-spin" : ""}`} />
               Load from POs
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onImportClick} data-testid="button-import-loaded">
-            <Upload className="mr-1 h-3 w-3" />
+            <Upload className="me-1 h-3 w-3" />
             Import
           </Button>
           <Button size="sm" onClick={() => setAddingItem(true)} data-testid="button-add-loaded">
-            <Plus className="mr-1 h-3 w-3" />
+            <Plus className="me-1 h-3 w-3" />
             Add
           </Button>
         </div>
@@ -120,9 +121,9 @@ export function LoadedItemsCard({
               <TableRow>
                 <TableHead>Barcode</TableHead>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Wt/Bale</TableHead>
-                <TableHead className="text-right">Price/Bale</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
+                <TableHead className="text-end">Wt/Bale</TableHead>
+                <TableHead className="text-end">Price/Bale</TableHead>
                 <TableHead className="w-16"></TableHead>
               </TableRow>
             </TableHeader>
@@ -148,38 +149,35 @@ export function LoadedItemsCard({
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumericInput
                       value={newItem.qty}
                       onChange={(e) => setNewItem({ ...newItem, qty: e.target.value })}
-                      className="h-8 text-xs w-14 text-right"
+                      className="h-8 text-xs w-14 text-end"
                       data-testid="input-new-loaded-qty"
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.001"
                       value={newItem.weightPerBale}
                       onChange={(e) => setNewItem({ ...newItem, weightPerBale: e.target.value })}
-                      className="h-8 text-xs w-16 text-right"
+                      className="h-8 text-xs w-16 text-end"
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       value={newItem.pricePerBale}
                       onChange={(e) => setNewItem({ ...newItem, pricePerBale: e.target.value })}
-                      className="h-8 text-xs w-16 text-right"
+                      className="h-8 text-xs w-16 text-end"
                     />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
-                      <Button size="icon" variant="ghost" onClick={submitNew}>
+                      <Button aria-label="Save" size="icon" variant="ghost" onClick={submitNew}>
                         <Save className="h-3 w-3" />
                       </Button>
-                      <Button size="icon" variant="ghost" onClick={() => setAddingItem(false)}>
+                      <Button aria-label="Cancel" size="icon" variant="ghost" onClick={() => setAddingItem(false)}>
                         <X className="h-3 w-3" />
                       </Button>
                     </div>
@@ -205,37 +203,39 @@ export function LoadedItemsCard({
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           value={editItemData.qty}
                           onChange={(e) => setEditItemData({ ...editItemData, qty: e.target.value })}
-                          className="h-8 text-xs w-14 text-right"
+                          className="h-8 text-xs w-14 text-end"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.001"
                           value={editItemData.weightPerBale}
                           onChange={(e) => setEditItemData({ ...editItemData, weightPerBale: e.target.value })}
-                          className="h-8 text-xs w-16 text-right"
+                          className="h-8 text-xs w-16 text-end"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.01"
                           value={editItemData.pricePerBale}
                           onChange={(e) => setEditItemData({ ...editItemData, pricePerBale: e.target.value })}
-                          className="h-8 text-xs w-16 text-right"
+                          className="h-8 text-xs w-16 text-end"
                         />
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => submitEdit(item.id)}>
+                          <Button aria-label="Save" size="icon" variant="ghost" onClick={() => submitEdit(item.id)}>
                             <Save className="h-3 w-3" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => setEditingItemId(null)}>
+                          <Button
+                            aria-label="Cancel"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setEditingItemId(null)}
+                          >
                             <X className="h-3 w-3" />
                           </Button>
                         </div>
@@ -245,19 +245,19 @@ export function LoadedItemsCard({
                     <>
                       <TableCell className="font-mono text-xs">{item.barcode}</TableCell>
                       <TableCell className="text-xs">{item.itemName || "-"}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{item.qty}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-end font-mono text-xs">{item.qty}</TableCell>
+                      <TableCell className="text-end font-mono text-xs">
                         {item.weightPerBale ? parseFloat(item.weightPerBale).toFixed(3) : "-"}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-end font-mono text-xs">
                         {item.pricePerBale ? parseFloat(item.pricePerBale).toFixed(2) : "-"}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => startEdit(item)}>
+                          <Button aria-label="Edit" size="icon" variant="ghost" onClick={() => startEdit(item)}>
                             <Pencil className="h-3 w-3" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => onDelete(item.id)}>
+                          <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => onDelete(item.id)}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>

@@ -78,7 +78,7 @@ membership/RLS isolation logic.
 
 ### 2. Consolidated USD GL trial balance
 
-New `server/services/accounting/groupConsolidationService.ts`:
+New `server/services/accounting/group-consolidation/groupConsolidationService.ts`:
 
 - Reads the canonical trial balance **independently for each selected
   company** in chronological member order. This avoids a large parallel
@@ -162,7 +162,7 @@ New `server/services/accounting/groupTransferEvidence.ts`:
 
 ### 5. Security and common UI
 
-New endpoints in `server/routes/groupConsolidationRoutes.ts`:
+New endpoints in `server/routes/unified/groupConsolidationRoutes.ts`:
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ Routes are mounted in `server/routes/applicationRoutes.ts`, with
 Factory access restrictions in
 `server/middleware/sharedFactoryAccessBoundary.ts`.
 
-New unified `client/src/pages/GroupConsolidationAccounting.tsx`,
+New unified `client/src/pages/group-consolidation/GroupConsolidationAccounting.tsx`,
 lazy-loaded in ERP/Factory/Properties:
 
 - ERP: `/accounting/consolidation`

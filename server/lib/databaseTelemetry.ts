@@ -40,14 +40,3 @@ export function logDatabasePoolSnapshot(pool: Pool, trigger: string): void {
 
   logger.debug("Database pool stats", context);
 }
-
-export function logSlowDatabaseQuery(durationMillis: number, thresholdMillis: number): void {
-  if (durationMillis < thresholdMillis) return;
-
-  logger.warn("Slow database query", {
-    module: "database",
-    action: "slow-query",
-    durationMillis: Math.round(durationMillis),
-    thresholdMillis,
-  });
-}

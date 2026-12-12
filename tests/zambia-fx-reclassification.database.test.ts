@@ -8,7 +8,7 @@ import { pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
-import { verifyManualFxCorrection } from "../server/services/accounting/manualFxCorrectionVerification";
+import { verifyManualFxCorrection } from "../server/services/accounting/manual-fx-correction-verification/manualFxCorrectionVerification";
 import { postFxRevaluation } from "../server/services/accounting/fxRevaluationPosting";
 
 const databaseDescribe = process.env.CI === "true" && Boolean(process.env.DATABASE_URL) ? describe : describe.skip;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { extractFinalizedReturnReferences } from "../client/src/pages/factory/finalizedSaleReturnImportFile";
+import { extractFinalizedReturnReferences } from "../client/src/pages/factory/others/finalizedSaleReturnImportFile";
 
 describe("finalized return Excel reference column extraction", () => {
   it("uses Ref Code column rather than the article code or quantities", () => {

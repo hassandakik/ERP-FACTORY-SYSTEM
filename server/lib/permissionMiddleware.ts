@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response, NextFunction } from "express";
 import { logger } from "./logger";
 import { canAccess } from "./permissionHelpers";
@@ -39,7 +40,7 @@ async function getPermissionState(req: Request): Promise<PermissionState> {
   // Developer and Admin remain unrestricted by role-feature rows, but their role
   // is still loaded from canonical storage above so a stale session cannot grant
   // privilege in the wrong company.
-  if (context.role === "Developer" || context.role === "Admin") {
+  if (hasRolePermission(context.role, "system.admin")) {
     const state = { context, permissionMap: new Map<string, boolean>() };
     req._permissionStates.set(key, state);
     return state;
@@ -140,7 +141,7 @@ async function hasAssignedFactoryModuleAccess(
   if (
     key !== "mod_factory" ||
     permType !== "module" ||
-    state.context.role !== "Normal User" ||
+    !hasRolePermission(state.context.role, "company.normal_user") ||
     state.permissionMap.has(key) ||
     route?.companyScope !== "pinned-company" ||
     route.methodFallback ||

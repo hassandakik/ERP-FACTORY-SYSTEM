@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -7,7 +8,7 @@ import {
   deliverLocationStockWhatsApp,
   recordLocationStockDeliveryFailure,
   recoverStaleLocationStockDeliveries,
-} from "../locationStockWhatsAppDelivery";
+} from "../location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
 
 interface ScheduleRow {
@@ -91,8 +92,8 @@ function isDue(row: ScheduleRow, now: Date): { due: boolean; localDate: string }
 }
 
 function permissionAllowed(role: string, explicit: boolean | undefined): boolean {
-  if (role === "Developer" || role === "Admin") return true;
-  if (role === "Normal User") return explicit === true;
+  if (hasRolePermission(role, "system.admin")) return true;
+  if (hasRolePermission(role, "company.normal_user")) return explicit === true;
   return explicit !== false;
 }
 
@@ -147,9 +148,14 @@ async function scheduleAuthorStillAuthorized(row: ScheduleRow): Promise<boolean>
     row.company_id,
     rows.map((userRole) => ({ companyId: userRole.company_id, role: userRole.role }))
   );
-  if (!selected || selected.role === "POS" || selected.role === "View Only" || selected.role === "Create Only")
+  if (
+    !selected ||
+    hasRolePermission(selected.role, "pos.terminal") ||
+    hasRolePermission(selected.role, "restricted.view_only") ||
+    hasRolePermission(selected.role, "restricted.create_only")
+  )
     return false;
-  if (selected.developerBypass || selected.role === "Admin") return true;
+  if (selected.developerBypass || hasRolePermission(selected.role, "company.admin")) return true;
 
   const role = selected.role;
   const keys = row.include_cost ? ["exp_whatsapp_send", "fld_cost_price", "fld_total_value"] : ["exp_whatsapp_send"];

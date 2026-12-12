@@ -9,7 +9,7 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type ExcelJS from "exceljs";
-import GroundScan from "@/pages/factory/GroundScan";
+import GroundScan from "@/pages/factory/bale-stock-entry/GroundScan";
 import type { GroundScanItem } from "@/pages/factory/groundscan/types";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 

@@ -6,13 +6,18 @@
  */
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { logAudit } from "../../_helpers";
-import { stockGrades, insertStockGradeSchema } from "@shared/schema";
-import { eq, and, asc } from "drizzle-orm";
+import { insertStockGradeSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import {
+  STOCK_GRADES,
+  createStockTaxonomyEntry,
+  deactivateStockTaxonomyEntry,
+  listStockTaxonomy,
+  updateStockTaxonomyEntry,
+} from "../../../services/stockItems/stockTaxonomy";
+import { answerStockItemRefusal, stockItemActor } from "../stockItemServiceAnswers";
 
 // The handler sets companyId from the session.
 const createStockGradeInput = {
@@ -38,18 +43,14 @@ const deleteStockGradeInput = {
 export function registerStockGradeRoutes(app: Express) {
   app.get("/api/stock-grades", requireAuth, async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const includeInactive = req.query.includeInactive === "true";
-      const conds = [eq(stockGrades.companyId, companyId)];
-      if (!includeInactive) conds.push(eq(stockGrades.active, true));
-      const rows = await db
-        .select()
-        .from(stockGrades)
-        .where(and(...conds))
-        .orderBy(asc(stockGrades.name));
-      res.json(rows);
+      res.json(
+        await listStockTaxonomy(STOCK_GRADES, {
+          companyId: req.session.currentCompanyId,
+          includeInactive: req.query.includeInactive === "true",
+        })
+      );
     } catch (error: unknown) {
+      if (answerStockItemRefusal(res, error)) return;
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
@@ -61,26 +62,10 @@ export function registerStockGradeRoutes(app: Express) {
     validateRequest(createStockGradeInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const parsed = insertStockGradeSchema.parse({ ...req.body, companyId });
-        // Phase 21 (B): the write and its audit commit together.
-        const created = await db.transaction(async (tx) => {
-          const [written] = await tx.insert(stockGrades).values(parsed).returning();
-          await logAudit(
-            {
-              userId: req.session.userId!,
-              username: req.session.username || "unknown",
-              companyId,
-              action: "create",
-              tableName: "stock_grades",
-              recordId: written.id,
-              recordIdentifier: written.name,
-              changes: { name: { old: null, new: written.name } },
-            },
-            tx
-          );
-          return written;
+        const created = await createStockTaxonomyEntry(STOCK_GRADES, {
+          companyId: req.session.currentCompanyId,
+          body: req.body,
+          actor: stockItemActor(req),
         });
         res.status(201).json(created);
       } catch (error: unknown) {
@@ -96,47 +81,15 @@ export function registerStockGradeRoutes(app: Express) {
     validateRequest(updateStockGradeInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-        const [existing] = await db
-          .select()
-          .from(stockGrades)
-          .where(and(eq(stockGrades.id, id), eq(stockGrades.companyId, companyId)));
-        if (!existing) return res.status(404).json({ message: "Stock grade not found" });
-        const updates: Partial<typeof stockGrades.$inferInsert> = {};
-        if (req.body.name !== undefined) {
-          const n = String(req.body.name).trim();
-          if (!n) return res.status(400).json({ message: "Name is required" });
-          updates.name = n;
-        }
-        if (req.body.active !== undefined) updates.active = req.body.active;
-        // Phase 21 (B): the write and its audit commit together.
-        const updated = await db.transaction(async (tx) => {
-          const [written] = await tx.update(stockGrades).set(updates).where(eq(stockGrades.id, id)).returning();
-          await logAudit(
-            {
-              userId: req.session.userId!,
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "stock_grades",
-              recordId: id,
-              recordIdentifier: written.name,
-              changes: Object.fromEntries(
-                Object.entries(updates).map(([k, v]) => [
-                  k,
-                  { old: (existing as { [key: string]: unknown })[k], new: v },
-                ])
-              ),
-            },
-            tx
-          );
-          return written;
+        const updated = await updateStockTaxonomyEntry(STOCK_GRADES, {
+          companyId: req.session.currentCompanyId,
+          idParam: req.params.id,
+          body: req.body,
+          actor: stockItemActor(req),
         });
         res.json(updated);
       } catch (error: unknown) {
+        if (answerStockItemRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }
@@ -149,34 +102,15 @@ export function registerStockGradeRoutes(app: Express) {
     validateRequest(deleteStockGradeInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-        const [existing] = await db
-          .select()
-          .from(stockGrades)
-          .where(and(eq(stockGrades.id, id), eq(stockGrades.companyId, companyId)));
-        if (!existing) return res.status(404).json({ message: "Stock grade not found" });
-        // Phase 21 (B): the write and its audit commit together.
-        await db.transaction(async (tx) => {
-          await tx.update(stockGrades).set({ active: false }).where(eq(stockGrades.id, id));
-          await logAudit(
-            {
-              userId: req.session.userId!,
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "stock_grades",
-              recordId: id,
-              recordIdentifier: existing.name,
-              changes: { active: { old: true, new: false } },
-            },
-            tx
-          );
-        });
-        res.json({ message: "Stock grade deactivated" });
+        res.json(
+          await deactivateStockTaxonomyEntry(STOCK_GRADES, {
+            companyId: req.session.currentCompanyId,
+            idParam: req.params.id,
+            actor: stockItemActor(req),
+          })
+        );
       } catch (error: unknown) {
+        if (answerStockItemRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }

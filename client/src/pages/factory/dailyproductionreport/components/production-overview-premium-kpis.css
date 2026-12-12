@@ -79,11 +79,6 @@
     align-items: flex-start;
   }
 }
-@media (max-width: 1050px) {
-  .factory-production-premium .production-premium-chart-grid {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 600px) {
   .factory-production-premium .production-premium-controls {
     width: 100%;
@@ -92,7 +87,7 @@
     width: 130px;
   }
   .factory-production-premium .production-premium-chart-grid > * {
-    padding: 12px;
+    padding: 10px;
   }
   .factory-production-premium [data-responsive-chart-panel] > .grid,
   .factory-production-premium [data-responsive-chart-panel] > .mt-3.grid {
@@ -103,6 +98,11 @@
   }
   .factory-production-premium .production-premium-metrics > div:not(.w-px) {
     padding: 3px;
+  }
+}
+@media (max-width: 420px) {
+  .factory-production-premium .production-premium-chart-content {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

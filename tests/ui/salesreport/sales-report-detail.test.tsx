@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import SalesReportDetail from "@/pages/SalesReportDetail";
+import SalesReportDetail from "@/pages/salesreportdetail/SalesReportDetail";
 import { SALES } from "./salesReportFixtures";
 
 const PERIOD = "startDate=2026-11-28&endDate=2026-11-28";
@@ -54,7 +54,7 @@ describe("Sales Report detail by item", () => {
     expect(kpi("Total Sales")).toHaveTextContent("$ 70");
     // Losses are shown unsigned; only the red colour marks them (reported in the PR).
     expect(kpi("Hassan's Profit")).toHaveTextContent("$ 10");
-    expect(kpi("Hassan's Profit")).toHaveClass("text-red-600");
+    expect(kpi("Hassan's Profit")).toHaveClass("text-destructive-soft-foreground");
     await page.user.click(screen.getByTestId("button-filter-gaining"));
     expect(screen.queryByTestId("row-item-102")).toBeNull();
     expect(kpi("Total Sales")).toHaveTextContent("$ 265");
@@ -161,9 +161,48 @@ describe("Sales Report detail states", () => {
     expect(page.api.callsTo("GET", "/api/dashboard/sales-report-all")[0].query.get("companyFilter")).toBe("2");
   });
 
+  it("scopes an all-companies drill-down to the stock group by name", async () => {
+    const page = open(`${PERIOD}&allCompanies=true&stockGroupId=7&stockGroupName=Shirts`, (a) =>
+      a.get("/api/dashboard/sales-report-all", SALES)
+    );
+    await screen.findByTestId("row-item-101");
+    const request = page.api.callsTo("GET", "/api/dashboard/sales-report-all")[0].query;
+    expect(request.get("stockGroupName")).toBe("Shirts");
+    expect(request.get("stockGroupId")).toBe("7");
+  });
+
+  it("does not send a stock group name for the current company's report", async () => {
+    const page = open(`${PERIOD}&stockGroupId=7&stockGroupName=Shirts`);
+    await screen.findByTestId("row-item-101");
+    expect(page.api.callsTo("GET", "/api/sales-report")[0].query.has("stockGroupName")).toBe(false);
+  });
+
   it("goes back to the Sales Report", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("button-back-to-sales-report"));
     expect(page.path()).toBe("/sales-report");
+  });
+});
+
+describe("Sales Report detail column filters", () => {
+  it("narrows the lines before grouping, in both views, with the cards following", async () => {
+    const page = open();
+    await screen.findByTestId("row-item-101");
+    expect(screen.queryByTestId("sales-report-lines-desktop-sales")).toBeNull();
+
+    await page.user.click(screen.getByTestId("sales-report-lines-desktop-location"));
+    const filter = await screen.findByRole("dialog", { name: "Location column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "Downtown Store" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("sales-report-lines-filtered")).toHaveTextContent(/2.*3/);
+    expect(kpi("Total Qty")).toHaveTextContent("3");
+    expect(kpi("Total Sales")).toHaveTextContent("$ 170");
+    expect(screen.getByTestId("row-item-102")).toHaveTextContent("Slim Jeans");
+
+    await page.user.click(screen.getByTestId("button-view-by-sale"));
+    expect(screen.getByTestId("row-voucher-41")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-voucher-42")).toBeNull();
   });
 });

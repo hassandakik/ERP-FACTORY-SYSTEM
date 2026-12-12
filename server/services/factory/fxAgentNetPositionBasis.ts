@@ -1,7 +1,7 @@
 import type Decimal from "decimal.js";
 import { signedOpeningBalance, toMoney, type MoneyInput } from "../../lib/money";
 import type { AccountLike } from "../../netPositionHelperModel";
-import { defaultOpeningSide } from "../accounting/accountClassification";
+import { defaultOpeningSide } from "../accounting/account/accountClassification";
 import type { FxAgentWalletSnapshot } from "./fxAgentWalletDb";
 
 type WalletLedgerAccount = Pick<

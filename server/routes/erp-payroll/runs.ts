@@ -1,3 +1,5 @@
+import { registerAdvanceDeductionReviewRoutes } from "./registerAdvanceDeductionReviewRoutes";
+import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
 /**
  * payrollRoutes: PayrollRun endpoints.
  *
@@ -14,10 +16,40 @@ import { validateRequest } from "../../lib/validateRequest";
 import { createPayrollRunInput } from "./payrollWriteSchemas";
 import { erpPayrollRunItems, erpPayrollRuns } from "@shared/schema";
 import { moneyString, sumMoney } from "../../lib/money";
-import { snapshotNativePayrollRows } from "./nativePayrollRun";
-import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
-import { payrollItemRows, payrollDeductionOf } from "./runsHelpers";
+import { snapshotNativePayrollRows } from "../../services/payroll/nativePayrollRun";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
+import { payrollItemRows, payrollDeductionOf } from "../../services/payroll/payrollRunItems";
 import { registerPayrollRunUpdateRoutes } from "./registerPayrollRunUpdateRoutes";
+
+type PayrollRunRow = typeof erpPayrollRuns.$inferSelect;
+
+/** One listed run: its current (corrected) items and totals, the management
+ * correction state and, once corrected, the original paid items. */
+async function payrollRunListEntry(companyId: number, run: PayrollRunRow) {
+  const rawItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, run.id));
+  const correction = await readPayrollCorrectionEligibility(companyId, run.id, run.date, run.status, rawItems);
+  const items = correction.items.map((i) => ({ ...i, payrollDeduction: moneyString(payrollDeductionOf(i)) }));
+  return {
+    ...run,
+    managementCorrection: {
+      locked: correction.locked,
+      available: correction.available,
+      revision: correction.revision,
+      paymentAccountId: correction.paymentAccountId,
+      history: correction.revisions.map((r) => ({
+        revision: r.revision,
+        voucherId: r.voucherId,
+        date: r.date,
+        reason: r.reason,
+      })),
+    },
+    originalItems: correction.revision ? rawItems : undefined,
+    itemCount: items.length,
+    totalNet: moneyString(sumMoney(items.map((i) => i.netPay))),
+    totalBase: moneyString(sumMoney(items.map((i) => i.baseSalary))),
+    items,
+  };
+}
 
 export function registerPayrollRunRoutes(app: Express) {
   // ── ERP Payroll Runs (draft → paid workflow) ──────────────────────────────
@@ -40,9 +72,15 @@ export function registerPayrollRunRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
         const rows = await snapshotNativePayrollRows(companyId, date, checked.rows);
         const createdAt = new Date().toISOString();
-        const result = await db.transaction(async tx => {
-          const [run] = await tx.insert(erpPayrollRuns).values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt }).returning();
-          const saved = await tx.insert(erpPayrollRunItems).values(rows.map(row => ({ ...row, runId: run.id }))).returning();
+        const result = await db.transaction(async (tx) => {
+          const [run] = await tx
+            .insert(erpPayrollRuns)
+            .values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt })
+            .returning();
+          const saved = await tx
+            .insert(erpPayrollRunItems)
+            .values(rows.map((row) => ({ ...row, runId: run.id })))
+            .returning();
           return { ...run, items: saved };
         });
         res.json(result);
@@ -75,19 +113,7 @@ export function registerPayrollRunRoutes(app: Express) {
         .where(eq(erpPayrollRuns.companyId, companyId))
         .orderBy(desc(erpPayrollRuns.createdAt));
       // Attach item counts + totals
-      const result = await Promise.all(
-        runs.map(async (run) => {
-          const rawItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, run.id));
-          const items = rawItems.map((i) => ({ ...i, payrollDeduction: moneyString(payrollDeductionOf(i)) }));
-          return {
-            ...run,
-            itemCount: items.length,
-            totalNet: moneyString(sumMoney(items.map((i) => i.netPay))),
-            totalBase: moneyString(sumMoney(items.map((i) => i.baseSalary))),
-            items,
-          };
-        })
-      );
+      const result = await Promise.all(runs.map((run) => payrollRunListEntry(companyId, run)));
       res.json(result);
     } catch (e: unknown) {
       res.status(500).json({ message: getErrorMessage(e) });
@@ -95,4 +121,5 @@ export function registerPayrollRunRoutes(app: Express) {
   });
 
   registerPayrollRunUpdateRoutes(app);
+  registerAdvanceDeductionReviewRoutes(app);
 }

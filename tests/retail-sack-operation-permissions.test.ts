@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "../server/db";
-import { hasCashRoleTx } from "../server/services/retail/factorySackSettlementEvidence";
-import { requireAuthorizedSackPairTx } from "../server/services/retail/factoryRetailSackPair";
+import { hasCashRoleTx } from "../server/services/retail/retail-sack-custody/factorySackSettlementEvidence";
+import { requireAuthorizedSackPairTx } from "../server/services/retail/retail-sack-custody/factoryRetailSackPair";
 import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
 import {
   createTenantDatabaseScope,

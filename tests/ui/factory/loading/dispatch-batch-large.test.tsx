@@ -7,10 +7,11 @@
 import React from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryDispatchBatchScan from "@/pages/factory/FactoryDispatchBatchScan";
-import FactoryDispatchBatchDetail from "@/pages/factory/FactoryDispatchBatchDetail";
+import FactoryDispatchBatchScan from "@/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan";
+import FactoryDispatchBatchDetail from "@/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail";
 import * as directoryChunks from "@/components/DirectoryChunks";
 import { renderPage } from "../../pageHarness";
+import type { FakeApi } from "../../fakeApi";
 
 const renders = vi.hoisted(() => ({ lists: 0 }));
 // A spy on the real component (no vi.mock): each scanned-bale list render renders it once.
@@ -110,7 +111,7 @@ const detail = {
   })),
   finalInvoice: null,
 };
-const api = (fake: Parameters<NonNullable<Parameters<typeof renderPage>[1]["api"]>>[0]) => {
+const api = (fake: FakeApi) => {
   fake.get(BATCH, detail);
   fake.get(`${BATCH}/audit`, audit);
 };

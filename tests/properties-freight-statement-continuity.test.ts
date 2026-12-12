@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFreightStatementContinuity,
   type FreightStatementVoucher,
-} from "../server/services/intercompany/freightStatementContinuity";
+} from "../server/services/intercompany/read-freight-statement/freightStatementContinuity";
 
 function line(
   id: number,

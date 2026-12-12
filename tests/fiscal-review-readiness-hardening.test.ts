@@ -24,7 +24,7 @@ const START = "2026-01-01";
 const END = "2026-09-30";
 
 let ctx: TestContext;
-let admin: request.SuperAgentTest;
+let admin: ReturnType<typeof request.agent>;
 let retainedId: number;
 let expenseId: number;
 let otherId: number;

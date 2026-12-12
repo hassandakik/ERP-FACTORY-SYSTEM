@@ -16,7 +16,7 @@ import { eq, and, sql } from "drizzle-orm";
 
 import { resultRows } from "../../lib/queryResult";
 import { loadRunForUndo, markRunUndone, RepairRunRefusal } from "./repairRun";
-import { retiredVoucherNumber } from "../../services/accounting/voucherRetirement";
+import { retiredVoucherNumber } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../services/audit";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";
@@ -83,7 +83,7 @@ const applySnapshotSchema = z.strictObject({
 const undoInput = {
   query: emptyQuery,
   // The handler keeps its "No snapshot provided" and missing-run checks; the client
-  // (client/src/pages/BalanceRepair.tsx) sends the repairRunId apply returned.
+  // (client/src/pages/balance-repair/BalanceRepair.tsx) sends the repairRunId apply returned.
   body: z.strictObject({
     repairRunId: z.number().nullable().optional(),
     snapshot: applySnapshotSchema.nullable().optional(),

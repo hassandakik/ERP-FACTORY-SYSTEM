@@ -13,12 +13,12 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({ formatDisplayDateTime: (value: unknown) => String(value) }),
 }));
-vi.mock("@/pages/factory/FactoryDispatchOrderDashboard", () => ({
+vi.mock("@/pages/factory/loading-dispatch/FactoryDispatchOrderDashboard", () => ({
   default: () => <section data-testid="financial-dashboard" />,
 }));
 
-import { useFactoryDispatchOrderDashboardState } from "@/pages/factory/useFactoryDispatchOrderDashboardState";
-import FactoryLoadingDispatchOverview from "@/pages/factory/FactoryLoadingDispatchOverview";
+import { useFactoryDispatchOrderDashboardState } from "@/pages/factory/loading-dispatch/useFactoryDispatchOrderDashboardState";
+import FactoryLoadingDispatchOverview from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchOverview";
 
 const BASE = "/api/factory/customer-orders/7/loading-dispatches";
 const urls: string[] = [];

@@ -1,4 +1,5 @@
-// Extracted from ./sale-write.ts to keep that module under the source-size cap.
+// POST /api/factory/pos/sale: create a factory POS sale
+// (services/factory/factoryPosSale does the checks and the writes).
 import type { Express, Request, Response } from "express";
 import { logger } from "../../../../lib/logger";
 import { requireAuth } from "../../../../auth";
@@ -12,9 +13,16 @@ import {
   financialOperationRequestPayload,
   resolveFinancialOperationKey,
 } from "../../../../services/accounting/financialOperationRequest";
-import { sendSaleError } from "./sale-write-amounts";
-import { nextFactoryPosSaleNumber, preparePosSaleCreate } from "./posSaleCreatePrepare";
-import { createFactoryPosSaleTx } from "./posSaleCreateWrite";
+import { getClientDate } from "../../../../lib/dateUtils";
+import { authorizeFactoryPageAccess } from "../../../../lib/factoryAccessControl";
+import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
+import { FactoryPosSaleRefusalError } from "../../../../services/accounting/factoryPosReceipt";
+import {
+  nextFactoryPosSaleNumber,
+  prepareFactoryPosSale,
+} from "../../../../services/factory/factoryPosSale/factoryPosSaleCreate";
+import { createFactoryPosSaleTx } from "../../../../services/factory/factoryPosSale/factoryPosSaleCreateTx";
+import { sendSaleError } from "./sendSaleError";
 
 export function registerPosSaleCreateRoute(app: Express) {
   // POST /api/factory/pos/sale — create a factory POS sale
@@ -24,8 +32,18 @@ export function registerPosSaleCreateRoute(app: Express) {
     validateRequest(createFactoryPosSaleInput),
     async (req: Request, res: Response) => {
       try {
-        const sale = await preparePosSaleCreate(req, res);
-        if (!sale) return;
+        const rawUserId = req.session.userId;
+        const sale = await prepareFactoryPosSale({
+          companyId: req.session.factoryCompanyId || req.session.currentCompanyId,
+          userId: rawUserId && !isNaN(Number(rawUserId)) ? Number(rawUserId) : null,
+          body: req.body,
+          session: req.session,
+          clientDate: getClientDate(req),
+          refSac: {
+            authorize: () => authorizeFactoryPageAccess(req, "factory/pos"),
+            permissionContext: () => getActiveCompanyPermissionContext(req),
+          },
+        });
         const { companyId } = sale;
         const saleNumber = await nextFactoryPosSaleNumber(companyId);
 
@@ -42,12 +60,14 @@ export function registerPosSaleCreateRoute(app: Express) {
               body: financialOperationRequestPayload(req.body),
             }),
           },
-          (tx) => createFactoryPosSaleTx(tx, req, sale, saleNumber)
+          (tx) => createFactoryPosSaleTx(tx, req.session.username, sale, saleNumber)
         );
 
         res.json(operation.value);
       } catch (error: unknown) {
-        logger.error("Error creating factory POS sale:", { error: error });
+        if (!(error instanceof FactoryPosSaleRefusalError)) {
+          logger.error("Error creating factory POS sale:", { error: error });
+        }
         sendSaleError(res, error);
       }
     }

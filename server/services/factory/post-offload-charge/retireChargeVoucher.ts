@@ -1,6 +1,6 @@
 // Extracted from ./apply.ts: retires a post-offload charge voucher.
 import type { DbTransaction } from "../../../db";
-import { retireVouchersTx } from "../../accounting/voucherRetirement";
+import { retireVouchersTx } from "../../accounting/voucher-retirement/voucherRetirement";
 import { eq } from "drizzle-orm";
 import { vouchers } from "../../../../shared/schema";
 

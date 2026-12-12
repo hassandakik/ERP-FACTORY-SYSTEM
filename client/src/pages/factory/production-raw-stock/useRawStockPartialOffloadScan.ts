@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { PartialOffloadApplyResponse, RecalcRow } from "./rawstockrecalculate/types";
 import { getRawStockErrorMessage, useRawStockRecalculateData } from "./getRawStockErrorMessage";
+import { API } from "@/lib/api/endpoints";
 
 export function useRawStockPartialOffloadScan({
   activeTab,
@@ -47,7 +48,7 @@ export function useRawStockPartialOffloadScan({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/partial-offload-scan"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       toast({
         title: "Partial-offload costs corrected",
         description: `Fixed ${data.applied} container(s). ${data.skipped} skipped.`,

@@ -1,6 +1,6 @@
 /**
  * Post-offload Phase 6 apply guards
- * (server/services/factory/postOffloadSafetyImpl.ts).
+ * (server/services/factory/post-offload-safety/postOffloadSafetyImpl.ts).
  *
  * Tokens are signed and verified for real. The readiness snapshot and the
  * replay engine are replaced (as tests/factory-post-offload-impact-preview-
@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ buildSnapshot: vi.fn(), apply: vi.fn() }));
-vi.mock("../server/services/factory/postOffloadSafetyImplBuildSnapshot", () => ({
+vi.mock("../server/services/factory/post-offload-safety/postOffloadSafetyImplBuildSnapshot", () => ({
   buildSnapshot: mocks.buildSnapshot,
 }));
 vi.mock("../server/services/factory/historicalCostReplay", async (importOriginal) => ({
@@ -29,8 +29,8 @@ import {
   InvalidPostOffloadPhase6TokenError,
   phase6ErrorStatus,
   StalePostOffloadPhase6TokenError,
-} from "../server/services/factory/postOffloadSafetyImpl";
-import { scopeCounts } from "../server/services/factory/postOffloadSafetyImplParseReplayScope";
+} from "../server/services/factory/post-offload-safety/postOffloadSafetyImpl";
+import { scopeCounts } from "../server/services/factory/post-offload-safety/postOffloadSafetyImplParseReplayScope";
 
 const scope = {
   supplierIds: [1, 3],

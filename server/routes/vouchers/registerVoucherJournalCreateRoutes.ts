@@ -6,7 +6,7 @@ import { journalBodyFields } from "./voucherWriteInputSchemas";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   checkJournalVoucherInput,
   JournalVoucherInputError,

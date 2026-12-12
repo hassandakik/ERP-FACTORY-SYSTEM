@@ -50,7 +50,7 @@ afterEach(() => cleanup());
 describe("Intel Settings Attendance WhatsApp group", () => {
   it("shows the saved group, picks another and saves it for the Attendance page", async () => {
     const user = userEvent.setup();
-    const { default: FactorySettings } = await import("@/pages/factory/FactorySettings");
+    const { default: FactorySettings } = await import("@/pages/factory/factorysettings/FactorySettings");
     renderWithProviders(<FactorySettings />, { seedQueries: [[[FACTORY_MY_ACCESS_URL, 1], factoryFullAccess()]] });
 
     expect(await screen.findByTestId("text-attendance-wa-group")).toHaveTextContent("g1@g.us");

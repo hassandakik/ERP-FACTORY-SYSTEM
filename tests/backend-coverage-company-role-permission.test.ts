@@ -17,7 +17,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = `p21perm-${Date.now().toString(36)}`;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let targetUserId = "";
 let targetRoleId = 0;
 let secondCompanyId = 0;
@@ -53,7 +53,7 @@ async function roleRows(userId: string) {
 
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
 
   // The permission-management route is intentionally capability-gated even for
   // Admin/Developer. Give the fixture Admin that named capability explicitly.

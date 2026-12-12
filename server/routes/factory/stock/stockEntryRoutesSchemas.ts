@@ -11,7 +11,7 @@ const optionalText = z.string().nullable().optional();
 /**
  * One cart line. client/src/pages/factory/bale-stock-entry/useStockEntryTabSubmission.ts sends
  * { productId, qty, weightPerBaleKg, finalizedBy, productionPositionId };
- * client/src/pages/factory/useWipersReEntryData.ts sends { productId, quantity, weightPerBale, finalizedBy }.
+ * client/src/pages/factory/wipersreentry/useWipersReEntryData.ts sends { productId, quantity, weightPerBale, finalizedBy }.
  */
 const stockEntryItem = z.strictObject({
   productId: optionalNumberLike,
@@ -65,7 +65,7 @@ export const removeBalesInput = {
   body: z.strictObject({ baleIds: z.array(z.number()).nullable().optional(), ...supervisorFields }),
 } satisfies RequestSchemas;
 
-// client/src/pages/factory/useFactoryLocationInventoryActions.ts.
+// client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryActions.ts.
 export const removeBalesByProductInput = {
   query: emptyQuery,
   body: z.strictObject({

@@ -51,14 +51,14 @@ export function SupplierStatementHeader({
       meta={
         statementData.supplier.parentId ? (
           <Badge variant="outline" className="text-xs">
-            <Link2 className="h-3 w-3 mr-1" />
+            <Link2 className="h-3 w-3 me-1" />
             Linked Supplier
           </Badge>
         ) : statementData?.supplier &&
           !statementData.supplier.parentId &&
           subAccountsByParent[statementData.supplier.id]?.length ? (
           <Badge variant="secondary" className="text-xs">
-            <Building2 className="h-3 w-3 mr-1" />
+            <Building2 className="h-3 w-3 me-1" />
             Broker
           </Badge>
         ) : undefined

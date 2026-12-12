@@ -8,7 +8,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "postransferiso";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let secondCompanyId = 0;
 let secondSourceLocationId = 0;
 let secondDestinationLocationId = 0;

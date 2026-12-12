@@ -5,14 +5,14 @@
  */
 import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import { postedFxRevaluationAdjustmentUsd } from "../server/services/accounting/fxRevaluationAmount";
-import { legacyManualFxConflictReason } from "../server/services/accounting/legacyManualFxGuard";
-import { statusForSameNamedSystemAccount } from "../server/services/accounting/systemAccountNameStatus";
-import { applyVerifiedMonetaryFxOverlay } from "../server/services/accounting/monetaryFxReportOverlay";
+import { postedFxRevaluationAdjustmentUsd } from "../server/services/accounting/shared/fxRevaluationAmount";
+import { legacyManualFxConflictReason } from "../server/services/accounting/shared/legacyManualFxGuard";
+import { statusForSameNamedSystemAccount } from "../server/services/accounting/system-accounts/systemAccountNameStatus";
+import { applyVerifiedMonetaryFxOverlay } from "../server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import type {
   MonetaryFxValuationResult,
   MonetaryFxValuationRow,
-} from "../server/services/accounting/monetaryFxValuationService";
+} from "../server/services/accounting/monetary-fx/monetaryFxValuationService";
 
 const RATE = new Decimal("20.9");
 const KITWE = { id: 4334, native: "68530", priorUsdPosted: "3290.55", correctedUsdPosted: "3278.95" };

@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { sumMoney, toMoney } from "../../lib/money";
-import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erpVoucherPosting";
-import { ensureSystemAccounts } from "../accounting/systemAccounts";
+import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { ensureSystemAccounts } from "../accounting/system-accounts/systemAccounts";
 
 export type KitwePayableAllocation = { ledgerRowId: number; amount: string };
 export type RentalPayableSettlementScope = { companyId: number; contractId: number; currency: string };

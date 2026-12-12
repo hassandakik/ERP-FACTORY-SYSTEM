@@ -7,13 +7,13 @@
 import Decimal from "decimal.js";
 import type { DbTransaction } from "../../../db";
 import type { SalesItemRow, VoucherRow } from "./posEditSaleTypes";
-import { salesItems, voucherEntries } from "@shared/schema";
+import { salesItems } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { inventoryQuantity, inventoryUnitCost, toInventoryDecimal } from "../../../lib/inventoryMath";
 import { createDatabaseStockMovementAdapter } from "../../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
-import { saleLineValuesTx } from "../../inventory/valueExactReversal";
+import { saleLineValuesTx } from "../../inventory/value-exact-reversal/valueExactReversal";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 const ZERO = new Decimal(0);
@@ -220,7 +220,8 @@ export async function reverseOriginalSaleInventory(
     Pick<SalesItemRow, "id" | "stockItemId" | "quantity" | "costPrice"> &
       Partial<Pick<SalesItemRow, "totalCost" | "valueMoved">>
   >,
-  canonicalRevision?: number
+  canonicalRevision?: number,
+  onRestatementResidual?: (item: { stockItemId: number; locationId: number; value: Decimal }) => void
 ): Promise<Decimal> {
   // Wave 11: each line comes back with the value it relieved (value_moved;
   // legacy lines: the COGS journal pro rata, else total_cost / qty × cost_price).
@@ -238,9 +239,19 @@ export async function reverseOriginalSaleInventory(
       value: entry?.value,
       exact: entry?.exact,
     });
-    subLedgerDelta = subLedgerDelta.plus(
-      new Decimal(restored.newTotalValue.toFixed(VALUE_DP)).minus(restored.previousTotalValue.toFixed(VALUE_DP))
-    );
+    const actualRestore = new Decimal(restored.newTotalValue.toFixed(VALUE_DP)).minus(restored.previousTotalValue.toFixed(VALUE_DP));
+    subLedgerDelta = subLedgerDelta.plus(actualRestore);
+    // Only restoration in excess of the old recorded issue is an additional
+    // movement when the sale lines are rewritten at their effective date.
+    if (onRestatementResidual && existingVoucher.locationId != null) {
+      const originalDocumentValue = oldItem.valueMoved != null
+        ? decimal(oldItem.valueMoved)
+        : decimal(oldItem.totalCost ?? decimal(oldItem.quantity).times(decimal(oldItem.costPrice)).toFixed(2)).abs();
+      const value = actualRestore.minus(originalDocumentValue).toDecimalPlaces(VALUE_DP);
+      if (!value.isZero()) onRestatementResidual({
+        stockItemId: oldItem.stockItemId, locationId: existingVoucher.locationId, value
+      });
+    }
 
     // Include the sales_item id in the canonical identity. A valid sale can
     // contain more than one row for the same stock item, and each row must post
@@ -270,7 +281,7 @@ export async function reverseOriginalSaleInventory(
   return subLedgerDelta;
 }
 
+/** Removes the old sale lines; the voucher lines are rewritten by rebuildSaleAccountingEntries. */
 export async function clearOldSaleRecords(tx: DbTransaction, voucherId: number): Promise<void> {
   await tx.delete(salesItems).where(eq(salesItems.voucherId, voucherId));
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
 }

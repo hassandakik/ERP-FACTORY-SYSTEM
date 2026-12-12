@@ -7,7 +7,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "covpropdeep";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let unitId: number;
 let contractId: number;
 let before: Record<string, string>;

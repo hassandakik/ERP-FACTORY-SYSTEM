@@ -81,9 +81,9 @@ export function ReportExportMenu({
           aria-busy={busy || undefined}
           data-testid={testId}
         >
-          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+          <Download className="me-2 h-4 w-4" aria-hidden="true" />
           {busy ? "Exporting…" : label}
-          <ChevronDown className="ml-2 h-4 w-4" aria-hidden="true" />
+          <ChevronDown className="ms-2 h-4 w-4" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
@@ -98,7 +98,7 @@ export function ReportExportMenu({
               }}
               data-testid={option.testId ?? `export-option-${option.id}`}
             >
-              {option.icon ?? <Icon className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {option.icon ?? <Icon className="me-2 h-4 w-4" aria-hidden="true" />}
               {option.label}
             </DropdownMenuItem>
           );
@@ -137,9 +137,9 @@ export function ExportButton({
   return (
     <Button type={type} variant={variant} disabled={disabled || busy} aria-busy={busy || undefined} {...props}>
       {busy ? (
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+        <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
       ) : (
-        <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
+        <Icon className="me-2 h-4 w-4" aria-hidden="true" />
       )}
       <span className={iconOnlyOnPhone ? "sr-only sm:not-sr-only" : undefined}>
         {busy ? (kind === "print" ? "Preparing…" : "Exporting…") : text}

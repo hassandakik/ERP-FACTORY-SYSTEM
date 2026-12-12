@@ -36,19 +36,19 @@ import {
   ACCOUNT_TYPE_CATEGORY_CHANGE_CODE,
   AccountHistoryError,
   assertAccountChangeAllowed,
-} from "../server/services/accounting/accountHistoryPolicy";
-import { LEDGER_INTEGRITY_GUARD_VERSION } from "../server/services/accounting/ledgerIntegrityGuard";
+} from "../server/services/accounting/account/accountHistoryPolicy";
+import { LEDGER_INTEGRITY_GUARD_VERSION } from "../server/services/accounting/integrity/ledgerIntegrityGuard";
 import {
   OPENING_BALANCE_LOCK_VERSION,
   installedOpeningBalanceLockVersion,
-} from "../server/services/accounting/openingBalanceLock";
+} from "../server/services/accounting/fiscal-review/openingBalanceLock";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "wave16accts";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let otherCompanyId: number;
 let sequence = 0;
 const nextNumber = () => `${PREFIX}-${++sequence}`;

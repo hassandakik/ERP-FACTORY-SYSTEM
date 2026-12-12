@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
  * BatchRow — payroll batch and worker rows.
  */
@@ -23,6 +26,14 @@ function pendingProductionBonus(payroll: PayrollRecord): number {
   const value = Number(payroll.pendingProductionBonus ?? 0);
   return Number.isFinite(value) ? value : 0;
 }
+
+const completedColumns = defineLoadedTableColumns(
+  ["worker", "position", "status", "paidOn"] as const,
+  { worker: "Worker", position: "Position", status: "Status", paidOn: "Paid On" },
+  { worker: "text", position: "text", status: "text", paidOn: "date" },
+  { worker: (r: PayrollRecord) => r.worker?.fullName || `Worker #${r.workerId}`, position: (r: PayrollRecord) => r.worker?.position || null,
+    status: (r: PayrollRecord) => (STATUS_CONFIG[r.status] || STATUS_CONFIG.DRAFT).label, paidOn: (r: PayrollRecord) => r.paidAt?.slice(0, 10) || null }
+);
 
 export function BatchRow({
   group,
@@ -50,6 +61,12 @@ export function BatchRow({
   const total = group.records.reduce((sum, payroll) => sum + parseFloat(payroll.netSalary || "0"), 0);
   const paidCount = group.records.filter((payroll) => payroll.status === "PAID").length;
   const unpaidCount = group.records.length - paidCount;
+  const { selectedCompany } = useCompany();
+  // Never filter a batch containing active payment selection candidates.
+  const historyOnly = unpaidCount === 0 || !recordChanges.allowed;
+  const rules = useToolbarColumnRules(historyOnly ? group.records : [], completedColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, group.key, historyOnly]), "payroll-history-" + group.key, "Payroll history filters");
+  const visibleRecords = historyOnly ? rules.filteredRows : group.records;
   const groupPayable = group.records.filter(
     (payroll) => recordChanges.allowed && payroll.status !== "PAID" && pendingProductionBonus(payroll) <= 0
   );
@@ -65,7 +82,7 @@ export function BatchRow({
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors group-hover:bg-blue-500/10 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
           </span>
           <div className="min-w-0">
             <p
@@ -81,17 +98,17 @@ export function BatchRow({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <div className="text-right">
+          <div className="text-end">
             <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
               {formatUsd(total, 2)}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {paidCount > 0 && (
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">{paidCount} paid</span>
+                <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>
               )}
               {paidCount > 0 && unpaidCount > 0 && " · "}
               {unpaidCount > 0 && (
-                <span className="font-medium text-amber-600 dark:text-amber-400">{unpaidCount} pending</span>
+                <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>
               )}
             </p>
           </div>
@@ -130,6 +147,8 @@ export function BatchRow({
 
       {isExpanded && (
         <div className="overflow-x-auto border-t border-border/60 bg-background/50">
+          {historyOnly && <div className="px-3 pt-2">{rules.controls}</div>}
+          {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>}
           <Table
             mobileLayout="cards"
             data-mobile-card-density="compact"
@@ -138,15 +157,15 @@ export function BatchRow({
           >
             <TableHeader>
               <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
-                <TableHead className="h-9 w-10 pl-8 text-xs font-semibold" />
+                <TableHead className="h-9 w-10 ps-8 text-xs font-semibold" />
                 <TableHead className="h-9 text-xs font-semibold">Worker</TableHead>
                 <TableHead className="h-9 text-center text-xs font-semibold">Present</TableHead>
                 <TableHead className="h-9 text-center text-xs font-semibold">Absent</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Production Bonus</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Other Bonus</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Deductions</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Advances</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Net</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Production Bonus</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Other Bonus</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Deductions</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Advances</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Net</TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Status</TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Paid On</TableHead>
                 <TableHead className="h-9 text-xs" />
@@ -155,9 +174,9 @@ export function BatchRow({
             <DirectoryChunks
               table
               columns={12}
-              count={group.records.length}
+              count={visibleRecords.length}
               render={(start, end) =>
-                group.records.slice(start, end).map((payroll) => {
+                visibleRecords.slice(start, end).map((payroll) => {
                   const cfg = STATUS_CONFIG[payroll.status] || STATUS_CONFIG.DRAFT;
                   const pendingBonus = pendingProductionBonus(payroll);
                   const canPay = recordChanges.allowed && payroll.status !== "PAID" && pendingBonus <= 0;
@@ -172,7 +191,7 @@ export function BatchRow({
                       className="transition-colors hover:bg-muted/30"
                       data-testid={`row-payroll-${payroll.id}`}
                     >
-                      <TableCell className="pl-8">
+                      <TableCell className="ps-8">
                         {canPay && (
                           <Checkbox
                             checked={selectedIds.has(payroll.id)}

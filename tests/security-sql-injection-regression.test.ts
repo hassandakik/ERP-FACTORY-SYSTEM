@@ -18,23 +18,23 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { assertBindPlaceholder, assertSqlAlias, assertSqlColumnRef, ownKey } from "../server/lib/sqlTextGuards";
-import { reversalPairSql } from "../server/routes/costCenterReportingRoutes";
+import { reversalPairSql } from "../server/routes/cost-center-reporting/costCenterReportingRoutes";
 import {
   customerOwnedLinePredicate,
   liveVoucherPredicate,
   noNonCustomerTarget,
 } from "../server/services/accounting/balances/partyLineRules";
-import { buildPaginationIntegrityConditions } from "../server/services/factory/daybookSourceIntegrity";
+import { buildPaginationIntegrityConditions } from "../server/services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import { stockItemHistorySqlText } from "../server/services/inventory/stockItemHistory";
 import { consolidatedHadiRentLedgerPredicate } from "../server/services/rental/hadiRentExpenseConsolidation";
-import { countAccountLines, lockAccountRow } from "../server/services/accounting/accountHistoryPolicy";
+import { countAccountLines, lockAccountRow } from "../server/services/accounting/account/accountHistoryPolicy";
 import { assertExportDate, invalidExportDateRange } from "../server/services/export-excel/workbook";
 import { netPositionLegacyScanKnown } from "../server/services/factory/netPositionAsOf";
 import {
   applyFactoryBilingualSnapshotBackfillForScope,
   buildFactoryBilingualSnapshotPlan,
   propagateFactoryArabicCatalogChange,
-} from "../server/services/factoryBilingualSnapshotService";
+} from "../server/services/bilingual-snapshot/factoryBilingualSnapshotService";
 
 const dialect = new PgDialect();
 const render = (fragment: SQL) => dialect.sqlToQuery(fragment);

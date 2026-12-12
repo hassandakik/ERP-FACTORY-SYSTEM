@@ -12,7 +12,7 @@ import {
   getGoldenCoastPhase1LedgerRoleRequirements,
   GOLDEN_COAST_PHASE1_LEDGER_SUBTYPES,
   GoldenCoastPhase1InputError,
-} from "../server/services/accounting/goldenCoastPosting";
+} from "../server/services/accounting/golden-coast-posting/goldenCoastPosting";
 
 const ledger = (id: number) => ({ kind: "ledger" as const, id });
 const bank = (id: number) => ({ kind: "bank" as const, id, name: " Main bank " });

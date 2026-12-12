@@ -22,12 +22,12 @@ vi.mock("../server/lib/logger", () => ({ logger: harness.logger }));
 vi.mock("../server/services/inventory/historicalSalesCostCutoverGuard", () => ({
   assertRunBeforeCutover: harness.cutover,
 }));
-vi.mock("../server/services/inventory/historicalSalesCostRepair", () => ({
+vi.mock("../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair", () => ({
   applyHistoricalSalesCostRepair: harness.apply,
   buildHistoricalSalesCostRepairDryRun: harness.dryRun,
   getHistoricalSalesCostRepairRun: harness.getRun,
 }));
-vi.mock("../server/services/inventory/historicalSalesCostPartialApply", () => ({
+vi.mock("../server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApply", () => ({
   HISTORICAL_SALES_COST_PARTIAL_APPLY_MODE: "proven-rows-only",
   applyHistoricalSalesCostPartial: harness.partial,
   previewHistoricalSalesCostPartialApply: harness.preview,

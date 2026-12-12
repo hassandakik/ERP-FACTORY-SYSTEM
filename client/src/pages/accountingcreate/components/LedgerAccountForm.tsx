@@ -10,6 +10,7 @@ import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { cn } from "@/lib/utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { FormButtons } from "./FormButtons";
+import { API } from "@/lib/api/endpoints";
 
 export // Ledger Account Form Component
 function LedgerAccountForm({
@@ -55,9 +57,9 @@ function LedgerAccountForm({
 
   // Fetch Group accounts for the Parent Group combobox
   const { data: allLedgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
     queryFn: async () => {
-      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : "/api/ledger-accounts";
+      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : API.ledgerAccounts.list.path;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch accounts");
       return res.json();
@@ -176,7 +178,7 @@ function LedgerAccountForm({
                             data-testid="select-parent"
                           >
                             <span className="truncate">{selectedGroup ? selectedGroup.name : "— No group —"}</span>
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -193,7 +195,7 @@ function LedgerAccountForm({
                               }}
                             >
                               <Check
-                                className={cn("mr-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")}
+                                className={cn("me-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")}
                               />
                               — No group —
                             </CommandItem>
@@ -207,7 +209,7 @@ function LedgerAccountForm({
                                 }}
                               >
                                 <Check
-                                  className={cn("mr-2 h-4 w-4", field.value === g.id ? "opacity-100" : "opacity-0")}
+                                  className={cn("me-2 h-4 w-4", field.value === g.id ? "opacity-100" : "opacity-0")}
                                 />
                                 {g.name}
                               </CommandItem>
@@ -233,9 +235,8 @@ function LedgerAccountForm({
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <Input
+                    <NumericInput
                       {...field}
-                      type="number"
                       step="0.01"
                       placeholder="0.00"
                       data-testid="input-opening-balance"

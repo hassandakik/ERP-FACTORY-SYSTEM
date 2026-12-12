@@ -1,5 +1,5 @@
 // Extracted from ./RentalPaymentsLog.tsx
-import { getRentalModulePolicy } from "@/properties/config/rentalModulePolicy";
+import { getRentalModulePolicy } from "@/pages/properties/config/rentalModulePolicy";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -8,15 +8,15 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { PageHeader } from "@/components/PageHeader";
-import { RENTAL_SECTION_DEFINITIONS } from "@/properties/config/rentalSections";
+import { RENTAL_SECTION_DEFINITIONS } from "@/pages/properties/config/rentalSections";
 import { RentalPaymentsExportMenu } from "./property-rental/components/RentalPaymentsExportMenu";
-import { hasSingleUsdBasis, rentalReportingFigure } from "@/properties/config/rentalReportingPresentation";
+import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { type ReconciliationSnapshot } from "./property-rental/components/PaymentsReconciliation";
 import { paymentHistoryTsv, reconciledHistoryTsv, receiptTotals } from "./property-rental/paymentsReceiptMath";
-import { hasHassanPropertiesHistoricalReportingPolicy } from "@/properties/config/historicalRentReportingPolicy";
-import { useRentalPayments, rentalPaymentsQueryKey } from "@/properties/hooks/useRentalPayments";
-import { useRentalPaymentsFilters } from "@/properties/hooks/useRentalPaymentsFilters";
+import { hasHassanPropertiesHistoricalReportingPolicy } from "@/pages/properties/config/historicalRentReportingPolicy";
+import { useRentalPayments, rentalPaymentsQueryKey } from "@/hooks/rental/useRentalPayments";
+import { useRentalPaymentsFilters } from "@/hooks/rental/useRentalPaymentsFilters";
 import { type PaymentRow, type Props } from "./RentalPaymentsLogModel";
 
 export function useRentalPaymentsLogState({

@@ -1,5 +1,5 @@
 // Extracted from ./usePressingOfflineSync.ts
-import type { PressingScanOutcome } from "../ContinuousPressingScanner";
+import type { PressingScanOutcome } from "../bale-stock-entry/ContinuousPressingScanner";
 import { type PressingQueuedScan } from "./pressingOfflineQueue";
 
 export interface PressingQueueSnapshot {

@@ -2,7 +2,8 @@
  * Unit tests for server/lib/dateUtils.ts — the business-date helpers. The key
  * contract: getCompanyBusinessDate resolves "today" in the COMPANY's configured
  * timezone (the company-wide source of truth for date-scoped data), independent
- * of any user's clock; getClientDate reads the browser's X-Client-Date header.
+ * of any user's clock; getClientDate reads the browser's X-Client-Date header, trusted only
+ * within one day of the server date.
  *
  * A fixed system time makes the timezone boundaries deterministic.
  */
@@ -45,11 +46,39 @@ describe("getCompanyBusinessDate", () => {
 
 describe("getClientDate", () => {
   function reqWith(header?: string): Request {
-    return { headers: header === undefined ? {} : { "x-client-date": header } } as unknown as Request;
+    return {
+      method: "POST",
+      headers: header === undefined ? {} : { "x-client-date": header },
+    } as unknown as Request;
   }
 
-  it("returns a well-formed X-Client-Date header verbatim", () => {
-    expect(getClientDate(reqWith("2026-02-02"))).toBe("2026-02-02");
+  it("returns a well-formed X-Client-Date header within a day of the server date verbatim", () => {
+    // Every real timezone is within one calendar day of UTC.
+    expect(getClientDate(reqWith("2026-01-14"))).toBe("2026-01-14");
+    expect(getClientDate(reqWith("2026-01-15"))).toBe("2026-01-15");
+    expect(getClientDate(reqWith("2026-01-16"))).toBe("2026-01-16");
+  });
+
+  it("ignores a header far from the server date (wrong browser clock or forged header)", () => {
+    // Audit S-08: a till booting as 2019-01-01 used to post every document in 2019.
+    expect(getClientDate(reqWith("2019-01-01"))).toBe("2026-01-15");
+    expect(getClientDate(reqWith("2026-02-02"))).toBe("2026-01-15");
+    expect(getClientDate(reqWith("2026-01-13"))).toBe("2026-01-15");
+    expect(getClientDate(reqWith("2026-01-17"))).toBe("2026-01-15");
+  });
+
+  it("keeps any valid date on a read, where it only sets the caller's own view", () => {
+    const read = (header: string) => ({ method: "GET", headers: { "x-client-date": header } }) as unknown as Request;
+    expect(getClientDate(read("2019-01-01"))).toBe("2019-01-01");
+    expect(getClientDate(read("2026-02-30"))).toBe("2026-01-15");
+    const write = { method: "POST", headers: { "x-client-date": "2019-01-01" } } as unknown as Request;
+    expect(getClientDate(write)).toBe("2026-01-15");
+  });
+
+  it("ignores an impossible calendar day", () => {
+    vi.setSystemTime(new Date("2026-03-01T12:00:00Z"));
+    expect(getClientDate(reqWith("2026-02-30"))).toBe("2026-03-01");
+    expect(getClientDate(reqWith("2026-02-28"))).toBe("2026-02-28");
   });
 
   it("falls back to UTC today when the header is missing", () => {

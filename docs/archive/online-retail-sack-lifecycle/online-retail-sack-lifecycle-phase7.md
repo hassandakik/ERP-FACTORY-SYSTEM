@@ -43,7 +43,7 @@ committed pure module using a JavaScript harness with equivalent equality,
 deep-equality and exception assertions: **7 passed, 0 failed**. This was
 not a full Node test-runner or repository test-suite execution.
 
-- Module: server/services/retail/retailSackPosAllocation.mjs
+- Module: server/services/retail/retail-sack-custody/retailSackPosAllocation.mjs
   Git blob 7f400569cdbdf5c3b88417508f5d10119bba366f
 - Tests: tests/retail-sack-pos-allocation.node.test.mjs
   Git blob 25f1a63b60c5d0619eea5e83ef738d318bcb7e49

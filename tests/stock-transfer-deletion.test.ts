@@ -15,7 +15,7 @@ import {
   isStockTransferVoucherType,
   shouldReverseStockTransferOnDelete,
   sortStockTransferDeletionItems,
-} from "../server/services/stockTransferDeletion";
+} from "../server/services/stock-transfer-deletion/stockTransferDeletion";
 
 const PREFIX = `std-${Date.now()}`;
 let companyId = 0;

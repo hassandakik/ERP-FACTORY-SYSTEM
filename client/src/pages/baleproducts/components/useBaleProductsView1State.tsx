@@ -1,11 +1,12 @@
 // Extracted from ./BaleProductsView1.tsx to keep that module under the source-size cap.
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProductColumnHeaders";
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
+import { API } from "@/lib/api/endpoints";
 
 export type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -137,10 +138,13 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const categoryRows = (rows: NonNullable<typeof activeProducts>) =>
     rows.map((row) => ({ ...row, filterCategory: row.categoryId ? categoryMap.get(row.categoryId) : undefined }));
   const defaultActiveRows = mhd.sortRows(categoryRows(activeProducts ?? []), (product) => product.articleCode);
-  const scope = `factory-bale-products:${selectedCompany?.id ?? "none"}`;
+  const scope = JSON.stringify(["factory-bale-products", selectedCompany?.id, selectedCompany?.role, hideAvgRate, hideSellingPriceBP]);
+  const visibleFields = activeBaleProductColumns.fields.filter((field) =>
+    !(field === "productionPrice" && hideAvgRate) && !(field === "sellingPrice" && hideSellingPriceBP));
+  const visibleColumns = defineLoadedTableColumns(visibleFields, activeBaleProductColumns.labels, activeBaleProductColumns.kinds, activeBaleProductColumns.values);
   const activeHeaders = useLoadedTableColumnMenus(
     defaultActiveRows,
-    activeBaleProductColumns,
+    visibleColumns,
     `${scope}:active`,
     "bale-products-active",
     () => setSelectedIds(new Set())
@@ -157,7 +161,7 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const selectedActiveIds = Array.from(selectedIds).filter((id) => displayedActiveProducts.some((p) => p.id === id));
   const selectedHiddenIds = Array.from(selectedIds).filter((id) => displayedHiddenProducts.some((p) => p.id === id));
   const canEditProducts = isAdmin && canChangeExistingRecords;
-  const openCreateDialog = canCreate("POST", "/api/factory/bale-products")
+  const openCreateDialog = canCreate("POST", API.factory.baleProducts.path)
     ? () => setCreateDialogOpen(true)
     : undefined;
   return {
@@ -214,8 +218,8 @@ export function BaleProductsView1TableHeaderSection({
   hideSellingPriceBP,
 }: Pick<ReturnType<typeof useBaleProductsView1State>, "hideAvgRate" | "hideSellingPriceBP">) {
   return (
-    <TableHeader className="sticky top-0 z-30 bg-slate-100 dark:bg-card">
-      <TableRow className="border-b border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
+    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
         <TableHead className="w-8"></TableHead>
         <TableHead className="w-8"></TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -224,20 +228,20 @@ export function BaleProductsView1TableHeaderSection({
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
-        <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Wt/Bale (kg)
         </TableHead>
         {!hideAvgRate && (
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Prod. Price
           </TableHead>
         )}
         {!hideSellingPriceBP && (
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Sell Price
           </TableHead>
         )}
-        <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Count
         </TableHead>
         <TableHead className="w-[60px]"></TableHead>

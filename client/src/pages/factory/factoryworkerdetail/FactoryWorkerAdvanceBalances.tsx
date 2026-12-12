@@ -19,7 +19,7 @@ export function FactoryWorkerAdvanceBalances({
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <p
-            className={`text-xl font-bold font-mono ${salaryDeductionBal > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
+            className={`text-xl font-bold font-mono ${salaryDeductionBal > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"}`}
             data-testid="kpi-salary-advance-balance"
           >
             {formatUsd(salaryDeductionBal, 2)}
@@ -51,7 +51,7 @@ export function FactoryWorkerAdvanceBalances({
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <p
-            className={`text-xl font-bold font-mono ${totalOwed > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+            className={`text-xl font-bold font-mono ${totalOwed > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
             data-testid="kpi-total-advance-balance"
           >
             {formatUsd(totalOwed, 2)}

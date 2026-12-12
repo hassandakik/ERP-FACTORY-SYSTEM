@@ -60,7 +60,7 @@
 
 ### Task 3: POS and reporting payloads
 
-**Files:** `server/routes/pos/retailPosRoutes.ts`, `server/services/retail/retailReporting.ts`, dashboard exact-variant display if needed, POS/reporting tests.
+**Files:** `server/routes/pos/retailPosRoutes.ts`, `server/services/retail/retail/retailReporting.ts`, dashboard exact-variant display if needed, POS/reporting tests.
 
 **Produces:** POS barcode/search/history payloads with color and exact-variant images; reporting rows with color.
 

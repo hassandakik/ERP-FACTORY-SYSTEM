@@ -2,6 +2,8 @@
 import { downloadFromUrl } from "@/lib/exportFile";
 import { usePosImportState } from "./usePosImportState";
 import { usePosImportHandlers } from "./usePosImportHandlers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function usePosImportSubmission({
   applicableExchangeRate,
@@ -71,6 +73,8 @@ export function usePosImportSubmission({
   | "validateMutation"
   | "validationResult"
 >) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const {
     creditImportMutation,
     handleFileChange,
@@ -170,7 +174,7 @@ export function usePosImportSubmission({
       await downloadFromUrl("/api/pos-import/template", { fileName: "pos_import_template.xlsx" });
     } catch (error) {
       toast({
-        title: "Template download failed",
+        title: t("pos.usePosImportSubmission.templateDownloadFailed"),
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });

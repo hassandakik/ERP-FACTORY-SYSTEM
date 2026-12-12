@@ -8,7 +8,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { factorySettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";

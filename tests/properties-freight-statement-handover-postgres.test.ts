@@ -19,21 +19,21 @@ import {
   buildPhase2ParentReview,
   buildPhase2SupplierReview,
   buildPhase2CreditReview,
-} from "../server/services/intercompany/phase2ReviewEvidence";
-import { collectCutoverDocuments } from "../server/services/intercompany/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../server/services/intercompany/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeCutoverEvidence";
-import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
-import type { CutoverBaseline } from "../server/services/intercompany/supplierTransferPlan";
+} from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
+import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
+import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/payment-core/cutoverAuditCore";
+import type { CutoverBaseline } from "../server/services/intercompany/payment-core/supplierTransferPlan";
 import {
   prepareHistoricalOtwPlan,
   type HistoricalOtwRequest,
-} from "../server/services/intercompany/prepareHistoricalOtwPlan";
-import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
+} from "../server/services/intercompany/payment-core/prepareHistoricalOtwPlan";
+import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx";
 import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeTx";
-import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
-import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historicalLinkedTradeEdit";
-import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
+import { historicalOtwKey } from "../server/services/intercompany/payment-core/historicalOtwProvenance";
+import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit";
+import { assertOriginalVoucherEvidence } from "../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 import { previewStatementHandoverTx } from "../server/services/accounting/accountMigration/statementHandoverPreview";
 import { executeStatementHandoverTx } from "../server/services/accounting/accountMigration/statementHandoverExecute";

@@ -12,8 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { queryClient } from "@/lib/queryClient";
-import { useDailyScanState } from "@/pages/factory/useDailyScanState";
-import { useGroundScanState } from "@/pages/factory/useGroundScanState";
+import { useDailyScanState } from "@/pages/factory/bale-stock-entry/useDailyScanState";
+import { useGroundScanState } from "@/pages/factory/bale-stock-entry/useGroundScanState";
 import { ActiveUsersSection } from "@/pages/settings/ActiveUsersSection";
 
 let visibility: DocumentVisibilityState = "visible";

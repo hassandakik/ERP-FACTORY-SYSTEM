@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
-import { assertIndependentReportTransaction } from "./sourceEngine";
+import { assertIndependentReportTransaction } from "./source-engine/sourceEngine";
 import type { TemplateBinding, TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 
 export class TemplateError extends Error {

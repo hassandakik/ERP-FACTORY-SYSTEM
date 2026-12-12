@@ -8,14 +8,14 @@ import {
   createHistoricalForwardReplayState,
   type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import {
   historicalIssueInverseCandidates,
   historicalSaleProposalFromState,
   isRecordedLiveRateObservation,
   reanchorHistoricalRewindAtRecordedRate,
-} from "../server/services/inventory/historicalSalesCostRepairEngineReplay";
-import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historicalSalesCostRepairEngineReverse";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay";
+import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse";
 
 /*
  * Historical COGS reconstruction scenarios. Every scenario asserts the actual

@@ -8,6 +8,15 @@ import { spawnSync } from "node:child_process";
 import { build as viteBuild } from "vite";
 import * as esbuild from "esbuild";
 
+// A duplicate, missing or edited migration makes `npm start` refuse to boot, so
+// catch it here: a failed build leaves the running version serving.
+console.log("[build] migration gate: checking numbering and shipped checksums...");
+const migrationGate = spawnSync(process.execPath, ["scripts/verify-migration-registry.mjs"], { stdio: "inherit" });
+if (migrationGate.error) throw migrationGate.error;
+if (migrationGate.status !== 0) {
+  throw new Error(`Migration registry deployment gate failed with exit code ${migrationGate.status ?? "unknown"}`);
+}
+
 // Phase 3 accounting is a deployment gate, not just a PR convention. Render
 // calls this file directly, so run the deterministic accounting invariant suite
 // before producing any deployable bundle. A non-zero result aborts the build.

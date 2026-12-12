@@ -31,7 +31,7 @@ describe("Retail inventory label selection", () => {
     expect(dialog.getByRole("button", { name: "Print labels (2)" })).toBeTruthy();
     await page.user.click(dialog.getByRole("button", { name: "One per unit in stock" }));
     expect(
-      dialog.getAllByRole("spinbutton", { name: "Copies" }).map((input) => (input as HTMLInputElement).value)
+      dialog.getAllByRole("textbox", { name: "Copies" }).map((input) => (input as HTMLInputElement).value)
     ).toEqual(["5", "1"]);
     await page.user.click(dialog.getByRole("button", { name: "Print labels (6)" }));
 

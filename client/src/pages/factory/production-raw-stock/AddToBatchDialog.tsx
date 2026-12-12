@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 import type { MixBatchRow } from "./MixBatchList";
 import type { RawStockRow } from "./RawStockTable";
 
@@ -147,8 +147,7 @@ export function AddToBatchDialog({
           </div>
           <div className="space-y-2">
             <Label>Weight to Add (kg)</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.001"
               placeholder={
                 addToBatchSource ? `Max ${formatNumber(parseFloat(addToBatchSource.remainingKg))} kg` : "Enter kg"
@@ -160,8 +159,7 @@ export function AddToBatchDialog({
           </div>
           <div className="space-y-2">
             <Label>Cost/kg (USD)</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.0001"
               value={addToBatchCost}
               onChange={(e) => setAddToBatchCost(e.target.value)}

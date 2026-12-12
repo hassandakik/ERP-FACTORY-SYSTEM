@@ -48,7 +48,7 @@ export function DueDateCell({
           data-testid={`input-due-date-${row.id}`}
         />
         <DueDateIconButton label="Save" onClick={handleSave} testId={`btn-due-save-${row.id}`}>
-          <Check className="h-3.5 w-3.5 text-green-600" />
+          <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
         </DueDateIconButton>
         <DueDateIconButton label="Cancel" onClick={handleCancel} testId={`btn-due-cancel-${row.id}`}>
           <X className="h-3.5 w-3.5 text-muted-foreground" />
@@ -60,7 +60,7 @@ export function DueDateCell({
   return (
     <button
       type="button"
-      className="flex items-center gap-1.5 group cursor-pointer text-left"
+      className="flex items-center gap-1.5 group cursor-pointer text-start"
       onClick={() => {
         setValue(row.dateToBePaid ?? "");
         setEditing(true);
@@ -70,7 +70,7 @@ export function DueDateCell({
       {row.dateToBePaid ? (
         <span className={cn("text-sm", isOverdue ? "text-destructive font-medium" : "text-foreground")}>
           {formatDate(row.dateToBePaid)}
-          {row.hasManualDueDate && <span className="ml-1 text-xs text-muted-foreground">(manual)</span>}
+          {row.hasManualDueDate && <span className="ms-1 text-xs text-muted-foreground">(manual)</span>}
         </span>
       ) : (
         <span className="text-xs text-muted-foreground/60 italic">set date</span>

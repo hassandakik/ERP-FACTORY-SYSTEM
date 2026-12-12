@@ -13,8 +13,11 @@ import type { MixBatchListProps } from "./MixBatchListTypes";
 import { MixBatchListHeader } from "./MixBatchListHeader";
 import { MixBatchMobileActions } from "./MixBatchMobileActions";
 import { MixBatchRowActions } from "./MixBatchRowActions";
-import { ActionsTableHead } from "../ActionsTableHead";
+import { ActionsTableHead } from "../shared/ActionsTableHead";
 import { useMixBatchListExport } from "./useMixBatchListExport";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { mixBatchColumns } from "./mixBatchColumns";
 
 export function MixBatchList({
   mixBatches,
@@ -51,9 +54,19 @@ export function MixBatchList({
 
   const BATCH_PREVIEW_COUNT = 15;
 
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
+  const columnRules = useToolbarColumnRules(
+    mixBatches,
+    mixBatchColumns,
+    `factory-mix-batches:${companyId ?? "none"}`,
+    "factory-mix-batches",
+    "Mix batches"
+  );
+  // Rules run before the preview cut, so "Show all" counts the matching batches.
+  const matchingBatches = columnRules.filteredRows;
   const visibleMixBatches = useMemo(
-    () => (showAllMixBatches ? mixBatches : mixBatches.slice(0, BATCH_PREVIEW_COUNT)),
-    [mixBatches, showAllMixBatches]
+    () => (showAllMixBatches ? matchingBatches : matchingBatches.slice(0, BATCH_PREVIEW_COUNT)),
+    [matchingBatches, showAllMixBatches]
   );
 
   const { totalWeightKg: sumTotal, costPerKg: blendedCost } = summarizeRecordedMixBatches(mixBatches);
@@ -97,6 +110,10 @@ export function MixBatchList({
           </div>
         ) : mixBatches.length > 0 ? (
           <>
+            {columnRules.controls}
+            {columnRules.noMatches && (
+              <p className="py-6 text-center text-sm text-muted-foreground">No batches match the column filters.</p>
+            )}
             <div className="space-y-3 md:hidden phone-land:block" data-testid="mix-batch-mobile-list">
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/60 bg-muted/25 p-3">
                 <div>
@@ -163,7 +180,7 @@ export function MixBatchList({
                 );
               })}
 
-              {mixBatches.length > BATCH_PREVIEW_COUNT && (
+              {matchingBatches.length > BATCH_PREVIEW_COUNT && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -173,7 +190,7 @@ export function MixBatchList({
                 >
                   {showAllMixBatches
                     ? "Show less"
-                    : `Show all ${mixBatches.length} batches (${mixBatches.length - BATCH_PREVIEW_COUNT} hidden)`}
+                    : `Show all ${matchingBatches.length} batches (${matchingBatches.length - BATCH_PREVIEW_COUNT} hidden)`}
                 </Button>
               )}
             </div>
@@ -185,8 +202,8 @@ export function MixBatchList({
                     <TableHead className="min-w-40">Batch Code</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead className="min-w-32 whitespace-nowrap">Date</TableHead>
-                    <TableHead className="min-w-32 text-right whitespace-nowrap">Total (kg)</TableHead>
-                    <TableHead className="min-w-36 text-right whitespace-nowrap">Recorded Cost/kg</TableHead>
+                    <TableHead className="min-w-32 text-end whitespace-nowrap">Total (kg)</TableHead>
+                    <TableHead className="min-w-36 text-end whitespace-nowrap">Recorded Cost/kg</TableHead>
                     <ActionsTableHead className="min-w-20" />
                   </TableRow>
                 </TableHeader>
@@ -215,8 +232,8 @@ export function MixBatchList({
                         <TableCell className="text-sm text-muted-foreground">
                           {batch.batchDate ? formatDisplayDate(batch.batchDate) : formatDisplayDate(batch.createdAt)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">{formatNumber(total)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">{formatNumber(total)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">
                           ${recordedMixBatchCost(batch).costPerKg.toFixed(4)}/kg
                         </TableCell>
                         <MixBatchRowActions
@@ -230,7 +247,7 @@ export function MixBatchList({
                     );
                   })}
                 </TableBody>
-                {mixBatches.length > BATCH_PREVIEW_COUNT && (
+                {matchingBatches.length > BATCH_PREVIEW_COUNT && (
                   <tbody>
                     <tr>
                       <td colSpan={6} className="py-2 text-center">
@@ -243,7 +260,7 @@ export function MixBatchList({
                         >
                           {showAllMixBatches
                             ? "Show less"
-                            : `Show all ${mixBatches.length} batches (${mixBatches.length - BATCH_PREVIEW_COUNT} hidden)`}
+                            : `Show all ${matchingBatches.length} batches (${matchingBatches.length - BATCH_PREVIEW_COUNT} hidden)`}
                         </Button>
                       </td>
                     </tr>
@@ -260,13 +277,13 @@ export function MixBatchList({
                       </div>
                     </TableCell>
                     <TableCell
-                      className="px-4 py-3 text-right font-mono font-semibold text-sm"
+                      className="px-4 py-3 text-end font-mono font-semibold text-sm"
                       data-testid="text-mix-summary-total"
                     >
                       {formatQuantity(sumTotal)}
                     </TableCell>
                     <TableCell
-                      className="px-4 py-3 text-right font-mono font-semibold text-sm"
+                      className="px-4 py-3 text-end font-mono font-semibold text-sm"
                       data-testid="text-mix-summary-cost"
                     >
                       ${blendedCost.toFixed(4)}/kg

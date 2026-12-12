@@ -51,7 +51,7 @@ vi.mock("@/components/CommandPalette", () => {
   loaded.add("CommandPalette");
   return { CommandPalette: () => <div data-testid="command-palette" /> };
 });
-vi.mock("@/pages/Agents", () => {
+vi.mock("@/pages/agents/Agents", () => {
   loaded.add("Agents");
   return { default: panel("Agents") };
 });
@@ -73,8 +73,13 @@ for (const name of [
     return { default: panel(name) };
   });
 }
-for (const name of ["StockItems", "StockQuery", "OffloadItemSearch", "StockOTW"]) {
-  vi.doMock(`@/pages/${name}`, () => {
+for (const [name, modulePath] of [
+  ["StockItems", "@/pages/stock-hub/StockItems"],
+  ["StockQuery", "@/pages/StockQuery"],
+  ["OffloadItemSearch", "@/pages/stock-hub/OffloadItemSearch"],
+  ["StockOTW", "@/pages/stockotw/StockOTW"],
+]) {
+  vi.doMock(modulePath, () => {
     loaded.add(name);
     return { default: panel(name) };
   });

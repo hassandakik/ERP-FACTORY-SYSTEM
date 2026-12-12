@@ -20,7 +20,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "dbkonce";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let factorySettingsCreated = false;
 let secondCompanyId: number;
 

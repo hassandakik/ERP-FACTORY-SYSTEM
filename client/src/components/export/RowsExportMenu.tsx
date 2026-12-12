@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 
 import { ReportExportMenu, REPORT_EXPORT_LABELS, type ReportExportOption } from "@/components/export/ReportExportMenu";
@@ -70,7 +71,7 @@ export function useCanExportExcel(resource: AccessControlResource): CanResult {
   const selectedCompany = useOptionalCompany()?.selectedCompany ?? null;
   const companyId = selectedCompany?.id ?? null;
   const role = selectedCompany?.role ?? null;
-  const needsPermissions = !!companyId && !!role && role !== "Admin" && role !== "Developer";
+  const needsPermissions = !!companyId && !!role && !hasRolePermission(role, "system.admin");
   const permissions = useQuery<LegacyPermissionRow[]>({
     queryKey: companyQueryKey("/api/my-permissions", companyId ?? undefined),
     ...accessQueryPolicy,

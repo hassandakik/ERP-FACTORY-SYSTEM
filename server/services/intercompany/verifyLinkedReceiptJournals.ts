@@ -4,7 +4,7 @@ import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { lockVoucherTx, liveReversalOfTx } from "../accounting/voucherCorrectionHelpers";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { normalizeLinkedLocalCharges } from "./linkedReceiptLocalCharges";
+import { normalizeLinkedLocalCharges } from "./receipt/linkedReceiptLocalCharges";
 
 type Receipt = typeof intercompanyDestinationReceipts.$inferSelect;
 type Entry = typeof voucherEntries.$inferSelect;

@@ -125,7 +125,7 @@ This work is committed **only** to the existing `claude/dreamy-gauss-26kk4e` PR 
 
 ### Historical read integration
 
-`server/services/factory/netPositionRowHistoryReader.ts` rebuilds one company's row images from `S` baseline, `I` insert, `U` changed-column patch and `D` delete events, excluding events after the company-local cutoff. Missing baseline, absent source rows, broken event chains, oversized result sets and disabled tenant policies fail closed or return explicit unavailability; values are never silently invented.
+`server/services/factory/shared/netPositionRowHistoryReader.ts` rebuilds one company's row images from `S` baseline, `I` insert, `U` changed-column patch and `D` delete events, excluding events after the company-local cutoff. Missing baseline, absent source rows, broken event chains, oversized result sets and disabled tenant policies fail closed or return explicit unavailability; values are never silently invented.
 
 The following projections now prefer recorded row versions **once their required baselines are ready**:
 

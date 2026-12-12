@@ -54,20 +54,24 @@ export function WhatsAppExportSection() {
   return (
     <div className="border rounded-md">
       <button
-        className="w-full flex items-center justify-between p-4 text-left"
+        className="w-full flex items-center justify-between p-4 text-start"
         onClick={() => setExpanded((v) => !v)}
         data-testid="button-whatsapp-section-toggle"
       >
         <div className="flex items-center gap-3">
-          <MessageSquare className="h-5 w-5 text-green-600" />
+          <MessageSquare className="h-5 w-5 text-success-soft-foreground" />
           <div>
             <p className="font-semibold">WhatsApp Export</p>
             <p className="text-sm text-muted-foreground">Green API credentials, recipients, and master on/off switch</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {settings?.enabled && <Badge variant="success">Active</Badge>}
-          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {settings?.enabled && (
+            <Badge variant="success">
+              Active
+            </Badge>
+          )}
+          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>
 
@@ -127,21 +131,27 @@ export function WhatsAppExportSection() {
                   data-testid="button-check-main-instance-state"
                 >
                   {instanceStateLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="h-4 w-4 animate-spin me-2" />
                   ) : (
-                    <RefreshCw className="h-4 w-4 mr-2" />
+                    <RefreshCw className="h-4 w-4 me-2" />
                   )}
                   Check Status
                 </Button>
               )}
               {instanceStateData &&
                 (instanceStateData.state === "authorized" ? (
-                  <Badge variant="success" className="gap-1">
+                  <Badge
+                    variant="success"
+                    className="gap-1"
+                  >
                     <CheckCircle className="h-3 w-3" />
                     Authorized
                   </Badge>
                 ) : instanceStateData.state === "sleepMode" ? (
-                  <Badge variant="warning" className="gap-1">
+                  <Badge
+                    variant="warning"
+                    className="gap-1"
+                  >
                     <Moon className="h-3 w-3" />
                     Sleeping
                   </Badge>
@@ -154,7 +164,10 @@ export function WhatsAppExportSection() {
                     Not authorized
                   </Badge>
                 ) : instanceStateData.state === "yellowCard" ? (
-                  <Badge variant="warning" className="gap-1">
+                  <Badge
+                    variant="warning"
+                    className="gap-1"
+                  >
                     <AlertTriangle className="h-3 w-3" />
                     Warning
                   </Badge>
@@ -166,7 +179,7 @@ export function WhatsAppExportSection() {
                 ))}
             </div>
             {instanceStateData?.state === "sleepMode" && (
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-2 bg-amber-50 dark:bg-amber-950/40 rounded-sm px-2 py-1.5">
+              <p className="text-xs text-warning-soft-foreground mt-2 bg-warning-soft rounded-sm px-2 py-1.5">
                 Your Green API instance is in sleep mode. Log in to{" "}
                 <a
                   href="https://console.green-api.com"
@@ -180,7 +193,7 @@ export function WhatsAppExportSection() {
               </p>
             )}
             {instanceStateData?.state === "notAuthorized" && (
-              <p className="text-xs text-red-700 dark:text-red-400 mt-2 bg-red-50 dark:bg-red-950/40 rounded-sm px-2 py-1.5">
+              <p className="text-xs text-destructive-soft-foreground mt-2 bg-destructive-soft rounded-sm px-2 py-1.5">
                 Your WhatsApp session has expired. Go to{" "}
                 <a
                   href="https://console.green-api.com"

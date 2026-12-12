@@ -33,7 +33,7 @@ import { getCustomersWithBalances } from "../server/routes/customers/customerBal
 import { getSupplierBalanceForContext } from "../server/routes/helpers/supplierBalanceHelpers";
 import { getVoucherEntriesBySupplierBatched } from "../server/routes/performance/supplierVoucherEntryBatcher";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
-import { registerAccountStatementRoutes } from "../server/routes/accountStatementRoutes";
+import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
 import { registerFactoryCustomerCrudRoutes } from "../server/routes/factory/customers-core/crud";
 import { registerFactoryCustomerStatementRoutes } from "../server/routes/factory/customers-core/statement";
 import { registerSupplierBalanceSingleRoutes } from "../server/routes/factory/suppliers/balance/single";

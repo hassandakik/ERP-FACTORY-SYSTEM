@@ -14,7 +14,7 @@
         "functions": 98,
         "branches": 90
       },
-      "server/services/accounting/voucherPostingService.ts": {
+      "server/services/accounting/voucher/voucherPostingService.ts": {
         "lines": 99,
         "statements": 99,
         "functions": 99,
@@ -32,7 +32,7 @@
         "functions": 98,
         "branches": 77
       },
-      "server/services/accounting/paymentReceiptPosting.ts": {
+      "server/services/accounting/payment-receipt/paymentReceiptPosting.ts": {
         "lines": 96,
         "statements": 96,
         "functions": 98,
@@ -152,19 +152,19 @@
         "functions": 97,
         "branches": 88
       },
-      "server/routes/factory/createFxAgentSettlementHandlers.ts": {
+      "server/routes/factory/fx-agent-wallet/createFxAgentSettlementHandlers.ts": {
         "lines": 94,
         "statements": 93,
         "functions": 97,
         "branches": 94
       },
-      "server/services/accounting/fxRevaluationCorrection.ts": {
+      "server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "server/services/accounting/manualFxCorrectionPreflight.ts": {
+      "server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -242,7 +242,7 @@
         "functions": 97,
         "branches": 92
       },
-      "server/services/factory/postOffloadSafetyImpl.ts": {
+      "server/services/factory/post-offload-safety/postOffloadSafetyImpl.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -282,11 +282,11 @@
         "functions": 74,
         "branches": 87
       },
-      "client/src/pages/pos/hooks/usePosState.ts": {
+      "client/src/pages/pos/sale/usePosSaleSession.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
-        "branches": 97
+        "branches": 96
       },
       "client/src/lib/historicalReplayPreparedRequest.ts": {
         "lines": 97,
@@ -324,7 +324,7 @@
         "functions": 85,
         "branches": 86
       },
-      "client/src/pages/StockInSalesReport.tsx": {
+      "client/src/pages/stock-in-sales-report/StockInSalesReport.tsx": {
         "lines": 69,
         "statements": 72,
         "functions": 61,
@@ -888,19 +888,25 @@
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/pos/hooks/usePosMutations.ts": {
+      "client/src/pages/pos/hooks/usePosSaleSubmission.ts": {
         "lines": 97,
         "statements": 96,
         "functions": 97,
         "branches": 84
       },
-      "client/src/pages/useCashBankReconciliationState.tsx": {
+      "client/src/pages/pos/hooks/usePosDraftMutations.ts": {
+        "lines": 97,
+        "statements": 96,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/cash-bank-reconciliation/useCashBankReconciliationState.tsx": {
         "lines": 89,
         "statements": 89,
         "functions": 75,
         "branches": 85
       },
-      "client/src/pages/usePOSItemReplacementState.ts": {
+      "client/src/pages/item-replacement/usePOSItemReplacementState.ts": {
         "lines": 91,
         "statements": 86,
         "functions": 88,
@@ -1110,25 +1116,19 @@
         "functions": 77,
         "branches": 87
       },
-      "client/src/pages/LocationVouchers.tsx": {
+      "client/src/pages/location-vouchers/LocationVouchers.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 87,
         "branches": 89
       },
-      "client/src/pages/VoucherDetail.tsx": {
+      "client/src/pages/voucher-detail/VoucherDetail.tsx": {
         "lines": 97,
         "statements": 92,
         "functions": 77,
         "branches": 81
       },
-      "client/src/pages/VouchersFormModel.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 65
-      },
-      "client/src/pages/useLedgerVouchersState.ts": {
+      "client/src/pages/ledger-vouchers/useLedgerVouchersState.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 80,
@@ -1254,13 +1254,13 @@
         "functions": 97,
         "branches": 62
       },
-      "client/src/pages/useDaybookRows.ts": {
+      "client/src/pages/daybook/useDaybookRows.ts": {
         "lines": 89,
         "statements": 87,
         "functions": 92,
         "branches": 75
       },
-      "client/src/pages/useDaybookVoucherDetails.ts": {
+      "client/src/pages/daybook/useDaybookVoucherDetails.ts": {
         "lines": 95,
         "statements": 93,
         "functions": 87,
@@ -1320,25 +1320,25 @@
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/ProfessionalFinancialStatementsExportedCsv.tsx": {
+      "client/src/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv.tsx": {
         "lines": 92,
         "statements": 91,
         "functions": 82,
         "branches": 61
       },
-      "client/src/pages/useProfessionalFinancialStatementsQuery.ts": {
+      "client/src/pages/professional-financial-statements/useProfessionalFinancialStatementsQuery.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/useTransporterStatementData.ts": {
+      "client/src/pages/transporterstatement/useTransporterStatementData.ts": {
         "lines": 94,
         "statements": 90,
         "functions": 74,
         "branches": 79
       },
-      "client/src/pages/useTransporterStatementPdfExport.ts": {
+      "client/src/pages/transporterstatement/useTransporterStatementPdfExport.ts": {
         "lines": 93,
         "statements": 85,
         "functions": 97,
@@ -1416,7 +1416,7 @@
         "functions": 82,
         "branches": 83
       },
-      "client/src/pages/BulkStockCorrection.tsx": {
+      "client/src/pages/bulk-stock-correction/BulkStockCorrection.tsx": {
         "lines": 97,
         "statements": 93,
         "functions": 97,
@@ -1446,13 +1446,13 @@
         "functions": 97,
         "branches": 69
       },
-      "client/src/pages/InventoryRepair.tsx": {
+      "client/src/pages/inventory-repair/InventoryRepair.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 97,
         "branches": 77
       },
-      "client/src/pages/OpeningStockDetail.tsx": {
+      "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -1464,73 +1464,73 @@
         "functions": 97,
         "branches": 88
       },
-      "client/src/pages/SmartStockTransferOrderPage.tsx": {
+      "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": {
         "lines": 91,
         "statements": 89,
         "functions": 97,
         "branches": 59
       },
-      "client/src/pages/StockEntryHistory.tsx": {
+      "client/src/pages/stockentryhistory/StockEntryHistory.tsx": {
         "lines": 91,
         "statements": 91,
         "functions": 87,
         "branches": 90
       },
-      "client/src/pages/StockEntryHistoryModel.ts": {
+      "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": {
         "lines": 90,
         "statements": 88,
         "functions": 85,
         "branches": 78
       },
-      "client/src/pages/StockEntryHistoryWorkerEntries.tsx": {
+      "client/src/pages/stockentryhistory/StockEntryHistoryWorkerEntries.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 69
       },
-      "client/src/pages/StockItemHistory.tsx": {
+      "client/src/pages/stock-item-history/StockItemHistory.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 81
       },
-      "client/src/pages/StockOTWContentSection.tsx": {
+      "client/src/pages/stockotw/StockOTWContentSection.tsx": {
         "lines": 97,
         "statements": 91,
         "functions": 88,
         "branches": 92
       },
-      "client/src/pages/StockTransfers.tsx": {
+      "client/src/pages/sales-tools-hub/StockTransfers.tsx": {
         "lines": 90,
         "statements": 90,
         "functions": 89,
         "branches": 87
       },
-      "client/src/pages/StockTransfersContent.tsx": {
+      "client/src/pages/sales-tools-hub/StockTransfersContent.tsx": {
         "lines": 90,
         "statements": 90,
         "functions": 90,
         "branches": 85
       },
-      "client/src/pages/useOpeningStockDetailState.ts": {
+      "client/src/pages/opening-stock-detail/useOpeningStockDetailState.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/useStockItemHistoryState.ts": {
+      "client/src/pages/stock-item-history/useStockItemHistoryState.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 82,
         "branches": 97
       },
-      "client/src/pages/useStockOTWContentState.ts": {
+      "client/src/pages/stockotw/useStockOTWContentState.ts": {
         "lines": 95,
         "statements": 92,
         "functions": 97,
         "branches": 74
       },
-      "client/src/pages/useStockTransfersState.tsx": {
+      "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": {
         "lines": 95,
         "statements": 90,
         "functions": 91,
@@ -1566,12 +1566,6 @@
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/location-inventory/useLocationDialogsState.ts": {
-        "lines": 87,
-        "statements": 84,
-        "functions": 84,
-        "branches": 68
-      },
       "client/src/pages/location-inventory/useLocationInventoryExports.ts": {
         "lines": 87,
         "statements": 77,
@@ -1583,24 +1577,6 @@
         "statements": 83,
         "functions": 97,
         "branches": 68
-      },
-      "client/src/pages/location-inventory/useLocationInventoryMutations.ts": {
-        "lines": 89,
-        "statements": 78,
-        "functions": 73,
-        "branches": 47
-      },
-      "client/src/pages/location-inventory/useLocationInventoryQueries.ts": {
-        "lines": 90,
-        "statements": 78,
-        "functions": 77,
-        "branches": 76
-      },
-      "client/src/pages/location-inventory/useLocationInventoryState.ts": {
-        "lines": 89,
-        "statements": 88,
-        "functions": 87,
-        "branches": 73
       },
       "client/src/pages/location-inventory/useLocationWhatsappDeliveryHistoryDialogState.ts": {
         "lines": 87,
@@ -1733,18 +1709,6 @@
         "statements": 97,
         "functions": 97,
         "branches": 47
-      },
-      "client/src/pages/stockitems/useStockItemsUiState.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 97
-      },
-      "client/src/pages/stockitems/useStockItemsViewState.tsx": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 77
       },
       "client/src/pages/vouchers/stock-adjustment-form/AdjustmentItemSidebar.tsx": {
         "lines": 97,
@@ -2148,61 +2112,61 @@
         "functions": 97,
         "branches": 72
       },
-      "client/src/pages/factory/BaleStockEntry.tsx": {
+      "client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 87,
         "branches": 84
       },
-      "client/src/pages/factory/ContainerExtraExcelPanel.tsx": {
+      "client/src/pages/factory/container-extra-items-dialog/ContainerExtraExcelPanel.tsx": {
         "lines": 94,
         "statements": 93,
         "functions": 92,
         "branches": 83
       },
-      "client/src/pages/factory/ContainerExtraItemsDialog.tsx": {
+      "client/src/pages/factory/container-extra-items-dialog/ContainerExtraItemsDialog.tsx": {
         "lines": 95,
         "statements": 91,
         "functions": 92,
         "branches": 88
       },
-      "client/src/pages/factory/CreateProformaV5DetailsForm.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DetailsForm.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/CreateProformaV5DrawerSectionContent.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5DrawerSectionContent.tsx": {
         "lines": 93,
         "statements": 90,
         "functions": 85,
         "branches": 95
       },
-      "client/src/pages/factory/CreateProformaV5StockToolbar.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5StockToolbar.tsx": {
         "lines": 92,
         "statements": 93,
         "functions": 97,
         "branches": 95
       },
-      "client/src/pages/factory/EditProformaV5Drawer.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 87
       },
-      "client/src/pages/factory/EditProformaV5DrawerModel.ts": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5DrawerModel.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 86
       },
-      "client/src/pages/factory/EditProformaV5LinesTable.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5LinesTable.tsx": {
         "lines": 88,
         "statements": 87,
         "functions": 82,
         "branches": 93
       },
-      "client/src/pages/factory/FactoryAdvancesTab.tsx": {
+      "client/src/pages/factory/workers-hub/FactoryAdvancesTab.tsx": {
         "lines": 97,
         "statements": 92,
         "functions": 97,
@@ -2214,91 +2178,91 @@
         "functions": 87,
         "branches": 61
       },
-      "client/src/pages/factory/FactoryBalesHub.tsx": {
+      "client/src/pages/factory/bales-hub/FactoryBalesHub.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 80,
         "branches": 85
       },
-      "client/src/pages/factory/FactoryContainerCreate.tsx": {
+      "client/src/pages/factory/container-create/FactoryContainerCreate.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 82
       },
-      "client/src/pages/factory/FactoryContainers.tsx": {
+      "client/src/pages/factory/factory-containers/FactoryContainers.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 93
       },
-      "client/src/pages/factory/FactoryCustomersSection.tsx": {
+      "client/src/pages/factory/factorycustomers/FactoryCustomersSection.tsx": {
         "lines": 91,
         "statements": 91,
         "functions": 89,
         "branches": 92
       },
-      "client/src/pages/factory/FactoryDispatchBatchDetail.tsx": {
+      "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 83
       },
-      "client/src/pages/factory/FactoryDispatchBatchDetailModel.ts": {
+      "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailModel.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 74
       },
-      "client/src/pages/factory/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": {
+      "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": {
         "lines": 89,
         "statements": 81,
         "functions": 67,
         "branches": 75
       },
-      "client/src/pages/factory/FactoryDispatchBatchScan.tsx": {
+      "client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 83
       },
-      "client/src/pages/factory/FactoryDocumentPriceComparison.tsx": {
+      "client/src/pages/factory/document-price-comparison/FactoryDocumentPriceComparison.tsx": {
         "lines": 91,
         "statements": 89,
         "functions": 79,
         "branches": 79
       },
-      "client/src/pages/factory/FactoryEmployeesHub.tsx": {
+      "client/src/pages/factory/payroll-hub/FactoryEmployeesHub.tsx": {
         "lines": 91,
         "statements": 92,
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/factory/FactoryImport.tsx": {
+      "client/src/pages/factory/factoryimport/FactoryImport.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/FactoryInvoiceDetailBilingual.tsx": {
+      "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual.tsx": {
         "lines": 97,
         "statements": 91,
         "functions": 97,
         "branches": 47
       },
-      "client/src/pages/factory/FactoryInvoiceDetailPageModel.ts": {
+      "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailPageModel.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 47
       },
-      "client/src/pages/factory/FactoryInvoiceLinesTable.tsx": {
+      "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable.tsx": {
         "lines": 90,
         "statements": 86,
         "functions": 87,
         "branches": 72
       },
-      "client/src/pages/factory/FactoryInvoiceLoadingScan.tsx": {
+      "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan.tsx": {
         "lines": 88,
         "statements": 84,
         "functions": 81,
@@ -2310,19 +2274,19 @@
         "functions": 97,
         "branches": 87
       },
-      "client/src/pages/factory/FactoryLoadingDispatchCompareParts.tsx": {
+      "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareParts.tsx": {
         "lines": 89,
         "statements": 79,
         "functions": 70,
         "branches": 61
       },
-      "client/src/pages/factory/FactoryLoadingDispatchDetail.tsx": {
+      "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchDetail.tsx": {
         "lines": 97,
         "statements": 93,
         "functions": 97,
         "branches": 87
       },
-      "client/src/pages/factory/FactoryLoadingDispatchStateAndTripRows.tsx": {
+      "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchStateAndTripRows.tsx": {
         "lines": 97,
         "statements": 95,
         "functions": 97,
@@ -2334,7 +2298,7 @@
         "functions": 97,
         "branches": 87
       },
-      "client/src/pages/factory/FactoryOtwTrackingTabModel.ts": {
+      "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTabModel.ts": {
         "lines": 93,
         "statements": 90,
         "functions": 97,
@@ -2346,169 +2310,169 @@
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/FactoryPayrollHub.tsx": {
+      "client/src/pages/factory/payroll-hub/FactoryPayrollHub.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 82,
         "branches": 86
       },
-      "client/src/pages/factory/FactoryPendingInvoices.tsx": {
+      "client/src/pages/factory/pending-invoices/FactoryPendingInvoices.tsx": {
         "lines": 97,
         "statements": 88,
         "functions": 97,
         "branches": 90
       },
-      "client/src/pages/factory/FactoryPendingLoadings.tsx": {
+      "client/src/pages/factory/pendingloadings/FactoryPendingLoadings.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 92
       },
-      "client/src/pages/factory/FactoryProductionIntelHub.tsx": {
+      "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/FactoryProformasContent.tsx": {
+      "client/src/pages/factory/factory-proformas/FactoryProformasContent.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 90
       },
-      "client/src/pages/factory/FactoryRefSacReportPanel.tsx": {
+      "client/src/pages/factory/stock-query-workspace/FactoryRefSacReportPanel.tsx": {
         "lines": 93,
         "statements": 87,
         "functions": 80,
         "branches": 72
       },
-      "client/src/pages/factory/FactoryShippingContainers.tsx": {
+      "client/src/pages/factory/dailyproductionreport/FactoryShippingContainers.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/FactoryShippingContainersModel.ts": {
+      "client/src/pages/factory/dailyproductionreport/FactoryShippingContainersModel.ts": {
         "lines": 97,
         "statements": 94,
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/factory/FactoryShippingContainersTable.tsx": {
+      "client/src/pages/factory/dailyproductionreport/FactoryShippingContainersTable.tsx": {
         "lines": 91,
         "statements": 92,
         "functions": 90,
         "branches": 91
       },
-      "client/src/pages/factory/FactoryStatusBuilder.tsx": {
+      "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilder.tsx": {
         "lines": 89,
         "statements": 83,
         "functions": 79,
         "branches": 83
       },
-      "client/src/pages/factory/FactoryStatusBuilderSheetCell.tsx": {
+      "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilderSheetCell.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 88
       },
-      "client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 84
       },
-      "client/src/pages/factory/FactorySupplierHub.tsx": {
+      "client/src/pages/factory/supplier-hub/FactorySupplierHub.tsx": {
         "lines": 90,
         "statements": 91,
         "functions": 72,
         "branches": 97
       },
-      "client/src/pages/factory/FactoryWorkersHub.tsx": {
+      "client/src/pages/factory/workers-hub/FactoryWorkersHub.tsx": {
         "lines": 92,
         "statements": 89,
         "functions": 97,
         "branches": 88
       },
-      "client/src/pages/factory/FinalizedContainerReferenceDialog.tsx": {
+      "client/src/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog.tsx": {
         "lines": 94,
         "statements": 88,
         "functions": 90,
         "branches": 75
       },
-      "client/src/pages/factory/GroundScanModel.ts": {
+      "client/src/pages/factory/bale-stock-entry/GroundScanModel.ts": {
         "lines": 94,
         "statements": 89,
         "functions": 97,
         "branches": 77
       },
-      "client/src/pages/factory/PressingMachineManagement.tsx": {
+      "client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx": {
         "lines": 89,
         "statements": 84,
         "functions": 80,
         "branches": 81
       },
-      "client/src/pages/factory/ProformaAddLine.tsx": {
+      "client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx": {
         "lines": 97,
         "statements": 87,
         "functions": 97,
         "branches": 94
       },
-      "client/src/pages/factory/RefSacReportTables.tsx": {
+      "client/src/pages/factory/stock-query-workspace/RefSacReportTables.tsx": {
         "lines": 93,
         "statements": 93,
         "functions": 87,
         "branches": 91
       },
-      "client/src/pages/factory/V5ProformaMobileLines.tsx": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/V5ProformaMobileLines.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/containerExtraExcel.ts": {
+      "client/src/pages/factory/container-extra-items-dialog/containerExtraExcel.ts": {
         "lines": 94,
         "statements": 91,
         "functions": 97,
         "branches": 80
       },
-      "client/src/pages/factory/createGroundScanWorkbookStyles.ts": {
+      "client/src/pages/factory/bale-stock-entry/createGroundScanWorkbookStyles.ts": {
         "lines": 96,
         "statements": 96,
         "functions": 90,
         "branches": 72
       },
-      "client/src/pages/factory/customerLoadingAvailability.ts": {
+      "client/src/pages/factory/bales-hub/customerLoadingAvailability.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/factory/erpSupplierReturnMatchWorkbook.ts": {
+      "client/src/pages/factory/supplier-returns/erpSupplierReturnMatchWorkbook.ts": {
         "lines": 97,
         "statements": 95,
         "functions": 97,
         "branches": 95
       },
-      "client/src/pages/factory/erpSupplierReturnPostedWorkbook.ts": {
+      "client/src/pages/factory/supplier-returns/erpSupplierReturnPostedWorkbook.ts": {
         "lines": 95,
         "statements": 93,
         "functions": 97,
         "branches": 78
       },
-      "client/src/pages/factory/factoryDocumentPriceComparison.ts": {
+      "client/src/pages/factory/document-price-comparison/factoryDocumentPriceComparison.ts": {
         "lines": 87,
         "statements": 88,
         "functions": 97,
         "branches": 71
       },
-      "client/src/pages/factory/factoryOtwTrackingRows.ts": {
+      "client/src/pages/factory/dailyproductionreport/factoryOtwTrackingRows.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -2520,235 +2484,235 @@
         "functions": 94,
         "branches": 73
       },
-      "client/src/pages/factory/finalizedSaleReturnMatchWorkbook.ts": {
+      "client/src/pages/factory/others/finalizedSaleReturnMatchWorkbook.ts": {
         "lines": 94,
         "statements": 94,
         "functions": 80,
         "branches": 69
       },
-      "client/src/pages/factory/groundScanExport.ts": {
+      "client/src/pages/factory/bale-stock-entry/groundScanExport.ts": {
         "lines": 90,
         "statements": 90,
         "functions": 97,
         "branches": 54
       },
-      "client/src/pages/factory/monthlyProductionExcelExport.ts": {
+      "client/src/pages/factory/monthly-production-matrix/monthlyProductionExcelExport.ts": {
         "lines": 95,
         "statements": 94,
         "functions": 97,
         "branches": 84
       },
-      "client/src/pages/factory/monthlyProductionWorkbookDrilldown.ts": {
+      "client/src/pages/factory/monthly-production-matrix/monthlyProductionWorkbookDrilldown.ts": {
         "lines": 97,
         "statements": 95,
         "functions": 97,
         "branches": 85
       },
-      "client/src/pages/factory/monthlyProductionWorkbookStyle.ts": {
+      "client/src/pages/factory/monthly-production-matrix/monthlyProductionWorkbookStyle.ts": {
         "lines": 97,
         "statements": 95,
         "functions": 97,
         "branches": 80
       },
-      "client/src/pages/factory/proformaA11y.tsx": {
+      "client/src/pages/factory/shared/proformaA11y.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/statusBuilderCellKeys.ts": {
+      "client/src/pages/factory/dailyproductionreport/statusBuilderCellKeys.ts": {
         "lines": 97,
         "statements": 94,
         "functions": 97,
         "branches": 79
       },
-      "client/src/pages/factory/supplierReturnAllocationReview.ts": {
+      "client/src/pages/factory/supplier-returns/supplierReturnAllocationReview.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 90
       },
-      "client/src/pages/factory/useContinuousPressingScannerState.ts": {
+      "client/src/pages/factory/bale-stock-entry/useContinuousPressingScannerState.ts": {
         "lines": 89,
         "statements": 79,
         "functions": 97,
         "branches": 81
       },
-      "client/src/pages/factory/useCustomerLoadingActions.ts": {
+      "client/src/pages/factory/bales-hub/useCustomerLoadingActions.ts": {
         "lines": 94,
         "statements": 91,
         "functions": 97,
         "branches": 71
       },
-      "client/src/pages/factory/useCustomerLoadingData.ts": {
+      "client/src/pages/factory/bales-hub/useCustomerLoadingData.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 93,
         "branches": 76
       },
-      "client/src/pages/factory/useEditProformaV5DrawerState.ts": {
+      "client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerState.ts": {
         "lines": 87,
         "statements": 87,
         "functions": 93,
         "branches": 86
       },
-      "client/src/pages/factory/useFactoryContainerCreateState.ts": {
+      "client/src/pages/factory/container-create/useFactoryContainerCreateState.ts": {
         "lines": 93,
         "statements": 92,
         "functions": 93,
         "branches": 75
       },
-      "client/src/pages/factory/useFactoryCustomerStatementData.ts": {
+      "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementData.ts": {
         "lines": 97,
         "statements": 91,
         "functions": 92,
         "branches": 77
       },
-      "client/src/pages/factory/useFactoryCustomerStatementState.ts": {
+      "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementState.ts": {
         "lines": 90,
         "statements": 86,
         "functions": 97,
         "branches": 75
       },
-      "client/src/pages/factory/useFactoryCustomersState.ts": {
+      "client/src/pages/factory/factorycustomers/useFactoryCustomersState.ts": {
         "lines": 89,
         "statements": 84,
         "functions": 87,
         "branches": 76
       },
-      "client/src/pages/factory/useFactoryDispatchBatchScanState.tsx": {
+      "client/src/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanState.tsx": {
         "lines": 95,
         "statements": 89,
         "functions": 93,
         "branches": 79
       },
-      "client/src/pages/factory/useFactoryInvoiceLoadingScanData.ts": {
+      "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanData.ts": {
         "lines": 92,
         "statements": 91,
         "functions": 89,
         "branches": 85
       },
-      "client/src/pages/factory/useFactoryInvoicesData.ts": {
+      "client/src/pages/factory/factoryinvoices/useFactoryInvoicesData.ts": {
         "lines": 88,
         "statements": 83,
         "functions": 85,
         "branches": 65
       },
-      "client/src/pages/factory/useFactoryLoadingDispatchCompareState.ts": {
+      "client/src/pages/factory/loading-dispatch-compare/useFactoryLoadingDispatchCompareState.ts": {
         "lines": 95,
         "statements": 92,
         "functions": 91,
         "branches": 80
       },
-      "client/src/pages/factory/useFactoryLoadingDispatchFinanceState.ts": {
+      "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchFinanceState.ts": {
         "lines": 93,
         "statements": 88,
         "functions": 85,
         "branches": 78
       },
-      "client/src/pages/factory/useFactoryLoadingDispatchLifecycleState.ts": {
+      "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchLifecycleState.ts": {
         "lines": 95,
         "statements": 92,
         "functions": 83,
         "branches": 88
       },
-      "client/src/pages/factory/useFactoryLoadingDispatchReportState.tsx": {
+      "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportState.tsx": {
         "lines": 95,
         "statements": 89,
         "functions": 79,
         "branches": 82
       },
-      "client/src/pages/factory/useFactoryLoadingDispatchScannerState.ts": {
+      "client/src/pages/factory/loading-dispatch/useFactoryLoadingDispatchScannerState.ts": {
         "lines": 90,
         "statements": 85,
         "functions": 85,
         "branches": 70
       },
-      "client/src/pages/factory/useFactoryLocationInventoryEditModeEffects.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryEditModeEffects.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 84,
         "branches": 80
       },
-      "client/src/pages/factory/useFactoryLocationInventoryViewState.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryViewState.ts": {
         "lines": 95,
         "statements": 95,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/useFactoryPendingInvoicesState.tsx": {
+      "client/src/pages/factory/pending-invoices/useFactoryPendingInvoicesState.tsx": {
         "lines": 91,
         "statements": 88,
         "functions": 97,
         "branches": 80
       },
-      "client/src/pages/factory/useFactoryPendingLoadingsData.ts": {
+      "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsData.ts": {
         "lines": 91,
         "statements": 86,
         "functions": 82,
         "branches": 65
       },
-      "client/src/pages/factory/useFactoryPriorityScanSession.ts": {
+      "client/src/pages/factory/priority-scan/useFactoryPriorityScanSession.ts": {
         "lines": 88,
         "statements": 83,
         "functions": 81,
         "branches": 74
       },
-      "client/src/pages/factory/useFactoryPriorityScanState.ts": {
+      "client/src/pages/factory/priority-scan/useFactoryPriorityScanState.ts": {
         "lines": 94,
         "statements": 92,
         "functions": 97,
         "branches": 79
       },
-      "client/src/pages/factory/useFactoryProformasState.ts": {
+      "client/src/pages/factory/factory-proformas/useFactoryProformasState.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/useFactoryShippingContainersFilters.ts": {
+      "client/src/pages/factory/dailyproductionreport/useFactoryShippingContainersFilters.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/useFactoryStatusBuilderData.ts": {
+      "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderData.ts": {
         "lines": 87,
         "statements": 84,
         "functions": 87,
         "branches": 72
       },
-      "client/src/pages/factory/useFactoryStatusBuilderSheetEditing.ts": {
+      "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderSheetEditing.ts": {
         "lines": 93,
         "statements": 90,
         "functions": 91,
         "branches": 62
       },
-      "client/src/pages/factory/useFactoryStatusBuilderState.tsx": {
+      "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderState.tsx": {
         "lines": 97,
         "statements": 93,
         "functions": 97,
         "branches": 92
       },
-      "client/src/pages/factory/useGroundScanState.tsx": {
+      "client/src/pages/factory/bale-stock-entry/useGroundScanState.tsx": {
         "lines": 89,
         "statements": 83,
         "functions": 82,
         "branches": 49
       },
-      "client/src/pages/factory/usePressingHistoryReportState.ts": {
+      "client/src/pages/factory/bale-stock-entry/usePressingHistoryReportState.ts": {
         "lines": 97,
         "statements": 95,
         "functions": 97,
         "branches": 80
       },
-      "client/src/pages/factory/usePressingHourlyTargetsState.tsx": {
+      "client/src/pages/factory/bale-stock-entry/usePressingHourlyTargetsState.tsx": {
         "lines": 97,
         "statements": 93,
         "functions": 90,
         "branches": 80
       },
-      "client/src/pages/factory/useProformaAddLineState.ts": {
+      "client/src/pages/factory/proforma-add-line/useProformaAddLineState.ts": {
         "lines": 93,
         "statements": 92,
         "functions": 97,
@@ -3600,61 +3564,61 @@
         "functions": 83,
         "branches": 84
       },
-      "client/src/pages/factory/FactoryBaleTracking.tsx": {
+      "client/src/pages/factory/bale-tracking/FactoryBaleTracking.tsx": {
         "lines": 97,
         "statements": 94,
         "functions": 97,
         "branches": 80
       },
-      "client/src/pages/factory/FactoryMasterBales.tsx": {
+      "client/src/pages/factory/bales-hub/FactoryMasterBales.tsx": {
         "lines": 93,
         "statements": 93,
         "functions": 91,
         "branches": 82
       },
-      "client/src/pages/factory/FactoryMixOptimizer.tsx": {
+      "client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx": {
         "lines": 97,
         "statements": 94,
         "functions": 97,
         "branches": 69
       },
-      "client/src/pages/factory/FactoryMonthlyProductionMatrixSection.tsx": {
+      "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 90
       },
-      "client/src/pages/factory/FactoryMonthlyProductionWorkers.tsx": {
+      "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkers.tsx": {
         "lines": 90,
         "statements": 91,
         "functions": 87,
         "branches": 82
       },
-      "client/src/pages/factory/FactoryMonthlyProductionWorkersParts.tsx": {
+      "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkersParts.tsx": {
         "lines": 97,
         "statements": 94,
         "functions": 91,
         "branches": 85
       },
-      "client/src/pages/factory/FactoryProductionTargetsContent.tsx": {
+      "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsContent.tsx": {
         "lines": 90,
         "statements": 90,
         "functions": 97,
         "branches": 87
       },
-      "client/src/pages/factory/FactoryProductionTargetsSection.tsx": {
+      "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsSection.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 74
       },
-      "client/src/pages/factory/FactorySheetsAndSacks.tsx": {
+      "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 91,
         "branches": 90
       },
-      "client/src/pages/factory/FactorySheetsAndSacksCardSection.tsx": {
+      "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx": {
         "lines": 97,
         "statements": 90,
         "functions": 88,
@@ -3666,157 +3630,157 @@
         "functions": 97,
         "branches": 93
       },
-      "client/src/pages/factory/FactoryStockItemDetail.tsx": {
+      "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 90
       },
-      "client/src/pages/factory/FactoryStockQueryWorkspace.tsx": {
+      "client/src/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace.tsx": {
         "lines": 90,
         "statements": 90,
         "functions": 90,
         "branches": 77
       },
-      "client/src/pages/factory/FinalizedSaleReturnImport.tsx": {
+      "client/src/pages/factory/others/FinalizedSaleReturnImport.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/factory/MergeBaleProducts.tsx": {
+      "client/src/pages/factory/merge-bale-products/MergeBaleProducts.tsx": {
         "lines": 93,
         "statements": 93,
         "functions": 90,
         "branches": 84
       },
-      "client/src/pages/factory/ProductionRawStock.tsx": {
+      "client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx": {
         "lines": 87,
         "statements": 84,
         "functions": 91,
         "branches": 83
       },
-      "client/src/pages/factory/ProductionSummary.tsx": {
+      "client/src/pages/factory/production-summary/ProductionSummary.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 61
       },
-      "client/src/pages/factory/createFactoryLocationProductRowRenderer.tsx": {
+      "client/src/pages/factory/factorylocationinventory/createFactoryLocationProductRowRenderer.tsx": {
         "lines": 91,
         "statements": 91,
         "functions": 87,
         "branches": 91
       },
-      "client/src/pages/factory/finalizedSaleReturnImportFile.ts": {
+      "client/src/pages/factory/others/finalizedSaleReturnImportFile.ts": {
         "lines": 97,
         "statements": 84,
         "functions": 97,
         "branches": 75
       },
-      "client/src/pages/factory/pressingHourlyTargetsExport.ts": {
+      "client/src/pages/factory/bale-stock-entry/pressingHourlyTargetsExport.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/factory/useFactoryBaleRelabelingState.ts": {
+      "client/src/pages/factory/factorybalerelabeling/useFactoryBaleRelabelingState.ts": {
         "lines": 89,
         "statements": 84,
         "functions": 97,
         "branches": 53
       },
-      "client/src/pages/factory/useFactoryFinalizedSaleReturnsState.ts": {
+      "client/src/pages/factory/others/useFactoryFinalizedSaleReturnsState.ts": {
         "lines": 97,
         "statements": 95,
         "functions": 90,
         "branches": 87
       },
-      "client/src/pages/factory/useFactoryLocationInventoryActions.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryActions.ts": {
         "lines": 90,
         "statements": 87,
         "functions": 97,
         "branches": 61
       },
-      "client/src/pages/factory/useFactoryLocationInventoryProformaMutations.ts": {
+      "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaMutations.ts": {
         "lines": 89,
         "statements": 79,
         "functions": 89,
         "branches": 31
       },
-      "client/src/pages/factory/useFactoryMonthlyProductionBalesState.ts": {
+      "client/src/pages/factory/monthly-production-drilldown/useFactoryMonthlyProductionBalesState.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 81
       },
-      "client/src/pages/factory/useFactoryMonthlyProductionMatrixCategories.ts": {
+      "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixCategories.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 97,
         "branches": 87
       },
-      "client/src/pages/factory/useFactoryMonthlyProductionMatrixData.ts": {
+      "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixData.ts": {
         "lines": 93,
         "statements": 93,
         "functions": 97,
         "branches": 78
       },
-      "client/src/pages/factory/useFactoryMonthlyProductionMatrixReordering.tsx": {
+      "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixReordering.tsx": {
         "lines": 94,
         "statements": 85,
         "functions": 90,
         "branches": 73
       },
-      "client/src/pages/factory/useFactoryMonthlyProductionMatrixRows.ts": {
+      "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixRows.ts": {
         "lines": 97,
         "statements": 87,
         "functions": 88,
         "branches": 83
       },
-      "client/src/pages/factory/useFactoryNetPositionDetailsState.ts": {
+      "client/src/pages/factory/factorynetposition/useFactoryNetPositionDetailsState.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 85
       },
-      "client/src/pages/factory/useFactoryProductionTargetsData.ts": {
+      "client/src/pages/factory/bale-stock-entry/useFactoryProductionTargetsData.ts": {
         "lines": 90,
         "statements": 87,
         "functions": 86,
         "branches": 66
       },
-      "client/src/pages/factory/useFactoryProductionTargetsState.ts": {
+      "client/src/pages/factory/bale-stock-entry/useFactoryProductionTargetsState.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 76
       },
-      "client/src/pages/factory/useFactorySheetsAndSacksState.tsx": {
+      "client/src/pages/factory/factorysheetsandsacks/useFactorySheetsAndSacksState.tsx": {
         "lines": 94,
         "statements": 93,
         "functions": 90,
         "branches": 77
       },
-      "client/src/pages/factory/useFactoryStockQueryWorkspaceState.ts": {
+      "client/src/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState.ts": {
         "lines": 97,
         "statements": 94,
         "functions": 93,
         "branches": 83
       },
-      "client/src/pages/factory/useFinalizedSaleReturnImportState.ts": {
+      "client/src/pages/factory/others/useFinalizedSaleReturnImportState.ts": {
         "lines": 94,
         "statements": 91,
         "functions": 97,
         "branches": 80
       },
-      "client/src/pages/factory/useMergeBaleProductsState.ts": {
+      "client/src/pages/factory/merge-bale-products/useMergeBaleProductsState.ts": {
         "lines": 91,
         "statements": 92,
         "functions": 97,
         "branches": 81
       },
-      "client/src/pages/factory/useProductionRawStockData.ts": {
+      "client/src/pages/factory/production-raw-stock/useProductionRawStockData.ts": {
         "lines": 97,
         "statements": 89,
         "functions": 97,

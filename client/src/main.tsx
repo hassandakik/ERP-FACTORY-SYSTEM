@@ -3,6 +3,8 @@ import "./lib/requestStormGuard";
 import "./lib/forcedApiRefresh";
 import "./lib/accountingRequestFetchGuard";
 import "./lib/v5AllocationPaginationClient";
+import "./lib/accountStatementPaginationClient";
+import "./lib/containerPaginationClient";
 import "./lib/operationalBandwidthFetch";
 import "./lib/bandwidthFetch";
 import { createRoot } from "react-dom/client";
@@ -14,6 +16,7 @@ import "./styles/mobile/factory-mobile-touch-targets.css";
 import "./styles/mobile/mobile-touch-targets.css";
 import "./styles/voucher-narration-cleanup.css";
 import { installClientObservability } from "./lib/clientObservability";
+import { installWebVitals } from "./lib/webVitals";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
 import { createStaleAssetRecoveryPanel } from "./createStaleAssetRecoveryPanel";
 import { createStaleAssetRecoveryContent } from "./createStaleAssetRecoveryContent";
@@ -262,6 +265,7 @@ if ("serviceWorker" in navigator) {
 }
 
 installClientObservability();
+installWebVitals();
 
 createRoot(document.getElementById("root")!).render(
   <ObservabilityErrorBoundary>
@@ -269,3 +273,5 @@ createRoot(document.getElementById("root")!).render(
   </ObservabilityErrorBoundary>
 );
 removeRecoveryMarkersAfterStableLoad();
+// Android hardware Back: close dialogs, then go back, then leave the app (no-op in browsers).
+void import("./lib/nativeBackButton").then(({ installNativeBackButton }) => installNativeBackButton()).catch(() => {});

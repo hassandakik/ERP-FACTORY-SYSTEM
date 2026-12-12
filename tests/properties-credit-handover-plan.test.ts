@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {planPropertiesCreditHandover,type CreditEnrollment,type CreditBalance} from "../server/services/intercompany/planPropertiesCreditHandover";
+import {planPropertiesCreditHandover,type CreditEnrollment,type CreditBalance} from "../server/services/intercompany/properties-credit-handover/planPropertiesCreditHandover";
 const enrollments:CreditEnrollment[]=[
  {erpCompanyId:1,propertiesCompanyId:13,formerParentCompanyId:null,formerChildCreditAccountId:null,formerParentReceivableAccountId:null,newChildCreditAccountId:4209,newParentReceivableAccountId:4210},
  {erpCompanyId:7,propertiesCompanyId:13,formerParentCompanyId:1,formerChildCreditAccountId:348,formerParentReceivableAccountId:349,newChildCreditAccountId:4211,newParentReceivableAccountId:4212},

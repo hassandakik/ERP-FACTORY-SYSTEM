@@ -28,6 +28,8 @@ import { registerDbHealthRoute } from "./health/dbHealthRoute";
 import { blockErpTesterSettings, blockViewOnlyWrites, blockUnverifiedCreateOnlyWrites } from "./auth";
 import { permissionResponseObserver } from "./middleware/permissionResponseObserver";
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
+import { pool } from "./db";
+import { startCompanyFxRateCacheRelay } from "./services/accounting/invalidateCompanyFxRateCaches";
 import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
 import { serverErrorRedaction } from "./middleware/serverErrorRedaction";
@@ -43,7 +45,7 @@ import { capacitorCors } from "./middleware/capacitorCors";
 import { buildVersionHeader, apiNoCache, slowRequestLogger } from "./middleware/httpConventions";
 import { buildSessionMiddleware } from "./startup/sessionMiddleware";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
-import { serveProductionClient } from "./startup/staticServing";
+import { serveProductionClient, serveProductionStaticAssets } from "./startup/staticServing";
 import { listenWithRetry } from "./startup/listenWithRetry";
 import { logRetailSackActivation } from "./startup/logRetailSackActivation";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
@@ -117,6 +119,14 @@ app.use(capacitorCors);
 // ETags cause 304 "Not Modified" responses which prevent balance/data from refreshing.
 app.set("etag", false);
 
+// X-Build-Version on every response (static files included), so the frontend
+// can detect server updates.
+app.use(buildVersionHeader(BUILD_VERSION));
+
+// Built client files are served before the session middleware: asset requests
+// carry the session cookie but must not read or touch the session row.
+if (app.get("env") !== "development") serveProductionStaticAssets(app);
+
 // Session middleware (see server/startup/sessionMiddleware.ts)
 const sessionMiddleware = buildSessionMiddleware();
 app.use(sessionMiddleware);
@@ -138,9 +148,6 @@ app.use(permissionResponseObserver);
 app.use(blockViewOnlyWrites);
 app.use(blockUnverifiedCreateOnlyWrites);
 app.use(blockErpTesterSettings);
-
-// Add build version header to all responses for cache tracking
-app.use(buildVersionHeader(BUILD_VERSION));
 
 // Structured HTTP request logger — fires on res.finish, never logs secrets
 app.use(requestLogger);
@@ -222,7 +229,10 @@ let startupDataReady = false;
   // proxy to send a request on a dead connection → socket hang-up retries.
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
-  setupWS(server, sessionMiddleware);
+  // Broadcasts reach the sockets of every instance through LISTEN/NOTIFY.
+  setupWS(server, sessionMiddleware, { relayPool: pool });
+  // Explicit cache clears (a company rate save) reach every instance too (audit 4.8).
+  startCompanyFxRateCacheRelay(pool);
   // Valid websocket upgrades are handled by the upgrade path. Plain HTTP GET
   // requests to /ws should fail explicitly instead of falling through to the SPA.
   registerWebSocketHttpFallback(app);

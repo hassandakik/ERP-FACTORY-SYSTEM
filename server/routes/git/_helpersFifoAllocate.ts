@@ -3,6 +3,9 @@ import multer from "multer";
 import { sizeLimitLabel, spreadsheetImportLimitBytes } from "@shared/fileSizePolicy";
 import path from "path";
 
+import { HttpError } from "../../lib/httpError";
+import { LEGACY_XLS_MESSAGE } from "../../lib/uploadedWorkbook";
+
 // ── In-memory undo store for bulk Excel imports ────────────────────────────
 // Keyed by importId (UUID). Stores the "before" snapshot so the last import
 // can be rolled back. Entries expire after 2 hours to prevent unbounded growth.
@@ -36,12 +39,27 @@ export function pruneImportUndoStore(now = Date.now()): void {
 
 export const importUndoCleanupTimer = setInterval(() => pruneImportUndoStore(), 15 * 60 * 1000);
 
-export const ALLOWED_EXCEL_MIME = [
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+export const ALLOWED_EXCEL_MIME = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
+
+export const ALLOWED_EXCEL_EXT = [".xlsx", ".csv"];
+
+/** Browsers label .csv differently by platform (Windows with Excel installed sends the .xls type). */
+const ALLOWED_CSV_MIME = [
+  "text/csv",
+  "application/csv",
+  "text/plain",
   "application/vnd.ms-excel",
+  "application/octet-stream",
 ];
 
-export const ALLOWED_EXCEL_EXT = [".xlsx", ".xls"];
+/** .xlsx with its own type or .csv with any CSV-ish type; legacy .xls is refused with how to fix it. */
+export function checkImportSpreadsheetFile(file: { originalname: string; mimetype: string }): HttpError | null {
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (ext === ".xls") return new HttpError(400, LEGACY_XLS_MESSAGE);
+  if (ext === ".xlsx" && ALLOWED_EXCEL_MIME.includes(file.mimetype)) return null;
+  if (ext === ".csv" && ALLOWED_CSV_MIME.includes(file.mimetype)) return null;
+  return new HttpError(400, "Only Excel workbooks (.xlsx) or CSV files (.csv) are allowed");
+}
 
 export const gitUpload = {
   single(fieldName: string) {
@@ -51,12 +69,9 @@ export const gitUpload = {
         storage: multer.memoryStorage(),
         limits: { fileSize: maxBytes, files: 1 },
         fileFilter: (_req, file, cb) => {
-          const ext = path.extname(file.originalname).toLowerCase();
-          if (ALLOWED_EXCEL_MIME.includes(file.mimetype) && ALLOWED_EXCEL_EXT.includes(ext)) {
-            cb(null, true);
-          } else {
-            cb(new Error("Only Excel files (.xlsx, .xls) are allowed"));
-          }
+          const refused = checkImportSpreadsheetFile(file);
+          if (refused) cb(refused);
+          else cb(null, true);
         },
       }).single(fieldName)(req, res, (err) => {
         if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
@@ -102,6 +117,7 @@ export interface AllocatedRow extends ContainerRow {
 }
 
 export interface PreviewRow {
+  trackingOnly?: boolean;
   id: number;
   containerNumber: string;
   companyId: number;
@@ -117,7 +133,7 @@ export interface PreviewRow {
 
 // ─── Container statuses treated as "offloaded / completed" ───────────────────
 // These are included in the official FIFO balance allocation.
-// All other statuses (OTW, At Port, etc.) go to activePreviewRows.
+// Active tracking rows (OTW, At Port, etc.) go to activePreviewRows.
 // DB stores "OFFLOADED" (all-caps) via storage.offloadContainer; keep both casings.
 export const OFFLOADED_STATUSES = new Set(["Offloaded", "OFFLOADED", "Closed", "CLOSED", "Completed", "COMPLETED"]);
 

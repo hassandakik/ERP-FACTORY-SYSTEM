@@ -2,6 +2,7 @@
  * Mirror the server's Beirut-calendar rule for UI feedback only.
  * Server independently enforces the company-role and date approval policy.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { factoryLocalDate, factoryPastCalendarDates } from "@shared/factoryLocalDate";
 
 export function attendanceToday(): string {
@@ -19,9 +20,9 @@ export interface AttendanceAdminCredentials {
 
 /** Only authenticated Owners may bypass historical approval for Sunday dates. */
 export function canSkipAttendanceApproval(role: string | undefined, dates: string[]): boolean {
-  if (role === "Admin" || role === "Developer") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
   return (
-    role === "Owner" &&
+    hasRolePermission(role, "company.owner") &&
     dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)
   );
 }

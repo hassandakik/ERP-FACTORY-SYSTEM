@@ -9,7 +9,7 @@
  * the orchestration that chooses between the checkpoint rewind, the opening
  * forward replay and closed zero-stock eras.
  */
-import type { CompanyDryRun } from "../server/services/inventory/historicalSalesCostRepairTypes";
+import type { CompanyDryRun } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { withHscrFixture, type HscrFixture } from "./helpers/historicalSalesCostRepairDbFixture";
 
 type Outcome = {

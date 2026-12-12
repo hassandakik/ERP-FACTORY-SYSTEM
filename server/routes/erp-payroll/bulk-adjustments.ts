@@ -1,5 +1,5 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
-import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 /**
  * payrollRoutes: PayrollBulkAdjustment endpoints.
@@ -20,7 +20,7 @@ import {
   erpRequestSourceId,
   sessionPostingActor,
   type ErpVoucherLine,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { bankAccounts, employeeGroupMembers, employeeGroups, type LedgerAccount } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
 import { postableAdjustments } from "./postableAdjustments";

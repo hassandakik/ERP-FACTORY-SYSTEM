@@ -20,7 +20,7 @@ let erpCtx: TestContext;
 let spCompanyId: number;
 let spLocationId: number;
 let spStockItemId: number;
-let spAgent: request.SuperAgentTest;
+let spAgent: ReturnType<typeof request.agent>;
 let createdContainerId: number;
 let originalOffloadId: number;
 let offloadVoucherIds: number[] = [];

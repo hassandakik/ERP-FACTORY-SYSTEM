@@ -16,7 +16,7 @@
 ## Preservation boundaries
 - **V5 is the canonical Stock Allocation sidebar destination.** V2 (`/factory/stock-allocation`) and V3 (`/factory/stock-allocation-v3`) remain live compatibility routes. Neither page nor its backend handlers were changed in Phase 6.
 - Server stock totals, order states, proforma reservation capacity/concurrency, linked customer orders, physical bale scans, supplier-average cost basis, partially received container balances and six-decimal cost persistence remain authoritative in existing server modules.
-- No changes were made to costing services (`server/services/factory/factoryCostingEngine.ts`, `rawStockLockedRate.ts`, `baleCostBasis.ts`), proforma creation/update handlers, reservation SQL, stock write APIs, invoice posting, vouchers or ledger.
+- No changes were made to costing services (`server/services/factory/costing-engine/factoryCostingEngine.ts`, `rawStockLockedRate.ts`, `baleCostBasis.ts`), proforma creation/update handlers, reservation SQL, stock write APIs, invoice posting, vouchers or ledger.
 - A proforma editor receives display/read-model values only. Neither dispatch verification nor allocation UI can create unintended stock/accounting effects from this Phase 6 change.
 - Only cache/read-model consolidation is claimed here: **this is not a complete migration of all V2/V3 business features into V5**, and no claim of live parity or permission enforcement based on UI alone is made.
 - No SQL migrations, production adjustments, data backfills, six-decimal rounding changes, or supplier rate changes.

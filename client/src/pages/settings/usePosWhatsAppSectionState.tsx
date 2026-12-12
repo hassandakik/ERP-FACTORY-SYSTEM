@@ -10,6 +10,7 @@ import { CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Loader2, Save } from "lucide-react";
 import type { InstanceState, Location, PosInstanceSettings, WaChat } from "./PosWhatsAppSectionInstanceStateBadge";
+import { API } from "@/lib/api/endpoints";
 
 export function usePosWhatsAppSectionState() {
   const { toast } = useToast();
@@ -57,7 +58,7 @@ export function usePosWhatsAppSectionState() {
     isError: locError,
     refetch: refetchLocations,
   } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const {
@@ -99,7 +100,7 @@ export function usePosWhatsAppSectionState() {
       return res.json();
     },
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       toast({
         title: updated.whatsappGroupChatId ? "Group linked" : "Group removed",
         description: updated.whatsappGroupChatId
@@ -212,13 +213,13 @@ export function PosWhatsAppSectionCardContentSection({
                 setApiToken(e.target.value);
                 setCredsDirty(true);
               }}
-              className="pr-10"
+              className="pe-10"
               data-testid="input-pos-api-token"
             />
             <button
               type="button"
               onClick={() => setShowToken((v) => !v)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               data-testid="button-toggle-token-visibility"
             >
               {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -249,9 +250,9 @@ export function PosWhatsAppSectionCardContentSection({
           data-testid="button-save-pos-creds"
         >
           {saveCredsMutation.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
           ) : (
-            <Save className="h-3.5 w-3.5 mr-1.5" />
+            <Save className="h-3.5 w-3.5 me-1.5" />
           )}
           Save Credentials
         </Button>

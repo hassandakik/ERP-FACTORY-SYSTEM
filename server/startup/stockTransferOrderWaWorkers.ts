@@ -7,11 +7,11 @@
 import {
   startStockTransferOrderWaApprovalWorker,
   stopStockTransferOrderWaApprovalWorker,
-} from "../services/stockTransferOrderWhatsAppApprovalWorker";
+} from "../services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker";
 import {
   startStockTransferOrderWaDeliveryWorker,
   stopStockTransferOrderWaDeliveryWorker,
-} from "../services/stockTransferOrderWaDeliveryWorker";
+} from "../services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker";
 
 export function startStockTransferOrderWaWorkers(): void {
   // Run only on the authoritative scheduler, honoring production activation kill switch.

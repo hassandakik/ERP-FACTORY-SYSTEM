@@ -23,7 +23,7 @@ import { sql } from "drizzle-orm";
 
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
+import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { PostingValidationError } from "./postingValidationError";
 
 export const ROUNDING_ACCOUNT_CODE = "ROUNDING";
@@ -159,7 +159,7 @@ export async function resolveRoundingAccountIdTx(tx: DbTransaction, companyId: n
     );
   }
   // Lazy import: systemAccounts pulls in the shared database client.
-  const { ensureSystemAccounts } = await import("./systemAccounts");
+  const { ensureSystemAccounts } = await import("./system-accounts/systemAccounts");
   const [status] = await ensureSystemAccounts(tx, companyId, [ROUNDING_ACCOUNT_CODE]);
   if (status && "accountId" in status && status.state !== "deleted") return status.accountId;
   throw new PostingValidationError(

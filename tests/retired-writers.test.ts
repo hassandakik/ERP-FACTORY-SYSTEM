@@ -27,12 +27,12 @@ const ERP_PREFIX = "p19a";
 const FACTORY_PREFIX = "p19af";
 let erp: TestContext;
 let factory: TestContext;
-let erpAgent: request.SuperAgentTest;
-let factoryAgent: request.SuperAgentTest;
+let erpAgent: ReturnType<typeof request.agent>;
+let factoryAgent: ReturnType<typeof request.agent>;
 let sequence = 0;
 const next = () => ++sequence;
 
-async function login(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function login(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   await pool.query(`UPDATE user_company_roles SET role = 'Owner' WHERE user_id = $1 AND company_id = $2`, [
     ctx.userId,
     ctx.companyId,

@@ -1,6 +1,6 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ChevronRight } from "lucide-react";
@@ -134,99 +134,103 @@ export function PosCustomerSalesDialog({
           ) : selectedPosSales.length === 0 ? (
             <EmptyState title="No POS sales found for this customer in the selected date range." />
           ) : (
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Sale</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {selectedPosSales.map((sale) => {
-                  const expanded = expandedPosSaleId === sale.id;
-                  return (
-                    <Fragment key={sale.id}>
-                      <TableRow
-                        className="cursor-pointer"
-                        onClick={() => setExpandedPosSaleId(expanded ? null : sale.id)}
-                        data-testid={`row-pos-sale-${sale.id}`}
-                      >
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? "rotate-90" : ""}`} />
-                            <span className="font-mono font-semibold">{sale.saleNumber}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>{formatDisplayDate(sale.txDate)}</TableCell>
-                        <TableCell>{sale.paymentType || "CASH"}</TableCell>
-                        <TableCell className="text-right font-mono font-semibold">
-                          {formatAmount(parseFloat(sale.totalAmount || "0"))}
-                        </TableCell>
-                      </TableRow>
+            <DataTable
+              rows={selectedPosSales}
+              rowKey={(sale) => sale.id}
+              onRowClick={(sale) => setExpandedPosSaleId(expandedPosSaleId === sale.id ? null : sale.id)}
+              rowProps={(sale) => ({
+                "data-testid": `row-pos-sale-${sale.id}`,
+              })}
+              renderRowDetail={(sale) =>
+                expandedPosSaleId === sale.id ? (
+                  <div className="p-4">
+                    {loadingExpandedPosSale ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                      </div>
+                    ) : expandedPosSale?.id !== sale.id ? (
+                      <p className="text-sm text-muted-foreground">Loading sale details…</p>
+                    ) : expandedPosSale.items?.length ? (
+                      <DataTable
+                        emptyMessage=""
+                        rows={expandedPosSale.items}
+                        rowKey={(item) => item.id}
+                        columns={[
+                          {
+                            id: "item",
+                            header: "Item",
+                            phone: "title",
+                            className: "font-medium",
+                            cell: (item) => item.productName,
+                          },
+                          {
+                            id: "article",
+                            header: "Article",
+                            className: "font-mono text-sm",
+                            value: (item) => item.articleCode,
+                          },
+                          {
+                            id: "qty",
+                            header: "Qty",
+                            numeric: true,
+                            className: "font-mono",
+                            cell: (item) => formatNumber(Number(item.quantity || 0)),
+                          },
+                          {
+                            id: "unit",
+                            header: "Unit Price",
+                            numeric: true,
+                            className: "font-mono",
+                            cell: (item) => formatAmount(parseFloat(item.unitPrice || "0")),
+                          },
+                          {
+                            id: "total",
+                            header: "Total",
+                            numeric: true,
+                            className: "font-mono font-semibold",
+                            cell: (item) => formatAmount(parseFloat(item.totalAmount || "0")),
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No sale items found.</p>
+                    )}
 
-                      {expanded && (
-                        <TableRow>
-                          <TableCell colSpan={4} className="bg-muted/20 p-0">
-                            <div className="p-4">
-                              {loadingExpandedPosSale ? (
-                                <div className="space-y-2">
-                                  <Skeleton className="h-10 w-full" />
-                                  <Skeleton className="h-10 w-full" />
-                                </div>
-                              ) : expandedPosSale?.id !== sale.id ? (
-                                <p className="text-sm text-muted-foreground">Loading sale details…</p>
-                              ) : expandedPosSale.items?.length ? (
-                                <div className="overflow-x-auto">
-                                  <Table mobileLayout="cards">
-                                    <TableHeader>
-                                      <TableRow>
-                                        <TableHead>Item</TableHead>
-                                        <TableHead>Article</TableHead>
-                                        <TableHead className="text-right">Qty</TableHead>
-                                        <TableHead className="text-right">Unit Price</TableHead>
-                                        <TableHead className="text-right">Total</TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {expandedPosSale.items.map((item) => (
-                                        <TableRow key={item.id}>
-                                          <TableCell className="font-medium">{item.productName}</TableCell>
-                                          <TableCell className="font-mono text-sm">{item.articleCode || "—"}</TableCell>
-                                          <TableCell className="text-right font-mono">
-                                            {formatNumber(Number(item.quantity || 0))}
-                                          </TableCell>
-                                          <TableCell className="text-right font-mono">
-                                            {formatAmount(parseFloat(item.unitPrice || "0"))}
-                                          </TableCell>
-                                          <TableCell className="text-right font-mono font-semibold">
-                                            {formatAmount(parseFloat(item.totalAmount || "0"))}
-                                          </TableCell>
-                                        </TableRow>
-                                      ))}
-                                    </TableBody>
-                                  </Table>
-                                </div>
-                              ) : (
-                                <p className="text-sm text-muted-foreground">No sale items found.</p>
-                              )}
-
-                              {expandedPosSale?.id === sale.id && expandedPosSale.notes && (
-                                <div className="mt-3 text-sm">
-                                  <span className="text-muted-foreground">Notes: </span>
-                                  {expandedPosSale.notes}
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                    {expandedPosSale?.id === sale.id && expandedPosSale.notes && (
+                      <div className="mt-3 text-sm">
+                        <span className="text-muted-foreground">Notes: </span>
+                        {expandedPosSale.notes}
+                      </div>
+                    )}
+                  </div>
+                ) : null
+              }
+              columns={[
+                {
+                  id: "sale",
+                  header: "Sale",
+                  phone: "title",
+                  cell: (sale) => (
+                    <div className="flex items-center gap-2">
+                      <ChevronRight
+                        className={`h-4 w-4 transition-transform ${expandedPosSaleId === sale.id ? "rotate-90" : ""}`}
+                      />
+                      <span className="font-mono font-semibold">{sale.saleNumber}</span>
+                    </div>
+                  ),
+                },
+                { id: "date", header: "Date", cell: (sale) => formatDisplayDate(sale.txDate) },
+                { id: "payment", header: "Payment", cell: (sale) => sale.paymentType || "CASH" },
+                {
+                  id: "total",
+                  header: "Total",
+                  numeric: true,
+                  className: "font-mono font-semibold",
+                  cell: (sale) => formatAmount(parseFloat(sale.totalAmount || "0")),
+                },
+              ]}
+            />
           )}
         </div>
       </DialogContent>

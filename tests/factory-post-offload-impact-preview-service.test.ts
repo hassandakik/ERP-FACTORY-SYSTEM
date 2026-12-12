@@ -77,7 +77,7 @@ import {
   normalizePostOffloadImpactCharges,
   preparePostOffloadImpactPreview,
   verifyPostOffloadImpactPreview,
-} from "../server/services/factory/postOffloadImpactPreview";
+} from "../server/services/factory/post-offload-impact-preview/postOffloadImpactPreview";
 import { REPAIR_TOKEN_TTL_MS, signRepairToken } from "../server/services/factory/repairToken";
 
 const BASE_TOTAL_USD = 10_000;

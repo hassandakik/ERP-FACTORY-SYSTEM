@@ -116,12 +116,12 @@ export function DailyExportTab({
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">From date</Label>
                 <div className="relative">
-                  <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     type="date"
                     value={fromDate}
                     onChange={(e) => setFromDate(e.target.value)}
-                    className="pl-9"
+                    className="ps-9"
                     data-testid="input-daily-from"
                   />
                 </div>
@@ -129,12 +129,12 @@ export function DailyExportTab({
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">To date</Label>
                 <div className="relative">
-                  <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     type="date"
                     value={toDate}
                     onChange={(e) => setToDate(e.target.value)}
-                    className="pl-9"
+                    className="ps-9"
                     data-testid="input-daily-to"
                   />
                 </div>
@@ -163,7 +163,7 @@ export function DailyExportTab({
                 onClick={() => startExport("download")}
                 data-testid="button-export-now"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <Download className="me-2 h-4 w-4" />
                 Download ZIP
               </Button>
               <Button
@@ -173,7 +173,7 @@ export function DailyExportTab({
                 disabled={recipients.length === 0 || !settings?.gmailUser}
                 data-testid="menu-export-email"
               >
-                <Mail className="mr-2 h-4 w-4" />
+                <Mail className="me-2 h-4 w-4" />
                 Send by email
               </Button>
               {canSendWa && (
@@ -184,7 +184,7 @@ export function DailyExportTab({
                   disabled={!waReady || sendingWa}
                   data-testid="menu-export-whatsapp"
                 >
-                  <MessageSquare className="mr-2 h-4 w-4 text-green-600" />
+                  <MessageSquare className="me-2 h-4 w-4 text-success-soft-foreground" />
                   {sendingWa ? "Sending…" : "Send to WhatsApp"}
                 </Button>
               )}
@@ -199,7 +199,7 @@ export function DailyExportTab({
       <Card>
         <button
           type="button"
-          className="flex w-full items-center justify-between gap-3 p-4 text-left hover-elevate"
+          className="flex w-full items-center justify-between gap-3 p-4 text-start hover-elevate"
           onClick={() => setShowHistory((v) => !v)}
           data-testid="button-toggle-history"
         >
@@ -215,7 +215,7 @@ export function DailyExportTab({
           {showHistory ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
           )}
         </button>
 

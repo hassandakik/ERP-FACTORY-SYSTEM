@@ -14,10 +14,11 @@ let seq = 0;
 
 export async function createIntercompanyTradeWorld(
   client: PoolClient,
-  options: { landed?: string; separateSourceStock?: boolean } = {}
+  options: { landed?: string; quantity?: number; separateSourceStock?: boolean } = {}
 ) {
   const tag = `IC${process.pid}${Date.now().toString(36)}${++seq}`.toUpperCase().slice(0, 16);
   const landed = options.landed ?? "100.00";
+  const quantity = options.quantity ?? 1;
   const q = async <T = Record<string, any>>(text: string, params: unknown[] = []) =>
     (await client.query(text, params)).rows as T[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
@@ -141,8 +142,8 @@ export async function createIntercompanyTradeWorld(
     const line = (poId: number, rate: string) =>
       one(
         `INSERT INTO po_line_items (po_id, stock_item_id, item_name, quantity, rate, line_total)
-         VALUES ($1, $2, 'Bales', 1, $3, $3) RETURNING id`,
-        [poId, poId === sourcePoId ? sourceStockItemId : stockItemId, rate]
+         VALUES ($1, $2, 'Bales', $4, ROUND($3::numeric / $4, 6), $3) RETURNING id`,
+        [poId, poId === sourcePoId ? sourceStockItemId : stockItemId, rate, quantity]
       );
     const sourceLineId = await line(sourcePoId, landed);
     const destinationLineId = await line(destinationPoId, destinationLineRate);

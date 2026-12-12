@@ -9,7 +9,7 @@ import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import { db, type DbTransaction } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { storage } from "../../../storage";
-import { recalculateIntercompanyForDate } from "../../../routes/_helpers";
+import { recalculateIntercompanyForDate } from "../../../routes/helpers/_helpers";
 import { writePosSaleUpdateAuditTx } from "./posSaleUpdateAudit";
 import { salesItems, voucherEntries, stockItems, vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -32,6 +32,8 @@ import { capturePosSaleEditOfflineTx } from "./posSaleEditOfflineCapture";
 import { preparePosSaleUpdate, type PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
 export type { PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
 import { rebuildPosSaleUpdate } from "./rebuildPosSaleUpdate";
+import { postClosedPosPriceCorrectionTx } from "./postClosedPosPriceCorrection";
+import { VoucherCorrectionError } from "../../accounting/voucherCorrection";
 
 function err(result: HandlerErrorResult): { status: number; body: PosSaleUpdateResponseBody } {
   // HandlerErrorResult bodies are plain JSON message objects; the response
@@ -116,6 +118,66 @@ export async function applyPosSaleUpdateTx(
   };
 }
 
+/** Closed-period sales are corrected by appended vouchers, online only. */
+async function postClosedPeriodCorrection(
+  params: UpdatePosSaleParams,
+  lanCapture: boolean
+): Promise<{ status: number; body: PosSaleUpdateResponseBody }> {
+  if (lanCapture)
+    return err({
+      status: 409,
+      body: {
+        code: "CLOSED_POS_CORRECTION_ONLINE_ONLY",
+        message: "Closed-period corrections require the online ERP.",
+      },
+    });
+  try {
+    return await db.transaction((tx) => postClosedPosPriceCorrectionTx(tx, params));
+  } catch (error) {
+    if (error instanceof VoucherCorrectionError) return err({ status: error.statusCode, body: error.body() });
+    throw error;
+  }
+}
+
+async function readUpdatedCustomerAccount(voucherId: number, isCreditSale: unknown) {
+  let customerAccount = null;
+  if (isCreditSale) {
+    const updatedEntries = await db.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+    const debitEntry = updatedEntries.find((entry) => toMoney(entry.debitAmount).gt(0));
+    if (debitEntry?.ledgerAccountId) {
+      customerAccount = await storage.getLedgerAccountById(debitEntry.ledgerAccountId);
+    }
+  }
+  return customerAccount;
+}
+
+/** The saved sale as the response shows it, read after the edit commits. */
+async function readUpdatedPosSale(voucherId: number, targetLocationId: number, isCreditSale: unknown) {
+  const [updatedVoucher] = await db.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
+  const updatedSalesItems = await db
+    .select({
+      id: salesItems.id,
+      stockItemId: salesItems.stockItemId,
+      stockItemName: stockItems.name,
+      stockItemCode: stockItems.code,
+      quantity: salesItems.quantity,
+      sellingPrice: salesItems.sellingPrice,
+      costPrice: salesItems.costPrice,
+      totalSales: salesItems.totalSales,
+      totalCost: salesItems.totalCost,
+      profit: salesItems.profit,
+      rate: salesItems.sellingPrice,
+      rateUSD: salesItems.sellingPrice,
+    })
+    .from(salesItems)
+    .innerJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
+    .where(eq(salesItems.voucherId, voucherId));
+
+  const updatedLocation = await storage.getLocationById(targetLocationId);
+  const customerAccount = await readUpdatedCustomerAccount(voucherId, isCreditSale);
+  return { updatedVoucher, updatedSalesItems, updatedLocation, customerAccount };
+}
+
 export async function updatePosSale(
   params: UpdatePosSaleParams
 ): Promise<{ status: number; body: PosSaleUpdateResponseBody }> {
@@ -153,6 +215,8 @@ export async function updatePosSale(
     });
   }
 
+  if (body.closedPeriodCorrectionRevision !== undefined) return postClosedPeriodCorrection(params, lanCapture);
+
   // Phase 21 (B): the edit audit is written on the edit's transaction.
   const transactionResult = await db.transaction(async (tx) => {
     const result = await applyPosSaleUpdateTx(tx, params, spContextResult.context);
@@ -167,36 +231,11 @@ export async function updatePosSale(
   const existingVoucher = transactionResult.existingVoucher!;
   const targetLocationId = transactionResult.targetLocationId!;
 
-  const [updatedVoucher] = await db.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
-  const updatedSalesItems = await db
-    .select({
-      id: salesItems.id,
-      stockItemId: salesItems.stockItemId,
-      stockItemName: stockItems.name,
-      stockItemCode: stockItems.code,
-      quantity: salesItems.quantity,
-      sellingPrice: salesItems.sellingPrice,
-      costPrice: salesItems.costPrice,
-      totalSales: salesItems.totalSales,
-      totalCost: salesItems.totalCost,
-      profit: salesItems.profit,
-      rate: salesItems.sellingPrice,
-      rateUSD: salesItems.sellingPrice,
-    })
-    .from(salesItems)
-    .innerJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
-    .where(eq(salesItems.voucherId, voucherId));
-
-  const updatedLocation = await storage.getLocationById(targetLocationId);
-
-  let customerAccount = null;
-  if (isCreditSale) {
-    const updatedEntries = await db.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-    const debitEntry = updatedEntries.find((entry) => toMoney(entry.debitAmount).gt(0));
-    if (debitEntry?.ledgerAccountId) {
-      customerAccount = await storage.getLedgerAccountById(debitEntry.ledgerAccountId);
-    }
-  }
+  const { updatedVoucher, updatedSalesItems, updatedLocation, customerAccount } = await readUpdatedPosSale(
+    voucherId,
+    targetLocationId,
+    isCreditSale
+  );
 
   const oldDate = existingVoucher.voucherDate;
   // The request's voucherDate is untyped JSON; the string form is what the

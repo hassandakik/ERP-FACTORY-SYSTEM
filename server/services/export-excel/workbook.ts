@@ -1,5 +1,5 @@
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
-import { toArrayBuffer } from "../../lib/bufferCompatibility";
 
 import { ALT_FILL, HDR_FILL, HDR_FONT } from "./sheet-helpers";
 import { qStream, EXPORT_DATE_INVALID_MESSAGE, assertExportDate } from "./workbookHelpers";
@@ -244,6 +244,5 @@ export async function streamCompanyWorkbookDirect(
   styleSpecializedWorkbook(wb, {
     sheets: [{ name: "SUMMARY", purpose: "report" }],
   });
-  const workbookBuffer = await wb.xlsx.writeBuffer();
-  return Buffer.from(new Uint8Array(toArrayBuffer(new Uint8Array(workbookBuffer))));
+  return writeWorkbookBuffer(wb);
 }

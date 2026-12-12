@@ -13,7 +13,7 @@ function requireAll(file, values) {
   return text;
 }
 
-const service = requireAll("server/services/accounting/historicalCurrencyRepairCenter.ts", [
+const service = requireAll("server/services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter.ts", [
   "planHistoricalCurrencyRepairs",
   "applyHistoricalCurrencyRepairPlan",
   "listHistoricalRepairCases",
@@ -45,7 +45,7 @@ requireAll("server/routes/historicalCurrencyRepairCenterRoutes.ts", [
   "getHistoricalCurrencyReadiness",
 ]);
 
-requireAll("server/routes/ledgerRoutes.ts", [
+requireAll("server/routes/ledger/ledgerRoutes.ts", [
   "registerHistoricalCurrencyRepairCenterRoutes",
   "registerHistoricalCurrencyRepairCenterRoutes(app)",
 ]);

@@ -1,4 +1,5 @@
 // Extracted from ./containerFreightWriteRoutes.ts: a stage of containerFreightWriteRoutes.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseId } from "../../lib/parseId";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -62,7 +63,7 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
   }
 
   // Only Admin and Owner can edit purchase orders
-  if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+  if (!hasRolePermission(userRole, "company.privileged")) {
     return {
       done: true as const,
       value: res.status(403).json({ message: "Only Admin and Owner can edit purchase orders" }),

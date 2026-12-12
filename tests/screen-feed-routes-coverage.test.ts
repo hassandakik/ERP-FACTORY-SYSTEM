@@ -44,8 +44,8 @@ vi.mock("../server/services/screenWatchAuditService", () => ({
 const { registerScreenFeedRoutes } = await import("../server/routes/screenFeedRoutes");
 const store = await import("../server/screenFeedStore");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags, isRemoteSupportEnabled } =
-  await import("../server/services/remoteSupportRuntime");
-const sessions = await import("../server/services/remoteControlSessionService");
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
+const sessions = await import("../server/services/remote-control-session/remoteControlSessionService");
 
 const DEV: RouteSession = { userId: "1", username: "dev", currentRole: "Developer", currentCompanyId: 7 };
 const MANAGER: RouteSession = { userId: "2", username: "boss", currentRole: "Manager", currentCompanyId: 7 };

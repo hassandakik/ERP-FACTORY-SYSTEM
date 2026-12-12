@@ -5,7 +5,7 @@
  */
 import { screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
-import SmartStockTransferOrderPage from "@/pages/StockTransferOrder";
+import SmartStockTransferOrderPage from "@/pages/stock-transfer-order/StockTransferOrder";
 import { renderPage } from "../pageHarness";
 import { LOCATIONS, SHIRTS, SHOP, STOCK_ITEMS, SUMMARY, WAREHOUSE, YARD, orderItem } from "./stoFixtures";
 import {

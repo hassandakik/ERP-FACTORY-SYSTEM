@@ -66,11 +66,15 @@ export function renderAccountTableParent(
       }}
       data-testid={`row-account-${account.id}`}
     >
-      <TableCell className={cn("py-2.5 pl-4", isGroup && "font-medium")}>
+      <TableCell className={cn("py-2.5 ps-4", isGroup && "font-medium")}>
         <div className="flex items-center gap-2.5 min-w-0">
           {hasKids ? (
             <span className="text-muted-foreground shrink-0">
-              {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              {isExpanded ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+              )}
             </span>
           ) : (
             <span className="w-3.5 shrink-0" />
@@ -81,7 +85,7 @@ export function renderAccountTableParent(
               "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
               isGroup
                 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
-                : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "bg-success-soft text-success-soft-foreground"
             )}
           >
             {isGroup ? <FolderClosed className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
@@ -97,7 +101,7 @@ export function renderAccountTableParent(
           {moveButtons(account)}
           {onEdit && account.type === "ledger" && (
             <button
-              className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:p-2.5 transition-opacity ml-1 p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
+              className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:p-2.5 transition-opacity ms-1 p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit(account);
@@ -111,7 +115,7 @@ export function renderAccountTableParent(
         </div>
       </TableCell>
       {!hideBalances && (
-        <TableCell className="py-2.5 pr-5 text-right max-sm:w-28">
+        <TableCell className="py-2.5 pe-5 text-end max-sm:w-28">
           {account.fxWallet ? (
             <FxAgentNativeBalance wallet={account.fxWallet} compact />
           ) : hasKids && account.type !== "displayGroup" ? (
@@ -122,11 +126,11 @@ export function renderAccountTableParent(
             <span
               className={cn(
                 "font-mono tabular-nums text-sm font-medium",
-                balanceSide === "Dr" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
               )}
             >
               {fmtBalance(Math.abs(account.balance), account.type)}
-              <span className="ml-1 text-[11px] opacity-60">{balanceSide}</span>
+              <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
             </span>
           )}
         </TableCell>
@@ -180,7 +184,7 @@ export function renderAccountTableChild(
       onClick={() => handleAccountChange(child.id)}
       data-testid={`row-account-${child.id}`}
     >
-      <TableCell className="py-2.5 pl-14">
+      <TableCell className="py-2.5 ps-14">
         <div className="flex items-center gap-2 min-w-0">
           <span
             aria-hidden="true"
@@ -211,7 +215,7 @@ export function renderAccountTableChild(
         </div>
       </TableCell>
       {!hideBalances && (
-        <TableCell className="py-2.5 pr-5 text-right">
+        <TableCell className="py-2.5 pe-5 text-end">
           {child.fxWallet ? (
             <FxAgentNativeBalance wallet={child.fxWallet} compact />
           ) : (
@@ -224,7 +228,7 @@ export function renderAccountTableChild(
               )}
             >
               {fmtBalance(Math.abs(child.balance), child.type)}
-              <span className="ml-1 text-[11px] opacity-60">{childSide}</span>
+              <span className="ms-1 text-[11px] opacity-60">{childSide}</span>
             </span>
           )}
         </TableCell>

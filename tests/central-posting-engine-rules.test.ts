@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { VoucherEntryInsertFields } from "../server/services/accounting/accountingTypes";
+import type { VoucherEntryInsertFields } from "../server/services/accounting/account/accountingTypes";
 import {
   amount,
   buildPostingRequestFingerprint,

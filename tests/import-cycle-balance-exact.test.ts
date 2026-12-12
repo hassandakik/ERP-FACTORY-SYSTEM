@@ -24,7 +24,7 @@ vi.mock("../server/storage", () => ({
 vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
   loadBalanceRows: async () => [],
 }));
-vi.mock("../server/services/inventory/stockValuation", () => ({ companyStockValue: async () => "0.555" }));
+vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({ companyStockValue: async () => "0.555" }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: unknown) => {

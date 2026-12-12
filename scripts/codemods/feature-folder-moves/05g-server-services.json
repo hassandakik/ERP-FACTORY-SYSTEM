@@ -1,0 +1,382 @@
+{
+  "directory": "server/services",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "smart-target-mix",
+      "entries": [
+        "server/services/smartTransferTargetMix.ts"
+      ],
+      "files": 29,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "invoice-document",
+      "entries": [
+        "server/services/factoryInvoiceDocumentService.ts"
+      ],
+      "files": 9,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "scheduler",
+      "entries": [],
+      "files": 7,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "immutable-stock-transfer-revision-lifecycle",
+      "entries": [
+        "server/services/immutableStockTransferRevisionLifecycle.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-control-command",
+      "entries": [
+        "server/services/remoteControlCommandService.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "smart-transfer-feedback",
+      "entries": [
+        "server/services/smartTransferFeedback.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-analysis",
+      "entries": [
+        "server/services/stockTransferAnalysis.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-order-whats-app-approval-worker",
+      "entries": [
+        "server/services/stockTransferOrderWhatsAppApprovalWorker.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "bilingual-snapshot",
+      "entries": [
+        "server/services/factoryBilingualSnapshotService.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-control-web-socket-transport",
+      "entries": [
+        "server/services/remoteControlWebSocketTransport.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-keyboard-command",
+      "entries": [
+        "server/services/remoteKeyboardCommandService.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-lifecycle",
+      "entries": [
+        "server/services/stockTransferLifecycle.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-order-whats-app-approval-batch",
+      "entries": [
+        "server/services/stockTransferOrderWhatsAppApprovalBatch.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factory-arabic-translation-workbook",
+      "entries": [
+        "server/services/factoryArabicTranslationWorkbook.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factory-json-cargo-tracking",
+      "entries": [
+        "server/services/factoryJsonCargoTrackingService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "json-cargo-tracking",
+      "entries": [
+        "server/services/jsonCargoTrackingService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "location-stock-whats-app-delivery",
+      "entries": [
+        "server/services/locationStockWhatsAppDelivery.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-control-session",
+      "entries": [
+        "server/services/remoteControlSessionService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-support-audit",
+      "entries": [
+        "server/services/remoteSupportAuditService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-support-runtime",
+      "entries": [
+        "server/services/remoteSupportRuntime.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "screen-feed-web-socket-transport",
+      "entries": [
+        "server/services/screenFeedWebSocketTransport.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-deletion",
+      "entries": [
+        "server/services/stockTransferDeletion.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-order-wa-delivery-reconciliation",
+      "entries": [
+        "server/services/stockTransferOrderWaDeliveryReconciliation.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-order-wa-delivery-worker",
+      "entries": [
+        "server/services/stockTransferOrderWaDeliveryWorker.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "whatsapp-green-api-transport",
+      "entries": [
+        "server/services/whatsappGreenApiTransport.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": true
+    }
+  ],
+  "kept": [
+    "server/services/accountStatementWhatsAppDelivery.ts",
+    "server/services/accountWhatsappRules.ts",
+    "server/services/emailService.ts",
+    "server/services/excelAppearanceSettings.ts",
+    "server/services/exportJobManager.ts",
+    "server/services/factoryBilingualSurfaceResolver.ts",
+    "server/services/factoryDocumentLanguage.ts",
+    "server/services/globalForceRefresh.test.ts",
+    "server/services/globalForceRefresh.ts",
+    "server/services/heavyExportCoordinator.ts",
+    "server/services/immutableStockTransferRevisionInput.ts",
+    "server/services/ledgerAccountOptionsService.ts",
+    "server/services/notificationPushDelivery.ts",
+    "server/services/notificationPushPolicy.ts",
+    "server/services/presenceMaintenance.ts",
+    "server/services/propertiesAccountStatementWhatsApp.ts",
+    "server/services/remoteSupportCommandAuditQueue.ts",
+    "server/services/remoteSupportRollout.ts",
+    "server/services/remoteSupportSensitiveActionPolicy.ts",
+    "server/services/scheduledWhatsAppMessages.ts",
+    "server/services/screenFeedLiveHub.ts",
+    "server/services/screenFeedService.ts",
+    "server/services/screenFeedTenantGate.ts",
+    "server/services/screenWatchAuditService.ts",
+    "server/services/seasonalChristmasAccessPolicy.test.ts",
+    "server/services/seasonalChristmasAccessPolicy.ts",
+    "server/services/spSalesFormExportV2.ts",
+    "server/services/stockAdjustmentDeletion.ts",
+    "server/services/stockTransferNoCostWorkbook.ts",
+    "server/services/stockTransferOrderWhatsAppInbound.ts",
+    "server/services/stockTransferOrderWhatsAppReplyParser.ts",
+    "server/services/supplierTrackingDefaults.ts",
+    "server/services/universalExcelExport.ts",
+    "server/services/userNotesService.ts",
+    "server/services/webPushTransport.ts",
+    "server/services/whatsappGreenApiInstance.ts",
+    "server/services/whatsappGreenApiTransport.ts",
+    "server/services/whatsappService.ts",
+    "server/services/whatsappServiceHelpers.ts",
+    "server/services/whatsappSettingsStore.ts"
+  ],
+  "moves": {
+    "server/services/activeSessionForController.ts": "server/services/remote-keyboard-command/activeSessionForController.ts",
+    "server/services/aggregateSourceStockRequirements.ts": "server/services/stock-transfer-lifecycle/aggregateSourceStockRequirements.ts",
+    "server/services/allocateBusinessRuleTransferLines.ts": "server/services/smart-target-mix/allocateBusinessRuleTransferLines.ts",
+    "server/services/allocateWholeUnitsByWeight.ts": "server/services/smart-target-mix/allocateWholeUnitsByWeight.ts",
+    "server/services/approveImmutableStockTransferRevision.ts": "server/services/immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision.ts",
+    "server/services/buildCanonicalInvoiceExcel.ts": "server/services/invoice-document/buildCanonicalInvoiceExcel.ts",
+    "server/services/buildCanonicalInvoiceExcelHelpers.ts": "server/services/invoice-document/buildCanonicalInvoiceExcelHelpers.ts",
+    "server/services/buildCanonicalInvoicePdf.ts": "server/services/invoice-document/buildCanonicalInvoicePdf.ts",
+    "server/services/buildSmartTransferBusinessRulePreview.ts": "server/services/smart-target-mix/buildSmartTransferBusinessRulePreview.ts",
+    "server/services/buildSmartTransferForecastPreview.ts": "server/services/smart-target-mix/buildSmartTransferForecastPreview.ts",
+    "server/services/buildSmartTransferPreview.ts": "server/services/smart-target-mix/buildSmartTransferPreview.ts",
+    "server/services/buildStockTransferSuggestionContext.ts": "server/services/stock-transfer-analysis/buildStockTransferSuggestionContext.ts",
+    "server/services/calculateSourceSales.ts": "server/services/smart-target-mix/calculateSourceSales.ts",
+    "server/services/calculateWeightedForecastRate.ts": "server/services/smart-target-mix/calculateWeightedForecastRate.ts",
+    "server/services/computeBusinessRuleShareTargets.ts": "server/services/smart-target-mix/computeBusinessRuleShareTargets.ts",
+    "server/services/computeTransferItemPerformance.ts": "server/services/smart-target-mix/computeTransferItemPerformance.ts",
+    "server/services/createCanonicalInvoicePdfLayout.ts": "server/services/invoice-document/createCanonicalInvoicePdfLayout.ts",
+    "server/services/createImmutableStockTransferRevision.ts": "server/services/immutable-stock-transfer-revision-lifecycle/createImmutableStockTransferRevision.ts",
+    "server/services/createSmartTransferPreviewFeedback.ts": "server/services/smart-transfer-feedback/createSmartTransferPreviewFeedback.ts",
+    "server/services/factoryArabicTranslationWorkbook.ts": "server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook.ts",
+    "server/services/factoryArabicTranslationWorkbookHelpers.ts": "server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbookHelpers.ts",
+    "server/services/factoryBilingualSnapshotService.ts": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+    "server/services/factoryBilingualSnapshotServiceHelpers.ts": "server/services/bilingual-snapshot/factoryBilingualSnapshotServiceHelpers.ts",
+    "server/services/factoryInvoiceDocumentModel.ts": "server/services/invoice-document/factoryInvoiceDocumentModel.ts",
+    "server/services/factoryInvoiceDocumentService.ts": "server/services/invoice-document/factoryInvoiceDocumentService.ts",
+    "server/services/factoryInvoiceDocumentSource.ts": "server/services/invoice-document/factoryInvoiceDocumentSource.ts",
+    "server/services/factoryInvoiceDocumentSourceTypes.ts": "server/services/invoice-document/factoryInvoiceDocumentSourceTypes.ts",
+    "server/services/factoryInvoiceRenderGroups.ts": "server/services/invoice-document/factoryInvoiceRenderGroups.ts",
+    "server/services/factoryInvoiceTranslations.ts": "server/services/shared/factoryInvoiceTranslations.ts",
+    "server/services/factoryJsonCargoTrackingService.ts": "server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingService.ts",
+    "server/services/factoryJsonCargoTrackingServiceHelpers.ts": "server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingServiceHelpers.ts",
+    "server/services/immutableStockTransferRevisionLifecycle.ts": "server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle.ts",
+    "server/services/immutableStockTransferRevisionLifecycleAssertCompanyScope.ts": "server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycleAssertCompanyScope.ts",
+    "server/services/immutableStockTransferRevisionQueries.ts": "server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionQueries.ts",
+    "server/services/jsonCargoTrackingService.ts": "server/services/json-cargo-tracking/jsonCargoTrackingService.ts",
+    "server/services/jsonCargoTrackingServiceHelpers.ts": "server/services/json-cargo-tracking/jsonCargoTrackingServiceHelpers.ts",
+    "server/services/loadBusinessRulePreviewInputs.ts": "server/services/smart-target-mix/loadBusinessRulePreviewInputs.ts",
+    "server/services/loadForecastPreviewBaseline.ts": "server/services/smart-target-mix/loadForecastPreviewBaseline.ts",
+    "server/services/loadOtwStockByItem.ts": "server/services/stock-transfer-analysis/loadOtwStockByItem.ts",
+    "server/services/loadOtwStockByItemHelpers.ts": "server/services/stock-transfer-analysis/loadOtwStockByItemHelpers.ts",
+    "server/services/loadRecentMultiSourceTransferHistory.ts": "server/services/smart-target-mix/loadRecentMultiSourceTransferHistory.ts",
+    "server/services/loadSmartTransferPreviewInputs.ts": "server/services/smart-target-mix/loadSmartTransferPreviewInputs.ts",
+    "server/services/loadSourceOptimizationInputs.ts": "server/services/smart-target-mix/loadSourceOptimizationInputs.ts",
+    "server/services/locationStockWhatsAppDelivery.ts": "server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery.ts",
+    "server/services/locationStockWhatsAppDeliveryHelpers.ts": "server/services/location-stock-whats-app-delivery/locationStockWhatsAppDeliveryHelpers.ts",
+    "server/services/prepareBusinessRuleCandidateItems.ts": "server/services/smart-target-mix/prepareBusinessRuleCandidateItems.ts",
+    "server/services/prepareStockTransferRevisionApproval.ts": "server/services/immutable-stock-transfer-revision-lifecycle/prepareStockTransferRevisionApproval.ts",
+    "server/services/recordSmartTransferImportFeedback.ts": "server/services/smart-transfer-feedback/recordSmartTransferImportFeedback.ts",
+    "server/services/remoteControlCommandService.ts": "server/services/remote-control-command/remoteControlCommandService.ts",
+    "server/services/remoteControlCommandServiceHelpers.ts": "server/services/remote-control-command/remoteControlCommandServiceHelpers.ts",
+    "server/services/remoteControlSessionService.ts": "server/services/remote-control-session/remoteControlSessionService.ts",
+    "server/services/remoteControlSessionServiceHelpers.ts": "server/services/remote-control-session/remoteControlSessionServiceHelpers.ts",
+    "server/services/remoteControlWebSocketTransport.ts": "server/services/remote-control-web-socket-transport/remoteControlWebSocketTransport.ts",
+    "server/services/remoteControlWebSocketTransportControllerSession.ts": "server/services/remote-control-web-socket-transport/remoteControlWebSocketTransportControllerSession.ts",
+    "server/services/remoteControlWebSocketTransportHelpers.ts": "server/services/remote-control-web-socket-transport/remoteControlWebSocketTransportHelpers.ts",
+    "server/services/remoteKeyboardCommandService.ts": "server/services/remote-keyboard-command/remoteKeyboardCommandService.ts",
+    "server/services/remoteKeyboardCommandServiceHelpers.ts": "server/services/remote-keyboard-command/remoteKeyboardCommandServiceHelpers.ts",
+    "server/services/remoteSupportAuditRetention.ts": "server/services/remote-support-audit/remoteSupportAuditRetention.ts",
+    "server/services/remoteSupportAuditRow.ts": "server/services/shared/remoteSupportAuditRow.ts",
+    "server/services/remoteSupportAuditService.ts": "server/services/remote-support-audit/remoteSupportAuditService.ts",
+    "server/services/remoteSupportRuntime.ts": "server/services/remote-support-runtime/remoteSupportRuntime.ts",
+    "server/services/remoteSupportRuntimeHelpers.ts": "server/services/remote-support-runtime/remoteSupportRuntimeHelpers.ts",
+    "server/services/sanitizeRemoteMouseFrameViewport.ts": "server/services/remote-control-command/sanitizeRemoteMouseFrameViewport.ts",
+    "server/services/sanitizeRemoteMouseFrameViewportTypes.ts": "server/services/remote-control-command/sanitizeRemoteMouseFrameViewportTypes.ts",
+    "server/services/saveStockTransferLifecycleTx.ts": "server/services/stock-transfer-lifecycle/saveStockTransferLifecycleTx.ts",
+    "server/services/screenFeedWebSocketTransport.ts": "server/services/screen-feed-web-socket-transport/screenFeedWebSocketTransport.ts",
+    "server/services/screenFeedWebSocketTransportHelpers.ts": "server/services/screen-feed-web-socket-transport/screenFeedWebSocketTransportHelpers.ts",
+    "server/services/selectSmartTransferCandidates.ts": "server/services/smart-target-mix/selectSmartTransferCandidates.ts",
+    "server/services/smartTransferAllocation.ts": "server/services/smart-target-mix/smartTransferAllocation.ts",
+    "server/services/smartTransferAllocationBuildLineReason.ts": "server/services/smart-target-mix/smartTransferAllocationBuildLineReason.ts",
+    "server/services/smartTransferBusinessRules.ts": "server/services/smart-target-mix/smartTransferBusinessRules.ts",
+    "server/services/smartTransferBusinessRulesAllocateWithSharedCaps.ts": "server/services/smart-target-mix/smartTransferBusinessRulesAllocateWithSharedCaps.ts",
+    "server/services/smartTransferBusinessRulesAllocateWithSharedCapsTypes.ts": "server/services/smart-target-mix/smartTransferBusinessRulesAllocateWithSharedCapsTypes.ts",
+    "server/services/smartTransferBusinessRulesMixReason.ts": "server/services/smart-target-mix/smartTransferBusinessRulesMixReason.ts",
+    "server/services/smartTransferFeedback.ts": "server/services/smart-transfer-feedback/smartTransferFeedback.ts",
+    "server/services/smartTransferFeedbackHelpers.ts": "server/services/smart-transfer-feedback/smartTransferFeedbackHelpers.ts",
+    "server/services/smartTransferForecasting.ts": "server/services/smart-target-mix/smartTransferForecasting.ts",
+    "server/services/smartTransferForecastingBuildForecastReason.ts": "server/services/smart-target-mix/smartTransferForecastingBuildForecastReason.ts",
+    "server/services/smartTransferHistoryAnalysis.ts": "server/services/smart-target-mix/smartTransferHistoryAnalysis.ts",
+    "server/services/smartTransferHistoryAnalysisTypes.ts": "server/services/smart-target-mix/smartTransferHistoryAnalysisTypes.ts",
+    "server/services/smartTransferPerformance.ts": "server/services/shared/smartTransferPerformance.ts",
+    "server/services/smartTransferSourceOptimization.ts": "server/services/smart-target-mix/smartTransferSourceOptimization.ts",
+    "server/services/smartTransferTargetMix.ts": "server/services/smart-target-mix/smartTransferTargetMix.ts",
+    "server/services/smartTransferTargetMixHelpers.ts": "server/services/smart-target-mix/smartTransferTargetMixHelpers.ts",
+    "server/services/snapshotTargetScopeGuard.ts": "server/services/bilingual-snapshot/snapshotTargetScopeGuard.ts",
+    "server/services/stockTransferAnalysis.ts": "server/services/stock-transfer-analysis/stockTransferAnalysis.ts",
+    "server/services/stockTransferDeletion.ts": "server/services/stock-transfer-deletion/stockTransferDeletion.ts",
+    "server/services/stockTransferDeletionHelpers.ts": "server/services/stock-transfer-deletion/stockTransferDeletionHelpers.ts",
+    "server/services/stockTransferLifecycle.ts": "server/services/stock-transfer-lifecycle/stockTransferLifecycle.ts",
+    "server/services/stockTransferOrderApprovedWorkbookSnapshot.ts": "server/services/shared/stockTransferOrderApprovedWorkbookSnapshot.ts",
+    "server/services/stockTransferOrderWaDeliveryReconciliation.ts": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts",
+    "server/services/stockTransferOrderWaDeliveryWorker.ts": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
+    "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+    "server/services/stockTransferOrderWaReconciliationPolicy.ts": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaReconciliationPolicy.ts",
+    "server/services/stockTransferOrderWhatsAppApprovalBatch.ts": "server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch.ts",
+    "server/services/stockTransferOrderWhatsAppApprovalBatchHelpers.ts": "server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatchHelpers.ts",
+    "server/services/stockTransferOrderWhatsAppApprovalBatchParts.ts": "server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatchParts.ts",
+    "server/services/stockTransferOrderWhatsAppApprovalWorker.ts": "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker.ts",
+    "server/services/stockTransferOrderWhatsAppBatchExecution.ts": "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution.ts",
+    "server/services/stockTransferOrderWhatsAppBatchExecutionHelpers.ts": "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecutionHelpers.ts",
+    "server/services/stockTransferOrderWhatsAppDecisionPolicy.ts": "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppDecisionPolicy.ts",
+    "server/services/ticketNotificationPolicy.ts": "server/services/scheduler/ticketNotificationPolicy.ts",
+    "server/services/ticketNotifications.ts": "server/services/scheduler/ticketNotifications.ts",
+    "server/services/ticketNotificationsChannels.ts": "server/services/scheduler/ticketNotificationsChannels.ts",
+    "server/services/ticketNotificationsExternal.ts": "server/services/scheduler/ticketNotificationsExternal.ts",
+    "server/services/ticketNotificationsOverdue.ts": "server/services/scheduler/ticketNotificationsOverdue.ts",
+    "server/services/ticketNotificationsRecipients.ts": "server/services/scheduler/ticketNotificationsRecipients.ts",
+    "server/services/ticketNotificationsTypes.ts": "server/services/scheduler/ticketNotificationsTypes.ts",
+    "server/services/whatsappGroupSettings.ts": "server/services/whatsapp-green-api-transport/whatsappGroupSettings.ts"
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * Fast WhatsApp send routes (server/routes/whatsappFastSendRoutes.ts) over real
+ * Fast WhatsApp send routes (server/routes/whatsapp-fast-send/whatsappFastSendRoutes.ts) over real
  * HTTP in a rolled-back factory world: POS invoice send (input, other-company
  * voucher and location, POS shift ownership, missing location / group, dry
  * run, PDF sanity checks, provider success and failure, generator crash) and
@@ -15,8 +15,8 @@ const hoisted = vi.hoisted(() => ({
   statementPdf: vi.fn(),
   pdf: null as null | (() => Promise<unknown>),
 }));
-vi.mock("../server/routes/whatsappFastSendRoutesSendBufferFast", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/routes/whatsappFastSendRoutesSendBufferFast")>()),
+vi.mock("../server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendBufferFast", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendBufferFast")>()),
   sendBufferFast: (...args: unknown[]) => hoisted.send(...args),
 }));
 vi.mock("../server/helpers/generateInvoicePdf", async (importOriginal) => {

@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
-import TransactionJournal from "@/pages/TransactionJournal";
+import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";
 import { JOURNAL, journalApi } from "./journalFixtures";
 
 const open = (api: ReturnType<typeof journalApi>) => renderPage(<TransactionJournal />, { route: "/all-daybook", api });

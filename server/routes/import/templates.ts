@@ -8,9 +8,9 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
-import { registerCreditSalesImportRoutes } from "../creditSalesImportRoutes";
-import { registerPosImportRoutes } from "../posImportRoutes";
-import { registerStockTransferImportRoutes } from "../stockTransferImportRoutes";
+import { registerCreditSalesImportRoutes } from "./creditSalesImportRoutes";
+import { registerPosImportRoutes } from "./posImportRoutes";
+import { registerStockTransferImportRoutes } from "./stockTransferImportRoutes";
 import { requireAuth } from "../../auth";
 
 export function registerImportTemplateRoutes(app: Express) {

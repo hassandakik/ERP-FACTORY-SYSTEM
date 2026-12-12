@@ -1,5 +1,5 @@
 /**
- * server/routes/accountCurrencyRoutes.ts against PostgreSQL over HTTP, one
+ * server/routes/ledger/accountCurrencyRoutes.ts against PostgreSQL over HTTP, one
  * rolled-back company per test: the opening-balance normaliser (Kwacha company
  * mismatch, unknown and other-company accounts, negative amounts, unresolved
  * legacy edits that keep or drop the locked currency metadata) and the balance

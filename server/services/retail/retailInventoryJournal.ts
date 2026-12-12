@@ -45,14 +45,14 @@ import { retailInventoryOpenings } from "@shared/schema";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { writeAuditEvent } from "../audit";
-import { ensureRetailAccountingSettingsTx } from "./retailFinancialService";
+import { ensureRetailAccountingSettingsTx } from "./retail-financial/retailFinancialService";
 import {
   cents,
   postRetailJournalTx,
   retailSystemAccountIdTx,
   type RetailJournalActor,
   type RetailJournalLine,
-} from "./retailLedgerPosting";
+} from "./retail-sack-custody/retailLedgerPosting";
 import {
   RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT,
   RetailInventoryOpeningRefusal,
@@ -248,7 +248,7 @@ async function verifyLocationTotals(
   executor: DatabaseOrTransaction,
   companyId: number,
   ids: number[],
-  stock: Awaited<ReturnType<typeof import("./readSackAwareRetailValue").readSackAwareRetailValue>>
+  stock: Awaited<ReturnType<typeof import("./retail-sack-custody/readSackAwareRetailValue").readSackAwareRetailValue>>
 ) {
   const { retailLocationAssetControl } = await import("./retailLocationAssetControl");
   const locationControl = stock.locationValues
@@ -326,7 +326,7 @@ export async function retailInventoryReconciliationTx(
     sql`SELECT id FROM ledger_accounts WHERE company_id = ${companyId} AND code = 'RETAIL-INVENTORY' LIMIT 1`
   );
   const ids = [...new Set([...accountIds, ...(code ? [code.id] : [])])].sort((a, b) => a - b);
-  const { readSackAwareRetailValue } = await import("./readSackAwareRetailValue");
+  const { readSackAwareRetailValue } = await import("./retail-sack-custody/readSackAwareRetailValue");
   const stock = await readSackAwareRetailValue(executor, companyId, includeLocations && !asOf);
   const locationControl = await verifyLocationTotals(executor, companyId, ids, stock);
   const ledger = cents(await ledgerBalanceOf(executor, companyId, ids, asOf));

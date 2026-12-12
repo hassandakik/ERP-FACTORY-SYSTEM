@@ -14,13 +14,13 @@
  * properties across the whole programme namespace.
  */
 import { describe, expect, it } from "vitest";
-import { goldenCoastEquitySalesCashIdempotencyKey } from "./goldenCoastEquitySalesCashSettlement";
-import { goldenCoastPhase5IdempotencyKey } from "./goldenCoastPosSale";
-import { goldenCoastPhase6IdempotencyKey } from "./goldenCoastSpecialLocationDeduction";
-import { goldenCoastPhase7IdempotencyKey } from "./goldenCoastHadiTransfer";
-import { goldenCoastPhase9IdempotencyKey } from "./goldenCoastHassanSavingsWithdrawal";
-import { goldenCoastPhase10IdempotencyKey } from "./goldenCoastSalesCashSettlement";
-import { goldenCoastPhase11IdempotencyKey } from "./goldenCoastMonthlyClose";
+import { goldenCoastEquitySalesCashIdempotencyKey } from "./golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlement";
+import { goldenCoastPhase5IdempotencyKey } from "./golden-coast-pos-sale/goldenCoastPosSale";
+import { goldenCoastPhase6IdempotencyKey } from "./golden-coast/goldenCoastSpecialLocationDeduction";
+import { goldenCoastPhase7IdempotencyKey } from "./golden-coast-hadi-transfer/goldenCoastHadiTransfer";
+import { goldenCoastPhase9IdempotencyKey } from "./golden-coast/goldenCoastHassanSavingsWithdrawal";
+import { goldenCoastPhase10IdempotencyKey } from "./golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
+import { goldenCoastPhase11IdempotencyKey } from "./golden-coast-monthly-close/goldenCoastMonthlyClose";
 
 const COMPANY = 7;
 const OTHER_COMPANY = 8;

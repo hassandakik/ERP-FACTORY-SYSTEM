@@ -8,7 +8,7 @@ import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
 import { purchasingEnrollment,PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
-import { importVerifiedFactoryPurchase } from "./importVerifiedFactoryPurchase";
+import { importVerifiedFactoryPurchase } from "../../services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;

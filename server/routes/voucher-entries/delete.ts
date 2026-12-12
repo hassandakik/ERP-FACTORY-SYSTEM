@@ -1,3 +1,7 @@
+import { companyClosedThroughTx, VoucherCorrectionError } from "../../services/accounting/voucherCorrection";
+import { dateOnly } from "../../services/accounting/voucherCorrectionHelpers";
+import { hasClosedPosCorrectionHistoryTx } from "../../services/accounting/closedPosCorrectionProtection";
+import { postClosedPosPriceCorrectionTx } from "../../services/pos/edit/postClosedPosPriceCorrection";
 import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accounting/purchaseVoucherDeletionGuard";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
@@ -8,9 +12,9 @@ import {
   phase9PaymentSnapshotTx,
   phase9PaymentVoucherRefTx,
 } from "../../edge/paymentOutbox";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { capturePosSaleCancelOfflineTx } from "../../services/pos/posSaleCancelOfflineCapture";
 import { getClientDate } from "../../lib/dateUtils";
@@ -20,7 +24,7 @@ import { getClientDate } from "../../lib/dateUtils";
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../db";
@@ -28,7 +32,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import {
   vouchers,
@@ -38,7 +42,7 @@ import {
   intercompanyPaymentRequests,
 } from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
 import { assertPcLocalCaptured, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
@@ -53,6 +57,39 @@ export {
   type DeleteVoucherInput,
 } from "./deleteSoftDeleteInterCompanyCounterpartTx";
 
+type DeletedVoucher = DeleteVoucherInput["voucher"];
+
+/**
+ * Under the shared management lock, a voucher carrying closed-POS correction
+ * history is refused, and both of its accounting dates must be open.
+ */
+async function assertVoucherDeletableInOpenPeriodTx(tx: DbTransaction, companyId: number, voucher: DeletedVoucher) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  if (await hasClosedPosCorrectionHistoryTx(tx, companyId, voucher.id))
+    throw new VoucherCorrectionError(
+      409,
+      "CLOSED_POS_CORRECTION_IMMUTABLE",
+      "Use the linked current-period sale correction workflow."
+    );
+  await tx.execute(
+    sql`SELECT erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.voucherDate)}::date), erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.effectiveDate) ?? dateOnly(voucher.voucherDate)}::date)`
+  );
+}
+
+async function reverseLinkedPropertyPaymentsTx(tx: DbTransaction, id: number) {
+  const linkedPayments = await tx.select().from(propertyPayments).where(eq(propertyPayments.voucherId, id));
+  for (const pmt of linkedPayments) {
+    if (pmt.ledgerRowId) {
+      await tx.execute(sql`
+          UPDATE property_monthly_ledger
+          SET paid_amount = GREATEST(0, paid_amount - ${pmt.amount}::numeric)
+          WHERE id = ${pmt.ledgerRowId}
+        `);
+    }
+    await tx.delete(propertyPayments).where(eq(propertyPayments.id, pmt.id));
+  }
+}
+
 /**
  * The delete of one voucher on the caller's transaction: stock and COGS
  * reversal, employee balances, linked property payments and inter-company
@@ -62,6 +99,7 @@ export {
 export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInput): Promise<void> {
   const { companyId, voucher, occurredAt } = input;
   const id = voucher.id;
+  await assertVoucherDeletableInOpenPeriodTx(tx, companyId, voucher);
   await assertStandalonePurchaseVoucherDeletionTx(tx, companyId, voucher);
   if (isRetailReversibleVoucher(voucher)) {
     await deleteRetailSystemVoucherTx(
@@ -121,17 +159,7 @@ export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInp
   // IMPORTANT: If this voucher is linked to a property payment entry,
   // reverse the monthly ledger and delete the payment log row so the
   // rent balance and payment history stay consistent.
-  const linkedPayments = await tx.select().from(propertyPayments).where(eq(propertyPayments.voucherId, id));
-  for (const pmt of linkedPayments) {
-    if (pmt.ledgerRowId) {
-      await tx.execute(sql`
-          UPDATE property_monthly_ledger
-          SET paid_amount = GREATEST(0, paid_amount - ${pmt.amount}::numeric)
-          WHERE id = ${pmt.ledgerRowId}
-        `);
-    }
-    await tx.delete(propertyPayments).where(eq(propertyPayments.id, pmt.id));
-  }
+  await reverseLinkedPropertyPaymentsTx(tx, id);
 
   // IMPORTANT: If this voucher is one side of an inter-company transfer,
   // also take the OTHER side out of the books and remove the transfer record.
@@ -185,6 +213,123 @@ const deleteVoucherInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+type OfflineDeleteMode =
+  | { refusal: { status: number; body: Record<string, string> } }
+  | { lanCapture: boolean; pcEntry: boolean; isSale: boolean; offlinePayment: boolean };
+
+/** The offline (factory LAN / PC entry) capture mode of a delete, or the refusal for a delete it cannot record. */
+function offlineDeleteMode(req: Request, voucher: DeletedVoucher): OfflineDeleteMode {
+  const lanCapture = isPhase9LanPrimary();
+  // A PC's offline copy records Payment / Receipt deletes and POS sale
+  // cancellations for the cloud, and refuses every other delete (it could
+  // not be replayed).
+  const pcEntry = pcLocalEntryMode();
+  const isPaymentVoucher = voucher.voucherType === "Payment" || voucher.voucherType === "Receipt";
+  const isSale = voucher.voucherType === "Sales";
+  if (pcEntry && !isPaymentVoucher && !isSale) {
+    return { refusal: { status: 423, body: { code: "OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED" } } };
+  }
+  // Plan batch 4: Payment / Receipt deletes are recorded too (their drill gates them on the LAN).
+  const offlinePayment = isPaymentVoucher && (pcEntry || phase9PlanBatchApproved(readFactoryEdgeConfiguration(), 4));
+  if (lanCapture && voucher.voucherType !== "Sales" && !offlinePayment) {
+    return {
+      refusal: {
+        status: 409,
+        body: {
+          code: "EDGE_VOUCHER_DELETE_OFFLINE_SALES_ONLY",
+          message: offlineEdgeText("voucherDeleteSalesOnly", req.headers["accept-language"]),
+        },
+      },
+    };
+  }
+  return { lanCapture, pcEntry, isSale, offlinePayment };
+}
+
+function isDatedInClosedPeriod(voucher: DeletedVoucher, closed: string | null): closed is string {
+  return Boolean(
+    closed && [voucher.voucherDate, voucher.effectiveDate].map(dateOnly).some((d) => d != null && d <= closed)
+  );
+}
+
+/**
+ * Under the shared management lock, a posted sale dated in the closed period is
+ * cancelled by a current-period correction (online only); null lets the ordinary delete run.
+ */
+async function closedSaleCorrectionTx(
+  tx: DbTransaction,
+  p: { req: Request; companyId: number; voucher: DeletedVoucher; isSale: boolean; offline: boolean }
+) {
+  const { req, companyId, voucher } = p;
+  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  const closed = await companyClosedThroughTx(tx, companyId);
+  if (!p.isSale || voucher.optional || !isDatedInClosedPeriod(voucher, closed)) return null;
+  if (p.offline)
+    throw new VoucherCorrectionError(
+      409,
+      "CLOSED_POS_CORRECTION_ONLINE_REQUIRED",
+      "Closed sales must be corrected online."
+    );
+  return postClosedPosPriceCorrectionTx(
+    tx,
+    {
+      voucherId: voucher.id,
+      currentCompanyId: companyId,
+      userId: req.session.userId!,
+      username: req.session.username ?? "",
+      userRole: "Admin",
+      canSellNegativeStock: false,
+      body: {
+        description: undefined,
+        items: [],
+        paymentAccountType: undefined,
+        paymentAccountId: undefined,
+        isCreditSale: undefined,
+        voucherDate: undefined,
+        locationId: undefined,
+      },
+    },
+    { cancel: true }
+  );
+}
+
+/** Offline (factory LAN / PC entry): record the sale cancellation or payment delete for replay, in this transaction. */
+async function captureOfflineDeleteTx(
+  tx: DbTransaction,
+  p: {
+    req: Request;
+    companyId: number;
+    voucher: DeletedVoucher;
+    lanCapture: boolean;
+    pcEntry: boolean;
+    isSale: boolean;
+    offlinePayment: boolean;
+    paymentBefore: string | null;
+  }
+) {
+  const { req, companyId, voucher, pcEntry, isSale, offlinePayment, paymentBefore } = p;
+  const offline = p.lanCapture || pcEntry;
+  // Factory LAN server during an outage: record the cancellation for
+  // replay on the sale's stream, in this transaction.
+  if (offline && isSale) {
+    await capturePosSaleCancelOfflineTx(tx, { companyId, voucher, req });
+  }
+  if (pcEntry) assertPcLocalCaptured(isSale || Boolean(offlinePayment && paymentBefore));
+  if (offline && offlinePayment && paymentBefore) {
+    await capturePhase9PaymentDeleteTx(tx, {
+      ...paymentFollowUpActor(req),
+      localVoucherId: voucher.id,
+      voucherRef: await phase9PaymentVoucherRefTx(tx, voucher.id),
+      beforeSha256: paymentBefore,
+    });
+  }
+}
+
+function sendDeleteCorrectionRefusal(res: Response, error: unknown): boolean {
+  if (!(error instanceof VoucherCorrectionError)) return false;
+  res.status(409).json({ message: error.message, code: error.code });
+  return true;
+}
+
 export function registerVoucherDeleteRoutes(app: Express) {
   // Delete a voucher (Admin only)
   app.delete(
@@ -205,7 +350,7 @@ export function registerVoucherDeleteRoutes(app: Express) {
 
         // Get voucher and entries before deleting for balance sync
         const voucher = await storage.getVoucherById(id);
-        if (!voucher) {
+        if (!voucher || voucher.companyId !== req.session.currentCompanyId) {
           return res.status(404).json({ message: "Voucher not found" });
         }
 
@@ -218,26 +363,18 @@ export function registerVoucherDeleteRoutes(app: Express) {
         const occurredAt = new Date().toISOString();
 
         // Wrap balance sync and deletion in a transaction
-        const lanCapture = isPhase9LanPrimary();
-        // A PC's offline copy records Payment / Receipt deletes and POS sale
-        // cancellations for the cloud, and refuses every other delete (it could
-        // not be replayed).
-        const pcEntry = pcLocalEntryMode();
-        const isPaymentVoucher = voucher.voucherType === "Payment" || voucher.voucherType === "Receipt";
-        const isSale = voucher.voucherType === "Sales";
-        if (pcEntry && !isPaymentVoucher && !isSale) {
-          return res.status(423).json({ code: "OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED" });
-        }
-        // Plan batch 4: Payment / Receipt deletes are recorded too (their drill gates them on the LAN).
-        const offlinePayment =
-          isPaymentVoucher && (pcEntry || phase9PlanBatchApproved(readFactoryEdgeConfiguration(), 4));
-        if (lanCapture && voucher.voucherType !== "Sales" && !offlinePayment) {
-          return res.status(409).json({
-            code: "EDGE_VOUCHER_DELETE_OFFLINE_SALES_ONLY",
-            message: offlineEdgeText("voucherDeleteSalesOnly", req.headers["accept-language"]),
+        const mode = offlineDeleteMode(req, voucher);
+        if ("refusal" in mode) return res.status(mode.refusal.status).json(mode.refusal.body);
+        const { lanCapture, pcEntry, isSale, offlinePayment } = mode;
+        const correction = await db.transaction(async (tx) => {
+          const closedSale = await closedSaleCorrectionTx(tx, {
+            req,
+            companyId,
+            voucher,
+            isSale,
+            offline: lanCapture || pcEntry,
           });
-        }
-        await db.transaction(async (tx) => {
+          if (closedSale) return closedSale;
           const paymentBefore =
             (lanCapture || pcEntry) && offlinePayment ? await phase9PaymentSnapshotTx(tx, companyId, voucher.id) : null;
           await deleteVoucherTx(tx, {
@@ -248,21 +385,19 @@ export function registerVoucherDeleteRoutes(app: Express) {
             actor: { userId: req.session.userId, username: req.session.username },
             retirementActor: sessionRetirementActor(req),
           });
-          // Factory LAN server during an outage: record the cancellation for
-          // replay on the sale's stream, in this transaction.
-          if ((lanCapture || pcEntry) && isSale) {
-            await capturePosSaleCancelOfflineTx(tx, { companyId, voucher, req });
-          }
-          if (pcEntry) assertPcLocalCaptured(isSale || Boolean(offlinePayment && paymentBefore));
-          if ((lanCapture || pcEntry) && offlinePayment && paymentBefore) {
-            await capturePhase9PaymentDeleteTx(tx, {
-              ...paymentFollowUpActor(req),
-              localVoucherId: voucher.id,
-              voucherRef: await phase9PaymentVoucherRefTx(tx, voucher.id),
-              beforeSha256: paymentBefore,
-            });
-          }
+          await captureOfflineDeleteTx(tx, {
+            req,
+            companyId,
+            voucher,
+            lanCapture,
+            pcEntry,
+            isSale,
+            offlinePayment,
+            paymentBefore,
+          });
         });
+
+        if (correction) return res.status(correction.status).json(correction.body);
 
         // A deleted cash sale must leave the intercompany POS mirror for its date.
         // The rebuild is atomic and never throws; a failure is logged and leaves
@@ -282,6 +417,7 @@ export function registerVoucherDeleteRoutes(app: Express) {
         );
         res.json({ message: "Voucher deleted successfully" });
       } catch (error: unknown) {
+        if (sendDeleteCorrectionRefusal(res, error)) return;
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }

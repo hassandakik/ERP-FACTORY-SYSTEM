@@ -1,0 +1,354 @@
+{
+  "directory": "server/services/intercompany",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "payment-core",
+      "entries": [
+        "server/services/intercompany/paymentAllocationCore.ts"
+      ],
+      "files": 43,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "trade-sync",
+      "entries": [
+        "server/services/intercompany/tradeSync.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "capture-cutover-baseline",
+      "entries": [
+        "server/services/intercompany/capturePropertiesCutoverBaseline.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "receipt",
+      "entries": [
+        "server/services/intercompany/receipt.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "shared-charge-sync",
+      "entries": [
+        "server/services/intercompany/sharedChargeSync.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "trading-provisioning",
+      "entries": [
+        "server/services/intercompany/tradingAccountProvisioning.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "cancel",
+      "entries": [
+        "server/services/intercompany/cancel.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "container-trading-import",
+      "entries": [
+        "server/services/intercompany/containerTradingImport.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "linked-offload-read-model",
+      "entries": [
+        "server/services/intercompany/linkedOffloadReadModel.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "payment-sync",
+      "entries": [
+        "server/services/intercompany/paymentSync.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "historical-receipt",
+      "entries": [
+        "server/services/intercompany/historicalReceiptAccounting.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "container-trading-workbook",
+      "entries": [
+        "server/services/intercompany/containerTradingWorkbook.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "daybook-legacy-import-consolidation",
+      "entries": [
+        "server/services/intercompany/daybookLegacyImportConsolidation.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "destination-stock-mapping",
+      "entries": [
+        "server/services/intercompany/destinationStockMapping.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "historical-linked-trade-edit",
+      "entries": [
+        "server/services/intercompany/historicalLinkedTradeEdit.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "historical-otw-conversion",
+      "entries": [
+        "server/services/intercompany/historicalOtwConversionService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "import-verified-factory-purchase",
+      "entries": [
+        "server/services/intercompany/importVerifiedFactoryPurchase.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "linked-trade-physical-delete",
+      "entries": [
+        "server/services/intercompany/linkedTradePhysicalDelete.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "list-existing-po-review",
+      "entries": [
+        "server/services/intercompany/listExistingPoReview.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "prepare-parent-cutover-plan",
+      "entries": [
+        "server/services/intercompany/preparePropertiesParentCutoverPlan.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "properties-credit-handover",
+      "entries": [
+        "server/services/intercompany/propertiesCreditHandover.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "read-centralized-supplier-history",
+      "entries": [
+        "server/services/intercompany/readCentralizedSupplierHistory.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "read-freight-statement",
+      "entries": [
+        "server/services/intercompany/readPropertiesFreightStatement.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    }
+  ],
+  "kept": [
+    "server/services/intercompany/accessiblePaymentPair.ts",
+    "server/services/intercompany/cancel.ts",
+    "server/services/intercompany/confirmMirroredPayment.ts",
+    "server/services/intercompany/confirmSharedCharge.ts",
+    "server/services/intercompany/containerTradingImport.ts",
+    "server/services/intercompany/cutoverAuditJson.ts",
+    "server/services/intercompany/cutoverAuditResources.ts",
+    "server/services/intercompany/daybookLinkedPurchaseNarration.ts",
+    "server/services/intercompany/destinationStockMapping.ts",
+    "server/services/intercompany/destinationStockPreview.ts",
+    "server/services/intercompany/getTradingSetup.ts",
+    "server/services/intercompany/historicalFreightAccount.ts",
+    "server/services/intercompany/intercompanyImportVoucherLines.ts",
+    "server/services/intercompany/legacyProfitNetting.ts",
+    "server/services/intercompany/linkedLineGuard.ts",
+    "server/services/intercompany/linkedReceiptLifecycle.ts",
+    "server/services/intercompany/linkedReceiptStockEvidence.ts",
+    "server/services/intercompany/loadCancellableTrade.ts",
+    "server/services/intercompany/loadReceivableLinkedTrade.ts",
+    "server/services/intercompany/localSupplierVoucherIntent.ts",
+    "server/services/intercompany/lockAndReleaseCancelledTrade.ts",
+    "server/services/intercompany/normalVoucherMatching.ts",
+    "server/services/intercompany/pairedPaymentAuthorization.ts",
+    "server/services/intercompany/parentImportDestinationRead.ts",
+    "server/services/intercompany/paymentQueries.ts",
+    "server/services/intercompany/paymentSync.ts",
+    "server/services/intercompany/planLinkedContainerSale.ts",
+    "server/services/intercompany/planLinkedReceiptInverse.ts",
+    "server/services/intercompany/planLinkedTradeReceipt.ts",
+    "server/services/intercompany/postIntercompanyImportDocuments.ts",
+    "server/services/intercompany/previewSharedChargeAllocation.ts",
+    "server/services/intercompany/projectCreditPairs.ts",
+    "server/services/intercompany/propertiesFreightHandover.ts",
+    "server/services/intercompany/propertiesProductionCutoverExecution.ts",
+    "server/services/intercompany/propertiesPurchasingPolicy.ts",
+    "server/services/intercompany/propertiesTestCutoverAuthority.ts",
+    "server/services/intercompany/propertiesTestCutoverExecution.ts",
+    "server/services/intercompany/purchaseOrderDestination.ts",
+    "server/services/intercompany/receipt.ts",
+    "server/services/intercompany/receivingAccess.ts",
+    "server/services/intercompany/resolveIntercompanyImportLines.ts",
+    "server/services/intercompany/reviewSupplierParentCutover.ts",
+    "server/services/intercompany/sharedChargePermissions.ts",
+    "server/services/intercompany/sharedChargeSync.ts",
+    "server/services/intercompany/sharedChargeSyncHelpers.ts",
+    "server/services/intercompany/stockMatchingMessages.ts",
+    "server/services/intercompany/supplierCentralizationService.ts",
+    "server/services/intercompany/supplierDestinationRead.ts",
+    "server/services/intercompany/supplierTransferReconciliation.ts",
+    "server/services/intercompany/tradeSync.ts",
+    "server/services/intercompany/tradeSyncApplyCostDeltasTx.ts",
+    "server/services/intercompany/tradeSyncHelpers.ts",
+    "server/services/intercompany/tradeSyncLoadTradeTx.ts",
+    "server/services/intercompany/transferReferenceConflict.ts"
+  ],
+  "moves": {
+    "server/services/intercompany/analyzeCutoverEvidence.ts": "server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence.ts",
+    "server/services/intercompany/applyHistoricalOtwRehearsalTx.ts": "server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx.ts",
+    "server/services/intercompany/applyHistoricalOtwStockMetadata.ts": "server/services/intercompany/payment-core/applyHistoricalOtwStockMetadata.ts",
+    "server/services/intercompany/applySupplierTransferRehearsalTx.ts": "server/services/intercompany/payment-core/applySupplierTransferRehearsalTx.ts",
+    "server/services/intercompany/assertOriginalVoucherEvidence.ts": "server/services/intercompany/payment-core/assertOriginalVoucherEvidence.ts",
+    "server/services/intercompany/buildPropertiesOtwScopedReview.ts": "server/services/intercompany/historical-otw-conversion/buildPropertiesOtwScopedReview.ts",
+    "server/services/intercompany/capturePropertiesCutoverBaseline.ts": "server/services/intercompany/capture-cutover-baseline/capturePropertiesCutoverBaseline.ts",
+    "server/services/intercompany/collectAuditPartitions.ts": "server/services/intercompany/payment-core/collectAuditPartitions.ts",
+    "server/services/intercompany/collectCutoverCompanyControls.ts": "server/services/intercompany/payment-core/collectCutoverCompanyControls.ts",
+    "server/services/intercompany/collectCutoverDocuments.ts": "server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments.ts",
+    "server/services/intercompany/committedHistoricalLifecycleAuthority.ts": "server/services/intercompany/historical-receipt/committedHistoricalLifecycleAuthority.ts",
+    "server/services/intercompany/containerDestinationPosting.ts": "server/services/intercompany/container-trading-import/containerDestinationPosting.ts",
+    "server/services/intercompany/containerImportPlan.ts": "server/services/intercompany/container-trading-workbook/containerImportPlan.ts",
+    "server/services/intercompany/containerTradingWorkbook.ts": "server/services/intercompany/container-trading-workbook/containerTradingWorkbook.ts",
+    "server/services/intercompany/cutoverAuditCore.ts": "server/services/intercompany/payment-core/cutoverAuditCore.ts",
+    "server/services/intercompany/daybookLegacyImportConsolidation.ts": "server/services/intercompany/daybook-legacy-import-consolidation/daybookLegacyImportConsolidation.ts",
+    "server/services/intercompany/destinationPurchaseNarration.ts": "server/services/intercompany/shared/destinationPurchaseNarration.ts",
+    "server/services/intercompany/existingPoReview.ts": "server/services/intercompany/list-existing-po-review/existingPoReview.ts",
+    "server/services/intercompany/freightStatementContinuity.ts": "server/services/intercompany/read-freight-statement/freightStatementContinuity.ts",
+    "server/services/intercompany/historicalGroupBridge.ts": "server/services/intercompany/payment-core/historicalGroupBridge.ts",
+    "server/services/intercompany/historicalLifecyclePolicy.ts": "server/services/intercompany/payment-core/historicalLifecyclePolicy.ts",
+    "server/services/intercompany/historicalLinkedTradeEdit.ts": "server/services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit.ts",
+    "server/services/intercompany/historicalOtwCapitalization.ts": "server/services/intercompany/payment-core/historicalOtwCapitalization.ts",
+    "server/services/intercompany/historicalOtwConversionService.ts": "server/services/intercompany/historical-otw-conversion/historicalOtwConversionService.ts",
+    "server/services/intercompany/historicalOtwGroupPreflight.ts": "server/services/intercompany/capture-cutover-baseline/historicalOtwGroupPreflight.ts",
+    "server/services/intercompany/historicalOtwJournalPlan.ts": "server/services/intercompany/payment-core/historicalOtwJournalPlan.ts",
+    "server/services/intercompany/historicalOtwPostChecks.ts": "server/services/intercompany/payment-core/historicalOtwPostChecks.ts",
+    "server/services/intercompany/historicalOtwProvenance.ts": "server/services/intercompany/payment-core/historicalOtwProvenance.ts",
+    "server/services/intercompany/historicalOtwStockMapping.ts": "server/services/intercompany/payment-core/historicalOtwStockMapping.ts",
+    "server/services/intercompany/historicalOtwStockMetadata.ts": "server/services/intercompany/payment-core/historicalOtwStockMetadata.ts",
+    "server/services/intercompany/historicalPeriodicPurchaseEvidence.ts": "server/services/intercompany/payment-core/historicalPeriodicPurchaseEvidence.ts",
+    "server/services/intercompany/historicalPoCostAdjustment.ts": "server/services/intercompany/historical-linked-trade-edit/historicalPoCostAdjustment.ts",
+    "server/services/intercompany/historicalReceiptAccounting.ts": "server/services/intercompany/historical-receipt/historicalReceiptAccounting.ts",
+    "server/services/intercompany/historicalSourcePoNumbers.ts": "server/services/intercompany/payment-core/historicalSourcePoNumbers.ts",
+    "server/services/intercompany/importVerifiedFactoryPurchase.ts": "server/services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase.ts",
+    "server/services/intercompany/kinshasaEurogulfCatalog.ts": "server/services/intercompany/payment-core/kinshasaEurogulfCatalog.ts",
+    "server/services/intercompany/kinshasaHistoricalStockProof.ts": "server/services/intercompany/payment-core/kinshasaHistoricalStockProof.ts",
+    "server/services/intercompany/legacyImportVoucherProjection.ts": "server/services/intercompany/daybook-legacy-import-consolidation/legacyImportVoucherProjection.ts",
+    "server/services/intercompany/linkedOffloadChargeDisplay.ts": "server/services/intercompany/linked-offload-read-model/linkedOffloadChargeDisplay.ts",
+    "server/services/intercompany/linkedOffloadReadModel.ts": "server/services/intercompany/linked-offload-read-model/linkedOffloadReadModel.ts",
+    "server/services/intercompany/linkedProductPair.test.ts": "server/services/intercompany/trade-sync/linkedProductPair.test.ts",
+    "server/services/intercompany/linkedProductPair.ts": "server/services/intercompany/trade-sync/linkedProductPair.ts",
+    "server/services/intercompany/linkedReceiptLocalCharges.ts": "server/services/intercompany/receipt/linkedReceiptLocalCharges.ts",
+    "server/services/intercompany/linkedReceiptSettlement.ts": "server/services/intercompany/receipt/linkedReceiptSettlement.ts",
+    "server/services/intercompany/linkedTradePhysicalDelete.ts": "server/services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDelete.ts",
+    "server/services/intercompany/linkedTradePhysicalDeleteHelpers.ts": "server/services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDeleteHelpers.ts",
+    "server/services/intercompany/listExistingPoReview.ts": "server/services/intercompany/list-existing-po-review/listExistingPoReview.ts",
+    "server/services/intercompany/parentCutoverTopology.ts": "server/services/intercompany/prepare-parent-cutover-plan/parentCutoverTopology.ts",
+    "server/services/intercompany/paymentAllocationCore.ts": "server/services/intercompany/payment-core/paymentAllocationCore.ts",
+    "server/services/intercompany/paymentMoney.ts": "server/services/intercompany/payment-core/paymentMoney.ts",
+    "server/services/intercompany/phase2ReviewEvidence.ts": "server/services/intercompany/payment-core/phase2ReviewEvidence.ts",
+    "server/services/intercompany/planPropertiesCreditHandover.ts": "server/services/intercompany/properties-credit-handover/planPropertiesCreditHandover.ts",
+    "server/services/intercompany/planScopedHistoricalStock.ts": "server/services/intercompany/payment-core/planScopedHistoricalStock.ts",
+    "server/services/intercompany/prepareHistoricalOtwPlan.ts": "server/services/intercompany/payment-core/prepareHistoricalOtwPlan.ts",
+    "server/services/intercompany/preparePropertiesParentCutoverPlan.ts": "server/services/intercompany/prepare-parent-cutover-plan/preparePropertiesParentCutoverPlan.ts",
+    "server/services/intercompany/propertiesCreditHandover.ts": "server/services/intercompany/properties-credit-handover/propertiesCreditHandover.ts",
+    "server/services/intercompany/propertiesCutoverConsolidation.ts": "server/services/intercompany/payment-core/propertiesCutoverConsolidation.ts",
+    "server/services/intercompany/propertiesCutoverPinnedReports.ts": "server/services/intercompany/payment-core/propertiesCutoverPinnedReports.ts",
+    "server/services/intercompany/propertiesCutoverWorkpaper.ts": "server/services/intercompany/payment-core/propertiesCutoverWorkpaper.ts",
+    "server/services/intercompany/propertiesParentCutoverRehearsal.ts": "server/services/intercompany/payment-core/propertiesParentCutoverRehearsal.ts",
+    "server/services/intercompany/propertiesProductionCutoverApproval.ts": "server/services/intercompany/historical-receipt/propertiesProductionCutoverApproval.ts",
+    "server/services/intercompany/propertiesTradingSetupPlan.ts": "server/services/intercompany/payment-core/propertiesTradingSetupPlan.ts",
+    "server/services/intercompany/propertiesTradingSetupRehearsal.ts": "server/services/intercompany/payment-core/propertiesTradingSetupRehearsal.ts",
+    "server/services/intercompany/protectedContainerHistory.ts": "server/services/intercompany/payment-core/protectedContainerHistory.ts",
+    "server/services/intercompany/provisionTradingRelationshipAccounts.ts": "server/services/intercompany/trading-provisioning/provisionTradingRelationshipAccounts.ts",
+    "server/services/intercompany/readCentralizedSupplierHistory.ts": "server/services/intercompany/read-centralized-supplier-history/readCentralizedSupplierHistory.ts",
+    "server/services/intercompany/readLinkedOffloadCharges.ts": "server/services/intercompany/linked-offload-read-model/readLinkedOffloadCharges.ts",
+    "server/services/intercompany/readPropertiesFreightStatement.ts": "server/services/intercompany/read-freight-statement/readPropertiesFreightStatement.ts",
+    "server/services/intercompany/receivedPartnerHistory.ts": "server/services/intercompany/payment-core/receivedPartnerHistory.ts",
+    "server/services/intercompany/recordScopedHistoricalStock.ts": "server/services/intercompany/payment-core/recordScopedHistoricalStock.ts",
+    "server/services/intercompany/resolveLinkedProductPair.ts": "server/services/intercompany/trade-sync/resolveLinkedProductPair.ts",
+    "server/services/intercompany/retainedPartnerSuppliers.ts": "server/services/intercompany/payment-core/retainedPartnerSuppliers.ts",
+    "server/services/intercompany/supplierContinuityStatement.ts": "server/services/intercompany/read-centralized-supplier-history/supplierContinuityStatement.ts",
+    "server/services/intercompany/supplierCutoverProjection.ts": "server/services/intercompany/capture-cutover-baseline/supplierCutoverProjection.ts",
+    "server/services/intercompany/supplierHistoryEvidence.ts": "server/services/intercompany/payment-core/supplierHistoryEvidence.ts",
+    "server/services/intercompany/supplierTransferPlan.ts": "server/services/intercompany/payment-core/supplierTransferPlan.ts",
+    "server/services/intercompany/technicalProfitNetting.ts": "server/services/intercompany/payment-core/technicalProfitNetting.ts",
+    "server/services/intercompany/tradeRevisionMath.ts": "server/services/intercompany/payment-core/tradeRevisionMath.ts",
+    "server/services/intercompany/tradingAccountProvisioning.ts": "server/services/intercompany/trading-provisioning/tradingAccountProvisioning.ts",
+    "server/services/intercompany/tradingProvisioningMessages.ts": "server/services/intercompany/trading-provisioning/tradingProvisioningMessages.ts",
+    "server/services/intercompany/tradingProvisioningPlan.ts": "server/services/intercompany/trading-provisioning/tradingProvisioningPlan.ts",
+    "server/services/intercompany/verifiedFactoryPurchasingOrigin.ts": "server/services/intercompany/import-verified-factory-purchase/verifiedFactoryPurchasingOrigin.ts",
+    "server/services/intercompany/verifyOtwPoReferenceScope.ts": "server/services/intercompany/payment-core/verifyOtwPoReferenceScope.ts"
+  }
+}

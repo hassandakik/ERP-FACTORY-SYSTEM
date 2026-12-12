@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Request } from "express";
 import { MAX_REF_SAC_LABELS, refSacLabelRequest, refSacLabelResponse, type RefSacLabelJob } from "../shared/factoryRefSacLabels";
-import { buildRefSacLabelHtml, barcodeDataUrl, formatRefSacWeight } from "../client/src/pages/factory/refSacLabelHtml";
-import { buildRefSacZpl, refSacZplField } from "../client/src/pages/factory/refSacLabelZpl";
-import { assertRefSacPrintImagesReady } from "../client/src/pages/factory/refSacPrintReadiness";
+import { buildRefSacLabelHtml, barcodeDataUrl, formatRefSacWeight } from "../client/src/pages/factory/bales-hub/refSacLabelHtml";
+import { buildRefSacZpl, refSacZplField } from "../client/src/pages/factory/bales-hub/refSacLabelZpl";
+import { assertRefSacPrintImagesReady } from "../client/src/pages/factory/bales-hub/refSacPrintReadiness";
 import { resolveFactoryBackendAccessRequirement } from "../server/middleware/factoryBackendAccessBoundary";
 
 const base = { expectedCompanyId: 1, layout: "sticker", includePrice: false } as const;

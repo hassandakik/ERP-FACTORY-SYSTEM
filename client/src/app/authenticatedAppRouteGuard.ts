@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { computeFactoryDefaultPage, computeFactoryGuardRedirect } from "./factoryAccessGuard";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import type { FactoryAccess } from "./useAuthenticatedAppData";
@@ -65,16 +66,20 @@ export function resolveAuthenticatedAppRoute({
   // Explicit denials are not stale assets or a slow connection. Never mount a
   // Factory page using an older grant after a server denial, or redirect a
   // disabled Factory profile repeatedly between the root and a Factory page.
-  if (isFactoryCompany && userRole !== "POS" && (myAccessDenied || myAccess?.hasFactoryAccess === false)) {
+  if (
+    isFactoryCompany &&
+    !hasRolePermission(userRole, "pos.terminal") &&
+    (myAccessDenied || myAccess?.hasFactoryAccess === false)
+  ) {
     decision = { kind: "access-denied" };
   } else if (
     // All Daybook is intentionally unavailable to ERP Tester, including direct links.
-    userRole === "ERP Tester" &&
+    hasRolePermission(userRole, "restricted.erp_tester") &&
     (currentLocation === "/transaction-journal" || currentLocation.startsWith("/transaction-journal/"))
   ) {
     decision = { kind: "redirect", to: "/daybook" };
   } else if (
-    userRole === "ERP Tester" &&
+    hasRolePermission(userRole, "restricted.erp_tester") &&
     /(?:^|[\\/_-])(?:settings|configuration|setup)(?=$|[\\/_-])/.test(currentLocation.toLowerCase())
   ) {
     const fallback = isPropertiesCompany

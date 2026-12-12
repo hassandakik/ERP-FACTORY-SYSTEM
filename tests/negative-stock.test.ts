@@ -22,7 +22,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { adjustInventory, receiveInventoryAtValue, reverseInventoryByExactValue } from "../server/inventoryHelper";
-import { restoreInventoryByExactValue } from "../server/services/inventory/exactValueInventory";
+import { restoreInventoryByExactValue } from "../server/services/inventory/value-exact-reversal/exactValueInventory";
 import { relievedValue } from "../server/services/accounting/perpetualInventory/saleCogs";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
@@ -31,7 +31,7 @@ const TEST_PREFIX = "w11neg";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let item: number;
 
 async function row() {

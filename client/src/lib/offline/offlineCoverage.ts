@@ -1,3 +1,5 @@
+import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 /**
  * Standalone browser offline mode (Phase 15): which writes a laptop's browser
  * may save while it has no internet, and why every other write must wait.
@@ -21,7 +23,7 @@ export interface SupportedOfflineWrite {
 
 function amount(value: unknown): string {
   const n = Number(value);
-  return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "";
+  return Number.isFinite(n) ? formatNumber(n, { maximumFractionDigits: 2 }) : "";
 }
 
 function sumEntries(entries: unknown): string {
@@ -55,7 +57,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "stock.transfer.v1",
     stream: "stock",
     method: "POST",
-    path: "/api/stock-transfers",
+    path: API.stockTransfers.root.path,
     title: "Stock transfer",
     label: (input) => `${lineCount(input.items)} line(s)`,
   },
@@ -63,7 +65,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "stock.item-create.v1",
     stream: "stock",
     method: "POST",
-    path: "/api/stock-items",
+    path: API.stockItems.list.path,
     title: "New stock item",
     label: (input) => String(input.code ?? "").slice(0, 50),
   },

@@ -1,6 +1,6 @@
 /**
  * French catalogue translation routes
- * (server/routes/factory/factoryFrenchTranslationRoutes.ts) over HTTP, one
+ * (server/routes/factory/french-translation/factoryFrenchTranslationRoutes.ts) over HTTP, one
  * rolled-back factory company per test: search and status filters, product
  * and category edits with invalid, missing and another company's ids, the
  * template download, the import preview (missing file, missing columns, header

@@ -87,7 +87,7 @@ export function PropertyRentalStatCards({
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-red-600 dark:text-red-400" : ""}`}
+            className={`text-lg font-bold ${isPropertiesRental ? "text-destructive-soft-foreground" : ""}`}
             data-testid={`stat-${testIdPrefix}-total-guarantee`}
           >
             {guaranteeValue}
@@ -105,7 +105,7 @@ export function PropertyRentalStatCards({
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div
-            className={`text-lg font-bold ${summaryPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}
+            className={`text-lg font-bold ${summaryPaid > 0 ? "text-success-soft-foreground" : ""}`}
             data-testid={`stat-${testIdPrefix}-total-paid`}
           >
             {paidValue}
@@ -130,7 +130,7 @@ export function PropertyRentalStatCards({
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+            className={`text-lg font-bold ${isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
             data-testid={`stat-${testIdPrefix}-total-outstanding`}
           >
             {summaryMoney(totals.totalOwed)}
@@ -153,7 +153,7 @@ export function PropertyRentalStatCards({
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+            className={`text-lg font-bold ${isPropertiesRental ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
             data-testid={`stat-${testIdPrefix}-total-credit`}
           >
             {summaryMoney(totals.totalCredit)}

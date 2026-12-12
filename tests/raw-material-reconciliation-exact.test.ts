@@ -35,7 +35,7 @@ vi.mock("../server/db", async () => {
   };
 });
 
-import { getRawMaterialReconciliation } from "../server/services/factory/rawMaterialReconciliation";
+import { getRawMaterialReconciliation } from "../server/services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 
 describe("raw material reconciliation", () => {
   it("sums kg exactly", async () => {

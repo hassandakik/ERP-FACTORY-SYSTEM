@@ -10,8 +10,8 @@ import {
   setRemoteControlMouseCapability,
   startRemoteControlSession,
   stopRemoteControlSession,
-} from "../server/services/remoteControlSessionService";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-control-session/remoteControlSessionService";
+import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
 
 // Keep controller-company and target-company safety behavior covered together.

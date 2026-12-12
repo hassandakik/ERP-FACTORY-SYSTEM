@@ -33,7 +33,7 @@ export {
 /**
  * Gapless voucher number counters (phase 22 A, PE8/G9): one row per company,
  * number prefix (voucher type) and year, locked FOR UPDATE by
- * allocateVoucherNumberTx (server/services/accounting/voucherNumbering.ts).
+ * allocateVoucherNumberTx (server/services/accounting/voucher/voucherNumbering.ts).
  * Also created at boot by ensureRuntimeSchema.
  */
 export const voucherNumberSequences = pgTable(

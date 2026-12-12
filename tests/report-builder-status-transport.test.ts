@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readReportDeliveryReceipt } from "../server/services/reportBuilder/deliveryStatusTransport";
+import { readReportDeliveryReceipt } from "../server/services/reportBuilder/automation-runtime/deliveryStatusTransport";
 vi.mock("../server/services/whatsappGreenApiTransport", () => ({
   baseUrl: (_instance: string, _token: string, method: string) => "https://api.greenapi.com/" + method,
 }));

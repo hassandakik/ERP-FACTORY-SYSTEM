@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectAuditPartitions } from "../server/services/intercompany/collectAuditPartitions";
+import { collectAuditPartitions } from "../server/services/intercompany/payment-core/collectAuditPartitions";
 
 describe("historical audit keyset evidence", () => {
   const rows = Array.from({ length: 97689 }, (_, i) => ({ id: i * 2 + 1 }));

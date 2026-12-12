@@ -7,7 +7,7 @@ import {
   rollbackRemoteSupportRollout,
   updateRemoteSupportRollout,
 } from "../server/services/remoteSupportRollout";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 describe("remote support controlled rollout", () => {
   beforeEach(() => {

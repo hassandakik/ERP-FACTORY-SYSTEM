@@ -294,6 +294,10 @@ runs `npm start`, which is:
 node scripts/db/migrate.mjs deploy && node --import ./server/startupPreload.mjs ... dist/index.js
 ```
 
+The runner connects with `MIGRATION_DATABASE_URL` when it is set, else
+`DATABASE_URL`. Set it to the owner once the server runs as the restricted
+`erp_app` role: [database-runtime-role.md](database-runtime-role.md).
+
 `deploy` runs in its own process before the server starts:
 
 1. On an existing ERP database with no migration history (the first deploy

@@ -19,6 +19,7 @@ import {
   type PostOffloadReconciliationResponse,
   type RequestDelegate,
 } from "./factoryApiHelpers";
+import { API } from "@/lib/api/endpoints";
 export type { AppMode } from "./factoryApiHelpers";
 
 const FACTORY_PREFIX = "/api/factory/";
@@ -27,7 +28,7 @@ const POST_OFFLOAD_MUTATION_PATH =
   /^\/api\/factory\/containers\/\d+\/post-offload-charges(?:\/\d+(?:\/legacy-rebuild)?)?(?:\?.*)?$/;
 const CUSTOMER_ORDER_BALE_SCAN_PATH = /^\/api\/factory\/customer-orders\/(\d+)\/bales(?:\?.*)?$/;
 const ALLOWED_SHARED_PREFIXES = [
-  "/api/locations",
+  API.locations.list.path,
   "/api/barcode",
   "/api/auth",
   "/api/company",
@@ -35,26 +36,26 @@ const ALLOWED_SHARED_PREFIXES = [
   "/api/chat",
   "/api/bale-transfers",
   "/api/accounts",
-  "/api/ledger-accounts",
-  "/api/bank-accounts",
-  "/api/vouchers",
+  API.ledgerAccounts.list.path,
+  API.bankAccounts.list.path,
+  API.vouchers.root.path,
   "/api/voucher-detail",
-  "/api/stock-items",
-  "/api/stock-groups",
+  API.stockItems.list.path,
+  API.stockGroups.list.path,
   "/api/stock-adjustments",
-  "/api/stock-transfers",
+  API.stockTransfers.root.path,
   "/api/stock-transfer-import",
-  "/api/containers",
-  "/api/suppliers",
-  "/api/customers",
-  "/api/employees",
+  API.containers.list.path,
+  API.suppliers.list.path,
+  API.customers.list.path,
+  API.employees.list.path,
   "/api/employee-groups",
   "/api/worker-groups",
   "/api/stats",
   "/api/financial",
   "/api/reports",
   "/api/dashboard",
-  "/api/companies",
+  API.companies.list.path,
   "/api/payroll",
   "/api/company-settings",
   "/api/bale-label-prints",
@@ -172,7 +173,7 @@ async function hydrateCompactBaleScanResponse(
   if (!isCustomerOrderBaleScanPatch(payload)) return response;
 
   const orderId = Number(match[1]);
-  const queryKey = ["/api/factory/customer-orders", orderId] as const;
+  const queryKey = [API.factory.customerOrders.path, orderId] as const;
   let current = queryClient.getQueryData(queryKey);
 
   if (!current) {

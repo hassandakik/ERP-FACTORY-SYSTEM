@@ -9,7 +9,7 @@ const CREATE_DATE = "2026-09-10";
 const EDIT_DATE = "2026-09-12";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let alternateCashId: number;
 let alternateContraId: number;
 

@@ -3,16 +3,22 @@
  *
  * Rules and hard limits live in shared/userAccessOverrides.ts. Every role
  * permission check on the server reads the person's map through
- * loadUserPermissionMap, so an override applies on the next request in every
- * session; nothing is cached across requests.
+ * loadUserPermissionMap. Role rows and overrides are held for a few seconds in
+ * permissionMapCache; every write here invalidates it, so an override made on
+ * this instance applies on the next request in every session.
  */
 import { and, eq } from "drizzle-orm";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
 import { userCompanyRoles, userFeatureOverrides } from "@shared/schema";
 import { buildPermissionMap, type PermissionRow } from "../../lib/permissionHelpers";
-import { applyUserFeatureOverrides, type UserFeatureOverride } from "@shared/userAccessOverrides";
-import { getApplicableUserFeatureOverrides, getUserFeatureOverrides } from "./userFeatureOverrideReader";
+import {
+  applyUserFeatureOverrides,
+  isUserOverrideEligibleRole,
+  type UserFeatureOverride,
+} from "@shared/userAccessOverrides";
+import { getUserFeatureOverrides } from "./userFeatureOverrideReader";
+import { invalidatePermissionCache, permissionMapCache } from "./permissionMapCache";
 
 export {
   getApplicableUserFeatureOverrides,
@@ -43,7 +49,7 @@ export async function withLockedCompanyMember<T>(
   userId: string,
   work: (tx: OverrideTransaction, role: string | null) => Promise<T>
 ): Promise<T> {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [membership] = await tx
       .select({ role: userCompanyRoles.role })
       .from(userCompanyRoles)
@@ -52,6 +58,9 @@ export async function withLockedCompanyMember<T>(
       .limit(1);
     return work(tx, membership?.role ?? null);
   });
+  // After commit: a permission read during the transaction may have cached the old rows.
+  invalidatePermissionCache({ companyId, userId });
+  return result;
 }
 
 /** Role rows for the company with this person's overrides applied. */
@@ -62,8 +71,14 @@ export async function loadUserPermissionMap(
   roleRows?: readonly PermissionRow[]
 ): Promise<Map<string, boolean>> {
   const [rows, overrides] = await Promise.all([
-    roleRows ? Promise.resolve(roleRows) : storage.getRoleFeaturePermissions(companyId),
-    getApplicableUserFeatureOverrides(companyId, role, userId),
+    roleRows
+      ? Promise.resolve(roleRows)
+      : permissionMapCache.roleFeaturePermissions(companyId, () => storage.getRoleFeaturePermissions(companyId)),
+    // Same rule as getApplicableUserFeatureOverrides; the role is checked on
+    // every call so a cached entry never outlives a role change.
+    userId && isUserOverrideEligibleRole(role)
+      ? permissionMapCache.userFeatureOverrides(companyId, userId, () => getUserFeatureOverrides(companyId, userId))
+      : Promise.resolve([]),
   ]);
   return applyUserFeatureOverrides(buildPermissionMap([...rows], role), role, overrides);
 }
@@ -101,6 +116,8 @@ export async function replaceUserFeatureOverrides(
     if (previous !== enabled) changes.push({ featureKey, old: previous ?? null, new: enabled });
   }
   if (changes.length === 0) return changes;
+  // withLockedCompanyMember invalidates again after its transaction commits.
+  invalidatePermissionCache({ companyId: input.companyId, userId: input.userId });
 
   const scope = and(eq(userFeatureOverrides.companyId, input.companyId), eq(userFeatureOverrides.userId, input.userId));
   for (const change of changes) {

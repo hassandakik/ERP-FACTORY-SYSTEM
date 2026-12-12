@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { FactoryEdgeOperatorConfirmDialog, operatorErrorCode } from "@/components/FactoryEdgeOperatorConfirmDialog";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { parseEdgeOperatorStatus, type EdgeOperatorStatus } from "@/lib/offline/edgeOperatorStatus";
 
@@ -17,6 +18,14 @@ const REFRESH_MS = 15_000;
  * decisions are made on the cloud operator console (FactoryEdgeConflictsPanel).
  */
 export function FactoryEdgeOperatorPanel() {
+  const company = useOptionalCompany();
+  const selected = company?.selectedCompany;
+  // Never keep site-wide evidence or an open control dialog across company/role changes.
+  if (!selected || company?.isLoading || company?.isSyncingCompany || company?.isCheckingCompanySession || company?.error) return null;
+  return <ScopedFactoryEdgeOperatorPanel key={JSON.stringify([selected.id, selected.role, selected.posViewOnly])} />;
+}
+
+function ScopedFactoryEdgeOperatorPanel() {
   const [status, setStatus] = useState<EdgeOperatorStatus | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,21 +40,22 @@ export function FactoryEdgeOperatorPanel() {
     let controller: AbortController | null = null;
     const load = async () => {
       controller?.abort();
-      controller = new AbortController();
+      const request = new AbortController();
+      controller = request;
       try {
         const res = await fetch("/api/edge/operator/status", {
           credentials: "include",
           cache: "no-store",
-          signal: controller.signal,
+          signal: request.signal,
         });
         if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) {
-          if (active) setStatus(null);
+          if (active && !request.signal.aborted) setStatus(null);
           return;
         }
         const parsed = parseEdgeOperatorStatus(await res.json());
-        if (active) setStatus(parsed);
+        if (active && !request.signal.aborted) setStatus(parsed);
       } catch {
-        if (active && !controller?.signal.aborted) setStatus(null);
+        if (active && !request.signal.aborted) setStatus(null);
       }
     };
     void load();
@@ -89,8 +99,8 @@ export function FactoryEdgeOperatorPanel() {
           data-testid="factory-edge-handover-state"
           className={
             status.handoverReady
-              ? "rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
-              : "rounded bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+              ? "rounded bg-success-soft px-2 py-0.5 text-xs font-medium text-success-soft-foreground"
+              : "rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-soft-foreground"
           }
         >
           {status.handoverReady ? t("edge.operator.handoverReady") : t("edge.operator.handoverBlocked")}
@@ -112,7 +122,7 @@ export function FactoryEdgeOperatorPanel() {
       </p>
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-left text-muted-foreground">
+          <tr className="text-start text-muted-foreground">
             <th className="font-medium">{t("edge.operator.stream")}</th>
             <th className="font-medium">{t("edge.operator.pending")}</th>
             <th className="font-medium">{t("edge.operator.stagedNotApplied")}</th>

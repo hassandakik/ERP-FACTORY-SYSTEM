@@ -5,8 +5,8 @@ import {
   readTemplateVersionSchema,
 } from "@shared/reportBuilder/templateCommands";
 import { authorizeDefinition, parseCommand, templateContext, type TemplateGrant } from "./templateAccess";
-import { TemplateRepository, readDefinition, summarizeVersion } from "./templateRepository";
-import { templateReadinessIssues } from "./templateValidation";
+import { TemplateRepository, readDefinition, summarizeVersion } from "./automation-grant/templateRepository";
+import { templateReadinessIssues } from "./financial-amounts/templateValidation";
 
 /** List permission grants owner-company template metadata, never definitions or data. */
 export async function listReportTemplates(input: unknown, grant: TemplateGrant) {

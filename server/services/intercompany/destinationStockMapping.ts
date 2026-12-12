@@ -7,7 +7,7 @@
  * The caller inserts all creations in its existing import transaction.
  */
 import { stockMatchingMessages as messages } from "./stockMatchingMessages";
-import type { KinshasaHistoricalStockProof } from "./kinshasaHistoricalStockProof";
+import type { KinshasaHistoricalStockProof } from "./payment-core/kinshasaHistoricalStockProof";
 
 export type StockIdentity = {
   id: number;

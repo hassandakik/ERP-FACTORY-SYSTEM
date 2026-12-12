@@ -1,0 +1,238 @@
+// Extracted from ./CombinedInventory.tsx to keep that module under the source-size cap.
+import { searchAny } from "@shared/searchNormalization";
+import { useEffect, useMemo, useRef } from "react";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import type { CombinedInventoryProps, StockGroupSummary } from "./CombinedInventoryTypes";
+import { loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
+import { useCombinedInventoryData } from "./useCombinedInventoryData";
+
+export function useCombinedInventoryState({ headerActions }: CombinedInventoryProps = {}) {
+  const combinedInventoryData = useCombinedInventoryData();
+  const {
+    search,
+    setSearch,
+    viewMode,
+    setViewMode,
+    selectedGroupId,
+    setSelectedGroupId,
+    includeZero,
+    setIncludeZero,
+    formatAmount,
+    selectedCompany,
+    toast,
+    otwContainers,
+    inventoryPage,
+    isFetchingInventory,
+    isInventoryError,
+    refetchInventory,
+    inventoryRows,
+    inventoryTotal,
+    inventoryTotalPages,
+    filtersReady,
+    exportSourcesReady,
+    inventoryComplete,
+    filterLoadError,
+    loadingFullInventory,
+    loadAllInventory,
+    isLoading,
+    isLoadingOtw,
+    loadedOtwCount,
+    calculateCombinedData,
+  } = combinedInventoryData;
+
+  const costFields = useErpCostFields();
+  // Both inventory and container costs contribute to every derived monetary
+  // column. Until both permissions are resolved, expose quantities only.
+  const costFieldsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
+  const costAllowedRef = useRef(costFieldsAllowed);
+  costAllowedRef.current = costFieldsAllowed;
+  const exportRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => exportRequest.current?.abort(), [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]);
+
+  const combinedData = useMemo(() => calculateCombinedData(inventoryRows), [calculateCombinedData, inventoryRows]);
+
+  const filteredAll = useMemo(() => {
+    if (!search.trim()) return combinedData;
+    return combinedData.filter((r) => searchAny(search, r.stockItemName, r.stockItemCode));
+  }, [combinedData, search]);
+
+  const stockGroups = useMemo((): StockGroupSummary[] => {
+    const groupMap = new Map<string, StockGroupSummary>();
+    const key = (id: number | null) => (id === null ? "__null__" : String(id));
+
+    filteredAll.forEach((row) => {
+      const k = key(row.stockGroupId);
+      const existing = groupMap.get(k);
+      if (existing) {
+        existing.itemCount += 1;
+        existing.otwQty += row.otwQty;
+        existing.inHandQty += row.inHandQty;
+        existing.totalQty += row.totalQty;
+        existing.inHandValue += row.inHandValue;
+        existing.combinedValue += row.combinedValue;
+      } else {
+        groupMap.set(k, {
+          stockGroupId: row.stockGroupId,
+          stockGroupName: row.stockGroupName || "Uncategorized",
+          itemCount: 1,
+          otwQty: row.otwQty,
+          inHandQty: row.inHandQty,
+          totalQty: row.totalQty,
+          inHandValue: row.inHandValue,
+          combinedValue: row.combinedValue,
+        });
+      }
+    });
+
+    return Array.from(groupMap.values()).sort((a, b) => a.stockGroupName.localeCompare(b.stockGroupName));
+  }, [filteredAll]);
+
+  const groupItems = useMemo(() => {
+    if (selectedGroupId === undefined) return [];
+    return filteredAll.filter((r) => r.stockGroupId === selectedGroupId);
+  }, [filteredAll, selectedGroupId]);
+
+  const totals = useMemo(
+    () => ({
+      items: filteredAll.length,
+      otwQty: filteredAll.reduce((s, r) => s + r.otwQty, 0),
+      inHandQty: filteredAll.reduce((s, r) => s + r.inHandQty, 0),
+      totalQty: filteredAll.reduce((s, r) => s + r.totalQty, 0),
+      combinedValue: filteredAll.reduce((s, r) => s + r.combinedValue, 0),
+    }),
+    [filteredAll]
+  );
+
+  const drillGroup = selectedGroupId !== undefined ? stockGroups.find((g) => g.stockGroupId === selectedGroupId) : null;
+
+  const isDrillMode = viewMode === "groups" && selectedGroupId !== undefined;
+
+  const handleExport = async () => {
+    exportRequest.current?.abort();
+    const controller = new AbortController();
+    exportRequest.current = controller;
+    const companySnapshot = captureCompanyReadSnapshot();
+    const includeCosts = costFieldsAllowed;
+    const assertExportScope = () => {
+      controller.signal.throwIfAborted();
+      assertCompanyReadSnapshot(companySnapshot);
+      if (includeCosts && !costAllowedRef.current) throw new Error("Inventory cost access changed; export again.");
+    };
+    try {
+      assertExportScope();
+      if (!selectedCompany?.id) throw new Error("Choose a company before exporting");
+      if (!exportSourcesReady) {
+        throw new Error("Inventory source data is still loading or unavailable; refresh before exporting");
+      }
+
+      // Reuse the same validated full-inventory reader used by column filtering.
+      // Preserve the existing whole-report/search/group export scope.
+      const { data: inventoryForExport } = await loadCompleteCombinedInventory(controller.signal);
+
+      assertExportScope();
+      const completeCombined = calculateCombinedData(inventoryForExport);
+      const searched = search.trim()
+        ? completeCombined.filter((row) => searchAny(search, row.stockItemName, row.stockItemCode))
+        : completeCombined;
+      const exportRows = isDrillMode ? searched.filter((row) => row.stockGroupId === selectedGroupId) : searched;
+      const data = exportRows.map((row) => ({
+        "Item Name": row.stockItemName,
+        "Stock Group": row.stockGroupName || "Uncategorized",
+        "OTW Qty": row.otwQty,
+        "In-Hand Qty": row.inHandQty,
+        "Total Qty": row.totalQty,
+        ...(includeCosts ? {
+          "Avg Rate": Number(row.avgRate.toFixed(2)),
+          "Total Value": Number(row.combinedValue.toFixed(2)),
+        } : {}),
+      }));
+      const fileName = isDrillMode
+        ? "combined_inventory_" + (drillGroup?.stockGroupName || "group").replace(/\s+/g, "_") + ".xlsx"
+        : "combined_inventory.xlsx";
+      const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
+      assertExportScope();
+      await exportOperationalWorkbook({
+        assertBeforeDownload: assertExportScope,
+        title: "Combined Inventory",
+        fileName,
+        companyName: selectedCompany.name,
+        currencyCode: "USD",
+        filters: [
+          { label: "Search", value: search || "All" },
+          { label: "Stock Group", value: isDrillMode ? drillGroup?.stockGroupName || "Uncategorized" : "All" },
+        ],
+        sheets: [
+          {
+            name: "Combined Inventory",
+            rows: data,
+            columns: columnsFromOperationalRows(data, {
+              orderedHeaders: [
+                "Item Name",
+                "Stock Group",
+                "OTW Qty",
+                "In-Hand Qty",
+                "Total Qty",
+                ...(includeCosts ? ["Avg Rate", "Total Value"] : []),
+              ],
+              types: {
+                "OTW Qty": "decimal",
+                "In-Hand Qty": "decimal",
+                "Total Qty": "decimal",
+                "Avg Rate": "money",
+                "Total Value": "money",
+              },
+            }),
+          },
+        ],
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      // Prefer a useful error to a silently partial workbook.
+      toast({
+        title: "Inventory export failed",
+        description: error instanceof Error ? error.message : "Could not export inventory",
+        variant: "destructive",
+      });
+    } finally {
+      if (exportRequest.current === controller) exportRequest.current = null;
+    }
+  };
+  return {
+    inventoryPage,
+    isInventoryError,
+    drillGroup,
+    filteredAll,
+    formatAmount,
+    groupItems,
+    handleExport,
+    headerActions,
+    includeZero,
+    inventoryRows,
+    inventoryTotal,
+    inventoryTotalPages,
+    filtersReady,
+    inventoryComplete,
+    filterLoadError,
+    loadingFullInventory,
+    loadAllInventory,
+    costFieldsAllowed,
+    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGroupId, includeZero, viewMode, search, costFieldsAllowed]),
+    isDrillMode,
+    isFetchingInventory,
+    isLoading,
+    isLoadingOtw,
+    loadedOtwCount,
+    otwContainers,
+    refetchInventory,
+    search,
+    setIncludeZero,
+    setSearch,
+    setSelectedGroupId,
+    setViewMode,
+    stockGroups,
+    totals,
+    viewMode,
+  };
+}

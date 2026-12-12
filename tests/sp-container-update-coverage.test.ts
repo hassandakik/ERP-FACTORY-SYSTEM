@@ -1,5 +1,5 @@
 /**
- * PATCH /api/sp/containers/:id (server/routes/sp/registerSpContainerUpdateRoutes.ts)
+ * PATCH /api/sp/containers/:id (server/routes/sp/container/registerSpContainerUpdateRoutes.ts)
  * through the real app in one rolled-back transaction per test: non
  * supplier-partner companies, missing, foreign and offloaded containers (the
  * lifecycle guard in spLifecycleGuards.ts answers those first), a

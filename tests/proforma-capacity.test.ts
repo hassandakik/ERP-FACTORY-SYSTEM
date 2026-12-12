@@ -4,7 +4,7 @@ import {
   findProformaCapacityArticle,
   getProformaCapacitySnapshot,
   type ProformaCapacityExecutor,
-} from "../server/routes/factory/customer-orders/proformaCapacity";
+} from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 
 const baseProforma = {
   id: 71,

@@ -1,10 +1,13 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { sessionKeys } from "@/lib/queryKeys";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { setAppTimezone, setFactoryAccountingModuleAccess } from "@/lib/queryClient";
 import { accessQueryPolicy, liveCountQueryPolicy, stableSettingsQueryPolicy } from "@/lib/queryPolicies";
 import { useToast } from "@/hooks/use-toast";
 import { isFactoryAccessDenied, shouldRetryFactoryAccess } from "./factoryAccessBootstrap";
+import { API } from "@/lib/api/endpoints";
 
 export interface FactoryAccess {
   fullAccess: boolean;
@@ -40,7 +43,7 @@ export function useAuthenticatedAppData({
   const prevUnreadRef = useRef<number>(-1);
   const isFactoryCompany = companyType === "factory" || companyType === "factory_v2";
   const factoryBootstrapEnabled = userPresent && !isPOS && !!selectedCompanyId && isFactoryCompany;
-  const privilegedAccountingRole = userRole === "Developer" || userRole === "Admin";
+  const privilegedAccountingRole = hasRolePermission(userRole, "system.admin");
 
   const { data: chatUnread } = useQuery<{ count: number }>({
     queryKey: companyQueryKey("/api/chat/unread-count", selectedCompanyId),
@@ -62,9 +65,9 @@ export function useAuthenticatedAppData({
   }, [chatUnread?.count, isPOS, toast]);
 
   const { data: companySettings } = useQuery<CompanySettings>({
-    queryKey: companyQueryKey("/api/company-settings", selectedCompanyId),
+    queryKey: sessionKeys.companySettings(selectedCompanyId),
     ...stableSettingsQueryPolicy,
-    enabled: userPresent && !!selectedCompanyId && userRole !== "ERP Tester",
+    enabled: userPresent && !!selectedCompanyId && !hasRolePermission(userRole, "restricted.erp_tester"),
   });
 
   useEffect(() => {
@@ -78,7 +81,7 @@ export function useAuthenticatedAppData({
     error: myAccessFailure,
     refetch: refetchMyAccess,
   } = useQuery<FactoryAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompanyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompanyId),
     ...accessQueryPolicy,
     enabled: factoryBootstrapEnabled,
     retry: shouldRetryFactoryAccess,
@@ -98,7 +101,7 @@ export function useAuthenticatedAppData({
   const accountingPermission =
     privilegedAccountingRole
       ? true
-      : userRole === "Normal User"
+      : hasRolePermission(userRole, "company.normal_user")
         ? myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled === true
         : myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled !== false;
   const accountingPermissionReady =
@@ -118,9 +121,9 @@ export function useAuthenticatedAppData({
   }, [accountingPermission, accountingPermissionReady, factoryBootstrapEnabled]);
 
   const { data: factorySettings } = useQuery<Record<string, unknown>>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompanyId),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompanyId),
     queryFn: async () => {
-      const response = await fetch("/api/factory/settings");
+      const response = await fetch(API.factory.settings.path);
       return response.ok ? response.json() : {};
     },
     ...stableSettingsQueryPolicy,

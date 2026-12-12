@@ -23,8 +23,8 @@ import {
   approveImmutableStockTransferRevision,
   createImmutableStockTransferRevision,
   rejectImmutableStockTransferRevision,
-} from "../services/immutableStockTransferRevisionLifecycle";
-import { finalizeOptionalStockTransferTx } from "../services/stockTransferLifecycle";
+} from "../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
+import { finalizeOptionalStockTransferTx } from "../services/stock-transfer-lifecycle/stockTransferLifecycle";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT,

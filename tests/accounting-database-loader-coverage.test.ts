@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { loadDatabasePhase3AccountingAudit } from "../server/services/accounting/databaseAccountingAudit";
-import { auditPhase3Accounting } from "../server/services/accounting/accountingAudit";
+import { loadDatabasePhase3AccountingAudit } from "../server/services/accounting/scheduled-convergence-reconciliation/databaseAccountingAudit";
+import { auditPhase3Accounting } from "../server/services/accounting/accounting-audit/accountingAudit";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 type Rows = Record<string, unknown>[];

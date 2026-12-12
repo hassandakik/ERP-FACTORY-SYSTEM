@@ -21,7 +21,7 @@ const headCache = new Map();
 /** First MARKER_WINDOW bytes of a file (cached; never reads whole files). */
 function headOf(file) {
   if (headCache.has(file)) return headCache.get(file);
-  let head = "";
+  let head;
   try {
     const fd = fs.openSync(file, "r");
     try {
@@ -44,7 +44,7 @@ const dirCache = new Map();
 function directoryIndex(dir) {
   if (dirCache.has(dir)) return dirCache.get(dir);
   const index = new Map();
-  let entries = [];
+  let entries;
   try {
     entries = fs.readdirSync(dir);
   } catch {
@@ -67,7 +67,7 @@ const CSS_IMPORT_PATTERN = /@import\s+(?:url\()?["'](\.{1,2}\/[^"']+\.css)["']/g
 /** Local stylesheets a CSS file pulls in with a relative `@import`. */
 function cssImports(file) {
   if (path.extname(file) !== ".css") return [];
-  let source = "";
+  let source;
   try {
     source = fs.readFileSync(file, "utf8");
   } catch {

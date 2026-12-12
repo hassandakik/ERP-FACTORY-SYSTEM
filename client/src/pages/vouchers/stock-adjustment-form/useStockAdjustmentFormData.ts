@@ -16,6 +16,7 @@ import type {
   StockItem,
 } from "../stockadjustmentform/types";
 import { stockAdjustmentFormSchema } from "../stockadjustmentform/utils";
+import { API } from "@/lib/api/endpoints";
 
 interface StockAdjustmentItemResponse {
   stockItemId: number;
@@ -42,17 +43,17 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
   const hydratedVoucherIdRef = useRef<number | null>(null);
 
   const { data: stockItems = [] } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
+    queryKey: [API.locations.list.path, selectedCompany?.id],
   });
 
   const { data: voucherToEdit } = useQuery({
-    queryKey: ["/api/vouchers", voucherIdToEdit],
+    queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);

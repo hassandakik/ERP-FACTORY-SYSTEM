@@ -21,7 +21,7 @@ export function AttendanceSummaryGrid({
         icon={<CheckCircle className="h-4 w-4" />}
         label="Present"
         value={counts.present}
-        color="text-green-600 dark:text-green-400"
+        color="text-success-soft-foreground"
         testId="stat-present"
         modern
       />
@@ -29,7 +29,7 @@ export function AttendanceSummaryGrid({
         icon={<XCircle className="h-4 w-4" />}
         label="Absent"
         value={counts.absent}
-        color="text-red-600 dark:text-red-400"
+        color="text-destructive-soft-foreground"
         testId="stat-absent"
         modern
       />
@@ -37,7 +37,7 @@ export function AttendanceSummaryGrid({
         icon={<Clock className="h-4 w-4" />}
         label="Other"
         value={counts.other}
-        color="text-amber-600 dark:text-amber-400"
+        color="text-warning-soft-foreground"
         testId="stat-other"
         modern
       />

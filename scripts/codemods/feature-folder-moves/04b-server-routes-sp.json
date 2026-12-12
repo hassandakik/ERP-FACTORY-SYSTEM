@@ -1,0 +1,368 @@
+{
+  "directory": "server/routes/sp",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "migration-rehearsal",
+      "entries": [
+        "server/routes/sp/spMigrationRehearsalSales.ts"
+      ],
+      "files": 18,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "golden-coast-pos-sale-registration",
+      "entries": [
+        "server/routes/sp/spGoldenCoastPosSaleRegistration.ts"
+      ],
+      "files": 13,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "migration-final-cutover",
+      "entries": [
+        "server/routes/sp/spMigrationFinalCutoverRoutes.ts"
+      ],
+      "files": 8,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "container",
+      "entries": [
+        "server/routes/sp/spContainerRoutes.ts"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-container-offload",
+      "entries": [
+        "server/routes/sp/spGoldenCoastContainerOffloadRoutes.ts"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "sales",
+      "entries": [
+        "server/routes/sp/spSalesRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "offload",
+      "entries": [
+        "server/routes/sp/spOffloadRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "request-schemas",
+      "entries": [
+        "server/routes/sp/spOffloadRequestSchemas.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "full-reconciliation",
+      "entries": [
+        "server/routes/sp/spFullReconciliationRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-equity-sales-cash-settlement",
+      "entries": [
+        "server/routes/sp/spGoldenCoastEquitySalesCashSettlementRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-fresh-start-hadi-payment",
+      "entries": [
+        "server/routes/sp/spGoldenCoastFreshStartHadiPaymentRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-hadi-transfer",
+      "entries": [
+        "server/routes/sp/spGoldenCoastHadiTransferRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-monthly-close",
+      "entries": [
+        "server/routes/sp/spGoldenCoastMonthlyCloseRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "report",
+      "entries": [
+        "server/routes/sp/spReportRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-cutover",
+      "entries": [
+        "server/routes/sp/spGoldenCoastCutoverRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-hadi-transfer-guard",
+      "entries": [
+        "server/routes/sp/spGoldenCoastHadiTransferGuard.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-hassan-savings-withdrawal",
+      "entries": [
+        "server/routes/sp/spGoldenCoastHassanSavingsWithdrawalRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-cash-settlement",
+      "entries": [
+        "server/routes/sp/spGoldenCoastSalesCashSettlementRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-setup",
+      "entries": [
+        "server/routes/sp/spGoldenCoastSetupRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "lifecycle",
+      "entries": [
+        "server/routes/sp/spLifecycleRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-cutover-fifo",
+      "entries": [
+        "server/routes/sp/spGoldenCoastCutoverFifoRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-existing-position-carry-forward",
+      "entries": [
+        "server/routes/sp/spGoldenCoastExistingPositionCarryForwardRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "offload-concurrency-guard",
+      "entries": [
+        "server/routes/sp/spOffloadConcurrencyGuard.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "offload-lifecycle",
+      "entries": [
+        "server/routes/sp/spOffloadLifecycleRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    }
+  ],
+  "kept": [
+    "server/routes/sp/goldenCoastLegacyHadiRetiredPayload.ts",
+    "server/routes/sp/handleCreateContainer.ts",
+    "server/routes/sp/index.ts",
+    "server/routes/sp/loadFundedContainer.ts",
+    "server/routes/sp/recordSpSale.ts",
+    "server/routes/sp/registerSpSalesListRoutes.ts",
+    "server/routes/sp/registerSpStockRoutes.ts",
+    "server/routes/sp/resolveSpSalePayableAccount.ts",
+    "server/routes/sp/spAccessControl.ts",
+    "server/routes/sp/spAliasRoutes.ts",
+    "server/routes/sp/spChargeReconciliationRoutes.ts",
+    "server/routes/sp/spExportRoutes.ts",
+    "server/routes/sp/spGoldenCoastContainerOffloadRoutes.ts",
+    "server/routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount.ts",
+    "server/routes/sp/spGoldenCoastFreshStartImportRoute.ts",
+    "server/routes/sp/spGoldenCoastHadiTransferGuard.ts",
+    "server/routes/sp/spGoldenCoastHadiTransferGuardFindReplay.ts",
+    "server/routes/sp/spGoldenCoastLegacySalesGuard.ts",
+    "server/routes/sp/spGoldenCoastRouteSupport.ts",
+    "server/routes/sp/spHelpers.ts",
+    "server/routes/sp/spLifecycleGuards.ts",
+    "server/routes/sp/spMigrationCutoverHardening.ts",
+    "server/routes/sp/spMigrationCutoverRoutes.ts",
+    "server/routes/sp/spMigrationFinalVerification.test.ts",
+    "server/routes/sp/spMigrationFinalVerification.ts",
+    "server/routes/sp/spMigrationRehearsalRoutes.ts",
+    "server/routes/sp/spOffloadPrepaidCompanyGuard.ts",
+    "server/routes/sp/spOpeningStockRoutes.ts",
+    "server/routes/sp/spPermissionRoutes.ts",
+    "server/routes/sp/spProductionClosureRoutes.ts",
+    "server/routes/sp/spReoffloadPreparationGuard.ts",
+    "server/routes/sp/spSalesRoutes.ts",
+    "server/routes/sp/spSetupRoutes.ts",
+    "server/routes/sp/spSupplierVoucherLinkRepairRoutes.ts",
+    "server/routes/sp/validateSpSaleRequest.ts"
+  ],
+  "moves": {
+    "server/routes/sp/buildCutoverReadinessChecks.ts": "server/routes/sp/migration-rehearsal/buildCutoverReadinessChecks.ts",
+    "server/routes/sp/buildFullReconciliation.ts": "server/routes/sp/full-reconciliation/buildFullReconciliation.ts",
+    "server/routes/sp/canonicalPreCutoverBalances.ts": "server/routes/sp/golden-coast-cutover/canonicalPreCutoverBalances.ts",
+    "server/routes/sp/collectFullReconciliationChecks.ts": "server/routes/sp/full-reconciliation/collectFullReconciliationChecks.ts",
+    "server/routes/sp/ensureCurrentInventoryLots.ts": "server/routes/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots.ts",
+    "server/routes/sp/ensureCurrentInventoryLotsLockFifoLots.ts": "server/routes/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLotsLockFifoLots.ts",
+    "server/routes/sp/findReplayedSettlement.ts": "server/routes/sp/golden-coast-cash-settlement/findReplayedSettlement.ts",
+    "server/routes/sp/findReplayedTransfer.ts": "server/routes/sp/golden-coast-hadi-transfer/findReplayedTransfer.ts",
+    "server/routes/sp/goldenCoastAutoHadi.test.ts": "server/routes/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi.test.ts",
+    "server/routes/sp/goldenCoastAutoHadi.ts": "server/routes/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi.ts",
+    "server/routes/sp/goldenCoastAutoHadiCore.ts": "server/routes/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiCore.ts",
+    "server/routes/sp/goldenCoastAutoHadiFindReplayedAutomaticTransfer.ts": "server/routes/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiFindReplayedAutomaticTransfer.ts",
+    "server/routes/sp/lockSpOffloadContainer.ts": "server/routes/sp/offload/lockSpOffloadContainer.ts",
+    "server/routes/sp/postGoldenCoastPosSale.ts": "server/routes/sp/golden-coast-pos-sale-registration/postGoldenCoastPosSale.ts",
+    "server/routes/sp/postSpOffloadJournals.ts": "server/routes/sp/offload/postSpOffloadJournals.ts",
+    "server/routes/sp/readSpOffloadRequest.ts": "server/routes/sp/offload/readSpOffloadRequest.ts",
+    "server/routes/sp/recordSpOffload.ts": "server/routes/sp/offload/recordSpOffload.ts",
+    "server/routes/sp/registerSpContainerCancelRoutes.ts": "server/routes/sp/lifecycle/registerSpContainerCancelRoutes.ts",
+    "server/routes/sp/registerSpContainerCreateRoutes.ts": "server/routes/sp/container/registerSpContainerCreateRoutes.ts",
+    "server/routes/sp/registerSpContainerDetailRoutes.ts": "server/routes/sp/container/registerSpContainerDetailRoutes.ts",
+    "server/routes/sp/registerSpContainerImportValidateRoutes.ts": "server/routes/sp/container/registerSpContainerImportValidateRoutes.ts",
+    "server/routes/sp/registerSpContainerListRoutes.ts": "server/routes/sp/container/registerSpContainerListRoutes.ts",
+    "server/routes/sp/registerSpContainerUpdateRoutes.ts": "server/routes/sp/container/registerSpContainerUpdateRoutes.ts",
+    "server/routes/sp/registerSpStockAndProfitSplitRoutes.ts": "server/routes/sp/report/registerSpStockAndProfitSplitRoutes.ts",
+    "server/routes/sp/resolveAutomaticHadiCashAccount.ts": "server/routes/sp/golden-coast-pos-sale-registration/resolveAutomaticHadiCashAccount.ts",
+    "server/routes/sp/resolveGoldenCoastAutomaticHadiPair.ts": "server/routes/sp/golden-coast-pos-sale-registration/resolveGoldenCoastAutomaticHadiPair.ts",
+    "server/routes/sp/salesItemsPeriodActivity.ts": "server/routes/sp/golden-coast-monthly-close/salesItemsPeriodActivity.ts",
+    "server/routes/sp/spContainerRequestSchemas.ts": "server/routes/sp/request-schemas/spContainerRequestSchemas.ts",
+    "server/routes/sp/spContainerRoutes.ts": "server/routes/sp/container/spContainerRoutes.ts",
+    "server/routes/sp/spContainerRoutesValidateSpExcelImport.ts": "server/routes/sp/container/spContainerRoutesValidateSpExcelImport.ts",
+    "server/routes/sp/spFullReconciliationRoutes.ts": "server/routes/sp/full-reconciliation/spFullReconciliationRoutes.ts",
+    "server/routes/sp/spFullReconciliationRoutesLoadMigrationEvidence.ts": "server/routes/sp/full-reconciliation/spFullReconciliationRoutesLoadMigrationEvidence.ts",
+    "server/routes/sp/spGoldenCoastContainerOffloadRequestSchemas.ts": "server/routes/sp/golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas.ts",
+    "server/routes/sp/spGoldenCoastCutoverFifoRoutes.ts": "server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes.ts",
+    "server/routes/sp/spGoldenCoastCutoverFifoRoutesHelpers.ts": "server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutesHelpers.ts",
+    "server/routes/sp/spGoldenCoastCutoverRoutes.ts": "server/routes/sp/golden-coast-cutover/spGoldenCoastCutoverRoutes.ts",
+    "server/routes/sp/spGoldenCoastCutoverRoutesReadiness.ts": "server/routes/sp/golden-coast-cutover/spGoldenCoastCutoverRoutesReadiness.ts",
+    "server/routes/sp/spGoldenCoastEquitySalesCashSettlementRoutes.test.ts": "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutes.test.ts",
+    "server/routes/sp/spGoldenCoastEquitySalesCashSettlementRoutes.ts": "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutes.ts",
+    "server/routes/sp/spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance.ts": "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance.ts",
+    "server/routes/sp/spGoldenCoastEquitySalesCashSettlementRoutesHelpers.ts": "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesHelpers.ts",
+    "server/routes/sp/spGoldenCoastExistingPositionCarryForwardRoutes.ts": "server/routes/sp/golden-coast-existing-position-carry-forward/spGoldenCoastExistingPositionCarryForwardRoutes.ts",
+    "server/routes/sp/spGoldenCoastExistingPositionCarryForwardRoutesHelpers.ts": "server/routes/sp/golden-coast-existing-position-carry-forward/spGoldenCoastExistingPositionCarryForwardRoutesHelpers.ts",
+    "server/routes/sp/spGoldenCoastFreshStartHadiPaymentRoutes.ts": "server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutes.ts",
+    "server/routes/sp/spGoldenCoastFreshStartHadiPaymentRoutesHelpers.ts": "server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesHelpers.ts",
+    "server/routes/sp/spGoldenCoastFreshStartHadiPaymentRoutesResolvePair.ts": "server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePair.ts",
+    "server/routes/sp/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers.ts": "server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers.ts",
+    "server/routes/sp/spGoldenCoastHadiTransferGuard.test.ts": "server/routes/sp/golden-coast-hadi-transfer-guard/spGoldenCoastHadiTransferGuard.test.ts",
+    "server/routes/sp/spGoldenCoastHadiTransferRoutes.ts": "server/routes/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferRoutes.ts",
+    "server/routes/sp/spGoldenCoastHadiTransferRoutesHandleReadiness.ts": "server/routes/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferRoutesHandleReadiness.ts",
+    "server/routes/sp/spGoldenCoastHadiTransferRoutesResolveCompanyPair.ts": "server/routes/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferRoutesResolveCompanyPair.ts",
+    "server/routes/sp/spGoldenCoastHassanSavingsWithdrawalRoutes.ts": "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutes.ts",
+    "server/routes/sp/spGoldenCoastHassanSavingsWithdrawalRoutesHelpers.ts": "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutesHelpers.ts",
+    "server/routes/sp/spGoldenCoastMonthlyCloseRoutes.ts": "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutes.ts",
+    "server/routes/sp/spGoldenCoastMonthlyCloseRoutesCloseMonth.ts": "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutesCloseMonth.ts",
+    "server/routes/sp/spGoldenCoastMonthlyCloseRoutesReadiness.ts": "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutesReadiness.ts",
+    "server/routes/sp/spGoldenCoastPosSaleRegistration.ts": "server/routes/sp/golden-coast-pos-sale-registration/spGoldenCoastPosSaleRegistration.ts",
+    "server/routes/sp/spGoldenCoastPosSaleRoutes.test.ts": "server/routes/sp/golden-coast-pos-sale-registration/spGoldenCoastPosSaleRoutes.test.ts",
+    "server/routes/sp/spGoldenCoastPosSaleRoutes.ts": "server/routes/sp/golden-coast-pos-sale-registration/spGoldenCoastPosSaleRoutes.ts",
+    "server/routes/sp/spGoldenCoastPosSaleRoutesHandleReadiness.ts": "server/routes/sp/golden-coast-pos-sale-registration/spGoldenCoastPosSaleRoutesHandleReadiness.ts",
+    "server/routes/sp/spGoldenCoastSalesCashSettlementRoutes.ts": "server/routes/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementRoutes.ts",
+    "server/routes/sp/spGoldenCoastSalesCashSettlementRoutesValidatePaymentAccount.ts": "server/routes/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementRoutesValidatePaymentAccount.ts",
+    "server/routes/sp/spGoldenCoastSavingsWithdrawalRequestSchemas.ts": "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastSavingsWithdrawalRequestSchemas.ts",
+    "server/routes/sp/spGoldenCoastSetupRoutes.ts": "server/routes/sp/golden-coast-setup/spGoldenCoastSetupRoutes.ts",
+    "server/routes/sp/spGoldenCoastSetupRoutesResolveCompanyPair.ts": "server/routes/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair.ts",
+    "server/routes/sp/spGoldenCoastSetupRoutesStatusWithAuthorizedHadi.ts": "server/routes/sp/golden-coast-setup/spGoldenCoastSetupRoutesStatusWithAuthorizedHadi.ts",
+    "server/routes/sp/spGoldenCoastTransferSchemas.ts": "server/routes/sp/request-schemas/spGoldenCoastTransferSchemas.ts",
+    "server/routes/sp/spLifecycleRoutes.ts": "server/routes/sp/lifecycle/spLifecycleRoutes.ts",
+    "server/routes/sp/spMigrationCutoverReadiness.ts": "server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness.ts",
+    "server/routes/sp/spMigrationCutoverReadinessHelpers.ts": "server/routes/sp/migration-rehearsal/spMigrationCutoverReadinessHelpers.ts",
+    "server/routes/sp/spMigrationCutoverReadinessTypes.ts": "server/routes/sp/migration-rehearsal/spMigrationCutoverReadinessTypes.ts",
+    "server/routes/sp/spMigrationCutoverState.ts": "server/routes/sp/shared/spMigrationCutoverState.ts",
+    "server/routes/sp/spMigrationFinalCutoverInventory.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts",
+    "server/routes/sp/spMigrationFinalCutoverInventoryHelpers.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventoryHelpers.ts",
+    "server/routes/sp/spMigrationFinalCutoverPolicy.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverPolicy.ts",
+    "server/routes/sp/spMigrationFinalCutoverReconcile.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts",
+    "server/routes/sp/spMigrationFinalCutoverReconcileHelpers.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts",
+    "server/routes/sp/spMigrationFinalCutoverRoutes.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutes.ts",
+    "server/routes/sp/spMigrationFinalCutoverRoutesFinalizeCutover.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutesFinalizeCutover.ts",
+    "server/routes/sp/spMigrationFinalCutoverRoutesFinalizeCutoverTargetLiveActivity.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutesFinalizeCutoverTargetLiveActivity.ts",
+    "server/routes/sp/spMigrationFinalCutoverUsers.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts",
+    "server/routes/sp/spMigrationFinalCutoverUsersHelpers.ts": "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsersHelpers.ts",
+    "server/routes/sp/spMigrationFinalCutoverVerification.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerification.ts",
+    "server/routes/sp/spMigrationFinalCutoverVerificationContainerRows.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationContainerRows.ts",
+    "server/routes/sp/spMigrationFinalCutoverVerificationVerifyContainers.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts",
+    "server/routes/sp/spMigrationFinalCutoverVerificationVerifyContainersHelpers.ts": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainersHelpers.ts",
+    "server/routes/sp/spMigrationRehearsalCharges.ts": "server/routes/sp/migration-rehearsal/spMigrationRehearsalCharges.ts",
+    "server/routes/sp/spMigrationRehearsalCommon.ts": "server/routes/sp/migration-rehearsal/spMigrationRehearsalCommon.ts",
+    "server/routes/sp/spMigrationRehearsalCommonHelpers.ts": "server/routes/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers.ts",
+    "server/routes/sp/spMigrationRehearsalContainers.ts": "server/routes/sp/migration-rehearsal/spMigrationRehearsalContainers.ts",
+    "server/routes/sp/spMigrationRehearsalContainersSteps.ts": "server/routes/sp/migration-rehearsal/spMigrationRehearsalContainersSteps.ts",
+    "server/routes/sp/spMigrationRehearsalSales.ts": "server/routes/sp/migration-rehearsal/spMigrationRehearsalSales.ts",
+    "server/routes/sp/spMigrationRequestSchemas.ts": "server/routes/sp/request-schemas/spMigrationRequestSchemas.ts",
+    "server/routes/sp/spOffloadConcurrencyGuard.ts": "server/routes/sp/offload-concurrency-guard/spOffloadConcurrencyGuard.ts",
+    "server/routes/sp/spOffloadLifecycleRoutes.ts": "server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutes.ts",
+    "server/routes/sp/spOffloadLifecycleRoutesHelpers.ts": "server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutesHelpers.ts",
+    "server/routes/sp/spOffloadRequestSchemas.ts": "server/routes/sp/request-schemas/spOffloadRequestSchemas.ts",
+    "server/routes/sp/spOffloadRoutes.ts": "server/routes/sp/offload/spOffloadRoutes.ts",
+    "server/routes/sp/spProfitManualCorrections.ts": "server/routes/sp/shared/spProfitManualCorrections.ts",
+    "server/routes/sp/spProfitReportPresentation.test.ts": "server/routes/sp/report/spProfitReportPresentation.test.ts",
+    "server/routes/sp/spProfitReportPresentation.ts": "server/routes/sp/report/spProfitReportPresentation.ts",
+    "server/routes/sp/spReportRoutes.ts": "server/routes/sp/report/spReportRoutes.ts",
+    "server/routes/sp/spRequestSchemas.ts": "server/routes/sp/request-schemas/spRequestSchemas.ts",
+    "server/routes/sp/spSaleReversal.ts": "server/routes/sp/lifecycle/spSaleReversal.ts",
+    "server/routes/sp/spSupplierVoucherSync.ts": "server/routes/sp/migration-rehearsal/spSupplierVoucherSync.ts",
+    "server/routes/sp/validateSpOffloadRequest.ts": "server/routes/sp/offload-concurrency-guard/validateSpOffloadRequest.ts",
+    "server/routes/sp/writeGuard.ts": "server/routes/sp/migration-final-cutover/writeGuard.ts"
+  }
+}

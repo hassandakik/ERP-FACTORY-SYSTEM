@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { useCurrencyContext, Currency } from "@/contexts/CurrencyContext";
 
@@ -76,12 +76,11 @@ export function ExchangeRateInput({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {showLabel && <Label className="text-xs text-muted-foreground whitespace-nowrap">1 {baseCurrency} =</Label>}
-      <Input
-        type="number"
+      <NumericInput
         value={inputValue}
         onChange={handleInputChange}
         disabled={disabled}
-        className="w-24 text-right"
+        className="w-24 text-end"
         placeholder={dailyRate?.toString() || "Rate"}
         step="any"
         min="0"

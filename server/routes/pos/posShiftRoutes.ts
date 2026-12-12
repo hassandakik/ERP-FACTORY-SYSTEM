@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -80,7 +81,7 @@ export function registerPosShiftRoutes(app: Express): void {
 
       let shifts = await storage.getShiftsByLocation(locationId, limit);
       // POS users can only see their own shifts
-      if (req.user?.role === "POS") {
+      if (req.user && hasRolePermission(req.user.role, "pos.terminal")) {
         const posUserId = req.user.id;
         shifts = shifts.filter((s) => s.userId === posUserId);
       }
@@ -106,7 +107,7 @@ export function registerPosShiftRoutes(app: Express): void {
       }
 
       // POS users can only access their own shifts
-      if (req.user?.role === "POS" && shift.userId !== req.user.id) {
+      if (req.user && hasRolePermission(req.user.role, "pos.terminal") && shift.userId !== req.user.id) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -142,7 +143,7 @@ export function registerPosShiftRoutes(app: Express): void {
       }
 
       // POS users may only open shifts at their assigned location(s)
-      if (req.user?.role === "POS") {
+      if (req.user && hasRolePermission(req.user.role, "pos.terminal")) {
         const assignedLocs = await db
           .select({ locationId: userLocations.locationId })
           .from(userLocations)

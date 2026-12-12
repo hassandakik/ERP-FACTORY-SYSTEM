@@ -7,7 +7,7 @@ import { isJnah27, jnah27 } from "../../../services/factory/jnahDispatch27PriceA
 import {
   TripPoExportError, type FrozenTripPoBale, type FrozenTripPoCharge,
   type PostedTripPoSource,
-} from "./loadingDispatchPoExportModel";
+} from "./loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 
 export interface TripPoScope {
   companyId: number;

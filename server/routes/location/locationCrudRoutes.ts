@@ -6,22 +6,18 @@ import { requireAuth } from "../../auth";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./locationWriteSchemas";
-import { fetchGreenApiChats, getPosWaSettings, sendWhatsAppTextToChatIdPos } from "../../services/whatsappService";
+import { fetchGreenApiChats, getPosWaSettings } from "../../services/whatsappService";
+import { registerLocationDetailRoutes } from "./registerLocationDetailRoutes";
 import {
-  registerLocationDetailRoutes,
   getLocationWhatsAppSettingsMap,
   withLocationWhatsAppSettings,
-  type LocationWhatsAppSettings,
-} from "./registerLocationDetailRoutes";
+} from "../../services/locations/locationWhatsAppSettingsStore";
 import {
-  auditWhatsAppTestSend,
   isWhatsAppSelectionError,
-  loadSessionCompanyLocation,
-  requestedWhatsAppChatId,
-  resolveVerifiedWhatsAppGroup,
   saveLocationWhatsAppSettings,
-  whatsAppTestChatId,
-} from "./locationWhatsAppSettingsWrite";
+  sendLocationWhatsAppTest,
+} from "../../services/locations/locationWhatsAppSettingsService";
+import { answerLocationRefusal, locationActor } from "./locationServiceAnswers";
 
 const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 
@@ -91,41 +87,16 @@ export function registerLocationCrudRoutes(app: Express) {
     validateRequest(schema.locationWhatsappSettingsInput),
     async (req, res) => {
       try {
-        const scope = await loadSessionCompanyLocation(req);
-        if ("status" in scope) return res.status(scope.status).json({ message: scope.message });
-        const { locationId, companyId, location } = scope;
-
-        const requestedChatId = requestedWhatsAppChatId(req.body);
-        const enabled = req.body.enabled === true;
-
-        if (enabled && !requestedChatId) {
-          return res.status(400).json({ message: "Link a WhatsApp group before enabling stock reports" });
-        }
-
-        const group = requestedChatId ? await resolveVerifiedWhatsAppGroup(requestedChatId) : null;
-        const oldSettings = (await getLocationWhatsAppSettingsMap(companyId)).get(locationId);
-
-        const updatedSettings: LocationWhatsAppSettings = {
-          whatsappGroupChatId: group?.id ?? null,
-          whatsappGroupName: group?.name ?? null,
-          whatsappStockReportsEnabled: enabled,
-        };
-
-        await saveLocationWhatsAppSettings({
-          session: req.session,
-          companyId,
-          locationId,
-          location,
-          group,
-          enabled,
-          oldSettings,
-          updatedSettings,
-        });
-
         res.json(
-          withLocationWhatsAppSettings({ ...location, whatsappGroupChatId: group?.id ?? null }, updatedSettings)
+          await saveLocationWhatsAppSettings({
+            companyId: req.session.currentCompanyId,
+            locationIdParam: req.params.locationId,
+            body: req.body,
+            actor: locationActor(req),
+          })
         );
       } catch (error: unknown) {
+        if (answerLocationRefusal(res, error)) return;
         const message = getErrorMessage(error);
         if (isWhatsAppSelectionError(message)) {
           return res.status(400).json({ message });
@@ -146,27 +117,16 @@ export function registerLocationCrudRoutes(app: Express) {
     validateRequest(schema.locationWhatsappTestInput),
     async (req, res) => {
       try {
-        const scope = await loadSessionCompanyLocation(req);
-        if ("status" in scope) return res.status(scope.status).json({ message: scope.message });
-        const { locationId, companyId, location } = scope;
-
-        const requestedChatId = requestedWhatsAppChatId(req.body);
-        const chatId = await whatsAppTestChatId(companyId, locationId, location, requestedChatId);
-        if (!chatId) return res.status(400).json({ message: "No WhatsApp group is linked to this location" });
-
-        const group = await resolveVerifiedWhatsAppGroup(chatId);
-        const result = await sendWhatsAppTextToChatIdPos(
-          group.id,
-          `✅ Location Inventory WhatsApp test\nLocation: ${location.name}\nGroup: ${group.name}\nThe connection is working.`
+        res.json(
+          await sendLocationWhatsAppTest({
+            companyId: req.session.currentCompanyId,
+            locationIdParam: req.params.locationId,
+            body: req.body,
+            actor: locationActor(req),
+          })
         );
-        if (!result.success) {
-          return res.status(502).json({ message: result.error || "WhatsApp test send failed" });
-        }
-
-        await auditWhatsAppTestSend(req.session, companyId, locationId, location, group);
-
-        res.json({ message: `Test sent to ${group.name}`, groupId: group.id, groupName: group.name });
       } catch (error: unknown) {
+        if (answerLocationRefusal(res, error)) return;
         const message = getErrorMessage(error);
         if (isWhatsAppSelectionError(message)) {
           return res.status(400).json({ message });

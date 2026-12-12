@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compareDocument, summarizeComparison } from "../client/src/pages/factory/factoryDocumentPriceComparison";
-import { defaultComparisonFilters, filterComparisonRows, rangeValue, comparisonFilterMetadata } from "../client/src/pages/factory/factoryComparisonFilters";
+import { compareDocument, summarizeComparison } from "../client/src/pages/factory/document-price-comparison/factoryDocumentPriceComparison";
+import { defaultComparisonFilters, filterComparisonRows, rangeValue, comparisonFilterMetadata } from "../client/src/pages/factory/document-price-comparison/factoryComparisonFilters";
 
 const rows = compareDocument([
   {articleCode:"A",name:"Winter coat",quantity:2,documentAmount:100},

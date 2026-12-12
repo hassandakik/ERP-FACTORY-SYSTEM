@@ -7,7 +7,7 @@ import {
   paymentBaseAmount,
   paymentHistoricalRate,
   paymentMoney,
-} from "../server/services/intercompany/paymentMoney";
+} from "../server/services/intercompany/payment-core/paymentMoney";
 
 describe("Phase 4 intercompany real payment and same-pair credit arithmetic", () => {
   it("accepts recorded USD and historical transaction-unit-per-USD currency rates only", () => {

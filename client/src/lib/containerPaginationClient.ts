@@ -1,8 +1,9 @@
 import { fetchLegacyPaginatedList } from "./legacyPaginatedListFetch";
 import { resolveFetchUrl as resolveUrl, fetchRequestMethod } from "./fetchRequestUtils";
 import "./supplierPurchaseOrderPaginationClient";
+import { API } from "@/lib/api/endpoints";
 
-const ENDPOINTS = new Set(["/api/containers", "/api/containers/active", "/api/containers/sold"]);
+const ENDPOINTS = new Set([API.containers.list.path, "/api/containers/active", "/api/containers/sold"]);
 const PAGE_SIZE = 250;
 
 declare global {

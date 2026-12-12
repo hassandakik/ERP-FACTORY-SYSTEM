@@ -72,7 +72,7 @@ const FINGERPRINTED_TABLES = [
   "user_company_roles",
 ];
 
-type Agent = request.SuperAgentTest;
+type Agent = ReturnType<typeof request.agent>;
 
 async function fingerprint(companyId: number): Promise<Record<string, string>> {
   const result: Record<string, string> = {};

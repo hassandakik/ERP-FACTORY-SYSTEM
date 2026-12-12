@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { companies, userCompanyRoles } from "@shared/schema";
 import { db } from "../../db";
@@ -12,7 +13,7 @@ export const globalCompanyTypeFilter = or(
 );
 
 export async function resolveAllowedGlobalCompanyIds(userId: string, role: string): Promise<number[]> {
-  if (role === "Developer") {
+  if (hasRolePermission(role, "system.developer")) {
     const rows = await db.select({ id: companies.id }).from(companies).where(globalCompanyTypeFilter);
     return rows.map((row) => row.id);
   }

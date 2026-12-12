@@ -1,4 +1,3 @@
-import * as XLSX from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 
 import type { GroupRow } from "./types";
@@ -17,6 +16,7 @@ export function createStockEntryHistoryReports(input: StockEntryHistoryReportsIn
   const legacy = createLegacyStockEntryHistoryReports(input);
 
   async function exportExcel() {
+    const XLSX = await import("@/lib/excelHelper");
     const wb = XLSX.utils.book_new();
 
     // Condensed mode is paged, so every export sheet must use the complete filtered

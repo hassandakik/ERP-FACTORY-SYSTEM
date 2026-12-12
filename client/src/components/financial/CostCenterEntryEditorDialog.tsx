@@ -207,7 +207,7 @@ export function CostCenterEntryEditorDialog({
                     setDraft((s) => [...s, emptySplit()]);
                   }}
                 >
-                  <Plus className="w-4 h-4 mr-1" /> Add split
+                  <Plus className="w-4 h-4 me-1" /> Add split
                 </Button>
                 {draft.length === 1 && (
                   <Button

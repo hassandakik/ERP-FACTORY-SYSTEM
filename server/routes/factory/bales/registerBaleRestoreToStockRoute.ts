@@ -13,11 +13,11 @@ import { companyBusinessDate } from "../../../services/accounting/companyBusines
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
-import { recoverPurgedBaleRecordTx } from "../../purgedBaleRecordRecovery";
-import { reconstructLegacyMissingBaleTx } from "../../legacyMissingBaleRecovery";
+import { recoverPurgedBaleRecordTx } from "../../bale-reprint-and-settings/purgedBaleRecordRecovery";
+import { reconstructLegacyMissingBaleTx } from "../../bale-reprint-and-settings/legacyMissingBaleRecovery";
 import {
   factoryBaleProducts,
   factoryBales,

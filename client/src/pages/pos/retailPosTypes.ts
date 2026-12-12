@@ -1,5 +1,6 @@
 import { apiRequest } from "@/lib/queryClient";
 import { makeRetailIdempotencyKey } from "@/pages/retail/retailIdempotency";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface Location {
   id: number;
@@ -163,7 +164,7 @@ export function makeKey(prefix: string): string {
 }
 
 export function money(value: number): string {
-  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
+  return formatNumber(value || 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** Compact visual identity for retail POS; the catalog name remains searchable. */

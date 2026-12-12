@@ -5,6 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { DailyStockSummaryView, summarizeDailyStockRows } from "./DailyStockSummaryView";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export { formatDailyNum } from "./DailyStockSummaryView";
 
 export interface DailyStockSummaryRow {
@@ -23,7 +24,7 @@ export function normalizeDailySummaryRows(payload: unknown): DailyStockSummaryRo
 export function DailyStockSummary({ date }: { date: string }) {
   const { language } = useApplicationLanguage();
   const t = (key: Parameters<typeof translatePressingUiText>[0]) => translatePressingUiText(key, language);
-  const todayStr = new Date().toLocaleDateString("en-CA");
+  const todayStr = toIsoLocalDate(new Date());
 
   const { data: summaryRows = [] } = useQuery<DailyStockSummaryRow[]>({
     queryKey: companyQueryKey("/api/factory/bales/daily-summary", useCompany().selectedCompany?.id, date),

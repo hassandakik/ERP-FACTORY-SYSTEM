@@ -1,6 +1,11 @@
+import {
+  hasClosedPosCorrectionHistoryTx,
+  isClosedPosCorrectionVoucher,
+  CLOSED_POS_CORRECTION_IMMUTABLE,
+} from "./closedPosCorrectionProtection";
 import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
-import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
-import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
+import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
+import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
 import {
   PostingValidationError,
   postBalancedVoucherTx,
@@ -72,6 +77,17 @@ function swapAmounts(entry: LockedVoucherEntryRow): VoucherEntryInsertFields {
   };
 }
 
+/** Correction-owned vouchers (management source/reversal, closed POS) are corrected through their own workflow. */
+function assertNotCorrectionOwnedVoucher(originalVoucher: LockedVoucherForReversal["voucher"]) {
+  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_SOURCE_CORRECTION")
+    throw new PostingValidationError("MANAGEMENT_SOURCE_IMMUTABLE", "Use the linked source correction workflow.");
+  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_REVERSAL")
+    throw new PostingValidationError("MANAGEMENT_REVERSAL_IMMUTABLE", "Edit the linked replacement voucher instead.");
+  if (isClosedPosCorrectionVoucher(originalVoucher)) {
+    throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
+  }
+}
+
 /**
  * Builds an exact accounting reversal from a row that was locked inside the
  * caller's transaction. Financial amounts, currency metadata, ownership
@@ -102,6 +118,7 @@ export function buildExactVoucherReversal(input: {
       "Locked original voucher belongs to a different company"
     );
   }
+  assertNotCorrectionOwnedVoucher(originalVoucher);
   if (isRentalWorkflowVoucher(originalVoucher)) {
     throw new PostingValidationError("RENTAL_VOUCHER_WORKFLOW_LOCKED", RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE);
   }
@@ -269,6 +286,17 @@ export async function isStockVoucherTx(tx: DbTransaction, companyId: number, vou
   );
 }
 
+async function assertNoClosedPosCorrectionTx(
+  tx: DbTransaction,
+  companyId: number,
+  voucherId: number,
+  original: { sourceModule: string | null; voucherNumber: string }
+): Promise<void> {
+  if (isClosedPosCorrectionVoucher(original) || (await hasClosedPosCorrectionHistoryTx(tx, companyId, voucherId))) {
+    throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
+  }
+}
+
 /**
  * Wave 11: an exact reversal of a stock document or a linked stock journal
  * swaps its ledger lines but moves no stock, so after the company's
@@ -286,6 +314,7 @@ export async function assertExactReversalAllowedTx(
     .from(vouchers)
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .limit(1);
+  if (original) await assertNoClosedPosCorrectionTx(tx, companyId, voucherId, original);
   if (original && (isRetailSackVoucher(original) || (await isTrackedRetailPosVoucherTx(tx, companyId, original)))) {
     throw new PostingValidationError("RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE);
   }

@@ -26,16 +26,29 @@ import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { buildTrialBalance } from "../server/services/accounting/integrity/trialBalance";
 import { calculateNetPositionAsOf } from "../server/helpers/calculateNetPositionAsOf";
-import * as standardNetPosition from "../server/services/accounting/standardNetPosition";
 import { computeNetPositionFigures } from "../server/routes/stats/computeNetPositionFigures";
 import { _invalidateCachedWhere } from "../server/services/shared/ttlCache";
 import { customerService } from "../server/routes/customers/customerService";
 import { registerStatsNetProfitRoutes } from "../server/routes/stats/statsNetProfitRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
 
 const PREFIX = "w10npe";
 const AS_OF = "2026-09-30";
+
+/**
+ * Reads run in the company's tenant database scope, as a signed-in request does
+ * (schedulers use the maintenance scope): the Properties cut-over OTW read
+ * (readPropertiesCutoverOtw) refuses an unscoped caller, even when the test
+ * connects as a superuser that row security would otherwise let through.
+ */
+function asCompany<T>(companyId: number, read: () => Promise<T>): Promise<T> {
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), read);
+}
 
 type Handler = (req: unknown, res: unknown, next?: () => void) => Promise<unknown> | unknown;
 const routes = new Map<string, Handler>();
@@ -67,7 +80,10 @@ async function call(route: string, req: Record<string, unknown>) {
     set: () => res,
     setHeader: () => res,
   };
-  await handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res);
+  const { currentCompanyId } = req.session as { currentCompanyId: number };
+  await asCompany(currentCompanyId, async () =>
+    handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res)
+  );
   return { statusCode, body };
 }
 
@@ -138,6 +154,7 @@ async function cleanup() {
   const companies = await pool.query<{ id: number }>("SELECT id FROM companies WHERE name LIKE $1", [`${PREFIX}%`]);
   for (const { id } of companies.rows) {
     await pool.query("DELETE FROM customer_orders WHERE company_id = $1", [id]);
+    await pool.query("DELETE FROM salary_advances WHERE company_id = $1", [id]);
     await withFixtureTransaction(async (client) => {
       await client.query("DELETE FROM vouchers WHERE company_id = $1", [id]);
     });
@@ -224,7 +241,7 @@ beforeAll(async () => {
     ],
     "2026-09-03"
   );
-  await voucher(
+  const advanceVoucher = await voucher(
     erp,
     [
       { ledger: sales, debit: "300.00", credit: "0" },
@@ -234,6 +251,9 @@ beforeAll(async () => {
     ],
     "2026-09-04"
   );
+
+  await pool.query(`INSERT INTO salary_advances (company_id, employee_id, advance_date, amount, remaining_balance, voucher_id, fully_paid)
+    VALUES ($1, $2, '2026-09-04', 40, 40, $3, false)`, [erp, workerId, advanceVoucher]);
 
   // ── Factory: a customer with an unposted invoice, a POS credit sale and a pending order ──
   const fCash = await ledger(factory, "FCASH", "Asset");
@@ -319,14 +339,14 @@ describe("a new customer's opening", () => {
   });
 
   it("appears exactly once in the trial balance and in net position", async () => {
-    const trialBalance = await buildTrialBalance(erp, AS_OF);
+    const trialBalance = await asCompany(erp, () => buildTrialBalance(erp, AS_OF));
     expect(trialBalance.rows.some((row) => row.kind === "ledger" && row.id === customerLedgerId)).toBe(false);
     expect(trialBalance.rows.find((row) => row.kind === "customer" && row.id === customerId)).toMatchObject({
       openingDebit: "500.00",
       closingDebit: "620.00",
     });
 
-    const snapshot = await calculateNetPositionAsOf(erp, AS_OF);
+    const snapshot = await asCompany(erp, () => calculateNetPositionAsOf(erp, AS_OF));
     const customerLines = snapshot.forUsLines.filter((line) => line.label === `${PREFIX} new customer`);
     expect(customerLines).toEqual([expect.objectContaining({ value: 620, category: "Customer" })]);
     expect(snapshot.forUsLines.some((line) => line.label.includes("Customer Account"))).toBe(false);
@@ -337,12 +357,12 @@ describe("net position party lines equal the engine", () => {
   it("in the dated snapshot (monthly Excel, schedulers, WhatsApp)", async () => {
     const supplier = await getPartyBalance(db, { companyId: erp, kind: "supplier", id: supplierId, asOf: AS_OF });
     expect(supplier?.historicalBaseClosing).toBe("-150.00");
-    const snapshot = await calculateNetPositionAsOf(erp, AS_OF);
+    const snapshot = await asCompany(erp, () => calculateNetPositionAsOf(erp, AS_OF));
     expect(snapshot.onUsLines).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ label: "Supplier Payables", value: 150 }),
-        // #2178: each ERP employee is listed at their payroll current balance.
-        expect.objectContaining({ label: "Pay Roll", value: 999, category: "Payroll" }),
+        expect.objectContaining({ label: `${PREFIX} supplier`, value: 150 }),
+        // Dated and live financial reports use the posted payroll balance.
+        expect.objectContaining({ label: "Pay Roll", value: 300, category: "Payroll" }),
       ])
     );
     expect(snapshot.forUsLines).toEqual(
@@ -350,7 +370,7 @@ describe("net position party lines equal the engine", () => {
     );
   });
 
-  it("in the live net position, with employees.current_balance reported apart", async () => {
+  it("in the dated net position, without the mutable payroll cache", async () => {
     const { statusCode, body } = await call("GET /api/stats/net-profit", {
       session: { currentCompanyId: erp },
       query: { toDate: AS_OF },
@@ -362,23 +382,22 @@ describe("net position party lines equal the engine", () => {
       [`${PREFIX} new customer`]: 620,
       "Worker Advances (Prepaid)": 40,
     });
-    // #2178: each ERP employee is listed at their payroll current balance.
-    expect(names(body.onUs.accounts)).toMatchObject({ [`${PREFIX} supplier`]: 150, "Pay Roll": 999 });
+    expect(names(body.onUs.accounts)).toMatchObject({ [`${PREFIX} supplier`]: 150, "Pay Roll": 300 });
     // The CUST ledger is rolled into the customer, never listed on its own.
     expect(
       body.forUs.accounts.some(
         (account: { id?: number }) => account.id === customerLedgerId && account.name.includes("Customer Account")
       )
     ).toBe(false);
-    // The payroll page's 999 over the ledger's 300 is shown apart: we would owe 699 more.
-    expect(body.notInLedger.lines).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "NOT_IN_LEDGER_PAYROLL_CURRENT_BALANCE", value: -699 })])
+    // A current cache cannot be a historical memo either.
+    expect(body.notInLedger.lines).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: "NOT_IN_LEDGER_PAYROLL_CURRENT_BALANCE" })])
     );
     expect(body.netPosition).toBeCloseTo(body.forUsTotal - body.onUsTotal, 2);
   });
 
   it("excludes customers of a supplier-partner company", async () => {
-    const snapshot = await calculateNetPositionAsOf(sp, AS_OF);
+    const snapshot = await asCompany(sp, () => calculateNetPositionAsOf(sp, AS_OF));
     expect([...snapshot.forUsLines, ...snapshot.onUsLines].some((line) => line.label.includes("sp customer"))).toBe(
       false
     );
@@ -390,11 +409,13 @@ describe("net position party lines equal the engine", () => {
     _invalidateCachedWhere((key) => key.startsWith(`net-profit:${sp}:`));
     const dashboard = await call("GET /api/stats/net-profit", { session: { currentCompanyId: sp }, query: {} });
     expect(dashboard.statusCode).toBe(200);
-    const excel = await computeNetPositionFigures(
-      { session: { currentCompanyId: sp }, query: { toDate: AS_OF } } as Parameters<
-        typeof computeNetPositionFigures
-      >[0],
-      {} as Parameters<typeof computeNetPositionFigures>[1]
+    const excel = await asCompany(sp, () =>
+      computeNetPositionFigures(
+        { session: { currentCompanyId: sp }, query: { toDate: AS_OF } } as Parameters<
+          typeof computeNetPositionFigures
+        >[0],
+        {} as Parameters<typeof computeNetPositionFigures>[1]
+      )
     );
     expect(dashboard.body.equity).toMatchObject({ includedInNetPosition: true, total: -40 });
     expect(dashboard.body.netPosition).toBeCloseTo(dashboard.body.forUsTotal - dashboard.body.onUsTotal - 40, 2);
@@ -407,52 +428,6 @@ describe("net position party lines equal the engine", () => {
       expect(text).toContain(`${PREFIX} SPCASH`);
     }
   });
-});
-
-describe("standard-company full report parity against the retained path", () => {
-  it.each(["erp", "properties", "retail"] as const)(
-    "%s: exact same complete dashboard, dated snapshot and Excel figures",
-    async (type) => {
-      const companyId = { erp, properties, retail }[type];
-      const clearCompanyCache = () => _invalidateCachedWhere((key) => key.startsWith(`net-profit:${companyId}:`));
-      const readReports = async () => {
-        const reports = [];
-        for (const date of [null, "2026-09-01", AS_OF]) {
-          clearCompanyCache();
-          const query: Record<string, string> = date ? { toDate: date } : {};
-          const dashboard = await call("GET /api/stats/net-profit", {
-            session: { currentCompanyId: companyId },
-            query,
-          });
-          expect(dashboard.statusCode).toBe(200);
-          const request = { session: { currentCompanyId: companyId }, query } as Parameters<
-            typeof computeNetPositionFigures
-          >[0];
-          const excel = await computeNetPositionFigures(request, {} as Parameters<typeof computeNetPositionFigures>[1]);
-          expect(excel.done).toBe(false);
-          const snapshot = date ? await calculateNetPositionAsOf(companyId, date) : null;
-          reports.push({ dashboard: dashboard.body, excel, snapshot });
-        }
-        return reports;
-      };
-      const classifier = vi.spyOn(standardNetPosition, "classifyStandardErpNetPosition");
-      const mode = vi.spyOn(standardNetPosition, "usesStandardErpNetPosition").mockReturnValue(false);
-      try {
-        const original = await readReports();
-        expect(classifier).not.toHaveBeenCalled();
-        mode.mockRestore();
-        const shared = await readReports();
-        // Two live computations plus three computations for each historical date.
-        expect(classifier).toHaveBeenCalledTimes(8);
-        expect(shared).toStrictEqual(original);
-      } finally {
-        mode.mockRestore();
-        classifier.mockRestore();
-        clearCompanyCache();
-      }
-    },
-    60_000
-  );
 });
 
 describe("the factory net position", () => {

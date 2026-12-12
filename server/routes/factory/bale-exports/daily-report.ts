@@ -16,7 +16,7 @@ import {
 } from "../../../lib/inventoryMath";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getUserHideAllCosts } from "../_helpers";
+import { getUserHideAllCosts } from "../helpers/_helpers";
 import { factoryMixBatches, factoryDailyUsages, factorySettings } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import path from "path";

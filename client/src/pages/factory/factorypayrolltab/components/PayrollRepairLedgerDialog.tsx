@@ -39,7 +39,7 @@ export function PayrollRepairLedgerDialog({
       <DialogContent data-testid="dialog-repair-ledger">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-green-600" />
+            <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
             Repair Ledger
           </DialogTitle>
           <DialogDescription>

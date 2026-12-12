@@ -9,7 +9,7 @@ import {
   parseArabicTranslationWorkbook,
   previewArabicTranslationImport,
   type TranslationCatalogProduct,
-} from "../server/services/factoryArabicTranslationWorkbook";
+} from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import { isXlsxCellLocked } from "./helpers/xlsxProtection";
 
 const products: TranslationCatalogProduct[] = [

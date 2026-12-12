@@ -5,10 +5,11 @@ import { sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { isInDeletedItems, PERMANENT_DELETE_ROLES, snapshotRow, rowIdentifier } from "./permanent-delete-helpers";
 import type { Request, Response } from "express";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export async function permanentDeleteStep({ req, res }: { req: Request; res: Response }) {
   if (!PERMANENT_DELETE_ROLES.has(req.user?.role ?? "")) {
-    return { done: true as const, value: res.status(403).json({ message: "Forbidden" }) };
+    return { done: true as const, value: res.status(403).json(apiError("ROLE_FORBIDDEN")) };
   }
   const { type, id } = req.params;
   const itemId = parseInt(id);

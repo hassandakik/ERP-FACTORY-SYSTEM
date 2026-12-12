@@ -4,14 +4,15 @@ import { logger } from "../../lib/logger";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { buildSmartTransferTargetBalancedPreview } from "../../services/smartTransferTargetMix";
+import { buildSmartTransferTargetBalancedPreview } from "../../services/smart-target-mix/smartTransferTargetMix";
 import {
   createSmartTransferPreviewFeedback,
   getSmartTransferFeedbackSummary,
   recordSmartTransferImportFeedback,
   resetSmartTransferFeedback,
-} from "../../services/smartTransferFeedback";
+} from "../../services/smart-transfer-feedback/smartTransferFeedback";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const smartTransferPreviewSchema = z.object({
   destinationLocationId: z.coerce.number().int().positive(),
@@ -53,7 +54,7 @@ const importFeedbackSchema = z.object({
 
 const smartPreviewInput = { query: emptyQuery, body: smartTransferPreviewSchema.strict() } satisfies RequestSchemas;
 
-/** Sent by client/src/pages/SmartStockTransferOrderPage.tsx (SmartPreviewOrderItem); not used. */
+/** Sent by client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx (SmartPreviewOrderItem); not used. */
 const ignoredOrderItemField = z.unknown().optional();
 const importFeedbackInput = {
   query: emptyQuery,
@@ -93,7 +94,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        if (!userId) return res.status(401).json({ message: "Unauthorized" });
+        if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
 
         const parsed = smartTransferPreviewSchema.parse(req.body);
         const preview = await buildSmartTransferTargetBalancedPreview(
@@ -173,7 +174,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        if (!userId) return res.status(401).json({ message: "Unauthorized" });
+        if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
         const parsed = importFeedbackSchema.parse(req.body);
         const result = await recordSmartTransferImportFeedback({
           companyId,
@@ -225,7 +226,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         const userId = req.session.userId;
         const role = req.session.currentRole;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        if (!userId) return res.status(401).json({ message: "Unauthorized" });
+        if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
         if (!isPrivilegedRole(role || "")) {
           return res.status(403).json({ message: "Only admins can reset the smart transfer feedback baseline" });
         }

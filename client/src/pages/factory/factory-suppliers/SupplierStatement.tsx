@@ -246,7 +246,6 @@ export function SupplierStatement({
         showRename={showRename}
         setShowRename={setShowRename}
         renameDraft={renameDraft}
-        setRenameDraft={setRenameDraft}
         onRenameSupplier={onRenameSupplier}
         statementSupplierId={statementSupplierId}
       />

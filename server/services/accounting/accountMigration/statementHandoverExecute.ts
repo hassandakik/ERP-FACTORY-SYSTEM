@@ -10,7 +10,7 @@ import {
 import type { DbTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
 import { getPartyBalance } from "../balances/ledgerBalanceEngine";
-import { postErpEntriesTx } from "../erpVoucherPosting";
+import { postErpEntriesTx } from "../erp-voucher-posting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { AccountMigrationConflict } from "./accountMigrationConflict";
 import {

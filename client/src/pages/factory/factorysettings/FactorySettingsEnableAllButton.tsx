@@ -21,7 +21,7 @@ export function FactorySettingsEnableAllButton({
           disabled={mutation.isPending}
           data-testid="button-enable-all"
         >
-          <ToggleRight className="h-4 w-4 mr-2" />
+          <ToggleRight className="h-4 w-4 me-2" />
           Enable All
         </Button>
       </div>

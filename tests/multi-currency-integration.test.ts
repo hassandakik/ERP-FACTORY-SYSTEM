@@ -19,7 +19,7 @@ import {
   RateConvention,
 } from "../server/services/accounting/currencyAmounts";
 import { normalizeOpeningBalanceCurrency } from "../server/services/accounting/openingBalanceCurrency";
-import { summarizeAccountStatementCurrency } from "../server/services/accounting/accountStatementCurrency";
+import { summarizeAccountStatementCurrency } from "../server/services/accounting/account/accountStatementCurrency";
 import { functionDefinition, hasColumn, triggerDefinition } from "./helpers/schemaManifest";
 import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 

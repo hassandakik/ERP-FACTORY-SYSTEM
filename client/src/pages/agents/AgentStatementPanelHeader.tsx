@@ -54,7 +54,7 @@ export function AgentStatementPanelHeader({
         <div className="min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2
-              className={`${phone ? "wrap-break-word text-lg" : "text-2xl"} font-extrabold tracking-tight text-slate-900 dark:text-slate-50`}
+              className={`${phone ? "wrap-break-word text-lg" : "text-2xl"} font-extrabold tracking-tight text-foreground`}
               data-testid="text-agent-account-name"
             >
               {selectedAccount.name}
@@ -68,9 +68,9 @@ export function AgentStatementPanelHeader({
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {selectedAccount.balanceSide?.toLowerCase() === "cr" ? (
-              <TrendingDown className="h-4 w-4 text-red-500 dark:text-red-400" />
+              <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
             ) : (
-              <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
             )}
             <span
               className={`font-mono text-lg font-extrabold tabular-nums ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
@@ -85,7 +85,7 @@ export function AgentStatementPanelHeader({
             >
               {fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : (selectedAccount.balanceSide ?? "")}
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-muted-foreground">
               {fxWallet ? "native EUR balance" : "current balance"}
             </span>
           </div>
@@ -128,6 +128,7 @@ export function AgentStatementPanelHeader({
             data-testid="button-print"
           />
           <Button
+            aria-label="Clear"
             variant="ghost"
             size="icon"
             className="h-8 w-8"

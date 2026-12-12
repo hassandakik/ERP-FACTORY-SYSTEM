@@ -5,6 +5,7 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import type { getApiRequest } from "@/lib/factoryApi";
 import type { useLocation } from "wouter";
 import type { OrderDetail } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPendingInvoiceVerifyReviewMutations({
   modeApiRequest,
@@ -23,7 +24,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
     },
     onSuccess: () => {
       toast({ title: "Order verified", description: "Now add charges and finalize the invoice" });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -36,7 +37,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/return-to-loading`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: "Returned to loading", description: "The order has been returned for further loading" });
       navigate("/factory/invoicing?tab=invoices");
     },
@@ -59,10 +60,10 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
     },
     onSuccess: (saved) => {
       // Keep this form's query in sync immediately instead of displaying a stale blank value.
-      queryClient.setQueryData<OrderDetail>(["/api/factory/customer-orders", orderId], (previous) =>
+      queryClient.setQueryData<OrderDetail>([API.factory.customerOrders.path, orderId], (previous) =>
         previous ? { ...previous, bookingInfo: saved.bookingInfo } : previous
       );
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: "Container info saved" });
     },
     onError: (error: Error) => {

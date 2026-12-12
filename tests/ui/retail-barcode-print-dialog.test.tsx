@@ -45,7 +45,7 @@ describe("Retail barcode print dialog", () => {
     expect(body.classList.contains("overflow-y-auto")).toBe(true);
     expect(body.contains(actions)).toBe(false);
     expect(actions.contains(screen.getByRole("button", { name: "Print labels (26)" }))).toBe(true);
-    expect(screen.getAllByRole("spinbutton", { name: "Copies" })).toHaveLength(26);
+    expect(screen.getAllByRole("textbox", { name: "Copies" })).toHaveLength(26);
     expect(screen.getByText(items[25].title).classList.contains("[overflow-wrap:anywhere]")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "One per unit in stock" }));
     expect(screen.getByRole("button", { name: "Print labels (52)" })).toBeTruthy();

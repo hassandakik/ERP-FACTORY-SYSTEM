@@ -45,7 +45,11 @@ describe("POST /api/vouchers", () => {
       const post = (body: Record<string, unknown>) => w.agent.post("/api/vouchers").send(body);
       expect((await post(header(w, { voucherType: "Consumption" }))).status).toBe(400);
       const missing = await post(header(w, { voucherNumber: "" }));
-      expect(missing.body).toEqual({ message: "Invalid request data", field: "voucherNumber" });
+      expect(missing.body).toEqual({
+        code: "REQUEST_VALIDATION_FAILED",
+        message: "Invalid request data",
+        field: "voucherNumber",
+      });
       expect((await post(header(w, { totalAmount: "abc" }))).body.field).toBe("totalAmount");
       expect((await post(header(w, { totalAmount: "-5" }))).body.field).toBe("totalAmount");
       expect((await post(header(w, { optional: "yes" }))).body.code).toBe("REQUEST_VALIDATION_FAILED");

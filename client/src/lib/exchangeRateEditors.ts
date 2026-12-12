@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
  * Who may save or remove an exchange rate (accounting audit wave 14, owner
  * decision 2). The server enforces it (requireRole on POST /api/exchange-rates
@@ -16,7 +17,12 @@ export function canEditExchangeRates(role: string | null | undefined): boolean {
  * roles above. View Only / Create Only and view-only POS users never save a rate.
  */
 export function canSetDailyExchangeRate(role: string | null | undefined, posViewOnly?: boolean | null): boolean {
-  return !!role && role !== "View Only" && role !== "Create Only" && !posViewOnly;
+  return (
+    !!role &&
+    !hasRolePermission(role, "restricted.view_only") &&
+    !hasRolePermission(role, "restricted.create_only") &&
+    !posViewOnly
+  );
 }
 
 /** Window event that reopens the daily rate dialog to change today's rate. */

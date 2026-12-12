@@ -9,8 +9,8 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
-import { normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
-import type { AccountPickerGrant } from "../server/services/reportBuilder/accountPickerAccess";
+import { normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import type { AccountPickerGrant } from "../server/services/reportBuilder/shared/accountPickerAccess";
 
 const m = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -25,13 +25,13 @@ const m = vi.hoisted(() => ({
   search: vi.fn(),
 }));
 vi.mock("../server/db", () => ({ db: { transaction: m.transaction } }));
-vi.mock("../server/services/reportBuilder/sourceEngine", () => ({ assertIndependentReportTransaction: vi.fn() }));
-vi.mock("../server/services/reportBuilder/accountPickerCatalog", () => ({
+vi.mock("../server/services/reportBuilder/source-engine/sourceEngine", () => ({ assertIndependentReportTransaction: vi.fn() }));
+vi.mock("../server/services/reportBuilder/shared/accountPickerCatalog", () => ({
   verifyPickerMembers: m.verify,
   readPickerAccounts: m.search,
 }));
-vi.mock("../server/services/reportBuilder/accountGroupRepository", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../server/services/reportBuilder/accountGroupRepository")>();
+vi.mock("../server/services/reportBuilder/account-group/accountGroupRepository", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../server/services/reportBuilder/account-group/accountGroupRepository")>();
   return {
     ...original,
     AccountGroupRepository: class {
@@ -45,14 +45,14 @@ vi.mock("../server/services/reportBuilder/accountGroupRepository", async (import
     },
   };
 });
-import { membershipDigest, verifyMembershipCommitment } from "../server/services/reportBuilder/accountGroupRepository";
+import { membershipDigest, verifyMembershipCommitment } from "../server/services/reportBuilder/account-group/accountGroupRepository";
 import {
   createReportAccountGroup,
   updateReportAccountGroup,
   archiveReportAccountGroup,
   buildAccountGroupBinding,
   readReportAccountGroup,
-} from "../server/services/reportBuilder/accountGroupService";
+} from "../server/services/reportBuilder/account-group/accountGroupService";
 import { searchReportAccounts } from "../server/services/reportBuilder/accountPicker";
 
 const id = "00000000-0000-4000-8000-000000000001";

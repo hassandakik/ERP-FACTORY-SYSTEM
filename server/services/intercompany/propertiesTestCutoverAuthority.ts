@@ -1,8 +1,9 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
-import type { CutoverActor } from "./applySupplierTransferRehearsalTx";
-import { TradingImportError } from "./containerTradingWorkbook";
-import { productionOtwDatabase, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
+import type { CutoverActor } from "./payment-core/applySupplierTransferRehearsalTx";
+import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
+import { productionOtwDatabase, type ProductionDatabaseIdentity } from "./historical-receipt/propertiesProductionCutoverApproval";
 
 export const TEST_CUTOVER_CONFIRMATION = "TRANSFER OTW ON TEST DATABASE";
 export const TEST_CUTOVER_ENABLE = "COMMIT_ISOLATED_TEST_ONLY";
@@ -43,7 +44,7 @@ export function isProductionCutoverWriter(tx: DbTransaction) { return production
  * Test-only CLI rehearsals retain their existing NODE_ENV guard.
  */
 export function cutoverWriterIsRehearsal(tx: DbTransaction, actor: CutoverActor): boolean {
-  if (actor.role !== "Developer") throw new TradingImportError(403, "Developer authority required");
+  if (!hasRolePermission(actor.role, "system.developer")) throw new TradingImportError(403, "Developer authority required");
   if (testWriters.has(tx) || productionWriters.has(tx)) return false;
   if (process.env.NODE_ENV === "test") return true;
   throw new TradingImportError(403, "Historical cutover writer is disabled outside the authorized test transaction");
@@ -52,7 +53,7 @@ export function cutoverWriterIsRehearsal(tx: DbTransaction, actor: CutoverActor)
 export async function withAuthorizedTestCutoverWriter<T>(
   tx: DbTransaction, actor: CutoverActor, work: (username: string, databaseName: string) => Promise<T>
 ): Promise<T> {
-  if (actor.role !== "Developer" || testWriters.has(tx)) throw new TradingImportError(403, "Developer test authority required");
+  if (!hasRolePermission(actor.role, "system.developer") || testWriters.has(tx)) throw new TradingImportError(403, "Developer test authority required");
   const result = await tx.execute<{ db: string }>(sql`SELECT current_database() AS db`);
   const databaseName = assertTestCutoverDatabase(result.rows[0]?.db ?? "");
   return withVerifiedCutoverActor(tx, actor, testWriters, (username) => work(username, databaseName));
@@ -62,7 +63,7 @@ export async function withAuthorizedProductionCutoverWriter<T>(
   tx: DbTransaction, actor: CutoverActor,
   work: (username: string, database: NonNullable<ReturnType<typeof productionOtwDatabase>>) => Promise<T>
 ): Promise<T> {
-  if (actor.role !== "Developer" || productionWriters.has(tx) || testWriters.has(tx))
+  if (!hasRolePermission(actor.role, "system.developer") || productionWriters.has(tx) || testWriters.has(tx))
     throw new TradingImportError(403, "Developer production authority is required");
   const identity = await tx.execute<ProductionDatabaseIdentity>(sql`
     SELECT current_database() AS db, system_identifier::text AS cluster,
@@ -85,7 +86,7 @@ async function withVerifiedCutoverActor<T>(
   `);
   const record = user.rows[0];
   if (!record?.active || !record.username ||
-      (record.role !== "Developer" && !roles.rows.some(r => r.role === "Developer"))) {
+      (!hasRolePermission(record.role, "system.developer") && !roles.rows.some(r => hasRolePermission(r.role, "system.developer")))) {
     throw new TradingImportError(403, "Current active Developer authority could not be verified");
   }
   writers.add(tx);

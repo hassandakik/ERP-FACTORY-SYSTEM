@@ -19,6 +19,8 @@ import type {
   SavedSale,
 } from "./types";
 import { emptyRow } from "./utils";
+import { loadFactoryPosSalesHistory, type FactoryPosSalesHistory } from "./factoryPosSalesHistory";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPosFormState() {
   const { selectedCompany } = useCompany();
@@ -62,11 +64,11 @@ export function useFactoryPosFormState() {
 
   // Queries
   const { data: locations } = useQuery<PosLocation[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: allCustomers } = useQuery<PosCustomer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: inventory, isLoading: invLoading } = useQuery<InventoryItem[]>({
@@ -113,12 +115,15 @@ export function useFactoryPosFormState() {
     setEditLoaded(false);
     setShowPrintDialog(false);
   }, [selectedCompany?.id]);
-  const { data: sales, isLoading: salesLoading } = useQuery<PosSale[]>({
-    queryKey: companyQueryKey("/api/factory/pos/sales", selectedCompany?.id),
+  const { data: salesHistory, isLoading: salesLoading } = useQuery<FactoryPosSalesHistory>({
+    queryKey: companyQueryKey("/api/factory/pos/sales", selectedCompany?.id, "history"),
+    queryFn: ({ signal }) => loadFactoryPosSalesHistory(signal),
     enabled: showHistory && Boolean(selectedCompany?.id),
   });
+  const sales: PosSale[] | undefined = salesHistory?.sales;
+  const salesComplete = salesHistory?.complete === true;
   const { data: authUser } = useQuery<{ fullName?: string; name?: string; username?: string; email?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const printUserName = authUser?.fullName || authUser?.name || authUser?.username || authUser?.email || "User";
 
@@ -152,7 +157,13 @@ export function useFactoryPosFormState() {
           productId: it.productId || null,
           productName: it.productName,
           articleCode: it.refSacReference ? (it.articleCode || "") + " · " + it.refSacReference : it.articleCode || "",
-          ...(it.refSacReference ? { refSacReference: it.refSacReference, refSacCompanyId: selectedCompany?.id, refSacLocationId: Number(editSaleData.locationId) } : {}),
+          ...(it.refSacReference
+            ? {
+                refSacReference: it.refSacReference,
+                refSacCompanyId: selectedCompany?.id,
+                refSacLocationId: Number(editSaleData.locationId),
+              }
+            : {}),
           availableQty: it.refSacReference ? 1 : 9999,
           quantity: parseInt(String(it.quantity), 10) || 1,
           unitPrice: parseFloat(String(it.unitPrice)) || 0,
@@ -237,6 +248,7 @@ export function useFactoryPosFormState() {
     accountOptionsError,
     cashAccounts,
     sales,
+    salesComplete,
     salesLoading,
     printUserName,
     editSaleData,

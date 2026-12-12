@@ -6,6 +6,9 @@ import { confirmAction, promptText } from "@/components/ConfirmHost";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { getJson } from "./retailInventoryTypes";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 type Review = {
   identity: { dispatchId: number; revision: number };
   totalBales: number;
@@ -26,6 +29,8 @@ export function RetailSackTripCorrection({
   sackId: number;
   disabled: boolean;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { open, setOpen, active, q, apply, reviewIsCurrent, locked } = useTripCorrection(companyId, sackId, disabled);
   if (!active) return null;
   const review = q.data;
@@ -37,7 +42,7 @@ export function RetailSackTripCorrection({
       {open && (
         <div className="space-y-2 rounded-md border p-3 text-sm">
           {q.isFetching ? (
-            <p>Checking receipts, payments and stock…</p>
+            <p>{t("retail.retailSackTripCorrection.checkingReceiptsPaymentsAndStock")}</p>
           ) : q.isError ? (
             <p role="alert">{q.error.message}</p>
           ) : (
@@ -49,7 +54,7 @@ export function RetailSackTripCorrection({
                   disabled={locked || review.blockers.length > 0}
                   onClick={() => confirmReversal(review, reviewIsCurrent, apply.mutate)}
                 >
-                  Reverse whole dispatch
+                  {t("retail.retailSackTripCorrection.reverseWholeDispatch")}
                 </Button>
               </>
             )
@@ -107,10 +112,10 @@ function useTripCorrection(companyId: number, sackId: number, disabled: boolean)
           "retail-sack-location-inventory",
           "retail-products",
           "retail-pos-items",
-          "/api/suppliers",
-          "/api/customers",
-          "/api/daybook",
-          "/api/vouchers",
+          API.suppliers.list.path,
+          API.customers.list.path,
+          API.daybook.root.path,
+          API.vouchers.root.path,
         ].map((k) => queryClient.invalidateQueries({ queryKey: [k] }))
       );
     },
@@ -120,22 +125,26 @@ function useTripCorrection(companyId: number, sackId: number, disabled: boolean)
 }
 
 function TripReviewDetails({ review }: { review: Review }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <>
       <p>
-        Dispatch #{review.identity.dispatchId} · {review.totalBales} bales · Factory receivable USD{" "}
-        {review.factoryReceivable} · Retail booked USD {review.retailPayable}
+        {tNode("retail.retailSackTripCorrection.dispatchBalesFactoryReceivableUsdRetail", {
+          dispatchId: review.identity.dispatchId,
+          totalBales: review.totalBales,
+          factoryReceivable: review.factoryReceivable,
+          retailPayable: review.retailPayable,
+        })}
       </p>
-      {review.factoryStatus === "CONSOLIDATED" && (
-        <p>
-          This truck is on a combined invoice. The Factory will issue a credit for this truck. The other trucks keep
-          their balances.
-        </p>
-      )}
+      {review.factoryStatus === "CONSOLIDATED" && <p>{t("retail.retailSackTripCorrection.thisTruckIsOnACombined")}</p>}
       <ul>
         {review.records.map((r) => (
           <li key={r.baleId}>
-            Bale #{r.baleId} · {r.status?.replaceAll("_", " ") ?? "reserved"}
+            {tNode("retail.retailSackTripCorrection.bale", {
+              baleId: r.baleId,
+              replaceAll: r.status?.replaceAll("_", " ") ?? "reserved",
+            })}
             {r.receiptId ? ` · receipt #${r.receiptId}` : ""}
             {r.voucherId ? ` · voucher #${r.voucherId}` : ""}
           </li>

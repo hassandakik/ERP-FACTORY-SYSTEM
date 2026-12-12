@@ -2,7 +2,8 @@
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { getErrorDetails } from "@shared/errorUtils";
-import type { usePOSState } from "./POSUsePOSState";
+import type { PosEditVoucher, PosToast, SaleRow } from "./pos-components/posTypes";
+import { posText } from "@/i18n/catalog/pos";
 
 export async function exportPosTransaction({
   rows,
@@ -10,14 +11,18 @@ export async function exportPosTransaction({
   editVoucher,
   editVoucherId,
 }: {
-  rows: ReturnType<typeof usePOSState>["rows"];
-  toast: ReturnType<typeof usePOSState>["toast"];
-  editVoucher: ReturnType<typeof usePOSState>["editVoucher"];
-  editVoucherId: ReturnType<typeof usePOSState>["editVoucherId"];
+  rows: SaleRow[];
+  toast: PosToast;
+  editVoucher?: PosEditVoucher | null;
+  editVoucherId?: string;
 }) {
   const validRows = rows.filter((r) => r.stockItemId && r.quantity > 0);
   if (validRows.length === 0) {
-    toast({ title: "Nothing to export", description: "No items in this transaction.", variant: "destructive" });
+    toast({
+      title: posText("pos.posTransactionExport.nothingToExport"),
+      description: posText("pos.posTransactionExport.noItemsInThisTransaction"),
+      variant: "destructive",
+    });
     return;
   }
   try {
@@ -92,6 +97,10 @@ export async function exportPosTransaction({
     const num = editVoucher?.voucherNumber ?? editVoucherId ?? "txn";
     downloadBlob(blob, exportFileName(`transaction ${num}`, "xlsx", { date: dateStr }));
   } catch (err) {
-    toast({ title: "Export failed", description: getErrorDetails(err).optionalMessage, variant: "destructive" });
+    toast({
+      title: posText("pos.posTransactionExport.exportFailed"),
+      description: getErrorDetails(err).optionalMessage,
+      variant: "destructive",
+    });
   }
 }

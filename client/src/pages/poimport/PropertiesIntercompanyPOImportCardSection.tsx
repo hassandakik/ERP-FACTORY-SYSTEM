@@ -73,7 +73,7 @@ export function PropertiesIntercompanyPOImportCardSection({
                 "Parsing..."
               ) : (
                 <>
-                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  <FileSpreadsheet className="me-2 h-4 w-4" />
                   Parse
                 </>
               )}

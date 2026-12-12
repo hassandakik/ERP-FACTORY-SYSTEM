@@ -31,7 +31,7 @@ describe("Retail POS discounts", () => {
     await addToSale(page, /Add Linen Shirt/, 2);
     await addToSale(page, /Add Slim Jeans/);
     await openOrderDiscount(page, "Percent");
-    await page.user.type(screen.getByRole("spinbutton", { name: "Order discount value" }), "10");
+    await page.user.type(screen.getByRole("textbox", { name: "Order discount value" }), "10");
     await page.user.type(screen.getByRole("textbox", { name: "Order discount reason" }), "Loyal customer");
 
     // 2 × 25 + 40 = 90, less 10% = 81.
@@ -54,7 +54,7 @@ describe("Retail POS discounts", () => {
     await addToSale(page, /Add Linen Shirt/);
     await chooseTender(page, "Till Cash");
     await openOrderDiscount(page, "Fixed amount");
-    await page.user.type(screen.getByRole("spinbutton", { name: "Order discount value" }), "5");
+    await page.user.type(screen.getByRole("textbox", { name: "Order discount value" }), "5");
 
     expect(screen.getByText("Enter a valid discount amount and reason to complete the sale.")).toBeInTheDocument();
     expect(screen.getByTestId("button-save-sale")).toBeDisabled();
@@ -108,7 +108,7 @@ describe("Retail POS discounts", () => {
     });
     await addToSale(page, /Add Linen Shirt/);
     await openOrderDiscount(page, "Percent");
-    await page.user.type(screen.getByRole("spinbutton", { name: "Order discount value" }), "30");
+    await page.user.type(screen.getByRole("textbox", { name: "Order discount value" }), "30");
     await page.user.type(screen.getByRole("textbox", { name: "Order discount reason" }), "Damaged");
     await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("17.50"));
     expect(screen.getByTestId("retail-approval-hint")).toBeInTheDocument();

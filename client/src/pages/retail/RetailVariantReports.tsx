@@ -3,12 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useCompany } from "@/contexts/CompanyContext";
+import { VariantReportRows } from "./RetailVariantReportTables";
 import { cn } from "@/lib/utils";
-import { getJson, money, type Brand, type Location, type RetailCatalogFacets } from "./retailInventoryTypes";
+import { getJson, type Brand, type Location, type RetailCatalogFacets } from "./retailInventoryTypes";
 import {
   selectClass,
   FilterSelect,
@@ -17,7 +19,9 @@ import {
   type SalesRow,
   type ReportKind,
 } from "./RetailVariantReportsParts";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
 export function RetailVariantReports({
@@ -27,6 +31,10 @@ export function RetailVariantReports({
   companyKey: number;
   assignedLocation?: number | null;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  const { selectedCompany } = useCompany();
+  const role = selectedCompany?.role ?? null;
+
   const [kind, setKind] = useState<ReportKind>("stock");
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
@@ -52,7 +60,7 @@ export function RetailVariantReports({
   });
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyKey],
-    queryFn: () => getJson("/api/locations"),
+    queryFn: () => getJson(API.locations.list.path),
   });
   const { data: facets } = useQuery<RetailCatalogFacets>({
     queryKey: ["retail-catalog-facets", companyKey],
@@ -76,9 +84,11 @@ export function RetailVariantReports({
   }, [debounced, brandId, color, size, locationId, status, kind, from, to]);
 
   const endpoint = kind === "stock" ? "/api/retail/reporting/stock" : "/api/retail/reporting/variant-sales";
-  const { data: rows = [], isLoading } = useQuery<Array<StockRow | SalesRow>>({
-    queryKey: ["retail-variant-report", companyKey, kind, query],
-    queryFn: () => getJson(`${endpoint}?${query}`),
+  const reportScope = JSON.stringify([companyKey, role, assignedLocation ?? null, kind, query]);
+  const { data: rows = [], isLoading, isError, isPlaceholderData } = useQuery<Array<StockRow | SalesRow>>({
+    queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null],
+    queryFn: ({ signal }) => getJson(`${endpoint}?${query}`, signal),
+    placeholderData: () => undefined,
   });
 
   const exportCsv = async () => {
@@ -92,7 +102,7 @@ export function RetailVariantReports({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("retail.retailVariantReports.exportFailed"),
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -101,14 +111,15 @@ export function RetailVariantReports({
     }
   };
 
-  const stockRows = kind === "stock" ? (rows as StockRow[]) : [];
-  const salesRows = kind === "sales" ? (rows as SalesRow[]) : [];
+  const currentRows = isError || isPlaceholderData ? [] : rows;
+  const stockRows = kind === "stock" ? (currentRows as StockRow[]) : [];
+  const salesRows = kind === "sales" ? (currentRows as SalesRow[]) : [];
 
   return (
     <Card>
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Variant reports</CardTitle>
+          <CardTitle>{t("retail.retailVariantReports.variantReports")}</CardTitle>
           <div className="flex gap-1 rounded-md bg-muted p-1">
             {(["stock", "sales"] as const).map((value) => (
               <button
@@ -128,33 +139,33 @@ export function RetailVariantReports({
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
           <SearchField
             wrapperClassName="col-span-2"
-            placeholder="Style, brand, barcode or SKU…"
+            placeholder={t("retail.retailVariantReports.styleBrandBarcodeOrSku")}
             value={search}
             onValueChange={setSearch}
           />
           <FilterSelect
-            label="Brand"
+            label={t("retail.retailVariantReports.brand")}
             allLabel="All brands"
             value={brandId}
             onChange={setBrandId}
             options={brands.map((brand) => ({ value: String(brand.id), label: brand.name }))}
           />
           <FilterSelect
-            label="Color"
+            label={t("retail.retailVariantReports.color")}
             allLabel="All colors"
             value={color}
             onChange={setColor}
             options={(facets?.colors ?? []).map((value) => ({ value, label: value }))}
           />
           <FilterSelect
-            label="Size"
+            label={t("retail.retailVariantReports.size")}
             allLabel="All sizes"
             value={size}
             onChange={setSize}
             options={(facets?.sizes ?? []).map((value) => ({ value, label: value }))}
           />
           <FilterSelect
-            label="Location"
+            label={t("retail.retailVariantReports.location")}
             disabled={!!assignedLocation}
             allLabel="All locations"
             value={locationId}
@@ -165,7 +176,7 @@ export function RetailVariantReports({
           />
           {kind === "stock" ? (
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className={selectClass} aria-label="Stock status">
+              <SelectTrigger className={selectClass} aria-label={t("retail.retailVariantReports.stockStatus")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -178,144 +189,33 @@ export function RetailVariantReports({
             </Select>
           ) : (
             <>
-              <Input type="date" aria-label="From" value={from} onChange={(event) => setFrom(event.target.value)} />
-              <Input type="date" aria-label="To" value={to} onChange={(event) => setTo(event.target.value)} />
+              <Input
+                type="date"
+                aria-label={t("retail.retailVariantReports.from")}
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+              />
+              <Input
+                type="date"
+                aria-label={t("retail.retailVariantReports.to")}
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+              />
             </>
           )}
           <ExportButton kind="csv" busy={exporting} onClick={exportCsv} />
         </div>
       </CardHeader>
-      <VariantReportRows kind={kind} isLoading={isLoading} stockRows={stockRows} salesRows={salesRows} />
+      <VariantReportRows
+        key={reportScope}
+        scope={reportScope}
+        kind={kind}
+        isLoading={isLoading || isPlaceholderData}
+        isError={isError}
+        stockRows={stockRows}
+        salesRows={salesRows}
+      />
     </Card>
   );
 }
 
-function VariantReportRows({
-  kind,
-  isLoading,
-  stockRows,
-  salesRows,
-}: {
-  kind: ReportKind;
-  isLoading: boolean;
-  stockRows: StockRow[];
-  salesRows: SalesRow[];
-}) {
-  return (
-    <CardContent className="overflow-x-auto">
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading report…</p>
-      ) : !stockRows.length && !salesRows.length ? (
-        <p className="text-sm text-muted-foreground">No rows for these filters.</p>
-      ) : kind === "stock" ? (
-        <StockReportTable stockRows={stockRows} />
-      ) : (
-        <MobileCardsTable
-          data-mobile-card-density="compact"
-          className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2"
-          data-testid="sales-report"
-        >
-          <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2">Brand</th>
-              <th>Style</th>
-              <th>Color</th>
-              <th>Size</th>
-              <th>Barcode</th>
-              <th className="text-right">Sold</th>
-              <th className="text-right">Returned</th>
-              <th className="text-right">Net</th>
-              <th className="text-right">Net revenue</th>
-              <th className="text-right">Profit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {salesRows.map((row) => (
-              <tr key={row.variantId} className="border-b last:border-0">
-                <td
-                  className="py-1.5"
-                  data-mobile-cell="title"
-                  // Phone cards fold the variant into the title; the table keeps its own columns.
-                  data-mobile-card-suffix={[row.style, row.color, row.size]
-                    .filter(Boolean)
-                    .map((part) => ` · ${part}`)
-                    .join("")}
-                >
-                  {row.brand}
-                </td>
-                <td data-mobile-cell="hidden">{row.style}</td>
-                <td data-mobile-cell="hidden">{row.color}</td>
-                <td data-mobile-cell="hidden">{row.size}</td>
-                <td className="font-mono text-xs">{row.barcode}</td>
-                <td className="text-right">{row.soldQuantity}</td>
-                <td className="text-right">{row.returnedQuantity}</td>
-                <td className="text-right font-semibold">{row.netQuantity}</td>
-                <td className="text-right">{money(row.netRevenue)}</td>
-                <td className="text-right">{money(row.profit)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </MobileCardsTable>
-      )}
-    </CardContent>
-  );
-}
-
-function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
-  return (
-    <MobileCardsTable
-      data-mobile-card-density="compact"
-      className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2"
-      data-testid="stock-report"
-    >
-      <thead>
-        <tr className="border-b text-left text-xs text-muted-foreground">
-          <th className="py-2">Brand</th>
-          <th>Style</th>
-          <th>Color</th>
-          <th>Size</th>
-          <th>Barcode</th>
-          <th>SKU</th>
-          <th className="text-right">Quantity</th>
-          <th>Locations</th>
-          <th className="text-right">Stock value</th>
-          <th>Last sale</th>
-        </tr>
-      </thead>
-      <tbody>
-        {stockRows.map((row) => (
-          <tr key={row.variantId} className="border-b last:border-0">
-            <td
-              className="py-1.5"
-              data-mobile-cell="title"
-              // Phone cards fold the variant into the title; the table keeps its own columns.
-              data-mobile-card-suffix={[row.style, row.color, row.size]
-                .filter(Boolean)
-                .map((part) => ` · ${part}`)
-                .join("")}
-            >
-              {row.brand}
-            </td>
-            <td data-mobile-cell="hidden">{row.style}</td>
-            <td data-mobile-cell="hidden">{row.color}</td>
-            <td data-mobile-cell="hidden">{row.size}</td>
-            <td className="font-mono text-xs">{row.barcode}</td>
-            <td className="text-xs">{row.sku ?? "—"}</td>
-            <td
-              className={cn(
-                "text-right font-semibold",
-                row.quantity <= 0 && "text-destructive",
-                row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-amber-600"
-              )}
-            >
-              {row.quantity}
-            </td>
-            <td className="text-xs text-muted-foreground">{row.locations || "—"}</td>
-            <td className="text-right">{money(row.stockValue)}</td>
-            <td className="text-xs">{row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </MobileCardsTable>
-  );
-}

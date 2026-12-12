@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import type { TemplateSection, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import type { EditorCommand } from "./editorModel";
@@ -60,7 +61,7 @@ export function PlacementFields({
           </label>
           <label className="text-sm">
             Gap
-            <Input type="number" min={0} max={100} value={gap} onChange={(e) => onGap(e.target.value)} />
+            <NumericInput min={0} max={100} value={gap} onChange={(e) => onGap(e.target.value)} />
           </label>
         </div>
       )}
@@ -87,7 +88,7 @@ export function SectionTextFields({ kind, text, onText, span, onSpan }: TextProp
       {kind === "label" && (
         <label className="block text-sm">
           Merged column span
-          <Input type="number" min={1} max={256} value={span} onChange={(e) => onSpan(e.target.value)} />
+          <NumericInput min={1} max={256} value={span} onChange={(e) => onSpan(e.target.value)} />
         </label>
       )}
     </>

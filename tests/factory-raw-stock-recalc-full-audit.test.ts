@@ -31,7 +31,7 @@ import {
 const TEST_PREFIX = "recalcaudit";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 
 async function makeContainer(opts: {
@@ -140,7 +140,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
   await cleanupTestData(ctx);
-  await closeTestServer(ctx);
+  await closeTestServer();
 }, 30000);
 
 beforeEach(async () => {

@@ -15,43 +15,48 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
 import { AlertTriangle, CheckCircle2, Download, Loader2 } from "lucide-react";
-import type { useDataToolsModel } from "./useDataToolsModel";
+import { useState } from "react";
 import { SilentTransferValidationIssues } from "./SilentTransferValidationIssues";
+import { useOpenOnRequest } from "./useOpenOnRequest";
+import type {
+  DataToolsLocation,
+  SilentTransferErrorLine,
+  SilentTransferItem,
+  SilentTransferStep,
+  SilentTransferWarnItem,
+} from "./types";
 
-type Props = {
-  model: ReturnType<typeof useDataToolsModel>;
-};
+export interface SilentTransferDialogProps {
+  /** Bump to open the dialog at the setup step (chosen locations are kept). */
+  openRequest: number;
+  locations: DataToolsLocation[];
+}
 
-export function SilentTransferDialog({ model }: Props) {
-  const {
-    locations,
-    silentTransferOpen,
-    setSilentTransferOpen,
-    silentSrcId,
-    setSilentSrcId,
-    silentDstId,
-    setSilentDstId,
-    silentFile,
-    setSilentFile,
-    silentValidItems,
-    setSilentValidItems,
-    silentWarnItems,
-    setSilentWarnItems,
-    silentErrorLines,
-    setSilentErrorLines,
-    silentIncludeWarnings,
-    setSilentIncludeWarnings,
-    silentParseError,
-    setSilentParseError,
-    silentStep,
-    setSilentStep,
-    isSilentParsing,
-    setIsSilentParsing,
-    isSilentApplying,
-    setIsSilentApplying,
-    silentAppliedCount,
-    setSilentAppliedCount,
-  } = model;
+/** Silent stock transfer from an Excel file. Owns all of its own state. */
+export function SilentTransferDialog({ openRequest, locations }: SilentTransferDialogProps) {
+  const { open: silentTransferOpen, setOpen: setSilentTransferOpen, opening } = useOpenOnRequest(openRequest);
+  const [silentSrcId, setSilentSrcId] = useState("");
+  const [silentDstId, setSilentDstId] = useState("");
+  const [silentFile, setSilentFile] = useState<File | null>(null);
+  const [silentValidItems, setSilentValidItems] = useState<SilentTransferItem[]>([]);
+  const [silentWarnItems, setSilentWarnItems] = useState<SilentTransferWarnItem[]>([]);
+  const [silentErrorLines, setSilentErrorLines] = useState<SilentTransferErrorLine[]>([]);
+  const [silentIncludeWarnings, setSilentIncludeWarnings] = useState(false);
+  const [silentParseError, setSilentParseError] = useState("");
+  const [silentStep, setSilentStep] = useState<SilentTransferStep>("setup");
+  const [isSilentParsing, setIsSilentParsing] = useState(false);
+  const [isSilentApplying, setIsSilentApplying] = useState(false);
+  const [silentAppliedCount, setSilentAppliedCount] = useState(0);
+
+  if (opening) {
+    setSilentStep("setup");
+    setSilentValidItems([]);
+    setSilentWarnItems([]);
+    setSilentErrorLines([]);
+    setSilentParseError("");
+    setSilentFile(null);
+    setSilentAppliedCount(0);
+  }
 
   const { toast } = useToast();
   const downloadTemplate = async () => {
@@ -129,7 +134,7 @@ export function SilentTransferDialog({ model }: Props) {
                   onClick={downloadTemplate}
                   data-testid="button-silent-transfer-template"
                 >
-                  <Download className="h-4 w-4 mr-1" />
+                  <Download className="h-4 w-4 me-1" />
                   Download Template
                 </Button>
               </div>
@@ -192,7 +197,7 @@ export function SilentTransferDialog({ model }: Props) {
               >
                 {isSilentParsing ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     Validating...
                   </>
                 ) : (
@@ -227,7 +232,7 @@ export function SilentTransferDialog({ model }: Props) {
 
         {silentStep === "done" && (
           <div className="flex flex-col items-center gap-4 py-6">
-            <CheckCircle2 className="h-12 w-12 text-green-500" />
+            <CheckCircle2 className="h-12 w-12 text-success-soft-foreground" />
             <div className="text-center">
               <p className="font-semibold text-lg">Transfer Complete</p>
               <p className="text-sm text-muted-foreground">

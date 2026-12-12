@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 /**
  * DeductionsView — extracted sub-component.
  *
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -41,6 +43,9 @@ export function DeductionsView() {
     setForm,
     workers,
     isLoading,
+    isError,
+    error,
+    refetch,
     createMutation,
     deleteMutation,
     filtered,
@@ -48,6 +53,12 @@ export function DeductionsView() {
     pendingCount,
   } = useDeductionsViewState();
 
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 100));
+  const currentPage = Math.min(page, pageCount);
+  useEffect(() => setPage(1), [filterWorker, filterStatus]);
+  if (isError) return <div role="alert" className="space-y-2 p-4"><p>{error?.message ?? "Complete deductions are unavailable."}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
+  if (isLoading) return <p role="status">Loading complete worker deductions…</p>;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -63,7 +74,7 @@ export function DeductionsView() {
       <div className="flex flex-wrap items-center gap-2">
         {recordChanges.allowed && (
           <Button onClick={() => setAddOpen(true)} size="sm" data-testid="button-add-deduction">
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-4 w-4 me-1" />
             Add Deduction
           </Button>
         )}
@@ -101,7 +112,7 @@ export function DeductionsView() {
             { header: "Status", value: (d) => (d.applied ? "Applied" : "Pending") },
           ]}
           resource="factory.payroll"
-          className="ml-auto"
+          className="ms-auto"
           data-testid="button-export-deductions"
         />
       </div>
@@ -115,7 +126,7 @@ export function DeductionsView() {
                   <TableHead>Worker</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Reason</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
@@ -134,7 +145,7 @@ export function DeductionsView() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filtered.map((d) => (
+                  filtered.slice((currentPage - 1) * 100, currentPage * 100).map((d) => (
                     <TableRow key={d.id} data-testid={`row-deduction-${d.id}`}>
                       <TableCell className="font-medium" data-testid={`text-deduction-worker-${d.id}`}>
                         {d.workerName || "\u2014"}
@@ -147,7 +158,7 @@ export function DeductionsView() {
                         {d.reason || "\u2014"}
                       </TableCell>
                       <TableCell
-                        className="text-right font-mono text-destructive"
+                        className="text-end font-mono text-destructive"
                         data-testid={`text-deduction-amount-${d.id}`}
                       >
                         {fmt(d.amount)}
@@ -160,6 +171,7 @@ export function DeductionsView() {
                       <TableCell>
                         {recordChanges.allowed && !d.applied && (
                           <Button
+                            aria-label="Delete"
                             size="icon"
                             variant="ghost"
                             onClick={() => setDeleteTarget(d)}
@@ -177,6 +189,8 @@ export function DeductionsView() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{filtered.length} matching deductions · Page {currentPage} / {pageCount}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button></div></div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent data-testid="dialog-add-deduction">
@@ -207,8 +221,7 @@ export function DeductionsView() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Amount</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   min="0.01"
                   value={form.amount}
@@ -246,7 +259,7 @@ export function DeductionsView() {
               disabled={!form.workerId || !form.amount || !form.deductionDate || createMutation.isPending}
               data-testid="button-submit-deduction"
             >
-              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               Save Deduction
             </Button>
           </DialogFooter>
@@ -273,7 +286,7 @@ export function DeductionsView() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete-deduction"
             >
-              {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               Delete
             </Button>
           </DialogFooter>

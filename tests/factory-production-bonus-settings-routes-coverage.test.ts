@@ -1,8 +1,8 @@
 /**
  * Production Targets bonus settings routes over HTTP, one rolled-back factory
  * company per test:
- * - server/routes/factory/productionTargetBonusCategoryRateRoutes.ts
- * - server/routes/factory/productionTargetBonusWeeklyMethodRoutes.ts
+ * - server/routes/factory/staff-tracking/productionTargetBonusCategoryRateRoutes.ts
+ * - server/routes/factory/staff-tracking/productionTargetBonusWeeklyMethodRoutes.ts
  * Covers role and input refusals, the category catalog resolution (override,
  * default, entry, position, department), unknown-category refusal, request-key
  * replay and conflict, the reviewed-week lock and the default weekly method.

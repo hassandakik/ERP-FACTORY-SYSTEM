@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import type { useFactorySettingsModel } from "./useFactorySettingsModel";
@@ -113,9 +114,8 @@ export function FactorySettingsCostConfigCard({
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="laborCostPerKg">Labor Cost per KG</Label>
-            <Input
+            <NumericInput
               id="laborCostPerKg"
-              type="number"
               step="0.01"
               min="0"
               value={settings.laborCostPerKg}
@@ -125,9 +125,8 @@ export function FactorySettingsCostConfigCard({
           </div>
           <div className="space-y-2">
             <Label htmlFor="overheadPerKg">Overhead per KG</Label>
-            <Input
+            <NumericInput
               id="overheadPerKg"
-              type="number"
               step="0.01"
               min="0"
               value={settings.overheadPerKg}
@@ -199,7 +198,7 @@ export function FactorySettingsAttendanceWaGroupCard({
             onClick={() => setAttendanceWaPickerOpen(true)}
             data-testid="button-select-attendance-wa-group"
           >
-            <MessageCircle className="h-4 w-4 mr-2" />
+            <MessageCircle className="h-4 w-4 me-2" />
             Select WhatsApp Group
           </Button>
         )}
@@ -214,7 +213,7 @@ export function FactorySettingsAttendanceWaGroupCard({
             <div className="border rounded-md max-h-48 overflow-y-auto text-sm">
               {attendanceWaChatsLoading && (
                 <p className="text-muted-foreground text-center py-4">
-                  <Loader2 className="h-4 w-4 inline mr-1 animate-spin" />
+                  <Loader2 className="h-4 w-4 inline me-1 animate-spin" />
                   Loading WhatsApp groups…
                 </p>
               )}
@@ -226,7 +225,7 @@ export function FactorySettingsAttendanceWaGroupCard({
                   key={chat.id}
                   type="button"
                   onClick={() => setAttendanceWaGroupId(chat.id)}
-                  className={`w-full text-left px-3 py-2 hover-elevate transition-colors ${
+                  className={`w-full text-start px-3 py-2 hover-elevate transition-colors ${
                     attendanceWaGroupId === chat.id ? "bg-primary/10 text-primary font-medium" : ""
                   }`}
                   data-testid={`option-attendance-wa-chat-${chat.id}`}
@@ -252,9 +251,9 @@ export function FactorySettingsAttendanceWaGroupCard({
                 data-testid="button-save-attendance-wa-group"
               >
                 {saveAttendanceWaGroupMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                  <Loader2 className="h-3 w-3 me-1 animate-spin" />
                 ) : (
-                  <CheckCircle className="h-3 w-3 mr-1" />
+                  <CheckCircle className="h-3 w-3 me-1" />
                 )}
                 Save
               </Button>

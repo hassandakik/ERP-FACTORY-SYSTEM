@@ -14,8 +14,25 @@ import { productSourceOptions } from "@shared/factoryProductSource";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import type { ImportPreviewRow } from "./types";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
-export function useBaleProductsState() {
+import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
+import { filterCatalog, type TranslationFilter } from "../bale-products-bilingual/BaleProductsBilingualHelpers";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+
+type CatalogView = { language: FactoryCatalogLanguage; search: string; translationFilter: TranslationFilter };
+
+async function fetchLanguageCatalog<T>(path: string, language: FactoryCatalogLanguage, signal: AbortSignal): Promise<T[]> {
+  const scope = captureCompanyReadSnapshot();
+  const response = await fetch(`${path}?lang=${encodeURIComponent(language)}`, { credentials: "include", signal });
+  if (!response.ok) throw new Error("Could not load catalog");
+  const data: unknown = await response.json();
+  assertCompanyReadSnapshot(scope);
+  if (!Array.isArray(data)) throw new Error("Invalid catalog response");
+  return data as T[];
+}
+
+export function useBaleProductsState(catalogView?: CatalogView) {
   const { selectedCompany } = useCompany();
   const { colors: designColors } = useLabelDesignColors();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -82,18 +99,18 @@ export function useBaleProductsState() {
     }
   }, [editingProduct]);
 
-  const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.currentRole ?? currentUser?.role ?? "");
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: factorySettingsData } = useQuery<{ hideAvgCost?: boolean; hideSellingPrice?: boolean }>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/settings", { credentials: "include" });
+      const res = await fetch(API.factory.settings.path, { credentials: "include" });
       return res.ok ? res.json() : {};
     },
   });
@@ -117,33 +134,36 @@ export function useBaleProductsState() {
     perUserHiddenBP.includes("hide_export_selling_price");
 
   const { data: products, isLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey("/api/factory/bale-products", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.baleProducts.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
+    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal) } : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey("/api/factory/categories", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
+    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal) } : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const scopedProducts = accessReady ? products : undefined;
+  const visibleCatalog = catalogView && scopedProducts ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter) : scopedProducts;
   const sources = productSourceOptions(scopedProducts ?? []);
   const categoryMap = new Map<number, string>();
   categories?.forEach((c) => categoryMap.set(c.id, c.name));
 
-  const allActiveProducts = scopedProducts?.filter((p) => p.active !== false);
+  const allActiveProducts = visibleCatalog?.filter((p) => p.active !== false);
   const noColorCount = allActiveProducts?.filter((p) => !p.labelDesignColor).length ?? 0;
   const distinctWeights = Array.from(
     new Set((allActiveProducts ?? []).map((p) => p.weightPerBaleKg).filter(Boolean) as string[])
   ).sort((a, b) => parseFloat(a) - parseFloat(b));
   const activeProducts = allActiveProducts
-    ?.filter((p) => !showZeroPrice || parseFloat(p.sellingPrice || "0") === 0)
+    ?.filter((p) => hideSellingPriceBP || !showZeroPrice || parseFloat(p.sellingPrice || "0") === 0)
     ?.filter((p) => !showNoColor || !p.labelDesignColor)
     ?.filter((p) => filterCategoryId === null || p.categoryId === filterCategoryId)
     ?.filter((p) => filterSource === null || (p.source?.trim().toLowerCase() ?? "") === filterSource)
     ?.filter((p) => filterWeight === null || String(p.weightPerBaleKg) === filterWeight)
     ?.filter((p) => productMatchesSearch(p, searchQuery));
-  const hiddenProducts = scopedProducts?.filter((p) => p.active === false);
+  const hiddenProducts = visibleCatalog?.filter((p) => p.active === false);
 
   const toggleSelectId = (id: number) => {
     setSelectedIds((prev) => {
@@ -177,11 +197,11 @@ export function useBaleProductsState() {
 
   const createCategoryMutation = useMutation({
     mutationFn: async (name: string) => {
-      const response = await modeApiRequest("POST", "/api/factory/categories", { name });
+      const response = await modeApiRequest("POST", API.factory.categories.path, { name });
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       setNewCategoryName("");
       toast({ title: "Category created" });
     },
@@ -198,8 +218,8 @@ export function useBaleProductsState() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingCategory(null);
       toast({ title: "Category updated" });
     },
@@ -216,7 +236,7 @@ export function useBaleProductsState() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       toast({ title: "Category deleted" });
     },
     onError: (error: Error) => {

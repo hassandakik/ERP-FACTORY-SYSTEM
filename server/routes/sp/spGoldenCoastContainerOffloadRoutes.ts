@@ -14,7 +14,7 @@ import {
   buildGoldenCoastPhase8OffloadPosting,
   parseGoldenCoastPhase8OffloadInput,
   planGoldenCoastPhase8Offload,
-} from "../../services/accounting/goldenCoastContainerOffload";
+} from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../services/sp/spInventoryIntegrity";
 import { requireSpCompany } from "./spHelpers";
 import {
@@ -44,7 +44,7 @@ import {
   phase8CreateContainerInput,
   phase8FreshStartImportInput,
   phase8OffloadInput,
-} from "./spGoldenCoastContainerOffloadRequestSchemas";
+} from "./golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas";
 
 async function handleOffload(req: Request, res: Response): Promise<void> {
   let companyId: number | null = null;

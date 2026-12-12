@@ -1,7 +1,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import FactoryDaybook from "@/pages/factory/FactoryDaybook";
+import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import { factoryDaybookExportActions } from "@/pages/factory/daybook/factoryDaybookExportActions";
 import * as operationalExcelExport from "@/lib/operationalExcelExport";
 import { respond, type FakeHandler } from "./fakeApi";

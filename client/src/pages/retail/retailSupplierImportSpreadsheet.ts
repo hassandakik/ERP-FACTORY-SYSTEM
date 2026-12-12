@@ -3,7 +3,6 @@
  * RetailSupplierImportDialog.tsx): the downloadable template and the
  * read-and-validate step that turns an uploaded .xlsx/.csv into draft rows.
  */
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import {
   RETAIL_SUPPLIER_IMPORT_LIMIT,
   RETAIL_SUPPLIER_TEMPLATE_COLUMNS,
@@ -30,6 +29,7 @@ function spreadsheetText(value: unknown): unknown {
 }
 
 export async function downloadSupplierTemplate() {
+  const { utils, writeFile } = await import("@/lib/excelHelper");
   const workbook = utils.book_new();
   // A blank, ready-to-fill template avoids accidentally importing example stock.
   const sheet = utils.json_to_sheet([], { header: [...RETAIL_SUPPLIER_TEMPLATE_COLUMNS] });
@@ -53,6 +53,7 @@ export async function parseRetailSupplierSpreadsheetFile(
   file: File,
   options: { costMode?: "supplier" | "sack" } = {}
 ): Promise<RetailSupplierImportRow[]> {
+  const { read } = await import("@/lib/excelHelper");
   const workbook = await read(await file.arrayBuffer());
   const worksheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!worksheet) throw new Error("Spreadsheet has no worksheets");

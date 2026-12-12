@@ -36,7 +36,7 @@ export function StockReportSection() {
   return (
     <div className="border rounded-md">
       <button
-        className="w-full flex items-center justify-between p-4 text-left"
+        className="w-full flex items-center justify-between p-4 text-start"
         onClick={() => setExpanded((v) => !v)}
         data-testid="button-stock-report-section-toggle"
       >
@@ -51,7 +51,7 @@ export function StockReportSection() {
         </div>
         <div className="flex items-center gap-2">
           {cfg?.enabled && cfg?.autoSend && label && <Badge variant="info">{label}</Badge>}
-          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>
 
@@ -214,7 +214,7 @@ export function StockReportSection() {
             >
               {saveSettings.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Saving…
                 </>
               ) : (
@@ -229,12 +229,12 @@ export function StockReportSection() {
             >
               {sendNow.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Sending…
                 </>
               ) : (
                 <>
-                  <Send className="h-4 w-4 mr-2" />
+                  <Send className="h-4 w-4 me-2" />
                   Send Now
                 </>
               )}

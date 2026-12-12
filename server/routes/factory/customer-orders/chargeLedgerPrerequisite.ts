@@ -5,7 +5,7 @@ import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 
 const POSTING_STATUSES = new Set(["FINALIZED"]);
 

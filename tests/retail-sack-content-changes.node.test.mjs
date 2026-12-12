@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applySackContentChange as change } from "../server/services/retail/retailSackContentChanges.mjs";
+import { applySackContentChange as change } from "../server/services/retail/change-sack-contents/retailSackContentChanges.mjs";
 test("append, remove and edit never recycle line identities", () => {
   const a = change([], 2, {
     kind: "append",

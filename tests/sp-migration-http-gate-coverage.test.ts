@@ -21,7 +21,7 @@ const PREFIX = "spmigcov_http";
 const PAIR_PREFIX = "spmigcov_httppair";
 let ctx: TestContext;
 let pair: SpMigrationPair;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function setRole(role: string): Promise<void> {
   await pool.query(`UPDATE user_company_roles SET role = $1 WHERE user_id = $2 AND company_id = $3`, [
@@ -40,7 +40,7 @@ beforeAll(async () => {
     ctx.userId,
     pair.targetId,
   ]);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });

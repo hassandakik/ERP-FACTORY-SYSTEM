@@ -1,4 +1,4 @@
-import FactoryContainers from "@/pages/factory/FactoryContainers";
+import FactoryContainers from "@/pages/factory/factory-containers/FactoryContainers";
 import { FactoryRelatedLinks } from "@/components/FactoryRelatedLinks";
 
 export default function FactoryContainersHub() {

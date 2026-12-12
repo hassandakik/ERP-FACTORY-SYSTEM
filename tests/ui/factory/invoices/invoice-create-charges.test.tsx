@@ -18,7 +18,7 @@ describe("Factory invoice create charges", () => {
     await page.user.click(add);
     expect(await screen.findByText("Charge added")).toBeInTheDocument();
     expect(page.sent("POST", CHARGES)).toEqual([{ name: "Freight", amount: 250.75, chargeType: "FREIGHT" }]);
-    await waitFor(() => expect(screen.getByTestId("input-charge-amount")).toHaveValue(null));
+    await waitFor(() => expect(screen.getByTestId("input-charge-amount")).toHaveValue(""));
   });
 
   it("requires a ledger account and a name for other charges", async () => {
@@ -47,10 +47,16 @@ describe("Factory invoice create charges", () => {
   });
 
   it("removes a charge", async () => {
-    const page = openCreate({ detail: FILLED, api: (api) => api.delete(`${CHARGES}/:id`, { ok: true }) });
+    const page = openCreate({
+      detail: FILLED,
+      confirmHost: true,
+      api: (api) => api.delete(`${CHARGES}/:id`, { ok: true }),
+    });
     await startDraft(page);
     await screen.findByTestId("row-charge-32");
     await page.user.click(screen.getByTestId("button-remove-charge-32"));
+    expect(page.api.callsTo("DELETE", `${CHARGES}/:id`)).toHaveLength(0);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Charge removed")).toBeInTheDocument();
     expect(page.writes().slice(1)).toEqual([{ method: "DELETE", path: `${CHARGES}/32`, body: undefined }]);
   });

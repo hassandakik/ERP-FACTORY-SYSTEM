@@ -6,6 +6,7 @@
 
 import type { MergedRow, ProductRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -69,7 +70,7 @@ export function deriveGrade(articleCode: string): string {
 
 export function fmtKg(n: number) {
   // Show 1 decimal only when needed (strips ".0" for whole numbers)
-  return n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 }
 
 export function fmtNum(n: number) {
@@ -78,11 +79,11 @@ export function fmtNum(n: number) {
 
 export function fmtMoney(n: number) {
   const sign = n < 0 ? "-" : "+";
-  return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${sign}$${formatNumber(Math.abs(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function fmtUsd(n: number) {
-  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function pctChange(a: number, b: number): number | null {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildFactoryLoadingDispatchWorkbook } from "../server/routes/factory/customer-orders/loadingDispatchReportWorkbook";
-import type { DispatchReport } from "../server/routes/factory/customer-orders/loadingDispatchReportData";
-import type { LoadingDispatchComparison } from "../server/routes/factory/customer-orders/loadingDispatchComparison";
+import { buildFactoryLoadingDispatchWorkbook } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook";
+import type { DispatchReport } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
+import type { LoadingDispatchComparison } from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 /**
  * Deferred Phase 7 regression cases. This file is committed but is

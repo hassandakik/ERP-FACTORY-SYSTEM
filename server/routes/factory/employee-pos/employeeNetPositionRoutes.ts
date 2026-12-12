@@ -1,4 +1,4 @@
-import { loadNetPositionFxActivity } from "../../../services/accounting/netPositionFxActivity";
+import { loadNetPositionFxActivity } from "../../../services/accounting/net-position-fx-activity/netPositionFxActivity";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";

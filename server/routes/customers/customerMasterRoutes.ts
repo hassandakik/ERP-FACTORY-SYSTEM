@@ -5,8 +5,8 @@ import { sendCustomerRouteError } from "./customerErrors";
 import { getActiveCustomerCompanyId, getCustomerAuditActor, parseCustomerId } from "./customerRequestContext";
 import { customerService } from "./customerService";
 import { logger } from "../../lib/logger";
-import { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValuationService";
-import { applyCurrentCustomerFxOverlay } from "../../services/accounting/monetaryFxReportOverlay";
+import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
+import { applyCurrentCustomerFxOverlay } from "../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import { requireCreateOnlyVerifiedCreate } from "../../services/security/createOnlyVerifiedCreates";
 import { z } from "zod";
 import { insertCustomerSchema } from "@shared/schema";
@@ -29,8 +29,8 @@ const updateCustomerInput = {
   query: emptyQuery,
   body: customerFields
     .extend({
-      companyId: z.unknown().optional(), // sent by client/src/pages/useCompanyCustomersState.tsx; removed by the service
-      id: z.unknown().optional(), // sent by client/src/pages/useCompanyCustomersState.tsx; not used
+      companyId: z.unknown().optional(), // sent by client/src/pages/parties-hub/useCompanyCustomersState.tsx; removed by the service
+      id: z.unknown().optional(), // sent by client/src/pages/parties-hub/useCompanyCustomersState.tsx; not used
       // Checked for duplicates by the service, then dropped by insertCustomerSchema.
       code: z.string().optional(),
     })

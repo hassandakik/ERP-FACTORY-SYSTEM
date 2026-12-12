@@ -47,16 +47,17 @@ export const OVERSIZE_CHUNK_BUDGETS_KB: Readonly<Record<string, number>> = {
 
 /**
  * Ceilings for the eagerly loaded JS of the entry and each authenticated shell
- * (the chunk plus everything it statically imports). Measured: entry ~1453 kB,
- * ErpShell ~2273 kB, FactoryShell ~2216 kB, PosShell ~2232 kB,
- * PropertiesShell ~1619 kB.
+ * (the chunk plus everything it statically imports). Measured on 2026-12-09
+ * after the Drizzle schema left the shells and the ui-vendor/form-vendor
+ * chunks were dropped: entry ~999 kB, ErpShell ~1464 kB, FactoryShell
+ * ~1380 kB, PosShell ~1427 kB, PropertiesShell ~1208 kB.
  */
 export const STATIC_GRAPH_BUDGETS_KB: Readonly<Record<string, number>> = {
-  "entry:index": 1525,
-  "shell:ErpShell": 2375,
-  "shell:FactoryShell": 2325,
-  "shell:PosShell": 2350,
-  "shell:PropertiesShell": 1700,
+  "entry:index": 1050,
+  "shell:ErpShell": 1540,
+  "shell:FactoryShell": 1450,
+  "shell:PosShell": 1500,
+  "shell:PropertiesShell": 1270,
 };
 
 const SHELL_MARKERS: Readonly<Record<string, string>> = {

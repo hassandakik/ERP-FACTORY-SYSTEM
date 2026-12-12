@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daybookColumnContract } from "@shared/daybookColumnHeaders";
-import { daybookHeaderOrder, daybookHeaderWhere } from "../../server/routes/daybookColumnFilterSql";
+import { daybookHeaderOrder, daybookHeaderWhere } from "../../server/routes/voucher/daybookColumnFilterSql";
 
 describe("ERP and Properties Daybook column contract", () => {
   it("binds mixed-row conditions without interpolating user values", () => {
@@ -33,6 +33,18 @@ describe("ERP and Properties Daybook column contract", () => {
     const where = daybookHeaderWhere(headers, (value) => `$${values.push(value)}`);
     expect(where).toContain("LIKE ('%' || $1 || '%') ESCAPE '\\'");
     expect(values).toEqual(["50\\%\\_\\\\path"]);
+  });
+
+  it("binds literal Equals punctuation without LIKE escaping and uses strict numeric predicates", () => {
+    const headers = daybookColumnContract.parse(JSON.stringify({
+      filters: {},
+      conditions: { description: { operator: "equals", value: "REF_100%\\\\path" }, amount: { operator: "gt", value: "0" } },
+    }))!;
+    const values: unknown[] = [];
+    const where = daybookHeaderWhere(headers, (value) => "$" + values.push(value));
+    expect(where).not.toContain("LIKE");
+    expect(where).toContain("::numeric > $2");
+    expect(values).toEqual(["ref_100%\\\\path", "0"]);
   });
 
   it("keeps blanks when excluding named values and ignores a facet's own rule", () => {

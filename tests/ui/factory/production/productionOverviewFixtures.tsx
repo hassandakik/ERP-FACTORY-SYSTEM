@@ -1,6 +1,6 @@
 /** Report data and the mount helper for the Factory Overview's Production tab. */
 import React from "react";
-import DailyProductionReport from "@/pages/factory/DailyProductionReport";
+import DailyProductionReport from "@/pages/factory/dailyproductionreport/DailyProductionReport";
 import type { ReportData } from "@/pages/factory/dailyproductionreport/types";
 import type { FakeResponse } from "../../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";

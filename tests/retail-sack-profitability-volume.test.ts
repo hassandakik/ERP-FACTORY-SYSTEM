@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { projectSackProfitability } from "../server/services/retail/sackProfitabilityProjection";
-import { sackProfitabilityQuerySchema } from "../server/services/retail/sackProfitabilityFilters";
+import { projectSackProfitability } from "../server/services/retail/read-sack-profitability/sackProfitabilityProjection";
+import { sackProfitabilityQuerySchema } from "../server/services/retail/read-sack-profitability/sackProfitabilityFilters";
 
 it("keeps all 5,100 uploaded rows in the report and export, without expanding a large physical range", () => {
   const lines = Array.from({ length: 5100 }, (_, i) => {

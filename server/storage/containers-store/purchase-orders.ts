@@ -1,5 +1,5 @@
-import { assertPreparedZmwPurchaseCost } from "../../services/accounting/zambiaPurchaseCosting";
-import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucherRetirement";
+import { assertPreparedZmwPurchaseCost } from "../../services/accounting/zambia/zambiaPurchaseCosting";
+import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { eq, and, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";

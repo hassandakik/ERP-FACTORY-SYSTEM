@@ -57,7 +57,7 @@ describe("Bale stock entry quick create", () => {
     );
     expect(await screen.findByText('"NEW BLEND" created with article code HMD-1190')).toBeInTheDocument();
     await waitFor(() => expect(cartRows()).toEqual(["row-cart-90"]));
-    expect(screen.getByTestId("input-weight-90")).toHaveValue(40);
+    expect(screen.getByTestId("input-weight-90")).toHaveValue("40");
   });
 
   it("does not add a new product to a cart that already has two lines", async () => {

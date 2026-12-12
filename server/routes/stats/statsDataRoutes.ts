@@ -6,11 +6,11 @@ import { db } from "../../db";
 import { loadRetailSalesReportRows } from "./retailSalesReportSource";
 import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { isPerpetualInventoryActive } from "../../services/accounting/perpetualInventory/cutover";
 import { describeInventoryCostBridge } from "../../services/accounting/costBridgeInterpretation";
 import { storage } from "../../storage";
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
+import { authorizedWholeCompanyAnalyticsIds, requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems, stockGroups, vouchers, salesItems, locations, stockItemLocationPrices } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
@@ -20,6 +20,7 @@ import {
   enhanceSalesReportItem,
   effectiveSalesPriceLocation,
 } from "./registerStatsMonthlyDataRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /** Opening stock, stock received, note and adjustment nets and sales totals of the company's real vouchers. */
 async function loadCogsReconciliationTotals(companyId: number) {
@@ -165,6 +166,7 @@ export function registerStatsDataRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+      if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
       const row = await loadCogsReconciliationTotals(companyId);
       // Parse the SQL numerics as decimals and only convert to JSON numbers at the
       // edge, so the reconciliation and profit differences carry no float drift.
@@ -214,9 +216,10 @@ export function registerStatsDataRoutes(app: Express) {
   app.get("/api/dashboard/sales-report-all", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const userId = req.session.userId;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
 
-      const companyIds = Array.from(await getAccessibleCompanyIds(userId));
+      if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
+      const companyIds = await authorizedWholeCompanyAnalyticsIds(req, true);
       if (companyIds.length === 0) return res.json([]);
 
       const allCompanies = await storage.getAllCompanies();
@@ -228,13 +231,10 @@ export function registerStatsDataRoutes(app: Express) {
       const allSalesData = [];
       for (const companyId of filteredCompanyIds) {
         const company = companyMap.get(companyId);
-        const salesData = await loadCompanySalesReportRows(companyId, {
-          startDate,
-          endDate,
-          locationId,
-          stockItemId,
-          stockGroupName,
-        });
+        const salesData = await runWithDatabaseScopeRuntimeContext(
+          createTenantDatabaseScope(companyId),
+          () => loadCompanySalesReportRows(companyId, { startDate, endDate, locationId, stockItemId, stockGroupName })
+        );
 
         const retailRows = await runWithDatabaseScopeRuntimeContext(
           createTenantDatabaseScope(companyId, companyIds, "authorized-companies"),
@@ -248,7 +248,7 @@ export function registerStatsDataRoutes(app: Express) {
             companyName: company?.name || "Unknown",
           });
         }
-        for (const item of await attachSalesReportZmwAmounts(salesData)) {
+        for (const item of await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () => attachSalesReportZmwAmounts(salesData))) {
           allSalesData.push({
             ...enhanceSalesReportItem(item),
             companyId,

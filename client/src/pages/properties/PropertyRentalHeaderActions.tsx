@@ -41,7 +41,7 @@ export function PropertyRentalHeaderActions({
     <>
       {selectedContractIds.size > 0 && (
         <Button size="sm" onClick={() => setBulkPayOpen(true)} data-testid={`button-${testIdPrefix}-bulk-pay`}>
-          <CreditCard className="h-4 w-4 mr-1" />
+          <CreditCard className="h-4 w-4 me-1" />
           Pay Selected ({selectedContractIds.size})
         </Button>
       )}
@@ -52,7 +52,7 @@ export function PropertyRentalHeaderActions({
           onClick={() => navigate(paymentsLogUrl)}
           data-testid={`button-${testIdPrefix}-payments-log`}
         >
-          <ClipboardList className="h-4 w-4 mr-1" />
+          <ClipboardList className="h-4 w-4 me-1" />
           Payments Log
         </Button>
       )}
@@ -63,7 +63,7 @@ export function PropertyRentalHeaderActions({
         disabled={runMonthly.isPending}
         data-testid={`button-${testIdPrefix}-run-monthly`}
       >
-        <RefreshCw className={`h-4 w-4 mr-1 ${runMonthly.isPending ? "animate-spin" : ""}`} />
+        <RefreshCw className={`h-4 w-4 me-1 ${runMonthly.isPending ? "animate-spin" : ""}`} />
         Run Monthly Update
       </Button>
       {canPostDue && (
@@ -74,12 +74,12 @@ export function PropertyRentalHeaderActions({
           disabled={postDue.isPending}
           data-testid={`button-${testIdPrefix}-post-due`}
         >
-          <BookCheck className="h-4 w-4 mr-1" />
+          <BookCheck className="h-4 w-4 me-1" />
           Post due accruals now
         </Button>
       )}
       <Button onClick={() => setCreateUnitOpen(true)} size="sm" data-testid={`button-${testIdPrefix}-add-unit`}>
-        <Plus className="h-4 w-4 mr-1" />
+        <Plus className="h-4 w-4 me-1" />
         {unitType === "WAREHOUSE" ? "Add Warehouse" : "Add Shop"}
       </Button>
     </>

@@ -9,11 +9,11 @@ import { companyBusinessDate } from "../../../services/accounting/companyBusines
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
 
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import {
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   type PriorityScanTransaction,
-} from "../customer-orders/priorityScanQueue";
+} from "../customer-orders/priority-scan-queue/priorityScanQueue";
 import { prepareBalesForPhysicalDeletionTx, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
 export { PhysicalBaleDeletionError, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
 import { removePhysicalBalesTx, type DeletedPhysicalBale } from "./removePhysicalBalesTx";

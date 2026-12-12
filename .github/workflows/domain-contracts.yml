@@ -213,6 +213,7 @@ jobs:
             tests/database-performance-audit.node.test.mjs
             tests/database-integrity-audit.node.test.mjs
             tests/db/migration-runner.node.test.mjs
+            tests/db/migration-registry.node.test.mjs
             client/src/pages/settings/RemoteSupportWatchDialog.tsx
             client/src/hooks/remote-control-surface-coverage.ts
             server/routes/screenFeedRoutes.ts

@@ -64,7 +64,7 @@ export function AdvancesToolbar({
         setFilterWorker={setFilterWorker}
         workers={workers}
       />
-      <div className="ml-auto flex items-center gap-2 flex-wrap">
+      <div className="ms-auto flex items-center gap-2 flex-wrap">
         <RowsExportMenu
           title="Worker Advances"
           rows={filtered}
@@ -84,7 +84,7 @@ export function AdvancesToolbar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" data-testid="button-advances-actions">
-              Actions <ChevronDown className="h-4 w-4 ml-2" />
+              Actions <ChevronDown className="h-4 w-4 ms-2" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -119,11 +119,11 @@ export function AdvancesToolbar({
         {canChangeExistingRecords && (
           <>
             <Button variant="outline" onClick={() => setBulkOpen(true)} data-testid="button-bulk-advance">
-              <Users className="h-4 w-4 mr-2" />
+              <Users className="h-4 w-4 me-2" />
               Bulk Advance
             </Button>
             <Button onClick={() => setAddOpen(true)} data-testid="button-add-advance">
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add Advance
             </Button>
           </>

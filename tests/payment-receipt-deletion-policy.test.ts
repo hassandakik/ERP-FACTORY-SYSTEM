@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isPaymentReceiptVoucherType,
   shouldUseCentralPaymentReceiptDeletion,
-} from "../server/services/accounting/paymentReceiptDeletionPolicy";
+} from "../server/services/accounting/payment-receipt/paymentReceiptDeletionPolicy";
 
 describe("Payment/Receipt deletion policy", () => {
   it("accepts plain active Payment and Receipt vouchers", () => {

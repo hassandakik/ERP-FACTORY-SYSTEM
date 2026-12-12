@@ -99,7 +99,7 @@ const PageState = React.forwardRef<HTMLDivElement, PageStateProps>(
                 disabled={actionDisabled || actionPending}
                 aria-busy={actionPending}
               >
-                {actionPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : null}
+                {actionPending ? <Loader2 className="me-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : null}
                 {actionLabel}
               </Button>
             ) : null}

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
  * Routine browsing-only visibility policy for an already-posted accounting correction.
  *
@@ -9,7 +10,7 @@ export const ROUTINE_CORRECTION_VOUCHER_ID = 16303;
 export const ROUTINE_CORRECTION_COMPANY_ID = 8;
 
 export function filterRoutineCorrection(companyId: number, role: string | null | undefined): boolean {
-  return companyId === ROUTINE_CORRECTION_COMPANY_ID && role !== "Developer";
+  return companyId === ROUTINE_CORRECTION_COMPANY_ID && !hasRolePermission(role, "system.developer");
 }
 
 export function keepRoutineVoucher(

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseStockTransferOrderDeliveryReconciliation,
   StockTransferOrderDeliveryReconciliationError,
-} from "../server/services/stockTransferOrderWaReconciliationPolicy";
+} from "../server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaReconciliationPolicy";
 
 const evidence = {
   action: "verify_delivered",

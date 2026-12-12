@@ -27,9 +27,9 @@ export function FactorySettingsLabelBannersCard({
           onClick={() => navigate("/factory/label-banners")}
           data-testid="button-open-label-banners"
         >
-          <Images className="h-4 w-4 mr-2" />
+          <Images className="h-4 w-4 me-2" />
           Manage Label Banners
-          <ArrowRight className="h-4 w-4 ml-2" />
+          <ArrowRight className="h-4 w-4 ms-2 rtl:-scale-x-100" />
         </Button>
       </CardContent>
     </Card>

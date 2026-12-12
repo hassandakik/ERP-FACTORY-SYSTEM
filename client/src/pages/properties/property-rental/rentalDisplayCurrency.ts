@@ -1,6 +1,6 @@
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-import { rentalUnitTotals } from "@/properties/hooks/useRentalOverview";
+import { rentalUnitTotals } from "@/hooks/rental/useRentalOverview";
 import type { Unit } from "./types";
 
 export type RentalDisplayState = {

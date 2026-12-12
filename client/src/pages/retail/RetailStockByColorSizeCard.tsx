@@ -16,6 +16,8 @@ import type { RetailVariant } from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 import type { Brand } from "@/pages/retail/retailInventoryTypes";
 import type { Location } from "@/pages/retail/retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function RetailStockByColorSizeCard({
   detailProduct,
@@ -54,6 +56,8 @@ export function RetailStockByColorSizeCard({
   brands: Brand[];
   locations: Location[];
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 pb-24 md:p-6 md:pb-24">
       <PageHeader
@@ -76,7 +80,7 @@ export function RetailStockByColorSizeCard({
           title={recordChanges.reason ?? undefined}
           aria-label={recordChanges.reason ?? "Edit product"}
         >
-          <Pencil className="mr-2 h-4 w-4" /> Edit product
+          <Pencil className="me-2 h-4 w-4" /> {t("retail.retailStockByColorSizeCard.editProduct")}
         </Button>
       </PageHeader>
 
@@ -88,7 +92,7 @@ export function RetailStockByColorSizeCard({
 
       <Card>
         <CardHeader>
-          <CardTitle>Stock by color and size</CardTitle>
+          <CardTitle>{t("retail.retailStockByColorSizeCard.stockByColorAndSize")}</CardTitle>
         </CardHeader>
         <CardContent>
           <RetailCatalogList

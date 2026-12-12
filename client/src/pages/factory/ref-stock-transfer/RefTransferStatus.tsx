@@ -39,7 +39,7 @@ export function RefTransferStatus({
         <div role="status" className="rounded-md border p-3 text-sm">
           {postedLost.items.length} bales marked LOST. Book inventory value retained. Record {postedLost.voucherNumber}
           <Button
-            className="ml-2"
+            className="ms-2"
             size="sm"
             variant="outline"
             onClick={() => exportRows(postedLost.voucherNumber, postedLost.items)}

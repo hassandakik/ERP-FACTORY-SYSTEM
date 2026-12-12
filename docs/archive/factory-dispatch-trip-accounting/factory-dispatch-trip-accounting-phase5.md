@@ -50,11 +50,11 @@ Charges are stored on the **first item row only**, with 0 on all remaining rows;
 
 ## New backend files
 
-- `server/routes/factory/customer-orders/loadingDispatchPoExportModel.ts` — pure deterministic PO grouping by article, exact decimal money, per-article ERP rate requirement, proper charge bucket handling, stable company/order/trip PO identities, spreadsheet-safe identifier validation and SHA-256 export fingerprint.
+- `server/routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel.ts` — pure deterministic PO grouping by article, exact decimal money, per-article ERP rate requirement, proper charge bucket handling, stable company/order/trip PO identities, spreadsheet-safe identifier validation and SHA-256 export fingerprint.
 - `server/routes/factory/customer-orders/loadingDispatchPoExportData.ts` — reads only financially POSTED / CONSOLIDATED snapshots and their recorded original posting vouchers; validates snapshot revision, fingerprint, customer amount, immutable charge lock, voucher presence and absence of cross-trip duplicate billed bales.
-- `server/routes/factory/customer-orders/loadingDispatchPoExportWorkbook.ts` — ExcelJS workbook matching the existing PO Import template, first sheet, exact 13 columns.
-- `server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts` — Factory company/role/permission-scoped setup, read-only preview and guarded download.
-- `server/routes/factoryRoutes.ts` — registers Phase 5 routes after Phase 4 posting and before legacy Factory routing.
+- `server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportWorkbook.ts` — ExcelJS workbook matching the existing PO Import template, first sheet, exact 13 columns.
+- `server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutes.ts` — Factory company/role/permission-scoped setup, read-only preview and guarded download.
+- `server/routes/factory/factoryRoutes.ts` — registers Phase 5 routes after Phase 4 posting and before legacy Factory routing.
 - `server/services/security/operationalPermissionRoutePolicy.ts` — includes all three Phase 5 routes in `exp_excel` export permission gate.
 - `config/route-manifest.json` — exact handler-registration route manifest entries.
 
@@ -73,7 +73,7 @@ All require authenticated Factory Loadings permission, Excel export permission, 
 ## UI implementation
 
 - `client/src/pages/factory/FactoryLoadingDispatchPoExport.tsx` — responsive light/dark-mode editor for supplier, per-article ERP prices, editable PO charges and unmapped warning; server-confirmed preview, explicit acknowledgements and .xlsx download.
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx` — mounts PO export below trip financial finalization in the selected truck details.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx` — mounts PO export below trip financial finalization in the selected truck details.
 - **No `Import into ERP` button**, import API call or automatic balance write.
 
 ## Idempotency and financial integrity

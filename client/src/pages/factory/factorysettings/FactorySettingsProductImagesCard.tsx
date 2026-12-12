@@ -27,9 +27,9 @@ export function FactorySettingsProductImagesCard({
           onClick={() => navigate("/factory/bale-product-images")}
           data-testid="button-open-product-images"
         >
-          <Images className="h-4 w-4 mr-2" />
+          <Images className="h-4 w-4 me-2" />
           Manage Product Images
-          <ArrowRight className="h-4 w-4 ml-2" />
+          <ArrowRight className="h-4 w-4 ms-2 rtl:-scale-x-100" />
         </Button>
       </CardContent>
     </Card>

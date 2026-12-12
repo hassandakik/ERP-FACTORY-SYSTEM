@@ -24,6 +24,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { registerV5ProformaWithLoadingRoute, numberOrString } from "./registerV5ProformaWithLoadingRoute";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const addContainersInput = {
   params: z.strictObject({ proformaId: stringParam }),
@@ -79,7 +80,7 @@ export function registerV5ProformaCreateRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, proformaId), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         if (!proforma.isActive) return res.status(400).json({ message: "Proforma is not active" });
 
         // Reject names that already exist in customer_orders for this proforma (any status,

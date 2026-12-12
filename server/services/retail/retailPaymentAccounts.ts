@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { bankAccounts, ledgerAccounts } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
-import { getRetailAccountingSettings } from "./retailAccountingSettingsService";
+import { getRetailAccountingSettings } from "./retail-accounting-settings/retailAccountingSettingsService";
 import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
 
 /** Only money-holding accounts can receive POS receipts or pay refunds. */

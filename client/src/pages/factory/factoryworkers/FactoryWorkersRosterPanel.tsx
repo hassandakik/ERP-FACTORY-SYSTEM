@@ -19,6 +19,7 @@ import {
   FactoryWorkersRosterPanelTableHeaderSection,
 } from "./FactoryWorkersRosterPanelTableBodySection";
 import { FactoryWorkersRosterPanelSection } from "./FactoryWorkersRosterPanelSection";
+import { API } from "@/lib/api/endpoints";
 
 export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
   const {
@@ -109,7 +110,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
           exportBusy={pdfBusy}
           addLabel="Add Worker"
           onAdd={
-            canCreate("POST", "/api/factory/workers")
+            canCreate("POST", API.factory.workers.path)
               ? () => {
                   resetForm();
                   setCreateOpen(true);
@@ -126,11 +127,11 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
             activeCount={activeFilterCount}
             onClear={clearAllFilters}
           />
-          <input ref={fileInputRef} type="file" accept=".xlsx,.xls" hidden onChange={handleImportFile} />
+          <input ref={fileInputRef} type="file" accept=".xlsx,.csv" hidden onChange={handleImportFile} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-10" data-testid="button-actions-menu">
-                Actions <ChevronDown className="ml-2 h-4 w-4" />
+                Actions <ChevronDown className="ms-2 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">

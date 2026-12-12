@@ -1,6 +1,10 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 // Extracted from ./InvoiceTemplate.tsx
 
 export function InvoiceItemsHeader({ hasLockedZmw }: { hasLockedZmw: boolean }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <thead>
       <tr style={{ backgroundColor: "#e0e0e0" }}>
@@ -14,7 +18,7 @@ export function InvoiceItemsHeader({ hasLockedZmw }: { hasLockedZmw: boolean }) 
             verticalAlign: "middle",
           }}
         >
-          Description
+          {t("pos.invoiceItemsHeader.description")}
         </th>
         <th
           style={{
@@ -26,7 +30,7 @@ export function InvoiceItemsHeader({ hasLockedZmw }: { hasLockedZmw: boolean }) 
             verticalAlign: "middle",
           }}
         >
-          Qty
+          {t("pos.invoiceItemsHeader.qty")}
         </th>
         <th
           style={{

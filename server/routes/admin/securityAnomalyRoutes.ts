@@ -3,6 +3,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { loadCompanySecurityAnomalies } from "../../services/security/securityAuditRuntime";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerSecurityAnomalyRoutes(app: Express) {
   app.get(
@@ -12,7 +13,7 @@ export function registerSecurityAnomalyRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(403).json({ message: "Forbidden" });
+        if (!companyId) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         const result = await loadCompanySecurityAnomalies(db, companyId, {
           windowMs: 15 * 60 * 1000,
           denialThreshold: 5,

@@ -2,6 +2,7 @@ import { logger } from "../../lib/logger";
 import { nameSchedulerCallback } from "../../lib/schedulerObservability";
 import { runWithDatabaseMaintenanceScope } from "../security/databaseScopeRuntimeContext";
 import { runAsSystemAuditActor } from "../audit/auditActorContext";
+import { type ClusterLeaseOptions, runWithClusterLease, slotOf } from "../../lib/clusterJobLease";
 
 /**
  * Wraps a scheduled job so a slow run cannot be overtaken by the next tick.
@@ -13,11 +14,13 @@ import { runAsSystemAuditActor } from "../audit/auditActorContext";
  * same due work, competing for the same connections, and reporting durations
  * that no longer mean anything.
  *
- * The guard is per process. It is not a distributed lock and does not pretend to
- * be one: jobs whose work must not be repeated across processes claim their work
- * in the database (the location report claims the calendar day, the daily export
- * checks whether today's run is already in flight). This closes the much more
- * common case of one process tripping over its own previous tick.
+ * The in-memory guard is per process. Across processes (a rolling deploy, a
+ * second instance) each tick also takes the job's lease in the database
+ * (lib/clusterJobLease, audit 4.8): one instance runs a job at a time, and a
+ * scheduled minute that one instance already ran is skipped by the others.
+ * Jobs whose work must not be repeated still claim their work in the database
+ * as well (the location report claims the calendar day, the daily export
+ * checks whether today's run is already in flight).
  *
  * A skipped tick is logged rather than dropped silently, because a job that is
  * always still running is a problem someone needs to see.
@@ -29,16 +32,23 @@ export interface SchedulerTickOptions {
    * bury everything else. Skips and failures are always logged.
    */
   quiet?: boolean;
+  /** Cross-instance lease settings (pool, holder, length); the slot comes from the cron tick. */
+  lease?: Omit<ClusterLeaseOptions, "slot">;
+}
+
+/** node-cron passes the scheduled time; a direct call (manual run, test) has none. */
+export interface SchedulerTickContext {
+  date?: Date;
 }
 
 export function createSchedulerTick(
   action: string,
   run: () => Promise<void>,
   options: SchedulerTickOptions = {}
-): () => Promise<void> {
+): (context?: SchedulerTickContext) => Promise<void> {
   let startedAt: number | null = null;
 
-  const tick = async function tick(): Promise<void> {
+  const tick = async function tick(context?: SchedulerTickContext): Promise<void> {
     if (startedAt !== null) {
       logger.warn("cron tick skipped: previous run still in progress", {
         module: "scheduler",
@@ -61,9 +71,21 @@ export function createSchedulerTick(
       // post each company in its tenant scope (accounting/scheduledPostingScope.ts,
       // wave 18 A).
       // Phase 21 (A): every write of the tick is audited as `system:<job>`.
-      await runAsSystemAuditActor(action, () => runWithDatabaseMaintenanceScope(`scheduler:${action}`, run), {
-        force: true,
-      });
+      const outcome = await runWithClusterLease(
+        action,
+        () =>
+          runAsSystemAuditActor(action, () => runWithDatabaseMaintenanceScope(`scheduler:${action}`, run), {
+            force: true,
+          }),
+        { ...options.lease, slot: slotOf(context?.date) }
+      );
+      if (!outcome.ran) {
+        // Another instance has it (or ran this minute): routine for every-minute jobs.
+        if (!options.quiet || outcome.reason !== "held_elsewhere") {
+          logger.info(`cron ${action} skipped: ${outcome.reason}`, { module: "scheduler", action });
+        }
+        return;
+      }
       if (!options.quiet) {
         logger.info(`cron ${action} succeeded`, {
           module: "scheduler",

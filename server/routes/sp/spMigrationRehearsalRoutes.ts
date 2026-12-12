@@ -3,16 +3,16 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
-import { getSuspenseReview, pn, validateMigrationPair } from "./spMigrationRehearsalCommon";
-import { importHistoricalSales } from "./spMigrationRehearsalSales";
-import { importContainers } from "./spMigrationRehearsalContainers";
+import { getSuspenseReview, pn, validateMigrationPair } from "./migration-rehearsal/spMigrationRehearsalCommon";
+import { importHistoricalSales } from "./migration-rehearsal/spMigrationRehearsalSales";
+import { importContainers } from "./migration-rehearsal/spMigrationRehearsalContainers";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import { validateRequest } from "../../lib/validateRequest";
 import {
   importContainersInput,
   importHistoricalSalesInput,
   rollbackMigrationRunInput,
-} from "./spMigrationRequestSchemas";
+} from "./request-schemas/spMigrationRequestSchemas";
 
 async function rollbackMigrationRun(req: Request, res: Response): Promise<unknown> {
   const runId = String(req.body?.runId ?? "");

@@ -13,6 +13,8 @@ import type { CashAccount } from "./types";
 import { emptyForm } from "./utils";
 import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryWorkersRosterState() {
   const { selectedCompany } = useCompany();
   const { mode, setMode, showWorkersList, showCategories, rosterVisible, categoriesVisible } =
@@ -44,7 +46,7 @@ export function useFactoryWorkersRosterState() {
   const [endContractWorker, setEndContractWorker] = useState<FactoryWorker | null>(null);
   const [endStep, setEndStep] = useState<1 | 2>(1);
   const [endStart, setEndStart] = useState("");
-  const [endEnd, setEndEnd] = useState(new Date().toLocaleDateString("en-CA"));
+  const [endEnd, setEndEnd] = useState(toIsoLocalDate(new Date()));
   const [endCalculating, setEndCalculating] = useState(false);
   const [endResult, setEndResult] = useState<{
     earned: string;
@@ -63,7 +65,7 @@ export function useFactoryWorkersRosterState() {
   });
 
   const { data: workers, isLoading } = useQuery<FactoryWorkerRecord[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, "full"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, "full"),
     enabled: rosterVisible || categoriesVisible,
     queryFn: (context) =>
       getQueryFn<FactoryWorkerRecord[]>({ on401: "throw" })({

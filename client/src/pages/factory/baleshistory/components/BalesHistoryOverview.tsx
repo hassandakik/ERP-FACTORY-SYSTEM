@@ -72,7 +72,7 @@ export function BalesHistoryOverview({ model }: { model: Model }) {
             onClick={() => setShowExportDialog(true)}
             data-testid="button-export-stock-register"
           >
-            <Download className="h-3.5 w-3.5 mr-1.5" />
+            <Download className="h-3.5 w-3.5 me-1.5" />
             Export Register
           </Button>
         </div>

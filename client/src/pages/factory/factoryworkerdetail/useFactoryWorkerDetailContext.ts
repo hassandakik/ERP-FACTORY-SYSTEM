@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryWorkerDetailState.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useAdminOverride } from "@/hooks/use-admin-override";
@@ -11,6 +12,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import type { FactoryWorkerDocument } from "@shared/schema";
 import type { WorkerDetailTabSettings } from "./useFactoryWorkerDetailModelTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryWorkerDetailContext() {
   const { selectedCompany } = useCompany();
@@ -26,21 +28,21 @@ export function useFactoryWorkerDetailContext() {
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [viewingDoc, setViewingDoc] = useState<FactoryWorkerDocument | null>(null);
 
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: tabSettings } = useQuery<WorkerDetailTabSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

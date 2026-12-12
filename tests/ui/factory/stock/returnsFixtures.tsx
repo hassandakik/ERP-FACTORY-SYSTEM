@@ -1,7 +1,7 @@
 /** Mount Finalized Sale Returns with its invoice, customer and history endpoints. */
 import React from "react";
-import FactoryFinalizedSaleReturns from "@/pages/factory/FactoryFinalizedSaleReturns";
-import type { Preview, PreviewRow } from "@/pages/factory/FinalizedSaleReturnImportHelpers";
+import FactoryFinalizedSaleReturns from "@/pages/factory/others/FactoryFinalizedSaleReturns";
+import type { Preview, PreviewRow } from "@/pages/factory/others/FinalizedSaleReturnImportHelpers";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 
 export const RETURNS = "/api/factory/finalized-sale-returns";

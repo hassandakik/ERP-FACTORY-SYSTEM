@@ -15,7 +15,7 @@ This is a code audit, not a live-database reconciliation. Live data completeness
 ## Exact request/response path
 
 1. client/src/components/FactoryRoutes.tsx mounts FactoryNetPositionDetails at /factory/net-position-details.
-2. client/src/pages/factory/FactoryNetPositionDetails.tsx (approx. 631–659) stores asOf and valuationMode; its request key includes both, and GET /api/factory/net-position?asOf=...&valuationMode=... is correctly issued. The date input and previous/next controls modify asOf (approx. 743–777).
+2. client/src/pages/factory/factorynetposition/FactoryNetPositionDetails.tsx (approx. 631–659) stores asOf and valuationMode; its request key includes both, and GET /api/factory/net-position?asOf=...&valuationMode=... is correctly issued. The date input and previous/next controls modify asOf (approx. 743–777).
 3. server/routes/factory/employee-pos/index.ts registers historical correction middleware BEFORE the main GET handler.
 4. server/routes/factory/employee-pos/netPositionHistoricalCorrection.ts (approx. 142–194) wraps res.json for non-current dates, calls computeHistoricalOperationalValues(), and replaces only INVENTORY, RAW_MATERIAL, BALANCE_ON_TABLE asset account values. It recomputes forUs and netPosition, but leaves all other line items and onUs values alone. On failure, it logs and returns the original potentially incorrect historical response.
 5. server/routes/factory/employee-pos/employeeNetPositionRoutes.ts owns the principal GET /api/factory/net-position route (approx. 40–814). It fetches vouchers, customers, supplier/stock services, open orders, rental contracts, employees, worker advances and classifications, then builds forUs/onUs account rows, breakdowns and totals.
@@ -23,7 +23,7 @@ This is a code audit, not a live-database reconciliation. Live data completeness
 7. server/routes/factory/employee-pos/netPositionInventory.ts computes stock, raw materials, OTW and Balance on Table.
 8. server/services/factory/productionBalanceOnTable.ts is the shared as-of helper for in-process production valuation.
 9. server/routes/factory/employee-pos/employeeAttendanceRoutes.ts serves GET /api/factory/net-position/payroll-breakdown. The frontend sends asOf, but this endpoint does NOT consume it; it reads employees.currentBalance.
-10. client/src/pages/factory/FactoryNetPositionDetails.tsx groups returned accounts by category or saved display layout. Both large top totals and expanded panels use the same response; CustomNetPositionView locally recomputes optionally hidden-line totals.
+10. client/src/pages/factory/factorynetposition/FactoryNetPositionDetails.tsx groups returned accounts by category or saved display layout. Both large top totals and expanded panels use the same response; CustomNetPositionView locally recomputes optionally hidden-line totals.
 11. A separate page client/src/pages/factory/FactoryNetPosition.tsx shares the GET endpoint and must not regress. Other consumers (financial snapshot, dashboard and exports) may depend on current response shape; maintain compatibility.
 
 ## Coverage matrix: every requested category

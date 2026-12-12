@@ -9,7 +9,7 @@ import {
   validateStorageKey,
 } from "../server/services/security/protectedAssetAccessPolicy";
 import { isLegacySHA256Hash, verifyPassword, verifyPasswordBcryptOnly } from "../server/routes/helpers/passwordHelpers";
-import { buildRemainingLoadingPlan } from "../server/routes/factory/customer-orders/remainingLoadingPlan";
+import { buildRemainingLoadingPlan } from "../server/routes/factory/customer-orders/finalize-loading/remainingLoadingPlan";
 
 // Reproducible when CI reports a seed: FUZZ_SEED=<seed> FUZZ_RUNS=1000 npm run test:fuzz
 const runCount = Number(process.env.FUZZ_RUNS ?? "250");

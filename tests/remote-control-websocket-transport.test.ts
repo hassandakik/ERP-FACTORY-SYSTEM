@@ -21,8 +21,8 @@ vi.mock("../server/services/remoteSupportCommandAuditQueue", () => ({
     return audit.accept;
   },
 }));
-vi.mock("../server/services/remoteSupportAuditService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/remoteSupportAuditService")>()),
+vi.mock("../server/services/remote-support-audit/remoteSupportAuditService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/remote-support-audit/remoteSupportAuditService")>()),
   writeRemoteSupportAudit: audit.blocked,
 }));
 
@@ -30,22 +30,22 @@ import type { WebSocket } from "ws";
 import {
   cleanupRemoteControlWebSocket,
   handleRemoteControlWebSocketMessage,
-} from "../server/services/remoteControlWebSocketTransport";
+} from "../server/services/remote-control-web-socket-transport/remoteControlWebSocketTransport";
 import {
   authorizeRemoteMouseControl,
   resetRemoteMouseCommandStateForTests,
-} from "../server/services/remoteControlCommandService";
+} from "../server/services/remote-control-command/remoteControlCommandService";
 import {
   authorizeRemoteKeyboardControl,
   resetRemoteKeyboardCommandStateForTests,
-} from "../server/services/remoteKeyboardCommandService";
+} from "../server/services/remote-keyboard-command/remoteKeyboardCommandService";
 import {
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
   startRemoteControlSession,
   stopRemoteControlSession,
-} from "../server/services/remoteControlSessionService";
-import { updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-control-session/remoteControlSessionService";
+import { updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
 
 type Sent = Record<string, unknown>;

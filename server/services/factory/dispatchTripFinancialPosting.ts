@@ -19,7 +19,7 @@ import type { DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
 import { customerLedgerAccountTx } from "../accounting/perpetualInventory/factoryInvoice";
 import { ledgerAccountByCodeTx } from "../accounting/perpetualInventory/linkedJournal";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "./factoryVoucherPosting";
+import { postFactoryVoucherTx, type FactoryVoucherLine } from "./factory-voucher-posting/factoryVoucherPosting";
 import { loadDispatchTripFinancialSource } from "./dispatchTripFinancialSource";
 import { buildTripChargePreview, tripChargeFingerprint } from "../../routes/factory/customer-orders/loadingDispatchFinancialChargeModel";
 import { assertChargeAccounts, assertHardenedFinancialSchemaTx, keyOf, lockTripOrder, money, numberId, readCharges, readFinancial, refuse, requireDate, rows, writeAudit, type DispatchPostingRequest, type DispatchPostingResult, type DispatchPostingScope } from "./assertHardenedFinancialSchemaTx";

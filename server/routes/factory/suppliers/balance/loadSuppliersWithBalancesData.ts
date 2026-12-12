@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { db } from "../../../../db";
 import { sqlArray } from "../../../../lib/sqlArray";
 import { resolveStoredFxRate } from "../../../../services/factory/currencyConversion";
+import { latestQuotePerCurrency } from "../../../../services/fx/exchangeRateService";
 import { MoneyDecimal, toMoney } from "../../../../lib/money";
 import type Decimal from "decimal.js";
 import {
@@ -134,15 +135,11 @@ export async function loadSuppliersWithBalancesData(req: Request, res: Response)
 
   // Load the user-configured display FX rates (e.g. EUR=1.18, AUD=0.75)
   // These are the same rates shown on the Net Position page.
-  const fxRateRows = await db.execute<{ currency_code: string; rate_to_usd: string }>(sql`
-        SELECT DISTINCT ON (currency_code) currency_code, rate_to_usd
-        FROM factory_fx_rates
-        WHERE company_id = ${companyId} AND source = 'manual'
-        ORDER BY currency_code, effective_date DESC
-      `);
+  // The latest manual rate per currency (USD per unit), from the one rate store (audit 4.5).
+  const fxQuotes = await latestQuotePerCurrency(db, { companyId, store: "factory", sources: ["manual"] });
   const configuredFxRates: Record<string, number> = {};
-  for (const row of fxRateRows.rows) {
-    configuredFxRates[row.currency_code] = Number(row.rate_to_usd);
+  for (const quote of fxQuotes) {
+    configuredFxRates[quote.quotedCurrency] = Number(quote.storedRate);
   }
 
   // Pre-fetch post-offload charges explicitly assigned to a supplier (supplierId NOT NULL).

@@ -6,7 +6,6 @@ import {
 
 export function useFactoryPendingInvoiceVerifyData() {
   const {
-    approveNotes,
     assignContainerMutation,
     bookingInfo,
     chargeAccountOpen,
@@ -36,7 +35,6 @@ export function useFactoryPendingInvoiceVerifyData() {
     returnToLoadingMutation,
     selectedProforma,
     selectedProformaId,
-    setApproveNotes,
     setBookingInfo,
     setChargeAccountOpen,
     setChargeAmount,
@@ -91,7 +89,6 @@ export function useFactoryPendingInvoiceVerifyData() {
   });
   return {
     addChargeMutation,
-    approveNotes,
     assignContainerMutation,
     bookingInfo,
     chargeAccountOpen,
@@ -121,7 +118,6 @@ export function useFactoryPendingInvoiceVerifyData() {
     returnToLoadingMutation,
     selectedProforma,
     selectedProformaId,
-    setApproveNotes,
     setBookingInfo,
     setChargeAccountOpen,
     setChargeAmount,

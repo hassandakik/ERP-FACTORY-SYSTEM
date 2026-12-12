@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { eq, inArray } from "drizzle-orm";
 import { intercompanyAccountLinks, ledgerAccounts, userCompanyRoles } from "@shared/schema";
@@ -29,7 +30,7 @@ async function loadActorScope(userId: string): Promise<IntercompanyActorScope> {
     .from(userCompanyRoles)
     .where(eq(userCompanyRoles.userId, userId));
   return {
-    isDeveloper: roles.some((row) => row.role === "Developer"),
+    isDeveloper: roles.some((row) => hasRolePermission(row.role, "system.developer")),
     companyRoles: new Map(roles.map((row) => [row.companyId, row.role])),
   };
 }

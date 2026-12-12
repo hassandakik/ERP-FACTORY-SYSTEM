@@ -34,10 +34,10 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
       <ContainerErpHeader m={m} v={v} containerData={m.containerData} />
 
       {m.containerSale && (
-        <Card className="border-green-500">
+        <Card className="border-success">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <HandCoins className="h-5 w-5 text-green-600" />
+              <HandCoins className="h-5 w-5 text-success-soft-foreground" />
               Container Sold
             </CardTitle>
           </CardHeader>
@@ -133,10 +133,10 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           <MobileCardsTable className="w-full text-sm min-w-[360px]">
             <thead>
               <tr className="border-b">
-                <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Misc Type
                 </th>
-                <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Amount
                 </th>
               </tr>
@@ -145,7 +145,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
               {v.charges.map((c, i: number) => (
                 <tr key={i} className="border-t first:border-t-0">
                   <td className="px-4 py-2.5 text-muted-foreground">{c.chargeType}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-medium">
+                  <td className="px-4 py-2.5 text-end tabular-nums font-medium">
                     {m.formatAmount(parseFloat(c.amount || "0"))}
                   </td>
                 </tr>
@@ -154,7 +154,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
             <tfoot>
               <tr className="border-t bg-muted/20">
                 <td className="px-4 py-2.5 font-semibold">Total Charges</td>
-                <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
               </tr>
             </tfoot>
           </MobileCardsTable>

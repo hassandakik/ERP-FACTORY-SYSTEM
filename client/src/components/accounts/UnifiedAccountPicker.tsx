@@ -120,7 +120,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
           className={cn("min-h-11 w-full justify-between gap-2 px-3 font-normal sm:min-h-9", props.className)}
           title={label}
         >
-          <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+          <span className="min-w-0 flex-1 truncate text-start">{label}</span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -164,7 +164,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
             ) : null}
           </CommandList>
           {(props.mode === "multiple" ? values.length > 0 : props.allowClear && Boolean(props.value)) && (
-            <div className="border-t p-2 text-right">
+            <div className="border-t p-2 text-end">
               <Button type="button" size="sm" variant="ghost" onClick={handleClear}>
                 {props.clearLabel ?? (multiple ? "Clear all" : "Clear account")}
               </Button>

@@ -5,6 +5,7 @@ import { factoryPageAllowsRole, hasFactoryPageKey, resolveFactoryPage } from "@/
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { accessQueryPolicy } from "@/lib/queryPolicies";
+import { API } from "@/lib/api/endpoints";
 
 export interface FactoryRelatedLink {
   href: string;
@@ -26,9 +27,9 @@ export function FactoryRelatedLinks({
   className?: string;
 }) {
   const { selectedCompany } = useCompany();
-  const { data: user } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { data: access } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     ...accessQueryPolicy,
     enabled: !!user && !!selectedCompany?.id,
   });

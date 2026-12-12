@@ -1,6 +1,6 @@
 import { describe,expect,it } from "vitest";
-import { historicalOtwJournalPlan,historicalOtwClearingRemainder } from "../server/services/intercompany/historicalOtwJournalPlan";
-import { exactAmount } from "../server/services/intercompany/cutoverAuditCore";
+import { historicalOtwJournalPlan,historicalOtwClearingRemainder } from "../server/services/intercompany/payment-core/historicalOtwJournalPlan";
+import { exactAmount } from "../server/services/intercompany/payment-core/cutoverAuditCore";
 describe("historical OTW at-cost resale",()=>{
   const input={cost:"100.00",erpClearingId:1,propertiesClearingId:2,gitId:3,propertiesSupplierId:4,purchaseId:5,receivableId:6,salesId:7,cogsId:8};
   it("preserves GIT and external liability, and nets internal income and expenses",()=>{

@@ -3,14 +3,14 @@ import { containerSales, intercompanyAuditEvents, inventory } from "@shared/sche
 import { db, type DbTransaction } from "../../db";
 import { reverseInventoryByExactValue } from "../../inventoryHelper";
 import { MoneyDecimal } from "../../lib/money";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { auditDigest, validCutoverDate } from "./cutoverAuditCore";
-import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { auditDigest, validCutoverDate } from "./payment-core/cutoverAuditCore";
+import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 import { linkedContainerSaleAccountsTx } from "./linkedContainerSaleAccounts";
 import { planLinkedContainerSale } from "./planLinkedContainerSale";
 import { verifyPristineLinkedReceiptStockTx } from "./verifyLinkedReceiptStock";

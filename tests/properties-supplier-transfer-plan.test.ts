@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { supplierTransferLegs, supplierTransferHoldReasons } from "../server/services/intercompany/supplierTransferPlan";
+import { supplierTransferLegs, supplierTransferHoldReasons } from "../server/services/intercompany/payment-core/supplierTransferPlan";
 
 describe("supplier statement cutover journal plan", () => {
   it("moves a credit payable without cash, expense, or opening balance edits", () => {

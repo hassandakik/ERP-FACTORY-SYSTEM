@@ -2,11 +2,11 @@ import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import { validateMigrationPair, pn } from "./spMigrationRehearsalCommon";
-import { installCutoverWriteGuard } from "./spMigrationCutoverState";
+import { validateMigrationPair, pn } from "./migration-rehearsal/spMigrationRehearsalCommon";
+import { installCutoverWriteGuard } from "./shared/spMigrationCutoverState";
 import { firstRow } from "../../lib/queryResult";
 import { validateRequest } from "../../lib/validateRequest";
-import { mapContainerChargeInput, mapSuspenseEntryInput } from "./spMigrationRequestSchemas";
+import { mapContainerChargeInput, mapSuspenseEntryInput } from "./request-schemas/spMigrationRequestSchemas";
 
 async function mapSuspenseEntry(req: Request, res: Response): Promise<Response | void> {
   const pair = await validateMigrationPair(req, res, false);

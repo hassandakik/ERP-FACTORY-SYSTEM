@@ -127,7 +127,7 @@ export function ContainerDrawer({
             disabled={!canEdit || mutation.isPending}
             data-testid="button-save-drawer"
           >
-            {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {readOnly ? "View Only" : "Save"}
           </Button>
         </div>

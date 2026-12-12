@@ -21,7 +21,7 @@ const SYNC = "/api/factory/shipping-container-rows/sync";
 
 async function mountBoard() {
   const fetchMock = stubFetchRoutes();
-  const { default: FactoryShippingContainers } = await import("@/pages/factory/FactoryShippingContainers");
+  const { default: FactoryShippingContainers } = await import("@/pages/factory/dailyproductionreport/FactoryShippingContainers");
   const view = renderWithProviders(<FactoryShippingContainers />, {
     seedQueries: [[["/api/auth/me"], { id: "u1", currentCompanyId: 1, role: "Admin" }]],
   });

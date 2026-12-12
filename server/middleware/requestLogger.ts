@@ -6,8 +6,13 @@
 import { randomUUID } from "crypto";
 import type { Request, Response, NextFunction } from "express";
 import { handlePerformanceDashboard, recordPerformanceSample } from "../lib/performanceDashboard";
-import { runWithRequestPerformanceContext } from "../lib/requestPerformanceContext";
-import { runWithTraceContext, updateTraceContext, type TraceContext } from "../lib/traceContext";
+import { runWithRequestPerformanceContext, setRequestRoute } from "../lib/requestPerformanceContext";
+import {
+  normaliseRouteTemplate,
+  runWithTraceContext,
+  updateTraceContext,
+  type TraceContext,
+} from "../lib/traceContext";
 import { writeSuccessfulActivityAudit } from "./activityAudit";
 import { handleClientObservability } from "./clientObservability";
 import {
@@ -39,6 +44,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
 
   runWithTraceContext(traceContext, () =>
     runWithRequestPerformanceContext(() => {
+      setRequestRoute(`${req.method} ${normaliseRouteTemplate(req.path)}`);
       if (handleBuiltInEndpoint(req, res, requestId)) return;
 
       if (req.path.startsWith("/api/")) {

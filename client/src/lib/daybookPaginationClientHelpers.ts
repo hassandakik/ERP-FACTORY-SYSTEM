@@ -1,8 +1,9 @@
 // Extracted from ./daybookPaginationClient.ts
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 import { type PaginationEnvelope } from "./progressivePagination";
+import { API } from "@/lib/api/endpoints";
 
-export const ENDPOINT = "/api/factory/daybook";
+export const ENDPOINT = API.factory.daybook.path;
 
 const MAX_ACTION_LIMIT = 250;
 

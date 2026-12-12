@@ -18,4 +18,4 @@ export const daybookColumnKinds: Record<DaybookColumnField, HeaderKind> = {
   amount: "number",
 };
 
-export const daybookColumnContract = createColumnHeaderContract(daybookColumnFields, daybookColumnKinds);
+export const daybookColumnContract = createColumnHeaderContract(daybookColumnFields, daybookColumnKinds, true);

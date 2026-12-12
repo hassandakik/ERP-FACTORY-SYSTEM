@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { type ProformaCapacityExecutor } from "./proformaCapacity";
+import { type ProformaCapacityExecutor } from "./proforma-capacity/proformaCapacity";
 
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;

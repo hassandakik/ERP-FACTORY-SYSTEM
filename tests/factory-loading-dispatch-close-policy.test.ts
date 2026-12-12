@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { assessFactoryLoadingDispatchClose } from "../server/routes/factory/customer-orders/loadingDispatchClosePolicy";
+import { assessFactoryLoadingDispatchClose } from "../server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchClosePolicy";
 import {
   compareFactoryLoadingDispatch,
   type ComparisonBale,
   type ComparisonScan,
-} from "../server/routes/factory/customer-orders/loadingDispatchComparison";
+} from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 const loaded: ComparisonBale[] = [
   { baleId: 101, baleReference: "A-101", articleCode: "A", productName: "Article A", weightKg: 40 },

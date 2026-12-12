@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import type { CustomerOrder } from "./types";
 import { cn } from "@/lib/utils";
 import { formatUsd as formatUsdAmount } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
-const fmtNum = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const fmtNum = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
 const num = (value: string | number | null | undefined) => {
   const n = Number(value ?? 0);
   return Number.isFinite(n) ? n : 0;
@@ -30,8 +31,8 @@ function Card({
       "border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_63%_17%)] ",
       "bg-blue-500/15 text-blue-700 dark:text-blue-300",
     ],
-    green: ["border-emerald-500/30 dark:bg-card ", "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"],
-    amber: ["border-amber-500/30 dark:bg-card ", "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
+    green: ["border-success-soft-border", "bg-success-soft text-success-soft-foreground"],
+    amber: ["border-warning-soft-border", "bg-warning-soft text-warning-soft-foreground"],
     violet: [
       "border-violet-500/30 dark:bg-[hsl(var(--factory-hue)_42%_18%)] ",
       "bg-violet-500/15 text-violet-700 dark:text-violet-300",

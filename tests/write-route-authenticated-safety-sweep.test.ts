@@ -59,7 +59,7 @@ type Fingerprint = {
 };
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let parentCompanyId: number;
 let stableCompanies: Record<CompanyMode, number>;
 let parameterlessCompanies: Record<CompanyMode, number>;

@@ -15,7 +15,7 @@
 import { sql } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import { toMoney } from "../server/lib/money";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

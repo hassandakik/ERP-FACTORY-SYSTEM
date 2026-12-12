@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 /**
  * Shared prop shape for the All Daybook voucher detail panels.
  *
@@ -20,7 +21,7 @@ export function createDetailFormatters(formatCashAmount: (n: number) => string):
     fmtNum: (v) => {
       const n = typeof v === "number" ? v : parseFloat(v || "0");
       if (isNaN(n)) return "0";
-      return Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 3 });
+      return formatNumber(Math.abs(n), { maximumFractionDigits: 3 });
     },
   };
 }

@@ -26,7 +26,7 @@ import { writeAuditEvent } from "../../../services/audit";
 import {
   assertStoredVoucherLinesValidTx,
   replacementErrorStatus,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { toMoney } from "../../../lib/money";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();

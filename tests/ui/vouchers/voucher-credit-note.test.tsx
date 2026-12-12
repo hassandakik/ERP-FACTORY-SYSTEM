@@ -66,7 +66,7 @@ describe("Credit note", () => {
         .getAllByRole("cell")
         .map((cell) => cell.textContent);
     expect(cells(first).slice(2, 5)).toEqual(["1 BAG", "42.5", "42.5"]);
-    expect(within(first).getByRole("spinbutton", { name: "Inventory cost for Sugar 50kg" })).toHaveValue(42.5);
+    expect(within(first).getByRole("textbox", { name: "Inventory cost for Sugar 50kg" })).toHaveValue("42.50");
     expect(cells(second).slice(2, 5)).toEqual(["3 BAG", "40", "120"]);
     expect(cells(second)[6]).toBe("127.5");
     // 1 × 42.50 + 3 × 40.00 refunded, against 4 × 42.50 of stock value.

@@ -19,6 +19,7 @@ import {
   type InvoiceDetail,
   type EditableLine,
 } from "./useLinkedTradesEditorContentStateHelpers";
+import { API } from "@/lib/api/endpoints";
 export { toCents } from "./useLinkedTradesEditorContentStateHelpers";
 
 export function useLinkedTradesEditorContentState({
@@ -124,7 +125,7 @@ export function useLinkedTradesEditorContentState({
       queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
       queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
       queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
     },
     onError: (e: Error) => toast({ title: "Edit refused", description: e.message, variant: "destructive" }),
   });

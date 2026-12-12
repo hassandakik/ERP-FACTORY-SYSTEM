@@ -29,7 +29,7 @@ export function ChatWidgetInput({
 }: ChatWidgetInputProps) {
   return (
     <div className="p-4 border-t bg-background">
-      <div className="flex items-center gap-1 bg-muted/50 dark:bg-zinc-800/50 rounded-2xl border border-border/60 px-1 pr-1.5 focus-within:border-blue-300 dark:focus-within:border-blue-700 focus-within:ring-2 focus-within:ring-blue-100 dark:focus-within:ring-blue-900/40 transition-all">
+      <div className="flex items-center gap-1 bg-muted/50 dark:bg-zinc-800/50 rounded-2xl border border-border/60 px-1 pe-1.5 focus-within:border-blue-300 dark:focus-within:border-blue-700 focus-within:ring-2 focus-within:ring-blue-100 dark:focus-within:ring-blue-900/40 transition-all">
         <input
           ref={fileInputRef as React.RefObject<HTMLInputElement>}
           type="file"
@@ -60,13 +60,14 @@ export function ChatWidgetInput({
           data-testid="input-chat-message"
         />
         <Button
+          aria-label="Send"
           size="icon"
           className="h-9 w-9 rounded-xl shrink-0 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-black dark:hover:bg-white"
           onClick={() => handleSend()}
           disabled={!message.trim() || isPending}
           data-testid="button-send-message"
         >
-          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 ml-0.5" />}
+          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 ms-0.5" />}
         </Button>
       </div>
       {isError && (

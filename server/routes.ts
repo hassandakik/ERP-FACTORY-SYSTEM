@@ -1,16 +1,16 @@
 import type { Express } from "express";
 import type { Server } from "http";
 
-import { registerReportBuilderRoutes } from "./routes/reportBuilderRoutes";
+import { registerReportBuilderRoutes } from "./routes/report-builder/reportBuilderRoutes";
 import { registerApplicationRoutes } from "./routes/applicationRoutes";
 import { registerOperationalMonitoringRoutes } from "./routes/admin/operationalMonitoringRoutes";
-import { registerTrainingMediaRoutes } from "./routes/trainingMediaRoutes";
+import { registerTrainingMediaRoutes } from "./routes/training-media/trainingMediaRoutes";
 import { registerOfflineRoutes } from "./routes/offline/offlineRoutes";
 import { registerSeasonalAppearanceRoutes } from "./routes/seasonalAppearanceRoutes";
 import { registerTenantIsolationBoundary } from "./routes/tenantBoundaryRegistrar";
 import { registerStockTransferOrderWaApprovalWebhookRoutes } from "./routes/stockTransferOrderWaApprovalWebhookRoutes";
-import { registerOperationalVoucherRequestBoundary } from "./services/accounting/operationalVoucherRequestBoundary";
-import { registerVoucherPathPhase5to6Boundary } from "./services/accounting/voucherPathto6Boundary";
+import { registerOperationalVoucherRequestBoundary } from "./services/accounting/operational-voucher-request-boundary/operationalVoucherRequestBoundary";
+import { registerVoucherPathPhase5to6Boundary } from "./services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 
 export function registerRoutes(app: Express): Promise<Server> {
   // This machine-to-machine endpoint must be authenticated by the webhook

@@ -39,7 +39,7 @@ export function ReverseAdvanceDialog({
             balance will be restored to outstanding.
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-3 text-sm text-amber-800 dark:text-amber-300">
+        <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground">
           Use this only if the advance was recorded by mistake or the repayments need to be undone. The advance record
           itself will remain but be marked outstanding again.
         </div>
@@ -56,12 +56,12 @@ export function ReverseAdvanceDialog({
           >
             {reverseMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Reversing...
               </>
             ) : (
               <>
-                <RotateCcw className="h-4 w-4 mr-2" />
+                <RotateCcw className="h-4 w-4 me-2" />
                 Reverse Advance
               </>
             )}

@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { AdvanceRecord, AuditAdvance, CashAccount } from "../types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function wasHandledGlobally(error: unknown): boolean {
   return typeof error === "object" && error !== null && "_handledGlobally" in error && error._handledGlobally === true;
 }
@@ -31,7 +32,7 @@ export function useAdvancesDataModel() {
 
   const [form, setForm] = useState({
     workerId: "",
-    advanceDate: new Date().toLocaleDateString("en-CA"),
+    advanceDate: toIsoLocalDate(new Date()),
     amount: "",
     cashAccountId: "",
     notes: "",
@@ -40,7 +41,7 @@ export function useAdvancesDataModel() {
 
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkForm, setBulkForm] = useState({
-    advanceDate: new Date().toLocaleDateString("en-CA"),
+    advanceDate: toIsoLocalDate(new Date()),
     cashAccountId: "",
     repaymentType: "salary_deduction" as string,
     notes: "",

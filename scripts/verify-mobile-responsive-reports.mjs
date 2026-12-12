@@ -14,7 +14,6 @@ const miniPie = await read("client/src/pages/factory/dailyproductionreport/compo
 const failures = [];
 
 for (const token of [
-  "ResponsiveReportPage",
   "ResponsiveMetricGrid",
   "ResponsiveReportGrid",
   "ResponsiveChartPanel",

@@ -1,69 +1,56 @@
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
+const moveSchema = z.object({ targetSupplierId: requiredChoice() });
+
 export function FactorySuppliersMoveContainerDialog({ model }: { model: SuppliersModel }) {
+  const form = useFormDialogForm(moveSchema, { targetSupplierId: "" });
+  const close = () => {
+    model.setMoveContainerDialog((previous) => ({ ...previous, open: false }));
+    model.setMoveTargetSupplierId("");
+  };
   return (
-    <Dialog
+    <FormDialog
       open={model.moveContainerDialog.open}
-      onOpenChange={(open) => {
-        if (!open) {
-          model.setMoveContainerDialog((previous) => ({ ...previous, open: false }));
-          model.setMoveTargetSupplierId("");
-        }
-      }}
-    >
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Move Container</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground mb-2">
+      onOpenChange={(open) => !open && close()}
+      form={form}
+      title="Move Container"
+      description={
+        <>
           Moving <span className="font-semibold text-foreground">{model.moveContainerDialog.containerRef}</span> to a
           new supplier shifts the outstanding balance immediately. Payments already recorded under the current supplier
           are not moved automatically.
-        </p>
-        <Select value={model.moveTargetSupplierId} onValueChange={model.setMoveTargetSupplierId}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select target supplier…" />
-          </SelectTrigger>
-          <SelectContent>
-            {model.activeSuppliers
-              .filter((supplier) => supplier.id !== model.statementSupplierId)
-              .map((supplier) => (
-                <SelectItem key={supplier.id} value={String(supplier.id)}>
-                  {supplier.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <DialogFooter className="mt-4">
-          <Button
-            variant="outline"
-            onClick={() => {
-              model.setMoveContainerDialog((previous) => ({ ...previous, open: false }));
-              model.setMoveTargetSupplierId("");
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            disabled={!model.moveTargetSupplierId || model.moveContainerMutation.isPending}
-            onClick={() => {
-              if (model.moveContainerDialog.containerId && model.moveTargetSupplierId) {
-                model.moveContainerMutation.mutate({
-                  containerId: model.moveContainerDialog.containerId,
-                  targetSupplierId: parseInt(model.moveTargetSupplierId),
-                });
-              }
-            }}
-          >
-            {model.moveContainerMutation.isPending ? "Moving…" : "Move Container"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+      onSubmit={async (values) => {
+        if (!model.moveContainerDialog.containerId) return;
+        await model.moveContainerMutation.mutateAsync({
+          containerId: model.moveContainerDialog.containerId,
+          targetSupplierId: parseInt(values.targetSupplierId),
+        });
+      }}
+      pending={model.moveContainerMutation.isPending}
+      pendingLabel="Moving…"
+      submitLabel="Move Container"
+      otherErrors="caller"
+      contentClassName="max-w-sm"
+    >
+      <FormSelectField
+        control={form.control}
+        name="targetSupplierId"
+        label="Target supplier"
+        placeholder="Select target supplier…"
+        options={model.activeSuppliers
+          .filter((supplier) => supplier.id !== model.statementSupplierId)
+          .map((supplier) => ({ value: String(supplier.id), label: supplier.name }))}
+      />
+    </FormDialog>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * How intercompany payment credit is applied to and released from company-pair
- * POs (server/services/intercompany/paymentAllocationCore.ts), against the real
+ * POs (server/services/intercompany/payment-core/paymentAllocationCore.ts), against the real
  * database.
  *
  * The trades and payments are written with triggers off (session replication
@@ -28,7 +28,7 @@ import {
   releaseEditOverallocationTx,
   releasePaymentAllocationsTx,
   tradeAppliedTx,
-} from "../server/services/intercompany/paymentAllocationCore";
+} from "../server/services/intercompany/payment-core/paymentAllocationCore";
 
 class RolledBack extends Error {}
 

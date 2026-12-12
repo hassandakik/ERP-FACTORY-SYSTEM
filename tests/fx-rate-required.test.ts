@@ -22,8 +22,8 @@ import { pool } from "../server/db";
 import {
   CURRENCY_NORMALIZATION_GUARD_VERSION,
   installedCurrencyNormalizationVersion,
-} from "../server/services/accounting/currencyNormalizationGuard";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+} from "../server/services/accounting/integrity/currencyNormalizationGuard";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import {
   FACTORY_FX_RATE_REQUIRED,
   FactoryFxRateRequiredError,
@@ -37,7 +37,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave17dfx";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId = 0;
 let expenseAccountId = 0;
 

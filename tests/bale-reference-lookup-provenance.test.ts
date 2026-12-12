@@ -1,6 +1,6 @@
 /**
  * GET /api/lookup/reference/:referenceNumber, the bale provenance stage
- * (server/routes/lookupBaleByReference.ts), in one rolled-back company per test.
+ * (server/routes/bale-reprint-and-settings/lookupBaleByReference.ts), in one rolled-back company per test.
  *
  * Pinned: a label with no production bale whose reference matches two bales
  * after normalization is refused as ambiguous (409) rather than guessing; a

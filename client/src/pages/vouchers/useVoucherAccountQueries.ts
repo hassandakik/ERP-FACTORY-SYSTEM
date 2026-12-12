@@ -12,6 +12,7 @@ import type {
   StockItem,
   Location,
 } from "./voucherTypes";
+import { API } from "@/lib/api/endpoints";
 
 export interface UseVoucherQueriesProps {
   selectedCompany: { id: number; companyType?: string } | null;
@@ -65,12 +66,12 @@ export function useVoucherAccountQueries({
   useEffect(() => {
     if (!isStockTransferEditor || !voucherIdToEdit) return;
     void queryClient.invalidateQueries({
-      queryKey: ["/api/stock-transfers", voucherIdToEdit],
+      queryKey: [API.stockTransfers.root.path, voucherIdToEdit],
       exact: true,
       refetchType: "active",
     });
     void queryClient.invalidateQueries({
-      queryKey: ["/api/vouchers", voucherIdToEdit],
+      queryKey: [API.vouchers.root.path, voucherIdToEdit],
       exact: true,
       refetchType: "active",
     });
@@ -86,7 +87,7 @@ export function useVoucherAccountQueries({
     isError: bankAccountsError,
     refetch: refetchBankAccounts,
   } = useQuery<BankAccount[]>({
-    queryKey: ["/api/bank-accounts", selectedCompany?.id],
+    queryKey: [API.bankAccounts.list.path, selectedCompany?.id],
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
 
@@ -107,18 +108,18 @@ export function useVoucherAccountQueries({
   });
 
   const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>({
-    queryKey: ["/api/suppliers", selectedCompany?.id],
+    queryKey: [API.suppliers.list.path, selectedCompany?.id],
     enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
     staleTime: 5 * 60 * 1000,
   });
 
   const { data: factorySuppliersList = [] } = useQuery<FactorySupplierBasic[]>({
-    queryKey: ["/api/factory/suppliers", selectedCompany?.id],
+    queryKey: [API.factory.suppliers.path, selectedCompany?.id],
     enabled: loadVoucherAccountData && isFactoryCompany,
   });
 
   const { data: customers = [], isFetched: customersFetched } = useQuery<Customer[]>({
-    queryKey: ["/api/customers", selectedCompany?.id],
+    queryKey: [API.customers.list.path, selectedCompany?.id],
     enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
@@ -137,7 +138,7 @@ export function useVoucherAccountQueries({
   });
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
+    queryKey: [API.locations.list.path, selectedCompany?.id],
     enabled: needsStockData,
   });
 
@@ -150,7 +151,7 @@ export function useVoucherAccountQueries({
   });
 
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: ["/api/employees", selectedCompany?.id],
+    queryKey: [API.employees.list.path, selectedCompany?.id],
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
   return {

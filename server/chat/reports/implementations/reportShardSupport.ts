@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { accountTypeNamesOf } from "../../../services/accounting/accountClassification";
+import { accountTypeNamesOf } from "../../../services/accounting/account/accountClassification";
 
 export { db } from "../../../db";
 export * as schema from "@shared/schema";

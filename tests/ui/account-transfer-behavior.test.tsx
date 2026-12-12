@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: harness.toast }),
 }));
 
-import AccountTransfer from "@/pages/AccountTransfer";
+import AccountTransfer from "@/pages/account-transfer/AccountTransfer";
 
 const accounts = [
   { id: 11, name: "Cash", code: "1000", accountType: "Asset" },

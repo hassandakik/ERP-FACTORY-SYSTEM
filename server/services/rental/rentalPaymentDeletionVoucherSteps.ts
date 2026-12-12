@@ -1,6 +1,6 @@
 // Extracted from ./rentalPaymentDeletionService.ts
 import { and, eq, inArray, isNull, like, notInArray, or, sql } from "drizzle-orm";
-import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucherRetirement";
+import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 import type { DbTransaction } from "../../db";
 import {
   interCompanyTransfers,

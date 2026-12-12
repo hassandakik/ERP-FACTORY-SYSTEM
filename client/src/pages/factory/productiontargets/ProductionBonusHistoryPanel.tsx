@@ -4,6 +4,10 @@ import { FileDown, History, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import {
   buildProductionTargetBonusReport,
   isBonusReportDate,
@@ -19,6 +23,22 @@ import {
   ProductionBonusHistoryWorkers,
 } from "./ProductionBonusHistoryPanelParts";
 
+type Award = ProductionTargetBonusReport["rows"][number];
+type WorkerStatement = ProductionTargetBonusReport["workers"][number];
+const awardFilters = defineLoadedTableColumns(
+  ["date", "worker", "target", "credited", "extra", "status", "currency"] as const,
+  { date: "Date", worker: "Worker", target: "Target", credited: "Credited", extra: "Extra", status: "Status", currency: "Currency" },
+  { date: "date", worker: "text", target: "number", credited: "number", extra: "number", status: "text", currency: "text" },
+  { date: (r: Award) => r.productionDate, worker: (r: Award) => r.workerNameSnapshot,
+    target: (r: Award) => String(r.targetBales), credited: (r: Award) => String(r.creditedBales),
+    extra: (r: Award) => String(r.excessBales), status: (r: Award) => r.status, currency: (r: Award) => r.currency }
+);
+const workerFilters = defineLoadedTableColumns(
+  ["worker", "currency"] as const,
+  { worker: "Worker statement", currency: "Currency" },
+  { worker: "text", currency: "text" },
+  { worker: (r: WorkerStatement) => r.workerName, currency: (r: WorkerStatement) => r.currency }
+);
 const dateRangeValid = (start: string, end: string) =>
   isBonusReportDate(start) &&
   isBonusReportDate(end) &&
@@ -31,6 +51,7 @@ const dateRangeValid = (start: string, end: string) =>
  */
 export function ProductionBonusHistoryPanel() {
   const { toast } = useToast();
+  const { selectedCompany } = useCompany();
   const [start, setStart] = useState(() => addIsoDays(factoryProductionToday(), -29));
   const [end, setEnd] = useState(() => factoryProductionToday());
   const [worker, setWorker] = useState("all");
@@ -39,8 +60,9 @@ export function ProductionBonusHistoryPanel() {
   const valid = dateRangeValid(start, end);
 
   const { data, isLoading, error, refetch } = useQuery<ProductionTargetBonusReport>({
-    queryKey: ["/api/factory/production-target-bonuses/report", start, end],
-    enabled: valid,
+    queryKey: companyQueryKey("/api/factory/production-target-bonuses/report", selectedCompany?.id, selectedCompany?.role, start, end),
+    enabled: valid && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ start, end });
       const response = await factoryApiRequest(
@@ -62,6 +84,10 @@ export function ProductionBonusHistoryPanel() {
     );
     return buildProductionTargetBonusReport(start, end, rows, data.generatedAt);
   }, [data, start, end, status, worker, valid]);
+
+  const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, start, end, worker, status]);
+  const awards = useToolbarColumnRules(!error && selected ? selected.rows : [], awardFilters, filterScope, "production-bonus-history-awards", "Award filters");
+  const statements = useToolbarColumnRules(!error && selected ? selected.workers : [], workerFilters, filterScope, "production-bonus-history-workers", "Worker statement filters");
 
   const exportExcel = async () => {
     if (!selected || exporting) return;
@@ -96,7 +122,7 @@ export function ProductionBonusHistoryPanel() {
             Refresh
           </Button>
           <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
-            {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+            {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
             Export formatted Excel
           </Button>
         </div>
@@ -117,8 +143,11 @@ export function ProductionBonusHistoryPanel() {
       {selected && (
         <>
           <ProductionBonusHistorySummary currencies={selected.currencies} />
-          <ProductionBonusHistoryAwards rows={selected.rows} />
-          <ProductionBonusHistoryWorkers workers={selected.workers} />
+          {awards.controls}
+          <ProductionBonusHistoryAwards rows={error ? selected.rows : awards.filteredRows} />
+          {statements.controls}
+          {statements.noMatches && <p className="text-sm text-muted-foreground">No workers match the column filters.</p>}
+          <ProductionBonusHistoryWorkers workers={error ? selected.workers : statements.filteredRows} />
           <p className="text-xs text-muted-foreground">
             Totals are for bonuses earned in this date range, with payment status as of{" "}
             {data?.generatedAt ? new Date(data.generatedAt).toLocaleString() : "the latest refresh"}. Pending proposals

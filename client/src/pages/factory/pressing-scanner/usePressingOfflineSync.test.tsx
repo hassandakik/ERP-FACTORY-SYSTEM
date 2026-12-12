@@ -250,3 +250,25 @@ describe("usePressingOfflineSync delivery ordering", () => {
     expect(transport.send.mock.calls[1][0].barcode).toBe("REF-HIDDEN");
   });
 });
+
+describe("usePressingOfflineSync storage durability", () => {
+  it("asks the browser to keep storage persistent when the scanner opens, and reports the answer", async () => {
+    const persist = vi.fn(async () => true);
+    Object.defineProperty(navigator, "storage", {
+      configurable: true,
+      value: { persist, persisted: async () => false },
+    });
+    try {
+      const closed = renderHook(() => usePressingOfflineSync(actor, false));
+      expect(closed.result.current.storagePersistence).toBeNull();
+      expect(persist).not.toHaveBeenCalled();
+      closed.unmount();
+
+      const { result } = renderHook(() => usePressingOfflineSync(actor, true));
+      await waitFor(() => expect(result.current.storagePersistence).toBe("persisted"));
+      expect(persist).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "storage");
+    }
+  });
+});

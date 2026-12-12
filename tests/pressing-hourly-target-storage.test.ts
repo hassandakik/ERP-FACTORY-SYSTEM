@@ -10,8 +10,8 @@ import {
   pressingScheduleHours,
   savePressingDateHourTarget,
   savePressingWeeklySchedule,
-} from "../server/routes/factory/pressingHourlyTargetRules";
-import { PRESSING_DAILY_HOURS } from "../server/routes/factory/pressingDailySchedule";
+} from "../server/routes/factory/pressing-report/pressingHourlyTargetRules";
+import { PRESSING_DAILY_HOURS } from "../server/routes/factory/pressing-report/pressingDailySchedule";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "presstgtstore";

@@ -138,7 +138,7 @@ async function fetchJson(page, route) {
       headers: { Accept: "application/json" },
     });
     const text = await response.text();
-    let body = null;
+    let body;
     try {
       body = JSON.parse(text);
     } catch {

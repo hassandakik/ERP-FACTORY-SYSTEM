@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, serial, integer, boolean, timestamp, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "../passwordPolicy";
 import { locations } from "./common";
 import { ledgerAccounts } from "./accounting";
 import { userCompanyRoles, roleFeaturePermissions, insertRoleFeaturePermissionSchema } from "./usersHelpers";
@@ -45,7 +46,7 @@ export const insertUserSchema = createInsertSchema(users)
   })
   .extend({
     username: z.string().min(1, "Username is required"),
-    password: z.string().min(4, "Password must be at least 4 characters"),
+    password: z.string().refine((value) => !isPasswordTooShort(value), PASSWORD_TOO_SHORT_MESSAGE),
   });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

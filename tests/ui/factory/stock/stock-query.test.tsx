@@ -7,15 +7,19 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { exportOperationalWorkbook as ExportWorkbook } from "@/lib/operationalExcelExport";
-import FactoryStockQueryWorkspace from "@/pages/factory/FactoryStockQueryWorkspace";
+import FactoryStockQueryWorkspace from "@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
+
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => viewport.phone }));
 
 const downloadBlob = vi.hoisted(() => vi.fn<(blob: Blob, name: string) => void>());
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob }));
 const exportWorkbook = vi.hoisted(() => vi.fn<typeof ExportWorkbook>());
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: exportWorkbook }));
 afterEach(() => {
+  viewport.phone = false;
   downloadBlob.mockReset();
   exportWorkbook.mockReset();
 });
@@ -255,5 +259,65 @@ describe("Factory stock query", () => {
     expect(await screen.findByText("No finalized sales in these filters.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /CSV/ })).toBeDisabled();
     expect(card("Avg. selling price")).toBe("Avg. selling price$0.00/kg$0.00 per bale");
+  });
+});
+
+describe("Factory stock query column filters", () => {
+  async function keepOnly(page: ReturnType<typeof openQuery>, testId: string, label: string, value: string) {
+    await page.user.click(screen.getByTestId(testId));
+    const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: value }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+  }
+
+  it.each([
+    [false, "location", "Location", "Main"],
+    [false, "bales", "Bales", "6"],
+    [false, "kg", "KG", "270.5"],
+    [true, "location", "Location", "Main"],
+    [true, "bales", "Bales", "6"],
+    [true, "kg", "KG", "270.5"],
+  ] as const)("uses the shared location pilot (phone=%s, %s) without changing inventory totals", async (phone, field, label, value) => {
+    viewport.phone = phone;
+    const page = openQuery();
+    await page.user.click(await screen.findByTestId("row-stock-item-7"));
+    const item = await screen.findByTestId("factory-stock-selected-item");
+    const trigger = `excel-column-${phone ? "mobile" : "desktop"}-${field}`;
+    expect(await within(item).findByTestId(trigger)).toBeInTheDocument();
+    if (phone) expect(screen.getByTestId("row-stock-item-7")).toHaveAttribute("aria-current", "true");
+    await keepOnly(page, trigger, label, value);
+    await waitFor(() => expect(within(item).queryByText("Unassigned")).toBeNull());
+    expect(within(item).getByText("Main")).toBeInTheDocument();
+    expect(card("Inventory in hand")).toBe("Inventory in hand1,560.5 kg12 available bales");
+    await page.user.click(within(item).getByRole("button", { name: "Clear all column filters" }));
+    expect(within(item).getByText("Unassigned")).toBeInTheDocument();
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("filters products by category while the KPI cards keep the toolbar scope", async () => {
+    const page = openQuery();
+    await screen.findByTestId("row-stock-item-7");
+    expect(screen.queryByTestId("factory-stock-query-products-desktop-salesValue")).toBeNull();
+
+    await keepOnly(page, "factory-stock-query-products-desktop-category", "Category", "Bottoms");
+    await waitFor(() => expect(screen.queryByTestId("row-stock-item-7")).toBeNull());
+    expect(screen.getByTestId("row-stock-item-8")).toBeInTheDocument();
+    expect(screen.getByTestId("factory-stock-query-products-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(card("Inventory in hand")).toBe("Inventory in hand1,560.5 kg12 available bales");
+  });
+
+  it("filters the sales list by customer and the selected item's locations", async () => {
+    const page = openQuery();
+    await screen.findByTestId("row-stock-item-7");
+    await keepOnly(page, "factory-stock-query-sales-desktop-customer", "Customer", "Acme");
+    await waitFor(() => expect(screen.getByTestId("factory-stock-query-sales-filtered")).toHaveTextContent("Showing 1 of 2"));
+    expect(card("Sold quantity")).toBe("Sold quantity5 bales225 kg · finalized");
+
+    await page.user.click(screen.getByTestId("row-stock-item-7"));
+    const item = await screen.findByTestId("factory-stock-selected-item");
+    await keepOnly(page, "excel-column-desktop-location", "Location", "Main");
+    await waitFor(() => expect(within(item).queryByText("Unassigned")).toBeNull());
+    expect(within(item).getByText("Main")).toBeInTheDocument();
   });
 });

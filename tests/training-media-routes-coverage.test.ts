@@ -1,6 +1,6 @@
 /**
  * Authenticated training-media listing and playback
- * (server/routes/trainingMediaRoutes.ts) over HTTP. The Vercel gateway, the
+ * (server/routes/training-media/trainingMediaRoutes.ts) over HTTP. The Vercel gateway, the
  * private blob store and the runtime manifest are all reached through global
  * fetch, which is stubbed here; no network call is made. Covers per-page
  * access (ERP grants, POS, Developer-only, Factory and Supplier Partner
@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { pool } from "../server/db";
-import { resetPublishedTrainingRegistryCache } from "../server/routes/trainingMediaRoutes";
+import { resetPublishedTrainingRegistryCache } from "../server/routes/training-media/trainingMediaRoutes";
 import { TRAINING_MANIFEST_KEY } from "../shared/trainingMediaManifest";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { createRoleUser, signInAdmin, signInAs, signInRole, type Agent } from "./helpers/routeCoverageSession";

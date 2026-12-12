@@ -7,15 +7,15 @@ import { AppModeProvider } from "@/contexts/AppModeContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
-import GITMockup from "@/pages/GITMockup";
+import GITMockup from "@/pages/git-mockup/GITMockup";
 import ImportStockItems from "@/pages/ImportStockItems";
-import TrackingHub from "@/pages/TrackingHub";
-import DailyProductionReport from "@/pages/factory/DailyProductionReport";
-import FactoryCustomerStatement from "@/pages/factory/FactoryCustomerStatement";
-import FactoryImport from "@/pages/factory/FactoryImport";
-import FactoryKpis from "@/pages/factory/FactoryKpis";
-import FactoryLoadingDispatch from "@/pages/factory/FactoryLoadingDispatch";
-import FactorySheetsAndSacks from "@/pages/factory/FactorySheetsAndSacks";
+import TrackingHub from "@/pages/hub/TrackingHub";
+import DailyProductionReport from "@/pages/factory/dailyproductionreport/DailyProductionReport";
+import FactoryCustomerStatement from "@/pages/factory/factorycustomerstatement/FactoryCustomerStatement";
+import FactoryImport from "@/pages/factory/factoryimport/FactoryImport";
+import FactoryKpis from "@/pages/factory/kpis/FactoryKpis";
+import FactoryLoadingDispatch from "@/pages/factory/loading-dispatch/FactoryLoadingDispatch";
+import FactorySheetsAndSacks from "@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks";
 import { installFakeApi, respond } from "./fakeApi";
 
 import { factoryFullAccess } from "./pageMocks";
@@ -27,13 +27,13 @@ vi.mock("@/contexts/CompanyContext", () => {
 
 // Exercise the actual tab owners, without loading unrelated tab panel workflows.
 vi.mock("@/pages/tracking/TrackingContainersTab", () => ({ default: () => "Tracking containers panel" }));
-vi.mock("@/pages/TransporterStatement", () => ({ default: () => "Transporter panel" }));
+vi.mock("@/pages/transporterstatement/TransporterStatement", () => ({ default: () => "Transporter panel" }));
 vi.mock("@/pages/git-mockup/TabDetail", () => ({ TabDetail: () => "GIT detail panel" }));
 vi.mock("@/pages/git-mockup/TabTruckLocation", () => ({ TabTruckLocation: () => "GIT trucks panel" }));
 vi.mock("@/pages/git-mockup/TabAgentDuty", () => ({ TabAgentDuty: () => "GIT agents panel" }));
-vi.mock("@/pages/factory/FactoryOtwTrackingTab", () => ({ default: () => "Overview tracking panel" }));
-vi.mock("@/pages/factory/FactoryShippingContainers", () => ({ default: () => "Overview shipping panel" }));
-vi.mock("@/pages/factory/FactoryStatusBuilder", () => ({ default: () => "Overview sheets panel" }));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab", () => ({ default: () => "Overview tracking panel" }));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryShippingContainers", () => ({ default: () => "Overview shipping panel" }));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryStatusBuilder", () => ({ default: () => "Overview sheets panel" }));
 vi.mock("@/pages/factory/dailyproductionreport/components/ProductionTabPanel", () => ({
   ProductionTabPanel: () => "Overview production panel",
 }));

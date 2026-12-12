@@ -1,7 +1,7 @@
 import {
   assertLockedZmwVoucherEdit,
   assertResolvedZmwVoucherEntriesTx,
-} from "../../services/accounting/zambiaVoucherRatePolicy";
+} from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -10,7 +10,8 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { journalBodyFields } from "./voucherWriteInputSchemas";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { vouchers, voucherEntries } from "@shared/schema";
@@ -23,18 +24,20 @@ import {
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
-import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucherEntryAccountLink";
+import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucher/voucherEntryAccountLink";
 import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
 import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCreateRoutes";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { validateJournalVoucherEdit } from "./validateJournalVoucherEdit";
+import { sendRequestRefusal } from "../../lib/requestRefusal";
+import { sendIntercompanyTransferLegRefusal } from "../../services/accounting/intercompanyTransferLegGuard";
 
 /** The journal form body; the central update layer (updateActiveJournal.ts) also reads clientRequestId. */
 const updateJournalInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
-  body: z.strictObject(journalBodyFields),
+  body: z.strictObject({ ...journalBodyFields, expectedVersion: z.string().optional() }),
 } satisfies RequestSchemas;
 
 export function registerVoucherJournalRoutes(app: Express) {
@@ -54,8 +57,6 @@ function registerVoucherJournalEditRoutes(app: Express) {
       const _uid = req.session.userId;
       const _cid = req.session.currentCompanyId;
       try {
-        const journalVoucherEditResult = await validateJournalVoucherEdit(_uid, _cid, req, res);
-        if (journalVoucherEditResult.done) return journalVoucherEditResult.value;
         const {
           voucherId,
           voucherDate,
@@ -68,7 +69,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
           mainAccountIdPatch,
           mainAccountTypePatch,
           priorVoucher,
-        } = journalVoucherEditResult;
+        } = await validateJournalVoucherEdit({ userId: _uid, companyId: _cid, idParam: req.params.id, body: req.body });
         // Only a posted Kwacha voucher locks its currency and rate on edit; the
         // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
         const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
@@ -111,6 +112,10 @@ function registerVoucherJournalEditRoutes(app: Express) {
             companyId: existingVoucher.companyId,
             newVoucherDate: voucherDate,
             newEffectiveDate: effectiveDate || null,
+            versionCheck: {
+              expectedVersion: expectedVoucherVersion(req.body),
+              route: "PATCH /api/vouchers/:id/journal",
+            },
           });
 
           // Recheck the immutable FX header under the write transaction; a
@@ -232,7 +237,9 @@ function registerVoucherJournalEditRoutes(app: Express) {
             companyId: req.session.currentCompanyId!,
             voucherType: "Journal",
             voucherDate,
-            preferred: mainAccountIdPatch ? { accountId: mainAccountIdPatch, accountType: mainAccountTypePatch || "ledger" } : undefined,
+            preferred: mainAccountIdPatch
+              ? { accountId: mainAccountIdPatch, accountType: mainAccountTypePatch || "ledger" }
+              : undefined,
             entries,
           });
         } catch (waErr: unknown) {
@@ -258,6 +265,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
         );
         res.json({ voucher: result.voucher, entries: result.entries, whatsapp: waJournalPatch });
       } catch (error: unknown) {
+        if (sendRequestRefusal(res, error) || sendIntercompanyTransferLegRefusal(res, error)) return;
         logger.error("journal voucher update failed", {
           module: "vouchers",
           action: "updateJournal",

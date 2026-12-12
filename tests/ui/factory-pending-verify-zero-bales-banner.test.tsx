@@ -12,20 +12,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const none = () => null;
 
-vi.mock("@/pages/factory/FactoryPendingInvoiceVerifyPageHeaderSection", () => ({
+vi.mock("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerifyPageHeaderSection", () => ({
   FactoryPendingInvoiceVerifyPageHeaderSection: () => null,
   useFactoryPendingInvoiceVerifyState: () => state.current,
 }));
-vi.mock("@/pages/factory/FactoryPendingInvoiceVerifyCardSection", () => ({
+vi.mock("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerifyCardSection", () => ({
   FactoryPendingInvoiceVerifyCardSection: () => null,
   FactoryPendingInvoiceContainerForm: () => null,
   FactoryPendingInvoiceVerifySection: () => null,
 }));
-vi.mock("@/pages/factory/FactoryPendingInvoiceOrderLinesFallback", () => ({
+vi.mock("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceOrderLinesFallback", () => ({
   FactoryPendingInvoiceOrderLinesFallback: none,
 }));
-vi.mock("@/pages/factory/FactoryPendingInvoiceVerifyActions", () => ({ FactoryPendingInvoiceVerifyActions: none }));
-vi.mock("@/pages/factory/FactoryPendingInvoiceProformaDialog", () => ({ FactoryPendingInvoiceProformaDialog: none }));
+vi.mock("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerifyActions", () => ({ FactoryPendingInvoiceVerifyActions: none }));
+vi.mock("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceProformaDialog", () => ({ FactoryPendingInvoiceProformaDialog: none }));
 vi.mock("@/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDetailCard", () => ({
   FactoryPendingInvoiceVerifyDetailCard: none,
 }));
@@ -52,7 +52,7 @@ function page(status: string, extra: Record<string, unknown> = {}) {
 }
 
 async function render_() {
-  const { default: FactoryPendingInvoiceVerify } = await import("@/pages/factory/FactoryPendingInvoiceVerify");
+  const { default: FactoryPendingInvoiceVerify } = await import("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify");
   render(<FactoryPendingInvoiceVerify />);
 }
 

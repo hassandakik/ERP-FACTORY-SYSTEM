@@ -1,0 +1,121 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
+import type { ClientErrorLike } from "@/lib/clientError";
+import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
+import type { WorkerGroup } from "./payrollTypes";
+
+type WorkerMembershipChange = { groupId: number; workerId: number };
+
+/** Create-group and manage-members dialogs for worker groups. */
+export interface WorkerGroupsController {
+  createWorkerGroupDialogOpen: boolean;
+  setCreateWorkerGroupDialogOpen: (open: boolean) => void;
+  workerGroupName: string;
+  setWorkerGroupName: (name: string) => void;
+  workerGroupDescription: string;
+  setWorkerGroupDescription: (description: string) => void;
+  createWorkerGroupMutation: PayrollMutation;
+  workerGroupMembersDialogOpen: boolean;
+  setWorkerGroupMembersDialogOpen: (open: boolean) => void;
+  selectedWorkerGroupForMembers: WorkerGroup | null;
+  addWorkerToWorkerGroupMutation: PayrollMutation<WorkerMembershipChange>;
+  removeWorkerFromWorkerGroupMutation: PayrollMutation<WorkerMembershipChange>;
+}
+
+export interface WorkerGroupActions {
+  openCreateWorkerGroup: () => void;
+  /** Opens the members dialog with the group's worker members only. */
+  openWorkerGroupManager: (group: WorkerGroup) => void;
+  assignWorkerToGroup: (groupId: number, workerId: number) => void;
+  deleteWorkerGroup: (groupId: number) => void;
+}
+
+export function useWorkerGroups(env: PayrollActionEnv): {
+  actions: WorkerGroupActions;
+  controller: WorkerGroupsController;
+} {
+  const [createWorkerGroupDialogOpen, setCreateWorkerGroupDialogOpen] = useState(false);
+  const [workerGroupName, setWorkerGroupName] = useState("");
+  const [workerGroupDescription, setWorkerGroupDescription] = useState("");
+  const [workerGroupMembersDialogOpen, setWorkerGroupMembersDialogOpen] = useState(false);
+  const [selectedWorkerGroupForMembers, setSelectedWorkerGroupForMembers] = useState<WorkerGroup | null>(null);
+  const invalidateGroups = () =>
+    queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
+
+  const createWorkerGroupMutation = useMutation({
+    mutationFn: async () =>
+      env.apiRequest("POST", "/api/worker-groups", {
+        name: workerGroupName.trim(),
+        description: workerGroupDescription.trim(),
+      }),
+    onSuccess: () => {
+      void invalidateGroups();
+      setWorkerGroupName("");
+      setWorkerGroupDescription("");
+      setCreateWorkerGroupDialogOpen(false);
+      env.toast({ title: "Group created" });
+    },
+    onError: (error: ClientErrorLike) => {
+      env.toast({
+        title: "Save failed",
+        description: error.message || "Failed to create group",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteWorkerGroupMutation = useMutation({
+    mutationFn: async (groupId: number) => {
+      env.assertCanChangeRecords();
+      return env.apiRequest("DELETE", `/api/worker-groups/${groupId}`, undefined);
+    },
+    onSuccess: () => {
+      env.toast({ title: "Group deleted" });
+      void invalidateGroups();
+    },
+  });
+
+  const addWorkerToWorkerGroupMutation = useMutation({
+    mutationFn: async ({ groupId, workerId }: WorkerMembershipChange) => {
+      env.assertCanChangeRecords();
+      return env.apiRequest("POST", `/api/worker-groups/${groupId}/members/${workerId}`);
+    },
+    onSuccess: invalidateGroups,
+  });
+
+  const removeWorkerFromWorkerGroupMutation = useMutation({
+    mutationFn: async ({ groupId, workerId }: WorkerMembershipChange) => {
+      env.assertCanChangeRecords();
+      return env.apiRequest("DELETE", `/api/worker-groups/${groupId}/members/${workerId}`);
+    },
+    onSuccess: invalidateGroups,
+  });
+
+  return {
+    actions: {
+      openCreateWorkerGroup: () => setCreateWorkerGroupDialogOpen(true),
+      openWorkerGroupManager: (group) => {
+        const workerMembers = (group.members || []).filter((member) => member.employeeType === "Worker");
+        setSelectedWorkerGroupForMembers({ ...group, members: workerMembers });
+        setWorkerGroupMembersDialogOpen(true);
+      },
+      assignWorkerToGroup: (groupId, workerId) => addWorkerToWorkerGroupMutation.mutate({ groupId, workerId }),
+      deleteWorkerGroup: (groupId) => deleteWorkerGroupMutation.mutate(groupId),
+    },
+    controller: {
+      createWorkerGroupDialogOpen,
+      setCreateWorkerGroupDialogOpen,
+      workerGroupName,
+      setWorkerGroupName,
+      workerGroupDescription,
+      setWorkerGroupDescription,
+      createWorkerGroupMutation,
+      workerGroupMembersDialogOpen,
+      setWorkerGroupMembersDialogOpen,
+      selectedWorkerGroupForMembers,
+      addWorkerToWorkerGroupMutation,
+      removeWorkerFromWorkerGroupMutation,
+    },
+  };
+}

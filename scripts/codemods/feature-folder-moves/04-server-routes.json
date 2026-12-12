@@ -1,0 +1,819 @@
+{
+  "directory": "server/routes",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "stock",
+      "entries": [
+        "server/routes/stockRoutes.ts"
+      ],
+      "files": 27,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "bale-reprint-and-settings",
+      "entries": [
+        "server/routes/registerBaleReprintAndSettingsRoutes.ts"
+      ],
+      "files": 20,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "debug",
+      "entries": [
+        "server/routes/debugRoutes.ts"
+      ],
+      "files": 18,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "reports",
+      "entries": [
+        "server/routes/reportsRoutes.ts"
+      ],
+      "files": 15,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "import",
+      "entries": [],
+      "files": 15,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "unified",
+      "entries": [
+        "server/routes/unifiedAccountingRoutes.ts"
+      ],
+      "files": 14,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "voucher",
+      "entries": [
+        "server/routes/voucherRoutes.ts"
+      ],
+      "files": 12,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "ledger",
+      "entries": [
+        "server/routes/ledgerRoutes.ts"
+      ],
+      "files": 10,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "stock-transfer-export-whatsapp",
+      "entries": [
+        "server/routes/stockTransferExportWhatsAppRoutes.ts"
+      ],
+      "files": 9,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "accounts",
+      "entries": [],
+      "files": 9,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "fiscal-transfers",
+      "entries": [],
+      "files": 8,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "application-ai-lazy",
+      "entries": [
+        "server/routes/applicationAiLazyRoutes.ts"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "transporter-statement",
+      "entries": [
+        "server/routes/transporterStatementRoutes.ts"
+      ],
+      "files": 7,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "auth",
+      "entries": [
+        "server/routes/authRoutes.ts"
+      ],
+      "files": 6,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "bale",
+      "entries": [
+        "server/routes/baleRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "credit-note",
+      "entries": [
+        "server/routes/creditNoteRouteRegistry.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "intercompany-notification",
+      "entries": [
+        "server/routes/intercompanyNotificationRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-control-session",
+      "entries": [
+        "server/routes/remoteControlSessionRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "whatsapp-fast-send",
+      "entries": [
+        "server/routes/whatsappFastSendRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "whatsapp",
+      "entries": [
+        "server/routes/whatsappRoutes.ts"
+      ],
+      "files": 6,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "bank-asset",
+      "entries": [
+        "server/routes/bankAssetRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "cost-center",
+      "entries": [
+        "server/routes/costCenterRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "employee",
+      "entries": [
+        "server/routes/employeeRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "screen-feed",
+      "entries": [
+        "server/routes/screenFeedRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stock-summary",
+      "entries": [
+        "server/routes/stockSummaryRoutes.ts"
+      ],
+      "files": 5,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "chatbot",
+      "entries": [],
+      "files": 5,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "cost-center-historical",
+      "entries": [
+        "server/routes/costCenterHistoricalRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "cost-center-reporting",
+      "entries": [
+        "server/routes/costCenterReportingRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "export",
+      "entries": [
+        "server/routes/exportRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "global-transaction",
+      "entries": [
+        "server/routes/globalTransactionRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "report-builder",
+      "entries": [
+        "server/routes/reportBuilderRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "supplier-proforma",
+      "entries": [
+        "server/routes/supplierProformaRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "training-media",
+      "entries": [
+        "server/routes/trainingMediaRoutes.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "factory-attendance",
+      "entries": [
+        "server/routes/factoryAttendanceRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "notification",
+      "entries": [
+        "server/routes/notificationRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "passkey",
+      "entries": [
+        "server/routes/passkeyRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "remote-keyboard-control",
+      "entries": [
+        "server/routes/remoteKeyboardControlRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "ticket",
+      "entries": [
+        "server/routes/ticketRoutes.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "cost-center-schemas",
+      "entries": [
+        "server/routes/costCenterRouteSchemas.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "net-profit-excel-sheets",
+      "entries": [
+        "server/routes/netProfitExcelSheets.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "admin",
+      "entries": [
+        "server/routes/adminRoutes.ts"
+      ],
+      "files": 2,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "approval",
+      "entries": [
+        "server/routes/approvalRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "business-alerts",
+      "entries": [
+        "server/routes/businessAlertsRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "golden-coast-accounting",
+      "entries": [
+        "server/routes/goldenCoastAccountingRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "net-profit-excel",
+      "entries": [
+        "server/routes/netProfitExcelRoute.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "render-lazy",
+      "entries": [
+        "server/routes/renderLazyRoutes.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "stats",
+      "entries": [
+        "server/routes/statsRoutes.ts"
+      ],
+      "files": 2,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "helpers",
+      "entries": [
+        "server/routes/_helpers.ts"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factory",
+      "entries": [
+        "server/routes/factoryRoutes.ts"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "inventory",
+      "entries": [
+        "server/routes/inventoryRoutes.ts"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "location",
+      "entries": [
+        "server/routes/locationRoutes.ts"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "pos",
+      "entries": [
+        "server/routes/posRoutes.ts"
+      ],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    },
+    {
+      "folder": "factory-workers",
+      "entries": [],
+      "files": 1,
+      "reused": true,
+      "shared": false
+    }
+  ],
+  "kept": [
+    "server/routes/applicationRoutes.ts",
+    "server/routes/barcodeImageBandwidthMiddleware.ts",
+    "server/routes/buildCatalogWhere.ts",
+    "server/routes/containerRoutes.ts",
+    "server/routes/costCenterReleaseReadinessRoutes.ts",
+    "server/routes/customerRoutes.ts",
+    "server/routes/erpRentalRoutes.ts",
+    "server/routes/excelAppearanceRoutes.ts",
+    "server/routes/factoryRentalRoutes.ts",
+    "server/routes/factoryWhatsappRoutes.ts",
+    "server/routes/financialSalesRoutes.ts",
+    "server/routes/financialSalesTransactionDetails.ts",
+    "server/routes/goldenCoastLegacyPostingRetirement.ts",
+    "server/routes/historicalCurrencyGuardRoutes.ts",
+    "server/routes/historicalCurrencyRepairCenterRoutes.ts",
+    "server/routes/lazyRouteRegistrar.ts",
+    "server/routes/mixBatchCreation.ts",
+    "server/routes/netPositionMonthlyExcelRoute.ts",
+    "server/routes/openingBalanceResolutionRoutes.ts",
+    "server/routes/productionRawStockRoutes.ts",
+    "server/routes/propertiesAccountStatementWhatsAppRoutes.ts",
+    "server/routes/propertiesRentalRoutes.ts",
+    "server/routes/registerFiscalReopenAndSalesRoutes.ts",
+    "server/routes/registerMixBatchRoutes.ts",
+    "server/routes/registerRetailFashionRoutes.ts",
+    "server/routes/registerRetailFinancialSettingsRoutes.ts",
+    "server/routes/registerRetailProductCatalogRoutes.ts",
+    "server/routes/registerRetailProductEditRoutes.ts",
+    "server/routes/registerRetailQuickAddRoutes.ts",
+    "server/routes/registerScreenFeedAdminRoutes.ts",
+    "server/routes/registerScreenFeedFrameRoutes.ts",
+    "server/routes/remoteSupportAuditRoutes.ts",
+    "server/routes/remoteSupportRolloutRoutes.ts",
+    "server/routes/retailCatalogOverview.ts",
+    "server/routes/retailCatalogRoutes.ts",
+    "server/routes/retailCatalogRoutesAssembleProducts.ts",
+    "server/routes/retailCompanyGuard.ts",
+    "server/routes/retailFashionRouteSchemas.ts",
+    "server/routes/retailFashionRoutes.ts",
+    "server/routes/retailFinancialRoutes.ts",
+    "server/routes/retailImportBatch.ts",
+    "server/routes/retailProductRouteSchemas.ts",
+    "server/routes/retailQuickAddIntake.ts",
+    "server/routes/retailQuickAddStyle.ts",
+    "server/routes/retailReportingRoutes.ts",
+    "server/routes/retailRoutes.ts",
+    "server/routes/retailRoutesLoadProducts.ts",
+    "server/routes/retailSackIntakeRoutes.ts",
+    "server/routes/retailSackProfitabilityRoutes.ts",
+    "server/routes/retailSettingsRoutes.ts",
+    "server/routes/retailSupplierImportRoutes.ts",
+    "server/routes/scheduledWhatsAppMessageRoutes.ts",
+    "server/routes/screenFeedRoutes.ts",
+    "server/routes/screenFeedRoutesHelpers.ts",
+    "server/routes/screenFeedTransportHardening.ts",
+    "server/routes/seasonalAppearanceRoutes.ts",
+    "server/routes/stockTransferImportQuantity.ts",
+    "server/routes/stockTransferOrderWaApprovalWebhookRoutes.ts",
+    "server/routes/supplierRoutes.ts",
+    "server/routes/tenantBoundaryRegistrar.ts",
+    "server/routes/userNotesRoutes.ts",
+    "server/routes/validateQuickAddVariants.ts",
+    "server/routes/voucherRoutes.ts",
+    "server/routes/writeInvalidationSignal.test.ts",
+    "server/routes/writeInvalidationSignal.ts"
+  ],
+  "moves": {
+    "server/routes/_helpers.ts": "server/routes/helpers/_helpers.ts",
+    "server/routes/accountCurrencyRoutes.ts": "server/routes/ledger/accountCurrencyRoutes.ts",
+    "server/routes/accountCurrencyRoutesHelpers.ts": "server/routes/ledger/accountCurrencyRoutesHelpers.ts",
+    "server/routes/accountDisplayLayoutRoutes.ts": "server/routes/ledger/accountDisplayLayoutRoutes.ts",
+    "server/routes/accountStatementRoutes.ts": "server/routes/accounts/accountStatementRoutes.ts",
+    "server/routes/accountStatementRoutesStep.ts": "server/routes/accounts/accountStatementRoutesStep.ts",
+    "server/routes/accountTransactionRoutes.ts": "server/routes/accounts/accountTransactionRoutes.ts",
+    "server/routes/accountTransactionRoutesCustomer.ts": "server/routes/accounts/accountTransactionRoutesCustomer.ts",
+    "server/routes/accountTransactionRoutesHandlers.ts": "server/routes/accounts/accountTransactionRoutesHandlers.ts",
+    "server/routes/accountTransactionRoutesHelpers.ts": "server/routes/accounts/accountTransactionRoutesHelpers.ts",
+    "server/routes/accountingOpenItemRoutes.ts": "server/routes/unified/accountingOpenItemRoutes.ts",
+    "server/routes/adminRoutes.ts": "server/routes/admin/adminRoutes.ts",
+    "server/routes/aiAgentRoutes.ts": "server/routes/application-ai-lazy/aiAgentRoutes.ts",
+    "server/routes/aiAgentRoutesGenerateTaskPlan.ts": "server/routes/application-ai-lazy/aiAgentRoutesGenerateTaskPlan.ts",
+    "server/routes/aiValidationRoutes.ts": "server/routes/application-ai-lazy/aiValidationRoutes.ts",
+    "server/routes/applicationAiLazyRoutes.ts": "server/routes/application-ai-lazy/applicationAiLazyRoutes.ts",
+    "server/routes/approvalRoutes.ts": "server/routes/approval/approvalRoutes.ts",
+    "server/routes/approvalRoutesHelpers.ts": "server/routes/approval/approvalRoutesHelpers.ts",
+    "server/routes/authRoutes.ts": "server/routes/auth/authRoutes.ts",
+    "server/routes/baleLookupArticleRoutes.ts": "server/routes/bale-reprint-and-settings/baleLookupArticleRoutes.ts",
+    "server/routes/baleLookupRoutes.ts": "server/routes/bale-reprint-and-settings/baleLookupRoutes.ts",
+    "server/routes/baleLookupRoutesStep.ts": "server/routes/bale-reprint-and-settings/baleLookupRoutesStep.ts",
+    "server/routes/baleProductRoutes.ts": "server/routes/bale/baleProductRoutes.ts",
+    "server/routes/baleProductRoutesSchemas.ts": "server/routes/bale/baleProductRoutesSchemas.ts",
+    "server/routes/baleRouteInputs.ts": "server/routes/bale/baleRouteInputs.ts",
+    "server/routes/baleRoutes.ts": "server/routes/bale/baleRoutes.ts",
+    "server/routes/baleTransferRoutes.ts": "server/routes/bale-reprint-and-settings/baleTransferRoutes.ts",
+    "server/routes/baleTransferRoutesSchemas.ts": "server/routes/bale-reprint-and-settings/baleTransferRoutesSchemas.ts",
+    "server/routes/bankAccountRoutes.ts": "server/routes/bank-asset/bankAccountRoutes.ts",
+    "server/routes/bankAccountRoutesSchemas.ts": "server/routes/bank-asset/bankAccountRoutesSchemas.ts",
+    "server/routes/bankAssetRoutes.ts": "server/routes/bank-asset/bankAssetRoutes.ts",
+    "server/routes/bootstrapRoutes.ts": "server/routes/auth/bootstrapRoutes.ts",
+    "server/routes/buildStockItemMonthVoucherRows.ts": "server/routes/stock-summary/buildStockItemMonthVoucherRows.ts",
+    "server/routes/bulkStockCorrectionRoutes.ts": "server/routes/fiscal-transfers/bulkStockCorrectionRoutes.ts",
+    "server/routes/businessAlertsRoutes.ts": "server/routes/business-alerts/businessAlertsRoutes.ts",
+    "server/routes/businessAlertsRoutesHelpers.ts": "server/routes/business-alerts/businessAlertsRoutesHelpers.ts",
+    "server/routes/cashBankReconciliationRoutes.ts": "server/routes/unified/cashBankReconciliationRoutes.ts",
+    "server/routes/chatbotPoImportRoutes.ts": "server/routes/chatbot/chatbotPoImportRoutes.ts",
+    "server/routes/chatbotPoImportRoutesHelpers.ts": "server/routes/chatbot/chatbotPoImportRoutesHelpers.ts",
+    "server/routes/chatbotPoParseHelpers.ts": "server/routes/chatbot/chatbotPoParseHelpers.ts",
+    "server/routes/chatbotPoSpreadsheetInput.ts": "server/routes/chatbot/chatbotPoSpreadsheetInput.ts",
+    "server/routes/checkUploadedItemCodes.ts": "server/routes/application-ai-lazy/checkUploadedItemCodes.ts",
+    "server/routes/clientMetricsRoutes.ts": "server/routes/auth/clientMetricsRoutes.ts",
+    "server/routes/collectStockItemMonthMovementRows.ts": "server/routes/stock-summary/collectStockItemMonthMovementRows.ts",
+    "server/routes/computeNetProfitExcelFigures.ts": "server/routes/net-profit-excel/computeNetProfitExcelFigures.ts",
+    "server/routes/containerTrackingRoutes.ts": "server/routes/render-lazy/containerTrackingRoutes.ts",
+    "server/routes/costCenterHistoricalRoutes.ts": "server/routes/cost-center-historical/costCenterHistoricalRoutes.ts",
+    "server/routes/costCenterHistoricalRoutesHelpers.ts": "server/routes/cost-center-historical/costCenterHistoricalRoutesHelpers.ts",
+    "server/routes/costCenterHistoricalRoutesInsertApplied.ts": "server/routes/cost-center-historical/costCenterHistoricalRoutesInsertApplied.ts",
+    "server/routes/costCenterHistoricalRoutesSourceSql.ts": "server/routes/cost-center-historical/costCenterHistoricalRoutesSourceSql.ts",
+    "server/routes/costCenterReportingRoutes.ts": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts",
+    "server/routes/costCenterReportingRoutesExportReport.ts": "server/routes/cost-center-reporting/costCenterReportingRoutesExportReport.ts",
+    "server/routes/costCenterReportingRoutesReversalPairSql.ts": "server/routes/cost-center-reporting/costCenterReportingRoutesReversalPairSql.ts",
+    "server/routes/costCenterReportingRoutesSummaryData.ts": "server/routes/cost-center-reporting/costCenterReportingRoutesSummaryData.ts",
+    "server/routes/costCenterRouteSchemas.ts": "server/routes/cost-center-schemas/costCenterRouteSchemas.ts",
+    "server/routes/costCenterRoutes.ts": "server/routes/cost-center/costCenterRoutes.ts",
+    "server/routes/costCenterRoutesSourceInCompany.ts": "server/routes/cost-center/costCenterRoutesSourceInCompany.ts",
+    "server/routes/creditNoteRouteRegistry.ts": "server/routes/credit-note/creditNoteRouteRegistry.ts",
+    "server/routes/creditNoteRouteSchemas.ts": "server/routes/credit-note/creditNoteRouteSchemas.ts",
+    "server/routes/creditNoteRoutes.ts": "server/routes/credit-note/creditNoteRoutes.ts",
+    "server/routes/creditSalesImportCommitSteps.ts": "server/routes/import/creditSalesImportCommitSteps.ts",
+    "server/routes/creditSalesImportRoutes.ts": "server/routes/import/creditSalesImportRoutes.ts",
+    "server/routes/daybookColumnFilterSql.ts": "server/routes/voucher/daybookColumnFilterSql.ts",
+    "server/routes/daybookHistoricalOtwFilter.ts": "server/routes/voucher/daybookHistoricalOtwFilter.ts",
+    "server/routes/daybookPaginationQueries.ts": "server/routes/voucher/daybookPaginationQueries.ts",
+    "server/routes/daybookPaginationRoutes.ts": "server/routes/voucher/daybookPaginationRoutes.ts",
+    "server/routes/daybookPaginationRoutesHelpers.ts": "server/routes/voucher/daybookPaginationRoutesHelpers.ts",
+    "server/routes/daybookPaginationRoutesRequest.ts": "server/routes/voucher/daybookPaginationRoutesRequest.ts",
+    "server/routes/daybookPaginationRoutesSql.ts": "server/routes/voucher/daybookPaginationRoutesSql.ts",
+    "server/routes/debugRoutes.ts": "server/routes/debug/debugRoutes.ts",
+    "server/routes/employeeGroupRoutes.ts": "server/routes/employee/employeeGroupRoutes.ts",
+    "server/routes/employeeRoutes.ts": "server/routes/employee/employeeRoutes.ts",
+    "server/routes/employeeSalaryCurrency.ts": "server/routes/employee/employeeSalaryCurrency.ts",
+    "server/routes/erpInventoryAccountingRoutes.ts": "server/routes/unified/erpInventoryAccountingRoutes.ts",
+    "server/routes/erpSupplierReturnAllocation.test.ts": "server/routes/debug/erpSupplierReturnAllocation.test.ts",
+    "server/routes/erpSupplierReturnAllocation.ts": "server/routes/debug/erpSupplierReturnAllocation.ts",
+    "server/routes/erpSupplierReturnCandidates.ts": "server/routes/debug/erpSupplierReturnCandidates.ts",
+    "server/routes/erpSupplierReturnCommitRoutes.ts": "server/routes/debug/erpSupplierReturnCommitRoutes.ts",
+    "server/routes/erpSupplierReturnCommitValidation.test.ts": "server/routes/debug/erpSupplierReturnCommitValidation.test.ts",
+    "server/routes/erpSupplierReturnCommitValidation.ts": "server/routes/debug/erpSupplierReturnCommitValidation.ts",
+    "server/routes/erpSupplierReturnFinancials.test.ts": "server/routes/debug/erpSupplierReturnFinancials.test.ts",
+    "server/routes/erpSupplierReturnFinancials.ts": "server/routes/debug/erpSupplierReturnFinancials.ts",
+    "server/routes/erpSupplierReturnRoutes.ts": "server/routes/debug/erpSupplierReturnRoutes.ts",
+    "server/routes/exchangeRateRoutes.ts": "server/routes/auth/exchangeRateRoutes.ts",
+    "server/routes/exchangeRateSaveSteps.ts": "server/routes/auth/exchangeRateSaveSteps.ts",
+    "server/routes/exportRoutes.ts": "server/routes/export/exportRoutes.ts",
+    "server/routes/factoryAttendanceDailyBatch.ts": "server/routes/factory-attendance/factoryAttendanceDailyBatch.ts",
+    "server/routes/factoryAttendanceRoutes.ts": "server/routes/factory-attendance/factoryAttendanceRoutes.ts",
+    "server/routes/factoryProductionAccountingRoutes.ts": "server/routes/unified/factoryProductionAccountingRoutes.ts",
+    "server/routes/factoryRoutes.ts": "server/routes/factory/factoryRoutes.ts",
+    "server/routes/factoryWorkerPayrollRoutes.ts": "server/routes/factory-workers/factoryWorkerPayrollRoutes.ts",
+    "server/routes/fiscalReviewRoutes.ts": "server/routes/unified/fiscalReviewRoutes.ts",
+    "server/routes/fiscalReviewRoutesHelpers.ts": "server/routes/unified/fiscalReviewRoutesHelpers.ts",
+    "server/routes/getOrCreateSalesReturnsAccount.ts": "server/routes/credit-note/getOrCreateSalesReturnsAccount.ts",
+    "server/routes/globalDaybookVoucherPreview.ts": "server/routes/global-transaction/globalDaybookVoucherPreview.ts",
+    "server/routes/globalTransactionDetailQueries.ts": "server/routes/global-transaction/globalTransactionDetailQueries.ts",
+    "server/routes/globalTransactionRoutes.ts": "server/routes/global-transaction/globalTransactionRoutes.ts",
+    "server/routes/goldenCoastAccountingRoutes.ts": "server/routes/golden-coast-accounting/goldenCoastAccountingRoutes.ts",
+    "server/routes/goldenCoastAccountingRoutesSchemas.ts": "server/routes/golden-coast-accounting/goldenCoastAccountingRoutesSchemas.ts",
+    "server/routes/goldenCoastSystemAccountPresentation.ts": "server/routes/ledger/goldenCoastSystemAccountPresentation.ts",
+    "server/routes/groupConsolidationRoutes.ts": "server/routes/unified/groupConsolidationRoutes.ts",
+    "server/routes/historicalAccountingRoutes.ts": "server/routes/unified/historicalAccountingRoutes.ts",
+    "server/routes/intercompanyNotificationRoutes.ts": "server/routes/intercompany-notification/intercompanyNotificationRoutes.ts",
+    "server/routes/inventoryRoutes.ts": "server/routes/inventory/inventoryRoutes.ts",
+    "server/routes/ledgerAccountPaginationRoutes.ts": "server/routes/ledger/ledgerAccountPaginationRoutes.ts",
+    "server/routes/ledgerRoutes.ts": "server/routes/ledger/ledgerRoutes.ts",
+    "server/routes/ledgerVoucherDateRange.ts": "server/routes/reports/ledgerVoucherDateRange.ts",
+    "server/routes/legacyMissingBaleRecovery.ts": "server/routes/bale-reprint-and-settings/legacyMissingBaleRecovery.ts",
+    "server/routes/linkedOffloadDaybookSql.ts": "server/routes/voucher/linkedOffloadDaybookSql.ts",
+    "server/routes/loadAccountStatementExportData.ts": "server/routes/accounts/loadAccountStatementExportData.ts",
+    "server/routes/loadGlobalVoucherViewEntries.ts": "server/routes/global-transaction/loadGlobalVoucherViewEntries.ts",
+    "server/routes/loadStockItemMonthOpening.ts": "server/routes/stock-summary/loadStockItemMonthOpening.ts",
+    "server/routes/locationRoutes.ts": "server/routes/location/locationRoutes.ts",
+    "server/routes/lockSupplierReturnInventoryDemand.ts": "server/routes/debug/lockSupplierReturnInventoryDemand.ts",
+    "server/routes/lookupBaleByReference.ts": "server/routes/bale-reprint-and-settings/lookupBaleByReference.ts",
+    "server/routes/monetaryFxRoutes.ts": "server/routes/unified/monetaryFxRoutes.ts",
+    "server/routes/netProfitExcelRoute.ts": "server/routes/net-profit-excel/netProfitExcelRoute.ts",
+    "server/routes/netProfitExcelSheets.ts": "server/routes/net-profit-excel-sheets/netProfitExcelSheets.ts",
+    "server/routes/netProfitExcelSheetsComputeStats.ts": "server/routes/net-profit-excel-sheets/netProfitExcelSheetsComputeStats.ts",
+    "server/routes/netProfitExcelSheetsWriteSheet.ts": "server/routes/net-profit-excel-sheets/netProfitExcelSheetsWriteSheet.ts",
+    "server/routes/notificationPushRoutes.ts": "server/routes/notification/notificationPushRoutes.ts",
+    "server/routes/notificationRoutes.ts": "server/routes/notification/notificationRoutes.ts",
+    "server/routes/notificationRuleRoutes.ts": "server/routes/notification/notificationRuleRoutes.ts",
+    "server/routes/offloadActiveVoucherGuard.ts": "server/routes/debug/offloadActiveVoucherGuard.ts",
+    "server/routes/offloadRoutes.ts": "server/routes/debug/offloadRoutes.ts",
+    "server/routes/passkeyRegistrationRoutes.ts": "server/routes/passkey/passkeyRegistrationRoutes.ts",
+    "server/routes/passkeyRoutes.ts": "server/routes/passkey/passkeyRoutes.ts",
+    "server/routes/passkeyRoutesHelpers.ts": "server/routes/passkey/passkeyRoutesHelpers.ts",
+    "server/routes/posImportRoutes.ts": "server/routes/import/posImportRoutes.ts",
+    "server/routes/posImportRoutesTypes.ts": "server/routes/import/posImportRoutesTypes.ts",
+    "server/routes/posRoutes.ts": "server/routes/pos/posRoutes.ts",
+    "server/routes/posTransferDelegatedApprovalRoutes.ts": "server/routes/stock-transfer-export-whatsapp/posTransferDelegatedApprovalRoutes.ts",
+    "server/routes/postSupplierReturnCommit.ts": "server/routes/debug/postSupplierReturnCommit.ts",
+    "server/routes/productionBaleRoutes.ts": "server/routes/bale-reprint-and-settings/productionBaleRoutes.ts",
+    "server/routes/professionalFinancialStatementRoutes.ts": "server/routes/unified/professionalFinancialStatementRoutes.ts",
+    "server/routes/purgedBaleRecordRecovery.ts": "server/routes/bale-reprint-and-settings/purgedBaleRecordRecovery.ts",
+    "server/routes/readSupplierReturnCommitRequest.ts": "server/routes/debug/readSupplierReturnCommitRequest.ts",
+    "server/routes/recordCostCenterAllocationReplacement.ts": "server/routes/cost-center/recordCostCenterAllocationReplacement.ts",
+    "server/routes/registerAccountDeletedVoucherAndPdfRoutes.ts": "server/routes/accounts/registerAccountDeletedVoucherAndPdfRoutes.ts",
+    "server/routes/registerAiAgentRoutes.ts": "server/routes/application-ai-lazy/registerAiAgentRoutes.ts",
+    "server/routes/registerAiAgentTaskRoutes.ts": "server/routes/application-ai-lazy/registerAiAgentTaskRoutes.ts",
+    "server/routes/registerBackgroundExportJobRoutes.ts": "server/routes/stats/registerBackgroundExportJobRoutes.ts",
+    "server/routes/registerBaleCrudRoutes.ts": "server/routes/bale/registerBaleCrudRoutes.ts",
+    "server/routes/registerBaleProductCatalogRoutes.ts": "server/routes/bale/registerBaleProductCatalogRoutes.ts",
+    "server/routes/registerBaleReferenceLookupRoutes.ts": "server/routes/bale-reprint-and-settings/registerBaleReferenceLookupRoutes.ts",
+    "server/routes/registerBaleReprintAndSettingsRoutes.ts": "server/routes/bale/registerBaleReprintAndSettingsRoutes.ts",
+    "server/routes/registerBaleTransferCreateRoutes.ts": "server/routes/bale-reprint-and-settings/registerBaleTransferCreateRoutes.ts",
+    "server/routes/registerBankAccountListCreateRoutes.ts": "server/routes/bank-asset/registerBankAccountListCreateRoutes.ts",
+    "server/routes/registerChatbotPoParseRoutes.ts": "server/routes/chatbot/registerChatbotPoParseRoutes.ts",
+    "server/routes/registerClosingStockCarryForwardRoutes.ts": "server/routes/reports/registerClosingStockCarryForwardRoutes.ts",
+    "server/routes/registerClosingStockSummaryRoutes.ts": "server/routes/reports/registerClosingStockSummaryRoutes.ts",
+    "server/routes/registerCostCenterCatalogRoutes.ts": "server/routes/cost-center/registerCostCenterCatalogRoutes.ts",
+    "server/routes/registerCostCenterHistoricalBatchRoutes.ts": "server/routes/cost-center-historical/registerCostCenterHistoricalBatchRoutes.ts",
+    "server/routes/registerCreditNoteCreateRoutes.ts": "server/routes/credit-note/registerCreditNoteCreateRoutes.ts",
+    "server/routes/registerCreditNoteReadRoutes.ts": "server/routes/credit-note/registerCreditNoteReadRoutes.ts",
+    "server/routes/registerCreditNoteUpdateRoutes.ts": "server/routes/credit-note/registerCreditNoteUpdateRoutes.ts",
+    "server/routes/registerCreditSalesImportCommitRoutes.ts": "server/routes/import/registerCreditSalesImportCommitRoutes.ts",
+    "server/routes/registerCreditSalesImportPreviewRoutes.ts": "server/routes/import/registerCreditSalesImportPreviewRoutes.ts",
+    "server/routes/registerDashboardCashAccountRoutes.ts": "server/routes/reports/registerDashboardCashAccountRoutes.ts",
+    "server/routes/registerDashboardPayableAccountRoutes.ts": "server/routes/reports/registerDashboardPayableAccountRoutes.ts",
+    "server/routes/registerEmployeeGroupCrudRoutes.ts": "server/routes/employee/registerEmployeeGroupCrudRoutes.ts",
+    "server/routes/registerEmployeeUpdateRoutes.ts": "server/routes/employee/registerEmployeeUpdateRoutes.ts",
+    "server/routes/registerExportRecipientAndJobRoutes.ts": "server/routes/export/registerExportRecipientAndJobRoutes.ts",
+    "server/routes/registerFactoryAttendanceDailyRoutes.ts": "server/routes/factory-attendance/registerFactoryAttendanceDailyRoutes.ts",
+    "server/routes/registerFixedAssetRoutes.ts": "server/routes/bank-asset/registerFixedAssetRoutes.ts",
+    "server/routes/registerIntercompanyApprovalRoutes.ts": "server/routes/intercompany-notification/registerIntercompanyApprovalRoutes.ts",
+    "server/routes/registerIntercompanyLinkListCreateRoutes.ts": "server/routes/intercompany-notification/registerIntercompanyLinkListCreateRoutes.ts",
+    "server/routes/registerIntercompanyRequestRoutes.ts": "server/routes/intercompany-notification/registerIntercompanyRequestRoutes.ts",
+    "server/routes/registerLedgerMonthlySummaryRoutes.ts": "server/routes/reports/registerLedgerMonthlySummaryRoutes.ts",
+    "server/routes/registerOffloadDetailRoutes.ts": "server/routes/debug/registerOffloadDetailRoutes.ts",
+    "server/routes/registerOffloadDiagnosticsRoutes.ts": "server/routes/debug/registerOffloadDiagnosticsRoutes.ts",
+    "server/routes/registerOffloadRepairAndListRoutes.ts": "server/routes/debug/registerOffloadRepairAndListRoutes.ts",
+    "server/routes/registerPosImportRoutes.ts": "server/routes/import/registerPosImportRoutes.ts",
+    "server/routes/registerPosTransferApprovalSettingsRoutes.ts": "server/routes/stock-transfer-export-whatsapp/registerPosTransferApprovalSettingsRoutes.ts",
+    "server/routes/registerPosTransferDestinationApprovalRoutes.ts": "server/routes/stock-transfer-export-whatsapp/registerPosTransferDestinationApprovalRoutes.ts",
+    "server/routes/registerProductionBaleBatchRoutes.ts": "server/routes/bale-reprint-and-settings/registerProductionBaleBatchRoutes.ts",
+    "server/routes/registerProductionBaleCreateRoutes.ts": "server/routes/bale-reprint-and-settings/registerProductionBaleCreateRoutes.ts",
+    "server/routes/registerProductionBaleFinalizeRoutes.ts": "server/routes/bale-reprint-and-settings/registerProductionBaleFinalizeRoutes.ts",
+    "server/routes/registerProductionBaleReadRoutes.ts": "server/routes/bale-reprint-and-settings/registerProductionBaleReadRoutes.ts",
+    "server/routes/registerProductionBaleRoutesSchemas.ts": "server/routes/bale-reprint-and-settings/registerProductionBaleRoutesSchemas.ts",
+    "server/routes/registerRemoteControlCommandRoutes.ts": "server/routes/remote-control-session/registerRemoteControlCommandRoutes.ts",
+    "server/routes/registerRemoteControlSessionSetupRoutes.ts": "server/routes/remote-control-session/registerRemoteControlSessionSetupRoutes.ts",
+    "server/routes/registerStockAdjustmentRoutes.ts": "server/routes/fiscal-transfers/registerStockAdjustmentRoutes.ts",
+    "server/routes/registerStockItemMonthlySummaryRoutes.ts": "server/routes/stock-summary/registerStockItemMonthlySummaryRoutes.ts",
+    "server/routes/registerStockTransferImportCommitRoutes.ts": "server/routes/import/registerStockTransferImportCommitRoutes.ts",
+    "server/routes/registerStockTransferImportPreviewRoutes.ts": "server/routes/import/registerStockTransferImportPreviewRoutes.ts",
+    "server/routes/registerStockTransferImportTemplateRoutes.ts": "server/routes/import/registerStockTransferImportTemplateRoutes.ts",
+    "server/routes/registerStockTransferMultiSourceValidateRoutes.ts": "server/routes/import/registerStockTransferMultiSourceValidateRoutes.ts",
+    "server/routes/registerStockTransferOrderWaDeliveryRoutes.ts": "server/routes/stock-transfer-export-whatsapp/registerStockTransferOrderWaDeliveryRoutes.ts",
+    "server/routes/registerStockTransferOrderWaDestinationRoutes.ts": "server/routes/stock-transfer-export-whatsapp/registerStockTransferOrderWaDestinationRoutes.ts",
+    "server/routes/registerStockTransferOrderWaReadinessRoutes.ts": "server/routes/stock-transfer-export-whatsapp/registerStockTransferOrderWaReadinessRoutes.ts",
+    "server/routes/registerSupplierProformaEditRoutes.ts": "server/routes/supplier-proforma/registerSupplierProformaEditRoutes.ts",
+    "server/routes/registerSupplierProformaExportRoutes.ts": "server/routes/supplier-proforma/registerSupplierProformaExportRoutes.ts",
+    "server/routes/registerSupplierProformaListCreateRoutes.ts": "server/routes/supplier-proforma/registerSupplierProformaListCreateRoutes.ts",
+    "server/routes/registerTicketListRoutes.ts": "server/routes/ticket/registerTicketListRoutes.ts",
+    "server/routes/registerTransporterSettingsRoutes.ts": "server/routes/transporter-statement/registerTransporterSettingsRoutes.ts",
+    "server/routes/registerTransporterStatementReadRoutes.ts": "server/routes/transporter-statement/registerTransporterStatementReadRoutes.ts",
+    "server/routes/registerTransporterStatementWhatsappRoutes.ts": "server/routes/transporter-statement/registerTransporterStatementWhatsappRoutes.ts",
+    "server/routes/registerWhatsAppRecipientRoutes.ts": "server/routes/whatsapp/registerWhatsAppRecipientRoutes.ts",
+    "server/routes/registerWhatsAppReportSettingsRoutes.ts": "server/routes/whatsapp/registerWhatsAppReportSettingsRoutes.ts",
+    "server/routes/registerWhatsAppReportTriggerRoutes.ts": "server/routes/whatsapp/registerWhatsAppReportTriggerRoutes.ts",
+    "server/routes/registerWhatsAppSettingsRoutes.ts": "server/routes/whatsapp/registerWhatsAppSettingsRoutes.ts",
+    "server/routes/remoteControlSessionHelpers.test.ts": "server/routes/remote-control-session/remoteControlSessionHelpers.test.ts",
+    "server/routes/remoteControlSessionHelpers.ts": "server/routes/remote-control-session/remoteControlSessionHelpers.ts",
+    "server/routes/remoteControlSessionRoutes.ts": "server/routes/remote-control-session/remoteControlSessionRoutes.ts",
+    "server/routes/remoteControlSessionRoutesSchemas.ts": "server/routes/remote-control-session/remoteControlSessionRoutesSchemas.ts",
+    "server/routes/remoteKeyboardCommandResultRoute.ts": "server/routes/remote-keyboard-control/remoteKeyboardCommandResultRoute.ts",
+    "server/routes/remoteKeyboardControlRoutes.ts": "server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts",
+    "server/routes/remoteKeyboardControlRoutesHelpers.ts": "server/routes/remote-keyboard-control/remoteKeyboardControlRoutesHelpers.ts",
+    "server/routes/renderLazyRoutes.ts": "server/routes/render-lazy/renderLazyRoutes.ts",
+    "server/routes/rentalRouteFactory.ts": "server/routes/shared/rentalRouteFactory.ts",
+    "server/routes/reportBaselineEnvelope.ts": "server/routes/report-builder/reportBaselineEnvelope.ts",
+    "server/routes/reportBuilderRouteSupport.ts": "server/routes/report-builder/reportBuilderRouteSupport.ts",
+    "server/routes/reportBuilderRoutes.ts": "server/routes/report-builder/reportBuilderRoutes.ts",
+    "server/routes/reportBuilderScheduleDeliveryRoutes.ts": "server/routes/report-builder/reportBuilderScheduleDeliveryRoutes.ts",
+    "server/routes/reportsClosingStockRoutes.ts": "server/routes/reports/reportsClosingStockRoutes.ts",
+    "server/routes/reportsContainerTrackingRoutes.ts": "server/routes/reports/reportsContainerTrackingRoutes.ts",
+    "server/routes/reportsDashboardAccountRoutes.ts": "server/routes/reports/reportsDashboardAccountRoutes.ts",
+    "server/routes/reportsLedgerRoutes.ts": "server/routes/reports/reportsLedgerRoutes.ts",
+    "server/routes/reportsLedgerRoutesMonthlyStatementAccountIds.ts": "server/routes/reports/reportsLedgerRoutesMonthlyStatementAccountIds.ts",
+    "server/routes/reportsNetProfitCache.ts": "server/routes/reports/reportsNetProfitCache.ts",
+    "server/routes/reportsNetProfitStatementRoutes.ts": "server/routes/reports/reportsNetProfitStatementRoutes.ts",
+    "server/routes/reportsRoutes.ts": "server/routes/reports/reportsRoutes.ts",
+    "server/routes/reportsVoucherDetailRoutes.ts": "server/routes/reports/reportsVoucherDetailRoutes.ts",
+    "server/routes/retailInventoryFilterFacets.ts": "server/routes/stock/retailInventoryFilterFacets.ts",
+    "server/routes/retailLedgerRoutes.ts": "server/routes/stock/retailLedgerRoutes.ts",
+    "server/routes/retailSupplierReceiptDaybookSql.ts": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
+    "server/routes/retailTransferDaybookRoutes.ts": "server/routes/voucher/retailTransferDaybookRoutes.ts",
+    "server/routes/retailTransferDaybookSql.ts": "server/routes/voucher/retailTransferDaybookSql.ts",
+    "server/routes/routeBoundaryTypes.ts": "server/routes/shared/routeBoundaryTypes.ts",
+    "server/routes/runExportJobInBackground.ts": "server/routes/export/runExportJobInBackground.ts",
+    "server/routes/salesImportRouteSchemas.ts": "server/routes/import/salesImportRouteSchemas.ts",
+    "server/routes/screenFeedRoutesSchemas.ts": "server/routes/screen-feed/screenFeedRoutesSchemas.ts",
+    "server/routes/sendAccountStatementExcel.ts": "server/routes/accounts/sendAccountStatementExcel.ts",
+    "server/routes/snapshotCostCenterAllocations.ts": "server/routes/cost-center/snapshotCostCenterAllocations.ts",
+    "server/routes/startExportJob.ts": "server/routes/export/startExportJob.ts",
+    "server/routes/statsRoutes.ts": "server/routes/stats/statsRoutes.ts",
+    "server/routes/stockAdjustmentCreateHandler.ts": "server/routes/fiscal-transfers/stockAdjustmentCreateHandler.ts",
+    "server/routes/stockAdjustmentCreateHandlerHelpers.ts": "server/routes/fiscal-transfers/stockAdjustmentCreateHandlerHelpers.ts",
+    "server/routes/stockAdjustmentWasteRoutes.ts": "server/routes/fiscal-transfers/stockAdjustmentWasteRoutes.ts",
+    "server/routes/stockRoutes.ts": "server/routes/stock/stockRoutes.ts",
+    "server/routes/stockSummaryRoutes.ts": "server/routes/stock-summary/stockSummaryRoutes.ts",
+    "server/routes/stockTransferExportWhatsAppRoutes.ts": "server/routes/stock-transfer-export-whatsapp/stockTransferExportWhatsAppRoutes.ts",
+    "server/routes/stockTransferImportPosting.ts": "server/routes/import/stockTransferImportPosting.ts",
+    "server/routes/stockTransferImportRoutes.ts": "server/routes/import/stockTransferImportRoutes.ts",
+    "server/routes/stockTransferImportRoutesHelpers.ts": "server/routes/import/stockTransferImportRoutesHelpers.ts",
+    "server/routes/stockTransferImportTypes.ts": "server/routes/import/stockTransferImportTypes.ts",
+    "server/routes/stockTransferOrderWaApprovalRoutes.ts": "server/routes/stock-transfer-export-whatsapp/stockTransferOrderWaApprovalRoutes.ts",
+    "server/routes/stockTransferOrderWaApprovalShared.ts": "server/routes/stock-transfer-export-whatsapp/stockTransferOrderWaApprovalShared.ts",
+    "server/routes/supplierProformaRoutes.ts": "server/routes/supplier-proforma/supplierProformaRoutes.ts",
+    "server/routes/ticketReportingRoutes.ts": "server/routes/ticket/ticketReportingRoutes.ts",
+    "server/routes/ticketRoutes.ts": "server/routes/ticket/ticketRoutes.ts",
+    "server/routes/trainingMediaRange.test.ts": "server/routes/training-media/trainingMediaRange.test.ts",
+    "server/routes/trainingMediaRange.ts": "server/routes/training-media/trainingMediaRange.ts",
+    "server/routes/trainingMediaRoutes.ts": "server/routes/training-media/trainingMediaRoutes.ts",
+    "server/routes/trainingMediaRoutesHelpers.ts": "server/routes/training-media/trainingMediaRoutesHelpers.ts",
+    "server/routes/transporterStatementLedger.ts": "server/routes/transporter-statement/transporterStatementLedger.ts",
+    "server/routes/transporterStatementPeriod.ts": "server/routes/transporter-statement/transporterStatementPeriod.ts",
+    "server/routes/transporterStatementRoutes.ts": "server/routes/transporter-statement/transporterStatementRoutes.ts",
+    "server/routes/transporterStatementRows.ts": "server/routes/transporter-statement/transporterStatementRows.ts",
+    "server/routes/triggerIntercompanyNotifications.ts": "server/routes/intercompany-notification/triggerIntercompanyNotifications.ts",
+    "server/routes/triggerIntercompanyNotificationsHelpers.ts": "server/routes/intercompany-notification/triggerIntercompanyNotificationsHelpers.ts",
+    "server/routes/unifiedAccountingDashboardRoutes.ts": "server/routes/unified/unifiedAccountingDashboardRoutes.ts",
+    "server/routes/unifiedAccountingRolloutRoutes.ts": "server/routes/unified/unifiedAccountingRolloutRoutes.ts",
+    "server/routes/unifiedAccountingRoutes.ts": "server/routes/unified/unifiedAccountingRoutes.ts",
+    "server/routes/unifiedRentalAccountingRoutes.ts": "server/routes/unified/unifiedRentalAccountingRoutes.ts",
+    "server/routes/userPresenceRoutes.ts": "server/routes/auth/userPresenceRoutes.ts",
+    "server/routes/validateCostCenterAllocationSplits.ts": "server/routes/cost-center/validateCostCenterAllocationSplits.ts",
+    "server/routes/voucherEntryCurrencyEditRoutes.ts": "server/routes/ledger/voucherEntryCurrencyEditRoutes.ts",
+    "server/routes/whatsappFastSendRoutes.ts": "server/routes/whatsapp-fast-send/whatsappFastSendRoutes.ts",
+    "server/routes/whatsappFastSendRoutesHelpers.ts": "server/routes/whatsapp-fast-send/whatsappFastSendRoutesHelpers.ts",
+    "server/routes/whatsappFastSendRoutesSendBufferFast.ts": "server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendBufferFast.ts",
+    "server/routes/whatsappFastSendRoutesSendFileByUrlAttempt.ts": "server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendFileByUrlAttempt.ts",
+    "server/routes/whatsappFastSendRoutesSendPosStockFast.ts": "server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendPosStockFast.ts",
+    "server/routes/whatsappFastSendRoutesSendUploadedPdfFast.ts": "server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendUploadedPdfFast.ts",
+    "server/routes/whatsappRouteGuards.ts": "server/routes/whatsapp/whatsappRouteGuards.ts",
+    "server/routes/whatsappRoutes.ts": "server/routes/whatsapp/whatsappRoutes.ts"
+  }
+}

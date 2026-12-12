@@ -1,4 +1,5 @@
 // Extracted from ./registerDaybookEntryVoidRoute.ts
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import {
   isProductionBonusVoucher,
@@ -61,7 +62,7 @@ export async function loadVoidableDaybookVoucher(
     reversalVoucherId: number | null;
   }>;
   if (bonusVoucher.length) {
-    if (role !== "admin" && role !== "owner")
+    if (!hasRolePermissionIgnoringCase(role, "company.admin") && !hasRolePermissionIgnoringCase(role, "company.owner"))
       return {
         done: true as const,
         value: res.status(403).json({ message: "Only Admin or Owner can reverse bonuses" }),

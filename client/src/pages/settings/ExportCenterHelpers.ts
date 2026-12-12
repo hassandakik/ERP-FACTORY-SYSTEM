@@ -45,9 +45,9 @@ export function runTypeBadgeClass(t: string): string {
     case "manual_email":
       return "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300";
     case "manual_whatsapp":
-      return "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300";
+      return "bg-success-soft text-success-soft-foreground";
     case "manual_download":
-      return "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+      return "bg-muted text-muted-foreground";
     default:
       return "bg-muted text-muted-foreground";
   }

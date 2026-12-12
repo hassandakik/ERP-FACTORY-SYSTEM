@@ -1,9 +1,9 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { customerOrderBales, customerOrders, customerProformaLines, factoryBales } from "@shared/schema";
-import { recalculateOrderTotals } from "../../_helpers";
+import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { firstRow } from "../../../../lib/queryResult";
-import { getProformaCapacitySnapshot } from "../proformaCapacity";
+import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { allocateRemainingProformaLines, evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
 import { normalizeLoadingArticleCode } from "../bale-scanning/proformaScanPolicy";

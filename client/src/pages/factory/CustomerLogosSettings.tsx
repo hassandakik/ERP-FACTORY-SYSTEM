@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Upload, Pencil, Trash2, Image } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { confirmDestructive } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 interface CustomerOption {
   id: number;
@@ -37,12 +39,12 @@ export default function CustomerLogosSettings() {
   }, [selectedCompany?.id]);
 
   const { data: allCustomers = [] } = useQuery<CustomerOption[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: () => fetch("/api/factory/customers", { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => fetch(API.factory.customers.path, { credentials: "include" }).then((r) => r.json()),
   });
 
-  const logosKey = companyQueryKey("/api/factory/customers", selectedCompany?.id, selectedCustomerId, "logos");
+  const logosKey = companyQueryKey(API.factory.customers.path, selectedCompany?.id, selectedCustomerId, "logos");
   const {
     data: logosData,
     isLoading,
@@ -164,7 +166,7 @@ export default function CustomerLogosSettings() {
                 disabled={uploadMutation.isPending}
                 data-testid="button-upload-logo"
               >
-                <Upload className="h-3.5 w-3.5 mr-1.5" />
+                <Upload className="h-3.5 w-3.5 me-1.5" />
                 {uploadMutation.isPending ? "Uploading..." : "Upload Logo"}
               </Button>
               <input
@@ -236,6 +238,7 @@ export default function CustomerLogosSettings() {
                           {logo.name}
                         </span>
                         <Button
+                          aria-label="Edit"
                           variant="ghost"
                           size="icon"
                           onClick={() => {
@@ -247,10 +250,13 @@ export default function CustomerLogosSettings() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
+                          aria-label="Delete"
                           variant="ghost"
                           size="icon"
                           className="text-destructive"
-                          onClick={() => deleteMutation.mutate(logo.id)}
+                          onClick={async () => {
+                            if (await confirmDestructive("Delete")) deleteMutation.mutate(logo.id);
+                          }}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-logo-${logo.id}`}
                         >

@@ -76,7 +76,7 @@ No endpoint is provided to mass post rent, modify a past accounting voucher, cre
 
 ### D. Unified UI
 
-New `client/src/pages/UnifiedRentalAccounting.tsx`, accessible from the existing Accounts module and navigation in each system:
+New `client/src/pages/unified-rental/UnifiedRentalAccounting.tsx`, accessible from the existing Accounts module and navigation in each system:
 
 - ERP: `/accounting/rentals`
 - Factory: `/factory/accounting/rentals`

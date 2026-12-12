@@ -9,6 +9,7 @@ import { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
 import { useFactoryWorkersCategoryMutations } from "./useFactoryWorkersCategoryMutations";
 import { useFactoryWorkersCategoryEditor } from "./useFactoryWorkersCategoryEditor";
 import { useFactoryWorkersImportAndReactivate } from "./useFactoryWorkersImportAndReactivate";
+import { API } from "@/lib/api/endpoints";
 
 type RosterState = ReturnType<typeof useFactoryWorkersRosterState>;
 type WorkerForm = RosterState["formData"];
@@ -36,7 +37,7 @@ function useWorkerSaveMutations({
 }: Pick<RosterState, "toast" | "recordChanges" | "setCreateOpen" | "setEditingWorker"> & { resetForm: () => void }) {
   const createMutation = useMutation({
     mutationFn: async (data: WorkerForm) => {
-      const res = await factoryApiRequest("POST", "/api/factory/workers", { ...data });
+      const res = await factoryApiRequest("POST", API.factory.workers.path, { ...data });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.message || "Failed");

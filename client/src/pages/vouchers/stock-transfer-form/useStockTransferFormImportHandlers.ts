@@ -3,6 +3,7 @@ import { downloadFromUrl } from "@/lib/exportFile";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { useStockTransferFormMutations } from "./useStockTransferFormMutations";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useStockTransferFormImportHandlers({
   importDate,
   importDestLocation,
@@ -109,7 +110,7 @@ export function useStockTransferFormImportHandlers({
       setImportPreview(null);
       setImportValidationResult(null);
       setImportDestLocation("");
-      setImportDate(new Date().toLocaleDateString("en-CA"));
+      setImportDate(toIsoLocalDate(new Date()));
       setImportNotes("");
       toast({ title: "No items imported", description: "All items had validation errors. No transfer was created." });
       return;

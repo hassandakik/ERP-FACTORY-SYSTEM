@@ -1,4 +1,5 @@
 // Extracted from ./registerItemMarketAnalysisRoutes.ts (per-company sections and totals of the item market analysis).
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import type { z } from "zod";
 import { pool } from "../../db";
@@ -79,9 +80,9 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
   const role =
     company.id === activeCompanyId
       ? activeRole
-      : (assignment?.role ?? (activeRole === "Developer" ? "Developer" : null));
+      : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
 
-  if (!role || role === "POS") {
+  if (!role || hasRolePermission(role, "pos.terminal")) {
     throw new CompanyAccessError(
       403,
       `You do not have report access to ${company.name}`,
@@ -89,7 +90,7 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
     );
   }
 
-  if (role !== "Developer" && role !== "Admin") {
+  if (!hasRolePermission(role, "system.admin")) {
     const permissionMap = await loadUserPermissionMap(company.id, role, userId);
     if (!canAccess(role, "page_sales_report", permissionMap)) {
       throw new CompanyAccessError(

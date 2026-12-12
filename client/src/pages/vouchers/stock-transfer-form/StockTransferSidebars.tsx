@@ -106,7 +106,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                       key={item.stockItemId}
                       type="button"
                       data-transfer-idx={index}
-                      className={`w-full text-left px-3 py-3 rounded-md hover-elevate active-elevate-2 ${stock === 0 ? "opacity-60" : ""} ${isHighlighted ? "bg-accent" : ""}`}
+                      className={`w-full text-start px-3 py-3 rounded-md hover-elevate active-elevate-2 ${stock === 0 ? "opacity-60" : ""} ${isHighlighted ? "bg-accent" : ""}`}
                       data-testid={`button-suggest-item-${item.stockItemId}`}
                       onClick={() => {
                         if (activeTransferRow === null) return;
@@ -208,7 +208,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                     <button
                       key={location.id}
                       type="button"
-                      className={`w-full text-left px-3 py-3 rounded-md hover-elevate active-elevate-2 ${isHighlighted ? "bg-accent" : ""}`}
+                      className={`w-full text-start px-3 py-3 rounded-md hover-elevate active-elevate-2 ${isHighlighted ? "bg-accent" : ""}`}
                       data-testid={`button-select-source-location-${location.id}`}
                       onMouseDown={(event) => {
                         event.preventDefault();

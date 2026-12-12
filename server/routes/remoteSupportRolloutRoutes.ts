@@ -3,14 +3,14 @@ import { z } from "zod";
 import { requireAuth } from "../auth";
 import { emptyBody, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { getSessionRole, getSessionUserId, getSessionUsername } from "../lib/requestContext";
-import { stopAllRemoteControlSessions } from "../services/remoteControlSessionService";
+import { stopAllRemoteControlSessions } from "../services/remote-control-session/remoteControlSessionService";
 import {
   getRemoteSupportRolloutSnapshot,
   rollbackRemoteSupportRollout,
   updateRemoteSupportRollout,
   type RemoteSupportRolloutStage,
 } from "../services/remoteSupportRollout";
-import { getRemoteSupportRuntimeSnapshot, updateRemoteSupportFlags } from "../services/remoteSupportRuntime";
+import { getRemoteSupportRuntimeSnapshot, updateRemoteSupportFlags } from "../services/remote-support-runtime/remoteSupportRuntime";
 
 const PASSWORD_CONFIRMATION_MAX_AGE_MS = 5 * 60 * 1000;
 const ROLLOUT_STAGES = new Set<RemoteSupportRolloutStage>(["disabled", "internal", "canary", "general"]);

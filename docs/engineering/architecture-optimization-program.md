@@ -278,7 +278,7 @@ dispatch posting and payroll calculations were not split in this program.
 | Item | Why it stays | Reassess |
 |---|---|---|
 | Runtime cycle `zambiaVoucherRatePolicy → storage → containers-store/purchase-orders → zambiaPurchaseCosting → zambiaVoucherRatePolicy` | Storage is only used inside async function bodies, so there is no load-order hazard. Breaking it means importing the two store functions directly, and four financial tests stub the `storage` facade the policy reads; that change needs its own reviewed PR. | Next accounting refactor |
-| Runtime cycle through `downloadOfflinePrepDatasets.ts` → `() => import("@/pages/factory/FactorySettings")` | Deliberate lazy prefetch of page chunks for offline preparation; the edge is a dynamic import executed on demand. | When offline prefetch is reworked |
+| Runtime cycle through `downloadOfflinePrepDatasets.ts` → `() => import("@/pages/factory/factorysettings/FactorySettings")` | Deliberate lazy prefetch of page chunks for offline preparation; the edge is a dynamic import executed on demand. | When offline prefetch is reworked |
 | Voucher-entry party names are looked up by id without a company filter in `server/routes/helpers/auditHelpers.ts` (pre-existing on `main`) | Ids come from rows already loaded under the company scope, so no cross-company data is returned today; adding the filter changes a query and belongs in a reviewed security PR. Splitting the lookup out of the file also trips the file-level company-scope audit, so it stays in place. | Next security pass |
 | 85 unreachable modules still in the tree (most are `server/edge/*.d.mts` declaration shims; the rest include the old Factory Net Position page, production-bonus panels, Intercompany Payments, stock-entry history reports, `universalExcelExport.ts`, `stagedVoucherOperatorApply.ts`, four shared components) | Each is still read by a test, script, workflow or doc, or its family root is. Deleting them is a product decision, not a refactor. | Owner decision |
 
@@ -289,7 +289,7 @@ holds the full prioritized backlog: 4,569 application candidates (measured at `9
 financial or inventory code. By owning phase (an entry can have several): Phase 6 functions
 4,385, Phase 7 fan-in/fan-out 128, Phase 9 facade review 123, Phase 8 legacy/version names 17,
 Phase 5 frontend files 2, Phase 4 backend files 1. Highest-scoring entries include `client/src/lib/queryClient.ts`,
-`server/routes/helpers/auditHelpers.ts`, `client/src/App.tsx`, `server/routes/factoryRoutes.ts`,
+`server/routes/helpers/auditHelpers.ts`, `client/src/App.tsx`, `server/routes/factory/factoryRoutes.ts`,
 the credit-sales and POS import registrars, `server/auth.ts` and the container costing and
 inventory rewind services. Two `trackViaCmaProviders.ts` implementations (container-tracking
 and factory-container-tracking) are a duplication lead.

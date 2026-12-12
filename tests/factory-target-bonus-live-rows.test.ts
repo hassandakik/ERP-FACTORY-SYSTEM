@@ -13,8 +13,8 @@ import { sql, type SQL } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { loadTargetBonusRows, type TargetBonusRow } from "../server/services/factory/targetBonusReview";
-import { loadLiveTargetBonusRows } from "../server/services/factory/targetBonusLivePreview";
+import { loadTargetBonusRows, type TargetBonusRow } from "../server/services/factory/target-bonus-review/targetBonusReview";
+import { loadLiveTargetBonusRows } from "../server/services/factory/target-bonus-review/targetBonusLivePreview";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createBonusWorld, type BonusWorld } from "./helpers/productionBonusFixture";
 

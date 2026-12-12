@@ -10,6 +10,7 @@ import type {
 } from "./rawstockrecalculate/types";
 import { getRawStockErrorMessage, useRawStockRecalculateData } from "./getRawStockErrorMessage";
 import { useRawStockRecalculateApply } from "./useRawStockRecalculateApply";
+import { API } from "@/lib/api/endpoints";
 
 export function useRawStockRecalculateRepairs({
   applyMutation,
@@ -85,10 +86,10 @@ export function useRawStockRecalculateRepairs({
       const applied = results.filter((r) => r.applied);
       const totalBatches = results.reduce((s, r) => s + r.affectedBatches, 0);
       const totalBales = results.reduce((s, r) => s + r.affectedBales, 0);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({
         title: "All safe repairs applied",
         description: `Fixed ${applied.length} container(s). Updated ${totalBatches} mix batch(es) and ${totalBales} bale(s).`,
@@ -175,7 +176,7 @@ export function useRawStockRecalculateRepairs({
       return res.json() as Promise<RestoreRatesResponse>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/supplier-rate/recompute-audit"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"] });
@@ -245,7 +246,7 @@ export function useRawStockRecalculateRepairs({
       const totalBales = results.reduce((s, r) => s + (r.affectedBales || 0), 0);
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/zero-cost-sources"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       setSelectedZeroCostSources(new Set());
       toast({
         title: "Source cost repairs applied",

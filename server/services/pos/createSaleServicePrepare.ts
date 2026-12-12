@@ -1,4 +1,5 @@
 // Extracted from ./createSaleService.ts: validation and context for createPosSale.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -39,7 +40,7 @@ export async function preparePosSale({
     body,
   } = params;
   const { isSpCompany, isGoldenCoast = false } = companyType;
-  const isPOSUser = userRole === "POS";
+  const isPOSUser = hasRolePermission(userRole, "pos.terminal");
 
   const {
     locationId,

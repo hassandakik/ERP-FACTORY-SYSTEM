@@ -140,9 +140,9 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
               data-testid="button-sp-split-selected-month"
             >
               {closeMutation.isPending ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" />
               ) : (
-                <CalendarCheck2 className="mr-1 h-3.5 w-3.5" />
+                <CalendarCheck2 className="me-1 h-3.5 w-3.5" />
               )}
               {releaseDebtEnglish("Split")}
             </Button>
@@ -241,7 +241,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
                 disabled={confirmation.trim() !== MONTHLY_CLOSE_CONFIRMATION || closeMutation.isPending}
                 data-testid="button-sp-confirm-split"
               >
-                {closeMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {closeMutation.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
                 {releaseDebtEnglish("Confirm split")}
               </Button>
             )}

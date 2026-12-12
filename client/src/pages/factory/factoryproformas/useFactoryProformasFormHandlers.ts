@@ -10,9 +10,7 @@ export function useFactoryProformasFormHandlers({
   editLineMutation,
   editLineValues,
   editingLine,
-  newDestination,
   newLine,
-  newProformaName,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryProformasDataModel>> & Awaited<ReturnType<typeof useFactoryProformasMutations>>,
   | "addLineMutation"
@@ -22,16 +20,15 @@ export function useFactoryProformasFormHandlers({
   | "editLineMutation"
   | "editLineValues"
   | "editingLine"
-  | "newDestination"
   | "newLine"
-  | "newProformaName"
 >) {
-  const handleCreateProforma = () => {
-    if (!newProformaName.trim() || !newDestination.trim() || !customerId) return;
-    createProformaMutation.mutate({
+  /** Called by CreateProformaDialog with its validated values; resolves when saved. */
+  const handleCreateProforma = async (values: { name: string; destination: string }) => {
+    if (!values.name.trim() || !values.destination.trim() || !customerId) return;
+    await createProformaMutation.mutateAsync({
       customerId,
-      name: newProformaName.trim(),
-      destination: newDestination.trim(),
+      name: values.name.trim(),
+      destination: values.destination.trim(),
       isActive: false,
     });
   };
@@ -54,14 +51,15 @@ export function useFactoryProformasFormHandlers({
     });
   };
 
-  const handleEditLine = () => {
-    if (!editingLine || !editLineValues.pricePerBale || !editLineValues.quantity) return;
-    editLineMutation.mutate({
+  /** Called by EditPriceLineDialog with its validated values; resolves when saved. */
+  const handleEditLine = async (values: typeof editLineValues = editLineValues) => {
+    if (!editingLine || !values.pricePerBale || !values.quantity) return;
+    await editLineMutation.mutateAsync({
       id: editingLine.id,
-      pricePerBale: editLineValues.pricePerBale,
-      productName: editLineValues.productName,
-      quantity: editLineValues.quantity,
-      weightPerBaleKg: editLineValues.weightPerBaleKg,
+      pricePerBale: values.pricePerBale,
+      productName: values.productName,
+      quantity: values.quantity,
+      weightPerBaleKg: values.weightPerBaleKg,
     });
   };
   return { handleAddLine, handleCreateProforma, handleEditLine };

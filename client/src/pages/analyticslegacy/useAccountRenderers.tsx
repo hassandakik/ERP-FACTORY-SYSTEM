@@ -106,13 +106,17 @@ export function useAccountRenderers(deps: {
               <div className="flex items-center gap-2">
                 {hasKids && (
                   <span className="text-muted-foreground">
-                    {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                    )}
                   </span>
                 )}
                 <span className={hasKids ? "font-semibold" : "hover:underline"}>{acc.name}</span>
               </div>
             </TableCell>
-            <TableCell className={`text-right font-mono text-sm ${drCrClass(displayBalance < 0 ? "Cr" : "Dr")}`}>
+            <TableCell className={`text-end font-mono text-sm ${drCrClass(displayBalance < 0 ? "Cr" : "Dr")}`}>
               {formatSignedSmartCurrency(displayBalance)}
             </TableCell>
           </TableRow>
@@ -124,9 +128,9 @@ export function useAccountRenderers(deps: {
                 className="hover-elevate cursor-pointer"
                 onClick={() => goToStatement(child.id, undefined, "ledger")}
               >
-                <TableCell className="pl-8 text-sm text-muted-foreground hover:underline">{child.name}</TableCell>
+                <TableCell className="ps-8 text-sm text-muted-foreground hover:underline">{child.name}</TableCell>
                 <TableCell
-                  className={`text-right font-mono text-sm ${drCrClass(Number(child.balance) < 0 ? "Cr" : "Dr")}`}
+                  className={`text-end font-mono text-sm ${drCrClass(Number(child.balance) < 0 ? "Cr" : "Dr")}`}
                 >
                   {formatSignedSmartCurrency(Number(child.balance))}
                 </TableCell>
@@ -176,19 +180,23 @@ export function useAccountRenderers(deps: {
             }
           >
             <TableCell
-              className={depth > 0 ? "pl-8" : "font-medium"}
+              className={depth > 0 ? "ps-8" : "font-medium"}
               style={depth > 1 ? { paddingLeft: `${(depth + 1) * 1.25}rem` } : undefined}
             >
               <div className="flex items-center gap-2">
                 {hasChildren && (
                   <span className="text-muted-foreground">
-                    {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                    )}
                   </span>
                 )}
                 <span className={hasChildren ? "" : "hover:underline"}>{account.name}</span>
               </div>
             </TableCell>
-            <TableCell className={`text-right font-mono font-medium ${signedClass}`}>
+            <TableCell className={`text-end font-mono font-medium ${signedClass}`}>
               {formatSignedSmartCurrency(displayBalance)}
             </TableCell>
           </TableRow>
@@ -229,7 +237,7 @@ export function useAccountRenderers(deps: {
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead>Account Name</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -240,9 +248,7 @@ export function useAccountRenderers(deps: {
                 onClick={() => goToStatement(account.accountId, account.customerId, account.type)}
               >
                 <TableCell className="hover:underline">{account.name}</TableCell>
-                <TableCell
-                  className={`text-right font-mono ${drCrClass(debitSignedBalance(account) < 0 ? "Cr" : "Dr")}`}
-                >
+                <TableCell className={`text-end font-mono ${drCrClass(debitSignedBalance(account) < 0 ? "Cr" : "Dr")}`}>
                   {formatSignedSmartCurrency(debitSignedBalance(account))}
                 </TableCell>
               </TableRow>
@@ -250,7 +256,7 @@ export function useAccountRenderers(deps: {
             {showTotal && (
               <TableRow className="font-semibold bg-muted/50">
                 <TableCell>Total</TableCell>
-                <TableCell className={`text-right font-mono ${drCrClass(total < 0 ? "Cr" : "Dr")}`}>
+                <TableCell className={`text-end font-mono ${drCrClass(total < 0 ? "Cr" : "Dr")}`}>
                   {formatSignedSmartCurrency(total)}
                 </TableCell>
               </TableRow>

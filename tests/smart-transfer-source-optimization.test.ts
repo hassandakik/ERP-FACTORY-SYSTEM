@@ -60,11 +60,11 @@ vi.mock("drizzle-orm", () => ({
   lte: (column: unknown, value: unknown) => ({ column, value }),
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
-vi.mock("../server/services/smartTransferForecasting", () => ({
+vi.mock("../server/services/smart-target-mix/smartTransferForecasting", () => ({
   buildSmartTransferForecastPreview: harness.buildSmartTransferForecastPreview,
 }));
 
-import { buildSmartTransferSourceOptimizedPreview } from "../server/services/smartTransferSourceOptimization";
+import { buildSmartTransferSourceOptimizedPreview } from "../server/services/smart-target-mix/smartTransferSourceOptimization";
 
 function forecastLine(overrides: Record<string, unknown>) {
   return {

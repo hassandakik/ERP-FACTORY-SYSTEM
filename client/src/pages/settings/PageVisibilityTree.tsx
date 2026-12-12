@@ -186,7 +186,7 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
       <table className="w-full text-sm">
         <thead className="bg-muted/40">
           <tr className="border-b">
-            <th className="text-left py-2.5 px-4 font-medium text-muted-foreground">Page / Feature</th>
+            <th className="text-start py-2.5 px-4 font-medium text-muted-foreground">Page / Feature</th>
             {CONFIGURABLE_ROLES.map((role) => (
               <th key={role} className="text-center py-2.5 px-3 font-medium text-muted-foreground min-w-[80px]">
                 {role}

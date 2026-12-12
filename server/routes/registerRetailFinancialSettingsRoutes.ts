@@ -1,4 +1,5 @@
 // Extracted from ./retailFinancialRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -13,7 +14,7 @@ import {
   getRetailAccountingSettings,
   RetailAccountConflictError,
   saveRetailAccountingSettings,
-} from "../services/retail/retailFinancialService";
+} from "../services/retail/retail-financial/retailFinancialService";
 import {
   getRetailFinancialReconciliation,
   getRetailShiftSummary,
@@ -107,7 +108,8 @@ export async function loadAuthorizedShift(
     .where(and(eq(posShifts.id, shiftId), eq(posShifts.companyId, companyId)))
     .limit(1);
   if (!shift) throw new Error("Shift not found");
-  if (user?.role === "POS" && shift.userId !== user.id) throw new Error("You can only access your own shift");
+  if (user && hasRolePermission(user.role, "pos.terminal") && shift.userId !== user.id)
+    throw new Error("You can only access your own shift");
   return shift;
 }
 
@@ -199,7 +201,7 @@ export function registerRetailFinancialSettingsRoutes(app: Express) {
         return res.status(400).json({ message: "Location is required" });
       }
       await ensureCompanyLocation(companyId, locationId);
-      if (req.user?.role === "POS") {
+      if (req.user && hasRolePermission(req.user.role, "pos.terminal")) {
         const [assigned] = await db
           .select({ locationId: userLocations.locationId })
           .from(userLocations)

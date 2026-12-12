@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../db";
+import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 
 const PRESENCE_STALE_AFTER_MS = 3 * 60 * 1000;
@@ -87,8 +88,11 @@ export function installPresenceMaintenance(): void {
   }, 15_000);
   (initialTimer as unknown as { unref?: () => void }).unref?.();
 
-  presenceTimer = setInterval(() => void runPresenceSweep(), PRESENCE_SWEEP_INTERVAL_MS);
-  activityTimer = setInterval(() => void runActivitySweep(), ACTIVITY_SWEEP_INTERVAL_MS);
+  // One instance sweeps at a time (audit 4.8).
+  const presenceTick = clusterSingletonTick("presenceSweep", runPresenceSweep);
+  const activityTick = clusterSingletonTick("activityLogSweep", runActivitySweep);
+  presenceTimer = setInterval(() => void presenceTick(), PRESENCE_SWEEP_INTERVAL_MS);
+  activityTimer = setInterval(() => void activityTick(), ACTIVITY_SWEEP_INTERVAL_MS);
   (presenceTimer as unknown as { unref?: () => void }).unref?.();
   (activityTimer as unknown as { unref?: () => void }).unref?.();
 }

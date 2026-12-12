@@ -2,9 +2,9 @@ import Decimal from "decimal.js";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { db, pool } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
-import type { CashBankCurrencySummary, NativeBalancesByCurrency } from "./cashBankRevaluationService";
+import type { CashBankCurrencySummary, NativeBalancesByCurrency } from "./cash-bank-revaluation/cashBankRevaluationService";
 import { normalizeCurrencyCode } from "./currencyAmounts";
-import { getCashBankTranslationRates, type CashBankTranslationRates } from "./cashBankTranslationRates";
+import { getCashBankTranslationRates, type CashBankTranslationRates } from "./cash-bank-translation-rates/cashBankTranslationRates";
 
 const DP_AMOUNT = 6;
 const DP_RATE = 10;

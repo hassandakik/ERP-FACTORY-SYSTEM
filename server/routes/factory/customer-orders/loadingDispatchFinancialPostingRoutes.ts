@@ -19,7 +19,7 @@ import {
 } from "../../../services/factory/dispatchTripFinancialPosting";
 import { TripChargeValidationError } from "./loadingDispatchFinancialChargeModel";
 import { validateRequest } from "../../../lib/validateRequest";
-import { finalizeTripFinancialInput, reverseTripFinancialInput } from "./loadingDispatchWriteSchemas";
+import { finalizeTripFinancialInput, reverseTripFinancialInput } from "./shared/loadingDispatchWriteSchemas";
 
 const base = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";
 const loadings = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");

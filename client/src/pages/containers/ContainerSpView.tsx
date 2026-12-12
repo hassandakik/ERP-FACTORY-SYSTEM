@@ -9,12 +9,14 @@ import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function ContainerSpView(props: ContainerSpViewProps) {
   const {
     allSpItems,
     canCancel,
     cancelContainer,
+    columnRules,
     exportContainers,
     filtered,
     formatAmount,
@@ -85,8 +87,8 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             <strong className="text-sm">{otwContainers.length}</strong>
             <span className="text-xs text-muted-foreground">OTW</span>
           </div>
-          <div className="rounded-lg bg-green-500/10 px-3 py-2 flex items-center gap-2">
-            <Check className="h-4 w-4 text-green-600" />
+          <div className="rounded-lg bg-success-soft px-3 py-2 flex items-center gap-2">
+            <Check className="h-4 w-4 text-success-soft-foreground" />
             <strong className="text-sm">{offloadedContainers.length}</strong>
             <span className="text-xs text-muted-foreground">Offloaded</span>
           </div>
@@ -105,6 +107,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
         setSupplierFilter={setSupplierFilter}
         supplierNames={supplierNames}
       />
+      {columnRules.controls}
 
       {isSpLoading ? (
         <LoadingState title="Loading containers…" />
@@ -116,7 +119,9 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             title={
               allSpItems.length === 0
                 ? "No containers yet. Click Import Container to add one."
-                : "No containers match your search."
+                : columnRules.noMatches
+                  ? "No containers match the column filters."
+                  : "No containers match your search."
             }
           />
         )
@@ -140,14 +145,14 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 data-testid={`row-sp-container-${c.id}`}
               >
                 <ContainerSpRowIdentity container={c} />
-                <div className="text-left sm:text-right">
+                <div className="text-start sm:text-end">
                   <p className="text-xs text-muted-foreground">{c.dateLabel}</p>
                   <p className="text-sm font-mono">{formatDisplayDate(c.date)}</p>
                 </div>
-                <div className="text-left sm:text-right">
+                <div className="text-start sm:text-end">
                   <p className="text-xs text-muted-foreground">Total (USD)</p>
                   <p className="text-sm font-mono font-semibold">
-                    ${c.totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${formatNumber(c.totalUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 </div>
                 {canCancel && c._source === "sp" && c.status === "open" && (
@@ -161,7 +166,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                     }}
                     data-testid={`button-cancel-sp-container-${c.id}`}
                   >
-                    <Ban className="h-4 w-4 mr-1" />
+                    <Ban className="h-4 w-4 me-1" />
                     Cancel
                   </Button>
                 )}
@@ -174,7 +179,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                       data-remote-control-safe="true"
                       data-remote-control-action="view-container"
                     >
-                      <Eye className="h-4 w-4 mr-1" />
+                      <Eye className="h-4 w-4 me-1" />
                       View PO
                     </Button>
                   </Link>
@@ -230,7 +235,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 disabled={reason.trim().length < 5 || cancelContainer.isPending}
                 data-testid="confirm-cancel-sp-container"
               >
-                {cancelContainer.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                 Cancel container
               </Button>
             </div>
@@ -267,7 +272,7 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
               container.statusCancelled
                 ? "text-muted-foreground border-muted-foreground/40"
                 : container.statusOffloaded
-                  ? "border-transparent bg-success-soft text-success-soft-foreground"
+                  ? "text-success-soft-foreground border-success-soft-border"
                   : "border-transparent bg-info-soft text-info-soft-foreground"
             }
           >

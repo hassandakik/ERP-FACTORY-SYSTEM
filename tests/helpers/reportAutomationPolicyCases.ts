@@ -4,7 +4,7 @@ import {
   findAutomationRule,
   automationPrincipals,
   approvedRecipient,
-} from "../../server/services/reportBuilder/automationPolicy.ts";
+} from "../../server/services/reportBuilder/automation-grant/automationPolicy.ts";
 
 const actor = "00000000-0000-4000-8000-000000000001";
 const template = "00000000-0000-4000-8000-000000000002";

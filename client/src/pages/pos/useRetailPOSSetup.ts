@@ -1,10 +1,12 @@
 // Extracted from ./useRetailPOSState.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { useRetailReceiptPrinter } from "./retailReceipt";
 import { type Location, readJson } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
+import { API } from "@/lib/api/endpoints";
 
 export function useRetailPOSSetup({
   selectedCompany,
@@ -46,7 +48,7 @@ export function useRetailPOSSetup({
   const saleAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const { locationsQuery, paymentAccounts } = useRetailPOSAccountQueries(selectedCompany);
-  const isPosRole = selectedCompany?.role === "POS";
+  const isPosRole = hasRolePermission(selectedCompany?.role, "pos.terminal");
   const assignedLocationId = selectedCompany?.assignedLocationId ?? null;
   const locations = (locationsQuery.data ?? [])
     .filter((location) => location.id > 0)
@@ -130,7 +132,7 @@ export function useRetailPOSSetup({
 function useRetailPOSAccountQueries(selectedCompany: ReturnType<typeof useRetailPOSLocalState>["selectedCompany"]) {
   const locationsQuery = useQuery({
     queryKey: ["retail-pos-locations", selectedCompany?.id],
-    queryFn: () => readJson<Location[]>("/api/locations"),
+    queryFn: () => readJson<Location[]>(API.locations.list.path),
     enabled: selectedCompany?.companyType === "retail",
   });
   const paymentAccountsQuery = useQuery<RetailPaymentAccounts>({

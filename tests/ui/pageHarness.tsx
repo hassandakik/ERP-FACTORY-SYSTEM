@@ -49,6 +49,7 @@ import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
+import { ConfirmHost } from "@/components/ConfirmHost";
 import { installFakeApi, type FakeApi, type HttpMethod } from "./fakeApi";
 import { expectNoAxeViolations } from "./axe";
 import {
@@ -74,6 +75,8 @@ export interface RenderPageOptions extends HarnessSessionOptions {
   api?: (api: FakeApi) => void;
   /** Accessibility scan settings; the scan always runs. */
   axe?: { disableRules: string[]; reason: string };
+  /** Mount the app's confirmation dialog host (App.tsx does), so confirmAction() can be answered. */
+  confirmHost?: boolean;
 }
 
 export interface RenderedPage extends RenderResult {
@@ -105,7 +108,9 @@ afterEach(async () => {
     // A failed scan must not leave this screen mounted under the next test.
     cleanup();
   }
-});
+  // Full capped reports (2,000 rows) can take over a minute for axe in jsdom.
+  // Allow the complete scan to finish rather than skipping any rules or rows.
+}, 120_000);
 
 function resetAppState(session: HarnessSession): void {
   queryClient.clear();
@@ -168,6 +173,7 @@ export function renderPage(ui: React.ReactElement, options: RenderPageOptions = 
             </CompanyContext.Provider>
           </ApplicationLanguageProvider>
           <Toaster />
+          {options.confirmHost ? <ConfirmHost /> : null}
         </TooltipProvider>
       </QueryClientProvider>
     );

@@ -5,7 +5,7 @@ import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from
 
 const PREFIX = "autopriority";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);

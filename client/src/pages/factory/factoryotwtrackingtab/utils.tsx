@@ -5,6 +5,7 @@
  */
 
 import type {ContainerWithSupplier} from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
 
@@ -37,7 +38,7 @@ export function num(v: string | null | undefined): number {
 
 export function fmtAmt(symbol: string, amount: number): string {
   if (amount === 0) return "—";
-  return `${symbol} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${symbol} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

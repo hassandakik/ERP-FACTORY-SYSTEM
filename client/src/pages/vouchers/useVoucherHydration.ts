@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { UseVoucherHydrationProps } from "./useVoucherHydrationTypes";
+import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 
 export function useVoucherHydration({
   voucherToEdit,
@@ -241,6 +242,7 @@ export function useVoucherHydration({
     });
 
     hydratedVoucherIdRef.current = voucherToEdit.id;
+    rememberHydratedVoucherVersion(voucherToEdit);
 
     if (voucherToEdit.exchangeRate) {
       setTransactionRate(parseFloat(voucherToEdit.exchangeRate));

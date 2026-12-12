@@ -1,5 +1,5 @@
 /**
- * Behavioural coverage for the ERP bale write routes in `server/routes/baleRoutes.ts`.
+ * Behavioural coverage for the ERP bale write routes in `server/routes/bale/baleRoutes.ts`.
  *
  * These were guard-only. They cover bale CRUD, a bulk import, an Excel price
  * import, and the reference-number pool used for offline label printing.
@@ -29,7 +29,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "balewr";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let foreignCompanyId: number;
 let seq = 0;
 

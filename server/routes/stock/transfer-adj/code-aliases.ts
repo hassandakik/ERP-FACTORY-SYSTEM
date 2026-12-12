@@ -93,34 +93,40 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
   );
 
   // Delete a code alias
-  app.delete("/api/stock-item-code-aliases/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
-    try {
-      const aliasId = parseInt(req.params.id);
-      if (isNaN(aliasId)) {
-        return res.status(400).json({ message: "Invalid alias ID" });
-      }
+  app.delete(
+    "/api/stock-item-code-aliases/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(deleteByIdInput),
+    async (req, res) => {
+      try {
+        const aliasId = parseInt(req.params.id);
+        if (isNaN(aliasId)) {
+          return res.status(400).json({ message: "Invalid alias ID" });
+        }
 
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+        if (!req.session.currentCompanyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
 
-      // Get the alias first to verify ownership
-      const alias = await storage.getStockItemCodeAliasById(aliasId);
-      if (!alias) {
-        return res.status(404).json({ message: "Code alias not found" });
-      }
+        // Get the alias first to verify ownership
+        const alias = await storage.getStockItemCodeAliasById(aliasId);
+        if (!alias) {
+          return res.status(404).json({ message: "Code alias not found" });
+        }
 
-      // Verify the alias belongs to the current company
-      if (alias.companyId !== req.session.currentCompanyId) {
-        return res.status(403).json({
-          message: "Access denied: Code alias belongs to a different company",
-        });
-      }
+        // Verify the alias belongs to the current company
+        if (alias.companyId !== req.session.currentCompanyId) {
+          return res.status(403).json({
+            message: "Access denied: Code alias belongs to a different company",
+          });
+        }
 
-      await storage.deleteStockItemCodeAlias(aliasId);
-      res.json({ message: "Code alias deleted successfully" });
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+        await storage.deleteStockItemCodeAlias(aliasId);
+        res.json({ message: "Code alias deleted successfully" });
+      } catch (error: unknown) {
+        res.status(500).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 }

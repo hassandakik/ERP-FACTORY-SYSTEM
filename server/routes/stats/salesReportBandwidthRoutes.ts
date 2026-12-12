@@ -3,7 +3,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
+import { authorizedWholeCompanyAnalyticsIds, requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { storage } from "../../storage";
 import {
   createTenantDatabaseScope,
@@ -17,6 +17,7 @@ import {
   type SummaryParams,
   type SummaryGroup,
 } from "./salesReportBandwidthRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 function parseIdList(value: unknown): number[] {
   if (typeof value !== "string" || !value.trim()) return [];
@@ -88,8 +89,8 @@ function buildSummaryTotals(groups: SummaryGroup[]) {
   );
 }
 
-async function getAccessibleCompanies(userId: string | number): Promise<CompanyOption[]> {
-  const accessibleIds = Array.from(await getAccessibleCompanyIds(String(userId)));
+async function getAccessibleCompanies(req: Request): Promise<CompanyOption[]> {
+  const accessibleIds = await authorizedWholeCompanyAnalyticsIds(req, true);
   if (accessibleIds.length === 0) return [];
   const accessibleSet = new Set(accessibleIds);
   const companies = await storage.getAllCompanies();
@@ -174,7 +175,14 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const groups = await buildSalesSummary([companyId], readSummaryParams(req));
+      const access = await requireErpFinancialReportAccess(req, res, "sales");
+      if (!access) return;
+      const params = readSummaryParams(req);
+      if (access.assignedLocationId !== null) {
+        if (params.locationIds.some(id => id !== access.assignedLocationId)) return res.status(403).json({ message: "Location is outside your report scope" });
+        params.locationIds = [access.assignedLocationId];
+      }
+      const groups = await buildSalesSummary([companyId], params);
       return res.json({ groups, totals: buildSummaryTotals(groups), companies: [] });
     } catch (error: unknown) {
       logger.error("Sales report summary error:", { error });
@@ -185,8 +193,9 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get("/api/dashboard/sales-report-all/summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const userId = req.session.userId;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      const accessibleCompanies = await getAccessibleCompanies(userId);
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
+      if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
+      const accessibleCompanies = await getAccessibleCompanies(req);
       const selectedCompanies = filterCompaniesByCodes(accessibleCompanies, req.query.companyFilter);
       // The pooled database connection defaults to the active company under FORCE RLS.
       // Explicitly scope this aggregate read to the membership-verified companies so
@@ -218,8 +227,9 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get("/api/dashboard/sales-report-comparison", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const userId = req.session.userId;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      const accessibleCompanies = await getAccessibleCompanies(userId);
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
+      if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
+      const accessibleCompanies = await getAccessibleCompanies(req);
       const selectedCompanies = filterCompaniesByCodes(accessibleCompanies, req.query.companyFilter);
       const authorizedIds = accessibleCompanies.map((company) => company.id);
       const activeCompanyId = Number(req.session.currentCompanyId);

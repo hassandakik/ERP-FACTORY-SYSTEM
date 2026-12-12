@@ -1,4 +1,5 @@
 // Extracted from ./useBarcodeLookupModel.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BaleProduct } from "@shared/schema";
@@ -6,6 +7,7 @@ import type { ArticleLookupResult } from "./types";
 import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
+import { API } from "@/lib/api/endpoints";
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -108,8 +110,8 @@ export function useBarcodeLookupScanActions({
     },
   });
 
-  const { data: currentUser } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
-  const isAdmin = currentUser?.role === "Admin" || currentUser?.role === "Owner" || currentUser?.role === "Developer";
+  const { data: currentUser } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
+  const isAdmin = hasRolePermission(currentUser?.role, "company.privileged");
 
   const { data: baleProductsList } = useQuery<BaleProduct[]>({
     queryKey: ["/api/factory/bale-products?profile=picker"],

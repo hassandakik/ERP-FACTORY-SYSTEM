@@ -12,7 +12,7 @@ import type Decimal from "decimal.js";
 import { and, eq, sql } from "drizzle-orm";
 import { customerBalances, customerOrderCharges, customerOrders, type Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { recalculateOrderTotals } from "../../factory/_helpers";
+import { recalculateOrderTotals } from "../../factory/helpers/_helpers";
 
 export async function syncFactoryChargeVoucherEditTx(
   tx: DbTransaction,

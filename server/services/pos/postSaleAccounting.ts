@@ -25,7 +25,7 @@ import type {
 } from "./posSaleTypes";
 import { findLinkedCustomerId } from "./updateCustomerBalance";
 import { MoneyDecimal, sumMoney, toMoney, type MoneyInput } from "../../lib/money";
-import type { ErpVoucherLine } from "../accounting/erpVoucherPosting";
+import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { posSaleLines, type PosLineTarget } from "./saleAccountingLines";
 
 /**

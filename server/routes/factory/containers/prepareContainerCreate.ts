@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, insertFactoryContainerSchema } from "@shared/schema";
 import { and, eq } from "drizzle-orm";

@@ -1,4 +1,6 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/ui/data-table";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { readJson } from "@/pages/pos/retailPosTypes";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 interface AccountOption {
   id: number;
@@ -99,6 +102,8 @@ export function RetailLedgerPanel({
   ledgers: AccountOption[];
   banks: AccountOption[];
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const recordChanges = useExistingRecordChangeAccess();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const reasonsQuery = useQuery<{ reasons: CashReason[] }>({
@@ -117,7 +122,7 @@ export function RetailLedgerPanel({
     <div className="grid gap-4 xl:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Cash movement accounts</CardTitle>
+          <CardTitle className="text-base">{t("retail.retailLedgerPanel.cashMovementAccounts")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {(reasonsQuery.data?.reasons ?? []).map((reason) => (
@@ -136,7 +141,7 @@ export function RetailLedgerPanel({
                 onChange={(v) =>
                   setDraft((current) => ({ ...current, [reason.reasonCode]: v === "__none__" ? "" : v }))
                 }
-                placeholder="No account (movements refused)"
+                placeholder={t("retail.retailLedgerPanel.noAccountMovementsRefused")}
                 ariaLabel={`${reason.label ?? reason.reasonCode} account`}
                 className="mt-1 h-9"
               />
@@ -144,7 +149,7 @@ export function RetailLedgerPanel({
           ))}
           {recordChanges.allowed && (
             <Button disabled={saveReasons.isPending || !reasonsQuery.data} onClick={() => saveReasons.mutate()}>
-              <Save className="mr-2 h-4 w-4" /> Save cash movement accounts
+              <Save className="me-2 h-4 w-4" /> {t("retail.retailLedgerPanel.saveCashMovementAccounts")}
             </Button>
           )}
         </CardContent>
@@ -159,6 +164,8 @@ function useCashReasonSave(
   draft: Record<string, string>,
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>
 ) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { toast } = useToast();
   return useMutation({
     mutationFn: async () => {
@@ -175,10 +182,14 @@ function useCashReasonSave(
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["retail-cash-reasons"] });
-      toast({ title: "Cash movement accounts saved" });
+      toast({ title: t("retail.retailLedgerPanel.cashMovementAccountsSaved") });
     },
     onError: (error: Error) =>
-      toast({ title: "Could not save cash movement accounts", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.retailLedgerPanel.couldNotSaveCashMovementAccounts"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 }
 
@@ -186,10 +197,13 @@ function InventoryLedgerAccess({ companyKey }: { companyKey: number }) {
   const { selectedCompany, isCheckingCompanySession } = useCompany();
   const role = selectedCompany?.role;
   const unrestricted =
-    !isCheckingCompanySession && isRetailCompanyMember(selectedCompany, companyKey) && !!role && role !== "POS";
+    !isCheckingCompanySession &&
+    isRetailCompanyMember(selectedCompany, companyKey) &&
+    !!role &&
+    !hasRolePermission(role, "pos.terminal");
   const accounting = useCan("erp.vouchers", "view", { featureKey: "mod_accounting", legacyAllowed: unrestricted });
   const cost = useCan("retail.stock_items", "view", { featureKey: "fld_cost_price", legacyAllowed: unrestricted });
-  const owner = role === "Owner" || role === "Developer";
+  const owner = hasRolePermission(role, "company.owner_or_developer");
   const vouchers = useCan("erp.vouchers", "create", {
     featureKey: "act_create_voucher",
     legacyAllowed: unrestricted && owner,
@@ -219,6 +233,8 @@ function InventoryLedgerCard({
   canPreview: boolean;
   canApply: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { toast } = useToast();
   const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [plan, setPlan] = useState<OpeningPlan | null>(null);
@@ -236,7 +252,11 @@ function InventoryLedgerCard({
       ),
     onSuccess: (result) => setPlan(result),
     onError: (error: Error) =>
-      toast({ title: "Could not preview the opening", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.retailLedgerPanel.couldNotPreviewTheOpening"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const apply = useMutation({
@@ -254,17 +274,21 @@ function InventoryLedgerCard({
     onSuccess: async () => {
       setPlan(null);
       await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
-      toast({ title: "Retail inventory opening applied" });
+      toast({ title: t("retail.retailLedgerPanel.retailInventoryOpeningApplied") });
     },
     onError: (error: Error) =>
-      toast({ title: "Could not apply the opening", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.retailLedgerPanel.couldNotApplyTheOpening"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const reconciliation = reconciliationQuery.data;
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Retail inventory in the ledger</CardTitle>
+        <CardTitle className="text-base">{t("retail.retailLedgerPanel.retailInventoryInTheLedger")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <InventoryBalanceSummary reconciliation={reconciliation} />
@@ -272,24 +296,30 @@ function InventoryLedgerCard({
         <PendingSackLedger control={reconciliation?.pendingSackControl} />
         <LocationLedger control={reconciliation?.locationControl} />
         {reconciliation?.opening ? (
-          <div>Opening applied on {reconciliation.opening.openingDate}.</div>
+          <div>
+            {tNode("retail.retailLedgerPanel.openingAppliedOn", { openingDate: reconciliation.opening.openingDate })}
+          </div>
         ) : canPreview && reconciliation ? (
           <>
             <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
               <Input {...DATE_INPUT} value={openingDate} onChange={(event) => setOpeningDate(event.target.value)} />
               <Button variant="outline" disabled={preview.isPending} onClick={() => preview.mutate()}>
-                Preview opening
+                {t("retail.retailLedgerPanel.previewOpening")}
               </Button>
               {canApply && (
                 <Button disabled={!plan || plan.blockers.length > 0 || apply.isPending} onClick={() => apply.mutate()}>
-                  Apply opening
+                  {t("retail.retailLedgerPanel.applyOpening")}
                 </Button>
               )}
             </div>
             {plan ? (
               <div className="rounded-md border p-2 text-xs">
-                Stock {plan.subLedgerValue} ({plan.stockRows} rows) · ledger {plan.ledgerBalance} · opening journal{" "}
-                {plan.amount}
+                {tNode("retail.retailLedgerPanel.stockRowsLedgerOpeningJournal", {
+                  subLedgerValue: plan.subLedgerValue,
+                  stockRows: plan.stockRows,
+                  ledgerBalance: plan.ledgerBalance,
+                  amount: plan.amount,
+                })}
                 {plan.blockers.length ? <div className="text-destructive">{plan.blockers.join(", ")}</div> : null}
               </div>
             ) : null}
@@ -305,18 +335,20 @@ function isRetailCompanyMember(company: Company | null | undefined, companyKey: 
 }
 
 function InventoryBalanceSummary({ reconciliation }: { reconciliation: InventoryReconciliation | undefined }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return reconciliation ? (
     <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2">
       <div className="rounded-md border p-2">
-        <div className="text-xs text-muted-foreground">Ledger</div>
+        <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.ledger")}</div>
         <strong>{reconciliation.ledger}</strong>
       </div>
       <div className="rounded-md border p-2">
-        <div className="text-xs text-muted-foreground">Stock sub-ledger</div>
+        <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.stockSubLedger")}</div>
         <strong>{reconciliation.subLedger}</strong>
       </div>
       <div className="rounded-md border p-2">
-        <div className="text-xs text-muted-foreground">Difference</div>
+        <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.difference")}</div>
         <strong className={reconciliation.difference !== "0.00" ? "text-destructive" : ""}>
           {reconciliation.difference}
         </strong>
@@ -326,34 +358,53 @@ function InventoryBalanceSummary({ reconciliation }: { reconciliation: Inventory
 }
 
 function TrackedSackValuation({ control }: { control: InventoryReconciliation["sackValuation"] }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   if (!control) return null;
   return (
     <div className="rounded-md border p-3 space-y-1">
-      <strong>Tracked sack inventory</strong>
-      <div>Original exact remaining cost: USD {Number(control.trackedExactValue).toFixed(6)}</div>
-      <div>Booked remaining cost (used in Net Position): USD {control.trackedBookedValue}</div>
+      <strong>{t("retail.retailLedgerPanel.trackedSackInventory")}</strong>
+      <div>
+        {tNode("retail.retailLedgerPanel.originalExactRemainingCostUsd", {
+          Number: Number(control.trackedExactValue).toFixed(6),
+        })}
+      </div>
+      <div>
+        {tNode("retail.retailLedgerPanel.bookedRemainingCostUsedInNet", {
+          trackedBookedValue: control.trackedBookedValue,
+        })}
+      </div>
       <div className="text-xs text-muted-foreground">
-        {control.submittedSacks} submitted sacks. Ordinary inventory remains separately valued.
+        {tNode("retail.retailLedgerPanel.submittedSacksOrdinaryInventoryRemainsSeparately", {
+          submittedSacks: control.submittedSacks,
+        })}
       </div>
     </div>
   );
 }
 
 function PendingSackLedger({ control }: { control: InventoryReconciliation["pendingSackControl"] }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   if (!control) return null;
   return (
     <div className="rounded-md border p-3 space-y-1">
-      <strong>Pending sack reconciliation</strong>
+      <strong>{t("retail.retailLedgerPanel.pendingSackReconciliation")}</strong>
       <div>
-        {control.pendingSacks} open pending receipts · Expected USD {control.expected}
+        {tNode("retail.retailLedgerPanel.openPendingReceiptsExpectedUsd", {
+          pendingSacks: control.pendingSacks,
+          expected: control.expected,
+        })}
       </div>
       <div>
-        Ledger USD {control.ledger} · Difference{" "}
+        {tNode("retail.retailLedgerPanel.ledgerUsdDifference", { ledger: control.ledger })}{" "}
         <span className={control.reconciled ? "" : "text-destructive"}>{control.difference}</span>
       </div>
       {!control.reconciled && (
         <div className="text-destructive">
-          Review required · {control.invalidReceipts} receipts with missing or inconsistent posting evidence.
+          {tNode("retail.retailLedgerPanel.reviewRequiredReceiptsWithMissingOr", {
+            invalidReceipts: control.invalidReceipts,
+          })}
         </div>
       )}
     </div>
@@ -361,41 +412,43 @@ function PendingSackLedger({ control }: { control: InventoryReconciliation["pend
 }
 
 function LocationLedger({ control }: { control: InventoryReconciliation["locationControl"] }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   if (!control) return null;
   return (
     <details className="rounded-md border p-3">
-      <summary className="cursor-pointer font-medium">Inventory by location and ledger account</summary>
-      <div className="overflow-x-auto mt-2">
-        <MobileCardsTable className="w-full text-xs text-left">
-          <thead>
-            <tr>
-              <th>Location</th>
-              <th>Ordinary stock</th>
-              <th>Sack stock</th>
-              <th>Total USD</th>
-            </tr>
-          </thead>
-          <tbody>
-            {control.locations.map((l) => (
-              <tr key={l.locationId}>
-                <td>{l.name}</td>
-                <td>{l.ordinary}</td>
-                <td>{l.tracked}</td>
-                <td>{l.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </MobileCardsTable>
+      <summary className="cursor-pointer font-medium">
+        {t("retail.retailLedgerPanel.inventoryByLocationAndLedgerAccount")}
+      </summary>
+      <div className="mt-2">
+        <DataTable
+          className="text-xs"
+          columns={[
+            { id: "name", header: "Location", value: (l) => l.name },
+            { id: "ordinary", header: "Ordinary stock", value: (l) => l.ordinary },
+            { id: "tracked", header: "Sack stock", value: (l) => l.tracked },
+            { id: "value", header: "Total USD", value: (l) => l.value },
+          ]}
+          rows={control.locations}
+          rowKey={(l) => l.locationId}
+        />
       </div>
-      <p className="my-2 text-xs">
-        For a ledger account shared by several locations, the difference is calculated once across all of them.
-      </p>
+      <p className="my-2 text-xs">{t("retail.retailLedgerPanel.forALedgerAccountSharedBy")}</p>
       {control.accounts.map((a) => (
         <p key={a.accountId} className="text-xs">
-          {a.name} · Stock {a.expected} · Ledger {a.ledger} · Difference <strong>{a.difference}</strong>
+          {tNode("retail.retailLedgerPanel.stockLedgerDifference", {
+            name: a.name,
+            expected: a.expected,
+            ledger: a.ledger,
+          })}{" "}
+          <strong>{a.difference}</strong>
         </p>
       ))}
-      {control.unmapped !== "0.00" && <p role="alert">Stock without a mapped account: USD {control.unmapped}</p>}
+      {control.unmapped !== "0.00" && (
+        <p role="alert">
+          {tNode("retail.retailLedgerPanel.stockWithoutAMappedAccountUsd", { unmapped: control.unmapped })}
+        </p>
+      )}
     </details>
   );
 }

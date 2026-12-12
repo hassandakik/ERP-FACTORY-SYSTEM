@@ -12,7 +12,7 @@ import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth, requireRole } from "../../../../auth";
-import { logAudit } from "../../../_helpers";
+import { logAudit } from "../../../helpers/_helpers";
 import { toMoney } from "../../../../lib/money";
 import { factorySuppliers, factorySupplierScoreSnapshots } from "@shared/schema";
 import { eq, and } from "drizzle-orm";

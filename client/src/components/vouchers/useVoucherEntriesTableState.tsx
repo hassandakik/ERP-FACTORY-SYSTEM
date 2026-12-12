@@ -227,9 +227,9 @@ export function useVoucherEntriesTableState({
       <p
         className={`text-[11px] font-mono tabular-nums mt-0.5 ${
           balance < 0
-            ? "text-red-500 dark:text-red-400"
+            ? "text-destructive-soft-foreground"
             : balance > 0
-              ? "text-emerald-600 dark:text-emerald-400"
+              ? "text-success-soft-foreground"
               : "text-muted-foreground"
         }`}
       >

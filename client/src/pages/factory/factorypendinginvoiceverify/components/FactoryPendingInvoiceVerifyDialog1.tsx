@@ -1,47 +1,44 @@
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Check } from "lucide-react";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { optionalText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
 
 type Model = ReturnType<typeof useFactoryPendingInvoiceVerifyModel>;
 
+const approveSchema = z.object({ notes: optionalText() });
+
 export function FactoryPendingInvoiceVerifyDialog1({ model }: { model: Model }) {
-  const { showApproveDialog, setShowApproveDialog, approveNotes, setApproveNotes, verifyMutation } = model;
+  const { showApproveDialog, setShowApproveDialog, verifyMutation } = model;
+  const form = useFormDialogForm(approveSchema, { notes: "" });
   return (
-    <Dialog open={showApproveDialog} onOpenChange={setShowApproveDialog}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Approve & Verify Order</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            This will mark the order as VERIFIED. You can add optional notes below.
-          </p>
-          <Textarea
-            value={approveNotes}
-            onChange={(e) => setApproveNotes(e.target.value)}
-            placeholder="Optional notes..."
-            data-testid="input-approve-notes"
-          />
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="outline" onClick={() => setShowApproveDialog(false)} data-testid="button-cancel-approve">
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                verifyMutation.mutate({ approved: true, notes: approveNotes || undefined });
-                setShowApproveDialog(false);
-              }}
-              disabled={verifyMutation.isPending}
-              data-testid="button-confirm-approve"
-            >
-              <Check className="mr-2 h-4 w-4" />
-              Confirm
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={showApproveDialog}
+      onOpenChange={setShowApproveDialog}
+      form={form}
+      title="Approve & Verify Order"
+      description="This will mark the order as VERIFIED. You can add optional notes below."
+      resetValues={{ notes: "" }}
+      onSubmit={(values) => {
+        verifyMutation.mutate({ approved: true, notes: values.notes || undefined });
+        setShowApproveDialog(false);
+      }}
+      pending={verifyMutation.isPending}
+      submitLabel="Confirm"
+      contentClassName="max-w-md"
+      otherErrors="caller"
+      submitTestId="button-confirm-approve"
+      cancelTestId="button-cancel-approve"
+    >
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label="Notes"
+        testId="input-approve-notes"
+        textareaProps={{ placeholder: "Optional notes..." }}
+      />
+    </FormDialog>
   );
 }

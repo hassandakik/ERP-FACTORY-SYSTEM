@@ -44,7 +44,7 @@ export function StockEntryHistoryEditableDateCell({
   return (
     <button
       type="button"
-      className="cursor-pointer hover:underline hover:text-primary text-left"
+      className="cursor-pointer hover:underline hover:text-primary text-start"
       title="Click to edit date"
       onClick={() => setEditingDateKey(editKey)}
     >

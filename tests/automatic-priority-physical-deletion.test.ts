@@ -22,7 +22,7 @@ const PREFIX = "autodel6";
 const API = "/api/factory/stock-entry/remove";
 const ARTICLE = "AUTO-DEL-6";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let productId: number;
 let orderId: number;
 let allocatedBale: { id: number; referenceNumber: string };

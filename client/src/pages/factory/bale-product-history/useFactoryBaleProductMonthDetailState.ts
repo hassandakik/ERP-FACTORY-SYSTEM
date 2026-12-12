@@ -13,6 +13,9 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { type WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { BaleDetailResponse } from "./types";
+import { API } from "@/lib/api/endpoints";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { baleHistoryColumns } from "./baleHistoryColumns";
 
 const useView = scopedHistoryViewState("factory-bale-month");
 
@@ -36,7 +39,7 @@ export function useFactoryBaleProductMonthDetailState() {
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const accessReady = Boolean(
@@ -79,7 +82,7 @@ export function useFactoryBaleProductMonthDetailState() {
   const data = responseData?.bales;
   const sellingPricePerBale = parseFloat(responseData?.sellingPrice || "0");
 
-  const filteredData = (data || []).filter((bale) => {
+  const toolbarData = (data || []).filter((bale) => {
     const effectiveStatus = getBaleHistoryDisplayStatus(bale);
     if (statusFilter !== "all" && effectiveStatus !== statusFilter) return false;
     if (searchTerm) {
@@ -87,6 +90,14 @@ export function useFactoryBaleProductMonthDetailState() {
     }
     return true;
   });
+  const columnRules = useToolbarColumnRules(
+    toolbarData,
+    baleHistoryColumns,
+    JSON.stringify(["factory-bale-month", selectedCompany?.id, productId, locationId, year, month]),
+    "factory-bale-month",
+    "Bale details"
+  );
+  const filteredData = columnRules.filteredRows;
 
   const monthNames = [
     "",
@@ -152,6 +163,7 @@ export function useFactoryBaleProductMonthDetailState() {
     data,
     sellingPricePerBale,
     filteredData,
+    columnRules,
     monthName,
     formatNumber,
     formatDateTime,

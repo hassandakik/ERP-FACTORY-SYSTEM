@@ -14,6 +14,7 @@ import type {
   StockItemData,
 } from "../stocktransferorder/types";
 import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferOrderFormState() {
   const [, navigate] = useLocation();
@@ -103,50 +104,60 @@ export function useStockTransferOrderFormState() {
   const [detailMonthName, setDetailMonthName] = useState("");
   const [detailDirection, setDetailDirection] = useState<"in" | "out">("out");
 
-  const { data: locations = [] } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
+  const { data: locations = [] } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
 
-  const { data: historyData, isLoading: historyLoading } = useQuery<unknown>({
+  const { data: loadedHistoryData, isLoading: historyPending, isFetching: historyFetching, isError: historyError } = useQuery<unknown>({
     queryKey: [
-      "/api/locations",
+      API.locations.list.path,
       historyLocation?.id,
       "stock-items",
       historyItem?.id,
       "monthly-summary",
-      { startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
+      { companyId: selectedCompany?.id, role: selectedCompany?.role, startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
     ],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const response = await fetch(
         `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
-        { credentials: "include" }
+        { credentials: "include", signal }
       );
       if (!response.ok) throw new Error("Failed to fetch history");
       return response.json();
     },
-    enabled: historyDialogOpen && !!historyItem && !!historyLocation,
+    enabled: !!selectedCompany?.id && historyDialogOpen && !!historyItem && !!historyLocation,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
-  const { data: detailData, isLoading: detailLoading } = useQuery<unknown>({
+  const { data: loadedDetailData, isLoading: detailPending, isFetching: detailFetching, isError: detailError } = useQuery<unknown>({
     queryKey: [
-      "/api/locations",
+      API.locations.list.path,
       historyLocation?.id,
       "stock-items",
       historyItem?.id,
       "monthly-detail",
-      { year: detailYear, month: detailMonth },
+      { companyId: selectedCompany?.id, role: selectedCompany?.role, year: detailYear, month: detailMonth },
     ],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const response = await fetch(
         `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
-        { credentials: "include" }
+        { credentials: "include", signal }
       );
       if (!response.ok) throw new Error("Failed to fetch detail");
       return response.json();
     },
-    enabled: detailOpen && !!historyItem && !!historyLocation && detailMonth > 0,
+    enabled: !!selectedCompany?.id && detailOpen && !!historyItem && !!historyLocation && detailMonth > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
+  // Do not offer facets over stale sensitive history while reauthorizing or after a failed read.
+  const historyData = selectedCompany?.id && !historyError && !historyFetching ? loadedHistoryData : undefined;
+  const detailData = selectedCompany?.id && !detailError && !detailFetching ? loadedDetailData : undefined;
+  const historyLoading = historyPending || historyFetching;
+  const detailLoading = detailPending || detailFetching;
+
   const { data: existingTransfer } = useQuery<ExistingStockTransfer | undefined>({
-    queryKey: ["/api/stock-transfers", editVoucherId],
+    queryKey: [API.stockTransfers.root.path, editVoucherId],
     queryFn: async () => {
       const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
         credentials: "include",

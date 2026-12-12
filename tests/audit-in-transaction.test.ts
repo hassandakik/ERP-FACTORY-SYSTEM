@@ -26,8 +26,8 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 let erp: TestContext;
 let factory: TestContext;
-let agent: request.SuperAgentTest;
-let factoryAgent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
+let factoryAgent: ReturnType<typeof request.agent>;
 let sequence = 0;
 const nextName = (label: string) => `${PREFIX}-${label}-${++sequence}`;
 
@@ -58,8 +58,8 @@ async function withFailingAudit(tableName: string, run: () => Promise<void>): Pr
 const count = async (text: string, params: unknown[]) =>
   Number((await pool.query<{ n: string }>(text, params)).rows[0].n);
 
-async function login(context: TestContext, prefix: string): Promise<request.SuperAgentTest> {
-  const session = request.agent(context.app) as request.SuperAgentTest;
+async function login(context: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
+  const session = request.agent(context.app) as ReturnType<typeof request.agent>;
   const response = await session
     .post("/api/auth/login")
     .send({ username: `${prefix}_testuser`, password: "testpassword123" });

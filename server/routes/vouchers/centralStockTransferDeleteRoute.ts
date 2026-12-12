@@ -4,12 +4,12 @@ import { vouchers } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
-import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import {
   deleteStockTransferVoucher,
   isStockTransferVoucherType,
   StockTransferDeletionError,
-} from "../../services/stockTransferDeletion";
+} from "../../services/stock-transfer-deletion/stockTransferDeletion";
 
 function parseVoucherId(value: unknown): number | null {
   const id = Number(value);

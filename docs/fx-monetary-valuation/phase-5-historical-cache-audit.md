@@ -45,7 +45,7 @@ fresh current Net Position computation on every worker.
 
 ### 3. Rate-save idempotency and audit
 
-`server/services/accounting/exchangeRateWrites.ts` keeps the existing atomic
+`server/services/accounting/exchange-rate-writes/exchangeRateWrites.ts` keeps the existing atomic
 save/audit transaction, and adds:
 
 - Same existing numerical rate => returns the unchanged row without a new

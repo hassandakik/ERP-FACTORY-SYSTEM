@@ -86,7 +86,7 @@ import {
   getPhase5MixDownstreamReconciliation,
   phase5MixDownstreamCsv,
   summarizePhase5MixDownstream,
-} from "../server/services/factory/mixDownstreamAudit";
+} from "../server/services/factory/mix-downstream-audit/mixDownstreamAudit";
 import {
   Phase5ReplayDownstreamBlockedError,
   assertPhase5ReplayScopeSafe,

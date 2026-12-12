@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ParsedContainerPreview } from "../server/routes/import/poImportExcelParser";
-import { createContainerImportPlan } from "../server/services/intercompany/containerImportPlan";
+import { createContainerImportPlan } from "../server/services/intercompany/container-trading-workbook/containerImportPlan";
 
 const sample = (): ParsedContainerPreview => ({
   containerNumber: "MSCU-001",

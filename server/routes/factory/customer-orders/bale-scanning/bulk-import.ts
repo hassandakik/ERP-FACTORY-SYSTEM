@@ -9,10 +9,10 @@ import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../_helpers";
+import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
-import { getProformaCapacitySnapshot } from "../proformaCapacity";
-import { advanceSatisfiedPriorityScanConfigs } from "../priorityScanQueue";
+import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
+import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
@@ -110,11 +110,21 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             }
 
             const [currentOrder] = await tx
-              .select({ status: customerOrders.status })
+              .select({
+                status: customerOrders.status,
+                deletedAt: customerOrders.deletedAt,
+                proformaIdUsed: customerOrders.proformaIdUsed,
+              })
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
-            if (!currentOrder || !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)) {
+            if (
+              !currentOrder ||
+              currentOrder.deletedAt ||
+              currentOrder.proformaIdUsed !== order.proformaIdUsed ||
+              (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
+              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
+            ) {
               return [] as number[];
             }
 

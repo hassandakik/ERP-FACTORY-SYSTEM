@@ -133,11 +133,11 @@ export function RecurringJournalCard({
           onClick={() => update.mutate({ active: !recurring.active })}
         >
           {update.isPending ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
           ) : recurring.active ? (
-            <Pause className="h-4 w-4 mr-2" />
+            <Pause className="h-4 w-4 me-2" />
           ) : (
-            <Play className="h-4 w-4 mr-2" />
+            <Play className="h-4 w-4 me-2" />
           )}
           {recurring.active ? "Pause" : "Resume"}
         </Button>
@@ -222,14 +222,14 @@ export function RecurringJournalCard({
             })
           }
         >
-          {update.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+          {update.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Save className="h-4 w-4 me-2" />}
           Save Settings
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => refreshTemplate.mutate()}>
           {refreshTemplate.isPending ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
           ) : (
-            <RefreshCw className="h-4 w-4 mr-2" />
+            <RefreshCw className="h-4 w-4 me-2" />
           )}
           Refresh Accounts & Amounts
         </Button>

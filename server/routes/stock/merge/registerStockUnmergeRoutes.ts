@@ -3,9 +3,10 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { logAudit } from "../../_helpers";
-import { inventory, stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import { logAudit } from "../../helpers/_helpers";
+import { stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
+import { restoreInventoryRowsTx } from "../../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { inventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { restoreRepointedLinesTx } from "./repointDocumentLines";
 import { z } from "zod";
@@ -86,65 +87,12 @@ export function registerStockUnmergeRoutes(app: Express) {
             };
           });
 
-          // Collect the locations touched by either item in the snapshot
-          const keptLocations = snapEntries.filter((e) => e.stockItemId === keptItemId).map((e) => e.locationId);
-          const dupLocations = snapEntries.filter((e) => e.stockItemId === mergedItemId).map((e) => e.locationId);
-          const allLocations = [...new Set([...keptLocations, ...dupLocations])];
-
-          // Delete current inventory rows for both items at those locations (we'll re-insert from snapshot)
-          if (allLocations.length > 0) {
-            await tx
-              .delete(inventory)
-              .where(
-                and(
-                  eq(inventory.companyId, companyId),
-                  inArray(inventory.locationId, allLocations),
-                  inArray(inventory.stockItemId, [keptItemId, mergedItemId])
-                )
-              );
-          }
-
-          // Re-insert each snapshot row
-          for (const entry of snapEntries) {
-            // Check if a row already exists (e.g. at a location not in our delete list)
-            const [existing] = await tx
-              .select()
-              .from(inventory)
-              .where(
-                and(
-                  eq(inventory.stockItemId, entry.stockItemId),
-                  eq(inventory.locationId, entry.locationId),
-                  eq(inventory.companyId, companyId)
-                )
-              );
-            if (existing) {
-              await tx
-                .update(inventory)
-                .set({
-                  quantity: entry.quantity,
-                  averageRate: entry.averageRate,
-                  totalValue: entry.totalValue,
-                  lastUpdated: new Date(),
-                })
-                .where(
-                  and(
-                    eq(inventory.stockItemId, entry.stockItemId),
-                    eq(inventory.locationId, entry.locationId),
-                    eq(inventory.companyId, companyId)
-                  )
-                );
-            } else {
-              await tx.insert(inventory).values({
-                companyId,
-                stockItemId: entry.stockItemId,
-                locationId: entry.locationId,
-                quantity: entry.quantity,
-                averageRate: entry.averageRate,
-                totalValue: entry.totalValue,
-                lastUpdated: new Date(),
-              });
-            }
-          }
+          // Both items' rows at the snapshot's locations are put back exactly.
+          await restoreInventoryRowsTx(tx, {
+            companyId,
+            stockItemIds: [keptItemId, mergedItemId],
+            snapshot: snapEntries,
+          });
 
           // Wave 15 (M9): the document lines the merge repointed go back to the merged item.
           await restoreRepointedLinesTx(

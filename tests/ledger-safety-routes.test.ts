@@ -18,7 +18,7 @@ import { and, eq, notLike } from "drizzle-orm";
 
 import * as schema from "../shared/schema";
 import { db, pool } from "../server/db";
-import { postErpVoucherTx } from "../server/services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "w9ledger";
@@ -26,8 +26,8 @@ const today = new Date().toISOString().slice(0, 10);
 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let admin: request.SuperAgentTest;
-let manager: request.SuperAgentTest;
+let admin: ReturnType<typeof request.agent>;
+let manager: ReturnType<typeof request.agent>;
 let sequence = 0;
 
 /** A voucher with two lines (cash Dr / sales Cr) written straight to the database. */

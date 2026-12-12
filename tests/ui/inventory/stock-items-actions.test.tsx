@@ -82,6 +82,7 @@ describe("Stock Items – actions", () => {
 
   it("adds, renames and deletes categories", async () => {
     const page = openStockItems({
+      confirmHost: true,
       api: (api) => {
         api.post("/api/stock-categories", { id: 7, name: "Autumn", active: true });
         api.patch("/api/stock-categories/:id", { id: 3, name: "Hot", active: true });
@@ -101,11 +102,14 @@ describe("Stock Items – actions", () => {
     await waitFor(() => expect(page.sent("PATCH", "/api/stock-categories/3")).toEqual([{ name: "Hot" }]));
 
     await page.user.click(screen.getByTestId("button-delete-category-4"));
+    expect(page.api.callsTo("DELETE", "/api/stock-categories/4")).toHaveLength(0);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     await waitFor(() => expect(page.api.callsTo("DELETE", "/api/stock-categories/4")).toHaveLength(1));
   });
 
   it("adds, renames and deletes grades", async () => {
     const page = openStockItems({
+      confirmHost: true,
       api: (api) => {
         api.post("/api/stock-grades", { id: 8, name: "Grade B", active: true });
         api.patch("/api/stock-grades/:id", { id: 2, name: "Premium", active: true });
@@ -126,6 +130,7 @@ describe("Stock Items – actions", () => {
     await waitFor(() => expect(page.sent("PATCH", "/api/stock-grades/2")).toEqual([{ name: "Premium" }]));
 
     await page.user.click(screen.getByTestId("button-delete-grade-2"));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findAllByText(/Grade is in use/)).not.toHaveLength(0);
   });
 

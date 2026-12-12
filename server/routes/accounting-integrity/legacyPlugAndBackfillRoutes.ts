@@ -34,7 +34,7 @@ import {
   applyStockAdjustmentBackfillReversal,
   planStockAdjustmentBackfillReversal,
   type BackfillReversalOptions,
-} from "../../services/accounting/stockAdjustmentBackfillReversal";
+} from "../../services/accounting/stock-adjustment-backfill-reversal/stockAdjustmentBackfillReversal";
 import { resolveRequestCompanyId } from "../../services/security/requestCompanyScope";
 import { computeRawBalance } from "../admin/userManagementRoutes";
 

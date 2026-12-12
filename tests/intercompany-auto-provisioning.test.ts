@@ -4,7 +4,7 @@ import {
   propertiesSupplierCode,
   tradingAccountSpecs,
   uniquePropertiesSupplier,
-} from "../server/services/intercompany/tradingProvisioningPlan";
+} from "../server/services/intercompany/trading-provisioning/tradingProvisioningPlan";
 
 describe("automatic Properties to ERP container trading setup", () => {
   const source = { id: 17, name: "TEST PROPERTIES" };

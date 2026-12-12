@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
@@ -36,8 +37,8 @@ export function AdvancesTabTabsContentSection2({
               <TableRow>
                 <TableHead>Worker</TableHead>
                 <TableHead>Payroll Month</TableHead>
-                <TableHead className="text-right">Repayment Amount</TableHead>
-                <TableHead className="text-right">Advance Remaining After</TableHead>
+                <TableHead className="text-end">Repayment Amount</TableHead>
+                <TableHead className="text-end">Advance Remaining After</TableHead>
                 <TableHead>Date Recorded</TableHead>
               </TableRow>
             </TableHeader>
@@ -55,10 +56,10 @@ export function AdvancesTabTabsContentSection2({
                       <span className="font-medium">{r.workerName || `Employee #${r.employeeId}`}</span>
                     </TableCell>
                     <TableCell>{r.payrollMonth}</TableCell>
-                    <TableCell className="text-right font-mono text-green-600 dark:text-green-400 font-bold">
+                    <TableCell className="text-end font-mono text-success-soft-foreground font-bold">
                       {formatAmount(parseFloat(r.deductionAmount || "0"))}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-muted-foreground">
+                    <TableCell className="text-end font-mono text-muted-foreground">
                       {formatAmount(parseFloat(r.advanceRemaining || "0"))}
                     </TableCell>
                     <TableCell className="text-muted-foreground text-sm">
@@ -127,13 +128,7 @@ export function AdvancesTabDialogSection({
                   <FormItem>
                     <FormLabel>Amount</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
-                        {...field}
-                        data-testid="input-advance-amount"
-                      />
+                      <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-advance-amount" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -216,7 +211,7 @@ export function AdvancesTabDialogSection({
               disabled={advanceMutation.isPending}
               data-testid="button-save-advance"
             >
-              {advanceMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {advanceMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save Advance
             </Button>
           </form>

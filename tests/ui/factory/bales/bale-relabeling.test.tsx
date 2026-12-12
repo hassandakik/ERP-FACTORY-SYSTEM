@@ -7,7 +7,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
-import FactoryBaleRelabeling from "@/pages/factory/FactoryBaleRelabeling";
+import FactoryBaleRelabeling from "@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling";
 import { factoryFullAccess } from "../../pageMocks";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose, FACTORY_AXE } from "../invoices/factoryTestKit";

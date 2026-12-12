@@ -11,7 +11,7 @@ export const stockTransferKinds = {
   status: "text",
   notes: "text",
 } as const;
-export const stockTransferContract = createColumnHeaderContract(stockTransferFields, stockTransferKinds);
+export const stockTransferContract = createColumnHeaderContract(stockTransferFields, stockTransferKinds, true);
 type Row = {
   voucherNumber: string;
   voucherDate: string;

@@ -34,7 +34,7 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
           <div className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-4">
             {showWorkersList && (
               <Button variant="outline" size="sm" onClick={() => setMode("list")} data-testid="button-back-to-workers">
-                <ArrowLeft className="mr-2 h-4 w-4" />
+                <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />
                 Back to Workers
               </Button>
             )}

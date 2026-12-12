@@ -20,7 +20,10 @@ function ContainerCostBreakdown({
     ["Office charges", breakdown.officeCharges],
     ["Transport fees", breakdown.transportFees],
     ["Transfer charges", breakdown.transferCharges],
-    ["Other offloading charges", breakdown.additionalCharges],
+    [
+      container.linkedTrade ? "Recorded local receipt charges" : "Other offloading charges",
+      breakdown.additionalCharges,
+    ],
     ["Offloading & extras total", container.offloadingCharges],
   ] as const;
   return (

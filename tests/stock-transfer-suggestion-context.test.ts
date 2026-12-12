@@ -20,7 +20,7 @@ vi.mock("../server/db", () => ({ db: harness.db }));
 import {
   buildStockTransferByTargetQuantityContext,
   buildStockTransferSuggestionContext,
-} from "../server/services/stockTransferAnalysis";
+} from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
 
 const SOURCE = { id: 1, name: "Hadi 1" };
 const DEST = { id: 2, name: "Kolwezi" };

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
-const service = readModuleFamily("server/services/immutableStockTransferRevisionLifecycle.ts");
+const service = readModuleFamily("server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle.ts");
 const routes = fs.readFileSync("server/routes/vouchers/immutableStockTransferRevisionRoutes.ts", "utf8");
 const registry = fs.readFileSync("server/routes/voucherRoutes.ts", "utf8");
 

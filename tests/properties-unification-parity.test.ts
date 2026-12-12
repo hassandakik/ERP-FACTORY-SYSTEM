@@ -4,8 +4,8 @@ import {
   canUsePropertiesCapability,
   propertiesEffectiveRole,
 } from "../client/src/properties/config/propertiesNavigation";
-import { rentalCurrencyEvidence, hasVerifiedUsdBasis } from "../client/src/properties/config/rentalCurrencyBasis";
-import { hasSingleUsdBasis } from "../client/src/properties/config/rentalReportingPresentation";
+import { rentalCurrencyEvidence, hasVerifiedUsdBasis } from "../client/src/pages/properties/config/rentalCurrencyBasis";
+import { hasSingleUsdBasis } from "../client/src/pages/properties/config/rentalReportingPresentation";
 import {
   paymentHistoryTsv,
   reconciledHistoryTsv,
@@ -16,7 +16,7 @@ import {
   HISTORICAL_RENT_CUTOFF,
   belongsToHistoricalRentSnapshot,
 } from "../client/src/pages/properties/property-rental/historicalRentSnapshot";
-import { hasHassanPropertiesHistoricalReportingPolicy } from "../client/src/properties/config/historicalRentReportingPolicy";
+import { hasHassanPropertiesHistoricalReportingPolicy } from "../client/src/pages/properties/config/historicalRentReportingPolicy";
 
 const hp = { id: 13, code: "HP", companyType: "properties" as const, role: "Admin" };
 const staleDeveloper = { role: "Developer", currentRole: "Developer" };

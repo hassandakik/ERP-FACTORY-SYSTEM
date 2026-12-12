@@ -9,7 +9,7 @@ import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../services/sp
 import { requireSpCompany, getSpAccount } from "./spHelpers";
 import type Decimal from "decimal.js";
 import { parseMoneyInput, toMoney } from "../../lib/money";
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 /** A request number as parseFloat read it, exact (0 when it does not parse). */
 const num = (value: unknown): Decimal =>
@@ -17,7 +17,7 @@ const num = (value: unknown): Decimal =>
 import { resultRows } from "../../lib/queryResult";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
+import { amountish, numberish, spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const createOpeningStockInput = {
   body: z.strictObject({

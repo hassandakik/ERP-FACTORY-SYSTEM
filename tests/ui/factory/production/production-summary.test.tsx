@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import ProductionSummary from "@/pages/factory/ProductionSummary";
+import ProductionSummary from "@/pages/factory/production-summary/ProductionSummary";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { respond, type FakeResponse } from "../../fakeApi";

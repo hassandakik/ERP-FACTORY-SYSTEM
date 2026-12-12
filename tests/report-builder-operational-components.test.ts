@@ -8,13 +8,13 @@ import {
 } from "../shared/reportBuilder/templateDefinition";
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
-import { deriveLogisticsRow } from "../server/services/reportBuilder/operationalDerivations";
-import { allocateDutyEstimate } from "../server/services/reportBuilder/dutyAllocation";
-import { prepareOperationalDataset } from "../server/services/reportBuilder/operationalDataset";
-import { prepareLayoutTable } from "../server/services/reportBuilder/layoutTable";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
-import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/sourceCatalog";
+import { deriveLogisticsRow } from "../server/services/reportBuilder/report-generation/operationalDerivations";
+import { allocateDutyEstimate } from "../server/services/reportBuilder/report-generation/dutyAllocation";
+import { prepareOperationalDataset } from "../server/services/reportBuilder/report-generation/operationalDataset";
+import { prepareLayoutTable } from "../server/services/reportBuilder/report-generation/layoutTable";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/source-engine/sourceCatalog";
 
 const day = "2026-11-24";
 const logistics = operationalConfigSchema.parse({ mode: "logistics", additionalBindingKeys: ["sp"] });

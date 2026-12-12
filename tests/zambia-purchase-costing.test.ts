@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import {
   historicalUsdFromNativeZmw,
   valueZmwPurchaseAtLockedRate,
-} from "../server/services/accounting/zambiaPurchaseCosting";
-import { isUnsupportedNativeZmwPurchase } from "../server/services/accounting/zambiaPurchaseCurrencyGuard";
+} from "../server/services/accounting/zambia/zambiaPurchaseCosting";
+import { isUnsupportedNativeZmwPurchase } from "../server/services/accounting/zambia/zambiaPurchaseCurrencyGuard";
 import { applyExplicitImportCurrency } from "../server/routes/import/poImportCurrency";
 
 describe("Zambia Phase 8 purchase historical inventory basis", () => {

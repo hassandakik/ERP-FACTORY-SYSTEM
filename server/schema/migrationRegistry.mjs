@@ -44,7 +44,7 @@ export const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 /**
  * Load and validate every migration file.
  * @param {string} [directory]
- * @returns {Array<{ id: string, number: number, file: string, sql: string, checksum: string, transactional: boolean }>}
+ * @returns {Array<{ id: string, number: number, file: string, sql: string, checksum: string, transactional: boolean, statements?: string[] }>}
  */
 export function loadMigrations(directory = MIGRATIONS_DIR) {
   const files = readdirSync(directory, { withFileTypes: true })
@@ -66,7 +66,18 @@ export function loadMigrations(directory = MIGRATIONS_DIR) {
     if (transactional && /\bCONCURRENTLY\b/i.test(stripSqlComments(sql))) {
       throw new Error(`${file}: CONCURRENTLY cannot run in a transaction; mark the file ${NO_TRANSACTION_DIRECTIVE}`);
     }
-    return { id: file.slice(0, -4), number: Number(digits), file, sql, checksum: sha256(sql), transactional };
+    const migration = {
+      id: file.slice(0, -4),
+      number: Number(digits),
+      file,
+      sql,
+      checksum: sha256(sql),
+      transactional,
+    };
+    // PostgreSQL runs a multi-statement query string as one implicit transaction,
+    // so CONCURRENTLY would fail: a no-transaction migration runs one statement at a time.
+    if (!transactional) migration.statements = splitNoTransactionStatements(file, sql);
+    return migration;
   });
   migrations.forEach((migration, index) => {
     if (migration.number !== index + 1) {
@@ -76,6 +87,45 @@ export function loadMigrations(directory = MIGRATIONS_DIR) {
     }
   });
   return migrations;
+}
+
+/**
+ * Split a no-transaction migration into single statements. These migrations hold
+ * plain DDL (CREATE INDEX CONCURRENTLY, CREATE EXTENSION ...), so dollar-quoted
+ * bodies are refused rather than parsed.
+ */
+export function splitNoTransactionStatements(file, sql) {
+  const statements = [];
+  let current = "";
+  for (let i = 0; i < sql.length; i += 1) {
+    const ch = sql[i];
+    if (ch === "-" && sql[i + 1] === "-") {
+      const end = sql.indexOf("\n", i);
+      i = end < 0 ? sql.length : end;
+      current += "\n";
+    } else if (ch === "/" && sql[i + 1] === "*") {
+      const end = sql.indexOf("*/", i + 2);
+      if (end < 0) throw new Error(`${file}: unterminated comment`);
+      i = end + 1;
+      current += " ";
+    } else if (ch === "'" || ch === '"') {
+      let j = i + 1;
+      while (j < sql.length && !(sql[j] === ch && sql[j + 1] !== ch)) j += sql[j] === ch ? 2 : 1;
+      if (j >= sql.length) throw new Error(`${file}: unterminated quoted text`);
+      current += sql.slice(i, j + 1);
+      i = j;
+    } else if (ch === "$") {
+      throw new Error(`${file}: ${NO_TRANSACTION_DIRECTIVE} migrations cannot use dollar-quoted bodies`);
+    } else if (ch === ";") {
+      if (current.trim()) statements.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) statements.push(current.trim());
+  if (!statements.length) throw new Error(`${file}: no statements`);
+  return statements;
 }
 
 function stripSqlComments(sql) {

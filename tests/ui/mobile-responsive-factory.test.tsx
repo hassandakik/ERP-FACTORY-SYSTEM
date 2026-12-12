@@ -109,7 +109,7 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
   });
 
   it("mounts bale stock entry on the Factory mobile page with its section tabs", async () => {
-    const { default: BaleStockEntry } = await import("@/pages/factory/BaleStockEntry");
+    const { default: BaleStockEntry } = await import("@/pages/factory/bale-stock-entry/BaleStockEntry");
     renderWithProviders(<BaleStockEntry />);
 
     expect(await screen.findByTestId("tab-stock-entry")).toBeInTheDocument();

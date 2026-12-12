@@ -1,6 +1,6 @@
 // Extracted from ./receipt.ts
 import { createHash } from "node:crypto";
-import { normalizeLinkedLocalCharges,type LinkedLocalCharge } from "./linkedReceiptLocalCharges";
+import { normalizeLinkedLocalCharges,type LinkedLocalCharge } from "./receipt/linkedReceiptLocalCharges";
 import { requireReceivingPairPermission } from "./receivingAccess";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 

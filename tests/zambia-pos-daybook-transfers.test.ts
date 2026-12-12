@@ -12,7 +12,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = `zposxfer${Date.now().toString(36)}`;
 const today = new Date().toISOString().slice(0, 10);
 let ctx: TestContext;
-let cashier: request.SuperAgentTest;
+let cashier: ReturnType<typeof request.agent>;
 let cashierId: string;
 let location3 = 0;
 let incoming = 0;
@@ -77,7 +77,7 @@ beforeAll(async () => {
     "INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1, $2, $3)",
     [cashierId, ctx.companyId, ctx.locationId]
   );
-  cashier = request.agent(ctx.app) as request.SuperAgentTest;
+  cashier = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   expect(
     (await cashier.post("/api/auth/login").send({
       username: `${PREFIX}_cashier`,

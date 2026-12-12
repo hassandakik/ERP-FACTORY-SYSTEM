@@ -10,10 +10,10 @@ import {
   stockItems,
 } from "@shared/schema";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./paymentAllocationCore";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./payment-core/paymentAllocationCore";
 import { assertPhase5MirroredLines } from "./linkedLineGuard";
-import { allocateByWeights, cents, exactPositiveQuantity, requireCostEqual } from "./tradeRevisionMath";
-import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
+import { allocateByWeights, cents, exactPositiveQuantity, requireCostEqual } from "./payment-core/tradeRevisionMath";
+import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
 import { loadTradeTx, rejectEdit, requireUnreceived } from "./tradeSync";
 import type { DbTransaction } from "../../db";
 import type { loadReceivableLinkedTrade } from "./loadReceivableLinkedTrade";
