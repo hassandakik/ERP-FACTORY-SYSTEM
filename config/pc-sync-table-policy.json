@@ -32,7 +32,10 @@
     "user_activity_log": "Per-request telemetry.",
     "user_credential_versions": "Sign-in credential versions.",
     "user_presence": "Live online status.",
-    "whatsapp_settings": "Holds the WhatsApp API token."
+    "whatsapp_settings": "Holds the WhatsApp API token.",
+    "factory_attendance_devices": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",
+    "factory_attendance_device_people": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",
+    "factory_attendance_scan_events": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs."
   },
   "self": {
     "companies": "id"

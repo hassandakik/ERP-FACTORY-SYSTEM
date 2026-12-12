@@ -1,3 +1,4 @@
+import { registerAttendanceDeviceManagement } from "./attendanceDeviceManagementRoutes";
 import type { Database } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -8,6 +9,7 @@ import { factoryAttendance, factoryWorkers } from "@shared/schema";
 import { registerFactoryAttendanceDailyRoutes, getFactoryCompanyId } from "./registerFactoryAttendanceDailyRoutes";
 
 export function registerFactoryAttendanceRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
+  registerAttendanceDeviceManagement(app, requireAuth, db);
   registerFactoryAttendanceDailyRoutes(app, requireAuth, db);
 
   // GET /api/factory/attendance/worker/:workerId?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
