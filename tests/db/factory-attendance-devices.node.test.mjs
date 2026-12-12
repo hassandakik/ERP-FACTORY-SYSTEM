@@ -56,14 +56,16 @@ test(
       const seed = async (code, type) => {
         const {
           rows: [company],
-        } = await client.query("INSERT INTO companies (code,name,company_type) VALUES ($1,$1,$2) RETURNING id", [
+        } = await client.query("INSERT INTO companies (code,name,company_type) VALUES ($1,$2,$3) RETURNING id", [
+          code,
           code,
           type,
         ]);
         const {
           rows: [location],
-        } = await client.query("INSERT INTO locations (company_id,code,name) VALUES ($1,$2,$2) RETURNING id", [
+        } = await client.query("INSERT INTO locations (company_id,code,name) VALUES ($1,$2,$3) RETURNING id", [
           company.id,
+          code,
           code,
         ]);
         if (type === "erp") return { company: company.id, location: location.id, type };
@@ -76,8 +78,8 @@ test(
         const {
           rows: [employee],
         } = await client.query(
-          "INSERT INTO employees (company_id,code,first_name,last_name,join_date) VALUES ($1,$2,$2,'test','2026-12-01') RETURNING id",
-          [company.id, code]
+          "INSERT INTO employees (company_id,code,first_name,last_name,join_date) VALUES ($1,$2,$3,'test','2026-12-01') RETURNING id",
+          [company.id, code, code]
         );
         return { company: company.id, location: location.id, worker: worker.id, employee: employee.id, type };
       };

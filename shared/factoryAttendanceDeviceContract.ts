@@ -42,6 +42,7 @@ export type AttendanceDeviceRow = {
   firmwareVersion: string | null;
   timezone: string;
   enabled: boolean;
+  online: boolean;
   lastSeenAt: string | null;
   lastSyncAt: string | null;
 };

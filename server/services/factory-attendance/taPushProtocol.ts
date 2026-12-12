@@ -85,7 +85,7 @@ export function createAttendanceTimeResolver(timezone: string): (wall: string) =
     const offsets = new Set(
       [-36, -12, 0, 12, 36].map((hours) => {
         const sample = naive + hours * 3_600_000;
-        return wallEpoch(wallAt(format, sample)) - sample;
+        return Date.parse(wallAt(format, sample).replace(" ", "T") + "Z") - sample;
       })
     );
     const matches = [...offsets].map((offset) => naive - offset).filter((instant) => wallAt(format, instant) === wall);
@@ -98,7 +98,7 @@ export function attendanceOptions(serial: string): string {
   // Keep all clock data until it is acknowledged. Never request biometrics or issue destructive commands.
   return [
     `GET OPTION FROM: ${serial}`,
-    "ATTLOGStamp=0",
+    "ATTLOGStamp=None",
     "ErrorDelay=60",
     "Delay=30",
     "TransTimes=00:00;12:00",

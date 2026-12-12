@@ -33,7 +33,15 @@ export async function loadAttendanceDevices(db: Database, companyId: number, dev
     db.select({ id: locations.id, name: locations.name }).from(locations)
       .where(and(eq(locations.companyId, companyId), eq(locations.active, true))).orderBy(asc(locations.name)).limit(1000),
   ]);
-  const base = { companyId, devices: deviceRows, locations: locationRows };
+  const now = Date.now();
+  const base = {
+    companyId,
+    devices: deviceRows.map((device) => ({
+      ...device,
+      online: device.enabled && device.lastSeenAt !== null && now - new Date(device.lastSeenAt).getTime() <= 120_000,
+    })),
+    locations: locationRows,
+  };
   if (!deviceId) return { ...base, people: [], peopleTruncated: false, mappings: [], mappingsMore: false, unknownPins: [] };
   if (!deviceRows.some((device) => device.id === deviceId)) throw new AttendanceDeviceError("Device not found", 404);
   const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
