@@ -98,72 +98,7 @@ export function DeletedItemsSheet({
               </div>
             )}
             {detailItem.type === "voucher" && (
-              <>
-                <Separator />
-                <div>
-                  <p className="text-sm font-medium mb-2">Journal Entries</p>
-                  {entriesLoading ? (
-                    <div className="space-y-2">
-                      {[1, 2, 3].map((i) => (
-                        <Skeleton key={i} className="h-10 w-full" />
-                      ))}
-                    </div>
-                  ) : voucherEntries.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No entries found</p>
-                  ) : (
-                    <div className="rounded-md border overflow-hidden">
-                      <MobileCardsTable className="w-full text-sm">
-                        <thead className="sticky top-0 z-30 bg-muted">
-                          <tr className="border-b bg-muted/40">
-                            <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground">Account</th>
-                            <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground">Debit</th>
-                            <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground">Credit</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {voucherEntries.map((entry, i: number) => (
-                            <tr key={entry.id ?? i} className="border-b last:border-0">
-                              <td className="px-3 py-2">
-                                <p className="font-medium text-xs">{entry.accountName || "—"}</p>
-                                {entry.description && (
-                                  <p className="text-xs text-muted-foreground mt-0.5">{entry.description}</p>
-                                )}
-                              </td>
-                              <td className="px-3 py-2 text-end font-mono text-xs">
-                                {parseFloat(entry.debitAmount || "0") > 0
-                                  ? formatDisplayUsd(parseFloat(entry.debitAmount || "0"), 2)
-                                  : "—"}
-                              </td>
-                              <td className="px-3 py-2 text-end font-mono text-xs">
-                                {parseFloat(entry.creditAmount || "0") > 0
-                                  ? formatDisplayUsd(parseFloat(entry.creditAmount || "0"), 2)
-                                  : "—"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                        <tfoot className="sticky bottom-0 z-20 bg-background">
-                          <tr className="bg-muted/50 font-semibold">
-                            <td className="px-3 py-2 text-xs">Total</td>
-                            <td className="px-3 py-2 text-end font-mono text-xs">
-                              {formatDisplayUsd(
-                                voucherEntries.reduce((s: number, e) => s + parseFloat(e.debitAmount || "0"), 0),
-                                2
-                              )}
-                            </td>
-                            <td className="px-3 py-2 text-end font-mono text-xs">
-                              {formatDisplayUsd(
-                                voucherEntries.reduce((s: number, e) => s + parseFloat(e.creditAmount || "0"), 0),
-                                2
-                              )}
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </MobileCardsTable>
-                    </div>
-                  )}
-                </div>
-              </>
+              <DeletedVoucherEntries entriesLoading={entriesLoading} voucherEntries={voucherEntries} />
             )}
             <Separator />
             <div>
@@ -206,5 +141,78 @@ export function DeletedItemsSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function DeletedVoucherEntries({
+  entriesLoading,
+  voucherEntries,
+}: Pick<ReturnType<typeof useDeletedItemsState>, "entriesLoading" | "voucherEntries">) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <>
+      <Separator />
+      <div>
+        <p className="text-sm font-medium mb-2">Journal Entries</p>
+        {entriesLoading ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : voucherEntries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No entries found</p>
+        ) : (
+          <div className="rounded-md border overflow-hidden">
+            <MobileCardsTable className="w-full text-sm">
+              <thead className="sticky top-0 z-30 bg-muted">
+                <tr className="border-b bg-muted/40">
+                  <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground">Account</th>
+                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground">Debit</th>
+                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground">Credit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {voucherEntries.map((entry, i: number) => (
+                  <tr key={entry.id ?? i} className="border-b last:border-0">
+                    <td className="px-3 py-2">
+                      <p className="font-medium text-xs">{entry.accountName || "—"}</p>
+                      {entry.description && <p className="text-xs text-muted-foreground mt-0.5">{entry.description}</p>}
+                    </td>
+                    <td className="px-3 py-2 text-end font-mono text-xs">
+                      {parseFloat(entry.debitAmount || "0") > 0
+                        ? formatDisplayUsd(parseFloat(entry.debitAmount || "0"), 2)
+                        : "—"}
+                    </td>
+                    <td className="px-3 py-2 text-end font-mono text-xs">
+                      {parseFloat(entry.creditAmount || "0") > 0
+                        ? formatDisplayUsd(parseFloat(entry.creditAmount || "0"), 2)
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="sticky bottom-0 z-20 bg-background">
+                <tr className="bg-muted/50 font-semibold">
+                  <td className="px-3 py-2 text-xs">Total</td>
+                  <td className="px-3 py-2 text-end font-mono text-xs">
+                    {formatDisplayUsd(
+                      voucherEntries.reduce((s: number, e) => s + parseFloat(e.debitAmount || "0"), 0),
+                      2
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-end font-mono text-xs">
+                    {formatDisplayUsd(
+                      voucherEntries.reduce((s: number, e) => s + parseFloat(e.creditAmount || "0"), 0),
+                      2
+                    )}
+                  </td>
+                </tr>
+              </tfoot>
+            </MobileCardsTable>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -59,20 +59,11 @@ export function ReconcileBalancesDialog({
             return (
               <div className="space-y-4">
                 {/* Summary */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                  <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                    <p className="text-xs text-muted-foreground mb-1">Total Advances</p>
-                    <p className="font-bold">{reconcilePreview.totalAdvances}</p>
-                  </div>
-                  <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
-                    <p className="text-xs text-muted-foreground mb-1">Will Change</p>
-                    <p className="font-bold text-warning-soft-foreground">{dirty.length}</p>
-                  </div>
-                  <div className="rounded-md bg-success-soft px-3 py-2 text-center">
-                    <p className="text-xs text-muted-foreground mb-1">Already Correct</p>
-                    <p className="font-bold text-success-soft-foreground">{clean.length}</p>
-                  </div>
-                </div>
+                <ReconcilePreviewSummary
+                  totalAdvances={reconcilePreview.totalAdvances}
+                  dirtyCount={dirty.length}
+                  cleanCount={clean.length}
+                />
 
                 {dirty.length === 0 ? (
                   <div className="py-6 text-center text-sm text-muted-foreground">
@@ -151,5 +142,32 @@ export function ReconcileBalancesDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReconcilePreviewSummary({
+  totalAdvances,
+  dirtyCount,
+  cleanCount,
+}: {
+  totalAdvances: number;
+  dirtyCount: number;
+  cleanCount: number;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
+        <p className="text-xs text-muted-foreground mb-1">Total Advances</p>
+        <p className="font-bold">{totalAdvances}</p>
+      </div>
+      <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
+        <p className="text-xs text-muted-foreground mb-1">Will Change</p>
+        <p className="font-bold text-warning-soft-foreground">{dirtyCount}</p>
+      </div>
+      <div className="rounded-md bg-success-soft px-3 py-2 text-center">
+        <p className="text-xs text-muted-foreground mb-1">Already Correct</p>
+        <p className="font-bold text-success-soft-foreground">{cleanCount}</p>
+      </div>
+    </div>
   );
 }

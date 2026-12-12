@@ -102,20 +102,35 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 </TableCell>
               </TableRow>
             ))}
-            <TableRow className="border-t-2 font-semibold bg-muted/40">
-              <TableCell className="text-center">
-                {menu.active ? "Displayed totals" : "Totals"} ({filtered.length})
-              </TableCell>
-              <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
-              <TableCell colSpan={8} />
-              <TableCell className="text-end">{formatUsd(totals.fee, 0)}</TableCell>
-              <TableCell />
-              <TableCell className="text-end">{formatUsd(totals.duty, 0)}</TableCell>
-              <TableCell colSpan={1} />
-            </TableRow>
+            <GitFlatTotalsRow totals={totals} active={menu.active} count={filtered.length} />
           </TableBody>
         </Table>
       </div>
     </section>
+  );
+}
+
+function GitFlatTotalsRow({
+  totals,
+  active,
+  count,
+}: {
+  totals: ReturnType<typeof gitDetailTotals>;
+  active: boolean;
+  count: number;
+}) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <TableRow className="border-t-2 font-semibold bg-muted/40">
+      <TableCell className="text-center">
+        {active ? "Displayed totals" : "Totals"} ({count})
+      </TableCell>
+      <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
+      <TableCell colSpan={8} />
+      <TableCell className="text-end">{formatUsd(totals.fee, 0)}</TableCell>
+      <TableCell />
+      <TableCell className="text-end">{formatUsd(totals.duty, 0)}</TableCell>
+      <TableCell colSpan={1} />
+    </TableRow>
   );
 }
