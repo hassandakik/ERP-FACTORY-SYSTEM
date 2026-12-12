@@ -107,4 +107,6 @@ export type MachineAttendanceReport = {
   locations: { id: number; name: string }[];
   people: { kind: "worker" | "employee"; personId: number; name: string; code: string | null }[];
   peopleTruncated: boolean;
+  unassignedCount: number;
+  unassignedScans: { id: string; deviceId: number; deviceUserId: string; localAt: string; person: string | null }[];
 };
