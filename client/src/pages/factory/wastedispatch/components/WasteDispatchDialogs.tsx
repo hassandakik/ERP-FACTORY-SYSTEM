@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Loader2, Package, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { fmtKg } from "../utils";
-import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface WasteDispatchPrintBale {
@@ -41,7 +41,6 @@ interface WasteDispatchDialogsProps {
 }
 
 export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
-  const fmt = useWasteDispatchMoney();
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -81,7 +80,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Cost Written Off</span>
-                <span className="font-medium text-destructive">{fmt(props.totalCost)}</span>
+                <span className="font-medium text-destructive"><WasteDispatchViewingAmount value={props.totalCost} /></span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Date</span>
@@ -210,7 +209,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
                         {fmtKg(Number(bale.weightKg))}
                       </td>
                       <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>
-                        {fmt(Number(bale.totalCost))}
+                        <WasteDispatchViewingAmount value={Number(bale.totalCost)} />
                       </td>
                     </tr>
                   ))}
@@ -234,7 +233,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
                         color: "#dc2626",
                       }}
                     >
-                      {fmt(Number(props.printData.totalCostWrittenOff))}
+                      <WasteDispatchViewingAmount value={Number(props.printData.totalCostWrittenOff)} />
                     </td>
                   </tr>
                 </tfoot>

@@ -9,12 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { fmtKg } from "../utils";
-import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import { DispatchHistoryItem, type WasteDispatchModel } from "./DispatchHistoryItem";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
-  const fmt = useWasteDispatchMoney();
   const {
     historyItems,
     historyPagination,
@@ -115,7 +114,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
           <div className="flex flex-col gap-0.5">
             <span className="text-xs text-muted-foreground">Total Amount (Written Off)</span>
             <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-amount">
-              {fmt(historyTotals.amount)}
+              <WasteDispatchViewingAmount value={historyTotals.amount} />
             </span>
           </div>
         </div>

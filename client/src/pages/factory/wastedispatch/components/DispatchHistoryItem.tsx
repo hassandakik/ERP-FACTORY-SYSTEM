@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchHistoryBales } from "../optimizedData";
 import { fmtKg } from "../utils";
-import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -22,7 +22,6 @@ export function DispatchHistoryItem({
   model: WasteDispatchModel;
   dispatch: WasteDispatchModel["historyItems"][number];
 }) {
-  const fmt = useWasteDispatchMoney();
   const { expandedHistoryIds, toggleHistoryItem, handleHistoryPrint, setDeleteDispatchId, historyView } = model;
   const isDetailed = historyView === "detailed";
   const isOpen = isDetailed || expandedHistoryIds.has(dispatch.id);
@@ -85,7 +84,7 @@ export function DispatchHistoryItem({
           </span>
           <span className="text-muted-foreground">{fmtKg(dispatch.totalWeightKg)} kg</span>
           <Badge variant="outline" className="border-destructive/30 text-xs text-destructive">
-            {fmt(dispatch.totalCostWrittenOff)}
+            <WasteDispatchViewingAmount value={dispatch.totalCostWrittenOff} />
           </Badge>
           <ExportButton
             kind="print"
@@ -142,7 +141,6 @@ export function DispatchHistoryItem({
 }
 
 function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
-  const fmt = useWasteDispatchMoney();
   return (
     <div className="overflow-x-auto">
       <MobileCardsTable className="mt-1 w-full min-w-[420px] border-collapse text-xs">
@@ -160,7 +158,7 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
               <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
               <td className="py-1">{bale.productName}</td>
               <td className="py-1 text-end">{fmtKg(Number(bale.weightKg || 0))}</td>
-              <td className="py-1 text-end">{fmt(Number(bale.totalCost || 0))}</td>
+              <td className="py-1 text-end"><WasteDispatchViewingAmount value={Number(bale.totalCost || 0)} /></td>
             </tr>
           ))}
         </tbody>

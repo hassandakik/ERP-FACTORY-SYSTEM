@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { fmtKg } from "./utils";
-import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -45,7 +45,6 @@ export function WasteDispatchCardSection({
   | "isError"
   | "refetch"
 >) {
-  const fmt = useWasteDispatchMoney();
   return (
     <Card>
       <CardHeader className="pb-2 px-4 pt-3">
@@ -155,13 +154,13 @@ export function WasteDispatchCardSection({
                           className="py-2 px-3 text-end text-xs text-muted-foreground"
                           onClick={() => toggleExpandGroup(group.key)}
                         >
-                          {group.avgRate > 0 ? fmt(group.avgRate) : "—"}
+                          <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
                         </TableCell>
                         <TableCell
                           className="py-2 px-3 text-end text-sm font-medium"
                           onClick={() => toggleExpandGroup(group.key)}
                         >
-                          {group.totalCost > 0 ? fmt(group.totalCost) : "—"}
+                          <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
                         </TableCell>
                       </TableRow>
 
@@ -191,10 +190,10 @@ export function WasteDispatchCardSection({
                             <TableCell className="py-1.5 px-3 text-end text-xs">1</TableCell>
                             <TableCell className="py-1.5 px-3 text-end text-xs">{fmtKg(b.weightKg)}</TableCell>
                             <TableCell className="py-1.5 px-3 text-end text-xs text-muted-foreground">
-                              {b.totalCost > 0 ? fmt(b.totalCost) : "—"}
+                              <WasteDispatchViewingAmount value={b.totalCost} positiveOnly />
                             </TableCell>
                             <TableCell className="py-1.5 px-3 text-end text-xs">
-                              {b.totalCost > 0 ? fmt(b.totalCost) : "—"}
+                              <WasteDispatchViewingAmount value={b.totalCost} positiveOnly />
                             </TableCell>
                           </TableRow>
                         ))}
@@ -211,10 +210,10 @@ export function WasteDispatchCardSection({
                   <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
                   <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
                   <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
-                    {grandTotals.bales > 0 && grandTotals.cost > 0 ? fmt(grandTotals.cost / grandTotals.bales) : "—"}
+                    {grandTotals.bales > 0 ? <WasteDispatchViewingAmount value={grandTotals.cost / grandTotals.bales} positiveOnly /> : "—"}
                   </TableCell>
                   <TableCell className="py-2 px-3 text-end text-xs">
-                    {grandTotals.cost > 0 ? fmt(grandTotals.cost) : "—"}
+                    <WasteDispatchViewingAmount value={grandTotals.cost} positiveOnly />
                   </TableCell>
                 </TableRow>
               </TableBody>

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronRight, History, Trash2 } from "lucide-react";
 import type { WasteDispatchHistoryBale } from "./types";
 import { fmtKg } from "./utils";
-import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { EmptyState } from "@/components/ui/page-state";
@@ -30,7 +30,6 @@ export function WasteDispatchHistoryCard({
   | "showAllHistory"
   | "toggleHistoryItem"
 >) {
-  const fmt = useWasteDispatchMoney();
   return (
     <Card>
       <CardHeader className="pb-2 px-4 pt-3 flex flex-row items-center justify-between gap-2">
@@ -76,7 +75,7 @@ export function WasteDispatchHistoryCard({
                         {fmtKg(parseFloat(String(d.totalWeightKg || "0")))} kg
                       </span>
                       <Badge variant="outline" className="text-destructive border-destructive/30 text-xs">
-                        {fmt(parseFloat(String(d.totalCostWrittenOff || "0")))}
+                        <WasteDispatchViewingAmount value={parseFloat(String(d.totalCostWrittenOff || "0"))} />
                       </Badge>
                       <ExportButton
                         kind="print"
@@ -128,7 +127,7 @@ export function WasteDispatchHistoryCard({
                                 <td className="py-1 font-mono text-primary">{b.referenceNumber}</td>
                                 <td className="py-1">{b.productName}</td>
                                 <td className="py-1 text-end">{fmtKg(parseFloat(String(b.weightKg || "0")))}</td>
-                                <td className="py-1 text-end">{fmt(parseFloat(String(b.totalCost || "0")))}</td>
+                                <td className="py-1 text-end"><WasteDispatchViewingAmount value={parseFloat(String(b.totalCost || "0"))} /></td>
                               </tr>
                             ))}
                           </tbody>
@@ -146,13 +145,12 @@ export function WasteDispatchHistoryCard({
                                 )}
                               </td>
                               <td className="pt-1.5 text-end text-destructive">
-                                {fmt(
-                                  dispatchBales.reduce(
-                                    (s: number, b: WasteDispatchHistoryBale) =>
-                                      s + parseFloat(String(b.totalCost || 0)),
+                                <WasteDispatchViewingAmount
+                                  value={dispatchBales.reduce(
+                                    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.totalCost || 0)),
                                     0
-                                  )
-                                )}
+                                  )}
+                                />
                               </td>
                             </tr>
                           </tfoot>

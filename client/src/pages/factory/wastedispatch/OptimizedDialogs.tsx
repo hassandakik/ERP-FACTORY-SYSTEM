@@ -19,6 +19,7 @@ import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
 import { fmtKg } from "./utils";
 import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 
 export function ConfirmDisposalDialog({
   open,
@@ -41,7 +42,6 @@ export function ConfirmDisposalDialog({
   isPending: boolean;
   onConfirm: () => void;
 }) {
-  const fmt = useWasteDispatchMoney();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -65,7 +65,7 @@ export function ConfirmDisposalDialog({
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Cost Written Off</span>
-              <span className="font-medium text-destructive">{fmt(cost)}</span>
+              <span className="font-medium text-destructive"><WasteDispatchViewingAmount value={cost} /></span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Date</span>

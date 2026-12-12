@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { baleMatchesSearch } from "../optimizedData";
 import { fmtKg } from "../utils";
-import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
@@ -39,7 +39,6 @@ function BaleCheckbox(props: { bale: WasteBale; checked: boolean; onToggle: (bal
 }
 
 export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
-  const fmt = useWasteDispatchMoney();
   const {
     search,
     setSearch,
@@ -131,12 +130,12 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
                     <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
                     <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
                     <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
-                      {summaryTotals.bales > 0 && summaryTotals.cost > 0
-                        ? fmt(summaryTotals.cost / summaryTotals.bales)
-                        : "—"}
+                      {summaryTotals.bales > 0 ? (
+                        <WasteDispatchViewingAmount value={summaryTotals.cost / summaryTotals.bales} positiveOnly />
+                      ) : "—"}
                     </TableCell>
                     <TableCell className="px-3 py-2 text-end text-xs">
-                      {summaryTotals.cost > 0 ? fmt(summaryTotals.cost) : "—"}
+                      <WasteDispatchViewingAmount value={summaryTotals.cost} positiveOnly />
                     </TableCell>
                   </TableRow>
                 </TableBody>
@@ -165,7 +164,6 @@ function WasteBaleGroupRow({
   group: WasteDispatchModel["groups"][number];
   model: WasteDispatchModel;
 }) {
-  const fmt = useWasteDispatchMoney();
   const {
     debouncedSearch,
     expandedGroups,
@@ -248,13 +246,13 @@ function WasteBaleGroupRow({
           className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
           onClick={() => toggleExpandGroup(group.productId)}
         >
-          {group.avgRate > 0 ? fmt(group.avgRate) : "—"}
+          <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
         </TableCell>
         <TableCell
           className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
           onClick={() => toggleExpandGroup(group.productId)}
         >
-          {group.totalCost > 0 ? fmt(group.totalCost) : "—"}
+          <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
         </TableCell>
       </TableRow>
 
@@ -293,9 +291,9 @@ function WasteBaleGroupRow({
             <TableCell className="px-3 py-1.5 text-end">1</TableCell>
             <TableCell className="px-3 py-1.5 text-end">{fmtKg(bale.weightKg)}</TableCell>
             <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
-              {bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}
+              <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
             </TableCell>
-            <TableCell className="px-3 py-1.5 text-end">{bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}</TableCell>
+            <TableCell className="px-3 py-1.5 text-end"><WasteDispatchViewingAmount value={bale.totalCost} positiveOnly /></TableCell>
           </TableRow>
         ))}
     </Fragment>
