@@ -16,10 +16,11 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
     () => stockInSalesPeriodColumns(m.grouping, m.periodColumnLabel),
     [m.grouping, m.periodColumnLabel]
   );
+  const complete = m.reportRowsComplete && !m.isLoading && !m.isFetching && !m.isError;
   const rules = useToolbarColumnRules(
-    m.isLoading || m.isError ? [] : m.rows,
+    complete ? m.rows : [],
     columns,
-    `stock-in-sales:${m.selectedCompany?.id ?? "none"}:${m.reportScopeKey}`,
+    JSON.stringify([m.filterScope, m.reportRowsComplete, m.isFetching, m.isError]),
     "stock-in-sales-periods",
     "Stock and sales column filters"
   );
@@ -90,7 +91,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
               ) : (
                 <>
                   {rules.noMatches && <NoMatches colSpan={9} />}
-                  {rules.filteredRows.map((row) => {
+                  {(complete ? rules.filteredRows : m.rows).map((row) => {
                     const profitClass =
                       row.costProfit > 0
                         ? "text-success-soft-foreground"

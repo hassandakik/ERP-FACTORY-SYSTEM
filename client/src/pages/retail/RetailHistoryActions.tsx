@@ -12,13 +12,14 @@ interface RetailHistoryActionsProps {
   submitted: RetailSalesExportFilters | null;
   submit: (filters: RetailSalesExportFilters) => void;
   customer: RetailCustomerSummary | null;
+  headerFilters?: string;
 }
 
 /** Search the history, and export every sale matching the submitted filters as CSV. */
-export function RetailHistoryActions({ draft, submitted, submit, customer }: RetailHistoryActionsProps) {
+export function RetailHistoryActions({ draft, submitted, submit, customer, headerFilters }: RetailHistoryActionsProps) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const { exporting, exportFilteredSales } = useRetailSalesHistoryExport(submitted, customer);
+  const { exporting, exportFilteredSales } = useRetailSalesHistoryExport(submitted, customer, headerFilters);
   // The server requires the same Excel/CSV export permission (exp_excel) as other list exports.
   const canExport = useCanExportExcel("retail.pos").allowed;
   return (

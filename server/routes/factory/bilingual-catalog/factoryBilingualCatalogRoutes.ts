@@ -1,3 +1,5 @@
+import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 import { punctuationInsensitiveSearch } from "../../../lib/searchNormalization";
 import type { Express, Request } from "express";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
@@ -61,6 +63,8 @@ async function sendCategories(req: import("express").Request, res: import("expre
 }
 
 async function sendProducts(req: import("express").Request, res: import("express").Response, companyId: number) {
+  const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: req.query.comparisonKind });
+  if (!reportAccess) return;
   const language = getRequestLanguage(req);
   const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
   const filters = [eq(factoryBaleProducts.companyId, companyId), isNull(factoryBaleProducts.deletedAt)];
@@ -96,11 +100,14 @@ async function sendProducts(req: import("express").Request, res: import("express
     .where(and(...filters))
     .orderBy(asc(factoryBaleProducts.id));
 
+  if (req.query.profile === "price-comparison") {
+    return res.json(rows.map(({product: p}) => ({ companyId: p.companyId, articleCode: p.articleCode, sellingPrice: p.sellingPrice, weightPerBaleKg: p.weightPerBaleKg, categoryId: p.categoryId, active: p.active })));
+  }
   return res.json(
     rows.map(({ product, categoryName, categoryNameAr }) => {
       const resolved = resolveFactoryProductLanguage({ ...product, categoryName, categoryNameAr }, language);
       return {
-        ...product,
+        ...maskCatalogPrices(product, reportAccess.visibility),
         nameEn: product.name,
         nameAr: product.nameAr,
         descriptionEn: product.description,

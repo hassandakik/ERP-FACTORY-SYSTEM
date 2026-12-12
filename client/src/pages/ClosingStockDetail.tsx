@@ -73,7 +73,7 @@ export default function ClosingStockDetail() {
   const items = useLoadedTableColumnMenus(
     allItems,
     closingColumns,
-    [selectedCompany?.id ?? "none", groupId].join("|"),
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
     "closing-stock-items"
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;

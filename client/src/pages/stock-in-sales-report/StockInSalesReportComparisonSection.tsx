@@ -9,10 +9,27 @@ import {
   type MetricKey,
 } from "./useStockInSalesReportComparisonState";
 import { PaginationBar } from "@/components/PaginationBar";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+
+const overallColumns = defineLoadedTableColumns(
+  ["metric"] as const,
+  { metric: "Metric" },
+  { metric: "text" },
+  { metric: (row: (typeof METRICS)[number]) => row.label }
+);
+const periodColumns = defineLoadedTableColumns(
+  ["period", "metric"] as const,
+  { period: "Period", metric: "Metric" },
+  { period: "text", metric: "text" },
+  { period: (line: PeriodLine) => line.row.periodKey, metric: (line: PeriodLine) => line.metric.label }
+);
 
 export function StockInSalesReportComparisonSection({
   data,
   formatPeriod,
+  filterScope,
+  isFetching,
   isLoading,
   itemMetric,
   itemPage,
@@ -30,6 +47,8 @@ export function StockInSalesReportComparisonSection({
   ReturnType<typeof useStockInSalesReportComparisonState>,
   | "data"
   | "formatPeriod"
+  | "filterScope"
+  | "isFetching"
   | "isLoading"
   | "itemMetric"
   | "itemPage"
@@ -44,6 +63,27 @@ export function StockInSalesReportComparisonSection({
   | "sideBLabel"
   | "summary"
 >) {
+  const ready = !!data && !isLoading && !isFetching;
+  const periodReady = ready && data.rowCount === data.rows.length;
+  const periodLines = (data?.rows ?? []).flatMap((row) =>
+    METRICS.map((metric, metricIndex) => ({ row, metric, metricIndex }))
+  );
+  // The side values mix quantities, rates and money. Only labels and period
+  // keys are eligible; never build facets over incomparable financial values.
+  const overallRules = useToolbarColumnRules(
+    ready ? METRICS : [],
+    overallColumns,
+    JSON.stringify([filterScope, ready]),
+    "stock-comparison-overall",
+    "Overall comparison column filters"
+  );
+  const periodRules = useToolbarColumnRules(
+    periodReady ? periodLines : [],
+    periodColumns,
+    JSON.stringify([filterScope, periodReady]),
+    "stock-comparison-period",
+    "Period comparison column filters"
+  );
   return (
     <>
       <section className="space-y-3">
@@ -51,9 +91,11 @@ export function StockInSalesReportComparisonSection({
           <h2 className="text-lg font-semibold">Overall comparison</h2>
           <p className="text-xs text-muted-foreground">All metrics use the same date range and active search filter.</p>
         </div>
+        {overallRules.controls}
         <DataTable
           wrapperClassName="rounded-xl"
           loading={isLoading}
+          emptyMessage={overallRules.noMatches ? "No metrics match the column filters." : undefined}
           columns={[
             { id: "metric", header: "Metric", className: "font-medium", cell: (metric) => metric.label },
             sideColumn<(typeof METRICS)[number]>("a", sideALabel, (metric) =>
@@ -66,7 +108,7 @@ export function StockInSalesReportComparisonSection({
               renderValue(metric.key, metric.kind, summary.difference[metric.key], true)
             ),
           ]}
-          rows={METRICS}
+          rows={ready ? overallRules.filteredRows : METRICS}
           rowKey={(metric) => metric.key}
         />
       </section>
@@ -85,17 +127,21 @@ export function StockInSalesReportComparisonSection({
             </p>
           )}
         </div>
+        {periodRules.controls}
+        {!!data && !periodReady && !isLoading && !isFetching && (
+          <p role="status" className="text-xs text-muted-foreground">Period filters require the complete comparison.</p>
+        )}
         <DataTable
           wrapperClassName="rounded-xl"
           minimumWidth="850px"
           loading={isLoading}
-          emptyMessage="No activity was found for either side with the selected filters."
+          emptyMessage={periodRules.noMatches ? "No period metrics match the column filters." : "No activity was found for either side with the selected filters."}
           columns={[
             {
               id: "period",
               header: "Period",
               className: "align-top font-semibold",
-              rowSpan: (line) => (line.metricIndex === 0 ? METRICS.length : 0),
+              rowSpan: periodRules.active ? undefined : (line) => (line.metricIndex === 0 ? METRICS.length : 0),
               cell: (line) => formatPeriod(line.row),
             },
             {
@@ -114,9 +160,7 @@ export function StockInSalesReportComparisonSection({
               renderValue(metric.key, metric.kind, row.difference[metric.key], true)
             ),
           ]}
-          rows={(data?.rows ?? []).flatMap((row) =>
-            METRICS.map((metric, metricIndex) => ({ row, metric, metricIndex }))
-          )}
+          rows={periodReady ? periodRules.filteredRows : periodLines}
           rowKey={(line) => `${line.row.periodKey}-${line.metric.key}`}
         />
       </section>

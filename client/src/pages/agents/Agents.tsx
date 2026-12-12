@@ -107,7 +107,7 @@ export default function Agents() {
     return displayAccounts.filter((a) => !agentIds.has(a.id) && searchAny(addSearch, a.name, a.code, a.type));
   }, [displayAccounts, agentIds, addSearch]);
 
-  const openingBalanceRequired = !!periodFilter.fromDate;
+  const openingBalanceRequired = true;
   const statement = useMemo(() => {
     if (
       !selectedAccount ||
@@ -140,13 +140,13 @@ export default function Agents() {
 
   const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
   const statementError = transactionsQuery.isError
-    ? "Could not load statement transactions"
+    ? (transactionsQuery.error?.message ?? "Could not load statement transactions")
     : openingBalanceFailed
       ? "Could not load the opening balance"
       : undefined;
   const retryStatement = () => {
     if (transactionsQuery.isError) void transactionsQuery.refetch();
-    if (openingBalanceFailed) void openingBalanceQuery.refetch();
+    else if (openingBalanceFailed) void openingBalanceQuery.refetch();
   };
 
   const handlePeriodChange = useCallback((v: PeriodFilterValue) => setPeriodFilter(v), []);

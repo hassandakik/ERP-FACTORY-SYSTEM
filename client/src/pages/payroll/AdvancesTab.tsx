@@ -32,6 +32,8 @@ export function AdvancesTab(props: AdvancesTabProps) {
     deductionForm,
     deductionMutation,
     deductionsLoading,
+    deductionsFailed,
+    deductionsError,
     deleteAdvanceMutation,
     deleteWorkerDeductionMutation,
     formatAmount,
@@ -211,7 +213,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
         />
 
         {/* ── Worker Deductions sub-tab ── */}
-        <AdvancesTabTabsContentSection
+        {deductionsFailed ? <TabsContent value="worker-deductions"><p role="alert" className="p-4">{deductionsError?.message ?? "Complete worker deductions are unavailable."}</p></TabsContent> : <AdvancesTabTabsContentSection
           deductionsLoading={deductionsLoading}
           deleteWorkerDeductionMutation={deleteWorkerDeductionMutation}
           formatAmount={formatAmount}
@@ -219,7 +221,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
           recordChanges={recordChanges}
           setAddWorkerDeductionDialogOpen={setAddWorkerDeductionDialogOpen}
           workerDeductions={workerDeductions}
-        />
+        />}
       </Tabs>
 
       <AdvanceReassignDialog

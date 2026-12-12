@@ -236,9 +236,10 @@ class ExportAwareWorkbook extends OriginalWorkbook {
 
 (ExcelJS as unknown as { Workbook: WorkbookConstructor }).Workbook = ExportAwareWorkbook as WorkbookConstructor;
 
-export async function writeFile(workbook: ExcelJS.Workbook, filename: string, scope = captureCompanyReadSnapshot()) {
+export async function writeFile(workbook: ExcelJS.Workbook, filename: string, scope = captureCompanyReadSnapshot(), assertBeforeDownload?: () => void) {
   const buffer = await workbook.xlsx.writeBuffer();
   assertCompanyReadSnapshot(scope);
+  assertBeforeDownload?.();
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });

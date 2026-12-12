@@ -25,7 +25,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
   const guard =
     (handler: (req: Request, res: Response) => Promise<Response | void>) =>
     async (req: Request, res: Response, next: NextFunction) => {
-      if (!wantsPagination(req)) return next();
+      if (req.query.history === "complete" || !wantsPagination(req)) return next();
       try {
         await handler(req, res);
       } catch (error: unknown) {

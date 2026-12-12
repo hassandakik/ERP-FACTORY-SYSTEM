@@ -9,9 +9,15 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { OrphanedRecordsResponse, StockGroupArchive } from "./orphanedRecordsTypes";
 import { API } from "@/lib/api/endpoints";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 
 export function useOrphanedRecordsPageModel() {
   const appMode = useAppMode();
+  const companyContext = useOptionalCompany();
+  const company = companyContext?.selectedCompany;
+  const archivesScopeReady = !!company?.id && !companyContext?.isLoading && !companyContext?.isCheckingCompanySession &&
+    !companyContext?.isSyncingCompany && !companyContext?.error;
   const modeApiRequest = getApiRequest(appMode);
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
@@ -36,14 +42,28 @@ export function useOrphanedRecordsPageModel() {
     queryKey: [API.locations.list.path],
   });
 
-  const {
-    data: stockGroupArchives = [],
-    isLoading: archivesLoading,
-    isError: archivesError,
-    refetch: refetchArchives,
-  } = useQuery<StockGroupArchive[]>({
-    queryKey: ["/api/stock-group-archives"],
+  const archiveQuery = useQuery<StockGroupArchive[]>({
+    queryKey: ["/api/stock-group-archives", company?.id, company?.role, appMode],
+    enabled: archivesScopeReady,
+    queryFn: async ({ signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
+      const response = await fetch("/api/stock-group-archives", { credentials: "include", cache: "no-store", signal });
+      if (!response.ok) throw new Error("Unable to load stock archives");
+      const payload = await response.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (!Array.isArray(payload) || payload.some((row) => !row || row.companyId !== company?.id ||
+          !Number.isSafeInteger(row.id) || row.restoredAt != null || row.deletedAt != null)) {
+        throw new Error("Invalid archive company or row scope");
+      }
+      if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate archive rows");
+      return payload;
+    },
   });
+  const archivesLoading = !archivesScopeReady || archiveQuery.isLoading || archiveQuery.isFetching;
+  const archivesError = archiveQuery.isError;
+  const refetchArchives = archiveQuery.refetch;
+  const stockGroupArchives = !archivesLoading && !archivesError && archiveQuery.isSuccess && !archiveQuery.isPlaceholderData
+    ? archiveQuery.data : [];
 
   const restoreArchiveMutation = useMutation({
     mutationFn: async (archiveId: number) => {

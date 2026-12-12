@@ -218,7 +218,7 @@ export default function NetProfitDetails() {
       informationalGroup={
         showGcMovement ? (
           <>
-            {showGcMovement && <GcLshiMovementRow result={gcMovement.result} isPending={gcMovement.isPending} fromDate={fromDate} />}
+            {showGcMovement && <GcLshiMovementRow result={gcMovement.result ?? undefined} isPending={gcMovement.isPending} fromDate={fromDate} />}
             {informationalGroup}
           </>
         ) : (

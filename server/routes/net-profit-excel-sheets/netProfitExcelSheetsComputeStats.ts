@@ -97,7 +97,7 @@ export function netProfitSection(
 
 type SectionDetail = { id: number; name: string; debit: number; credit: number; balance: number };
 
-function sectionDetails(
+export function sectionDetails(
   ctx: NetProfitSheetContext,
   balances: Map<number, { debit: number; credit: number }>,
   section: NetProfitSection,

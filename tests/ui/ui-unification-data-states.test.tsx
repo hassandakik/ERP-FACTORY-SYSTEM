@@ -145,8 +145,16 @@ function openAgentLedger(
     .get("/api/agent-accounts", [
       { id: 1, companyId: 1, accountId: account.id, accountType: account.type, accountName: account.name },
     ])
-    .get("/api/accounts/customer/101/transactions", transactions)
-    .get("/api/accounts/customer/101/pre-period-balance", openingReply);
+    .get("/api/accounts/customer/101/transactions", async req => {
+      const reply = typeof transactions === "function" ? await transactions(req) : transactions;
+      const rowsReply = reply && typeof reply === "object" && "__fakeResponse" in reply ? reply as ReturnType<typeof respond> : respond(200, reply);
+      if (rowsReply.status !== 200) return respond(rowsReply.status, { message: "Could not load statement transactions" });
+      const opening = openingReply();
+      if (opening.status !== 200) return respond(opening.status, { message: "Could not load the opening balance" });
+      if (!Array.isArray(rowsReply.body)) throw new Error("Invalid statement test fixture");
+      const items = rowsReply.body.map(row => ({ kind: "posted", row, memoIndex: null }));
+      return { companyId: 1, snapshotToken: "agent-test", offset: 0, total: items.length, items, nextOffset: null, metadata: { opening: opening.body, postedCount: items.length, memoCount: 0 } };
+    });
 }
 
 it("withholds ledger balances when transactions load but the opening balance fails", async () => {
@@ -179,7 +187,8 @@ it("withholds ledger balances when transactions load but the opening balance fai
   fireEvent.click(within(error.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: "Retry" }));
   expect(await screen.findByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
   expect(screen.getByTestId("row-voucher-91")).toHaveTextContent(/\$\s*55\b/);
-  expect(api.callsTo("GET", "/api/accounts/customer/101/transactions")).toHaveLength(1);
+  expect(api.callsTo("GET", "/api/accounts/customer/101/transactions").length).toBeGreaterThanOrEqual(2);
+  expect(api.callsTo("GET", "/api/accounts/customer/101/pre-period-balance")).toHaveLength(0);
 });
 
 it("separates failed ledger transactions from a successful empty period", async () => {
@@ -200,7 +209,7 @@ it("separates failed ledger transactions from a successful empty period", async 
   expect(screen.getByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
 });
 
-it("withholds cached ledger totals when the opening refresh fails beside newer transactions", async () => {
+it("withholds cached ledger totals when the replacement complete snapshot fails", async () => {
   let failed = false;
   openAgentLedger(
     () => (failed ? respond(503) : respond(200, { balance: 25 })),

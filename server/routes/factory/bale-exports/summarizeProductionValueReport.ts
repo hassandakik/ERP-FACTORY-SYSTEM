@@ -109,7 +109,10 @@ export async function summarizeProductionValueReport({
   ];
   const containerSupplierIdMap = new Map<number, number | null>();
   if (containerIds.length > 0) {
-    const cRows = await pool.query(`SELECT id, supplier_id FROM factory_containers WHERE id = ANY($1)`, [containerIds]);
+    const cRows = await pool.query(
+      `SELECT id, supplier_id FROM factory_containers WHERE id = ANY($1) AND company_id = $2`,
+      [containerIds, companyId]
+    );
     for (const r of cRows.rows) {
       containerSupplierIdMap.set(r.id as number, r.supplier_id as number | null);
     }
@@ -123,7 +126,10 @@ export async function summarizeProductionValueReport({
   ];
   const supplierNameById = new Map<number, string>();
   if (supplierIdsForNames.length > 0) {
-    const sRows = await pool.query(`SELECT id, name FROM factory_suppliers WHERE id = ANY($1)`, [supplierIdsForNames]);
+    const sRows = await pool.query(
+      `SELECT id, name FROM factory_suppliers WHERE id = ANY($1) AND company_id = $2`,
+      [supplierIdsForNames, companyId]
+    );
     for (const r of sRows.rows) {
       supplierNameById.set(r.id as number, r.name as string);
     }

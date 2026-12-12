@@ -41,7 +41,8 @@ function selectedCondition(field: DaybookColumnField, values: readonly HeaderVal
 function conditionSql(field: DaybookColumnField, condition: HeaderCondition, bind: DaybookBind): string {
   const expression = expressions[field];
   if (daybookColumnKinds[field] === "text") {
-    const value = bind(escapeDaybookLikeLiteral(condition.value.toLocaleLowerCase()));
+    const lower = condition.value.toLocaleLowerCase();
+    const value = bind(condition.operator === "contains" ? escapeDaybookLikeLiteral(lower) : lower);
     return condition.operator === "contains"
       ? `LOWER(COALESCE(${expression}, '')) LIKE ('%' || ${value} || '%') ESCAPE '\\'`
       : `LOWER(COALESCE(${expression}, '')) = ${value}`;
@@ -49,7 +50,9 @@ function conditionSql(field: DaybookColumnField, condition: HeaderCondition, bin
   const cast = daybookColumnKinds[field] === "number" ? `NULLIF(${expression}, '')::numeric` : expression;
   const first = bind(condition.value);
   if (condition.operator === "between") return `${cast} BETWEEN ${first} AND ${bind(condition.end!)}`;
-  const operator = condition.operator === "equals" ? "=" : condition.operator === "gte" ? ">=" : "<=";
+  const operators = { equals: "=", gte: ">=", lte: "<=", gt: ">", lt: "<" } as const;
+  if (condition.operator === "contains") throw new Error("Invalid numeric or date condition");
+  const operator = operators[condition.operator];
   return `${cast} ${operator} ${first}`;
 }
 

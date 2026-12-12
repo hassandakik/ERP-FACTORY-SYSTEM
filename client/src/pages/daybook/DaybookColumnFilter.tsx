@@ -33,6 +33,7 @@ export function DaybookColumnFilter({
       selection={filters.filters[field]}
       condition={{
         kind: daybookColumnKinds[field],
+        strictComparisons: true,
         current: filters.conditions?.[field],
         save: (condition) => {
           const next = {

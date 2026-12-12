@@ -54,7 +54,7 @@ export function SectionTable({
   const rules = useLoadedTableColumnMenus(
     rows,
     baleLedgerColumns,
-    [selectedCompany?.id ?? "none", section].join("|"),
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, section]),
     `bale-ledger-${section}`
   );
   const visible = new Set(rules.filteredRows);
