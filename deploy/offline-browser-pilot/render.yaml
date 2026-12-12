@@ -7,7 +7,7 @@ services:
     region: oregon
     autoDeployTrigger: off
     buildCommand: npm ci && node build.mjs
-    startCommand: node deploy/offline-browser-pilot/start.mjs
+    startCommand: node deploy/offline-browser-pilot/startPosPilot.mjs
     healthCheckPath: /api/health/ready
     envVars:
       - key: NODE_VERSION
