@@ -24,6 +24,8 @@ it(
       const inventory = await ledger("INVENTORY", "Asset");
       const cash = await ledger("LOCAL-CASH", "Cash");
       const agent = await ledger("LOCAL-AGENT", "Liability");
+      await w.q("UPDATE containers SET agent='LOCAL-AGENT', duty_fee=11, number_plate='T791FIX' WHERE id=$1", [trade.containerId]);
+      await w.q("INSERT INTO agent_declarant_mappings(agent_name, company_id, ledger_account_id) VALUES ('LOCAL-AGENT',$1,$2)", [companyId, agent]);
       const password = "excel-offload-local-test-pass";
       const [{ username }] = await w.q<{ username: string }>(
         "UPDATE users SET password=$1 WHERE id=$2 RETURNING username",
@@ -124,6 +126,27 @@ it(
         ])
       ).toEqual([{ quantity: "4.000", total_value: "242.75" }]);
       expect(await originalPurchases()).toEqual(before);
+      // The physical row remains OTW at its owner, but the destination's
+      // posted duty is now a due offload. Use the actual $10 credit, not $11.
+      const report = await browser.get("/api/git/agent-duty-summary");
+      expect(report.status, report.text).toBe(200);
+      expect(report.body.agents).toContainEqual(expect.objectContaining({
+        agentName: "LOCAL-AGENT",
+        ledgerBalance: -10,
+        offloadedDutyTotal: 10,
+        openBalance: 10,
+        activePreviewRows: [],
+        openRows: [expect.objectContaining({
+          id: trade.containerId, companyId, offloadDate: input.postingDate,
+          dutyFee: 10, remainingAmount: 10, allocationStatus: "Open",
+        })],
+      }));
+      const all = await browser.get("/api/git/agent-duty-summary").query({ allCompanies: "true" });
+      expect(all.status, all.text).toBe(200);
+      const due = all.body.companies.flatMap((section: { companyId: number; agents: Array<{ openRows: Array<{ id: number }> }> }) =>
+        section.agents.flatMap((summary) => summary.openRows.filter((row) => row.id === trade.containerId).map(() => section.companyId))
+      );
+      expect(due).toEqual([companyId]);
       const retry = await browser.post(url).send(input);
       expect(retry.status, retry.text).toBe(201);
       expect(retry.body).toMatchObject({ receiptId: receive.body.receiptId, replayed: true });
