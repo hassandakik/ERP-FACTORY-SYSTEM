@@ -63,25 +63,29 @@ export async function loadLinkedPostedAgentDuties(companyId: number) {
       voucherEntries,
       and(eq(voucherEntries.voucherId, vouchers.id), eq(voucherEntries.companyId, r.destinationCompanyId))
     )
-    .where(
-      and(
-        eq(r.destinationCompanyId, companyId),
-        activeLinkedReceipt(),
-        isNotNull(linkedReceiptEffectiveDate),
-        // The database has deleted_at, but the legacy ERP Drizzle table does not
-        // declare it. Use the qualified physical column rather than undefined.
-        sql`${containers}."deleted_at" IS NULL`,
-        isNotNull(containers.agent),
-        sql`trim(${containers.agent}) <> ''`,
-        eq(vouchers.sourceModule, "INTERCOMPANY_CONTAINER"),
-        eq(vouchers.currency, "USD"),
-        eq(vouchers.optional, false),
-        isNull(vouchers.deletedAt),
-        isNull(vouchers.reversalOfVoucherId),
-        sql`NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id = ${companyId}
-        AND rev.reversal_of_voucher_id = ${vouchers.id} AND rev.deleted_at IS NULL AND NOT rev.optional)`,
-        isNotNull(voucherEntries.ledgerAccountId),
-        gt(voucherEntries.creditAmount, "0")
-      )
-    );
+    .where(linkedPostedAgentDutyFilter(companyId));
+}
+
+/** The rows a company's linked posted Agent/Duty report includes (exported so its SQL can be checked). */
+export function linkedPostedAgentDutyFilter(companyId: number) {
+  const r = intercompanyDestinationReceipts;
+  return and(
+    eq(r.destinationCompanyId, companyId),
+    activeLinkedReceipt(),
+    isNotNull(linkedReceiptEffectiveDate),
+    // The database has deleted_at, but the legacy ERP Drizzle table does not
+    // declare it. Use the qualified physical column rather than undefined.
+    sql`${containers}."deleted_at" IS NULL`,
+    isNotNull(containers.agent),
+    sql`trim(${containers.agent}) <> ''`,
+    eq(vouchers.sourceModule, "INTERCOMPANY_CONTAINER"),
+    eq(vouchers.currency, "USD"),
+    eq(vouchers.optional, false),
+    isNull(vouchers.deletedAt),
+    isNull(vouchers.reversalOfVoucherId),
+    sql`NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id = ${companyId}
+      AND rev.reversal_of_voucher_id = ${vouchers.id} AND rev.deleted_at IS NULL AND NOT rev.optional)`,
+    isNotNull(voucherEntries.ledgerAccountId),
+    gt(voucherEntries.creditAmount, "0")
+  );
 }
