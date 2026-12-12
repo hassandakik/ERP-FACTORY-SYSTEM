@@ -188,25 +188,30 @@ export function SpReportsTabsSectionTabsContent({
         </>
       ) : null}
 
-      {!splitsLoading && splits.length > 0 && (
-        <div className="space-y-1">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Finalized Splits</h3>
-          {splits.map((s) => (
-            <div
-              key={s.id}
-              className="flex items-center justify-between text-xs py-1.5 border-b border-border/30"
-              data-testid={`row-sp-split-${s.id}`}
-            >
-              <span className="font-mono">{s.periodMonth}</span>
-              <span className="text-muted-foreground">
-                Net {fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0))}
-              </span>
-              <span className="text-success-soft-foreground">Our: {fmt(s.ourShare)}</span>
-              <span className="text-warning-soft-foreground">Sup: {fmt(s.supplierShare)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {!splitsLoading && splits.length > 0 && <FinalizedProfitSplits splits={splits} />}
     </TabsContent>
+  );
+}
+
+function FinalizedProfitSplits({ splits }: Pick<ReturnType<typeof useSpReportsState>, "splits">) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <div className="space-y-1">
+      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Finalized Splits</h3>
+      {splits.map((s) => (
+        <div
+          key={s.id}
+          className="flex items-center justify-between text-xs py-1.5 border-b border-border/30"
+          data-testid={`row-sp-split-${s.id}`}
+        >
+          <span className="font-mono">{s.periodMonth}</span>
+          <span className="text-muted-foreground">
+            Net {fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0))}
+          </span>
+          <span className="text-success-soft-foreground">Our: {fmt(s.ourShare)}</span>
+          <span className="text-warning-soft-foreground">Sup: {fmt(s.supplierShare)}</span>
+        </div>
+      ))}
+    </div>
   );
 }

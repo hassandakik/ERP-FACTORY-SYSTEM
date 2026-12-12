@@ -291,24 +291,7 @@ export default function RetailSalesHistory() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         {sales.map((sale) => (
-          <Card key={sale.id} data-testid="retail-history-sale">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
-                <span data-no-translate>Sale #{sale.id}</span>
-                <span className="text-sm font-normal text-muted-foreground">
-                  {new Date(sale.createdAt).toLocaleString()}
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-no-translate>
-                <span>{sale.customerName || "Walk-in"}</span>
-                <span className="rounded-full bg-muted px-2 py-0.5">{sale.status}</span>
-                {sale.approvedByName && <span>Approved by {sale.approvedByName}</span>}
-              </div>
-              <SaleBreakdown sale={sale} />
-            </CardContent>
-          </Card>
+          <RetailHistorySaleCard key={sale.id} sale={sale} />
         ))}
         {historyQuery.isError && !historyQuery.data ? (
           <ErrorState
@@ -335,5 +318,26 @@ export default function RetailSalesHistory() {
         />
       )}
     </div>
+  );
+}
+
+function RetailHistorySaleCard({ sale }: { sale: Parameters<typeof SaleBreakdown>[0]["sale"] }) {
+  return (
+    <Card data-testid="retail-history-sale">
+      <CardHeader className="pb-2">
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
+          <span data-no-translate>Sale #{sale.id}</span>
+          <span className="text-sm font-normal text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-no-translate>
+          <span>{sale.customerName || "Walk-in"}</span>
+          <span className="rounded-full bg-muted px-2 py-0.5">{sale.status}</span>
+          {sale.approvedByName && <span>Approved by {sale.approvedByName}</span>}
+        </div>
+        <SaleBreakdown sale={sale} />
+      </CardContent>
+    </Card>
   );
 }

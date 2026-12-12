@@ -180,6 +180,32 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
         </TableCell>
       )}
       {visibility.qtyToOrder && <QuantityCell row={row} model={model} />}
+      <SupplierProfitTailCells row={row} model={model} />
+    </TableRow>
+  );
+}
+
+function AverageSellCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  return (
+    <TableCell className="text-end text-sm font-medium py-2.5">
+      <AverageSellValue row={row} model={model} />
+    </TableCell>
+  );
+}
+
+function DubaiPriceCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  return (
+    <TableCell className="text-end text-sm py-2.5 bg-warning-soft">
+      <DubaiPriceValue row={row} model={model} />
+    </TableCell>
+  );
+}
+
+function SupplierProfitTailCells({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  const visibility = model.colVisibility;
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <>
       {visibility.inventoryAvgCost && (
         <TableCell className="text-end text-sm font-mono text-muted-foreground py-2.5">
           {formatDisplayUsd(row.inventoryAvgCost, 2)}
@@ -207,22 +233,6 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
           {row.currentStock > 0 ? row.currentStock.toLocaleString() : <span className="text-xs">—</span>}
         </TableCell>
       )}
-    </TableRow>
-  );
-}
-
-function AverageSellCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
-  return (
-    <TableCell className="text-end text-sm font-medium py-2.5">
-      <AverageSellValue row={row} model={model} />
-    </TableCell>
-  );
-}
-
-function DubaiPriceCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
-  return (
-    <TableCell className="text-end text-sm py-2.5 bg-warning-soft">
-      <DubaiPriceValue row={row} model={model} />
-    </TableCell>
+    </>
   );
 }
