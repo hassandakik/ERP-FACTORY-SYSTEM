@@ -184,72 +184,8 @@ export function registerFinancialSalesRoutes(app: Express) {
           itemsByVoucher.set(item.voucherId!, arr);
         }
 
-        // Keep account lookup separate from sales items so extra ledger/customer
-        // matches never multiply transactions, quantities or amounts.
-        const voucherById = new Map(salesVouchers.map((voucher) => [voucher.id, voucher]));
-        const cashAccountByVoucher = new Map<number, string>();
-        const bankAccountByVoucher = new Map<number, string>();
-        const customerByVoucher = new Map<number, string>();
-        const creditAccountByVoucher = new Map<number, { name: string; linked: boolean }>();
-        for (const entry of paymentEntries) {
-          const voucher = voucherById.get(entry.voucherId);
-          if (!voucher) continue;
-          // A negative sale reverses the payment side.
-          const paymentAmount = salePaymentSideAmount(voucher, itemsByVoucher.get(voucher.id), entry);
-          if (!toMoney(paymentAmount).gt(0)) continue;
-
-          const id = voucher.id;
-          if (entry.customerName && !customerByVoucher.has(id)) {
-            customerByVoucher.set(id, entry.customerName);
-          }
-          if (entry.accountType === "Cash" && entry.accountName && !cashAccountByVoucher.has(id)) {
-            cashAccountByVoucher.set(id, entry.accountName);
-          }
-          const bankName = entry.bankName || (entry.accountType === "Bank" ? entry.accountName : null);
-          if (bankName && !bankAccountByVoucher.has(id)) {
-            bankAccountByVoucher.set(id, bankName);
-          }
-          if (voucher.isCreditSale && entry.accountType === "Asset" && entry.accountName) {
-            const previous = creditAccountByVoucher.get(id);
-            if (!previous || (!previous.linked && entry.customerName)) {
-              creditAccountByVoucher.set(id, { name: entry.accountName, linked: !!entry.customerName });
-            }
-          }
-        }
-
-        const transactions = salesVouchers.map((voucher) => {
-          const items = itemsByVoucher.get(voucher.id) || [];
-          const totalQty = sumMoney(items.map((item) => item.quantity)).toNumber();
-          const totalAmt = signedSaleTotal(voucher, items).toNumber();
-          const cashAccountName = cashAccountByVoucher.get(voucher.id) ?? null;
-          const creditAccountName = creditAccountByVoucher.get(voucher.id)?.name ?? null;
-
-          return {
-            id: voucher.id,
-            voucherNumber: voucher.voucherNumber,
-            voucherDate: voucher.voucherDate,
-            createdAt: voucher.createdAt,
-            description: voucher.description,
-            customerName: customerByVoucher.get(voucher.id) ?? creditAccountName,
-            cashAccountName,
-            paymentAccountName:
-              cashAccountName ??
-              bankAccountByVoucher.get(voucher.id) ??
-              creditAccountName ??
-              (voucher.isCreditSale ? "Customer Credit Account" : null),
-            totalAmount: totalAmt,
-            ...(voucher.currency === "ZMW" || voucher.currency === "CFA"
-              ? {
-                  currency: voucher.currency,
-                  exchangeRate: voucher.exchangeRate,
-                  nativeZmwTotal: nativeZmwById.get(voucher.id),
-                }
-              : {}),
-            totalQuantity: totalQty,
-            itemCount: items.length,
-            items,
-          };
-        });
+        const accounts = indexTransactionPaymentAccounts(salesVouchers, itemsByVoucher, paymentEntries);
+        const transactions = projectFinancialTransactions(salesVouchers, itemsByVoucher, nativeZmwById, accounts);
 
         const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
           startDate,
@@ -267,4 +203,90 @@ export function registerFinancialSalesRoutes(app: Express) {
       }
     }
   );
+}
+
+type SalesVoucher = typeof vouchers.$inferSelect;
+type SalesItemsByVoucher = Map<number, Awaited<ReturnType<typeof loadSalesVoucherItems>>>;
+type SalePaymentEntries = Awaited<ReturnType<typeof loadSalesPaymentEntries>>;
+
+function indexTransactionPaymentAccounts(
+  salesVouchers: SalesVoucher[],
+  itemsByVoucher: SalesItemsByVoucher,
+  paymentEntries: SalePaymentEntries
+) {
+  // Keep account lookup separate from sales items so extra ledger/customer
+  // matches never multiply transactions, quantities or amounts.
+  const voucherById = new Map(salesVouchers.map((voucher) => [voucher.id, voucher]));
+  const cashAccountByVoucher = new Map<number, string>();
+  const bankAccountByVoucher = new Map<number, string>();
+  const customerByVoucher = new Map<number, string>();
+  const creditAccountByVoucher = new Map<number, { name: string; linked: boolean }>();
+  for (const entry of paymentEntries) {
+    const voucher = voucherById.get(entry.voucherId);
+    if (!voucher) continue;
+    // A negative sale reverses the payment side.
+    const paymentAmount = salePaymentSideAmount(voucher, itemsByVoucher.get(voucher.id), entry);
+    if (!toMoney(paymentAmount).gt(0)) continue;
+
+    const id = voucher.id;
+    if (entry.customerName && !customerByVoucher.has(id)) {
+      customerByVoucher.set(id, entry.customerName);
+    }
+    if (entry.accountType === "Cash" && entry.accountName && !cashAccountByVoucher.has(id)) {
+      cashAccountByVoucher.set(id, entry.accountName);
+    }
+    const bankName = entry.bankName || (entry.accountType === "Bank" ? entry.accountName : null);
+    if (bankName && !bankAccountByVoucher.has(id)) {
+      bankAccountByVoucher.set(id, bankName);
+    }
+    if (voucher.isCreditSale && entry.accountType === "Asset" && entry.accountName) {
+      const previous = creditAccountByVoucher.get(id);
+      if (!previous || (!previous.linked && entry.customerName)) {
+        creditAccountByVoucher.set(id, { name: entry.accountName, linked: !!entry.customerName });
+      }
+    }
+  }
+  return { cashAccountByVoucher, bankAccountByVoucher, customerByVoucher, creditAccountByVoucher };
+}
+
+function projectFinancialTransactions(
+  salesVouchers: SalesVoucher[],
+  itemsByVoucher: SalesItemsByVoucher,
+  nativeZmwById: Map<number, string | undefined>,
+  accounts: ReturnType<typeof indexTransactionPaymentAccounts>
+) {
+  const { cashAccountByVoucher, bankAccountByVoucher, customerByVoucher, creditAccountByVoucher } = accounts;
+  return salesVouchers.map((voucher) => {
+    const items = itemsByVoucher.get(voucher.id) || [];
+    const totalQty = sumMoney(items.map((item) => item.quantity)).toNumber();
+    const totalAmt = signedSaleTotal(voucher, items).toNumber();
+    const cashAccountName = cashAccountByVoucher.get(voucher.id) ?? null;
+    const creditAccountName = creditAccountByVoucher.get(voucher.id)?.name ?? null;
+
+    return {
+      id: voucher.id,
+      voucherNumber: voucher.voucherNumber,
+      voucherDate: voucher.voucherDate,
+      createdAt: voucher.createdAt,
+      description: voucher.description,
+      customerName: customerByVoucher.get(voucher.id) ?? creditAccountName,
+      cashAccountName,
+      paymentAccountName:
+        cashAccountName ??
+        bankAccountByVoucher.get(voucher.id) ??
+        creditAccountName ??
+        (voucher.isCreditSale ? "Customer Credit Account" : null),
+      totalAmount: totalAmt,
+      ...(voucher.currency === "ZMW" || voucher.currency === "CFA"
+        ? {
+            currency: voucher.currency,
+            exchangeRate: voucher.exchangeRate,
+            nativeZmwTotal: nativeZmwById.get(voucher.id),
+          }
+        : {}),
+      totalQuantity: totalQty,
+      itemCount: items.length,
+      items,
+    };
+  });
 }

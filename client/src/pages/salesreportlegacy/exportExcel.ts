@@ -1,3 +1,4 @@
+import type { ExcelJS } from "@/lib/excelHelper";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 import { format } from "date-fns";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -20,37 +21,21 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const rate = projection?.amount(1);
   const nativeZmw = currencyCode === "ZMW" && rate != null && rate > 0;
   const project = (amount: number) => (nativeZmw || !projection ? amount : projection.amount(amount));
-  const columns: UniversalExcelColumn[] = [
-    { key: "location", header: "Location", width: 15 },
-    { key: "itemCode", header: "Item Code", width: 15 },
-    { key: "itemName", header: "Item Name", width: 30 },
-    { key: "quantity", header: "Quantity", type: "decimal", width: 10 },
-    { key: "soldPrice", header: "Sold Price", type: "money", numFmt: money, width: 12 },
-    { key: "costPrice", header: "Cost Price", type: "money", numFmt: money, width: 12 },
-    { key: "hassansPrice", header: "Hassan's Price", type: "money", numFmt: money, width: 14 },
-    { key: "unitProfit", header: "Unit Profit", type: "money", numFmt: money, width: 12 },
-    { key: "totalSales", header: "Total Sales", type: "money", numFmt: money, width: 12 },
-    { key: "totalCost", header: "Total Cost", type: "money", numFmt: money, width: 12 },
-    { key: "costProfit", header: "Cost Profit", type: "money", numFmt: money, width: 12 },
-    // Source percentages are already in units 0–100. Do not multiply by 100.
-    { key: "costPercent", header: "Cost %", type: "decimal", numFmt: '0.0"%"', width: 10 },
-    { key: "hassansProfit", header: "Hassan's Profit", type: "money", numFmt: money, width: 14 },
-    { key: "hassansPercent", header: "Hassan's %", type: "decimal", numFmt: '0.0"%"', width: 12 },
-  ];
+  const columns = salesReportColumns(money);
   const rows = salesData.map((source) => {
     const item = nativeZmw ? projectSalesReportItemToZmw(source, rate!) : source;
     return {
       location: item.locationName || "N/A",
       itemCode: item.stockItemCode || "",
       itemName: item.stockItemName,
-      quantity: Number(item.quantity || 0),
-      soldPrice: project(Number(item.actualSellingPrice || 0)),
-      costPrice: project(Number(item.costPrice || 0)),
-      hassansPrice: project(Number(item.configuredSellingPrice || 0)),
-      unitProfit: project(Number(item.actualSellingPrice || 0) - Number(item.costPrice || 0)),
-      totalSales: project(Number(item.totalSales || 0)),
-      totalCost: project(Number(item.totalCost || 0)),
-      costProfit: project(Number(item.costProfit || 0)),
+      quantity: reportNumber(item.quantity),
+      soldPrice: project(reportNumber(item.actualSellingPrice)),
+      costPrice: project(reportNumber(item.costPrice)),
+      hassansPrice: project(reportNumber(item.configuredSellingPrice)),
+      unitProfit: project(reportNumber(item.actualSellingPrice) - reportNumber(item.costPrice)),
+      totalSales: project(reportNumber(item.totalSales)),
+      totalCost: project(reportNumber(item.totalCost)),
+      costProfit: project(reportNumber(item.costProfit)),
       costPercent: item.costProfitPercentage,
       hassansProfit: project(item.configuredProfit),
       hassansPercent: item.configuredProfitPercentage,
@@ -71,11 +56,41 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
     ],
   });
 
+  applyProfitColors(workbook.getWorksheet("Detailed Sales Report")!, rows.length);
+
+  const fileName = "detailed-sales-report-" + format(new Date(), "yyyy-MM-dd") + ".xlsx";
+  await writeFile(workbook, fileName);
+}
+
+function reportNumber(value: string | number | null | undefined): number {
+  return Number(value || 0);
+}
+
+function salesReportColumns(money: string): UniversalExcelColumn[] {
+  return [
+    { key: "location", header: "Location", width: 15 },
+    { key: "itemCode", header: "Item Code", width: 15 },
+    { key: "itemName", header: "Item Name", width: 30 },
+    { key: "quantity", header: "Quantity", type: "decimal", width: 10 },
+    { key: "soldPrice", header: "Sold Price", type: "money", numFmt: money, width: 12 },
+    { key: "costPrice", header: "Cost Price", type: "money", numFmt: money, width: 12 },
+    { key: "hassansPrice", header: "Hassan's Price", type: "money", numFmt: money, width: 14 },
+    { key: "unitProfit", header: "Unit Profit", type: "money", numFmt: money, width: 12 },
+    { key: "totalSales", header: "Total Sales", type: "money", numFmt: money, width: 12 },
+    { key: "totalCost", header: "Total Cost", type: "money", numFmt: money, width: 12 },
+    { key: "costProfit", header: "Cost Profit", type: "money", numFmt: money, width: 12 },
+    // Source percentages are already in units 0–100. Do not multiply by 100.
+    { key: "costPercent", header: "Cost %", type: "decimal", numFmt: '0.0"%"', width: 10 },
+    { key: "hassansProfit", header: "Hassan's Profit", type: "money", numFmt: money, width: 14 },
+    { key: "hassansPercent", header: "Hassan's %", type: "decimal", numFmt: '0.0"%"', width: 12 },
+  ];
+}
+
+function applyProfitColors(worksheet: ExcelJS.Worksheet, rowCount: number) {
   // Preserve the existing red-loss/green-profit signal without changing
   // accounting figures or creating extra columns.
-  const worksheet = workbook.getWorksheet("Detailed Sales Report")!;
   const profitColumns = [8, 11, 12, 13, 14];
-  for (let i = 0; i < rows.length; i += 1) {
+  for (let i = 0; i < rowCount; i += 1) {
     const row = worksheet.getRow(i + 6);
     for (const col of profitColumns) {
       const cell = row.getCell(col);
@@ -84,7 +99,4 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
       else if (value > 0) cell.font = { name: "Aptos", color: { argb: "FF4CAF50" } };
     }
   }
-
-  const fileName = "detailed-sales-report-" + format(new Date(), "yyyy-MM-dd") + ".xlsx";
-  await writeFile(workbook, fileName);
 }

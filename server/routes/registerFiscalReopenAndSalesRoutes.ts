@@ -120,75 +120,10 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         .where(and(...conditions))
         .groupBy(vouchers.locationId, locations.name, locations.code, vouchers.isCreditSale);
 
-      const CREDIT_SALES_ID = -1;
-
-      const salesByLocation = new Map<
-        number,
-        {
-          locationId: number;
-          locationName: string;
-          locationCode: string;
-          totalSales: number;
-          totalTransactions: number;
-          totalQuantity: number;
-          isCreditSale?: boolean;
-        }
-      >();
-
       const retailRows = await loadRetailLocationSales(req.session.currentCompanyId, { startDate, endDate });
-      for (const row of [...rows, ...retailRows]) {
-        const qty = toMoney(row.totalQuantity).toNumber();
-        const amount = toMoney(row.totalSales).toNumber();
-        const txns = parseInt(row.totalTransactions as string);
-
-        if (row.isCreditSale) {
-          const existing = salesByLocation.get(CREDIT_SALES_ID);
-          if (existing) {
-            // Exact per-location totals: float += left residue on the sales report.
-            existing.totalSales = toMoney(existing.totalSales).plus(amount).toNumber();
-            existing.totalTransactions += txns;
-            existing.totalQuantity = toMoney(existing.totalQuantity).plus(qty).toNumber();
-          } else {
-            salesByLocation.set(CREDIT_SALES_ID, {
-              locationId: CREDIT_SALES_ID,
-              locationName: "Credit Sales",
-              locationCode: "CREDIT",
-              totalSales: amount,
-              totalTransactions: txns,
-              totalQuantity: qty,
-              isCreditSale: true,
-            });
-          }
-        } else {
-          if (!row.locationId) continue;
-          const existing = salesByLocation.get(row.locationId);
-          if (existing) {
-            // Exact per-location totals: float += left residue on the sales report.
-            existing.totalSales = toMoney(existing.totalSales).plus(amount).toNumber();
-            existing.totalTransactions += txns;
-            existing.totalQuantity = toMoney(existing.totalQuantity).plus(qty).toNumber();
-          } else {
-            salesByLocation.set(row.locationId, {
-              locationId: row.locationId,
-              locationName: row.locationName || "Unknown",
-              locationCode: row.locationCode || "",
-              totalSales: amount,
-              totalTransactions: txns,
-              totalQuantity: qty,
-              isCreditSale: false,
-            });
-          }
-        }
-      }
-
+      const salesByLocation = summarizeLocationSales([...rows, ...retailRows]);
       const displayByLocation = await loadFinancialSalesLocationNativeTotals(conditions);
-      for (const row of retailRows) {
-        const id = row.isCreditSale ? CREDIT_SALES_ID : row.locationId;
-        if (!id) continue;
-        const group = displayByLocation.get(id) ?? emptyLocationDisplaySales();
-        for (const amount of row.usdSaleAmounts ?? [row.totalSales]) addLocationUsdSales(group, amount);
-        displayByLocation.set(id, group);
-      }
+      appendRetailViewingTotals(displayByLocation, retailRows);
       res.json(
         Array.from(salesByLocation.values()).map((row) => {
           const display = displayByLocation.get(row.locationId);
@@ -261,4 +196,65 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+const CREDIT_SALES_ID = -1;
+type LocationSalesRow = {
+  locationId: number | null;
+  locationName: string | null;
+  locationCode: string | null;
+  isCreditSale: boolean | null;
+  totalSales: string;
+  totalQuantity: string;
+  totalTransactions: string;
+};
+type LocationSummary = {
+  locationId: number;
+  locationName: string;
+  locationCode: string;
+  totalSales: number;
+  totalTransactions: number;
+  totalQuantity: number;
+  isCreditSale: boolean;
+};
+
+function summarizeLocationSales(rows: LocationSalesRow[]) {
+  const salesByLocation = new Map<number, LocationSummary>();
+  for (const row of rows) {
+    const id = row.isCreditSale ? CREDIT_SALES_ID : row.locationId;
+    if (!id) continue;
+    const qty = toMoney(row.totalQuantity).toNumber();
+    const amount = toMoney(row.totalSales).toNumber();
+    const txns = parseInt(row.totalTransactions as string);
+    const existing = salesByLocation.get(id);
+    if (existing) {
+      existing.totalSales = toMoney(existing.totalSales).plus(amount).toNumber();
+      existing.totalTransactions += txns;
+      existing.totalQuantity = toMoney(existing.totalQuantity).plus(qty).toNumber();
+    } else {
+      salesByLocation.set(id, {
+        locationId: id,
+        locationName: row.isCreditSale ? "Credit Sales" : row.locationName || "Unknown",
+        locationCode: row.isCreditSale ? "CREDIT" : row.locationCode || "",
+        totalSales: amount,
+        totalTransactions: txns,
+        totalQuantity: qty,
+        isCreditSale: Boolean(row.isCreditSale),
+      });
+    }
+  }
+  return salesByLocation;
+}
+
+function appendRetailViewingTotals(
+  displayByLocation: Awaited<ReturnType<typeof loadFinancialSalesLocationNativeTotals>>,
+  retailRows: Awaited<ReturnType<typeof loadRetailLocationSales>>
+) {
+  for (const row of retailRows) {
+    const id = row.isCreditSale ? CREDIT_SALES_ID : row.locationId;
+    if (!id) continue;
+    const group = displayByLocation.get(id) ?? emptyLocationDisplaySales();
+    for (const amount of row.usdSaleAmounts ?? [row.totalSales]) addLocationUsdSales(group, amount);
+    displayByLocation.set(id, group);
+  }
 }
