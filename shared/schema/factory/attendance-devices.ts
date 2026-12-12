@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, check, foreignKey, index, integer, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+import {
+  bigserial,
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
 import { companies, locations } from "../common";
 import { employees } from "../erp/parties";
 import { factoryWorkers } from "./workers-payroll";
@@ -27,8 +39,16 @@ export const factoryAttendanceDevices = pgTable(
   (t) => [
     unique("fad_serial_uq").on(t.serialNumber),
     unique("fad_scope_uq").on(t.companyId, t.id),
-    foreignKey({ name: "fad_factory_company_fk", columns: [t.companyId, t.companyType], foreignColumns: [companies.id, companies.companyType] }).onDelete("restrict"),
-    foreignKey({ name: "fad_location_fk", columns: [t.companyId, t.locationId], foreignColumns: [locations.companyId, locations.id] }).onDelete("restrict"),
+    foreignKey({
+      name: "fad_factory_company_fk",
+      columns: [t.companyId, t.companyType],
+      foreignColumns: [companies.id, companies.companyType],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "fad_location_fk",
+      columns: [t.companyId, t.locationId],
+      foreignColumns: [locations.companyId, locations.id],
+    }).onDelete("restrict"),
     check("fad_factory_company_ck", sql`${t.companyType} in ('factory', 'factory_v2')`),
     check("fad_serial_ck", sql`btrim(${t.serialNumber}) <> ''`),
     check("fad_timezone_ck", sql`btrim(${t.timezone}) <> ''`),
@@ -55,9 +75,21 @@ export const factoryAttendanceDevicePeople = pgTable(
   },
   (t) => [
     unique("fadp_device_pin_uq").on(t.companyId, t.deviceId, t.deviceUserId),
-    foreignKey({ name: "fadp_device_fk", columns: [t.companyId, t.deviceId], foreignColumns: [factoryAttendanceDevices.companyId, factoryAttendanceDevices.id] }).onDelete("restrict"),
-    foreignKey({ name: "fadp_worker_fk", columns: [t.companyId, t.workerId], foreignColumns: [factoryWorkers.companyId, factoryWorkers.id] }).onDelete("restrict"),
-    foreignKey({ name: "fadp_employee_fk", columns: [t.companyId, t.employeeId, t.employeeType], foreignColumns: [employees.companyId, employees.id, employees.employeeType] }).onDelete("restrict"),
+    foreignKey({
+      name: "fadp_device_fk",
+      columns: [t.companyId, t.deviceId],
+      foreignColumns: [factoryAttendanceDevices.companyId, factoryAttendanceDevices.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "fadp_worker_fk",
+      columns: [t.companyId, t.workerId],
+      foreignColumns: [factoryWorkers.companyId, factoryWorkers.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "fadp_employee_fk",
+      columns: [t.companyId, t.employeeId, t.employeeType],
+      foreignColumns: [employees.companyId, employees.id, employees.employeeType],
+    }).onDelete("restrict"),
     check("fadp_one_person_ck", sql`num_nonnulls(${t.workerId}, ${t.employeeId}) = 1`),
     check("fadp_employee_type_ck", sql`${t.employeeType} = 'Employee'`),
     check("fadp_pin_ck", sql`btrim(${t.deviceUserId}) <> ''`),
@@ -86,9 +118,25 @@ export const factoryAttendanceScanEvents = pgTable(
     processedAt: timestamp("processed_at", { withTimezone: true }),
   },
   (t) => [
-    foreignKey({ name: "fase_device_fk", columns: [t.companyId, t.deviceId], foreignColumns: [factoryAttendanceDevices.companyId, factoryAttendanceDevices.id] }).onDelete("restrict"),
-    foreignKey({ name: "fase_location_fk", columns: [t.companyId, t.locationId], foreignColumns: [locations.companyId, locations.id] }).onDelete("restrict"),
-    unique("fase_event_uq").on(t.companyId, t.deviceId, t.deviceUserId, t.deviceLocalAt, t.punchState, t.verifyMode, t.workCode),
+    foreignKey({
+      name: "fase_device_fk",
+      columns: [t.companyId, t.deviceId],
+      foreignColumns: [factoryAttendanceDevices.companyId, factoryAttendanceDevices.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "fase_location_fk",
+      columns: [t.companyId, t.locationId],
+      foreignColumns: [locations.companyId, locations.id],
+    }).onDelete("restrict"),
+    unique("fase_event_uq").on(
+      t.companyId,
+      t.deviceId,
+      t.deviceUserId,
+      t.deviceLocalAt,
+      t.punchState,
+      t.verifyMode,
+      t.workCode
+    ),
     check("fase_pin_ck", sql`btrim(${t.deviceUserId}) <> ''`),
     check("fase_timezone_ck", sql`btrim(${t.deviceTimezone}) <> ''`),
     index("fase_company_time_idx").on(t.companyId, t.occurredAt),

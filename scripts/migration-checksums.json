@@ -316,6 +316,10 @@
     {
       "id": "0079_portable_management_guard_scope",
       "checksum": "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
+    },
+    {
+      "id": "0080_factory_attendance_devices",
+      "checksum": "7c308cc9fe0edccb1b0c0b6bfac1a9e7ef90e96c4b2a3355a366d92e746ba12b"
     }
   ]
 }
