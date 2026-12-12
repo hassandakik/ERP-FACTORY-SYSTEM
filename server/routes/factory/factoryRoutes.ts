@@ -103,7 +103,11 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
         // This one customer change route owns an atomic reversal/repost under
         // the parent order lock. All other legacy mutations remain guarded.
         const scopedCustomerChange = req.method === "PATCH" && suffix === "change-customer";
+        // Linking a proforma is reference-only, with its own order lock,
+        // customer/capacity checks and signed reconciliation guard.
+        const scopedProformaLink = req.method === "PATCH" && suffix === "link-proforma";
         if (
+          !scopedProformaLink &&
           !scopedCustomerChange &&
           !dispatchOperation &&
           !priorityQueueOnly &&
