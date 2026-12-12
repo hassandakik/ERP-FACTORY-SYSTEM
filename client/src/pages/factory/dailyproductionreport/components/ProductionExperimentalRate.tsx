@@ -28,7 +28,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
     totalKg > 0 &&
     [value, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedValue, totalKg, result].every(Number.isFinite);
   const breakdown = valid
-    ? `(${decimal(value)} − (${decimal(wasteKg)} kg × ${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
+    ? `($${decimal(value)} − (${decimal(wasteKg)} kg × $${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
     : "Calculation unavailable";
 
   return (
