@@ -93,31 +93,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
             data-testid="period-filter-dispatch-history"
           />
         </div>
-        <div
-          className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-slate-50/80 p-3 dark:bg-slate-950/40 sm:grid-cols-3 sm:p-4"
-          data-testid="bar-history-totals"
-        >
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Total Qty (Bales)</span>
-            <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-bales">
-              {historyTotals.bales.toLocaleString("en-US")}
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Weight className="h-3 w-3" /> Total KG
-            </span>
-            <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-kg">
-              {fmtKg(historyTotals.weightKg)} kg
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Total Amount (Written Off)</span>
-            <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-amount">
-              <WasteDispatchViewingAmount value={historyTotals.amount} />
-            </span>
-          </div>
-        </div>
+        <DispatchHistoryTotals historyTotals={historyTotals} />
       </CardHeader>
       <CardContent className="p-0">
         {historyLoading && !historyItems.length ? (
@@ -158,5 +134,35 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function DispatchHistoryTotals({ historyTotals }: Pick<WasteDispatchModel, "historyTotals">) {
+  return (
+    <div
+      className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-slate-50/80 p-3 dark:bg-slate-950/40 sm:grid-cols-3 sm:p-4"
+      data-testid="bar-history-totals"
+    >
+      <div className="flex flex-col gap-0.5">
+        <span className="text-xs text-muted-foreground">Total Qty (Bales)</span>
+        <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-bales">
+          {historyTotals.bales.toLocaleString("en-US")}
+        </span>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Weight className="h-3 w-3" /> Total KG
+        </span>
+        <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-kg">
+          {fmtKg(historyTotals.weightKg)} kg
+        </span>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-xs text-muted-foreground">Total Amount (Written Off)</span>
+        <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-amount">
+          <WasteDispatchViewingAmount value={historyTotals.amount} />
+        </span>
+      </div>
+    </div>
   );
 }

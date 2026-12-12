@@ -15,7 +15,6 @@ import { OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
 import { OffloadDetailReceiptNotes } from "./OffloadDetailReceiptNotes";
 
 export default function OffloadDetail() {
-  const projection = useUsdReportProjection();
   const offloadDetailData = useOffloadDetailData();
   const { copy, navigate, handleBack, id, recordChanges, offload, isLoading, isError, error, toggleOptionalMutation } =
     offloadDetailData;
@@ -60,37 +59,7 @@ export default function OffloadDetail() {
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
         {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
-        <RowsExportMenu
-          title={`Offload ${offload?.containerNumber ?? ""} Stock Items`}
-          sheetName="Stock Items"
-          rows={sortedItems}
-          columns={[
-            { header: "Item", value: (item) => offloadItemDisplayName(item) },
-            { header: copy.offloaded, value: (item) => item.quantity, type: "number" },
-            {
-              header: copy.returned,
-              value: (item) => (Number(item.returnedQty || 0) ? -Number(item.returnedQty) : null),
-              type: "number",
-            },
-            { header: copy.netQty, value: (item) => item.netQty ?? item.quantity, type: "number" },
-            { header: "Rate", value: (item) => projection.amount(item.rate), type: "unit-price" },
-            { header: copy.originalLanded, value: (item) => projection.amount(item.totalValue), type: "money" },
-          ]}
-          footer={
-            offload
-              ? [
-                  "Total",
-                  offload.items.reduce((sum, item) => sum + Number(item.quantity), 0),
-                  offload.items.reduce((sum, item) => sum + Number(item.returnedQty || 0), 0),
-                  Number(offload.netTotalBales ?? offload.totalBales),
-                  null,
-                  projection.amount(itemsTotal),
-                ]
-              : undefined
-          }
-          currencyCode={projection.currencyCode}
-          resource="erp.containers"
-        />
+        <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
       </PageHeader>
 
       {isLoading ? (
@@ -146,5 +115,48 @@ export default function OffloadDetail() {
         </div>
       )}
     </div>
+  );
+}
+
+function OffloadStockExport({
+  offload,
+  sortedItems,
+  itemsTotal,
+  copy,
+}: Pick<ReturnType<typeof useOffloadDetailData>, "offload" | "copy"> &
+  Pick<ReturnType<typeof useOffloadDetailTotals>, "sortedItems" | "itemsTotal">) {
+  const projection = useUsdReportProjection();
+  return (
+    <RowsExportMenu
+      title={`Offload ${offload?.containerNumber ?? ""} Stock Items`}
+      sheetName="Stock Items"
+      rows={sortedItems}
+      columns={[
+        { header: "Item", value: (item) => offloadItemDisplayName(item) },
+        { header: copy.offloaded, value: (item) => item.quantity, type: "number" },
+        {
+          header: copy.returned,
+          value: (item) => (Number(item.returnedQty || 0) ? -Number(item.returnedQty) : null),
+          type: "number",
+        },
+        { header: copy.netQty, value: (item) => item.netQty ?? item.quantity, type: "number" },
+        { header: "Rate", value: (item) => projection.amount(item.rate), type: "unit-price" },
+        { header: copy.originalLanded, value: (item) => projection.amount(item.totalValue), type: "money" },
+      ]}
+      footer={
+        offload
+          ? [
+              "Total",
+              offload.items.reduce((sum, item) => sum + Number(item.quantity), 0),
+              offload.items.reduce((sum, item) => sum + Number(item.returnedQty || 0), 0),
+              Number(offload.netTotalBales ?? offload.totalBales),
+              null,
+              projection.amount(itemsTotal),
+            ]
+          : undefined
+      }
+      currencyCode={projection.currencyCode}
+      resource="erp.containers"
+    />
   );
 }

@@ -57,24 +57,7 @@ export function ReplacePrepaidContainerDialog({
             <ViewUsd value={replaceTarget?.dutyFee ?? 0} precision={0} /> duty).
           </DialogDescription>
         </DialogHeader>
-        {replaceAmountWarning && (
-          <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground flex items-start gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning-soft-foreground" />
-            <div className="flex-1">
-              <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
-              <p>
-                Old:{" "}
-                <span className="font-mono font-semibold">
-                  <ViewUsd value={replaceAmountWarning.oldAmount} precision={0} />
-                </span>{" "}
-                → New:{" "}
-                <span className="font-mono font-semibold">
-                  <ViewUsd value={replaceAmountWarning.newAmount} precision={0} />
-                </span>
-              </p>
-            </div>
-          </div>
-        )}
+        {replaceAmountWarning && <ReplacementDutyWarning warning={replaceAmountWarning} />}
         <div className="max-h-64 overflow-y-auto rounded-md border divide-y text-xs">
           {remainingTransitRows.length === 0 ? (
             <p className="py-4 px-3 text-center text-muted-foreground italic">
@@ -135,5 +118,30 @@ export function ReplacePrepaidContainerDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReplacementDutyWarning({
+  warning,
+}: {
+  warning: NonNullable<Parameters<typeof ReplacePrepaidContainerDialog>[0]["replaceAmountWarning"]>;
+}) {
+  return (
+    <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground flex items-start gap-2">
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning-soft-foreground" />
+      <div className="flex-1">
+        <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
+        <p>
+          Old:{" "}
+          <span className="font-mono font-semibold">
+            <ViewUsd value={warning.oldAmount} precision={0} />
+          </span>{" "}
+          → New:{" "}
+          <span className="font-mono font-semibold">
+            <ViewUsd value={warning.newAmount} precision={0} />
+          </span>
+        </p>
+      </div>
+    </div>
   );
 }

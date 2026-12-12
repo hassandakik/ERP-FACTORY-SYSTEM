@@ -36,48 +36,10 @@ export function AgentCardSection({
   | "setShowAdjForm"
   | "showAdjForm"
 >) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border-b">
       {adjustments.length > 0 && (
-        <div className="px-3 pt-2 space-y-1">
-          {adjustments.map((a) => (
-            <div key={a.id} className="flex items-center gap-2 text-xs">
-              <span className="flex-1 text-foreground truncate">{a.description}</span>
-              <span
-                className={cn(
-                  "font-semibold tabular-nums shrink-0",
-                  a.type === "debit" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                )}
-              >
-                {a.type === "debit" ? "+" : "−"}
-                {formatUsd(a.amount, 0)}
-              </span>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "text-[11px] shrink-0 no-default-active-elevate",
-                  a.type === "debit"
-                    ? "text-success-soft-foreground border-success"
-                    : "text-destructive-soft-foreground border-destructive"
-                )}
-              >
-                {a.type === "debit" ? "Dr" : "Cr"}
-              </Badge>
-              <button
-                onClick={async () => {
-                  if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
-                }}
-                disabled={deleteAdjMutation.isPending}
-                className="shrink-0 text-muted-foreground hover:text-destructive-soft-foreground transition-colors disabled:opacity-40"
-                title="Remove"
-                data-testid={`button-delete-adj-${a.id}`}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-        </div>
+        <AgentAdjustmentList adjustments={adjustments} deleteAdjMutation={deleteAdjMutation} />
       )}
       {showAdjForm ? (
         <div className="px-3 py-2 flex items-center gap-1.5 flex-wrap">
@@ -268,6 +230,53 @@ export function AgentCardNoteEditor({
       <button onClick={cancelNote} title="Cancel" className="mt-0.5 text-muted-foreground hover:text-foreground">
         <XIcon className="h-4 w-4" />
       </button>
+    </div>
+  );
+}
+
+function AgentAdjustmentList({
+  adjustments,
+  deleteAdjMutation,
+}: Pick<ReturnType<typeof useAgentCardState>, "adjustments" | "deleteAdjMutation">) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <div className="px-3 pt-2 space-y-1">
+      {adjustments.map((a) => (
+        <div key={a.id} className="flex items-center gap-2 text-xs">
+          <span className="flex-1 text-foreground truncate">{a.description}</span>
+          <span
+            className={cn(
+              "font-semibold tabular-nums shrink-0",
+              a.type === "debit" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
+            )}
+          >
+            {a.type === "debit" ? "+" : "−"}
+            {formatUsd(a.amount, 0)}
+          </span>
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-[11px] shrink-0 no-default-active-elevate",
+              a.type === "debit"
+                ? "text-success-soft-foreground border-success"
+                : "text-destructive-soft-foreground border-destructive"
+            )}
+          >
+            {a.type === "debit" ? "Dr" : "Cr"}
+          </Badge>
+          <button
+            onClick={async () => {
+              if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
+            }}
+            disabled={deleteAdjMutation.isPending}
+            className="shrink-0 text-muted-foreground hover:text-destructive-soft-foreground transition-colors disabled:opacity-40"
+            title="Remove"
+            data-testid={`button-delete-adj-${a.id}`}
+          >
+            <Trash2 className="h-3 w-3" />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

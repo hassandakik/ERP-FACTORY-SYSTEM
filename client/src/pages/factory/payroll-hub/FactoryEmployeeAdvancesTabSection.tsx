@@ -50,7 +50,6 @@ export function FactoryEmployeeAdvancesTabSection({
   | "isError"
   | "refetch"
 >) {
-  const fmtUsd = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     isLoading || isError ? [] : advances,
@@ -126,72 +125,88 @@ export function FactoryEmployeeAdvancesTabSection({
             </TableRow>
           ) : (
             shown.map((adv) => (
-              <TableRow key={adv.id} className="hover:bg-muted/40" data-testid={`row-advance-${adv.id}`}>
-                <TableCell className="font-medium py-3">
-                  {adv.firstName} {adv.lastName}
-                </TableCell>
-                <TableCell className="py-3 text-sm text-muted-foreground">{adv.advanceDate}</TableCell>
-                <TableCell className="py-3 text-end font-mono text-sm">{fmtUsd(adv.amount)}</TableCell>
-                <TableCell className="py-3 text-end font-mono text-sm">
-                  {adv.fullyPaid ? (
-                    <span className="text-muted-foreground/40">—</span>
-                  ) : (
-                    <span className="text-warning-soft-foreground">{fmtUsd(adv.remainingBalance)}</span>
-                  )}
-                </TableCell>
-                <TableCell className="py-3">
-                  <Badge
-                    variant="secondary"
-                    className={`text-xs no-default-active-elevate ${
-                      adv.fullyPaid
-                        ? "bg-success-soft text-success-soft-foreground"
-                        : "bg-warning-soft text-warning-soft-foreground"
-                    }`}
-                  >
-                    {adv.fullyPaid ? "Paid" : "Open"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="py-3 text-sm text-muted-foreground max-w-32 truncate">
-                  {adv.notes || "—"}
-                </TableCell>
-                <TableCell className="py-3">
-                  {recordChanges.allowed && (
-                    <div className="flex gap-1 justify-end">
-                      {!adv.fullyPaid && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setRepayOpen(adv);
-                            setRepayForm({
-                              repaymentDate: today(),
-                              amount: adv.remainingBalance,
-                              cashAccountId: "",
-                              notes: "",
-                            });
-                          }}
-                          data-testid={`button-repay-${adv.id}`}
-                        >
-                          <RotateCcw className="h-3 w-3 me-1" /> Repay
-                        </Button>
-                      )}
-                      <Button
-                        aria-label="Delete"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => setDeleteConfirm(adv)}
-                        data-testid={`button-delete-advance-${adv.id}`}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  )}
-                </TableCell>
-              </TableRow>
+              <EmployeeAdvanceRow key={adv.id} {...{ adv, recordChanges, setRepayOpen, setRepayForm, setDeleteConfirm }} />
             ))
           )}
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+function EmployeeAdvanceRow({
+  adv,
+  recordChanges,
+  setRepayOpen,
+  setRepayForm,
+  setDeleteConfirm,
+}: Pick<
+  ReturnType<typeof useFactoryEmployeeAdvancesTabState>,
+  "recordChanges" | "setRepayOpen" | "setRepayForm" | "setDeleteConfirm"
+> & { adv: Row }) {
+  const fmtUsd = useDisplayUsdFormatter();
+  return (
+    <TableRow className="hover:bg-muted/40" data-testid={`row-advance-${adv.id}`}>
+      <TableCell className="font-medium py-3">
+        {adv.firstName} {adv.lastName}
+      </TableCell>
+      <TableCell className="py-3 text-sm text-muted-foreground">{adv.advanceDate}</TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm">{fmtUsd(adv.amount)}</TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm">
+        {adv.fullyPaid ? (
+          <span className="text-muted-foreground/40">—</span>
+        ) : (
+          <span className="text-warning-soft-foreground">{fmtUsd(adv.remainingBalance)}</span>
+        )}
+      </TableCell>
+      <TableCell className="py-3">
+        <Badge
+          variant="secondary"
+          className={`text-xs no-default-active-elevate ${
+            adv.fullyPaid
+              ? "bg-success-soft text-success-soft-foreground"
+              : "bg-warning-soft text-warning-soft-foreground"
+          }`}
+        >
+          {adv.fullyPaid ? "Paid" : "Open"}
+        </Badge>
+      </TableCell>
+      <TableCell className="py-3 text-sm text-muted-foreground max-w-32 truncate">
+        {adv.notes || "—"}
+      </TableCell>
+      <TableCell className="py-3">
+        {recordChanges.allowed && (
+          <div className="flex gap-1 justify-end">
+            {!adv.fullyPaid && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setRepayOpen(adv);
+                  setRepayForm({
+                    repaymentDate: today(),
+                    amount: adv.remainingBalance,
+                    cashAccountId: "",
+                    notes: "",
+                  });
+                }}
+                data-testid={`button-repay-${adv.id}`}
+              >
+                <RotateCcw className="h-3 w-3 me-1" /> Repay
+              </Button>
+            )}
+            <Button
+              aria-label="Delete"
+              size="icon"
+              variant="ghost"
+              onClick={() => setDeleteConfirm(adv)}
+              data-testid={`button-delete-advance-${adv.id}`}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        )}
+      </TableCell>
+    </TableRow>
   );
 }
