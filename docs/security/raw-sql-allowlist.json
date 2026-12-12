@@ -12675,7 +12675,7 @@
       "reason": "The IN-list is built from integer primary keys read from the companies table (no request input) and coerced with Number(); an integer column cannot carry SQL syntax."
     },
     {
-      "id": "f1a78393964cc707d3b5",
+      "id": "b091276c6608424045c4",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",
@@ -12684,16 +12684,16 @@
       "dynamicInputs": [
         {
           "expression": "customerLinksBody(\"$1\")",
-          "source": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts:98; server/services/accounting/balances/partyLineRules.ts:67–77",
-          "validation": "placeholderOrLiteral validates the literal placeholder; readSql at 205–210 converts $1/$2 into Drizzle parameters."
+          "source": "The module calls customerLinksBody with the literal \"$1\" in loadNativeMovements; the helper is in balances/partyLineRules.ts.",
+          "validation": "placeholderOrLiteral accepts only placeholders, integer literals or qualified columns. Module-private readSql converts every $1/$2 token to bound Drizzle companyId/businessDate parameters."
         },
         {
           "expression": "noNonCustomerTarget(\"p\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:81–84; literal p supplied by loadNativeMovements",
-          "validation": "assertSqlAlias validates the alias; target columns come from the fixed NON_CUSTOMER_TARGET_COLUMNS constant."
+          "source": "The posted-line CASE uses literal alias \"p\" and the fixed NON_CUSTOMER_TARGET_COLUMNS array in partyLineRules.ts.",
+          "validation": "assertSqlAlias validates the alias and all column names come from the application-owned immutable target list."
         }
       ],
-      "reason": "The accounting attribution fragments are constructed by the shared ledger helpers with literal placeholder and alias; readSql binds company and business date on the transaction."
+      "reason": "Reviewed the modified read-only native-movement query including latest_fx/manual_keys: the added Zambia audit-evidence branches are static SQL, scoped by bound company and business date, with stored JSON inspected as data rather than interpolated syntax. The only dynamic SQL text remains the two fixed ledger-attribution fragments; all runtime company and date values are bound."
     },
     {
       "id": "f1f7337845b87a6f906e",
