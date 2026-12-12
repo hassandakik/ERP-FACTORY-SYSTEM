@@ -35,38 +35,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
   const { fd, clearFilters, handleExportToExcel, handleExportDetailedToExcel, editMutation, voidMutation } =
     factoryDaybookActions;
 
-  const deleteMutation = useMutation({
-    mutationFn: async (entryId: number) => {
-      const res = await factoryApiRequest("DELETE", `/api/factory/daybook/entry/${entryId}`);
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(result.message || "Daybook deletion / reversal failed");
-      return result;
-    },
-    onSuccess: (result: { reversed?: boolean; replayed?: boolean }) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      if (result.reversed) {
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/production-target-bonuses/weekly-reconciliation"],
-        });
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-        void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-        fd.toast({
-          title: result.replayed ? "Bonus already reversed" : "Bonus payment removed and reversed",
-          description:
-            "Cash / Bank and Deposit Expense were offset. Original and reversal vouchers remain in audit history; this bonus cannot be paid again.",
-        });
-      } else {
-        fd.toast({ title: "Entry deleted", description: "The daybook entry has been permanently removed." });
-      }
-      fd.setDeleteEntry(null);
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      fd.toast({ title: "Delete failed", description: e.message, variant: "destructive" });
-    },
-  });
+  const deleteMutation = useFactoryDaybookDelete(fd);
 
   const isCostEditable = (entry: DaybookEntry) => {
     if (!fd.isAdminOrOwner) return false;
@@ -221,3 +190,39 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
 }
 
 export type FactoryDaybookModel = ReturnType<typeof useFactoryDaybookModel>;
+
+function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>["fd"]) {
+  const deleteMutation = useMutation({
+    mutationFn: async (entryId: number) => {
+      const res = await factoryApiRequest("DELETE", `/api/factory/daybook/entry/${entryId}`);
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.message || "Daybook deletion / reversal failed");
+      return result;
+    },
+    onSuccess: (result: { reversed?: boolean; replayed?: boolean }) => {
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      if (result.reversed) {
+        void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
+        void queryClient.invalidateQueries({
+          queryKey: ["/api/factory/production-target-bonuses/weekly-reconciliation"],
+        });
+        void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
+        void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+        fd.toast({
+          title: result.replayed ? "Bonus already reversed" : "Bonus payment removed and reversed",
+          description:
+            "Cash / Bank and Deposit Expense were offset. Original and reversal vouchers remain in audit history; this bonus cannot be paid again.",
+        });
+      } else {
+        fd.toast({ title: "Entry deleted", description: "The daybook entry has been permanently removed." });
+      }
+      fd.setDeleteEntry(null);
+    },
+    onError: (e: ClientErrorLike) => {
+      if (e?._handledGlobally) return;
+      fd.toast({ title: "Delete failed", description: e.message, variant: "destructive" });
+    },
+  });
+  return deleteMutation;
+}

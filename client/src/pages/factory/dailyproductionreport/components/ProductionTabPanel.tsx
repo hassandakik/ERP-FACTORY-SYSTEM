@@ -57,8 +57,6 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
     stepDates,
     valuationMode,
   } = useProductionTabPanelState(props);
-  const projection = useUsdReportProjection();
-  const overviewExport = productionOverviewExport(data, costsHidden, valuationMode, projection);
   return (
     <>
       {/* ── Production tab ── */}
@@ -129,18 +127,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
               <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
 
-            <RowsExportMenu
-              title="Production Overview"
-              sheetName="Products"
-              rows={overviewExport.products}
-              columns={overviewExport.productColumns}
-              extraSheets={[
-                { name: "Mix Batches", rows: overviewExport.batches, columns: overviewExport.batchColumns },
-              ]}
-              period={{ from: data?.from ?? null, to: data?.to ?? null }}
-              currencyCode={projection.currencyCode}
-              resource="factory.production"
-            />
+            <ProductionOverviewExportMenu {...{ data, costsHidden, valuationMode }} />
 
             {data && !costsHidden && (
               <div
@@ -319,5 +306,26 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         errorMessage={selectedMixBatchError ? "Unable to load this mix batch's details. Please try again." : null}
       />
     </>
+  );
+}
+
+function ProductionOverviewExportMenu({
+  data,
+  costsHidden,
+  valuationMode,
+}: Pick<ReturnType<typeof useProductionTabPanelState>, "data" | "costsHidden" | "valuationMode">) {
+  const projection = useUsdReportProjection();
+  const overviewExport = productionOverviewExport(data, costsHidden, valuationMode, projection);
+  return (
+    <RowsExportMenu
+      title="Production Overview"
+      sheetName="Products"
+      rows={overviewExport.products}
+      columns={overviewExport.productColumns}
+      extraSheets={[{ name: "Mix Batches", rows: overviewExport.batches, columns: overviewExport.batchColumns }]}
+      period={{ from: data?.from ?? null, to: data?.to ?? null }}
+      currencyCode={projection.currencyCode}
+      resource="factory.production"
+    />
   );
 }

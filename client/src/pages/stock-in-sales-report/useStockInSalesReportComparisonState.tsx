@@ -215,21 +215,7 @@ export function useStockInSalesReportComparisonState() {
   const itemTotalPages = Math.max(1, Math.ceil(itemRules.filteredRows.length / ITEM_PAGE_SIZE));
   const pagedItemRows = itemRules.filteredRows.slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
 
-  const formatMetric = (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
-    if (kind === "qty") return formatNumber(value, 3);
-    if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
-    if (projection.currencyCode !== "USD") {
-      const converted = projection.amount(value);
-      if (converted !== null) {
-        const label =
-          projection.currencyCode === "CFA"
-            ? `CFA ${formatNumber(Math.abs(converted), 2)}`
-            : formatMoneyDisplay(Math.abs(converted), { currency: projection.currencyCode });
-        return `${value < 0 ? "-" : ""}${label}`;
-      }
-    }
-    return `${value < 0 ? "-" : ""}$ ${formatNumber(Math.abs(value), key === "avgProfitPerBale" ? 2 : 6)}`;
-  };
+  const formatMetric = createComparisonMetricFormatter(formatAmount, projection);
 
   const differenceClass = (value: number) =>
     value > 0
@@ -327,5 +313,26 @@ export function useStockInSalesReportComparisonState() {
     sortedLocations,
     summary,
     swapSides,
+  };
+}
+
+function createComparisonMetricFormatter(
+  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"],
+  projection: ReturnType<typeof useUsdReportProjection>
+) {
+  return (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
+    if (kind === "qty") return formatNumber(value, 3);
+    if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
+    if (projection.currencyCode !== "USD") {
+      const converted = projection.amount(value);
+      if (converted !== null) {
+        const label =
+          projection.currencyCode === "CFA"
+            ? `CFA ${formatNumber(Math.abs(converted), 2)}`
+            : formatMoneyDisplay(Math.abs(converted), { currency: projection.currencyCode });
+        return `${value < 0 ? "-" : ""}${label}`;
+      }
+    }
+    return `${value < 0 ? "-" : ""}$ ${formatNumber(Math.abs(value), key === "avgProfitPerBale" ? 2 : 6)}`;
   };
 }

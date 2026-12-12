@@ -48,49 +48,11 @@ export function useFactoryShippingContainersData({
   const activeError = activeQuery.isError;
   const activeComplete = activeQuery.data?.complete === true && !activeError;
 
-  const completedQuery = useQuery<CompleteOrderList<ShippingRow>>({
-    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-complete", selectedCompany?.role),
-    queryFn: ({ signal }) => readCompleteOrderSummary<ShippingRow>(LIST_KEY + "?isDone=true&pageSize=500", signal),
-    enabled: doneExpanded && Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-    staleTime: 60_000,
-  });
-  const doneComplete = completedQuery.data?.complete === true && !completedQuery.isError;
-  const useFallback = doneExpanded && (completedQuery.isError || completedQuery.data?.complete === false);
-  const {
-    data: donePageData,
-    isLoading: donePageLoading,
-    isError: donePageError,
-  } = useQuery<{
-    rows: ShippingRow[];
-    total: number;
-    totalPages: number;
-  }>({
-    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
-    queryFn: async ({ signal }) => {
-      const response = await fetch(LIST_KEY + "?isDone=true&page=" + donePage + "&pageSize=100", {
-        credentials: "include",
-        signal,
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error("Failed to load completed shipping containers");
-      const rows: ShippingRow[] = await response.json();
-      const total = Number(response.headers.get("X-Total-Count")) || rows.length;
-      const totalPages = Number(response.headers.get("X-Total-Pages")) || (total > 0 ? 1 : 0);
-      return { rows, total, totalPages };
-    },
-    enabled: useFallback && Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-  });
-  const completeDoneRows = doneComplete ? completedQuery.data?.rows : undefined;
-  const done = useMemo(
-    () => completeDoneRows?.slice((donePage - 1) * 100, donePage * 100) ?? donePageData?.rows ?? [],
-    [completeDoneRows, donePage, donePageData?.rows]
+  const { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError } = useCompletedShippingRows(
+    selectedCompany,
+    donePage,
+    doneExpanded
   );
-  const doneTotal = completeDoneRows?.length ?? donePageData?.total ?? 0;
-  const doneTotalPages = completeDoneRows ? Math.ceil(completeDoneRows.length / 100) : (donePageData?.totalPages ?? 0);
-  const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
-  const doneError = useFallback && donePageError;
 
   const { data: trackingData = [] } = useQuery<TrackingRow[]>({
     queryKey: companyQueryKey("/api/factory/invoice-container-tracking", selectedCompany?.id, selectedCompany?.role),
@@ -227,4 +189,55 @@ export function useFactoryShippingContainersData({
     deleteRowMutation,
     handleShippingInvoiceFileChange,
   };
+}
+
+function useCompletedShippingRows(
+  selectedCompany: NonNullable<ReturnType<typeof useOptionalCompany>>["selectedCompany"] | undefined,
+  donePage: number,
+  doneExpanded: boolean
+) {
+  const completedQuery = useQuery<CompleteOrderList<ShippingRow>>({
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-complete", selectedCompany?.role),
+    queryFn: ({ signal }) => readCompleteOrderSummary<ShippingRow>(LIST_KEY + "?isDone=true&pageSize=500", signal),
+    enabled: doneExpanded && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
+    staleTime: 60_000,
+  });
+  const doneComplete = completedQuery.data?.complete === true && !completedQuery.isError;
+  const useFallback = doneExpanded && (completedQuery.isError || completedQuery.data?.complete === false);
+  const {
+    data: donePageData,
+    isLoading: donePageLoading,
+    isError: donePageError,
+  } = useQuery<{
+    rows: ShippingRow[];
+    total: number;
+    totalPages: number;
+  }>({
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
+    queryFn: async ({ signal }) => {
+      const response = await fetch(LIST_KEY + "?isDone=true&page=" + donePage + "&pageSize=100", {
+        credentials: "include",
+        signal,
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Failed to load completed shipping containers");
+      const rows: ShippingRow[] = await response.json();
+      const total = Number(response.headers.get("X-Total-Count")) || rows.length;
+      const totalPages = Number(response.headers.get("X-Total-Pages")) || (total > 0 ? 1 : 0);
+      return { rows, total, totalPages };
+    },
+    enabled: useFallback && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
+  });
+  const completeDoneRows = doneComplete ? completedQuery.data?.rows : undefined;
+  const done = useMemo(
+    () => completeDoneRows?.slice((donePage - 1) * 100, donePage * 100) ?? donePageData?.rows ?? [],
+    [completeDoneRows, donePage, donePageData?.rows]
+  );
+  const doneTotal = completeDoneRows?.length ?? donePageData?.total ?? 0;
+  const doneTotalPages = completeDoneRows ? Math.ceil(completeDoneRows.length / 100) : (donePageData?.totalPages ?? 0);
+  const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
+  const doneError = useFallback && donePageError;
+  return { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError };
 }

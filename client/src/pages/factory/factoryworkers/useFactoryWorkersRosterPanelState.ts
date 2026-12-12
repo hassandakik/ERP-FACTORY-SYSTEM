@@ -22,7 +22,6 @@ export interface FactoryWorkersModelProps {
 }
 
 export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: FactoryWorkersModelProps) {
-  const exportProjection = useUsdReportProjection();
   const formatUsd = useDisplayUsdFormatter();
   const { toast } = useToast();
   const {
@@ -80,7 +79,6 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     showCategories,
   } = model;
 
-  const [pdfBusy, setPdfBusy] = useState(false);
   const money = (amount: number) => formatUsd(amount, 0, 2);
   const kpiCards = [
     { label: "Total", value: String(workers?.length ?? 0), icon: Users },
@@ -92,55 +90,7 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     { label: "Total Remaining", value: formatUsd(totalRemainingToBePaid, 2), icon: WalletCards, emphasis: true },
   ];
 
-  type WorkerRow = (typeof filteredWorkers)[number];
-  // PDF carries the same columns as the salaries Excel, with the Due Today amounts shown on screen.
-  const pdfColumns: PeopleExportColumn<WorkerRow>[] = [
-    { header: "#", type: "integer", value: (worker, index) => rosterRowNumbers.get(worker.id) ?? index + 1 },
-    { header: "Code", value: (worker) => worker.employeeCode ?? "" },
-    { header: "Name", value: (worker) => worker.fullName },
-    { header: "Position", value: (worker) => worker.position ?? "" },
-    { header: "Department", value: (worker) => worker.department ?? "" },
-    { header: "Salary Type", value: (worker) => worker.salaryType || "Monthly" },
-    { header: "Base Salary", type: "money", value: (worker) => Number(worker.baseSalary || 0) || 0 },
-    {
-      header: "Due Today",
-      type: "money",
-      value: (worker) => {
-        const net = amountDue[worker.id]?.net;
-        return typeof net === "number" && Number.isFinite(net) ? net : null;
-      },
-    },
-  ];
-  const exportPdf = async () => {
-    setPdfBusy(true);
-    try {
-      const salaryTotal = filteredWorkers.reduce((sum, worker) => sum + (Number(worker.baseSalary || 0) || 0), 0);
-      const dueTotal = filteredWorkers.reduce((sum, worker) => {
-        const net = amountDue[worker.id]?.net;
-        return sum + (typeof net === "number" && Number.isFinite(net) ? net : 0);
-      }, 0);
-      await exportPeopleTablePdf(
-        projectPeopleReport(
-          {
-            title: "Factory Workers — Salaries",
-            fileStem: "workers salaries",
-            columns: pdfColumns,
-            rows: filteredWorkers,
-            footer: [null, "", `Total Workers: ${filteredWorkers.length}`, "", "", "TOTAL", salaryTotal, dueTotal],
-          },
-          exportProjection
-        )
-      );
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setPdfBusy(false);
-    }
-  };
+  const { pdfBusy, exportPdf } = useWorkerRosterPdf(model, toast);
 
   const filterChips = [
     positionFilter !== "all" && {
@@ -238,4 +188,60 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     uniquePositions,
     uniqueSalaryTypes,
   };
+}
+
+function useWorkerRosterPdf(model: FactoryWorkersModelProps["model"], toast: ReturnType<typeof useToast>["toast"]) {
+  const { filteredWorkers, rosterRowNumbers, amountDue } = model;
+  const exportProjection = useUsdReportProjection();
+  const [pdfBusy, setPdfBusy] = useState(false);
+  type WorkerRow = (typeof filteredWorkers)[number];
+  // PDF carries the same columns as the salaries Excel, with the Due Today amounts shown on screen.
+  const pdfColumns: PeopleExportColumn<WorkerRow>[] = [
+    { header: "#", type: "integer", value: (worker, index) => rosterRowNumbers.get(worker.id) ?? index + 1 },
+    { header: "Code", value: (worker) => worker.employeeCode ?? "" },
+    { header: "Name", value: (worker) => worker.fullName },
+    { header: "Position", value: (worker) => worker.position ?? "" },
+    { header: "Department", value: (worker) => worker.department ?? "" },
+    { header: "Salary Type", value: (worker) => worker.salaryType || "Monthly" },
+    { header: "Base Salary", type: "money", value: (worker) => Number(worker.baseSalary || 0) || 0 },
+    {
+      header: "Due Today",
+      type: "money",
+      value: (worker) => {
+        const net = amountDue[worker.id]?.net;
+        return typeof net === "number" && Number.isFinite(net) ? net : null;
+      },
+    },
+  ];
+  const exportPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const salaryTotal = filteredWorkers.reduce((sum, worker) => sum + (Number(worker.baseSalary || 0) || 0), 0);
+      const dueTotal = filteredWorkers.reduce((sum, worker) => {
+        const net = amountDue[worker.id]?.net;
+        return sum + (typeof net === "number" && Number.isFinite(net) ? net : 0);
+      }, 0);
+      await exportPeopleTablePdf(
+        projectPeopleReport(
+          {
+            title: "Factory Workers — Salaries",
+            fileStem: "workers salaries",
+            columns: pdfColumns,
+            rows: filteredWorkers,
+            footer: [null, "", `Total Workers: ${filteredWorkers.length}`, "", "", "TOTAL", salaryTotal, dueTotal],
+          },
+          exportProjection
+        )
+      );
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+  return { pdfBusy, exportPdf };
 }

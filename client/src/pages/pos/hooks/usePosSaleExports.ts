@@ -35,35 +35,9 @@ export function usePosSaleExports({
   currencyCode = "USD",
   exchangeRate = null,
 }: PosSaleExportsParams) {
-  const inventoryProjection = useUsdReportProjection();
   const { t } = useModuleTranslation(posCatalog);
 
-  // ISSUE 8: Export inventory as Excel
-  const handleExportInventory = async () => {
-    if (!activeLocation) {
-      toast({
-        title: t("pos.usePosInvoiceActions.noLocation"),
-        description: t("pos.usePosInvoiceActions.selectALocationFirst"),
-        variant: "destructive",
-      });
-      return;
-    }
-    try {
-      const fileName = await exportInventoryWorkbook(
-        apiInventory,
-        activeLocation,
-        canSeeFinancials,
-        inventoryProjection
-      );
-      toast({ title: t("pos.usePosInvoiceActions.exportSuccessful"), description: "Downloaded " + fileName });
-    } catch {
-      toast({
-        title: t("pos.usePosInvoiceActions.exportFailed"),
-        description: t("pos.usePosInvoiceActions.couldNotExportInventory"),
-        variant: "destructive",
-      });
-    }
-  };
+  const handleExportInventory = usePosInventoryExport({ activeLocation, apiInventory, toast, canSeeFinancials });
 
   const handleSummaryExport = async () => {
     const validRows = rows.filter((r) => r.stockItemId && r.quantity > 0);
@@ -270,4 +244,41 @@ export function exportDetailedWorkbook(
   return exportOperationalWorkbook(
     buildPosDetailedWorkbookSpec(validRows, canSeeFinancials, currencyCode, exchangeRate)
   );
+}
+
+function usePosInventoryExport({
+  activeLocation,
+  apiInventory,
+  toast,
+  canSeeFinancials,
+}: Pick<PosSaleExportsParams, "activeLocation" | "apiInventory" | "toast" | "canSeeFinancials">) {
+  const inventoryProjection = useUsdReportProjection();
+  const { t } = useModuleTranslation(posCatalog);
+  // ISSUE 8: Export inventory as Excel
+  const handleExportInventory = async () => {
+    if (!activeLocation) {
+      toast({
+        title: t("pos.usePosInvoiceActions.noLocation"),
+        description: t("pos.usePosInvoiceActions.selectALocationFirst"),
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const fileName = await exportInventoryWorkbook(
+        apiInventory,
+        activeLocation,
+        canSeeFinancials,
+        inventoryProjection
+      );
+      toast({ title: t("pos.usePosInvoiceActions.exportSuccessful"), description: "Downloaded " + fileName });
+    } catch {
+      toast({
+        title: t("pos.usePosInvoiceActions.exportFailed"),
+        description: t("pos.usePosInvoiceActions.couldNotExportInventory"),
+        variant: "destructive",
+      });
+    }
+  };
+  return handleExportInventory;
 }

@@ -154,29 +154,7 @@ export function useFactoryEmployeeDetailData() {
   const statementRows = statement?.rows ?? [];
   const exportStatement = async (format: "excel" | "pdf" | "print") => {
     if (!employee) return;
-    const fullName = `${employee.firstName} ${employee.lastName}`;
-    const spec: PeopleExportSpec<StatementRow> = {
-      title: "Employee Statement",
-      fileStem: `${fullName} statement`,
-      subtitle: [employee.code, fullName].filter(Boolean).join(" · "),
-      columns: [
-        { header: "Date", width: 14, value: (row) => formatDate(row.voucherDate) },
-        { header: "Voucher", width: 16, value: (row) => row.voucherNumber },
-        { header: "Description", width: 40, value: (row) => row.narration || row.description || "" },
-        { header: "Deposit", type: "money", value: (row) => (row.credit > 0 ? row.credit : null) },
-        { header: "Withdrawal", type: "money", value: (row) => (row.debit > 0 ? row.debit : null) },
-        { header: "Balance", type: "money", value: (row) => row.balance },
-      ],
-      rows: statementRows,
-      footer: [
-        "TOTAL",
-        "",
-        "",
-        statementRows.reduce((sum, row) => sum + (row.credit > 0 ? row.credit : 0), 0),
-        statementRows.reduce((sum, row) => sum + (row.debit > 0 ? row.debit : 0), 0),
-        statementRows.length ? statementRows[statementRows.length - 1].balance : null,
-      ],
-    };
+    const spec = employeeStatementSpec(employee, statementRows, formatDate);
     const viewingSpec = projectPeopleReport(spec, exportProjection);
     if (format === "print") {
       if (!printPeopleTable(viewingSpec)) {
@@ -273,5 +251,35 @@ export function useFactoryEmployeeDetailData() {
     statementRows,
     exportStatement,
     updateMutation,
+  };
+}
+
+function employeeStatementSpec(
+  employee: Employee,
+  statementRows: StatementRow[],
+  formatDate: (date: string) => string
+): PeopleExportSpec<StatementRow> {
+  const fullName = `${employee.firstName} ${employee.lastName}`;
+  return {
+    title: "Employee Statement",
+    fileStem: `${fullName} statement`,
+    subtitle: [employee.code, fullName].filter(Boolean).join(" · "),
+    columns: [
+      { header: "Date", width: 14, value: (row) => formatDate(row.voucherDate) },
+      { header: "Voucher", width: 16, value: (row) => row.voucherNumber },
+      { header: "Description", width: 40, value: (row) => row.narration || row.description || "" },
+      { header: "Deposit", type: "money", value: (row) => (row.credit > 0 ? row.credit : null) },
+      { header: "Withdrawal", type: "money", value: (row) => (row.debit > 0 ? row.debit : null) },
+      { header: "Balance", type: "money", value: (row) => row.balance },
+    ],
+    rows: statementRows,
+    footer: [
+      "TOTAL",
+      "",
+      "",
+      statementRows.reduce((sum, row) => sum + (row.credit > 0 ? row.credit : 0), 0),
+      statementRows.reduce((sum, row) => sum + (row.debit > 0 ? row.debit : 0), 0),
+      statementRows.length ? statementRows[statementRows.length - 1].balance : null,
+    ],
   };
 }
