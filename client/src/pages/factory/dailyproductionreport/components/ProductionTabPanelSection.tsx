@@ -7,6 +7,7 @@ import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
+import { ProductionExperimentalRate } from "./ProductionExperimentalRate";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
 
@@ -131,6 +132,7 @@ function BalesProducedCard({
                 />
                 {/* Big rate display */}
                 <ProductionRateDisplay data={data} valuationMode={valuationMode} />
+                {data && data.valuationMode === valuationMode && <ProductionExperimentalRate data={data} />}
               </>
             )}
           </>
