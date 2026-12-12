@@ -3,29 +3,32 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
 
-const formula = "(Bales Produced Selling Value ÷ Bales Produced Weight excl. Wipers & Garbage) − (Total Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)";
+const formula = "(Bales Produced Total Cost Value − (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
 
 const decimal = (value: number) =>
   value.toLocaleString("en-US", { maximumFractionDigits: 10 });
 const resultText = (value: number) =>
-  value.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
 
-/** Experimental display only: preserve the requested arithmetic, including its mixed units. */
+/** Display-only adjusted cost per kg; uses the report’s cost valuation regardless of selling price. */
 export function ProductionExperimentalRate({ data }: { data: ReportData }) {
-  const selling = data.production.totalValue;
+  // The backend sums catalogue production prices for regular bales only, independent of valuation mode.
+  const cost = data.summary.costValue;
   const baleKg = data.production.totalWeightKg;
   const wasteKg = data.wipersGarbage.totalWeightKg;
   const cumulativeRate = data.balanceOnTable.costPerKg;
-  const sellingPerKg = selling / baleKg;
   const wasteCost = wasteKg * cumulativeRate;
-  const result = sellingPerKg - wasteCost;
+  const adjustedCost = cost - wasteCost;
+  const totalKg = baleKg + wasteKg;
+  const result = totalKg > 0 ? adjustedCost / totalKg : NaN;
   const valid =
     data.valuationMode === "selling" &&
-    baleKg > 0 &&
+    baleKg >= 0 &&
     wasteKg >= 0 &&
-    [selling, baleKg, wasteKg, cumulativeRate, sellingPerKg, wasteCost, result].every(Number.isFinite);
+    totalKg > 0 &&
+    [cost, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedCost, totalKg, result].every(Number.isFinite);
   const breakdown = valid
-    ? `($${decimal(selling)} ÷ ${decimal(baleKg)} kg) − (${decimal(wasteKg)} kg × $${decimal(cumulativeRate)}/kg) = ${resultText(result)}`
+    ? `(${decimal(cost)} − (${decimal(wasteKg)} kg × ${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
     : "Calculation unavailable";
 
   return (
@@ -51,17 +54,18 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               <p className="font-semibold">{formula}</p>
               {valid && (
                 <>
-                  <p>Bales Produced Selling Value: ${decimal(selling)}</p>
+                  <p>Bales Produced Total Cost Value: ${decimal(cost)}</p>
                   <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {decimal(baleKg)} kg</p>
-                  <p>Selling Value ÷ Bales Produced Weight: ${decimal(sellingPerKg)}/kg</p>
                   <p>Total Wipers &amp; Garbage Weight: {decimal(wasteKg)} kg</p>
                   <p>Overall Balance on Table Cumulative Rate: ${decimal(cumulativeRate)}/kg</p>
                   <p>Waste Weight × Cumulative Rate: ${decimal(wasteCost)}</p>
+                  <p>Adjusted Cost: ${decimal(adjustedCost)}</p>
+                  <p>Combined Weight: {decimal(totalKg)} kg</p>
                 </>
               )}
               <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
               <p className="text-xs text-muted-foreground">
-                Experimental only: subtracts a dollar amount from a per-kg rate; not a true $/kg rate or a posted accounting value.
+                Experimental display only; uses the unrounded cumulative rate and does not change posted accounting values.
               </p>
             </TooltipContent>
           </TooltipPortal>
