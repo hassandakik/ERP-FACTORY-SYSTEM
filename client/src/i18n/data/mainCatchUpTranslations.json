@@ -7788,5 +7788,10 @@
     "en": "Recent approval requests",
     "ar": "طلبات الموافقة الأخيرة",
     "fr": "Demandes d’approbation récentes"
+  },
+  {
+    "en": "Current cost / kg",
+    "ar": "التكلفة الحالية لكل كغ",
+    "fr": "Coût actuel par kg"
   }
 ]
