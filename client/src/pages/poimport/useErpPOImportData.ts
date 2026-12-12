@@ -22,6 +22,11 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
+import { parsePOReviewDraft } from "./poReviewDraftSchema";
 export function useErpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -55,7 +60,8 @@ export function useErpPOImportData() {
     if (!companyId) return;
     setFile(null);
     setValidationResult(null);
-    try {
+    // Never restore old, unscoped plaintext previews when secure offline mode is on.
+    if (!OFFLINE_MODE_ENABLED) try {
       const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
       if (saved) {
         const draft = JSON.parse(saved) as POImportDraft;
@@ -85,7 +91,7 @@ export function useErpPOImportData() {
 
   useEffect(() => {
     const companyId = selectedCompany?.id;
-    if (!companyId || previewCompanyId !== companyId || !preview) return;
+    if (OFFLINE_MODE_ENABLED || !companyId || previewCompanyId !== companyId || !preview) return;
     const draft: POImportDraft = {
       preview,
       selectedSupplier,
@@ -145,9 +151,31 @@ export function useErpPOImportData() {
   });
   const [validatedAgainstStockItemsAt, setValidatedAgainstStockItemsAt] = useState(0);
   const refreshInFlight = useRef(false);
+  const reviewDraft = useOfflineReviewDraft<POImportDraft>({
+    kind: "po-import", target: "preview", enabled: selectedCompany?.companyType === "erp",
+    canSave: Boolean(preview && previewCompanyId === selectedCompany?.id && selectedCompany?.id),
+    snapshot: () => {
+      if (!preview || !selectedCompany?.id || previewCompanyId !== selectedCompany.id) throw new Error("No preview for the active company.");
+      return { preview, selectedSupplier, containerNumber, importDate, freightPaidBy, freightParentAccountId, importCurrency: selectedImportCurrency };
+    },
+    parse: parsePOReviewDraft,
+    restore: (draft) => {
+      setFile(null); setPreview(draft.preview); setPreviewCompanyId(selectedCompany?.id ?? null);
+      setSelectedSupplier(draft.selectedSupplier); setContainerNumber(draft.containerNumber);
+      setImportDate(draft.importDate); setFreightPaidBy(draft.freightPaidBy);
+      setFreightParentAccountId(draft.freightParentAccountId); setImportCurrency(draft.importCurrency);
+      setValidationResult(null); setValidatedAgainstStockItemsAt(0);
+    }, toast,
+  });
+  const requireLive = () => {
+    if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Reconnect to parse, validate or import. You can save an existing preview as an offline draft.");
+    if (OFFLINE_MODE_ENABLED && reviewDraft.busy) throw new Error("Wait for the draft operation to finish.");
+  };
 
   const parseMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: FormData) => {
+      requireLive();
       const res = await fetch("/api/po-import/parse", { method: "POST", body: formData });
       if (!res.ok) {
         const error = await res.json();
@@ -156,6 +184,7 @@ export function useErpPOImportData() {
       return await res.json();
     },
     onSuccess: (data) => {
+      reviewDraft.forgetCurrentDraft();
       setPreview(data);
       setImportCurrency("");
       setPreviewCompanyId(selectedCompany?.id ?? null);
@@ -176,7 +205,9 @@ export function useErpPOImportData() {
   });
 
   const validateMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: POImportPayload) => {
+      requireLive();
       const res = await apiRequest("POST", "/api/po-import/validate", data);
       return await res.json();
     },
@@ -202,7 +233,9 @@ export function useErpPOImportData() {
   // Silent refresh: the already-parsed spreadsheet stays in memory while newly
   // created stock items are resolved against current server data.
   const refreshStockItemsMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (payload: POImportPayload): Promise<POValidationResult> => {
+      requireLive();
       const res = await apiRequest("POST", "/api/po-import/validate", payload);
       return await res.json();
     },
@@ -217,12 +250,27 @@ export function useErpPOImportData() {
   });
 
   const importMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: POImportPayload) => {
+      requireLive();
+      if (OFFLINE_MODE_ENABLED) {
+        const scope = captureCompanyReadSnapshot();
+        if (!scope.companyId || scope.companyId !== selectedCompany?.id || previewCompanyId !== scope.companyId) throw new Error("PO preview company changed.");
+        assertCompanyReadSnapshot(scope);
+        // Revalidate the exact current payload online before importing; saved validation is never authoritative.
+        const validation = await apiRequest("POST", "/api/po-import/validate", data);
+        if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot")) throw new Error("Live PO validation required.");
+        const result: POValidationResult = await validation.json();
+        assertCompanyReadSnapshot(scope);
+        if (!Array.isArray(result.errors) || result.errors.length > 0) throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
+        requireLive();
+      }
       const res = await apiRequest("POST", "/api/po-import/import", data);
       return await res.json();
     },
     onSuccess: (data) => {
-      if (selectedCompany?.id) {
+      void reviewDraft.clearAfterPosting();
+      if (!OFFLINE_MODE_ENABLED && selectedCompany?.id) {
         try {
           window.sessionStorage.removeItem(draftStorageKey(selectedCompany.id));
         } catch {
@@ -254,6 +302,7 @@ export function useErpPOImportData() {
     parentFreightAccounts,
     parseMutation,
     preview,
+    reviewDraft,
     refreshInFlight,
     refreshStockItemsMutation,
     requiresImportCurrency,

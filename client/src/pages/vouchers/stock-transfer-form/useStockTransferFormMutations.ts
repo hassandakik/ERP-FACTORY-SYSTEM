@@ -1,4 +1,6 @@
 // Extracted from ./useStockTransferFormModel.ts to keep that module under the source-size cap.
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -155,12 +157,50 @@ export function useStockTransferFormMutations({
     },
   });
 
+  const resetNewTransfer = () => {
+    stockTransferForm.reset({
+      voucherDate: new Date(),
+      destinationLocationId: 0,
+      entries: [
+        {
+          sourceLocationId: 0,
+          sourceLocationName: "",
+          stockItemId: 0,
+          stockItemCode: "",
+          stockItemName: "",
+          quantity: "",
+          rate: "",
+        },
+      ],
+      notes: "",
+    });
+  };
+
   const stockTransferMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: StockTransferFormData) => {
       const isEditMode = !!voucherIdToEdit;
       const validEntries = data.entries.filter(
         (e) => e.stockItemId > 0 && e.sourceLocationId > 0 && parseFloat(e.quantity || "0") > 0
       );
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+        if (isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id) {
+          throw new Error("Reconnect to revise a transfer.");
+        }
+        // Submit a single offline transfer including its lines. Never create
+        // a separate voucher header, nor queue the tail of a live transfer.
+        const result = await modeApiRequest("POST", API.stockTransfers.root.path, {
+          destinationLocationId: data.destinationLocationId,
+          effectiveDate: format(data.voucherDate, "yyyy-MM-dd"),
+          notes: data.notes || "",
+          optional: data.optional,
+          allowNegativeInventory: false,
+          items: validEntries.map(({ stockItemId, sourceLocationId, quantity, rate }) => ({
+            stockItemId, sourceLocationId, quantity, rate,
+          })),
+        });
+        return result.json();
+      }
       const totalAmount = validEntries
         .reduce((sum, e) => sum + parseFloat(e.quantity || "0") * parseFloat(e.rate || "0"), 0)
         .toString();
@@ -245,25 +285,14 @@ export function useStockTransferFormMutations({
       if (isEditMode) {
         if (!savingTransferRevisionRef.current) setLocation(`${modePrefix}/daybook`);
       } else {
-        stockTransferForm.reset({
-          voucherDate: new Date(),
-          destinationLocationId: 0,
-          entries: [
-            {
-              sourceLocationId: 0,
-              sourceLocationName: "",
-              stockItemId: 0,
-              stockItemCode: "",
-              stockItemName: "",
-              quantity: "",
-              rate: "",
-            },
-          ],
-          notes: "",
-        });
+        resetNewTransfer();
       }
     },
     onError: (error: ClientErrorLike) => {
+      if (error.name === "OfflineQueued") {
+        resetNewTransfer();
+        return;
+      }
       if (error?._handledGlobally) return;
       const isEditMode = !!voucherIdToEdit;
       toast({

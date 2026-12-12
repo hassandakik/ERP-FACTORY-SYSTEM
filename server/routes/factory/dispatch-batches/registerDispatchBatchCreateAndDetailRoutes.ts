@@ -14,6 +14,8 @@ import {
   customerOrders,
   customers,
 } from "@shared/schema";
+import { browserDispatchScanFingerprint } from "../../../offline/browserSync/browserDispatchScanFingerprint";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getCompanyId, getUsername } from "./_helpers";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 
@@ -221,6 +223,13 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
         proforma,
         proformaLines,
         rides: resultRows(rides),
+        ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && companyId === req.session.currentCompanyId &&
+          hasRolePermission(req.session.currentRole, "system.admin") &&
+          (!batch.proformaId || (proforma && proforma.companyId === companyId))
+          ? { offlineScanFingerprints: Object.fromEntries(resultRows(rides).flatMap(ride => {
+            const fingerprint = browserDispatchScanFingerprint(batch, ride, proformaLines);
+            return fingerprint ? [[String(ride.id), fingerprint]] : [];
+          })) } : {}),
         articleTotals: resultRows(articleTotals),
         finalInvoice,
       });

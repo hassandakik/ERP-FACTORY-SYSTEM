@@ -3,6 +3,7 @@
 // business: it is told through onSaved.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { useMutation } from "@tanstack/react-query";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import type { Location, PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
@@ -30,7 +31,7 @@ export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   clientSaleIdRef: React.MutableRefObject<string>;
   toast: PosToast;
   onSaved: (saved: PosSaleSaved) => void;
-  onQueued: () => void;
+  onQueued?: () => void;
   /** A correction is not a replacement POS receipt; never print it as one. */
   onCorrectionSaved?: () => void;
 }
@@ -55,10 +56,13 @@ export function usePosSaleSubmission({
   const pinnedCorrectionRevision = usePinnedCorrectionRevision(editVoucherId, editVoucher);
 
   return useMutation({
-    // Only a new ERP POS sale may enter browser capture while the connection is down.
-    // Keep edit and supplier-partner mutations on their ordinary network policy.
-    networkMode: SHOW_BROWSER_OFFLINE_CONTROLS && !editVoucherId && !isSpCompany ? "always" : "online",
+    // Run the explicit offline refusal below instead of pausing unsupported sales.
+    networkMode: SHOW_BROWSER_OFFLINE_CONTROLS ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
+      if (SHOW_BROWSER_OFFLINE_CONTROLS && isKnownOffline() &&
+          (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)) {
+        throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
+      }
       return await submitPosSale(
         writesDisabled,
         { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
@@ -95,15 +99,16 @@ export function usePosSaleSubmission({
             : null,
       });
     },
-    onError: (error: ClientErrorLike) => {
+    onError: (error: ClientErrorLike, saleData: PosSalePayload) => {
       if (error.name === "OfflineQueued") {
-        // The global handler shows Saved offline. Clear the accepted cart so a
-        // reconnect cannot leave the cashier with the same cart ready to submit again.
-        clientSaleIdRef.current = crypto.randomUUID();
-        onQueued();
+        if (saleData.clientSaleId === clientSaleIdRef.current) {
+          // No receipt, printing, WhatsApp or inventory update until server confirmation.
+          clientSaleIdRef.current = crypto.randomUUID();
+          onQueued?.();
+        }
         return;
       }
-
+      if (error._handledGlobally) return;
       if (isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT") {
         clientSaleIdRef.current = crypto.randomUUID();
         toast({

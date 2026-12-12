@@ -14,7 +14,7 @@ import { FactoryRoutes } from "@/components/FactoryRoutes";
 import { FactoryCatalogLanguageSwitch } from "@/components/FactoryCatalogLanguageSwitch";
 import { FactoryMhdViewToggle } from "@/components/FactoryMhdViewToggle";
 import { AppTopBar } from "@/components/AppTopBar";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { ErrorBoundary } from "@/components/ErrorBoundary";

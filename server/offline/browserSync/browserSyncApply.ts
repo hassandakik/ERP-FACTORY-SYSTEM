@@ -17,7 +17,8 @@
  * - a cloud disagreement rolls back and is reported as a conflict: the cloud is
  *   never overwritten. Only an Admin or Developer may approve a conflict code
  *   the kind declares overridable; anything else is discarded by the user;
- * - every write runs in one transaction with its receipt.
+ * - the receipt and writes share a transaction except POS, where the sale
+ *   service commits independently using the operation ID as its retry key.
  */
 import type { PoolClient } from "pg";
 import { isRecord } from "@shared/typeGuards";
@@ -33,6 +34,21 @@ export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
 import { checkPosCashReplayAccess, inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
+import { assertBrowserPostingAccess, verifyRecoveredSale } from "./browserPostingAccess";
+import { verifyBrowserJournal } from "./browserJournalAccess";
+import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
+import { verifyBrowserReceiving } from "./browserReceivingSnapshot";
+import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
+import { browserFactoryScanHandler } from "./browserFactoryScanApply";
+import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
+import { browserRentalReceiptHandler } from "./browserRentalReceiptApply";
+import { verifyBrowserPartyCreation, browserConflictRequiresReview } from "./browserPartyCreation";
+import {
+  bindBrowserReceipt,
+  lockBrowserDelivery,
+  refuseDiscardOfPostedSale,
+  validateBrowserSubmission,
+} from "./browserDeliveryGuard";
 import { UUID, prepareBrowserOperation } from "./browserSyncApplyPrepare";
 import {
   BrowserSyncRefusal,
@@ -71,7 +87,8 @@ function receiptOf(row: Record<string, unknown>, replayed: boolean): BrowserRece
   };
 }
 
-const RECEIPT_COLUMNS = `operation_id::text AS operation_id, operation_kind, outcome, cloud_ref,
+const RECEIPT_COLUMNS = `site_id::text AS site_id, company_id, actor_user_id,
+  operation_id::text AS operation_id, operation_kind, outcome, cloud_ref,
   business_date::text AS business_date, payload_sha256, local_ref`;
 
 /** The stored outcome of this operation, or a refusal if the id was reused with different content. */
@@ -79,12 +96,13 @@ async function priorReceipt(
   client: PoolClient,
   actor: BrowserActor,
   deviceId: string,
-  prepared: PreparedOperation
+  prepared: PreparedOperation,
+  browser: boolean
 ): Promise<BrowserReceipt | null> {
   const prior = await client.query(
     `SELECT ${RECEIPT_COLUMNS} FROM factory_edge_applied_events
-      WHERE site_id = $1::uuid AND operation_id = $2::uuid AND company_id = $3`,
-    [deviceId, prepared.event.operationId, actor.companyId]
+      WHERE site_id = $1::uuid AND operation_id = $2::uuid AND company_id = $3 AND actor_user_id = $4`,
+    [deviceId, prepared.event.operationId, actor.companyId, actor.userId]
   );
   if (!prior.rows.length) return null;
   const row = prior.rows[0];
@@ -95,14 +113,16 @@ async function priorReceipt(
   ) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_DIVERGENT_REPLAY", 409);
   }
-  return receiptOf(row, true);
+  const receipt = receiptOf(row, true);
+  return browser ? bindBrowserReceipt(row, receipt) : receipt;
 }
 
 async function insertReceipt(
   client: PoolClient,
   deviceId: string,
   prepared: PreparedOperation,
-  result: { outcome: BrowserReceipt["outcome"]; cloudRef: number | null; businessDate: string | null }
+  result: { outcome: BrowserReceipt["outcome"]; cloudRef: number | null; businessDate: string | null },
+  browser: boolean
 ): Promise<BrowserReceipt> {
   const next = await client.query(
     `SELECT COALESCE(max(sequence), 0) + 1 AS next FROM factory_edge_applied_events
@@ -131,7 +151,8 @@ async function insertReceipt(
       result.outcome,
     ]
   );
-  return receiptOf(inserted.rows[0], false);
+  const receipt = receiptOf(inserted.rows[0], false);
+  return browser ? bindBrowserReceipt(inserted.rows[0], receipt) : receipt;
 }
 
 export async function applyBrowserOperation(
@@ -142,6 +163,7 @@ export async function applyBrowserOperation(
   let prepared: PreparedOperation;
   try {
     prepared = prepareBrowserOperation(actor, request, { allowEnvelope: options.allowEnvelope === true });
+    if (options.allowEnvelope !== true) validateBrowserSubmission(actor, request);
   } catch (error) {
     if (error instanceof BrowserOperationRefusal) return { status: "invalid", code: error.message };
     throw error;
@@ -150,38 +172,40 @@ export async function applyBrowserOperation(
   try {
     return await inTenantTransaction(actor.companyId, async (client) => {
       await lockDevice(client, actor, deviceId);
-      const prior = await priorReceipt(client, actor, deviceId, prepared);
+      const pcRoute = options.allowEnvelope === true;
+      const access = pcRoute ? null : await lockBrowserDelivery(client, actor, deviceId, prepared);
+      const prior = await priorReceipt(client, actor, deviceId, prepared, !pcRoute);
       if (prior) return { status: "applied" as const, receipt: prior };
-
-      // An exact, device-bound receipt can be recovered after midnight. A
-      // new posting still has to match the server-validated business date.
+      if (access) await assertBrowserPostingAccess(client, access, prepared.event);
+      // An exact receipt may be recovered after midnight; new postings must
+      // still match the verified business date and the cashier's live till.
       if (options.posCashBusinessDate !== undefined) {
         const voucherDate = isRecord(request.input) ? request.input.voucherDate : undefined;
         if (voucherDate !== options.posCashBusinessDate) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
         }
-        await checkPosCashReplayAccess(
-          client,
-          actor,
-          prepared.event.payload.locationId,
-          prepared.event.payload.paymentAccountId
-        );
+        await checkPosCashReplayAccess(client, actor, prepared.event.payload.locationId,
+          prepared.event.payload.paymentAccountId);
       }
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
-      const pcRoute = options.allowEnvelope === true;
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
       if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
+        if (!pcRoute && browserConflictRequiresReview(prepared.event.kind)) {
+          throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
+        }
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
         const preApproved = options.preApprovedOverrides?.includes(override) === true;
         if (!allowed || !(preApproved || (await reviewerRole(client, actor)))) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
       }
-      const handler = (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[
-        prepared.event.kind
-      ];
+      const handler = !pcRoute && prepared.event.kind === BROWSER_RENT_RECEIPT_KIND
+        ? browserRentalReceiptHandler
+        : !pcRoute && prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND
+        ? browserFactoryScanHandler
+        : (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[prepared.event.kind];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
       // Records the device made itself (stock items; a PC's customers and their
       // ledgers) are named by the cloud's ids before the handler sees them.
@@ -198,6 +222,7 @@ export async function applyBrowserOperation(
           overrideConflicts: override ? [override] : [],
           siteId: deviceId,
           pcRecordSite: extras.recordSite,
+          ...(!pcRoute && prepared.event.kind === PHASE9_RECEIVING_KIND ? { browserReceiving: true } : {}),
           ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
         } as never
       )) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
@@ -214,7 +239,15 @@ export async function applyBrowserOperation(
       if (!(await handler.verify(client, handled as never, result as never))) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_READ_AFTER_APPLY_FAILED", 500);
       }
-      const receipt = await insertReceipt(client, deviceId, prepared, result);
+      if (!pcRoute) {
+        await verifyBrowserJournal(client, handled, result.cloudRef);
+        await verifyBrowserReceiving(client, handled, result.cloudRef);
+        await verifyBrowserPartyCreation(client, handled, result.cloudRef, deviceId, result.outcome);
+      }
+      if (!pcRoute && result.outcome === "already-present") {
+        await verifyRecoveredSale(client, handled, result.cloudRef);
+      }
+      const receipt = await insertReceipt(client, deviceId, prepared, result, !pcRoute);
       if (options.afterApply) await options.afterApply(client, receipt, override);
       return { status: "applied" as const, receipt };
     });
@@ -223,7 +256,8 @@ export async function applyBrowserOperation(
       return {
         status: "conflict",
         code: error.message,
-        overridable: phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
+        overridable: !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
+          phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
         detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
       };
     }
@@ -254,13 +288,17 @@ export async function discardBrowserOperation(
   const deviceId = request.deviceId.toLowerCase();
   return inTenantTransaction(actor.companyId, async (client) => {
     await lockDevice(client, actor, deviceId);
-    const prior = await priorReceipt(client, actor, deviceId, prepared);
+    await lockBrowserDelivery(client, actor, deviceId, prepared);
+    const prior = await priorReceipt(client, actor, deviceId, prepared, true);
     if (prior) return prior;
-    return insertReceipt(client, deviceId, prepared, {
-      outcome: "rejected-conflict",
-      cloudRef: null,
-      businessDate: null,
-    });
+    await refuseDiscardOfPostedSale(client, prepared);
+    return insertReceipt(
+      client,
+      deviceId,
+      prepared,
+      { outcome: "rejected-conflict", cloudRef: null, businessDate: null },
+      true
+    );
   });
 }
 
@@ -276,8 +314,14 @@ export async function listBrowserReceipts(
   if (operationIds.length === 0) return [];
   const found = await pool.query(
     `SELECT ${RECEIPT_COLUMNS} FROM factory_edge_applied_events
-      WHERE site_id = $1::uuid AND company_id = $2 AND actor_user_id = $3 AND operation_id = ANY($4::uuid[])`,
+      WHERE site_id = $1::uuid AND company_id = $2 AND actor_user_id = $3 AND operation_id = ANY($4::uuid[])
+        AND EXISTS (
+          SELECT 1 FROM user_company_roles r
+            JOIN users u ON u.id = r.user_id
+            JOIN companies c ON c.id = r.company_id
+           WHERE r.company_id = $2 AND r.user_id = $3 AND u.active = true AND c.active = true
+        )`,
     [deviceId.toLowerCase(), actor.companyId, actor.userId, operationIds.map((id) => id.toLowerCase())]
   );
-  return found.rows.map((row) => receiptOf(row, true));
+  return found.rows.map((row) => bindBrowserReceipt(row, receiptOf(row, true)));
 }

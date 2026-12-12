@@ -268,7 +268,7 @@ export const applicationArabicTranslations = {
   "offline.legacy.reenterHelp": "أدخل هذا مجددًا من نموذجه المعتاد، ثم علّمه كمُعاد إدخاله.",
   "offline.legacy.markReentered": "تعليم كمُعاد إدخاله",
   "offline.legacy.notRecorded": "تعذر تسجيل اختيارك. لم يتغير شيء؛ أعد المحاولة عند الاتصال.",
-  "offline.coldStart.banner": "غير متصل: تُحفظ القيود المتاحة دون اتصال على هذا الحاسوب وتُرسل عند عودة الاتصال",
+  "offline.coldStart.banner": "البيانات المحفوظة للقراءة فقط. أعد الاتصال لإجراء تغييرات.",
   "offline.coldStart.until": "تبقى البيانات المخزنة قابلة للعرض حتى",
   "export.download.empty": "أعاد الخادم ملف تصدير فارغًا (0 بايت). يرجى إعادة المحاولة أو التواصل مع الدعم.",
   "stockEntryHistory.pageFailed": "تعذّر تحميل الصفحة {page} من سجل إدخالات المخزون: {status}",
@@ -382,6 +382,7 @@ export const applicationArabicTranslations = {
   "offlineMode.kind.stock.quick-adjust.v1": "تسوية مخزون",
   "offlineMode.kind.stock.transfer.v1": "تحويل مخزون",
   "offlineMode.kind.stock.item-create.v1": "صنف مخزون جديد",
+  "offlineMode.kind.voucher.journal.v1": "سند قيد يومية (حسابات عامة بالدولار)",
   "offlineMode.kind.posCashPilot": "مبيعات نقدية جديدة بالدولار في اليوم نفسه دون وردية مفتوحة",
   "offlineMode.kind.pos.sale.v1": "بيعة نقطة بيع",
   "offlineMode.unavailable.existing-record":

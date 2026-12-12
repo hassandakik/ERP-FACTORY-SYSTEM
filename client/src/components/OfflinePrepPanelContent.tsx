@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { lockVerifiedOfflineReadVault } from "@/lib/offline/offlineReadCache";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
@@ -12,6 +13,8 @@ import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
 import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
+import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
+import { OfflinePreparationScopeSelector } from "./OfflinePreparationScopeSelector";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -31,6 +34,8 @@ export function OfflinePrepPanelContent() {
     setVaultUnlocked,
     handlePrepare,
     handleUnlock,
+    cancelPreparation,
+    preparationLedger,
     statusBadge,
   } = offlinePrepPanelState;
 
@@ -103,6 +108,8 @@ export function OfflinePrepPanelContent() {
         )}
       </div>
 
+      <OfflinePreparationScopeSelector disabled={running || !isOnline} />
+
       {/* Action button */}
       <Button
         onClick={handlePrepare}
@@ -127,12 +134,42 @@ export function OfflinePrepPanelContent() {
           </>
         )}
       </Button>
+      {running && (
+        <Button type="button" variant="outline" onClick={cancelPreparation}>
+          Cancel preparation
+        </Button>
+      )}
 
       {!isOnline && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <WifiOff className="h-3 w-3" />
           You must be online to download offline data.
         </p>
+      )}
+
+      <OfflineAutomaticPreparationCard />
+
+      {preparationLedger && (
+        <section className="rounded-md border p-3 space-y-2" aria-label="Prepared offline scopes">
+          <div>
+            <h4 className="text-sm font-semibold">Prepared offline scopes</h4>
+            <p className="text-xs text-muted-foreground">
+              Captured {new Date(preparationLedger.capturedAt).toLocaleString()} · expires{" "}
+              {new Date(preparationLedger.expiresAt).toLocaleString()}
+            </p>
+          </div>
+          <div className="max-h-48 overflow-y-auto space-y-1">
+            {preparationLedger.scopes.map((scope) => (
+              <div key={`${scope.packId}:${scope.datasetId}`} className="text-xs flex justify-between gap-3">
+                <span className="truncate">{scope.label}</span>
+                <span className="text-muted-foreground text-end">
+                  {scope.completeness === "complete" ? `${scope.recordCount} records · complete` : "not authorized"}
+                  <span className="block font-mono text-[10px]">{scope.url}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Progress section */}
@@ -150,12 +187,13 @@ export function OfflinePrepPanelContent() {
               {progress.failedDatasets > 0 && (
                 <span className="text-destructive">{progress.failedDatasets} failed</span>
               )}
+              {!!progress.skippedDatasets && <span>{progress.skippedDatasets} not authorized</span>}
               <span>of {progress.totalDatasets} datasets</span>
             </div>
           </div>
 
           {/* Final status banner */}
-          {(progress.phase === "done" || progress.phase === "error") && (
+          {(progress.phase === "done" || progress.phase === "error" || progress.phase === "cancelled") && (
             <div
               className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
                 progress.phase === "done" && progress.failedDatasets === 0
@@ -171,7 +209,9 @@ export function OfflinePrepPanelContent() {
               <span>
                 {progress.phase === "done" && progress.failedDatasets === 0
                   ? t("offlineReads.preparedDetail")
-                  : t("offlineReads.incompleteDetail")}
+                  : progress.phase === "cancelled"
+                    ? "Preparation cancelled. The previous valid offline data was kept."
+                    : t("offlineReads.incompleteDetail")}
               </span>
             </div>
           )}
@@ -200,11 +240,13 @@ export function OfflinePrepPanelContent() {
         </div>
       )}
 
-      <OfflineWriteStatusPanel />
-
-      <FactoryEdgeOperatorPanel />
-
-      <FactoryEdgeConflictsPanel />
+      {OFFLINE_MODE_ENABLED && (
+        <>
+          <OfflineWriteStatusPanel />
+          <FactoryEdgeOperatorPanel />
+          <FactoryEdgeConflictsPanel />
+        </>
+      )}
 
       {/* Pages that still need server */}
       <Collapsible>

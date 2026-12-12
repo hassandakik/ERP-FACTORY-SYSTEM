@@ -10,8 +10,17 @@ import { minusMoney, plusMoney } from "../../lib/money";
 import { statsNetProfitRoutesStep } from "./statsNetProfitRoutesStep";
 import type { Request, Response } from "express";
 
-export async function computeNetProfitIncomeStatement(req: Request, res: Response) {
-  const snp1 = await statsNetProfitRoutesStep({ req, res });
+type CachedResultProjector = (
+  result: Record<string, unknown>,
+  meta: { companyId: number; asOf: string }
+) => Record<string, unknown>;
+
+export async function computeNetProfitIncomeStatement(
+  req: Request,
+  res: Response,
+  projectCachedResult?: CachedResultProjector
+) {
+  const snp1 = await statsNetProfitRoutesStep({ req, res, projectCachedResult });
   if (snp1.done) return { done: true as const, value: snp1.value };
   const {
     companyAccounts,

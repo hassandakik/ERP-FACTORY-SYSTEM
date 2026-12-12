@@ -130,6 +130,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
                AND co.status = 'LOADING'
            )
            SELECT fb.id,
+                  fb.company_id,
                   fb.reference_number,
                   fb.article_code,
                   fb.product_name,

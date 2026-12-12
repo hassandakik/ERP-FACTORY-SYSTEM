@@ -84,6 +84,7 @@ export function requestPermissionRevalidation(queryClient: QueryClient, now: num
   if (now - lastRevalidation < MIN_INTERVAL_MS) return false;
   lastRevalidation = now;
   refetchAccess(queryClient);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(PERMISSION_REVALIDATE_STORAGE_KEY));
   try {
     window.localStorage.setItem(PERMISSION_REVALIDATE_STORAGE_KEY, String(now));
   } catch {

@@ -1,4 +1,4 @@
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { OfflinePrepPanelContent } from "./OfflinePrepPanelContent";
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -11,6 +11,6 @@ import { OfflinePrepPanelContent } from "./OfflinePrepPanelContent";
  * none of its polling or IndexedDB access is set up at all.
  */
 export function OfflinePrepPanel() {
-  if (!OFFLINE_MODE_ENABLED) return null;
+  if (!SHOW_ENCRYPTED_OFFLINE_READS) return null;
   return <OfflinePrepPanelContent />;
 }

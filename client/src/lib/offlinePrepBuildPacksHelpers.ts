@@ -29,16 +29,21 @@ export interface DatasetResult {
   label: string;
   packId: string;
   success: boolean;
+  skipped?: boolean;
   count: number;
   error?: string;
+  /** Exact reviewed request prepared by this result. Kept in memory only. */
+  scope?: string;
+  state?: "complete" | "skipped" | "failed" | "cancelled";
 }
 
 export interface PrepProgress {
-  phase: "idle" | "sw" | "preparing" | "verifying" | "done" | "error";
+  phase: "idle" | "sw" | "preparing" | "verifying" | "done" | "error" | "cancelled";
   currentLabel: string;
   totalDatasets: number;
   completedDatasets: number;
   failedDatasets: number;
+  skippedDatasets?: number;
   percent: number;
   results: DatasetResult[];
   errors: string[];

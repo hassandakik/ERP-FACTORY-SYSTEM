@@ -21,6 +21,8 @@ import {
   getStockInSalesReconciliation,
 } from "../../services/reports/stockInSalesReconciliation";
 import { getStockInSalesReport } from "../../services/reports/stockInSalesReportService";
+import { readCombinedInventorySnapshot } from "../../services/reports/readCombinedInventorySnapshot";
+import { readOfflineSalesDetailPages } from "../../services/reports/readOfflineSalesDetailPages";
 
 export const isoDateSchema = z
   .string()
@@ -106,6 +108,35 @@ export async function resolveRequestLocationIds(
 
 export function registerStockInSalesSummaryRoutes(app: Express) {
   const reportPageAccess = requirePageAccess("page_sales_report");
+  const stockOtwPageAccess = requirePageAccess("page_stock_otw");
+
+  app.get(
+    "/api/offline-reports/combined-inventory",
+    requireAuth,
+    requireNonPOS,
+    stockOtwPageAccess,
+    async (req, res) => {
+      const companyId = req.session.currentCompanyId;
+      const actorId = req.session.userId;
+      if (!companyId || !actorId) return res.status(400).json({ message: "An active company session is required" });
+      const parsed = idListSchema.safeParse(req.query.locationIds ?? req.query.locationId);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid location scope" });
+      try {
+        const locationIds = await resolveRequestLocationIds(req, parsed.data);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readCombinedInventorySnapshot({ companyId, actorId, locationIds }));
+      } catch (error: unknown) {
+        if (locationAccessResponse(error, res)) return;
+        logger.error("Combined inventory offline projection failed", {
+          module: "reports",
+          action: "combined-inventory-offline",
+          companyId,
+          error,
+        });
+        return res.status(500).json({ message: "Failed to load combined inventory" });
+      }
+    }
+  );
 
   app.get("/api/reports/stock-in-sales", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
@@ -167,16 +198,20 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+    const offlinePages = firstQueryValue(req.query.profile) === "offline-pages";
+    const allowedOfflineKeys = new Set(["profile", "startDate", "endDate", "locationIds", "locationId", "stockGroupIds", "stockGroupId", "search", "limit"]);
+    if (offlinePages && Object.keys(req.query).some((key) => !allowedOfflineKeys.has(key)))
+      return res.status(400).json({ message: "Unsupported offline sales detail scope" });
     const parsed = detailQuerySchema.safeParse({
       startDate: firstQueryValue(req.query.startDate),
       endDate: firstQueryValue(req.query.endDate),
       locationIds: req.query.locationIds ?? req.query.locationId,
       stockGroupIds: req.query.stockGroupIds ?? req.query.stockGroupId,
       search: firstQueryValue(req.query.search),
-      stockInPage: firstQueryValue(req.query.stockInPage),
-      stockOutPage: firstQueryValue(req.query.stockOutPage),
+      stockInPage: offlinePages ? "1" : firstQueryValue(req.query.stockInPage),
+      stockOutPage: offlinePages ? "1" : firstQueryValue(req.query.stockOutPage),
       limit: firstQueryValue(req.query.limit),
-      exportAll: req.query.exportAll,
+      exportAll: offlinePages ? false : req.query.exportAll,
     });
     if (!parsed.success) {
       return res
@@ -189,8 +224,8 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
 
     try {
       const complete = completeHistoryRequested(req);
-      const context = complete ? await requireErpFinancialReportAccess(req, res, "sales") : null;
-      if (complete && !context) return;
+      const context = complete || offlinePages ? await requireErpFinancialReportAccess(req, res, "sales") : null;
+      if ((complete || offlinePages) && !context) return;
       if (context && !(await requireErpFinancialReportAccess(req, res, "stock"))) return;
       const requested = parsed.data.locationIds;
       if (context && context.assignedLocationId !== null && requested.some(id => id !== context.assignedLocationId))
@@ -208,6 +243,17 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
         stockGroupIds: parsed.data.stockGroupIds,
         search: parsed.data.search || undefined,
       };
+      if (offlinePages && context?.assignedLocationId != null &&
+          (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
+        return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
+      if (offlinePages) {
+        if (![25, 50, 100].includes(parsed.data.limit)) return res.status(400).json({ message: "Unsupported offline page size" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readOfflineSalesDetailPages({
+          ...detailFilters,
+          pageSize: parsed.data.limit as 25 | 50 | 100,
+        }));
+      }
       const read = async () => {
       const [result, outboundBreakdown] = await Promise.all([
         getStockInSalesDetail({

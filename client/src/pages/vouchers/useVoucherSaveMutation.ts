@@ -2,8 +2,10 @@
  * Payment / Receipt voucher save mutation of pages/Vouchers.tsx (split out of
  * the page): posts or edits the voucher, or settles an FX wallet payment, then
  * refreshes the dependent queries, the WhatsApp statement prompt and the form
- * draft. An offline-queued save shows a synthetic PENDING voucher row instead.
+ * draft. Local entries appear only in the offline queue until the server posts them.
  */
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { Dispatch, SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -77,7 +79,12 @@ export function useVoucherSaveMutation({
   const language = useOptionalApplicationLanguage();
   const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   return useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
+      if (OFFLINE_MODE_ENABLED && isKnownOffline() &&
+          (voucherIdToEdit || isWalletPayment || formData.intercompanyMirror || formData.localSupplierVoucher)) {
+        throw new Error("Reconnect to edit a voucher or save a linked payment.");
+      }
       const isFxEurDraft = isWalletPayment && formData.optional;
       if (isWalletPayment && !formData.optional) {
         return postWalletPayment(formData, { selectedCurrency, voucherEffectiveDate, modeApiRequest });
@@ -203,25 +210,9 @@ export function useVoucherSaveMutation({
         });
       }
     },
-    onError: (error: ClientErrorLike, formData: VoucherFormData) => {
+    onError: (error: ClientErrorLike) => {
       if (error.name === "OfflineQueued") {
-        const voucherType = activeTab === "payment" ? "Payment" : "Receipt";
-        const syntheticVoucher = {
-          id: -Date.now(),
-          voucherNumber: "PENDING",
-          voucherType,
-          voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
-          description: formData.notes || `${voucherType} (pending sync)`,
-          totalAmount: formData.entries
-            .filter((e) => parseFloat(e.amount || "0") > 0)
-            .reduce((sum: number, e) => sum + parseFloat(e.amount || "0"), 0)
-            .toFixed(2),
-          optional: formData.optional || false,
-          createdAt: new Date().toISOString(),
-        };
-        queryClient.setQueriesData({ queryKey: [API.vouchers.root.path] }, (old) =>
-          Array.isArray(old) ? [syntheticVoucher, ...old] : old
-        );
+        // A local reference must never enter a posted voucher query or its totals.
         discardPaymentDraft();
         form.reset({
           paymentAccountType: "ledger",

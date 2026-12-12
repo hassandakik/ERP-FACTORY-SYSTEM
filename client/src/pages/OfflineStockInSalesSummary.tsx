@@ -1,0 +1,173 @@
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+type Metrics = {
+  openingStockQty: number;
+  stockInQty: number;
+  stockOutQty: number;
+  closingStockQty: number;
+  closingStockValue: number;
+  totalSales: number;
+  costProfit: number;
+};
+type Row = Metrics & { periodKey: string; periodStart: string; periodEnd: string };
+type Capture = { cachedAt: number; filters: string; rows: Row[]; summary: Metrics };
+const numeric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const validMetrics = (row: Record<string, unknown>) =>
+  [
+    "openingStockQty",
+    "stockInQty",
+    "stockOutQty",
+    "closingStockQty",
+    "closingStockValue",
+    "totalSales",
+    "costProfit",
+  ].every((key) => numeric(row[key]));
+
+function parse(read: SavedStockQueryRead, now: number): Capture | null {
+  try {
+    if (
+      read.expiresAt <= now ||
+      read.cachedAt > now ||
+      read.variants.length ||
+      !read.page.startsWith("/stock-in-sales-report")
+    )
+      return null;
+    const url = new URL(read.label, "https://offline.invalid");
+    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/reports/stock-in-sales" || url.hash)
+      return null;
+    const allowed = new Set([
+      "startDate",
+      "endDate",
+      "grouping",
+      "profitFilter",
+      "locationIds",
+      "stockGroupIds",
+      "search",
+    ]);
+    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
+    const start = url.searchParams.get("startDate") ?? "";
+    const end = url.searchParams.get("endDate") ?? "";
+    const grouping = url.searchParams.get("grouping") ?? "daily";
+    if (
+      (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
+      (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
+      (start && end && start > end) ||
+      !["daily", "monthly", "yearly"].includes(grouping)
+    )
+      return null;
+    const value = JSON.parse(read.body) as Record<string, unknown>;
+    if (
+      !value ||
+      !Array.isArray(value.rows) ||
+      value.rows.length > 100_000 ||
+      !value.summary ||
+      typeof value.summary !== "object"
+    )
+      return null;
+    const rows = value.rows as Array<Record<string, unknown>>;
+    if (
+      !validMetrics(value.summary as Record<string, unknown>) ||
+      !rows.every(
+        (row) =>
+          typeof row.periodKey === "string" &&
+          typeof row.periodStart === "string" &&
+          typeof row.periodEnd === "string" &&
+          validMetrics(row)
+      )
+    )
+      return null;
+    return {
+      cachedAt: read.cachedAt,
+      filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
+      rows: rows as unknown as Row[],
+      summary: value.summary as unknown as Metrics,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
+const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function OfflineStockInSalesSummary({
+  companyId,
+  reads,
+  now,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+}) {
+  const captures = reads
+    .map((read) => parse(read, now))
+    .filter((value): value is Capture => value !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt);
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-stock-in-sales-heading">
+      <h2 id="offline-stock-in-sales-heading" className="text-xl font-semibold">
+        Stock &amp; Sales Report
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Each table is one complete server-authorized summary response for its exact saved filters. Detail rows,
+        comparisons, exports, and independently captured periods require a connection.
+      </p>
+      {!captures.length ? (
+        <p role="status">No complete Stock &amp; Sales summary was saved for offline use.</p>
+      ) : (
+        captures.map((capture) => (
+          <section className="space-y-2" key={capture.cachedAt}>
+            <h3 className="font-medium">{capture.filters}</h3>
+            <p className="text-sm text-muted-foreground">
+              Saved at {new Date(capture.cachedAt).toLocaleString()}. Captures and periods are not combined.
+            </p>
+            <ErpListTable
+              companyId={companyId}
+              pageKey={`offline-stock-in-sales-${capture.cachedAt}`}
+              scrollLabel="Saved Stock and Sales report"
+            >
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Period</TableHead>
+                  <TableHead>Opening</TableHead>
+                  <TableHead>Stock In</TableHead>
+                  <TableHead>Stock Out</TableHead>
+                  <TableHead>Closing</TableHead>
+                  <TableHead>Stock Value</TableHead>
+                  <TableHead>Sales</TableHead>
+                  <TableHead>Gross Profit</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {capture.rows.map((row) => (
+                  <TableRow key={`${row.periodKey}:${row.periodStart}:${row.periodEnd}`}>
+                    <TableCell>{row.periodKey}</TableCell>
+                    <TableCell>{qty(row.openingStockQty)}</TableCell>
+                    <TableCell>{qty(row.stockInQty)}</TableCell>
+                    <TableCell>{qty(row.stockOutQty)}</TableCell>
+                    <TableCell>{qty(row.closingStockQty)}</TableCell>
+                    <TableCell>{money(row.closingStockValue)}</TableCell>
+                    <TableCell>{money(row.totalSales)}</TableCell>
+                    <TableCell>{money(row.costProfit)}</TableCell>
+                  </TableRow>
+                ))}
+                <TableRow>
+                  <TableCell>Total</TableCell>
+                  <TableCell>{qty(capture.summary.openingStockQty)}</TableCell>
+                  <TableCell>{qty(capture.summary.stockInQty)}</TableCell>
+                  <TableCell>{qty(capture.summary.stockOutQty)}</TableCell>
+                  <TableCell>{qty(capture.summary.closingStockQty)}</TableCell>
+                  <TableCell>{money(capture.summary.closingStockValue)}</TableCell>
+                  <TableCell>{money(capture.summary.totalSales)}</TableCell>
+                  <TableCell>{money(capture.summary.costProfit)}</TableCell>
+                </TableRow>
+              </TableBody>
+            </ErpListTable>
+          </section>
+        ))
+      )}
+    </section>
+  );
+}

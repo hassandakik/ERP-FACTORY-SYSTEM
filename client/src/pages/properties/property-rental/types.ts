@@ -30,6 +30,8 @@ type Unit = {
 
 export type Contract = {
   id: number;
+  companyId?: number;
+  offlineReceiptFingerprint?: string;
   unitId: number;
   tenantName: string;
   guaranteePeriod: string | null;

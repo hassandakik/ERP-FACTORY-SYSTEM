@@ -17,6 +17,42 @@ import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
 import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
+
+// #3868 changed the canonical ERP period/reconciliation result. Keep the
+// persisted basis explicit so a pre-3868 encrypted summary cannot be shown as
+// though it were calculated by the current accounting rules.
+export const OFFLINE_NET_POSITION_BASIS = "net-position-canonical-v3-3868" as const;
+
+export function parseOfflineNetPositionSummaryQuery(query: Record<string, unknown>) {
+  if (Object.keys(query).some((key) => !["currency", "toDate"].includes(key)) || query.currency !== "USD") return null;
+  if (query.toDate === undefined) return { currency: "USD" as const };
+  if (typeof query.toDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(query.toDate)) return null;
+  const parsed = new Date(`${query.toDate}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== query.toDate) return null;
+  return { currency: "USD" as const, toDate: query.toDate };
+}
+
+export function projectOfflineNetPositionSummary(
+  result: Record<string, unknown>,
+  meta: { companyId: number; asOf: string },
+  capturedAt = new Date().toISOString()
+) {
+  return {
+    basisVersion: OFFLINE_NET_POSITION_BASIS,
+    companyId: meta.companyId,
+    currency: "USD" as const,
+    asOf: meta.asOf,
+    forUsTotal: result.forUsTotal,
+    onUsTotal: result.onUsTotal,
+    netPosition: result.netPosition,
+    netPositionLabel: result.netPositionLabel,
+    capturedAt,
+  };
+}
+
+type NetPositionProjector = typeof projectOfflineNetPositionSummary;
 
 /**
  * Missing FX for a non-zero rental balance returns its structured rate error;
@@ -96,7 +132,24 @@ async function readNetProfitErpReconciliation(p: {
 }
 
 export function registerStatsNetProfitRoutes(app: Express) {
-  app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/stats/net-profit", requireAuth, requireNonPOS, (req, res) => sendNetPositionResult(req, res));
+  app.get(
+    "/api/offline-reports/net-position-summary",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_analytics"),
+    requirePageAccess("page_dashboard"),
+    async (req, res) => {
+      if (!parseOfflineNetPositionSummaryQuery(req.query))
+        return res.status(400).json({ message: "Use currency=USD and an optional ISO toDate" });
+      if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
+      if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
+      return sendNetPositionResult(req, res, projectOfflineNetPositionSummary);
+    }
+  );
+}
+
+async function sendNetPositionResult(req: Request, res: Response, project?: NetPositionProjector) {
     try {
       if (req.query.inventoryReconciliation === "1") {
         try {
@@ -106,8 +159,8 @@ export function registerStatsNetProfitRoutes(app: Express) {
           return res.status(503).json({ message: "Inventory reconciliation unavailable" });
         }
       }
-      if (await sendManagementBaselineOpening(req, res)) return;
-      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
+      if (!project && await sendManagementBaselineOpening(req, res)) return;
+      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res, project);
       if (netProfitIncomeStatementResult.done) return netProfitIncomeStatementResult.value;
       const {
         snp1,
@@ -355,11 +408,8 @@ export function registerStatsNetProfitRoutes(app: Express) {
         },
       };
       if (toDate && req.query.stockAdjustments !== "1") _setCached(_cacheKey, _result);
-      res.json(_result);
+      res.json(project ? project(_result, { companyId, asOf: toDate || businessToday }) : _result);
     } catch (error: unknown) {
       sendNetProfitError(res, error);
     }
-  });
-
-  // Net Position Excel Export
 }

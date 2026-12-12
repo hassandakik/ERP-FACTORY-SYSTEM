@@ -1,4 +1,6 @@
 import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
+import { browserReceivingFingerprint } from "../../offline/browserSync/browserReceivingSnapshot";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
 import { linkedReceiptEffectiveDate, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion } from "../../services/intercompany/linkedReceiptEffectiveFields";
 import { parseId } from "../../lib/parseId";
@@ -186,6 +188,12 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
+        // Only ordinary, own-company, prepared USD receipts get this
+        // precondition. The server verifies it again while holding write locks.
+        ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && !trade && !destinationView &&
+          hasRolePermission(req.session.currentRole, "system.admin")
+            ? { offlineReceivingFingerprint: browserReceivingFingerprint(companyId, container, posWithItems, charges) }
+            : {}),
         ...(trade?{linkedTrade:{...trade,originKind:origin,
           // Sale and exact correction apply to an active (not suspended) unsold historical receipt.
           ...(destinationView&&receipt&&!receipt.suspended&&!sold&&origin==="historical-po"&&testCutoverTarget()?{saleAvailable:true,correctionAvailable:true}:{}),

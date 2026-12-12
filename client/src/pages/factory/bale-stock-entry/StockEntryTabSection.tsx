@@ -2,27 +2,20 @@
 import { History, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DraftRestorePrompt } from "@/components/DraftRestorePrompt";
 import { StockEntryCart } from "./StockEntryCart";
 import { StockEntryScanner } from "./StockEntryScanner";
 import { StockEntryProductionPositions } from "./StockEntryProductionPositions";
-import { capCartToItemLimit, type CartItem } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 
 export function StockEntryTabSection({
   allCustomers,
   assignProductionPosition,
   assignWorker,
-  baleProducts,
   cart,
-  cartDraft,
-  cartDraftAge,
-  discardCartDraft,
   filteredProducts,
   filteredWorkers,
   handleScan,
   handleScanKeyDown,
-  hasCartDraft,
   logoPickerOpen,
   onOpenHistory,
   productionPositionByProduct,
@@ -33,17 +26,11 @@ export function StockEntryTabSection({
   scanRef,
   selectProduct,
   setAdminAuthOpen,
-  setCart,
-  setEntryDate,
   setLogoOverride,
   setLogoPickerOpen,
   setPendingCreateName,
-  setProductionPositionByProduct,
   setQty,
   setScanInput,
-  setSelectedCustomerId,
-  setSelectedLocationId,
-  setSelectedLogoId,
   setShowDropdown,
   showDropdown,
   showHistory,
@@ -56,16 +43,11 @@ export function StockEntryTabSection({
   | "allCustomers"
   | "assignProductionPosition"
   | "assignWorker"
-  | "baleProducts"
   | "cart"
-  | "cartDraft"
-  | "cartDraftAge"
-  | "discardCartDraft"
   | "filteredProducts"
   | "filteredWorkers"
   | "handleScan"
   | "handleScanKeyDown"
-  | "hasCartDraft"
   | "logoPickerOpen"
   | "onOpenHistory"
   | "productionPositionByProduct"
@@ -76,17 +58,11 @@ export function StockEntryTabSection({
   | "scanRef"
   | "selectProduct"
   | "setAdminAuthOpen"
-  | "setCart"
-  | "setEntryDate"
   | "setLogoOverride"
   | "setLogoPickerOpen"
   | "setPendingCreateName"
-  | "setProductionPositionByProduct"
   | "setQty"
   | "setScanInput"
-  | "setSelectedCustomerId"
-  | "setSelectedLocationId"
-  | "setSelectedLogoId"
   | "setShowDropdown"
   | "showDropdown"
   | "showHistory"
@@ -135,46 +111,6 @@ export function StockEntryTabSection({
                 <Plus className="h-3.5 w-3.5" />
                 Quick Create Product
               </Button>
-              {hasCartDraft && (
-                <DraftRestorePrompt
-                  draftAge={cartDraftAge ?? ""}
-                  onRestore={() => {
-                    const draftData = cartDraft?.data as
-                      | {
-                          cart?: CartItem[];
-                          productionPositionByProduct?: Record<number, number | null>;
-                          selectedLocationId?: string;
-                          entryDate?: string;
-                          selectedCustomerId?: string;
-                          selectedLogoId?: number | null;
-                        }
-                      | undefined;
-                    if (draftData?.cart) {
-                      const restored = draftData.cart
-                        .map((i) => {
-                          const p = baleProducts?.find((bp) => bp.id === i.productId);
-                          return {
-                            ...i,
-                            finalizedBy: i.finalizedBy ?? null,
-                            overrideLogoId: i.overrideLogoId ?? null,
-                            product: p,
-                          };
-                        })
-                        .filter((i): i is CartItem => !!i.product);
-                      setCart(capCartToItemLimit(restored));
-                    }
-                    if (draftData?.productionPositionByProduct) {
-                      setProductionPositionByProduct(draftData.productionPositionByProduct);
-                    }
-                    if (draftData?.selectedLocationId) setSelectedLocationId(draftData.selectedLocationId);
-                    if (draftData?.entryDate) setEntryDate(draftData.entryDate);
-                    if (draftData?.selectedCustomerId) setSelectedCustomerId(draftData.selectedCustomerId);
-                    if (draftData && "selectedLogoId" in draftData) setSelectedLogoId(draftData.selectedLogoId ?? null);
-                    discardCartDraft();
-                  }}
-                  onDiscard={discardCartDraft}
-                />
-              )}
             </div>
           </div>
         </CardHeader>

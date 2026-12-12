@@ -1,4 +1,6 @@
 // Extracted from ./OfflineModePanel.tsx
+import { useState } from "react";
+import { browserText } from "@/lib/offline/browserTransactionMessages";
 import { Pause, Play, RefreshCw, WifiOff, Wifi } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
@@ -87,7 +89,10 @@ function OfflineSyncControls({
           size="sm"
           variant="outline"
           disabled={busy}
-          onClick={() => void act(async () => setBrowserSyncPaused(actor, !paused))}
+          onClick={() => void act(async () => {
+            setBrowserSyncPaused(actor, !paused);
+            if (paused && isOnline) await runSync();
+          })}
           data-testid="offline-mode-pause"
         >
           {paused ? <Play className="h-4 w-4 me-1" /> : <Pause className="h-4 w-4 me-1" />}
@@ -109,15 +114,17 @@ function OfflineRecordList({
   reviewer,
   setNotice,
 }: OfflineModePanelViewProps & { actor: BrowserActor }) {
+  const [limit, setLimit] = useState(50);
+  // An older conflict can block an entire stream. Keep all held entries reachable.
+  const visible = records.filter((record) => record.state !== "discarded").reverse();
+  const held = (row: BrowserOperationRecord) => ["conflict", "rejected", "needs_review"].includes(row.state);
+  visible.sort((a, b) => Number(held(b)) - Number(held(a)));
   return (
     <ul className="space-y-2" data-testid="offline-mode-records">
       {records.filter((record) => record.state !== "discarded").length === 0 && (
         <li className="text-sm text-muted-foreground">{t("offlineMode.empty")}</li>
       )}
-      {records
-        .filter((record) => record.state !== "discarded")
-        .slice(-50)
-        .reverse()
+      {visible.slice(0, limit)
         .map((record) => (
           <OfflineRecordItem
             key={record.id}
@@ -132,6 +139,11 @@ function OfflineRecordList({
             setNotice={setNotice}
           />
         ))}
+      {visible.length > limit && <li>
+        <Button variant="outline" size="sm" onClick={() => setLimit((value) => value + 50)}>
+          {browserText("more")}
+        </Button>
+      </li>}
     </ul>
   );
 }

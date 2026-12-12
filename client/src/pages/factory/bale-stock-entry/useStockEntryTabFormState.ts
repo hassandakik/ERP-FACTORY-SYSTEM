@@ -7,7 +7,8 @@ import { type ApplicationTranslationKey, translateApplicationText } from "@/i18n
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useFormDraft } from "@/hooks/useFormDraft";
+import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
+import { parseFactoryStockEntryReviewDraft } from "./factoryStockEntryReviewDraft";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import type { FactoryBaleProduct, FactoryCategory, Location } from "@shared/schema";
 import type { WorkerCategoryRow, WorkerOption } from "./types";
@@ -54,46 +55,6 @@ export function useStockEntryTabFormState() {
   const modeApiRequest = getApiRequest(appMode);
   const { selectedCompany } = useCompany();
   const { colors: designColors } = useLabelDesignColors();
-
-  const {
-    hasDraft: hasCartDraft,
-    draftAge: cartDraftAge,
-    draft: cartDraft,
-    scheduleSave: scheduleCartSave,
-    discardDraft: discardCartDraft,
-  } = useFormDraft({
-    entityType: "factory-stock-entry-cart",
-    mode: "factory",
-    companyId: selectedCompany?.id ?? null,
-  });
-
-  useEffect(() => {
-    if (cart.length > 0 || selectedLocationId) {
-      scheduleCartSave({
-        cart: cart.map((i) => ({
-          productId: i.productId,
-          productName: i.product.name,
-          qty: i.qty,
-          weightPerBaleKg: i.weightPerBaleKg,
-          finalizedBy: i.finalizedBy,
-          overrideLogoId: i.overrideLogoId,
-        })),
-        productionPositionByProduct,
-        selectedLocationId,
-        entryDate,
-        selectedCustomerId,
-        selectedLogoId,
-      });
-    }
-  }, [
-    cart,
-    productionPositionByProduct,
-    selectedLocationId,
-    entryDate,
-    selectedCustomerId,
-    selectedLogoId,
-    scheduleCartSave,
-  ]);
 
   const { data: baleProducts } = useQuery<FactoryBaleProduct[]>({
     queryKey: ["/api/factory/bale-products?profile=picker"],
@@ -202,6 +163,41 @@ export function useStockEntryTabFormState() {
   const [pendingAdminAuth, setPendingAdminAuth] = useState<{ username: string; password: string } | null>(null);
   const [pendingCreateName, setPendingCreateName] = useState("");
 
+  // Replace the old company-only plaintext cart store with an explicit,
+  // authenticated, encrypted review draft. Never silently resume a posting.
+  const reviewDraft = useOfflineReviewDraft({
+    kind: "factory-stock-entry",
+    target: "cart",
+    enabled: !!selectedCompany?.id,
+    canSave: cart.length > 0,
+    toast,
+    snapshot: () => ({
+      cart: cart.map(({ productId, product, qty, weightPerBaleKg, finalizedBy, overrideLogoId }) => ({
+        productId, productName: product.name, qty, weightPerBaleKg, finalizedBy, overrideLogoId,
+        productionPositionId: productionPositionByProduct[productId] ?? null,
+      })),
+      selectedLocationId, entryDate, selectedCustomerId, selectedLogoId,
+    }),
+    parse: parseFactoryStockEntryReviewDraft,
+    restore: (draft) => {
+      const restored = draft.cart.map(({ productName, productionPositionId: _position, ...item }) => {
+        const product = baleProducts?.find((candidate) => candidate.id === item.productId);
+        if (!product || product.name !== productName) throw new Error("A saved product is unavailable or renamed. Review the catalogue before restoring.");
+        return { ...item, product };
+      });
+      if (draft.selectedLocationId && !locations?.some((location) => String(location.id) === draft.selectedLocationId)) {
+        throw new Error("The saved location is unavailable. Load the company locations before restoring.");
+      }
+      setCart(restored);
+      setProductionPositionByProduct(Object.fromEntries(draft.cart.map((item) => [item.productId, item.productionPositionId])));
+      setEntryDate(draft.entryDate);
+      setSelectedLocationId(draft.selectedLocationId);
+      setSelectedCustomerId(draft.selectedCustomerId);
+      setSelectedLogoId(draft.selectedLogoId);
+      setConfirmDialogOpen(false);
+    },
+  });
+
   const activeCategories = (categories || []).filter((c) => c.isActive);
   return {
     activeCategories,
@@ -209,14 +205,10 @@ export function useStockEntryTabFormState() {
     allCustomers,
     baleProducts,
     cart,
-    cartDraft,
-    cartDraftAge,
     confirmDialogOpen,
     designColors,
-    discardCartDraft,
     entryDate,
     filteredWorkers,
-    hasCartDraft,
     locations,
     modeApiRequest,
     pendingAdminAuth,
@@ -224,6 +216,7 @@ export function useStockEntryTabFormState() {
     productionPositionByProduct,
     productionPositions,
     productionPositionsLoading,
+    reviewDraft,
     quickCreateCategoryId,
     quickCreateGrade,
     quickCreateName,

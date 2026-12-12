@@ -1,4 +1,4 @@
-import type { Response } from "express";
+import type { Request, Response } from "express";
 /**
  * stockSummaryLocationRoutes: LocationMonthlyVoucher endpoints.
  *
@@ -8,81 +8,83 @@ import type { Response } from "express";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireNonPOS } from "../../auth";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
+import { ActiveCompanyPermissionContextError, getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { resolveStockInSalesLocationIds, StockInSalesLocationAccessError } from "../../services/reports/stockInSalesLocationAccess";
 import { sumMoney } from "../../lib/money";
 import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";
 import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRows";
 import { collectLocationMonthOffloadRows } from "./collectLocationMonthOffloadRows";
 
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
+  app.get(
+    "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_inventory"),
+    requirePageAccess("page_location_inventory"),
+    async (req, res) => {
+      try {
+        const locationId = Number(req.params.locationId);
+        const stockItemId = Number(req.params.stockItemId);
+        const year = Number(req.params.year);
+        const month = Number(req.params.month);
+        if (!Number.isInteger(locationId) || locationId <= 0 || !Number.isInteger(stockItemId) || stockItemId <= 0 || !Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12 || Object.keys(req.query).length > 0)
+          return res.status(400).json({ message: "A valid exact item and month scope is required." });
+        const context = await getActiveCompanyPermissionContext(req);
+        await resolveStockInSalesLocationIds({ userId: context.userId, companyId: context.companyId, role: context.role, currentLocationId: context.assignedLocationId, requestedLocationIds: [locationId] });
+        const body = await buildLocationMonthVoucherBody(req, res);
+        if (!body) return;
+        return res.json({
+          basisVersion: "offline-location-stock-movements-v1", companyId: context.companyId,
+          capturedAt: new Date().toISOString(), complete: true, scope: { locationId, stockItemId, year, month },
+          data: minimizeLocationMonthVoucherBody(body),
+        });
+      } catch (error: unknown) {
+        if (error instanceof ActiveCompanyPermissionContextError)
+          return res.status(error.status).json({ message: error.message, code: error.code });
+        if (error instanceof StockInSalesLocationAccessError)
+          return res.status(error.statusCode).json({ message: error.message });
+        logger.error("Offline location stock movements error:", { error });
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+
   // Location Stock Item Monthly Vouchers - Get detailed transactions for a specific month at a location
   app.get(
     "/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
     requireAuth,
     async (req, res) => {
       try {
-        const locationMonthOpeningBalanceResult = await computeLocationMonthOpeningBalance(req, res);
-        if (locationMonthOpeningBalanceResult.done) return locationMonthOpeningBalanceResult.value;
-        const {
-          companyId,
-          expectedClosingQty,
-          expectedClosingRate,
-          expectedClosingValue,
-          location,
-          locationId,
-          month,
-          monthEndStr,
-          monthStartStr,
-          openingHistoryRow,
-          stockItem,
-          stockItemId,
-          transactions,
-          year,
-        } = locationMonthOpeningBalanceResult;
-        const { noteData } = await collectLocationMonthVoucherRows({
-          companyId,
-          locationId,
-          month,
-          stockItemId,
-          transactions,
-          year,
-        });
-        const { finalClosingQty, finalClosingRate, finalClosingValue, opening, transactionsWithBalance } =
-          await collectLocationMonthOffloadRows({
-            companyId,
-            expectedClosingQty,
-            expectedClosingRate,
-            expectedClosingValue,
-            locationId,
-            month,
-            monthEndStr,
-            monthStartStr,
-            noteData,
-            openingHistoryRow,
-            stockItemId,
-            transactions,
-            year,
-          });
-        reconcileLocationMonthClosing(
-          {
-            finalClosingQty,
-            finalClosingRate,
-            finalClosingValue,
-            location,
-            month,
-            opening,
-            stockItem,
-            transactionsWithBalance,
-            year,
-          },
-          res
-        );
+        const body = await buildLocationMonthVoucherBody(req, res);
+        if (body) res.json(body);
       } catch (error: unknown) {
         logger.error("Location stock item monthly vouchers error:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
+}
+
+async function buildLocationMonthVoucherBody(req: Request, res: Response) {
+  const result = await computeLocationMonthOpeningBalance(req, res);
+  if (result.done) return null;
+  const { companyId, expectedClosingQty, expectedClosingRate, expectedClosingValue, location, locationId, month, monthEndStr, monthStartStr, openingHistoryRow, stockItem, stockItemId, transactions, year } = result;
+  const { noteData } = await collectLocationMonthVoucherRows({ companyId, locationId, month, stockItemId, transactions, year });
+  const collected = await collectLocationMonthOffloadRows({ companyId, expectedClosingQty, expectedClosingRate, expectedClosingValue, locationId, month, monthEndStr, monthStartStr, noteData, openingHistoryRow, stockItemId, transactions, year });
+  return reconcileLocationMonthClosing({ ...collected, location, month, stockItem, year });
+}
+
+function minimizeLocationMonthVoucherBody(body: ReturnType<typeof reconcileLocationMonthClosing>) {
+  return {
+    stockItem: body.stockItem && { id: body.stockItem.id, code: body.stockItem.code, name: body.stockItem.name, uom: body.stockItem.uom },
+    location: body.location && { id: body.location.id, code: body.location.code, name: body.location.name },
+    year: body.year, month: body.month, monthName: body.monthName,
+    transactions: body.transactions.map((row) => ({ date: row.date, vchType: row.vchType, inwardQty: row.inwardQty, outwardQty: row.outwardQty, closingQty: row.closingQty, isOpeningBalance: row.isOpeningBalance })),
+    totals: { inwardQty: body.totals.inwardQty, outwardQty: body.totals.outwardQty, closingQty: body.totals.closingQty },
+  };
 }
 
 function reconcileLocationMonthClosing(
@@ -109,7 +111,6 @@ function reconcileLocationMonthClosing(
     | "transactionsWithBalance"
     | "year"
   >,
-  res: Response
 ) {
   // Update last transaction's closing to match expected closing
   if (transactionsWithBalance.length > 0) {
@@ -149,7 +150,7 @@ function reconcileLocationMonthClosing(
     "December",
   ];
 
-  res.json({
+  return {
     stockItem,
     location,
     year,
@@ -158,6 +159,5 @@ function reconcileLocationMonthClosing(
     openingBalance: opening,
     transactions: transactionsWithBalance,
     totals,
-  });
-  return {};
+  };
 }

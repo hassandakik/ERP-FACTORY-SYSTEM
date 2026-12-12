@@ -270,8 +270,7 @@ export const applicationEnglishTranslations = {
   "offline.legacy.reenterHelp": "Enter this again through its normal form, then mark it re-entered.",
   "offline.legacy.markReentered": "Mark re-entered",
   "offline.legacy.notRecorded": "Your choice could not be recorded. Nothing was changed; try again when connected.",
-  "offline.coldStart.banner":
-    "Offline: entries that work offline are saved on this laptop and sent when the connection is back",
+  "offline.coldStart.banner": "Saved data is read-only. Reconnect to make changes.",
   "offline.coldStart.until": "Cached data stays viewable until",
   "export.download.empty": "The server returned an empty export (0 bytes). Please retry or contact support.",
   "stockEntryHistory.pageFailed": "Stock entry history page {page} failed: {status}",
@@ -389,6 +388,7 @@ export const applicationEnglishTranslations = {
   "offlineMode.kind.stock.quick-adjust.v1": "Stock adjustment",
   "offlineMode.kind.stock.transfer.v1": "Stock transfer",
   "offlineMode.kind.stock.item-create.v1": "New stock item",
+  "offlineMode.kind.voucher.journal.v1": "Journal voucher (standard USD ledger)",
   "offlineMode.kind.posCashPilot": "New same-day USD cash sales without a shift",
   "offlineMode.kind.pos.sale.v1": "POS sale",
   "offlineMode.unavailable.existing-record":

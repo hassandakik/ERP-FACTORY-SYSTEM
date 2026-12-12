@@ -16,6 +16,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
 import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
+import { OfflineReviewDraftControls } from "./OfflineReviewDraftControls";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 
 export interface OffloadDialogProps {
@@ -278,6 +279,10 @@ export function OffloadDialog({
           )}
 
           </fieldset>
+          {m.offline && <p role="status" className="text-sm text-muted-foreground">
+            {m.canQueueOffload ? "This offload will be saved on this device and posted only after the server verifies the original purchase orders and charges." : "This receipt needs a connection. Save a review draft where available."}
+          </p>}
+          <OfflineReviewDraftControls {...m.reviewDraft} disabled={m.offloadMutation.isPending} />
           <DialogFooter className="gap-2 pt-1">
             <Button
               type="button"
@@ -292,13 +297,13 @@ export function OffloadDialog({
               <Button
                 type="submit"
                 disabled={
-                  m.offloadMutation.isPending ||
+                  m.offloadMutation.isPending || m.reviewDraft.busy || (m.offline && !m.canQueueOffload) ||
                   (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
                   (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
                 }
                 data-testid="button-offload"
               >
-                {m.offloadMutation.isPending ? "Saving..." : m.correcting?(m.correctionAction==="reverse"?"Reverse Linked Offload":"Save Corrected Offload"):"Offload Container"}
+                {m.offloadMutation.isPending ? "Saving..." : m.offline ? "Queue offload" : m.correcting?(m.correctionAction==="reverse"?"Reverse Linked Offload":"Save Corrected Offload"):"Offload Container"}
               </Button>
             )}
           </DialogFooter>

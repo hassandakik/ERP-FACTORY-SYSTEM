@@ -42,9 +42,25 @@ export interface BrowserDeviceKey {
   /** `${companyId}:${userId}` */
   id: string;
   key: CryptoKey;
+  /** Non-extractable HMAC key for local duplicate detection on new records. */
+  fingerprintKey?: CryptoKey;
   deviceId: string;
   /** Next local reference to hand out on this device. */
   nextLocalRef: number;
+}
+
+/** Unposted form data for explicit review and re-entry. Never part of a replay queue. */
+export interface BrowserReviewDraft {
+  id: string;
+  userId: string;
+  companyId: number;
+  kind: "container-offload" | "po-import" | "factory-stock-entry";
+  target: string;
+  revision: string;
+  updatedAt: number;
+  deviceId: string;
+  iv: ArrayBuffer;
+  sealed: ArrayBuffer;
 }
 
 export interface LegacyRecoveryKey {
@@ -86,6 +102,18 @@ export interface BulkFxCacheEntry {
   cachedAt: number;
 }
 
+export const LEGACY_RAW_READ_CACHE_STORES = [
+  "offlineReadSnapshots",
+  "offlineReadGrants",
+  "offlineColdStartTickets",
+  "locations",
+  "ledgerAccounts",
+  "suppliers",
+  "customers",
+  "inventoryByLocation",
+  "factoryContainers",
+] as const;
+
 export class ERPDatabase extends Dexie {
   syncQueue!: Table<SyncQueueItem, number>;
   offlineOperations!: Table<OfflineOperation, string>;
@@ -96,6 +124,7 @@ export class ERPDatabase extends Dexie {
   legacyRecoveryKeys!: Table<LegacyRecoveryKey, string>;
   browserOperations!: Table<BrowserOperationRecord, string>;
   browserDeviceKeys!: Table<BrowserDeviceKey, string>;
+  browserReviewDrafts!: Table<BrowserReviewDraft, string>;
   syncState!: Table<SyncState, number>;
   syncLogs!: Table<SyncLog, number>;
   conflicts!: Table<Conflict, number>;
@@ -229,6 +258,17 @@ export class ERPDatabase extends Dexie {
     this.version(11).stores({
       browserOperations: "&id, [companyId+userId], state, createdAt",
       browserDeviceKeys: "&id",
+    });
+    // Phase 5: explicitly restored drafts; no automatic delivery or posting.
+    this.version(12).stores({
+      browserReviewDrafts: "&id, [companyId+userId], updatedAt",
+    });
+    // Both predecessor branches used v12. Reapply the draft schema and purge
+    // only raw read caches at v13 so either predecessor can upgrade safely.
+    this.version(13).stores({
+      browserReviewDrafts: "&id, [companyId+userId], updatedAt",
+    }).upgrade(async (tx) => {
+      for (const store of LEGACY_RAW_READ_CACHE_STORES) await tx.table(store).clear();
     });
   }
 }

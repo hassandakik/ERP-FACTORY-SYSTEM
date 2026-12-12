@@ -9,6 +9,9 @@ import {
   type MutableRefObject,
 } from "react";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
+import { offlineWritesBlocked } from "@/lib/offline/coldStartState";
+import { isKnownOffline, setKnownOffline } from "@/lib/offline/connectivityState";
 import { queryClient } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
@@ -81,7 +84,7 @@ function watchConnectivity({ onlineRef, isMountedRef, setIsOnline, triggerSync }
     const changed = onlineRef.current !== alive;
     onlineRef.current = alive;
     setIsOnline(alive);
-    void import("@/lib/offline/connectivityState").then(({ setKnownOffline }) => setKnownOffline(!alive));
+    setKnownOffline(!alive);
     if (changed) logConnectivityChange(alive, source, triggerSync);
   };
 
@@ -258,12 +261,38 @@ function FullConnectivityProvider({ children }: Props) {
   }, []);
 
   const triggerSync = useCallback(() => {
+    if (!SHOW_BROWSER_OFFLINE_CONTROLS || offlineWritesBlocked() || isKnownOffline()) return;
     import("@/lib/syncEngine").then(({ runSync }) => runSync()).catch(() => {});
   }, []);
 
   useEffect(() => watchConnectivity({ onlineRef, isMountedRef, setIsOnline, triggerSync }), [triggerSync]);
 
   useEffect(() => watchQueueCounts(refreshCounts), [refreshCounts]);
+
+  useEffect(() => {
+    // A session restored after the online event can miss the initial wake-up.
+    // Poll only with pending work. Each entry retains its own backoff and lease.
+    const wake = () => { void refreshCounts(); };
+    window.addEventListener("erp:offline-read-scope-verified", wake);
+    window.addEventListener("erp:offline-cold-start-changed", wake);
+    return () => {
+      window.removeEventListener("erp:offline-read-scope-verified", wake);
+      window.removeEventListener("erp:offline-cold-start-changed", wake);
+    };
+  }, [refreshCounts]);
+
+  useEffect(() => {
+    if (!isOnline || pendingCount === 0) return;
+    const retry = () => { if (isDocumentVisible()) triggerSync(); };
+    const initial = window.setTimeout(retry, 750);
+    const periodic = window.setInterval(retry, 30_000);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(periodic);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [isOnline, pendingCount, triggerSync]);
 
   useEffect(() => watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshCounts }), [refreshCounts]);
 
@@ -287,6 +316,7 @@ function FullConnectivityProvider({ children }: Props) {
 }
 
 export function ConnectivityProvider({ children }: Props) {
-  if (!SHOW_BROWSER_OFFLINE_CONTROLS) return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
+  if (!SHOW_BROWSER_OFFLINE_CONTROLS && !SHOW_ENCRYPTED_OFFLINE_READS)
+    return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
   return <FullConnectivityProvider>{children}</FullConnectivityProvider>;
 }

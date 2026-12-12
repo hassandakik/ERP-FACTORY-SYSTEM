@@ -43,10 +43,13 @@ function loadServiceWorker(cacheNames: string[] = []) {
       return {
         put: async (key: string | Request, value: Response) =>
           void store.set(typeof key === "string" ? key : new URL(key.url).pathname, value),
-        match: async (key: string) => store.get(key),
-        addAll: async () => undefined,
-        keys: async () => [],
-        delete: async () => true,
+        match: async (key: string | Request) => store.get(typeof key === "string" ? key : new URL(key.url).pathname),
+        addAll: async (requests: Request[]) => {
+          for (const item of requests) store.set(new URL(item.url).pathname, new Response("prepared asset"));
+        },
+        keys: async () => [...store.keys()].map((key) => new WorkerRequest(key)),
+        delete: async (key: string | Request) =>
+          store.delete(typeof key === "string" ? key : new URL(key.url).pathname),
       };
     }),
     keys: vi.fn(async () => [...stores.keys()]),
@@ -124,6 +127,32 @@ describe("service worker", () => {
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
     const offline = await navigate(Promise.resolve(undefined));
     expect(await offline!.text()).toBe("<html>shell</html>");
+  });
+
+  it("keeps a prepared public app shell separate from ordinary cache eviction", async () => {
+    const sw = loadServiceWorker();
+    const entry = "/assets/index-abcdef.js";
+    const asset = "/assets/viewer-abcdef.js";
+    const shell = `<html><script type="module" src="${entry}"></script></html>`;
+    const reply = vi.fn();
+    sw.fetch.mockResolvedValueOnce(new Response(shell, { headers: { "content-type": "text/html" } }));
+    await sw.fire("message", {
+      data: { type: "PREPARE_OFFLINE_SHELL", entry, assets: [asset] },
+      ports: [{ postMessage: reply }],
+    });
+    expect(reply).toHaveBeenLastCalledWith({ ready: true });
+    await sw.fire("activate");
+    for (const [name, store] of sw.stores) if (isVersionedErpCache(name)) store.clear();
+    sw.fetch.mockRejectedValueOnce(new Error("offline"));
+    const offline = await sw.fire("fetch", { request: navigationRequest("/daybook") });
+    expect(await offline!.text()).toBe(shell);
+    const chunk = await sw.fire("fetch", { request: new Request(ORIGIN + asset) });
+    expect(await chunk!.text()).toBe("prepared asset");
+    await sw.fire("message", {
+      data: { type: "PREPARE_OFFLINE_SHELL", entry, assets: ["/api/accounts"] },
+      ports: [{ postMessage: reply }],
+    });
+    expect(reply).toHaveBeenLastCalledWith({ ready: false });
   });
 
   it("sends API reads to the network with no-store and never caches them", async () => {

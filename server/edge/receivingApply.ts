@@ -22,6 +22,7 @@ import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_RECEIVING_ORDER_CHANGED, type Phase9ReceivingOffloadInputs } from "./receivingEnvelope.mjs";
 import { phase9ReceivingLineDigestTx } from "./receivingOutbox";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { assertBrowserReceivingSnapshot } from "../offline/browserSync/browserReceivingSnapshot";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -89,9 +90,10 @@ async function authorize(client: Queryable, event: Phase9ReceivingEvent): Promis
 async function apply(
   client: Queryable,
   event: Phase9ReceivingEvent,
-  context: { readonly overrideConflicts: readonly string[] } = { overrideConflicts: [] }
+  context: { readonly overrideConflicts: readonly string[]; readonly browserReceiving?: boolean } = { overrideConflicts: [] }
 ): Promise<Phase9ReceivingApplyResult> {
   const p = event.payload;
+  if (context.browserReceiving) await assertBrowserReceivingSnapshot(client as PoolClient, event);
   const tx = drizzle(client as PoolClient) as unknown as DbTransaction;
   const container = await client.query("SELECT status FROM containers WHERE id = $1 AND company_id = $2 FOR UPDATE", [
     p.containerId,
@@ -110,13 +112,11 @@ async function apply(
   if (status !== "OTW" && status !== "OFFLOADED") {
     throw new Phase9EventConflict("PHASE9_RECEIVING_CONTAINER_NOT_OFFLOADABLE", { containerId: p.containerId, status });
   }
-  const cloudDigest = await phase9ReceivingLineDigestTx(tx, event.companyId, p.containerId);
-  if (cloudDigest !== p.lineDigest && !context.overrideConflicts.includes(PHASE9_RECEIVING_ORDER_CHANGED)) {
-    throw new Phase9EventConflict(PHASE9_RECEIVING_ORDER_CHANGED, {
-      containerId: p.containerId,
-      lanDigest: p.lineDigest,
-      cloudDigest,
-    });
+  if (!context.browserReceiving) {
+    const cloudDigest = await phase9ReceivingLineDigestTx(tx, event.companyId, p.containerId);
+    if (cloudDigest !== p.lineDigest && !context.overrideConflicts.includes(PHASE9_RECEIVING_ORDER_CHANGED)) {
+      throw new Phase9EventConflict(PHASE9_RECEIVING_ORDER_CHANGED, { containerId: p.containerId, lanDigest: p.lineDigest, cloudDigest });
+    }
   }
   // Cost corrections need Admin/Owner: the actor's CURRENT cloud role decides.
   const role = await client.query("SELECT role FROM user_company_roles WHERE user_id = $1 AND company_id = $2", [

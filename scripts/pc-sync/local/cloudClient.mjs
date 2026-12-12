@@ -48,7 +48,7 @@ export function createCloudClient(baseUrl, { fetch: doFetch = fetch, cookie = ""
 
   return {
     get: (path, query) => call("GET", path, { query }),
-    post: (path, body) => call("POST", path, { body: body ?? {} }),
+    post: (path, body, headers = {}) => call("POST", path, { body: body ?? {}, headers }),
     /** Sends raw bytes (a file) with the given headers. */
     postBytes: (path, bytes, headers) => call("POST", path, { bytes, headers }),
     /** Signs in; returns the user id. */

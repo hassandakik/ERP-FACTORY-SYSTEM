@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { LabelData } from "@/lib/labelHtml";
 import { printLabels } from "./StockEntryPrinting";
 import { eligibleProductionPositions } from "./StockEntryProductionPositions";
@@ -10,7 +12,7 @@ import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryT
 export function useStockEntryTabSubmission({
   baleProducts,
   cart,
-  discardCartDraft,
+  reviewDraft,
   entryDate,
   modeApiRequest,
   productionPositionByProduct,
@@ -28,7 +30,7 @@ export function useStockEntryTabSubmission({
   Awaited<ReturnType<typeof useStockEntryTabFormState>>,
   | "baleProducts"
   | "cart"
-  | "discardCartDraft"
+  | "reviewDraft"
   | "entryDate"
   | "modeApiRequest"
   | "productionPositionByProduct"
@@ -46,6 +48,10 @@ export function useStockEntryTabSubmission({
   const totalKg = cart.reduce((sum, item) => sum + item.qty * item.weightPerBaleKg, 0);
 
   const handleConfirmClick = () => {
+    if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+      toast({ title: "Connection required to post production", description: "Save an offline draft. Restore it and review live costs, worker assignments and labels when connected." });
+      return;
+    }
     if (!selectedLocationId) {
       toast({
         title: "Missing information",
@@ -104,7 +110,10 @@ export function useStockEntryTabSubmission({
   const preOpenedWindowsRef = useRef<{ a4: Window | null; sticker: Window | null } | null>(null);
 
   const stockEntryMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Save an offline draft instead of posting production without a connection.");
+      if (reviewDraft.busy) throw new Error("Wait until the draft operation finishes.");
       if (cart.length > MAX_ITEMS_PER_ENTRY) {
         throw new Error(tr("factory.stockEntry.baleLimit"));
       }
@@ -162,7 +171,7 @@ export function useStockEntryTabSubmission({
       setCart([]);
       setProductionPositionByProduct({});
       setConfirmDialogOpen(false);
-      discardCartDraft();
+      void reviewDraft.clearAfterPosting();
     },
     onError: (error: Error) => {
       // Printing windows were opened before the asynchronous Stock Entry request.
