@@ -23,6 +23,17 @@ export function emptyLocationDisplaySales(): LocationDisplaySales {
   return { nativeSales: {}, usdSales: { ZMW: {}, CFA: {} }, unresolvedLocalSales: {} };
 }
 
+function resolveNativeSaleAmount(row: {
+  exchangeRate: string | number | null;
+  nativeZmwTotal?: string;
+  totalAmount: string | number | null;
+}) {
+  const rate = Number(row.exchangeRate);
+  const recorded = row.nativeZmwTotal;
+  if (recorded != null && recorded !== "" && Number.isFinite(Number(recorded))) return toMoney(recorded);
+  return Number.isFinite(rate) && rate > 0 ? toMoney(row.totalAmount).times(rate) : null;
+}
+
 /** Match the existing location summary's item and credit-sale scope. The
  * summary's USD measure is left intact; this adds only the posted local
  * amount and the corresponding USD line revenue to avoid double conversion. */
@@ -61,14 +72,7 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
       addLocationUsdSales(group, row.lineUsdTotal);
       continue;
     }
-    const rate = Number(row.exchangeRate);
-    const recorded = row.nativeZmwTotal;
-    const native =
-      recorded != null && recorded !== "" && Number.isFinite(Number(recorded))
-        ? toMoney(recorded)
-        : Number.isFinite(rate) && rate > 0
-          ? toMoney(row.totalAmount).times(rate)
-          : null;
+    const native = resolveNativeSaleAmount(row);
     if (native == null) {
       group.unresolvedLocalSales[row.currency] = (group.unresolvedLocalSales[row.currency] ?? 0) + 1;
       addLocationUsdSales(group, row.lineUsdTotal, row.currency);

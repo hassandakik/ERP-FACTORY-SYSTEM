@@ -7793,5 +7793,20 @@
     "en": "Current cost / kg",
     "ar": "التكلفة الحالية لكل كغ",
     "fr": "Coût actuel par kg"
+  },
+  {
+    "en": "duty).",
+    "ar": "رسوم جمركية).",
+    "fr": "de droits de douane)."
+  },
+  {
+    "en": "CTR COST:",
+    "ar": "تكلفة الحاوية:",
+    "fr": "COÛT DU CONTENEUR :"
+  },
+  {
+    "en": "Original profit:",
+    "ar": "الربح الأصلي:",
+    "fr": "Bénéfice initial :"
   }
 ]
