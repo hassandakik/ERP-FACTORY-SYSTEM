@@ -71,50 +71,7 @@ export function PosMobileCartLines({
               </div>
 
               <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-                <div className="min-w-0 space-y-1">
-                  <Label htmlFor={`input-mobile-qty-${actualIndex}`} className="text-xs text-muted-foreground">
-                    {t("pos.posMobileCartLines.quantity")}
-                  </Label>
-                  <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-11 w-11"
-                      onClick={() =>
-                        updateRow(actualIndex, "quantity", String(Math.max(0, Number(row.quantity || 0) - 1)))
-                      }
-                      aria-label={t("pos.posMobileCartLines.decreaseQuantityFor", { itemName: String(row.itemName) })}
-                    >
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                    <input
-                      id={`input-mobile-qty-${actualIndex}`}
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="any"
-                      value={numericDraft.valueFor(`${row.id}:quantity`, row.quantity)}
-                      onChange={(event) => {
-                        numericDraft.remember(`${row.id}:quantity`, event.target.value);
-                        updateRow(actualIndex, "quantity", event.target.value);
-                      }}
-                      onBlur={() => numericDraft.clear(`${row.id}:quantity`)}
-                      className="h-11 min-w-0 rounded-lg border border-input bg-background text-center text-base font-semibold tabular-nums outline-hidden focus:ring-2 focus:ring-ring"
-                      data-testid={`input-mobile-qty-${actualIndex}`}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-11 w-11"
-                      onClick={() => updateRow(actualIndex, "quantity", String(Number(row.quantity || 0) + 1))}
-                      aria-label={t("pos.posMobileCartLines.increaseQuantityFor", { itemName: String(row.itemName) })}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+                <PosMobileQuantityControl {...{ row, actualIndex, updateRow, numericDraft }} />
 
                 <div className="grid min-w-0 grid-cols-2 gap-3">
                   <div className="min-w-0 space-y-1">
@@ -150,5 +107,63 @@ export function PosMobileCartLines({
         })
       )}
     </section>
+  );
+}
+
+function PosMobileQuantityControl({
+  row,
+  actualIndex,
+  updateRow,
+  numericDraft,
+}: {
+  row: SaleRow;
+  actualIndex: number;
+  updateRow: Parameters<typeof PosMobileCartLines>[0]["updateRow"];
+  numericDraft: ReturnType<typeof usePosNumericDraft>;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="min-w-0 space-y-1">
+      <Label htmlFor={`input-mobile-qty-${actualIndex}`} className="text-xs text-muted-foreground">
+        {t("pos.posMobileCartLines.quantity")}
+      </Label>
+      <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="h-11 w-11"
+          onClick={() => updateRow(actualIndex, "quantity", String(Math.max(0, Number(row.quantity || 0) - 1)))}
+          aria-label={t("pos.posMobileCartLines.decreaseQuantityFor", { itemName: String(row.itemName) })}
+        >
+          <Minus className="h-4 w-4" />
+        </Button>
+        <input
+          id={`input-mobile-qty-${actualIndex}`}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="any"
+          value={numericDraft.valueFor(`${row.id}:quantity`, row.quantity)}
+          onChange={(event) => {
+            numericDraft.remember(`${row.id}:quantity`, event.target.value);
+            updateRow(actualIndex, "quantity", event.target.value);
+          }}
+          onBlur={() => numericDraft.clear(`${row.id}:quantity`)}
+          className="h-11 min-w-0 rounded-lg border border-input bg-background text-center text-base font-semibold tabular-nums outline-hidden focus:ring-2 focus:ring-ring"
+          data-testid={`input-mobile-qty-${actualIndex}`}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="h-11 w-11"
+          onClick={() => updateRow(actualIndex, "quantity", String(Number(row.quantity || 0) + 1))}
+          aria-label={t("pos.posMobileCartLines.increaseQuantityFor", { itemName: String(row.itemName) })}
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
   );
 }

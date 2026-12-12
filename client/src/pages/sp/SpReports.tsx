@@ -149,26 +149,49 @@ export default function SpReports() {
                 </div>
               )}
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                disabled={
-                  saveProfitCorrection.isPending ||
-                  correctionReason.trim().length < 5 ||
-                  correctionConfirmation !== "ADJUST SP PROFIT" ||
-                  !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)
-                }
-                onClick={() => saveProfitCorrection.mutate()}
-                data-testid="button-sp-save-correct-profit"
-              >
-                {saveProfitCorrection.isPending ? "Saving..." : "Save Corrected Profit"}
-              </Button>
-            </DialogFooter>
+            <ProfitCorrectionFooter
+              {...{
+                setEditProfitOpen,
+                saveProfitCorrection,
+                correctionReason,
+                correctionConfirmation,
+                correctedProfit,
+              }}
+            />
           </DialogContent>
         </Dialog>
       )}
     </div>
+  );
+}
+
+function ProfitCorrectionFooter({
+  setEditProfitOpen,
+  saveProfitCorrection,
+  correctionReason,
+  correctionConfirmation,
+  correctedProfit,
+}: Pick<
+  ReturnType<typeof useSpReportsState>,
+  "setEditProfitOpen" | "saveProfitCorrection" | "correctionReason" | "correctionConfirmation" | "correctedProfit"
+>) {
+  return (
+    <DialogFooter>
+      <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
+        Cancel
+      </Button>
+      <Button
+        disabled={
+          saveProfitCorrection.isPending ||
+          correctionReason.trim().length < 5 ||
+          correctionConfirmation !== "ADJUST SP PROFIT" ||
+          !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)
+        }
+        onClick={() => saveProfitCorrection.mutate()}
+        data-testid="button-sp-save-correct-profit"
+      >
+        {saveProfitCorrection.isPending ? "Saving..." : "Save Corrected Profit"}
+      </Button>
+    </DialogFooter>
   );
 }

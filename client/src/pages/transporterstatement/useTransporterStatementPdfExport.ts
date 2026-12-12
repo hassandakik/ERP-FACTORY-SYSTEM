@@ -26,25 +26,7 @@ export function useTransporterStatementPdfExport({
   const buildCapture = useCallback(() => {
     if (!statement || !selectedTransporter) return null;
 
-    const esc = (s: unknown) =>
-      String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-
-    const fmt = (v: string | null | undefined) => {
-      if (!v) return "—";
-      const n = parseFloat(v);
-      if (isNaN(n)) return "—";
-      return displayAmount(n, 2);
-    };
-
-    const fmtAmt2 = (v: string | null) => {
-      if (!v) return "";
-      const n = parseFloat(v);
-      if (isNaN(n) || n === 0) return "";
-      return displayAmount(n, 2);
-    };
+    const { esc, fmt, fmtAmt2 } = statementCaptureFormatters(displayAmount);
 
     const periodStr = [dateFrom, dateTo].filter(Boolean).join(" → ") || "All time";
     const closingBal = parseFloat(statement.closingBalance ?? "0");
@@ -182,4 +164,27 @@ export function useTransporterStatementPdfExport({
     }
   }, [buildCapture, selectedTransporter, toast, setPdfExporting]);
   return { selectedTransporter, buildCapture, handleExportPDF };
+}
+
+function statementCaptureFormatters(displayAmount: ReturnType<typeof useDisplayUsdNumberFormatter>) {
+  const esc = (s: unknown) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+  const fmt = (v: string | null | undefined) => {
+    if (!v) return "—";
+    const n = parseFloat(v);
+    if (isNaN(n)) return "—";
+    return displayAmount(n, 2);
+  };
+
+  const fmtAmt2 = (v: string | null) => {
+    if (!v) return "";
+    const n = parseFloat(v);
+    if (isNaN(n) || n === 0) return "";
+    return displayAmount(n, 2);
+  };
+  return { esc, fmt, fmtAmt2 };
 }

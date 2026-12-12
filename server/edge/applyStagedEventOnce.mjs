@@ -127,16 +127,7 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       const handled = await translatePhase9LanStockItems(queryable, approved.siteId, event);
       await handler.authorize(queryable, handled);
       result = await handler.apply(queryable, handled, Object.freeze({ overrideConflicts, siteId: approved.siteId }));
-      if (
-        !result ||
-        !["cloud-applied", "already-present"].includes(result.outcome) ||
-        !Number.isSafeInteger(result.cloudRef) ||
-        result.cloudRef < 1 ||
-        typeof result.businessDate !== "string" ||
-        !DAY.test(result.businessDate)
-      ) {
-        throw new Phase9ApplyRefusal("PHASE9_APPLY_RESULT_INVALID");
-      }
+      assertApplyResult(result);
       if (!(await handler.verify(queryable, handled, result))) {
         throw new Phase9ApplyRefusal("PHASE9_READ_AFTER_APPLY_FAILED");
       }
@@ -176,5 +167,18 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       await recordConflict(queryable, approved, stream, event, error);
     }
     throw error;
+  }
+}
+
+function assertApplyResult(result) {
+  if (
+    !result ||
+    !["cloud-applied", "already-present"].includes(result.outcome) ||
+    !Number.isSafeInteger(result.cloudRef) ||
+    result.cloudRef < 1 ||
+    typeof result.businessDate !== "string" ||
+    !DAY.test(result.businessDate)
+  ) {
+    throw new Phase9ApplyRefusal("PHASE9_APPLY_RESULT_INVALID");
   }
 }
