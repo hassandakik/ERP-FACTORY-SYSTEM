@@ -24,7 +24,7 @@ const listInput = {
 };
 const actionInput = { body: attendanceDeviceAction };
 
-async function factoryAdmin(db: Database, req: Request, expectedCompanyId: number) {
+export async function factoryAdmin(db: Database, req: Request, expectedCompanyId: number) {
   const context = await getActiveCompanyPermissionContext(req);
   if (context.companyId !== expectedCompanyId || !hasRolePermission(context.role, "company.privileged") || context.assignedLocationId != null) {
     return null;
