@@ -1,3 +1,4 @@
+import { ERP_PHONE_LAYOUT_QUERY } from "@/hooks/use-erp-phone-layout";
 /**
  * Stock Query – Factory: inventory in hand by item, finalized sales by item,
  * the KPI totals and averages, the selected item's locations and sales, the
@@ -5,14 +6,23 @@
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import { vi } from "vitest";
+import { beforeEach, afterEach, vi } from "vitest";
 import type { exportOperationalWorkbook as ExportWorkbook } from "@/lib/operationalExcelExport";
 import FactoryStockQueryWorkspace from "@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
 
-const viewport = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => viewport.phone }));
+const viewport = { phone: false };
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+});
 
 const downloadBlob = vi.hoisted(() => vi.fn<(blob: Blob, name: string) => void>());
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob }));
@@ -20,6 +30,7 @@ const exportWorkbook = vi.hoisted(() => vi.fn<typeof ExportWorkbook>());
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: exportWorkbook }));
 afterEach(() => {
   viewport.phone = false;
+  vi.unstubAllGlobals();
   downloadBlob.mockReset();
   exportWorkbook.mockReset();
 });

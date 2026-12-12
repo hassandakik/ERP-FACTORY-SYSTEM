@@ -1,16 +1,28 @@
 import React from "react";
 import { screen, within, waitFor } from "@testing-library/react";
-import type ExcelJS from "exceljs";
+import { readFromBuffer } from "@/lib/excelHelper";
+import { afterEach, beforeEach, vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import CombinedInventory from "@/pages/stockotw/CombinedInventory";
 import { renderPage, respond } from "../pageHarness";
 
-const exported = vi.hoisted(() => ({ calls: [] as ExcelJS.Workbook[] }));
-vi.mock("@/lib/excelHelper", async (original) => ({
-  ...(await original<typeof import("@/lib/excelHelper")>()),
-  writeFile: vi.fn(async (workbook: ExcelJS.Workbook) => { exported.calls.push(workbook); }),
-}));
-beforeEach(() => { exported.calls = []; });
+const exported = { calls: [] as Blob[] };
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
+beforeEach(() => {
+  exported.calls = [];
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    exported.calls.push(blob);
+    return "blob:combined-inventory-test";
+  });
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+});
+afterEach(() => {
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
+  vi.restoreAllMocks();
+});
 
 const rows = [
   { inventoryId: 1, stockItemId: 11, stockItemName: "Cotton", stockItemCode: "C", quantity: "7", averageRate: "11", totalValue: "77", stockGroupId: 3, stockGroupName: "Bales" },
@@ -36,9 +48,18 @@ async function selectOnly(page: ReturnType<typeof open>, id:string,label:string,
   await page.user.click(await within(dialog).findByRole("checkbox",{name:option,exact:true}));
   await page.user.click(within(dialog).getByRole("button",{name:"Apply",exact:true}));
 }
-function cells() {
+async function cells() {
+  const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(exported.calls[0]);
+  });
+  const workbook = await readFromBuffer(bytes);
   const values: unknown[] = [];
-  exported.calls[0].getWorksheet("Combined Inventory")!.eachRow(row => row.eachCell(cell => { values.push(cell.value); }));
+  workbook.getWorksheet("Combined Inventory")!.eachRow((row) =>
+    row.eachCell((cell) => { values.push(cell.value); })
+  );
   return values;
 }
 it.each([
@@ -55,11 +76,11 @@ it.each([
   expect(screen.queryByText("$ 126")).toBeNull();
   await page.user.click(screen.getByTestId("button-export-excel"));
   await waitFor(() => expect(exported.calls).toHaveLength(1));
-  expect(cells()).not.toContain("Avg Rate");
-  expect(cells()).not.toContain("Total Value");
-  expect(cells()).not.toContain(126);
-  expect(cells()).toContain("Cotton");
-  expect(cells()).toContain("Denim");
+  expect(await cells()).not.toContain("Avg Rate");
+  expect(await cells()).not.toContain("Total Value");
+  expect(await cells()).not.toContain(126);
+  expect(await cells()).toContain("Cotton");
+  expect(await cells()).toContain("Denim");
 });
 it("permits resolved cost facets and keeps complete original export after column filtering", async () => {
   const page = open([]);
@@ -72,7 +93,7 @@ it("permits resolved cost facets and keeps complete original export after column
   expect(screen.getByTestId("stat-total")).toHaveTextContent("10");
   await page.user.click(screen.getByTestId("button-export-excel"));
   await waitFor(() => expect(exported.calls).toHaveLength(1));
-  expect(cells()).toEqual(expect.arrayContaining(["Cotton","Denim","Avg Rate","Total Value",77,126]));
+  expect(await cells()).toEqual(expect.arrayContaining(["Cotton","Denim","Avg Rate","Total Value",77,126]));
 });
 it("loads the complete dataset before enabling facets and includes a row beyond the preview", async () => {
   const data=Array.from({length: 101},(_,i)=>({...rows[0],inventoryId:i+1,stockItemId:i+101,stockItemName:"Product "+(i+1)}));

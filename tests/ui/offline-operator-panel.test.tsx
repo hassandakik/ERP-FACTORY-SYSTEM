@@ -1,13 +1,43 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { parseEdgeOperatorStatus } from "@/lib/offline/edgeOperatorStatus";
 
-const companyScope = vi.hoisted(() => ({ id: 5, role: "Admin", switching: false }));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useOptionalCompany: () => ({ selectedCompany: { id: companyScope.id, role: companyScope.role }, isSyncingCompany: companyScope.switching }),
-}));
+const companyScope = { id: 5, role: "Admin", switching: false };
+
+function withCompany(node: ReactElement) {
+  const selectedCompany: Company = {
+    id: companyScope.id,
+    code: "TEST",
+    name: "Test Factory",
+    active: true,
+    role: companyScope.role,
+    companyType: "factory",
+  };
+  return (
+    <CompanyContext.Provider
+      value={{
+        selectedCompany,
+        companies: [selectedCompany],
+        isLoading: false,
+        isCheckingCompanySession: false,
+        isSyncingCompany: companyScope.switching,
+        error: null,
+        selectCompany: async () => true,
+      }}
+    >
+      {node}
+    </CompanyContext.Provider>
+  );
+}
+
+function render(node: ReactElement) {
+  const result = renderUi(withCompany(node));
+  return { ...result, rerender: (next: ReactElement) => result.rerender(withCompany(next)) };
+}
 
 const report = (overrides: Record<string, unknown> = {}) => ({
   siteId: "11111111-2222-4333-8444-555555555555",

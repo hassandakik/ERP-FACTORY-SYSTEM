@@ -1,11 +1,21 @@
+import { ERP_PHONE_LAYOUT_QUERY } from "@/hooks/use-erp-phone-layout";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ExcelDataTable, type ExcelColumn, type ScopedHeaderState } from "./data-table-excel";
 
-const viewport = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => viewport.phone }));
+const viewport = { phone: false };
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+});
 
 const rows = [{ id: 1, name: "A", qty: 0 }, { id: 2, name: "B", qty: 3 }, { id: 3, name: "C", qty: 8 }];
 type Row = typeof rows[number];
@@ -25,7 +35,11 @@ function harness(node: React.ReactNode) {
   const result = render(wrap(node));
   return { ...result, rerender: (child: React.ReactNode) => result.rerender(wrap(child)) };
 }
-afterEach(() => { cleanup(); viewport.phone = false; });
+afterEach(() => {
+  cleanup();
+  viewport.phone = false;
+  vi.unstubAllGlobals();
+});
 
 describe("shared ExcelDataTable", () => {
   it("keeps controls mounted for zero matches and clears all rules", async () => {
