@@ -158,7 +158,9 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
               <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
               <td className="py-1">{bale.productName}</td>
               <td className="py-1 text-end">{fmtKg(Number(bale.weightKg || 0))}</td>
-              <td className="py-1 text-end"><WasteDispatchViewingAmount value={Number(bale.totalCost || 0)} /></td>
+              <td className="py-1 text-end">
+                <WasteDispatchViewingAmount value={Number(bale.totalCost || 0)} />
+              </td>
             </tr>
           ))}
         </tbody>

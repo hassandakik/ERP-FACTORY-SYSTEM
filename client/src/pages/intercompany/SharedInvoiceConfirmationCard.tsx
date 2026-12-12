@@ -12,7 +12,31 @@ import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEdi
 
 type EditorState = ReturnType<typeof useLinkedTradesEditorContentState>;
 
-export function SharedInvoiceConfirmationCard(props: Pick<EditorState, "invoiceKey" | "setInvoiceKey" | "face" | "setFace" | "setProposal" | "chargeType" | "setChargeType" | "chargeDate" | "setChargeDate" | "invoiceEvidence" | "setInvoiceEvidence" | "trades" | "chosen" | "setChosen" | "proposal" | "manual" | "setManual" | "proposedTotal" | "confirmMutation" | "previewMutation">) {
+export function SharedInvoiceConfirmationCard(
+  props: Pick<
+    EditorState,
+    | "invoiceKey"
+    | "setInvoiceKey"
+    | "face"
+    | "setFace"
+    | "setProposal"
+    | "chargeType"
+    | "setChargeType"
+    | "chargeDate"
+    | "setChargeDate"
+    | "invoiceEvidence"
+    | "setInvoiceEvidence"
+    | "trades"
+    | "chosen"
+    | "setChosen"
+    | "proposal"
+    | "manual"
+    | "setManual"
+    | "proposedTotal"
+    | "confirmMutation"
+    | "previewMutation"
+  >
+) {
   const { chosen, face, previewMutation } = props;
   return (
     <Card>
@@ -40,60 +64,85 @@ export function SharedInvoiceConfirmationCard(props: Pick<EditorState, "invoiceK
   );
 }
 
-function SharedInvoiceFields({ invoiceKey, setInvoiceKey, face, setFace, setProposal, chargeType, setChargeType, chargeDate, setChargeDate, invoiceEvidence, setInvoiceEvidence }: Pick<EditorState, "invoiceKey" | "setInvoiceKey" | "face" | "setFace" | "setProposal" | "chargeType" | "setChargeType" | "chargeDate" | "setChargeDate" | "invoiceEvidence" | "setInvoiceEvidence">) {
+function SharedInvoiceFields({
+  invoiceKey,
+  setInvoiceKey,
+  face,
+  setFace,
+  setProposal,
+  chargeType,
+  setChargeType,
+  chargeDate,
+  setChargeDate,
+  invoiceEvidence,
+  setInvoiceEvidence,
+}: Pick<
+  EditorState,
+  | "invoiceKey"
+  | "setInvoiceKey"
+  | "face"
+  | "setFace"
+  | "setProposal"
+  | "chargeType"
+  | "setChargeType"
+  | "chargeDate"
+  | "setChargeDate"
+  | "invoiceEvidence"
+  | "setInvoiceEvidence"
+>) {
   return (
     <>
-                <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-                  <div>
-                    <Label htmlFor="ic-invoice-key">Original invoice reference</Label>
-                    <Input id="ic-invoice-key" value={invoiceKey} onChange={(e) => setInvoiceKey(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label htmlFor="ic-invoice-face">Invoice total (USD)</Label>
-                    <Input
-                      id="ic-invoice-face"
-                      value={face}
-                      onChange={(e) => {
-                        setFace(e.target.value);
-                        setProposal(null);
-                      }}
-                      inputMode="decimal"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="ic-invoice-type">Charge type</Label>
-                    <Select value={chargeType} onValueChange={setChargeType}>
-                      <SelectTrigger id="ic-invoice-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="freight">Freight</SelectItem>
-                        <SelectItem value="surcharge">Surcharge</SelectItem>
-                        <SelectItem value="fumigation">Fumigation</SelectItem>
-                        <SelectItem value="documentCharges">Documents</SelectItem>
-                        <SelectItem value="otherCharges">Handling / other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="ic-invoice-date">Posting date</Label>
-                    <Input
-                      id="ic-invoice-date"
-                      type="date"
-                      value={chargeDate}
-                      onChange={(e) => setChargeDate(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="ic-evidence">Verified invoice document / evidence</Label>
-                  <Input id="ic-evidence" value={invoiceEvidence} onChange={(e) => setInvoiceEvidence(e.target.value)} />
-                </div>
-                </>
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <div>
+          <Label htmlFor="ic-invoice-key">Original invoice reference</Label>
+          <Input id="ic-invoice-key" value={invoiceKey} onChange={(e) => setInvoiceKey(e.target.value)} />
+        </div>
+        <div>
+          <Label htmlFor="ic-invoice-face">Invoice total (USD)</Label>
+          <Input
+            id="ic-invoice-face"
+            value={face}
+            onChange={(e) => {
+              setFace(e.target.value);
+              setProposal(null);
+            }}
+            inputMode="decimal"
+          />
+        </div>
+        <div>
+          <Label htmlFor="ic-invoice-type">Charge type</Label>
+          <Select value={chargeType} onValueChange={setChargeType}>
+            <SelectTrigger id="ic-invoice-type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="freight">Freight</SelectItem>
+              <SelectItem value="surcharge">Surcharge</SelectItem>
+              <SelectItem value="fumigation">Fumigation</SelectItem>
+              <SelectItem value="documentCharges">Documents</SelectItem>
+              <SelectItem value="otherCharges">Handling / other</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="ic-invoice-date">Posting date</Label>
+          <Input id="ic-invoice-date" type="date" value={chargeDate} onChange={(e) => setChargeDate(e.target.value)} />
+        </div>
+      </div>
+      <div>
+        <Label htmlFor="ic-evidence">Verified invoice document / evidence</Label>
+        <Input id="ic-evidence" value={invoiceEvidence} onChange={(e) => setInvoiceEvidence(e.target.value)} />
+      </div>
+    </>
   );
 }
 
-function SharedInvoiceSelection({ trades, chosen, setChosen, setProposal }: Pick<EditorState, "trades" | "chosen" | "setChosen" | "setProposal">) {
+function SharedInvoiceSelection({
+  trades,
+  chosen,
+  setChosen,
+  setProposal,
+}: Pick<EditorState, "trades" | "chosen" | "setChosen" | "setProposal">) {
   return (
     <div className="grid gap-2 sm:grid-cols-3">
       {trades.map((t) => (
@@ -102,9 +151,7 @@ function SharedInvoiceSelection({ trades, chosen, setChosen, setProposal }: Pick
             checked={chosen.includes(t.tradeId)}
             onCheckedChange={(v) => {
               setChosen((old) =>
-                v === true
-                  ? [...old.filter((id) => id !== t.tradeId), t.tradeId]
-                  : old.filter((id) => id !== t.tradeId)
+                v === true ? [...old.filter((id) => id !== t.tradeId), t.tradeId] : old.filter((id) => id !== t.tradeId)
               );
               setProposal(null);
             }}
@@ -116,7 +163,19 @@ function SharedInvoiceSelection({ trades, chosen, setChosen, setProposal }: Pick
   );
 }
 
-function SharedInvoicePreview({ proposal, manual, setManual, proposedTotal, face, confirmMutation, invoiceKey, invoiceEvidence }: Pick<EditorState, "proposal" | "manual" | "setManual" | "proposedTotal" | "face" | "confirmMutation" | "invoiceKey" | "invoiceEvidence">) {
+function SharedInvoicePreview({
+  proposal,
+  manual,
+  setManual,
+  proposedTotal,
+  face,
+  confirmMutation,
+  invoiceKey,
+  invoiceEvidence,
+}: Pick<
+  EditorState,
+  "proposal" | "manual" | "setManual" | "proposedTotal" | "face" | "confirmMutation" | "invoiceKey" | "invoiceEvidence"
+>) {
   const projection = useUsdReportProjection();
   if (!proposal) return null;
   return (
@@ -157,9 +216,7 @@ function SharedInvoicePreview({ proposal, manual, setManual, proposedTotal, face
         {proposedTotal !== toCents(face) ? " The invoice must balance before confirmation." : ""}
       </p>
       <Button
-        disabled={
-          confirmMutation.isPending || proposedTotal !== toCents(face) || !invoiceKey || !invoiceEvidence
-        }
+        disabled={confirmMutation.isPending || proposedTotal !== toCents(face) || !invoiceKey || !invoiceEvidence}
         onClick={() => confirmMutation.mutate()}
       >
         Confirm and post shared invoice

@@ -161,7 +161,18 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
               />
             )}
 
-            <EditMixBatchTotals {...{ belowUsed, blendedCostPerKg, currentUsedKg, hasMissingCurrentRates, historicalSourcesLocked, recordedBatchCost, totalCost, totalWeight }} />
+            <EditMixBatchTotals
+              {...{
+                belowUsed,
+                blendedCostPerKg,
+                currentUsedKg,
+                hasMissingCurrentRates,
+                historicalSourcesLocked,
+                recordedBatchCost,
+                totalCost,
+                totalWeight,
+              }}
+            />
 
             {sourcesChanged && (
               <EditMixBatchDialogMixSourceEditReview

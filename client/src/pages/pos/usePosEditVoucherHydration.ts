@@ -5,13 +5,7 @@
 // edit session and (3) infer the payment account type from the debit entry.
 // Called by the POS sale composition root (POS.tsx).
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
-import type {
-  LedgerPickerAccount,
-  Location,
-  PosEditVoucher,
-  PosViewEntry,
-  SaleRow,
-} from "./pos-components/posTypes";
+import type { LedgerPickerAccount, Location, PosEditVoucher, PosViewEntry, SaleRow } from "./pos-components/posTypes";
 import {
   applyCorrectionPayment,
   applyLedgerDebitPayment,

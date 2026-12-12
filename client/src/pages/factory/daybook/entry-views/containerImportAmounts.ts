@@ -33,5 +33,9 @@ export function resolveContainerImportTotals(c: ContainerImportDetail) {
       ? kg * price + (finite(c.freight) ?? 0) + (finite(c.commissionAmount) ?? 0)
       : null;
   const native = finite(c.finalPayableAmount) ?? subtotal;
-  return { currencyCode, native, bookedUsd: finite(c.finalPayableAmountUsd) ?? historicalBase(c, currencyCode, native) };
+  return {
+    currencyCode,
+    native,
+    bookedUsd: finite(c.finalPayableAmountUsd) ?? historicalBase(c, currencyCode, native),
+  };
 }

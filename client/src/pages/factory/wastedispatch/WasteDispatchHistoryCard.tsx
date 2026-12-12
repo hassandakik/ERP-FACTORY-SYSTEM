@@ -127,7 +127,9 @@ export function WasteDispatchHistoryCard({
                                 <td className="py-1 font-mono text-primary">{b.referenceNumber}</td>
                                 <td className="py-1">{b.productName}</td>
                                 <td className="py-1 text-end">{fmtKg(parseFloat(String(b.weightKg || "0")))}</td>
-                                <td className="py-1 text-end"><WasteDispatchViewingAmount value={parseFloat(String(b.totalCost || "0"))} /></td>
+                                <td className="py-1 text-end">
+                                  <WasteDispatchViewingAmount value={parseFloat(String(b.totalCost || "0"))} />
+                                </td>
                               </tr>
                             ))}
                           </tbody>
@@ -147,7 +149,8 @@ export function WasteDispatchHistoryCard({
                               <td className="pt-1.5 text-end text-destructive">
                                 <WasteDispatchViewingAmount
                                   value={dispatchBales.reduce(
-                                    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.totalCost || 0)),
+                                    (s: number, b: WasteDispatchHistoryBale) =>
+                                      s + parseFloat(String(b.totalCost || 0)),
                                     0
                                   )}
                                 />

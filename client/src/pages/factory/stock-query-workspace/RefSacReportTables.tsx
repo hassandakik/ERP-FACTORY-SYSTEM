@@ -131,7 +131,9 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
               <TableCell className="text-end tabular-nums">{formatCount(row.soldCount)}</TableCell>
               <TableCell className="text-end tabular-nums">{formatQuantity(row.soldKg, 3, 3)}</TableCell>
               {report.priceVisible && (
-                <TableCell className="text-end tabular-nums"><ViewUsd value={row.availableSellingUsd} /></TableCell>
+                <TableCell className="text-end tabular-nums">
+                  <ViewUsd value={row.availableSellingUsd} />
+                </TableCell>
               )}
             </TableRow>
           ))}
@@ -247,10 +249,18 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
               <TableCell className="text-end tabular-nums">{formatQuantity(row.kg, 3, 3)}</TableCell>
               {report.priceVisible && (
                 <>
-                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.refSacRevenueUsd} /></TableCell>
-                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.wholeSaleUsd} /></TableCell>
-                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.wholeLineTotalUsd} /></TableCell>
-                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.daybookUsd} /></TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    <ViewUsd value={row.refSacRevenueUsd} />
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    <ViewUsd value={row.wholeSaleUsd} />
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    <ViewUsd value={row.wholeLineTotalUsd} />
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    <ViewUsd value={row.daybookUsd} />
+                  </TableCell>
                   <TableCell className="text-end tabular-nums">
                     <ViewUsd value={row.voucherRevenueUsd} />
                     {row.receiptNumber && (

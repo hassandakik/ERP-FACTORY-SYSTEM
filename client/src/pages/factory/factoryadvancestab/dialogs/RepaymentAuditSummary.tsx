@@ -109,12 +109,16 @@ export function RepaymentAuditSummary({
                 </div>
                 <div className="px-4 py-3 text-center">
                   <p className="text-xs text-muted-foreground mb-1">Factory Worker Advances</p>
-                  <p className="font-mono font-bold text-success-soft-foreground">−<ViewUsd value={missingTotal} /></p>
+                  <p className="font-mono font-bold text-success-soft-foreground">
+                    −<ViewUsd value={missingTotal} />
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">Decreases (CR)</p>
                 </div>
                 <div className="px-4 py-3 text-center">
                   <p className="text-xs text-muted-foreground mb-1">Workers Salary Payable</p>
-                  <p className="font-mono font-bold text-warning-soft-foreground">−<ViewUsd value={missingTotal} /></p>
+                  <p className="font-mono font-bold text-warning-soft-foreground">
+                    −<ViewUsd value={missingTotal} />
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">Decreases (DR)</p>
                 </div>
               </div>
@@ -150,8 +154,12 @@ export function RepaymentAuditSummary({
                         data-testid={`row-audit-${a.id}`}
                       >
                         <span className="text-xs text-muted-foreground ps-2">{formatDate(a.advanceDate)}</span>
-                        <span className="font-mono text-end text-xs"><ViewUsd value={a.amount} /></span>
-                        <span className="font-mono text-end font-medium"><ViewUsd value={missingAmt} /></span>
+                        <span className="font-mono text-end text-xs">
+                          <ViewUsd value={a.amount} />
+                        </span>
+                        <span className="font-mono text-end font-medium">
+                          <ViewUsd value={missingAmt} />
+                        </span>
                         <Badge variant="outline" className="text-xs">
                           {a.caseType === "missing_voucher" ? "Case A" : "Case B"}
                         </Badge>
@@ -165,7 +173,9 @@ export function RepaymentAuditSummary({
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
               <span>Total Missing</span>
               <span></span>
-              <span className="font-mono text-end"><ViewUsd value={missingTotal} /></span>
+              <span className="font-mono text-end">
+                <ViewUsd value={missingTotal} />
+              </span>
               <span></span>
               <span></span>
             </div>

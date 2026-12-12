@@ -132,7 +132,9 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
                     <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
                       {summaryTotals.bales > 0 ? (
                         <WasteDispatchViewingAmount value={summaryTotals.cost / summaryTotals.bales} positiveOnly />
-                      ) : "—"}
+                      ) : (
+                        "—"
+                      )}
                     </TableCell>
                     <TableCell className="px-3 py-2 text-end text-xs">
                       <WasteDispatchViewingAmount value={summaryTotals.cost} positiveOnly />
@@ -293,7 +295,9 @@ function WasteBaleGroupRow({
             <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
               <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
             </TableCell>
-            <TableCell className="px-3 py-1.5 text-end"><WasteDispatchViewingAmount value={bale.totalCost} positiveOnly /></TableCell>
+            <TableCell className="px-3 py-1.5 text-end">
+              <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
+            </TableCell>
           </TableRow>
         ))}
     </Fragment>

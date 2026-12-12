@@ -225,7 +225,7 @@ export function useNetProfitReportState() {
 
   const totalIncome = salesTotal + directIncTotal + indirectIncTotal + closingStock;
   const totalExpenses = openingStock + purchasesTotal + directExpTotal + indirectExpTotal;
-  const netProfit = data?.netProfit ?? (totalIncome - totalExpenses);
+  const netProfit = data?.netProfit ?? totalIncome - totalExpenses;
 
   const yearOptions = Array.from({ length: 6 }, (_, i) => now.getFullYear() - i);
   return {

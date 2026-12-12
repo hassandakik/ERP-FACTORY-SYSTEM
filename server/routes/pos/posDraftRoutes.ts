@@ -155,7 +155,10 @@ export function registerPosDraftRoutes(app: Express): void {
 
       const currency = draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate);
       if (!currency) return res.status(400).json({ message: "Invalid draft currency or exchange rate." });
-      const draftData = buildDraftCreate({ userId, locationId, paymentAccountType, paymentAccountId, isCreditSale, notes }, currency);
+      const draftData = buildDraftCreate(
+        { userId, locationId, paymentAccountType, paymentAccountId, isCreditSale, notes },
+        currency
+      );
 
       const draft = await storage.createDraftPosSale(draftData, items);
       return res.status(201).json(draft);
@@ -193,7 +196,10 @@ export function registerPosDraftRoutes(app: Express): void {
         ? draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate)
         : undefined;
       if (currency === null) return res.status(400).json({ message: "Invalid draft currency or exchange rate." });
-      const updateData = buildDraftUpdate({ locationId, paymentAccountType, paymentAccountId, isCreditSale, notes }, currency);
+      const updateData = buildDraftUpdate(
+        { locationId, paymentAccountType, paymentAccountId, isCreditSale, notes },
+        currency
+      );
 
       const draft = await storage.updateDraftPosSale(id, updateData, items);
       return res.json(draft);
@@ -229,7 +235,9 @@ export function registerPosDraftRoutes(app: Express): void {
 
 /** Only explicitly supplied fields are patched; item replacement controls currency metadata. */
 function buildDraftUpdate(
-  fields: Partial<Pick<InsertDraftPosSale, "locationId" | "paymentAccountType" | "paymentAccountId" | "isCreditSale" | "notes">>,
+  fields: Partial<
+    Pick<InsertDraftPosSale, "locationId" | "paymentAccountType" | "paymentAccountId" | "isCreditSale" | "notes">
+  >,
   currency: NonNullable<ReturnType<typeof draftCurrencyMetadata>> | undefined
 ): Partial<InsertDraftPosSale> {
   const { locationId, paymentAccountType, paymentAccountId, isCreditSale, notes } = fields;
@@ -243,7 +251,10 @@ function buildDraftUpdate(
 }
 
 function buildDraftCreate(
-  fields: Pick<InsertDraftPosSale, "userId" | "locationId" | "paymentAccountType" | "paymentAccountId" | "isCreditSale" | "notes">,
+  fields: Pick<
+    InsertDraftPosSale,
+    "userId" | "locationId" | "paymentAccountType" | "paymentAccountId" | "isCreditSale" | "notes"
+  >,
   currency: NonNullable<ReturnType<typeof draftCurrencyMetadata>>
 ): InsertDraftPosSale {
   const { userId, locationId, paymentAccountType, paymentAccountId, isCreditSale, notes } = fields;

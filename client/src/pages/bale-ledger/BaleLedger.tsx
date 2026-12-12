@@ -273,9 +273,7 @@ export default function BaleLedger() {
                           <p className="text-muted-foreground">
                             {fmtN(s.bales)} bales · {fmtKg(s.kg)} kg
                           </p>
-                          {s.cost > 0 && (
-                            <ViewUsdText as="p" className="text-muted-foreground" value={s.cost} />
-                          )}
+                          {s.cost > 0 && <ViewUsdText as="p" className="text-muted-foreground" value={s.cost} />}
                         </div>
                       ))}
                     </div>

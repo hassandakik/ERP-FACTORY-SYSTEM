@@ -178,9 +178,7 @@ export function SectionTable({
                                   /bale
                                 </span>
                               )}
-                              {catCost > 0 && (
-                                <ViewUsdText className="font-semibold" value={catCost} />
-                              )}
+                              {catCost > 0 && <ViewUsdText className="font-semibold" value={catCost} />}
                             </div>
                           </div>
                         </TableCell>

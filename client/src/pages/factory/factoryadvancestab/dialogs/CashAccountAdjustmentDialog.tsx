@@ -178,7 +178,10 @@ export function CashAccountAdjustmentDialog({
                 Posting…
               </>
             ) : (
-              <ViewUsd prefix={`Post ${cashAdjForm.direction === "credit" ? "Credit" : "Debit"} — `} value={cashAdjForm.amount} />
+              <ViewUsd
+                prefix={`Post ${cashAdjForm.direction === "credit" ? "Credit" : "Debit"} — `}
+                value={cashAdjForm.amount}
+              />
             )}
           </Button>
         </DialogFooter>

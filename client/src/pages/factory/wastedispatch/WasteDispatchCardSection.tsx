@@ -210,7 +210,11 @@ export function WasteDispatchCardSection({
                   <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
                   <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
                   <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
-                    {grandTotals.bales > 0 ? <WasteDispatchViewingAmount value={grandTotals.cost / grandTotals.bales} positiveOnly /> : "—"}
+                    {grandTotals.bales > 0 ? (
+                      <WasteDispatchViewingAmount value={grandTotals.cost / grandTotals.bales} positiveOnly />
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell className="py-2 px-3 text-end text-xs">
                     <WasteDispatchViewingAmount value={grandTotals.cost} positiveOnly />

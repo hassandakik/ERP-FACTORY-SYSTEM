@@ -160,7 +160,9 @@ export function ItemFormDialog({
       />
       <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Total value</span>
-        <span className="font-mono font-semibold"><ViewUsd value={totalValue} /></span>
+        <span className="font-mono font-semibold">
+          <ViewUsd value={totalValue} />
+        </span>
       </div>
       <div className="space-y-1.5">
         <p className="text-sm font-medium">Row Color</p>

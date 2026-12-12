@@ -46,7 +46,13 @@ export default function RetailSalesHistory() {
     setPage,
   } = state;
 
-  const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer, headerFilters: state.headerFilters };
+  const historyActions = {
+    draft: filters,
+    submitted: submittedFilters,
+    submit: setSubmittedFilters,
+    customer,
+    headerFilters: state.headerFilters,
+  };
   if (!retailEnabled) return null;
 
   const sales = historyQuery.data?.items ?? [];
@@ -127,11 +133,15 @@ export default function RetailSalesHistory() {
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
-                  <strong><ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} /></strong>
+                  <strong>
+                    <ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} />
+                  </strong>
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
-                  <strong><ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} /></strong>
+                  <strong>
+                    <ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} />
+                  </strong>
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
@@ -150,7 +160,9 @@ export default function RetailSalesHistory() {
                       <span>
                         Sale #{entry.saleId} · {entry.items.length} item(s)
                       </span>
-                      <span>-<ViewUsdNumber value={entry.refundAmount} /></span>
+                      <span>
+                        -<ViewUsdNumber value={entry.refundAmount} />
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -163,7 +175,9 @@ export default function RetailSalesHistory() {
                       <span>
                         Sale #{entry.originalSaleId} → #{entry.newSaleId}
                       </span>
-                      <span><ViewUsdNumber value={entry.refundValue} /></span>
+                      <span>
+                        <ViewUsdNumber value={entry.refundValue} />
+                      </span>
                     </div>
                   ))}
                 </div>

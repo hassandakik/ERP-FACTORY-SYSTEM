@@ -24,7 +24,11 @@ function OtwDetailCostCells({ container: c }: Pick<Props, "container">) {
   const commissionCurrency = c.commissionCurrencyCode || "USD";
   return (
     <>
-      <OtwAmountCell amount={num(c.commissionAmount)} currency={commissionCurrency} symbol={ccySym(commissionCurrency)} />
+      <OtwAmountCell
+        amount={num(c.commissionAmount)}
+        currency={commissionCurrency}
+        symbol={ccySym(commissionCurrency)}
+      />
       <OtwAmountCell amount={num(c.dutyAmount)} currency={c.currencyCode} symbol={ccySym(c.currencyCode)} />
       <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
     </>

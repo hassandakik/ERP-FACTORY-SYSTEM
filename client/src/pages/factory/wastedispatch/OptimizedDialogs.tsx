@@ -65,7 +65,9 @@ export function ConfirmDisposalDialog({
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Cost Written Off</span>
-              <span className="font-medium text-destructive"><WasteDispatchViewingAmount value={cost} /></span>
+              <span className="font-medium text-destructive">
+                <WasteDispatchViewingAmount value={cost} />
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Date</span>

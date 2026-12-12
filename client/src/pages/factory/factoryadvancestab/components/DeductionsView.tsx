@@ -57,7 +57,15 @@ export function DeductionsView() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / 100));
   const currentPage = Math.min(page, pageCount);
   useEffect(() => setPage(1), [filterWorker, filterStatus]);
-  if (isError) return <div role="alert" className="space-y-2 p-4"><p>{error?.message ?? "Complete deductions are unavailable."}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
+  if (isError)
+    return (
+      <div role="alert" className="space-y-2 p-4">
+        <p>{error?.message ?? "Complete deductions are unavailable."}</p>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   if (isLoading) return <p role="status">Loading complete worker deductions…</p>;
   return (
     <div className="space-y-4">
@@ -65,7 +73,9 @@ export function DeductionsView() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Pending Deductions</p>
-            <p className="text-xl font-bold font-mono text-destructive"><ViewUsd value={pendingTotal} /></p>
+            <p className="text-xl font-bold font-mono text-destructive">
+              <ViewUsd value={pendingTotal} />
+            </p>
             <p className="text-xs text-muted-foreground">{pendingCount} item(s) — applied at next payroll run</p>
           </CardContent>
         </Card>
@@ -190,7 +200,24 @@ export function DeductionsView() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{filtered.length} matching deductions · Page {currentPage} / {pageCount}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {filtered.length} matching deductions · Page {currentPage} / {pageCount}
+        </span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+            Previous
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={currentPage >= pageCount}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent data-testid="dialog-add-deduction">
@@ -271,7 +298,8 @@ export function DeductionsView() {
           <DialogHeader>
             <DialogTitle>Delete Deduction</DialogTitle>
             <DialogDescription>
-              Delete the <ViewUsd value={deleteTarget?.amount} /> deduction for {deleteTarget?.workerName}? This cannot be undone.
+              Delete the <ViewUsd value={deleteTarget?.amount} /> deduction for {deleteTarget?.workerName}? This cannot
+              be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

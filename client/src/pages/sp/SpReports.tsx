@@ -107,7 +107,9 @@ export default function SpReports() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="text-sm">Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} /></div>
+              <div className="text-sm">
+                Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} />
+              </div>
               <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
                 Correct final profit (USD)
               </label>

@@ -80,7 +80,9 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Cost Written Off</span>
-                <span className="font-medium text-destructive"><WasteDispatchViewingAmount value={props.totalCost} /></span>
+                <span className="font-medium text-destructive">
+                  <WasteDispatchViewingAmount value={props.totalCost} />
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Date</span>

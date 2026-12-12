@@ -135,7 +135,8 @@ export function AddToBatchDialog({
                 {activeBatches.map((b) => (
                   <SelectItem key={b.id} value={b.id.toString()}>
                     {b.name || b.batchCode} — {formatNumber(parseFloat(b.remainingKg))} kg @{" "}
-                    <ViewUsd value={b.costPerKg} precision={4} />/kg
+                    <ViewUsd value={b.costPerKg} precision={4} />
+                    /kg
                   </SelectItem>
                 ))}
                 {activeBatches.length === 0 && (

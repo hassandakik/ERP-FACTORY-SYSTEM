@@ -60,7 +60,14 @@ export function useStockInSalesReportDetailModel() {
     return `/api/reports/stock-in-sales/detail?${query.toString()}`;
   }, [baseParams]);
 
-  const { data: loaded, isLoading, isFetching, isError, error, refetch } = useQuery<DetailResponse, Error>({
+  const {
+    data: loaded,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery<DetailResponse, Error>({
     queryKey: [queryUrl, selectedCompany?.id, selectedCompany?.role, "complete-history"],
     queryFn: ({ signal }) => readStockFlowHistory(queryUrl, selectedCompany!.id, signal),
     enabled: !!selectedCompany?.id && !!startDate && !!endDate,

@@ -45,11 +45,15 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Container duty</p>
-          <strong><ViewUsd value={agent.containerDutyTotal} /></strong>
+          <strong>
+            <ViewUsd value={agent.containerDutyTotal} />
+          </strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Cleared</p>
-          <strong><ViewUsd value={agent.clearedByPayments} /></strong>
+          <strong>
+            <ViewUsd value={agent.clearedByPayments} />
+          </strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Open balance</p>
@@ -75,8 +79,12 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
                 <td className="p-2">{r.supplierCode || r.supplierName || "—"}</td>
                 <td className="p-2">{fmtD(r.offloadDate)}</td>
                 <td className="p-2">{r.transporter || "—"}</td>
-                <td className="p-2 text-end"><ViewUsd value={r.dutyFee} /></td>
-                <td className="p-2 text-end"><ViewUsd value={r.remainingAmount} /></td>
+                <td className="p-2 text-end">
+                  <ViewUsd value={r.dutyFee} />
+                </td>
+                <td className="p-2 text-end">
+                  <ViewUsd value={r.remainingAmount} />
+                </td>
               </tr>
             ))}
             {rows.length === 0 && (

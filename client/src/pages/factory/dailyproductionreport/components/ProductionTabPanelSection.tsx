@@ -26,7 +26,11 @@ export function ProductionTabPanelSection(props: ProductionPanelProps) {
   );
 }
 
-function OriginalBatchesCard({ costsHidden, data, isLoading }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
+function OriginalBatchesCard({
+  costsHidden,
+  data,
+  isLoading,
+}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
   const fmtMoney = useCompactDisplayUsdFormatter();
   const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
@@ -80,14 +84,18 @@ function ProductionRateDisplay({ data, valuationMode }: Pick<ProductionPanelProp
       <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
         {valuationMode === "selling" ? "Selling / kg" : "Cost / kg"}
       </span>
-      <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">
-        {fmtRate(rate)}
-      </span>
+      <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">{fmtRate(rate)}</span>
     </div>
   );
 }
 
-function BalesProducedCard({ costsHidden, data, isLoading, isOwner, valuationMode }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode">) {
+function BalesProducedCard({
+  costsHidden,
+  data,
+  isLoading,
+  isOwner,
+  valuationMode,
+}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode">) {
   const fmtMoney = useCompactDisplayUsdFormatter();
   return (
     <Card
@@ -144,9 +152,7 @@ function WasteInputPercentage({ data }: Pick<ProductionPanelProps, "data">) {
         : "text-success-soft-foreground";
   return (
     <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-destructive-soft-border">
-      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-        % of Input
-      </span>
+      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">% of Input</span>
       <span className={`text-3xl font-extrabold tabular-nums ${color}`} data-testid="text-wg-pct">
         {pct.toFixed(1)}%
       </span>
@@ -154,13 +160,15 @@ function WasteInputPercentage({ data }: Pick<ProductionPanelProps, "data">) {
   );
 }
 
-function WipersGarbageCard({ costsHidden, data, isLoading, valuationMode }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "valuationMode">) {
+function WipersGarbageCard({
+  costsHidden,
+  data,
+  isLoading,
+  valuationMode,
+}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "valuationMode">) {
   const fmtMoney = useCompactDisplayUsdFormatter();
   return (
-    <Card
-      className="border-destructive-soft-border bg-red-50/60 dark:bg-red-950/20"
-      data-testid="card-wipers-garbage"
-    >
+    <Card className="border-destructive-soft-border bg-red-50/60 dark:bg-red-950/20" data-testid="card-wipers-garbage">
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground flex items-center gap-1.5">
           <Trash2 className="h-3.5 w-3.5" />
@@ -223,7 +231,11 @@ function WipersGarbageCard({ costsHidden, data, isLoading, valuationMode }: Pick
   );
 }
 
-function BalanceOnTableCard({ costsHidden, data, isLoading }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
+function BalanceOnTableCard({
+  costsHidden,
+  data,
+  isLoading,
+}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
   const fmtMoney = useCompactDisplayUsdFormatter();
   const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (

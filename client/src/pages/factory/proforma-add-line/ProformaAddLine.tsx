@@ -174,7 +174,9 @@ export default function ProformaAddLine() {
                     </p>
                   )}
                   {item.salePrice && parseFloat(item.salePrice) > 0 && (
-                    <p className="text-xs text-muted-foreground"><ViewUsd value={parseFloat(item.salePrice)} /></p>
+                    <p className="text-xs text-muted-foreground">
+                      <ViewUsd value={parseFloat(item.salePrice)} />
+                    </p>
                   )}
                   {item.stockGroup?.name && (
                     <Badge variant="secondary" className="text-xs mt-1 w-fit no-default-active-elevate">

@@ -7,13 +7,11 @@ export function DaybookRowMoney({ entry, projection }: { entry: DaybookEntry; pr
   return (
     <span className="whitespace-nowrap font-mono text-sm tabular-nums">
       {formatDaybookOriginal(entry.amountCurrency, entry.currencyCode)}
-      {projection &&
-        normalizeAccountingCurrencyAlias(entry.currencyCode) !== projection.currencyCode && (
-          <span className="block text-xs text-muted-foreground">
-            View:{" "}
-            {formatDaybookViewAmount(daybookViewAmount(entry, projection), projection)}
-          </span>
-        )}
+      {projection && normalizeAccountingCurrencyAlias(entry.currencyCode) !== projection.currencyCode && (
+        <span className="block text-xs text-muted-foreground">
+          View: {formatDaybookViewAmount(daybookViewAmount(entry, projection), projection)}
+        </span>
+      )}
     </span>
   );
 }

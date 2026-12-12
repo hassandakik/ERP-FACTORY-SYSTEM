@@ -154,10 +154,7 @@ function LedgerView(props: {
         </details>
       )}
       {scheduledPayments.length > 0 && (
-        <details
-          className="rounded-md border border-warning-soft-border bg-amber-50/50 dark:bg-amber-950/20 p-2"
-          open
-        >
+        <details className="rounded-md border border-warning-soft-border bg-amber-50/50 dark:bg-amber-950/20 p-2" open>
           <summary
             className="text-sm font-semibold cursor-pointer text-warning-soft-foreground"
             data-testid="summary-scheduled-payments"

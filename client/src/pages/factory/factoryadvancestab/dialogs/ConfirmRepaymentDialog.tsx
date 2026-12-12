@@ -75,7 +75,9 @@ export function ConfirmRepaymentDialog({
             {(confirmRepay?.items || []).map((adv) => (
               <div key={adv.id} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm">
                 <span className="font-medium">{adv.workerName}</span>
-                <span className="font-mono text-end text-muted-foreground"><ViewUsd value={adv.amount} /></span>
+                <span className="font-mono text-end text-muted-foreground">
+                  <ViewUsd value={adv.amount} />
+                </span>
                 <span className="font-mono text-end font-semibold text-warning-soft-foreground">
                   <ViewUsd value={adv.remainingBalance} />
                 </span>
@@ -84,7 +86,9 @@ export function ConfirmRepaymentDialog({
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20">
               <span>Total</span>
               <span></span>
-              <span className="font-mono text-end"><ViewUsd value={confirmRepay?.total ?? 0} /></span>
+              <span className="font-mono text-end">
+                <ViewUsd value={confirmRepay?.total ?? 0} />
+              </span>
             </div>
           </div>
         </div>

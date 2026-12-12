@@ -60,9 +60,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
             {prepaidTransitRows.length > 0 && (
               <span className="ms-1 text-success-soft-foreground">({prepaidTransitRows.length} prepaid)</span>
             )}{" "}
-            ·{" "}
-            <ViewUsd value={remainingTransitRows.reduce((s, r) => s + r.dutyFee, 0)} precision={0} />{" "}
-            upcoming duty
+            · <ViewUsd value={remainingTransitRows.reduce((s, r) => s + r.dutyFee, 0)} precision={0} /> upcoming duty
           </span>
           {showActive ? (
             <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
@@ -135,7 +133,9 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                       <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
                       <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
                       <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-                      <td className="py-0.5 px-2 text-end"><ViewUsd value={r.dutyFee} precision={0} /></td>
+                      <td className="py-0.5 px-2 text-end">
+                        <ViewUsd value={r.dutyFee} precision={0} />
+                      </td>
                       <td className="py-0.5 px-1 text-center">
                         {canDesignate && (
                           <button

@@ -70,7 +70,15 @@ export function RedistributeInvoiceCard(props: RedistributionProps) {
 }
 
 function RedistributionDetails(props: RedistributionProps & { invoiceData: InvoiceData }) {
-  const { invoiceData, chargeReason, newAmounts, reallocateMutation, reallocatedTotal, setChargeReason, setNewAmounts } = props;
+  const {
+    invoiceData,
+    chargeReason,
+    newAmounts,
+    reallocateMutation,
+    reallocatedTotal,
+    setChargeReason,
+    setNewAmounts,
+  } = props;
   const projection = useUsdReportProjection();
   const viewAmount = (amount: string | number) => formatProjectedUsd(projection, amount);
   return (
@@ -130,13 +138,25 @@ function RedistributionDetails(props: RedistributionProps & { invoiceData: Invoi
   );
 }
 
-function SharedChargeGrant({ invoiceData, grantMutation, grantRelation, grantScope, grantee, setGrantRelation, setGrantScope, setGrantee }: Pick<RedistributionProps, "grantMutation" | "grantRelation" | "grantScope" | "grantee" | "setGrantRelation" | "setGrantScope" | "setGrantee"> & { invoiceData: InvoiceData }) {
+function SharedChargeGrant({
+  invoiceData,
+  grantMutation,
+  grantRelation,
+  grantScope,
+  grantee,
+  setGrantRelation,
+  setGrantScope,
+  setGrantee,
+}: Pick<
+  RedistributionProps,
+  "grantMutation" | "grantRelation" | "grantScope" | "grantee" | "setGrantRelation" | "setGrantScope" | "setGrantee"
+> & { invoiceData: InvoiceData }) {
   return (
     <div className="border-t pt-4 space-y-2">
       <h3 className="font-medium">Grant Shared Charge Editor access</h3>
       <p className="text-xs text-muted-foreground">
-        Only an Owner or Developer can grant access to users in the granting company. Default Admin access does
-        not include this permission.
+        Only an Owner or Developer can grant access to users in the granting company. Default Admin access does not
+        include this permission.
       </p>
       <div className="grid gap-2 sm:grid-cols-3">
         <div>
@@ -164,10 +184,7 @@ function SharedChargeGrant({ invoiceData, grantMutation, grantRelation, grantSco
         </div>
         <div>
           <Label htmlFor="ic-grant-scope">Permission scope</Label>
-          <Select
-            value={grantScope}
-            onValueChange={(value) => setGrantScope(value as "invoice" | "relationship")}
-          >
+          <Select value={grantScope} onValueChange={(value) => setGrantScope(value as "invoice" | "relationship")}>
             <SelectTrigger id="ic-grant-scope">
               <SelectValue />
             </SelectTrigger>

@@ -234,8 +234,23 @@ export function useStockOTWContentState({
     );
   });
 
-  const columnFiltersReady = hasLoadedSources && !hasErrors && !isLoading && !fetchingContainers && !fetchingOtwItems && !(isSupplierPartner && fetchingSpContainers);
-  const columnFilterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGrade, selectedCategory, selectedSupplier, searchTerm, columnFiltersReady, canExportCosts]);
+  const columnFiltersReady =
+    hasLoadedSources &&
+    !hasErrors &&
+    !isLoading &&
+    !fetchingContainers &&
+    !fetchingOtwItems &&
+    !(isSupplierPartner && fetchingSpContainers);
+  const columnFilterScope = JSON.stringify([
+    selectedCompany?.id,
+    selectedCompany?.role,
+    selectedGrade,
+    selectedCategory,
+    selectedSupplier,
+    searchTerm,
+    columnFiltersReady,
+    canExportCosts,
+  ]);
   const columnRules = useToolbarColumnRules(
     columnFiltersReady ? toolbarItems : [],
     stockOtwColumns(canExportCosts),

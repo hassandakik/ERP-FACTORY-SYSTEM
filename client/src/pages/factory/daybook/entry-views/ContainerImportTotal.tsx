@@ -12,7 +12,9 @@ export function ContainerImportTotal({
   const { currencyCode, native, bookedUsd } = totals;
   return (
     <>
-      <div>{currencyCode === "USD" ? formatUsd(native, 0, 2) : formatMoneyDisplay(native, { currency: currencyCode })}</div>
+      <div>
+        {currencyCode === "USD" ? formatUsd(native, 0, 2) : formatMoneyDisplay(native, { currency: currencyCode })}
+      </div>
       {currencyCode !== "USD" && bookedUsd !== null && (
         <div className="text-xs text-muted-foreground font-normal">{formatUsd(bookedUsd, 0, 2)}</div>
       )}

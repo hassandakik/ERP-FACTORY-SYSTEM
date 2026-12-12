@@ -38,7 +38,11 @@ function usePosRowsFollowCurrency({
 }) {
   const lastDisplayedFx = useRef<DisplayedFx | null>(null);
   useEffect(() => {
-    if (!companyId || !canFollowCurrency({ activeCurrency, exchangeRate, editingLocalSale, editingUsdSale }, editVoucherId)) return;
+    if (
+      !companyId ||
+      !canFollowCurrency({ activeCurrency, exchangeRate, editingLocalSale, editingUsdSale }, editVoucherId)
+    )
+      return;
     const next = { companyId, currency: activeCurrency, rate: exchangeRate };
     const old = lastDisplayedFx.current;
     if (!old || old.companyId !== next.companyId) {
@@ -58,14 +62,11 @@ function canFollowCurrency(currency: PosSaleCurrency, editVoucherId?: string): b
   return currency.activeCurrency === "USD" || Boolean(currency.exchangeRate && Number.isFinite(currency.exchangeRate));
 }
 
-function repricedDisplayRate(
-  usd: number,
-  next: DisplayedFx,
-  editVoucherId?: string,
-  editingUsdSale?: boolean
-): number {
+function repricedDisplayRate(usd: number, next: DisplayedFx, editVoucherId?: string, editingUsdSale?: boolean): number {
   if (next.currency === "USD") {
-    return editVoucherId && !editingUsdSale ? new Decimal(usd).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber() : usd;
+    return editVoucherId && !editingUsdSale
+      ? new Decimal(usd).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
+      : usd;
   }
   const places = next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2;
   return new Decimal(usd).times(next.rate!).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).toNumber();
@@ -80,9 +81,7 @@ function repricePosRow(
 ): SaleRow {
   if (!row.stockItemId || !Number.isFinite(row.rateUSD)) return row;
   const newUsd =
-    !editingUsdSale && old.currency === next.currency && next.currency !== "USD"
-      ? row.rate / next.rate!
-      : row.rateUSD;
+    !editingUsdSale && old.currency === next.currency && next.currency !== "USD" ? row.rate / next.rate! : row.rateUSD;
   const displayRate = repricedDisplayRate(newUsd, next, editVoucherId, editingUsdSale);
   return {
     ...row,

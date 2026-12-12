@@ -199,7 +199,8 @@ export function useStockInSalesReportComparisonState() {
 
   const selectedItemMetric = METRICS.find((metric) => metric.key === itemMetric) ?? METRICS[0];
   // Item rules run on every item row before the client-side pages.
-  const itemRowsComplete = !!data && !isLoading && !isFetching && !isError && data.itemRowCount === data.itemRows.length;
+  const itemRowsComplete =
+    !!data && !isLoading && !isFetching && !isError && data.itemRowCount === data.itemRows.length;
   const loadedItemRules = useToolbarColumnRules(
     itemRowsComplete ? data.itemRows : [],
     comparisonItemColumns,
@@ -208,7 +209,9 @@ export function useStockInSalesReportComparisonState() {
     "Item comparison column filters",
     () => setItemPage(1)
   );
-  const itemRules = itemRowsComplete ? loadedItemRules : { ...loadedItemRules, filteredRows: isError ? [] : data?.itemRows ?? [] };
+  const itemRules = itemRowsComplete
+    ? loadedItemRules
+    : { ...loadedItemRules, filteredRows: isError ? [] : (data?.itemRows ?? []) };
   const itemTotalPages = Math.max(1, Math.ceil(itemRules.filteredRows.length / ITEM_PAGE_SIZE));
   const pagedItemRows = itemRules.filteredRows.slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
 

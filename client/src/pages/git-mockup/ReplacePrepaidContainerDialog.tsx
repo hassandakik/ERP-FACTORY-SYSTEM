@@ -63,8 +63,14 @@ export function ReplacePrepaidContainerDialog({
             <div className="flex-1">
               <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
               <p>
-                Old: <span className="font-mono font-semibold"><ViewUsd value={replaceAmountWarning.oldAmount} precision={0} /></span> →
-                New: <span className="font-mono font-semibold"><ViewUsd value={replaceAmountWarning.newAmount} precision={0} /></span>
+                Old:{" "}
+                <span className="font-mono font-semibold">
+                  <ViewUsd value={replaceAmountWarning.oldAmount} precision={0} />
+                </span>{" "}
+                → New:{" "}
+                <span className="font-mono font-semibold">
+                  <ViewUsd value={replaceAmountWarning.newAmount} precision={0} />
+                </span>
               </p>
             </div>
           </div>
@@ -106,7 +112,9 @@ export function ReplacePrepaidContainerDialog({
                   </span>
                   <span className="text-muted-foreground grow">{r.supplierCode ?? r.supplierName ?? "—"}</span>
                   <span className="font-mono text-muted-foreground shrink-0">{r.numberPlate ?? ""}</span>
-                  <span className="font-semibold text-end shrink-0 w-20"><ViewUsd value={r.dutyFee} precision={0} /></span>
+                  <span className="font-semibold text-end shrink-0 w-20">
+                    <ViewUsd value={r.dutyFee} precision={0} />
+                  </span>
                   {amountsDiffer && <AlertTriangle className="h-3 w-3 text-warning-soft-foreground shrink-0" />}
                 </button>
               );

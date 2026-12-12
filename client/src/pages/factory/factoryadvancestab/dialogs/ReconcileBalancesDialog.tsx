@@ -98,7 +98,9 @@ export function ReconcileBalancesDialog({
                           <span className="text-muted-foreground text-end font-mono text-xs">
                             {c.advanceDate ? formatDate(c.advanceDate) : "—"}
                           </span>
-                          <span className="font-mono text-end text-muted-foreground"><ViewUsd value={c.originalAmount} /></span>
+                          <span className="font-mono text-end text-muted-foreground">
+                            <ViewUsd value={c.originalAmount} />
+                          </span>
                           <span className="font-mono text-end text-warning-soft-foreground">
                             <ViewUsd value={c.currentBalance} />
                           </span>

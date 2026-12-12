@@ -58,7 +58,10 @@ function hydratedDisplayRate(
   return view.display === "USD" ? Number(usdRate.toFixed(2)) : local.toNumber();
 }
 
-type EditPricing = ReturnType<typeof readPostedLocalPrices> & { voucherCurrency: PosEditVoucher["currency"]; view: EditView };
+type EditPricing = ReturnType<typeof readPostedLocalPrices> & {
+  voucherCurrency: PosEditVoucher["currency"];
+  view: EditView;
+};
 
 function hydratedRates(item: PosEditSalesItem, index: number, pricing: EditPricing) {
   const storedUsd = Number(item.sellingPrice ?? 0);

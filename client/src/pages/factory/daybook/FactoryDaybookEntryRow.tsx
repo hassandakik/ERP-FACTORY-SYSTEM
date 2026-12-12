@@ -106,9 +106,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       <TableCell />
       <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
-          {showAmounts && (
-            <DaybookRowMoney entry={entry} projection={model.exportProjection} />
-          )}
+          {showAmounts && <DaybookRowMoney entry={entry} projection={model.exportProjection} />}
           {comparisonOrderId !== null && <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />}
           {viewButton}
           {pencilButton}
