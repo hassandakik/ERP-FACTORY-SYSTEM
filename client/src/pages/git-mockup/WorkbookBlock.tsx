@@ -221,17 +221,7 @@ export function RealWorkbookBlock({
                     <thead>{columnHeaders}</thead>
                     <tbody>
                       <SupplierGroupedRows rows={shopRows} />
-                      <tr className="border-t border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-900 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-200">
-                        <td colSpan={2} className="py-1 px-2">
-                          SUB-TOTAL — {shopRows.length} CTR
-                        </td>
-                        <td className="py-1 px-2">{formatUsd(st.amount, 2)}</td>
-                        <td colSpan={7} />
-                        <td className="py-1 px-2">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
-                        <td />
-                        <td className="py-1 px-2">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
-                        <td colSpan={1} />
-                      </tr>
+                      <WorkbookShopTotals count={shopRows.length} totals={st} />
                     </tbody>
                   </WorkbookTable>
                 </div>
@@ -285,5 +275,28 @@ export function RealWorkbookBlock({
         </div>
       )}
     </div>
+  );
+}
+
+function WorkbookShopTotals({
+  count,
+  totals: st,
+}: {
+  count: number;
+  totals: { amount: number; fee: number; duty: number };
+}) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <tr className="border-t border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-900 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-200">
+      <td colSpan={2} className="py-1 px-2">
+        SUB-TOTAL — {count} CTR
+      </td>
+      <td className="py-1 px-2">{formatUsd(st.amount, 2)}</td>
+      <td colSpan={7} />
+      <td className="py-1 px-2">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
+      <td />
+      <td className="py-1 px-2">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
+      <td colSpan={1} />
+    </tr>
   );
 }

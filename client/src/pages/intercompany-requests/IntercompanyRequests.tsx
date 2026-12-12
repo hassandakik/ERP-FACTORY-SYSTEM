@@ -165,23 +165,7 @@ export default function IntercompanyRequests() {
           </DialogHeader>
           {approveDialogRequest && (
             <div className="space-y-4 py-2">
-              <div className="text-sm space-y-1">
-                <p>
-                  <span className="text-muted-foreground">From:</span> {approveDialogRequest.fromCompanyName}
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Amount:</span>{" "}
-                  <span className="tabular-nums">
-                    {formatDisplayUsd(approveDialogRequest.amount, 0, 2)}{" "}
-                    <span className="text-xs text-muted-foreground">
-                      (booked {formatRequestAmount(approveDialogRequest.amount)})
-                    </span>
-                  </span>
-                </p>
-                <p>
-                  <span className="text-muted-foreground">CR side:</span> {approveDialogRequest.linkDestLedgerName}
-                </p>
-              </div>
+              <PaymentRequestSummary request={approveDialogRequest} />
               <div className="space-y-2">
                 <Label htmlFor="dest-account-select">Debit account (where money was received)</Label>
                 <UnifiedAccountPicker
@@ -243,6 +227,33 @@ export default function IntercompanyRequests() {
         handleDismiss={handleDismiss}
         dismissMutation={dismissMutation}
       />
+    </div>
+  );
+}
+
+function PaymentRequestSummary({
+  request: approveDialogRequest,
+}: {
+  request: NonNullable<ReturnType<typeof useIntercompanyRequestsData>["approveDialogRequest"]>;
+}) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <div className="text-sm space-y-1">
+      <p>
+        <span className="text-muted-foreground">From:</span> {approveDialogRequest.fromCompanyName}
+      </p>
+      <p>
+        <span className="text-muted-foreground">Amount:</span>{" "}
+        <span className="tabular-nums">
+          {formatDisplayUsd(approveDialogRequest.amount, 0, 2)}{" "}
+          <span className="text-xs text-muted-foreground">
+            (booked {formatRequestAmount(approveDialogRequest.amount)})
+          </span>
+        </span>
+      </p>
+      <p>
+        <span className="text-muted-foreground">CR side:</span> {approveDialogRequest.linkDestLedgerName}
+      </p>
     </div>
   );
 }
