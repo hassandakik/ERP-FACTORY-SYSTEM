@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
-import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsdNumber } from "@/components/ViewUsd";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -25,7 +25,6 @@ import { retailCatalog } from "@/i18n/catalog/retail";
  * and inspect one customer's purchases, receipts, returns and exchanges.
  */
 export default function RetailSalesHistory() {
-  const money = useDisplayUsdNumberFormatter();
   const { t } = useModuleTranslation(retailCatalog);
 
   const state = useRetailSalesHistoryState();
@@ -128,11 +127,11 @@ export default function RetailSalesHistory() {
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
-                  <strong>{money(customerHistoryQuery.data.summary.totalSpent)}</strong>
+                  <strong><ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} /></strong>
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
-                  <strong>{money(customerHistoryQuery.data.summary.totalRefunded)}</strong>
+                  <strong><ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} /></strong>
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
@@ -151,7 +150,7 @@ export default function RetailSalesHistory() {
                       <span>
                         Sale #{entry.saleId} · {entry.items.length} item(s)
                       </span>
-                      <span>-{money(entry.refundAmount)}</span>
+                      <span>-<ViewUsdNumber value={entry.refundAmount} /></span>
                     </div>
                   ))}
                 </div>
@@ -164,7 +163,7 @@ export default function RetailSalesHistory() {
                       <span>
                         Sale #{entry.originalSaleId} → #{entry.newSaleId}
                       </span>
-                      <span>{money(entry.refundValue)}</span>
+                      <span><ViewUsdNumber value={entry.refundValue} /></span>
                     </div>
                   ))}
                 </div>

@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * ConfirmRepaymentDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -34,7 +34,6 @@ export function ConfirmRepaymentDialog({
   setConfirmRepay: AdvancesModel["setConfirmRepay"];
   setRepayingMonth: AdvancesModel["setRepayingMonth"];
 }) {
-  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
       open={!!confirmRepay}
@@ -76,16 +75,16 @@ export function ConfirmRepaymentDialog({
             {(confirmRepay?.items || []).map((adv) => (
               <div key={adv.id} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm">
                 <span className="font-medium">{adv.workerName}</span>
-                <span className="font-mono text-end text-muted-foreground">{fmt(adv.amount)}</span>
+                <span className="font-mono text-end text-muted-foreground"><ViewUsd value={adv.amount} /></span>
                 <span className="font-mono text-end font-semibold text-warning-soft-foreground">
-                  {fmt(adv.remainingBalance)}
+                  <ViewUsd value={adv.remainingBalance} />
                 </span>
               </div>
             ))}
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20">
               <span>Total</span>
               <span></span>
-              <span className="font-mono text-end">{fmt(confirmRepay?.total ?? 0)}</span>
+              <span className="font-mono text-end"><ViewUsd value={confirmRepay?.total ?? 0} /></span>
             </div>
           </div>
         </div>
@@ -115,7 +114,7 @@ export function ConfirmRepaymentDialog({
                 Processing...
               </>
             ) : (
-              `Confirm — Pay ${fmt(confirmRepay?.total ?? 0)}`
+              <ViewUsd prefix="Confirm — Pay " value={confirmRepay?.total ?? 0} />
             )}
           </Button>
         </DialogFooter>

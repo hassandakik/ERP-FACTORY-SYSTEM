@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CashAccount } from "@/pages/factory/factoryworkers/types";
@@ -54,7 +54,6 @@ export function FactoryWorkerEndContractDialog({
   handleEndContract: (payNow: boolean) => Promise<void>;
   endSubmitting: boolean;
 }) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog
       open={endContractWorker !== null}
@@ -112,13 +111,13 @@ export function FactoryWorkerEndContractDialog({
               <div className="rounded-md border p-3 text-center">
                 <p className="text-xs text-muted-foreground mb-1">Earned</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-earned">
-                  {formatUsd(parseFloat(endResult.earned), 2)}
+                  <ViewUsd value={parseFloat(endResult.earned)} />
                 </p>
               </div>
               <div className="rounded-md border p-3 text-center">
                 <p className="text-xs text-muted-foreground mb-1">Already Paid</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-paid">
-                  {formatUsd(parseFloat(endResult.paid), 2)}
+                  <ViewUsd value={parseFloat(endResult.paid)} />
                 </p>
               </div>
               <div
@@ -126,7 +125,7 @@ export function FactoryWorkerEndContractDialog({
               >
                 <p className="text-xs text-muted-foreground mb-1">Advances</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-advances">
-                  {formatUsd(parseFloat(endResult.advances), 2)}
+                  <ViewUsd value={parseFloat(endResult.advances)} />
                 </p>
               </div>
               <div
@@ -134,7 +133,7 @@ export function FactoryWorkerEndContractDialog({
               >
                 <p className="text-xs text-muted-foreground mb-1">Balance Owed</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-balance">
-                  {formatUsd(balance, 2)}
+                  <ViewUsd value={balance} />
                 </p>
               </div>
             </div>
@@ -173,7 +172,7 @@ export function FactoryWorkerEndContractDialog({
                     disabled={endSubmitting || !endCashAccountId}
                     data-testid="button-pay-now"
                   >
-                    {endSubmitting ? "Processing..." : `Pay Now ${formatUsd(balance, 2)}`}
+                    {endSubmitting ? "Processing..." : <ViewUsd prefix="Pay Now " value={balance} />}
                   </Button>
                   <Button
                     variant="outline"

@@ -22,7 +22,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 
 export function CashAccountAdjustmentDialog({
   cashAccounts,
@@ -39,7 +39,6 @@ export function CashAccountAdjustmentDialog({
   setCashAdjForm: AdvancesModel["setCashAdjForm"];
   setCashAdjOpen: AdvancesModel["setCashAdjOpen"];
 }) {
-  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
       open={cashAdjOpen}
@@ -138,19 +137,19 @@ export function CashAccountAdjustmentDialog({
                   <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
                     <span className="text-muted-foreground">Advance Adjustments</span>
                     <span className="text-end font-mono text-blue-700 dark:text-blue-400">
-                      {isCredit ? fmt(cashAdjForm.amount) : "—"}
+                      {isCredit ? <ViewUsd value={cashAdjForm.amount} /> : "—"}
                     </span>
                     <span className="text-end font-mono text-warning-soft-foreground">
-                      {isCredit ? "—" : fmt(cashAdjForm.amount)}
+                      {isCredit ? "—" : <ViewUsd value={cashAdjForm.amount} />}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
                     <span className="text-muted-foreground">{acct?.name ?? "Cash Account"}</span>
                     <span className="text-end font-mono text-blue-700 dark:text-blue-400">
-                      {isCredit ? "—" : fmt(cashAdjForm.amount)}
+                      {isCredit ? "—" : <ViewUsd value={cashAdjForm.amount} />}
                     </span>
                     <span className="text-end font-mono text-warning-soft-foreground">
-                      {isCredit ? fmt(cashAdjForm.amount) : "—"}
+                      {isCredit ? <ViewUsd value={cashAdjForm.amount} /> : "—"}
                     </span>
                   </div>
                 </div>
@@ -179,7 +178,7 @@ export function CashAccountAdjustmentDialog({
                 Posting…
               </>
             ) : (
-              `Post ${cashAdjForm.direction === "credit" ? "Credit" : "Debit"} — ${fmt(cashAdjForm.amount)}`
+              <ViewUsd prefix={`Post ${cashAdjForm.direction === "credit" ? "Credit" : "Debit"} — `} value={cashAdjForm.amount} />
             )}
           </Button>
         </DialogFooter>
