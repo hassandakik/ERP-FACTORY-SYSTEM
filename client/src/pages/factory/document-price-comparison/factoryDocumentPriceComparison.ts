@@ -7,6 +7,7 @@ export interface ComparisonLine {
   documentAmount: number | null;
 }
 export interface CatalogPrice {
+  companyId?: number;
   articleCode?: string | null;
   sellingPrice?: string | number | null;
   categoryId?: number | null;

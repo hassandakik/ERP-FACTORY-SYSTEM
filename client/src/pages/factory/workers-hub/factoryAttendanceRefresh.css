@@ -17,9 +17,7 @@
     --attendance-field: #fff;
     --attendance-row-hover: hsl(var(--factory-hue) 100% 97%);
     --attendance-purple-soft: hsl(var(--factory-hue) 100% 96%);
-    background:
-      radial-gradient(ellipse at 91% 1%, hsl(var(--factory-hue) 80% 60% / 0.09), transparent 420px),
-      radial-gradient(ellipse at 2% 0%, hsl(var(--factory-hue) 82% 57% / 0.06), transparent 370px);
+    background: transparent;
     color: var(--attendance-ink);
   }
 
@@ -33,10 +31,7 @@
     --attendance-field: hsl(var(--factory-hue) 48% 13%);
     --attendance-row-hover: hsl(var(--factory-hue) 43% 18%);
     --attendance-purple-soft: hsl(var(--factory-hue) 46% 25%);
-    background:
-      radial-gradient(ellipse at 89% 0%, hsl(var(--factory-hue) 83% 55% / 0.17), transparent 430px),
-      radial-gradient(ellipse at 5% 15%, hsl(var(--factory-hue) 55% 46% / 0.1), transparent 390px),
-      hsl(var(--factory-hue) 46% 9%);
+    background: hsl(var(--factory-hue) 46% 9%);
   }
 
   .factory-attendance-refresh > .space-y-4 {
@@ -51,28 +46,17 @@
     border: 1px solid var(--attendance-border);
     border-radius: 22px;
     padding: 22px 24px;
-    background: linear-gradient(115deg, var(--attendance-panel), var(--attendance-panel-soft));
+    background: var(--attendance-panel);
     box-shadow: 0 16px 36px -33px hsl(var(--factory-hue) 51% 27% / 0.42);
   }
 
   .dark .factory-attendance-refresh > .space-y-4 > .attendance-hero {
-    background: linear-gradient(
-      110deg,
-      hsl(var(--factory-hue) 44% 14%),
-      hsl(var(--factory-hue) 36% 13%) 70%,
-      hsl(var(--factory-hue) 46% 18%)
-    );
+    background: hsl(var(--factory-hue) 44% 14%);
   }
 
   .factory-attendance-refresh > .space-y-4 > .attendance-hero::before {
     height: 3px;
-    background: linear-gradient(
-      90deg,
-      hsl(var(--factory-hue) 100% 60%),
-      hsl(var(--factory-hue) 100% 66%),
-      hsl(var(--factory-hue) 100% 76%),
-      transparent 90%
-    );
+    background: hsl(var(--factory-hue) 100% 60%);
   }
 
   .factory-attendance-refresh > .space-y-4 > .attendance-hero::after {
@@ -101,7 +85,7 @@
   .factory-attendance-refresh .attendance-hero .grid.place-items-center {
     color: hsl(var(--factory-hue) 74% 60%);
     border-color: hsl(var(--factory-hue) 72% 59% / 0.27);
-    background: linear-gradient(145deg, hsl(var(--factory-hue) 94% 65% / 0.19), hsl(var(--factory-hue) 89% 61% / 0.1));
+    background: hsl(var(--factory-hue) 94% 65% / 0.19);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
@@ -120,7 +104,7 @@
 
   .dark .factory-attendance-refresh .attendance-command-card,
   .dark .factory-attendance-refresh .attendance-register {
-    background: linear-gradient(165deg, hsl(var(--factory-hue) 43% 15%), hsl(var(--factory-hue) 43% 11%) 74%);
+    background: hsl(var(--factory-hue) 43% 15%);
     box-shadow: 0 16px 42px -33px rgba(0, 0, 0, 0.75);
   }
 
@@ -157,7 +141,7 @@
 
   .factory-attendance-refresh button[data-testid="button-save-attendance"],
   .factory-attendance-refresh button[data-testid="button-save-attendance-sticky"] {
-    background: linear-gradient(115deg, hsl(var(--factory-hue) 83% 61%), hsl(var(--factory-hue) 57% 49%));
+    background: hsl(var(--factory-hue) 83% 61%);
     border: 1px solid hsl(var(--factory-hue) 100% 81% / 0.4);
     color: #fff;
     box-shadow: 0 6px 18px -10px hsl(var(--factory-hue) 85% 58% / 0.9);
@@ -165,7 +149,7 @@
 
   .factory-attendance-refresh button[data-testid="button-save-attendance"]:hover,
   .factory-attendance-refresh button[data-testid="button-save-attendance-sticky"]:hover {
-    background: linear-gradient(115deg, hsl(var(--factory-hue) 90% 66%), hsl(var(--factory-hue) 67% 56%));
+    background: hsl(var(--factory-hue) 90% 66%);
   }
 
   /* Summary cards: all values still originate from counts, including "Other" statuses. */
@@ -178,7 +162,7 @@
     isolation: isolate;
     border-radius: 18px;
     border: 1px solid hsl(var(--factory-hue) 67% 58% / 0.3);
-    background: linear-gradient(125deg, hsl(var(--factory-hue) 100% 98%), hsl(var(--factory-hue) 100% 96%));
+    background: hsl(var(--factory-hue) 100% 98%);
     box-shadow: 0 10px 30px -25px hsl(var(--factory-hue) 61% 28% / 0.65);
   }
 
@@ -197,17 +181,17 @@
   }
 
   .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(2) {
-    border-color: rgba(16, 185, 129, 0.36);
-    background: linear-gradient(125deg, #f1fdf9, #e4faf2);
+    border-color: rgba(16, 81, 185, 0.36);
+    background: #f1f6fd;
   }
 
   .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(2)::after {
-    background: rgba(16, 185, 129, 0.12);
+    background: rgba(16, 81, 185, 0.12);
   }
 
   .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(3) {
     border-color: rgba(244, 63, 94, 0.32);
-    background: linear-gradient(125deg, #fff5f7, #ffeaef);
+    background: #fff5f7;
   }
 
   .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(3)::after {
@@ -216,7 +200,7 @@
 
   .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(4) {
     border-color: rgba(245, 158, 11, 0.36);
-    background: linear-gradient(125deg, #fffbf2, #fff3dc);
+    background: #fffbf2;
   }
 
   .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(4)::after {
@@ -224,24 +208,14 @@
   }
 
   .dark .factory-attendance-refresh .attendance-kpi-grid > .group {
-    background: linear-gradient(
-      120deg,
-      hsl(var(--factory-hue) 53% 19%),
-      hsl(var(--factory-hue) 47% 15%) 67%,
-      hsl(var(--factory-hue) 51% 21%)
-    );
+    background: hsl(var(--factory-hue) 53% 19%);
   }
 
   .dark .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(2) {
-    background: linear-gradient(120deg, #153a34, #112b2a 70%, #113b31);
+    background: #15233a;
   }
 
   .dark .factory-attendance-refresh .attendance-kpi-grid > .group:nth-child(3) {
-    background: linear-gradient(
-      120deg,
-      hsl(var(--factory-hue) 28% 18%),
-      hsl(var(--factory-hue) 25% 14%) 70%,
-      hsl(var(--factory-hue) 43% 19%)
-    );
+    background: hsl(var(--factory-hue) 28% 18%);
   }
 }

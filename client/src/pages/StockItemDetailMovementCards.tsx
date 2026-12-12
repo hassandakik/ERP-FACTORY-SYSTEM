@@ -3,14 +3,16 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package, TrendingUp } from "lucide-react";
-import {
-  StockItemDetailCardSection,
-  formatSmartNumber,
-  type InventoryLocation,
-  type Sale,
-} from "./useStockItemDetailState";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { formatSmartNumber, StockItemDetailCardSection, type InventoryLocation, type Sale } from "./useStockItemDetailState";
 import type { StockItemDetails } from "@/pages/useStockItemDetailStateTypes";
 import type { useStockItemDetailState } from "./useStockItemDetailState";
+import { purchaseColumns, saleColumns } from "./stockItemDetailColumnHeaders";
+import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
+
+type FormatAmount = ReturnType<typeof useStockItemDetailState>["formatAmount"];
+const sum = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
+  rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
 
 export function StockItemDetailMovementCards({
   itemDetails,
@@ -19,14 +21,22 @@ export function StockItemDetailMovementCards({
   handleSaleClick,
   formatDisplayDate,
   filteredInventoryLocations,
+  filterScope,
 }: {
   itemDetails: StockItemDetails;
-  formatAmount: ReturnType<typeof useStockItemDetailState>["formatAmount"];
+  formatAmount: FormatAmount;
   filteredSales: Sale[];
   handleSaleClick: (sale: Sale) => void;
   formatDisplayDate: (date: Date | string) => string;
   filteredInventoryLocations: InventoryLocation[];
+  /** Company, item, period and location toolbar scope; a change starts with no header rules. */
+  filterScope: string;
 }) {
+  const purchases = useLoadedTableColumnMenus(itemDetails.purchases, purchaseColumns, filterScope, "stock-detail-purchases");
+  const sales = useLoadedTableColumnMenus(filteredSales, saleColumns, filterScope, "stock-detail-sales");
+  const purchaseRows = purchases.filteredRows;
+  const saleRows = sales.filteredRows;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
       <Card className="flex flex-col">
@@ -38,47 +48,69 @@ export function StockItemDetailMovementCards({
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden">
           {itemDetails.purchases.length ? (
-            <div className="h-64 overflow-y-auto">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 bg-background">
-                  <TableRow>
-                    <TableHead>Container</TableHead>
-                    <TableHead className="text-end">Qty</TableHead>
-                    <TableHead className="text-end">Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {itemDetails.purchases.map((purchase, index) => (
-                    <TableRow key={index}>
-                      <TableCell className="text-sm font-mono">
-                        {purchase.containerNumber || purchase.supplierName || "-"}
+            <>
+              <MobileFilters testId="stock-detail-purchases-mobile-filters">
+                {purchases.render("container", "mobile")}
+                {purchases.render("quantity", "mobile")}
+              </MobileFilters>
+              {purchases.active && (
+                <FilteredNote
+                  shown={purchaseRows.length}
+                  total={itemDetails.purchases.length}
+                  clear={purchases.clear}
+                  testId="stock-detail-purchases-filtered"
+                />
+              )}
+              <div className="h-64 overflow-y-auto">
+                <Table mobileLayout="cards">
+                  <TableHeader className="sticky top-0 bg-background">
+                    <TableRow>
+                      <TableHead>Container {purchases.render("container", "desktop")}</TableHead>
+                      <TableHead className="text-end">Qty {purchases.render("quantity", "desktop")}</TableHead>
+                      <TableHead className="text-end">Rate</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {purchaseRows.length === 0 && <NoMatches colSpan={3} />}
+                    {purchaseRows.map((purchase, index) => (
+                      <TableRow key={`${purchase.poNumber}:${index}`} data-testid="row-stock-detail-purchase">
+                        <TableCell className="text-sm font-mono">
+                          {purchase.containerNumber || purchase.supplierName || "-"}
+                        </TableCell>
+                        <TableCell className="text-end font-mono text-sm">
+                          {formatSmartNumber(purchase.quantity)}
+                        </TableCell>
+                        <TableCell className="text-end font-mono text-sm">
+                          {formatAmount(parseFloat(purchase.rate))}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter>
+                    {purchases.active && (
+                      <TableRow className="text-muted-foreground" data-testid="stock-detail-purchases-shown-total">
+                        <TableCell>Shown</TableCell>
+                        <TableCell className="text-end font-mono">
+                          {formatSmartNumber(sum(purchaseRows, (row) => row.quantity))}
+                        </TableCell>
+                        <TableCell className="text-end font-mono">
+                          {formatAmount(sum(purchaseRows, (row) => row.amount))}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    <TableRow className="font-semibold">
+                      <TableCell>Total</TableCell>
+                      <TableCell className="text-end font-mono">
+                        {formatSmartNumber(sum(itemDetails.purchases, (row) => row.quantity))}
                       </TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatSmartNumber(purchase.quantity)}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatAmount(parseFloat(purchase.rate))}
+                      <TableCell className="text-end font-mono">
+                        {formatAmount(sum(itemDetails.purchases, (row) => row.amount))}
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-                <TableFooter>
-                  <TableRow className="font-semibold">
-                    <TableCell>Total</TableCell>
-                    <TableCell className="text-end font-mono">
-                      {formatSmartNumber(
-                        itemDetails.purchases.reduce((sum, purchase) => sum + parseFloat(purchase.quantity || "0"), 0)
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end font-mono">
-                      {formatAmount(
-                        itemDetails.purchases.reduce((sum, purchase) => sum + parseFloat(purchase.amount || "0"), 0)
-                      )}
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </div>
+                  </TableFooter>
+                </Table>
+              </div>
+            </>
           ) : (
             <EmptyState title="No purchase history" />
           )}
@@ -94,55 +126,87 @@ export function StockItemDetailMovementCards({
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden">
           {filteredSales.length ? (
-            <div className="h-64 overflow-y-auto">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 bg-background">
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead className="text-end">Qty</TableHead>
-                    <TableHead className="text-end">Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredSales.map((sale, index) => (
-                    <TableRow
-                      key={index}
-                      onClick={() => handleSaleClick(sale)}
-                      className={sale.voucherId ? "cursor-pointer hover-elevate" : ""}
-                    >
-                      <TableCell className="text-sm">{formatDisplayDate(new Date(sale.saleDate))}</TableCell>
-                      <TableCell className="text-sm">{sale.locationName || "-"}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">
-                        {formatAmount(parseFloat(sale.sellingPrice))}
+            <>
+              <MobileFilters testId="stock-detail-sales-mobile-filters">
+                {sales.render("date", "mobile")}
+                {sales.render("location", "mobile")}
+                {sales.render("quantity", "mobile")}
+                {sales.render("rate", "mobile")}
+              </MobileFilters>
+              {sales.active && (
+                <FilteredNote
+                  shown={saleRows.length}
+                  total={filteredSales.length}
+                  clear={sales.clear}
+                  testId="stock-detail-sales-filtered"
+                />
+              )}
+              <div className="h-64 overflow-y-auto">
+                <Table mobileLayout="cards">
+                  <TableHeader className="sticky top-0 bg-background">
+                    <TableRow>
+                      <TableHead>Date {sales.render("date", "desktop")}</TableHead>
+                      <TableHead>Location {sales.render("location", "desktop")}</TableHead>
+                      <TableHead className="text-end">Qty {sales.render("quantity", "desktop")}</TableHead>
+                      <TableHead className="text-end">Rate {sales.render("rate", "desktop")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {saleRows.length === 0 && <NoMatches colSpan={4} />}
+                    {saleRows.map((sale, index) => (
+                      <TableRow
+                        key={`${sale.voucherNumber}:${index}`}
+                        data-testid="row-stock-detail-sale"
+                        onClick={() => handleSaleClick(sale)}
+                        className={sale.voucherId ? "cursor-pointer hover-elevate" : ""}
+                      >
+                        <TableCell className="text-sm">{formatDisplayDate(new Date(sale.saleDate))}</TableCell>
+                        <TableCell className="text-sm">{sale.locationName || "-"}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">
+                          {formatAmount(parseFloat(sale.sellingPrice))}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter>
+                    {sales.active && (
+                      <TableRow className="text-muted-foreground" data-testid="stock-detail-sales-shown-total">
+                        <TableCell>Shown</TableCell>
+                        <TableCell />
+                        <TableCell className="text-end font-mono">
+                          {formatSmartNumber(sum(saleRows, (row) => row.quantity))}
+                        </TableCell>
+                        <TableCell className="text-end font-mono">
+                          {formatAmount(sum(saleRows, (row) => row.totalSales))}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    <TableRow className="font-semibold">
+                      <TableCell>Total</TableCell>
+                      <TableCell />
+                      <TableCell className="text-end font-mono">
+                        {formatSmartNumber(sum(filteredSales, (row) => row.quantity))}
+                      </TableCell>
+                      <TableCell className="text-end font-mono">
+                        {formatAmount(sum(filteredSales, (row) => row.totalSales))}
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-                <TableFooter>
-                  <TableRow className="font-semibold">
-                    <TableCell>Total</TableCell>
-                    <TableCell />
-                    <TableCell className="text-end font-mono">
-                      {formatSmartNumber(
-                        filteredSales.reduce((sum, sale) => sum + parseFloat(sale.quantity || "0"), 0)
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end font-mono">
-                      {formatAmount(filteredSales.reduce((sum, sale) => sum + parseFloat(sale.totalSales || "0"), 0))}
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </div>
+                  </TableFooter>
+                </Table>
+              </div>
+            </>
           ) : (
             <EmptyState title="No sales history for this location" />
           )}
         </CardContent>
       </Card>
 
-      <StockItemDetailCardSection filteredInventoryLocations={filteredInventoryLocations} formatAmount={formatAmount} />
+      <StockItemDetailCardSection
+        filteredInventoryLocations={filteredInventoryLocations}
+        formatAmount={formatAmount}
+        filterScope={filterScope}
+      />
     </div>
   );
 }

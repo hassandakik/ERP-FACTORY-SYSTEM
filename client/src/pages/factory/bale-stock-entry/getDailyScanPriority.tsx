@@ -21,11 +21,19 @@ export function StatusBadge({
   if (isDeleted) return <Badge className="daily-scan-status bg-destructive text-white border-0">Deleted</Badge>;
   const s = (status || "").toUpperCase();
   if (isInLoadingOrder || s === "LOADING" || s === "LOADED")
-    return <Badge className="daily-scan-status bg-amber-500 text-white border-0">Pending Loading</Badge>;
-  if (s === "IN_STOCK") return <Badge className="daily-scan-status bg-green-600 text-white border-0">In Stock</Badge>;
+    return (
+      <Badge variant="warning" className="daily-scan-status border-0">
+        Pending Loading
+      </Badge>
+    );
+  if (s === "IN_STOCK")
+    return (
+      <Badge variant="success" className="daily-scan-status border-0">
+        In Stock
+      </Badge>
+    );
   if (s === "SOLD") return <Badge className="daily-scan-status bg-destructive text-white border-0">Sold</Badge>;
-  if (s === "RESERVED_FOR_ORDER")
-    return <Badge className="daily-scan-status bg-blue-600 text-white border-0">Reserved</Badge>;
+  if (s === "RESERVED_FOR_ORDER") return <Badge className="daily-scan-status border-0">Reserved</Badge>;
   return <Badge variant="outline">{status || "—"}</Badge>;
 }
 

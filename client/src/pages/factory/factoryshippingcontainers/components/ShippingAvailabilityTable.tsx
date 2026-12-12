@@ -1,3 +1,6 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { availabilityColumns, archivedAvailabilityColumns } from "../shippingColumnRules";
 /**
  * ShippingAvailabilityTable — extracted sub-component.
  *
@@ -31,6 +34,8 @@ export function ShippingAvailabilityTable() {
     newRow,
     setNewRow,
     isLoading,
+    isError,
+    refetch,
     activeRows,
     archivedRows,
     addMutation,
@@ -41,6 +46,12 @@ export function ShippingAvailabilityTable() {
     handleAddKey,
     handleEditKey,
   } = useShippingAvailabilityTableState();
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const canFilter = !isLoading && !isError && !adding && !editing;
+  const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]);
+  const rules = useToolbarColumnRules(canFilter ? activeRows : [], availabilityColumns, scope, "shipping-availability", "Availability filters");
+  const archiveRules = useToolbarColumnRules(!isLoading && !isError ? archivedRows : [], archivedAvailabilityColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]), "shipping-availability-archive", "Archived availability filters");
 
   return (
     <div className="space-y-3">
@@ -74,6 +85,8 @@ export function ShippingAvailabilityTable() {
 
         {expanded && (
           <div className="overflow-x-auto">
+            <div className="px-3 pt-2">{rules.controls}</div>
+            {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               <TableHeader>
                 <TableRow>
@@ -93,6 +106,8 @@ export function ShippingAvailabilityTable() {
                       Loading…
                     </TableCell>
                   </TableRow>
+                ) : isError ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-6 text-destructive">Could not load availability. <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button></TableCell></TableRow>
                 ) : activeRows.length === 0 && !adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
@@ -101,7 +116,7 @@ export function ShippingAvailabilityTable() {
                   </TableRow>
                 ) : (
                   <ShippingAvailabilityTableContent
-                    activeRows={activeRows}
+                    activeRows={canFilter ? rules.filteredRows : activeRows}
                     adding={adding}
                     addMutation={addMutation}
                     archiveMutation={archiveMutation}
@@ -152,6 +167,8 @@ export function ShippingAvailabilityTable() {
             </div>
           ) : (
             <div className="overflow-x-auto">
+              <div className="px-3 pt-2">{archiveRules.controls}</div>
+              {archiveRules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>}
               <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
                 <TableHeader>
                   <TableRow>
@@ -165,7 +182,7 @@ export function ShippingAvailabilityTable() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {archivedRows.map((row) => (
+                  {(isError ? archivedRows : archiveRules.filteredRows).map((row) => (
                     <TableRow key={row.id} className="opacity-70" data-testid={`row-archived-avail-${row.id}`}>
                       <TableCell>{row.date}</TableCell>
                       <TableCell>{row.shippingCompany}</TableCell>

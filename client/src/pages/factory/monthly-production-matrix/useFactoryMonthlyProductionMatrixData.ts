@@ -32,7 +32,7 @@ export function useFactoryMonthlyProductionMatrixData() {
   const queryClient = useQueryClient();
   // The row order is shared company data; read-only roles see it but never save it.
   const recordChanges = useExistingRecordChangeAccess();
-  const queryKey = companyQueryKey("/api/factory/monthly-production-matrix", selectedCompany?.id);
+  const queryKey = companyQueryKey("/api/factory/monthly-production-matrix", selectedCompany?.id, selectedCompany?.role ?? null);
   const { data, isLoading, error, refetch, isFetching } = useQuery<MatrixResponse>({
     queryKey,
     enabled: !!selectedCompany?.id,
@@ -42,6 +42,7 @@ export function useFactoryMonthlyProductionMatrixData() {
       return response.json();
     },
     staleTime: 60_000,
+    placeholderData: () => undefined,
   });
   const [search, setSearch] = useView("search", "");
   const [selectedCategories, setSelectedCategories] = useView<string[]>("selectedCategories", []);

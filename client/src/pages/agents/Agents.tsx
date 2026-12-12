@@ -107,7 +107,7 @@ export default function Agents() {
     return displayAccounts.filter((a) => !agentIds.has(a.id) && searchAny(addSearch, a.name, a.code, a.type));
   }, [displayAccounts, agentIds, addSearch]);
 
-  const openingBalanceRequired = !!periodFilter.fromDate;
+  const openingBalanceRequired = true;
   const statement = useMemo(() => {
     if (
       !selectedAccount ||
@@ -140,13 +140,13 @@ export default function Agents() {
 
   const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
   const statementError = transactionsQuery.isError
-    ? "Could not load statement transactions"
+    ? (transactionsQuery.error?.message ?? "Could not load statement transactions")
     : openingBalanceFailed
       ? "Could not load the opening balance"
       : undefined;
   const retryStatement = () => {
     if (transactionsQuery.isError) void transactionsQuery.refetch();
-    if (openingBalanceFailed) void openingBalanceQuery.refetch();
+    else if (openingBalanceFailed) void openingBalanceQuery.refetch();
   };
 
   const handlePeriodChange = useCallback((v: PeriodFilterValue) => setPeriodFilter(v), []);
@@ -271,7 +271,7 @@ export default function Agents() {
       {/* ── Right panel — statement ─────────────────────────────────────── */}
       <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
         {!selectedAccount ? (
-          <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/20 dark:bg-[#07152b]">
+          <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
             <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
                 <BookOpen className="h-8 w-8" />

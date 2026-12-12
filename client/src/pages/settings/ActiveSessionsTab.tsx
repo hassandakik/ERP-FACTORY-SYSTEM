@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { LogOut, ShieldAlert, RefreshCw } from "lucide-react";
 import { SessionRow, type ActiveSession } from "./ActiveSessionRow";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 function useSessionMutations(toast: ReturnType<typeof useToast>["toast"]) {
   const revokeMutation = useMutation({
@@ -64,10 +65,10 @@ function ActiveSessionsHeader({
   return (
     <div className="flex items-center justify-between flex-wrap gap-2">
       <div>
-        <h2 className="text-2xl font-semibold flex items-center gap-2">
+        <SectionHeading>
           <ShieldAlert className="h-6 w-6" />
           Active Sessions
-        </h2>
+        </SectionHeading>
         <p className="text-muted-foreground mt-1">
           {isAdmin
             ? "View and revoke sessions for all users."

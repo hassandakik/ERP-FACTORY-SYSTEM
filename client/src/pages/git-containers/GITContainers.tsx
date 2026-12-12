@@ -242,7 +242,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp} />
 
         <div className="flex shrink-0 flex-wrap items-center gap-1" aria-label="Tracking column filters and export">
-          <div className="flex flex-wrap gap-1 sm:hidden phone-land:flex">
+          <div className="flex w-full min-w-0 gap-1 overflow-x-auto sm:hidden phone-land:flex [&>button]:shrink-0">
             {fields.map((field) => headerMenu(field, "mobile"))}
           </div>
           {headerFilterQuery && (

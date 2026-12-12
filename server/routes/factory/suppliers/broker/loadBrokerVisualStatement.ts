@@ -38,20 +38,21 @@ export async function loadBrokerVisualStatement(req: Request, res: Response) {
     supplierId != null ? nameMap[supplierId] || "Unknown" : "Unknown";
 
   // Containers (filtered by arrival date if provided)
-  let containerQuery = db
+  // Drizzle's repeated where() calls replace the predicate, even in dynamic mode.
+  // Keep tenant/supplier constraints and both optional date bounds in one clause.
+  const containers = await db
     .select()
     .from(factoryContainers)
     .where(
       and(
         eq(factoryContainers.companyId, companyId),
         inArray(factoryContainers.supplierId, allSupplierIds),
-        isNull(factoryContainers.deletedAt)
+        isNull(factoryContainers.deletedAt),
+        from ? sql`${factoryContainers.arrivalDate} >= ${from}` : undefined,
+        to ? sql`${factoryContainers.arrivalDate} <= ${to}` : undefined
       )
     )
-    .$dynamic();
-  if (from) containerQuery = containerQuery.where(sql`${factoryContainers.arrivalDate} >= ${from}`);
-  if (to) containerQuery = containerQuery.where(sql`${factoryContainers.arrivalDate} <= ${to}`);
-  const containers = await containerQuery.orderBy(factoryContainers.arrivalDate, factoryContainers.createdAt);
+    .orderBy(factoryContainers.arrivalDate, factoryContainers.createdAt);
 
   // Build container rows
   const containerRows = containers.map((c) => {
@@ -76,31 +77,32 @@ export async function loadBrokerVisualStatement(req: Request, res: Response) {
   });
 
   // Payments (direct)
-  let payQuery = db
+  const payments = await db
     .select()
     .from(factorySupplierPayments)
     .where(
-      and(eq(factorySupplierPayments.companyId, companyId), inArray(factorySupplierPayments.supplierId, allSupplierIds))
+      and(
+        eq(factorySupplierPayments.companyId, companyId),
+        inArray(factorySupplierPayments.supplierId, allSupplierIds),
+        from ? sql`${factorySupplierPayments.date} >= ${from}` : undefined,
+        to ? sql`${factorySupplierPayments.date} <= ${to}` : undefined
+      )
     )
-    .$dynamic();
-  if (from) payQuery = payQuery.where(sql`${factorySupplierPayments.date} >= ${from}`);
-  if (to) payQuery = payQuery.where(sql`${factorySupplierPayments.date} <= ${to}`);
-  const payments = await payQuery.orderBy(factorySupplierPayments.date);
+    .orderBy(factorySupplierPayments.date);
 
   // FX transfers involving any of the suppliers
-  let fxQuery = db
+  const fxTransfers = await db
     .select()
     .from(factorySupplierFxTransfers)
     .where(
       and(
         eq(factorySupplierFxTransfers.companyId, companyId),
-        sql`(${factorySupplierFxTransfers.fromSupplierId} = ANY(${sqlArray(allSupplierIds)}) OR ${factorySupplierFxTransfers.toSupplierId} = ANY(${sqlArray(allSupplierIds)}))`
+        sql`(${factorySupplierFxTransfers.fromSupplierId} = ANY(${sqlArray(allSupplierIds)}) OR ${factorySupplierFxTransfers.toSupplierId} = ANY(${sqlArray(allSupplierIds)}))`,
+        from ? sql`${factorySupplierFxTransfers.date} >= ${from}` : undefined,
+        to ? sql`${factorySupplierFxTransfers.date} <= ${to}` : undefined
       )
     )
-    .$dynamic();
-  if (from) fxQuery = fxQuery.where(sql`${factorySupplierFxTransfers.date} >= ${from}`);
-  if (to) fxQuery = fxQuery.where(sql`${factorySupplierFxTransfers.date} <= ${to}`);
-  const fxTransfers = await fxQuery.orderBy(factorySupplierFxTransfers.date);
+    .orderBy(factorySupplierFxTransfers.date);
   return {
     done: false as const,
     companyId,

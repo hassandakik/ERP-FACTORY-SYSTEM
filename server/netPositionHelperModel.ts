@@ -62,6 +62,8 @@ export interface ClassifyOptions {
    * stock figure. Other stock-named accounts stay excluded.
    */
   ledgerStockAccounts?: boolean;
+  /** Include posted supplier migration clearing in standalone ERP balance sheets. */
+  includeSupplierMigrationClearing?: boolean;
 }
 
 /** The stock accounts the perpetual-inventory postings keep (systemAccounts registry codes). */

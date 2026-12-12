@@ -19,11 +19,7 @@ import { _icCache } from "../../routes/import-cycle/_helpers";
 export function invalidateCompanyFxRateCaches(companyId: number): number {
   if (!Number.isSafeInteger(companyId) || companyId <= 0) return 0;
 
-  const financialPrefixes = [
-    `net-profit:${companyId}:`,
-    `ratios:${companyId}:`,
-    `expense-breakdown:${companyId}:`,
-  ];
+  const financialPrefixes = [`net-profit:${companyId}:`, `ratios:${companyId}:`, `expense-breakdown:${companyId}:`];
   const invalidatedShared = _invalidateCachedWhere((key) => {
     if (financialPrefixes.some((prefix) => key.startsWith(prefix))) return true;
     if (!key.startsWith("group-net-position:")) return false;
@@ -53,6 +49,13 @@ export function startCompanyFxRateCacheRelay(
     handlers: { "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId) },
   });
   return relay;
+}
+
+/** Releases the relay's LISTEN connection so the pool can close (graceful shutdown). */
+export async function stopCompanyFxRateCacheRelay(): Promise<void> {
+  const current = relay;
+  relay = null;
+  await current?.stop();
 }
 
 /** Clears this instance's caches and asks every other instance to clear theirs. */

@@ -54,7 +54,7 @@ function mount(options: Partial<RenderPageOptions> = {}): RenderedPage {
     axe: FACTORY_AXE,
     ...rest,
     api: (fake) => {
-      fake.get(RATES, response).post(RATES, { id: 9 });
+      fake.get(RATES, req => req.query.get("history") === "complete" ? { companyId: Number(req.query.get("historyCompanyId")), snapshotToken: "bonus-history", offset: 0, total: response.history.length, items: response.history, nextOffset: null, metadata: null } : response).post(RATES, { id: 9 });
       api?.(fake);
     },
   });
@@ -73,7 +73,10 @@ describe("Production bonus category rates", () => {
     expect(cells("Bags").slice(0, 4)).toEqual(["Bags", "$1.25", "2026-11-01", "Enabled"]);
     expect(cells("Shoes").slice(0, 4)).toEqual(["Shoes", "Not set", "—", "Unconfigured"]);
     expect(cells("Toys").slice(0, 4)).toEqual(["Toys", "$0", "2026-10-01", "Disabled"]);
-    expect(screen.getByText("Rate change history (3+)")).toBeInTheDocument();
+    const history = screen.getByText("Rate change history");
+    await page.user.click(history);
+    expect(await screen.findByText("Rate change history (3)")).toBeInTheDocument();
+    expect(screen.getByText("Bags · 2026-09-01")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Category bonus rates as of"), { target: { value: "2026-10-15" } });
     await waitFor(() =>

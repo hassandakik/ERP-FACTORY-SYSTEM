@@ -4,6 +4,9 @@ import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
+import { completeHistoryRequested, serveCompleteHistory, sendHistoryCapacityError, assertHistoryCapacity } from "../../lib/completeHistorySnapshot";
+import { withHistoryReadSnapshot } from "../../lib/withHistoryReadSnapshot";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { getStockInSalesDetail } from "../../services/reports/stockInSalesDetailService";
 import {
   resolveStockInSalesLocationIds,
@@ -220,7 +223,18 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     }
 
     try {
-      const locationIds = await resolveRequestLocationIds(req, parsed.data.locationIds);
+      const complete = completeHistoryRequested(req);
+      const context = complete || offlinePages ? await requireErpFinancialReportAccess(req, res, "sales") : null;
+      if ((complete || offlinePages) && !context) return;
+      if (context && !(await requireErpFinancialReportAccess(req, res, "stock"))) return;
+      const requested = parsed.data.locationIds;
+      if (context && context.assignedLocationId !== null && requested.some(id => id !== context.assignedLocationId))
+        return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
+      const locationIds = context ? await resolveStockInSalesLocationIds({
+        companyId: context.companyId, userId: context.userId, role: context.role,
+        currentLocationId: context.assignedLocationId,
+        requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
+      }) : await resolveRequestLocationIds(req, requested);
       const detailFilters = {
         companyId,
         startDate: parsed.data.startDate,
@@ -229,6 +243,9 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
         stockGroupIds: parsed.data.stockGroupIds,
         search: parsed.data.search || undefined,
       };
+      if (offlinePages && context?.assignedLocationId != null &&
+          (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
+        return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
       if (offlinePages) {
         if (![25, 50, 100].includes(parsed.data.limit)) return res.status(400).json({ message: "Unsupported offline page size" });
         res.setHeader("Cache-Control", "private, no-store");
@@ -237,6 +254,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
           pageSize: parsed.data.limit as 25 | 50 | 100,
         }));
       }
+      const read = async () => {
       const [result, outboundBreakdown] = await Promise.all([
         getStockInSalesDetail({
           ...detailFilters,
@@ -244,6 +262,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
           stockOutPage: parsed.data.stockOutPage,
           limit: parsed.data.limit,
           exportAll: parsed.data.exportAll,
+          completeHistory: complete,
         }),
         getStockInSalesOutboundBreakdown({
           ...detailFilters,
@@ -265,10 +284,24 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
           avgProfitPerBale,
         },
       };
+      return enrichedResult;
+      };
+      if (context) {
+        if (context.assignedLocationId !== null && (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
+          return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
+        return await serveCompleteHistory(req, res, context, detailFilters, async () => {
+          const report = await withHistoryReadSnapshot(read);
+          const { stockIn, stockOut, adjustments, ...metadata } = report;
+          const sections = [stockIn, stockOut, adjustments];
+          if (sections.some(section => section.truncated || section.rows.length !== section.total)) throw new Error("Incomplete stock-flow snapshot");
+          assertHistoryCapacity(sections.reduce((total, section) => total + section.total, 0));
+          return { items: [...stockIn.rows.map(row => ({ section: "stockIn", row })), ...stockOut.rows.map(row => ({ section: "stockOut", row })), ...adjustments.rows.map(row => ({ section: "adjustments", row }))], metadata: { ...metadata, counts: { stockIn: stockIn.total, stockOut: stockOut.total, adjustments: adjustments.total } } };
+        });
+      }
       res.setHeader("Cache-Control", "private, no-store");
-      return res.json(enrichedResult);
+      return res.json(await read());
     } catch (error: unknown) {
-      if (locationAccessResponse(error, res)) return;
+      if (sendHistoryCapacityError(res, error) || locationAccessResponse(error, res)) return;
       logger.error("Stock in and sales detail error", {
         module: "reports",
         action: "stock-in-sales-detail",

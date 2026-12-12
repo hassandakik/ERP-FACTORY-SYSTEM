@@ -15,6 +15,7 @@ const isCompleteNewRow = (row: { date: string; shippingCompany: string }) => !!r
 
 export function useShippingAvailabilityTableState() {
   const { toast } = useToast();
+  const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const canAddRow = recordChanges.canCreate("POST", AVAIL_KEY);
   const [editing, setEditing] = useState<EditingAvail | null>(null);
@@ -29,8 +30,10 @@ export function useShippingAvailabilityTableState() {
     details: "",
   });
 
-  const { data: rows = [], isLoading } = useQuery<AvailRow[]>({
-    queryKey: companyQueryKey(AVAIL_KEY, useCompany().selectedCompany?.id),
+  const { data: rows = [], isLoading, isError, refetch } = useQuery<AvailRow[]>({
+    queryKey: companyQueryKey(AVAIL_KEY, selectedCompany?.id, selectedCompany?.role),
+    enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
     refetchInterval: 5000,
     refetchOnWindowFocus: true,
   });
@@ -142,6 +145,8 @@ export function useShippingAvailabilityTableState() {
     newRow,
     setNewRow,
     isLoading,
+    isError,
+    refetch,
     activeRows,
     archivedRows,
     addMutation,

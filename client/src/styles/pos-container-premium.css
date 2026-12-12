@@ -12,7 +12,6 @@
   background: hsl(var(--background));
 }
 
-
 .pos-containers-page .pos-containers-count {
   display: inline-flex;
   align-items: center;
@@ -46,19 +45,19 @@
 }
 
 .pos-container-kpi[data-kpi-tone="violet"] {
-  background: linear-gradient(120deg, hsl(var(--primary) / 0.07), hsl(var(--card)));
+  background: hsl(var(--primary) / 0.07);
   border-color: hsl(var(--primary) / 0.25);
 }
 .pos-container-kpi[data-kpi-tone="orange"] {
-  background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 86%, #f5b36e 14%), hsl(var(--card)));
+  background: color-mix(in srgb, hsl(var(--card)) 86%, #f5b36e 14%);
   border-color: color-mix(in srgb, var(--pos-page-border) 70%, #f7c18c 30%);
 }
 .pos-container-kpi[data-kpi-tone="green"] {
-  background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 86%, #84d8b4 14%), hsl(var(--card)));
-  border-color: color-mix(in srgb, var(--pos-page-border) 70%, #9eddb6 30%);
+  background: color-mix(in srgb, hsl(var(--card)) 86%, #84a4d8 14%);
+  border-color: color-mix(in srgb, var(--pos-page-border) 70%, #9eb6dd 30%);
 }
 .pos-container-kpi[data-kpi-tone="blue"] {
-  background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 86%, #91b6f3 14%), hsl(var(--card)));
+  background: color-mix(in srgb, hsl(var(--card)) 86%, #91b6f3 14%);
   border-color: color-mix(in srgb, var(--pos-page-border) 70%, #a1bcf0 30%);
 }
 
@@ -193,14 +192,10 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
   display: none;
 }
 html[data-christmas-mode="on"] .pos-containers-page {
-  background:
-    radial-gradient(ellipse at 40% -6%, hsl(var(--primary) / 0.08), transparent 56%),
-    radial-gradient(ellipse at 88% 0%, var(--pos-bcd7f8-a140), transparent 35%), hsl(var(--background));
+  background: hsl(var(--background));
 }
 html.dark[data-christmas-mode="on"] .pos-containers-page {
-  background:
-    radial-gradient(ellipse at 30% -8%, hsl(var(--primary) / 0.16), transparent 50%),
-    radial-gradient(ellipse at 95% 0%, var(--pos-4d6ea9-a160), transparent 42%), hsl(var(--background));
+  background: hsl(var(--background));
 }
 html[data-christmas-mode="on"] .pos-container-seasonal {
   display: flex;

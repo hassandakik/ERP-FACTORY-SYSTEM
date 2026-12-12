@@ -63,6 +63,16 @@ export async function lockOrderForBaleScanTx(
       },
     };
   }
+  if (!isPriorityScan && currentOrder.proformaIdUsed !== order.proformaIdUsed) {
+    return {
+      done: true as const,
+      value: {
+        ok: false,
+        httpStatus: 409,
+        body: { message: "Loading proforma changed while scanning. Refresh the loading and scan again." },
+      },
+    };
+  }
   if (
     isPriorityScan &&
     (currentOrder.status !== "LOADING" ||

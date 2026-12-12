@@ -87,6 +87,43 @@ describe("authorized global Daybook preview", () => {
       expect(me.body.currentCompanyId).toBe(w.companyId);
     }));
 
+  it("includes the JNAH owner's return lines only in its authorized note preview", () =>
+    withFactoryWorld(async (w) => {
+      const { owner, voucherId } = await ownerWorld(w);
+      await w.q("UPDATE vouchers SET voucher_type = 'Credit Note' WHERE id = $1", [voucherId]);
+      const stock = await w.one(
+        "INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, 'SH', 'Shirts', 'PCS') RETURNING id",
+        [owner]
+      );
+      const location = await w.one(
+        "INSERT INTO locations (company_id, code, name) VALUES ($1, 'S', 'Store') RETURNING id",
+        [owner]
+      );
+      const id = await w.one(
+        `INSERT INTO credit_note_items (voucher_id, stock_item_id, location_id, quantity, rate, total_value)
+         VALUES ($1, $2, $3, 2, 150, 300) RETURNING id`,
+        [voucherId, stock, location]
+      );
+      const before = await preview(w, voucherId);
+      expect(before.status).toBe(200);
+      expect(before.body.noteItems).toBeUndefined();
+      await w.q("UPDATE companies SET code = 'JNAH' WHERE id = $1", [owner]);
+      const res = await preview(w, voucherId);
+      expect(res.status).toBe(200);
+      expect(res.body.noteItems).toEqual([
+        {
+          id,
+          stockItemId: stock,
+          stockItemName: "Shirts",
+          stockItemCode: "SH",
+          quantity: "2.000",
+          uom: "PCS",
+          locationName: "Store",
+        },
+      ]);
+      expect(res.body.entries).toHaveLength(2);
+    }));
+
   it("rejects a company the user is not assigned to", () =>
     withFactoryWorld(async (w) => {
       const { owner, voucherId } = await ownerWorld(w, null);

@@ -13,6 +13,10 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   const {
     categoryOptions,
     clearFilters,
+    columnFiltersReady,
+    columnCostFieldsAllowed,
+    columnFilterScope,
+    columnRules,
     containerGrandTotal,
     containersFailed,
     displayTotal,
@@ -75,7 +79,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           size="sm"
           onClick={exportToExcel}
           busy={isExporting}
-          disabled={!hasLoadedSources || filteredItems.length === 0}
+          disabled={!columnFiltersReady || filteredItems.length === 0}
           data-testid="button-export-excel"
         />
         <Button
@@ -134,12 +138,12 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
             </span>
             <span className="text-xs text-muted-foreground">Total Qty</span>
           </div>
-          <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+          {columnCostFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
             <span className="text-sm font-semibold font-mono text-primary" data-testid="text-summary-value">
               {formatAmount(containerGrandTotal)}
             </span>
             <span className="text-xs text-muted-foreground">Total Value</span>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -162,17 +166,28 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
         />
       )}
 
+      {columnRules.controls}
+
       {/* Content */}
       {filteredItems.length === 0
         ? hasLoadedSources &&
           !hasErrors && (
             <EmptyState
               icon={Ship}
-              title={stockItems.length === 0 ? "No stock on the way" : "No items match your search criteria"}
+              title={
+                stockItems.length === 0
+                  ? "No stock on the way"
+                  : columnRules.noMatches
+                    ? "No items match the column filters"
+                    : "No items match your search criteria"
+              }
             />
           )
         : hasLoadedSources && (
             <StockOTWContentContent
+              columnFiltersReady={columnFiltersReady}
+              columnCostFieldsAllowed={columnCostFieldsAllowed}
+              columnFilterScope={columnFilterScope}
               displayTotal={displayTotal}
               expandedItems={expandedItems}
               filteredItems={filteredItems}

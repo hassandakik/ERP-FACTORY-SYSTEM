@@ -205,11 +205,36 @@ export async function fetchActiveContainers(
             docsSentDate: containers.docsSentDate,
             freightStatus: containers.freightStatus,
             trackingLink: containers.trackingLink,
-            // In the group view, use the physical owner's POs when visible;
-            // destination mirror POs must not count the same freight twice.
-            poFreight: sql<string>`(SELECT COALESCE(SUM(po.freight::numeric), 0) FROM purchase_orders po
-              WHERE po.container_id = ${containers.id}
-                ${companyIds.length > 1 ? sql`AND (NOT (${inArray(containers.companyId, companyIds)}) OR po.company_id = ${containers.companyId})` : sql``})::text`,
+            // A linked trade represents one physical container, not two shipments.
+            // Prefer the physical owner's freight in every view. When row-level
+            // security exposes only the destination PO, use that exact mirror
+            // instead. An explicit zero (or null) on a visible source PO must
+            // not fall through to a stale destination amount.
+            poFreight: hasTradeTable
+              ? sql<string>`CASE WHEN EXISTS (
+                  SELECT 1 FROM intercompany_trades trade
+                  WHERE trade.physical_container_id = ${containers.id}
+                    AND trade.source_company_id = ${containers.companyId}
+                    AND trade.state = 'active'
+                ) THEN COALESCE(
+                  (SELECT SUM(COALESCE(po.freight::numeric, 0)) FROM purchase_orders po
+                    WHERE po.container_id = ${containers.id} AND po.company_id = ${containers.companyId}),
+                  (SELECT SUM(po.freight::numeric) FROM purchase_orders po
+                    WHERE po.container_id = ${containers.id} AND EXISTS (
+                      SELECT 1 FROM intercompany_trades trade
+                      WHERE trade.physical_container_id = ${containers.id}
+                        AND trade.source_company_id = ${containers.companyId}
+                        AND trade.destination_po_id = po.id
+                        AND trade.destination_company_id = po.company_id
+                        AND trade.state = 'active'
+                    )),
+                  0
+                )::text ELSE (SELECT COALESCE(SUM(po.freight::numeric), 0) FROM purchase_orders po
+                  WHERE po.container_id = ${containers.id}
+                    ${companyIds.length > 1 ? sql`AND (NOT (${inArray(containers.companyId, companyIds)}) OR po.company_id = ${containers.companyId})` : sql``})::text END`
+              : sql<string>`(SELECT COALESCE(SUM(po.freight::numeric), 0) FROM purchase_orders po
+                  WHERE po.container_id = ${containers.id}
+                    ${companyIds.length > 1 ? sql`AND (NOT (${inArray(containers.companyId, companyIds)}) OR po.company_id = ${containers.companyId})` : sql``})::text`,
             // ParcelsApp tracking fields
             trackingProvider: containers.trackingProvider,
             trackingEnabled: containers.trackingEnabled,
@@ -262,6 +287,14 @@ export function enrichContainers(rows: RawContainerRow[], nameMap: Record<number
     return {
       ...r,
       companyName: nameMap[r.companyId] ?? `Company ${r.companyId}`,
+      ...(r.linkedDestinationCompanyIds?.length
+        ? {
+            linkedDestinationCompanies: [...new Set(r.linkedDestinationCompanyIds)].map((id) => ({
+              id,
+              name: nameMap[id] ?? `Company ${id}`,
+            })),
+          }
+        : {}),
       maxOffloadDate,
       daysDelayed: calcDaysDelayed(r.eta, r.numberPlate),
       docsReadyNotSent: calcDocsReadyNotSent(r.docReceived, r.docsSentDate),

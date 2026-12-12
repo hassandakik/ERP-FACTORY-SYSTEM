@@ -95,7 +95,8 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
     if (req.method !== "GET" || req.path !== "/api/stats/net-profit" || req.query.toDate || req.query.inventoryReconciliation === "1")
       return next();
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return next();
+    // Mali uses booked FX in both live and dated management balances.
+    if (!companyId || companyId === 9) return next();
 
     try {
       // Pure reporting valuation. No FX-REVAL vouchers are ever posted here.

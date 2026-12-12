@@ -1,5 +1,8 @@
 // Extracted from ./FactoryShippingContainers.tsx: state, queries and handlers for FactoryShippingContainers.
 import { useEffect, useMemo } from "react";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { shippingColumns } from "../factoryshippingcontainers/shippingColumnRules";
 import type { DisplayRow, TrackingRow } from "../factoryshippingcontainers/types";
 import { STATUS_ORDER, localIsoDate } from "../factoryshippingcontainers/utils";
 import { isShippingEtaOverdue } from "../factoryshippingcontainers/components/ShippingDashboardOverview";
@@ -8,6 +11,7 @@ import { useFactoryShippingContainersFilters } from "./useFactoryShippingContain
 import { useFactoryShippingContainersData } from "./useFactoryShippingContainersData";
 
 export function useFactoryShippingContainersModel() {
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
   const factoryShippingContainersFilters = useFactoryShippingContainersFilters();
   const {
     toast,
@@ -69,6 +73,12 @@ export function useFactoryShippingContainersModel() {
     containerLeft,
     activeRows,
     isLoading,
+    activeError,
+    activeComplete,
+    refetchActive,
+    completeDoneRows,
+    doneLoading,
+    doneError,
     done,
     doneTotal,
     doneTotalPages,
@@ -174,9 +184,15 @@ export function useFactoryShippingContainersModel() {
       setPage,
     ]
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const columns = shippingColumns(field => colVis[field]);
+  const columnRules = useToolbarColumnRules(activeComplete && !isLoading ? filtered : [], columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, search, filterDocs, filterStatus, destinationFilter, shippingCompanyFilter, dateFrom, dateTo, quickMode, columns.fields, activeComplete]),
+    "shipping-active", "Shipping column filters", () => setPage(1));
+  const tableRows = activeComplete ? columnRules.filteredRows : filtered;
+  const tableRowCount = tableRows.length;
+  const pageCount = Math.max(1, Math.ceil(tableRowCount / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const visibleRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const visibleRows = tableRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const hasActiveFilters = filterDocs !== "all" || filterStatus !== "all" || quickMode !== "all";
 
   function applyQuickSelection(value: ShippingQuickSelection) {
@@ -243,6 +259,14 @@ export function useFactoryShippingContainersModel() {
     clientLeft,
     containerLeft,
     isLoading,
+    activeError,
+    activeComplete,
+    refetchActive,
+    completeDoneRows,
+    doneLoading,
+    doneError,
+    columnRules,
+    tableRowCount,
     done,
     doneTotal,
     doneTotalPages,

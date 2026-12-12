@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveHistoricalRentalLedgerAccounts } from "../client/src/pages/properties/config/historicalRentReportingPolicy";
 import {
   accountBalanceHistoryBridge,
   propertiesAccountBalanceSplit,
@@ -27,6 +28,36 @@ const receipt = (id: number, amount: number, overrides: Partial<ReceiptRow> = {}
 });
 
 describe("Properties read-only payment history reconciliation", () => {
+  it("resolves renamed ledgers by their verified identity within company 13", () => {
+    const accounts = [
+      { id: 969, code: "RENT-INC-1780397015358", name: "RENT CASH (ALREADY TAKEN)" },
+      { id: 861, code: "TENANT-DEP-1776558450976", name: "Guarantees for Renters" },
+      { id: 4134, code: "ALIKOLRENCAS", name: "Renamed ALI ledger" },
+      { id: 9999, code: "OTHER", name: "TENANT DEPOSITS" },
+      { id: 5000, code: "PROP-RENT-CASH", name: "Renamed cashbox" },
+    ];
+    const resolved = resolveHistoricalRentalLedgerAccounts(13, accounts);
+    expect(resolved.withdrawal?.id).toBe(969);
+    expect(resolved.deposits?.id).toBe(861);
+    expect(resolved.ali?.id).toBe(4134);
+    expect(resolved.cashbox?.id).toBe(5000);
+    expect(resolveHistoricalRentalLedgerAccounts(1, accounts).deposits).toBeUndefined();
+    expect(resolveHistoricalRentalLedgerAccounts(13, accounts.filter(a => a.id !== 861)).deposits).toBeUndefined();
+    const ambiguous = resolveHistoricalRentalLedgerAccounts(13, [...accounts, { id: 5001, code: "PROP-RENT-CASH", name: "Duplicate" }]);
+    expect(ambiguous.cashbox).toBeUndefined();
+    expect(ambiguous.cashboxAmbiguous).toBe(true);
+  });
+
+  it("keeps the posted cash and deposit figures independent", () => {
+    expect(propertiesAccountBalanceSplit(32039500, 2510000, 500000)).toEqual({
+      rentAndCashBalance: 32539500,
+      depositBalance: 2510000,
+      accountSum: 35049500,
+    });
+    expect(propertiesAccountBalanceSplit(null, 2510000, 500000).depositBalance).toBe(2510000);
+    expect(propertiesAccountBalanceSplit(32039500, null, 500000).rentAndCashBalance).toBe(32539500);
+  });
+
   const rows = [
     receipt(1, 320395, { notes: "Historical rent" }),
     receipt(2, 23700, { notes: "Guarantee releases" }),

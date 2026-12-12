@@ -5,6 +5,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import {
   containerOffloadItems,
   containerOffloads,
@@ -35,6 +36,8 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
+
+      if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
 
       // Get the stock item info
       const stockItem = await storage.getStockItemById(stockItemId);

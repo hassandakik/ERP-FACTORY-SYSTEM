@@ -74,10 +74,10 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
       aria-busy={state.catalogPending}
     >
       <div
-        className="flex flex-wrap gap-1 lg:hidden"
+        className={view === "grid" || !state.products.length ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 lg:hidden"}
         aria-label={t("retail.retailInventoryCatalog.productInventoryColumnFilters")}
       >
-        {(["product", "variants", "units", "location"] as const).map((field) => (
+        {(["product", "variants", "units", "location", "minSellingPrice", "maxSellingPrice"] as const).map((field) => (
           <RetailCatalogColumnFilter key={field} state={state} field={field} surface="mobile" />
         ))}
       </div>

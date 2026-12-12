@@ -225,6 +225,20 @@ const raw = (over: Partial<RawContainerRow> = {}) =>
   }) as RawContainerRow;
 
 describe("enrichContainers", () => {
+  it("exposes linked destination labels without changing the physical owner", () => {
+    const [linked, standalone] = enrichContainers(
+      [raw({ companyId: 1, linkedDestinationCompanyIds: [2, 2, 3] }), raw({ companyId: 1 })],
+      { 1: "Hassan Trading", 2: "Lubumbashi", 3: "Kinshasa" }
+    );
+    expect(linked.companyId).toBe(1);
+    expect(linked.companyName).toBe("Hassan Trading");
+    expect(linked.linkedDestinationCompanies).toEqual([
+      { id: 2, name: "Lubumbashi" },
+      { id: 3, name: "Kinshasa" },
+    ]);
+    expect(standalone.linkedDestinationCompanies).toBeUndefined();
+  });
+
   it("attaches the company name and computed flags", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 30, 12));
@@ -368,6 +382,7 @@ describe("database helpers", () => {
     expect(dialect.sqlToQuery(h.conditions[0]).sql).not.toContain("intercompany_trades");
     expect(dialect.sqlToQuery(h.selections[0].linkedDestinationCompanyIds).sql).toContain("ARRAY[]::integer[]");
     expect(dialect.sqlToQuery(h.selections[0].grandTotal).sql).not.toContain("intercompany_trades");
+    expect(dialect.sqlToQuery(h.selections[0].poFreight).sql).not.toContain("intercompany_trades");
   });
 
   it("keeps destination-linked visibility when the intercompany schema exists", async () => {
@@ -376,6 +391,24 @@ describe("database helpers", () => {
     expect(dialect.sqlToQuery(h.conditions[0]).sql).toContain("intercompany_trades");
     expect(dialect.sqlToQuery(h.selections[0].linkedDestinationCompanyIds).sql).toContain("intercompany_trades");
     expect(dialect.sqlToQuery(h.selections[0].grandTotal).sql).toContain("intercompany_trades");
+  });
+
+  it("selects one linked freight amount regardless of the requested company scope", async () => {
+    const dialect = new PgDialect();
+    for (const ids of [[1], [2], [1, 2], [2, 3]]) {
+      await fetchActiveContainers(ids, { includeOffloaded: true });
+      const { sql } = dialect.sqlToQuery(h.selections.at(-1)!.poFreight);
+      expect(sql).toMatch(/CASE WHEN EXISTS \(/);
+      expect(sql).toContain("trade.source_company_id = \"containers\".\"company_id\"");
+      expect(sql).toContain("SUM(COALESCE(po.freight::numeric, 0))");
+      expect(sql).toContain("po.company_id = \"containers\".\"company_id\"");
+      expect(sql).toContain("trade.destination_po_id = po.id");
+      expect(sql).toContain("trade.destination_company_id = po.company_id");
+      expect(sql).toContain("trade.state = 'active'");
+      expect(sql.indexOf("SUM(COALESCE(po.freight::numeric, 0))")).toBeLessThan(
+        sql.indexOf("trade.destination_po_id = po.id")
+      );
+    }
   });
 
   it("excludes posted linked receipts from active Tracking using effective lifecycle state", async () => {

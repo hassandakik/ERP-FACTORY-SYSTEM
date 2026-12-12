@@ -14,7 +14,8 @@ export function FactoryBaleProductMonthDetailContent({
   navigate,
   sellingPricePerBale,
   setWeightEditBale,
-}: Pick<
+  noRuleMatches = false,
+}: { noRuleMatches?: boolean } & Pick<
   ReturnType<typeof useFactoryBaleProductMonthDetailState>,
   | "data"
   | "filteredData"
@@ -98,6 +99,13 @@ export function FactoryBaleProductMonthDetailContent({
               </TableRow>
             );
           })}
+          {noRuleMatches && (
+            <TableRow>
+              <TableCell colSpan={8} className="text-center text-muted-foreground py-8" data-testid="text-no-matches">
+                No bales match the column filters
+              </TableCell>
+            </TableRow>
+          )}
           {(!data || data.length === 0) && (
             <TableRow>
               <TableCell colSpan={8} className="text-center text-muted-foreground py-8" data-testid="text-no-data">

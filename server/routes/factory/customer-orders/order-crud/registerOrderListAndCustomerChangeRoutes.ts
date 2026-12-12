@@ -236,7 +236,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
         .leftJoin(customers, eq(customerOrders.customerId, customers.id))
         .leftJoin(customerProformas, eq(customerOrders.proformaIdUsed, customerProformas.id))
         .where(and(...conditions))
-        .orderBy(desc(customerOrders.createdAt))
+        .orderBy(desc(customerOrders.createdAt), desc(customerOrders.id))
         .$dynamic();
 
       const orders = pagination.requested

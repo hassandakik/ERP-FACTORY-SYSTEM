@@ -194,9 +194,8 @@ export async function prepareContainerOffloadLifecycle(
     );
   }
 
-  // Landed cost, in decimal arithmetic: the charges are spread per bale at
-  // 2dp and the cent remainder goes on the last line, so the lines add up
-  // to the purchase value plus the charges exactly.
+  // Spread charges per bale at 2dp. Beira also reconciles the subtotal of
+  // the individually rounded lines before assigning the last line's cents.
   const additionalCharges = input.additionalCharges ?? [];
   const totalCharges = [
     input.duties,
@@ -207,7 +206,16 @@ export async function prepareContainerOffloadLifecycle(
     container.chargesTotal,
   ].reduce<Decimal>((sum, value) => sum.plus(toMoney(value)), zero);
   const additionalCostPerBale = totalCharges.dividedBy(totalBales).toDecimalPlaces(2);
-  const roundingDifference = totalCharges.minus(additionalCostPerBale.times(totalBales)).toDecimalPlaces(2);
+  const entries = [...itemMap.entries()].filter(([, item]) => input.companyId !== 7 || !item.totalQuantity.isZero());
+  const roundingDifference = input.companyId === 7
+    ? entries.reduce(
+        (difference, [, item]) =>
+          difference.plus(item.weightedRateSum).minus(
+            item.weightedRateSum.plus(item.totalQuantity.times(additionalCostPerBale)).toDecimalPlaces(2)
+          ),
+        totalCharges,
+      ).toDecimalPlaces(2)
+    : totalCharges.minus(additionalCostPerBale.times(totalBales)).toDecimalPlaces(2);
   const storedItems: Array<{
     stockItemId: number;
     quantity: Decimal;
@@ -216,7 +224,6 @@ export async function prepareContainerOffloadLifecycle(
     valueMoved: Decimal;
     cogsVariance: Decimal;
   }> = [];
-  const entries = [...itemMap.entries()];
 
   // Corrections of the cost of stock already on hand at the destination
   // (the operator says its average was wrong). A revaluation of the

@@ -9,6 +9,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { readNetProfitStatement } from "./readNetProfitStatement";
 import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -24,8 +25,6 @@ import { readErpInventoryCostBasis } from "../stats/erpInventoryCostBasis";
 import { readJnahPendingSupplierOpening } from "../stats/jnahPendingSupplierOpening";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { getInventoryCutover } from "../../services/accounting/perpetualInventory/cutover";
-import { requirePermission } from "../../lib/permissionMiddleware";
-import { readNetProfitStatement } from "../../services/reports/readNetProfitStatement";
 
 type BreakdownAccount = { id: number; code: string | null; name: string };
 
@@ -174,17 +173,15 @@ function drillDownHandler(
                 readErpInventoryCostBasis(companyId, getCompanyBusinessDate("Asia/Beirut")),
                 readJnahPendingSupplierOpening(companyId),
               ])
-            : ([null, null] as const);
+            : [null, null] as const;
           return res.json({
             accounts,
             total,
             stockMixing,
-            ...(costBasis
-              ? {
-                  inventoryCostBasisExpense:
-                    costBasis.inventoryCostBasisDifference == null ? null : -costBasis.inventoryCostBasisDifference,
-                }
-              : {}),
+            ...(costBasis ? {
+              inventoryCostBasisExpense: costBasis.inventoryCostBasisDifference == null
+                ? null : -costBasis.inventoryCostBasisDifference,
+            } : {}),
             ...(pendingSupplier != null ? { pendingSupplierSettlementExpense: -pendingSupplier } : {}),
           });
         }
@@ -199,31 +196,7 @@ function drillDownHandler(
 }
 
 export function registerReportsNetProfitStatementRoutes(app: Express) {
-  app.get(
-    "/api/reports/net-profit-statement",
-    requireAuth,
-    requireNonPOS,
-    requirePermission("mod_analytics"),
-    async (req, res) => {
-      try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const startDate = queryDate(req.query.startDate);
-        const endDate = queryDate(req.query.endDate);
-        if ((req.query.startDate && !startDate) || (req.query.endDate && !endDate))
-          return res.status(400).json({ message: "Dates must use YYYY-MM-DD" });
-        if (startDate && endDate && startDate > endDate)
-          return res.status(400).json({ message: "startDate must not be after endDate" });
-        if (req.query.companyId && String(req.query.companyId) !== String(companyId))
-          return res.status(403).json({ message: "Select that company before reading its report" });
-        res.setHeader("Cache-Control", "private, no-store");
-        return res.json(await readNetProfitStatement(req, res, { companyId, startDate, endDate }));
-      } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
-
+  app.get("/api/reports/net-profit-statement", requireAuth, requireNonPOS, readNetProfitStatement);
   // Net Profit Drill-down: Purchase Accounts
   app.get(
     "/api/reports/net-profit-statement/purchase-accounts",

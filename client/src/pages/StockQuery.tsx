@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation, useSearch } from "wouter";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Search } from "lucide-react";
@@ -70,7 +71,7 @@ export default function StockQuery() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id]);
+  useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id, selectedCompany?.role, appMode]);
 
   const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", {
     page: currentPage,
@@ -169,6 +170,12 @@ export default function StockQuery() {
         </div>
       )}
 
+      {!isFactory && headerFilters && (
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
+          Clear all column filters
+        </Button>
+      )}
+
       {/* ── Result count ── */}
       {!isLoading && (items.length > 0 || hasSearch) && (
         <p className="text-sm text-muted-foreground">
@@ -192,7 +199,7 @@ export default function StockQuery() {
         </div>
       ) : isError ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && (isFactory || !headerFilters) ? (
         <EmptyState
           icon={Search}
           title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}

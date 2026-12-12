@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,8 +49,7 @@ function getKindMeta(row: RawStockHistoryRow) {
   if (row.kind === "batch") {
     return {
       icon: Layers,
-      badgeClass:
-        "bg-success-soft text-success-soft-foreground border-success-soft-border",
+      badgeClass: "bg-success-soft text-success-soft-foreground border-success-soft-border",
       label: row.batchStatus || "Mix Batch",
       sign: "-" as const,
     };
@@ -56,8 +57,7 @@ function getKindMeta(row: RawStockHistoryRow) {
   if (row.type === "ADD") {
     return {
       icon: PackagePlus,
-      badgeClass:
-        "bg-success-soft text-success-soft-foreground border-success-soft-border",
+      badgeClass: "bg-success-soft text-success-soft-foreground border-success-soft-border",
       label: "Addition",
       sign: "+" as const,
     };
@@ -69,6 +69,24 @@ function getKindMeta(row: RawStockHistoryRow) {
     sign: "-" as const,
   };
 }
+
+/*
+ * /api/factory/raw-stock/history/:supplierId returns every receipt, batch use
+ * and adjustment of the supplier (no row limit). Entry, Date, Weight and Type
+ * rules narrow the rows; the entry count and the In/Out totals keep the whole
+ * history. Cost/kg is a cost and is never a facet.
+ */
+const historyColumns = defineLoadedTableColumns(
+  ["entry", "date", "weight", "type"] as const,
+  { entry: "Entry", date: "Date", weight: "Weight (kg)", type: "Type" },
+  { entry: "text", date: "date", weight: "number", type: "text" },
+  {
+    entry: (row: RawStockHistoryRow) => row.ref?.trim() || null,
+    date: (row: RawStockHistoryRow) => (row.date ? String(row.date).slice(0, 10) : null),
+    weight: (row: RawStockHistoryRow) => (Number.isFinite(row.kg) ? String(row.kg) : null),
+    type: (row: RawStockHistoryRow) => getKindMeta(row).label,
+  }
+);
 
 export function SupplierMixBatchHistoryDialog({
   supplierId,
@@ -86,6 +104,13 @@ export function SupplierMixBatchHistoryDialog({
     enabled: open && supplierId !== null,
   });
 
+  const historyRules = useToolbarColumnRules(
+    history,
+    historyColumns,
+    `factory-raw-stock-history:${supplierId}`,
+    "factory-raw-stock-history",
+    "Raw material history"
+  );
   const totalIn = history.filter((r) => r.kind === "receipt" || r.type === "ADD").reduce((s, r) => s + (r.kg || 0), 0);
   // Note: DEDUCT adjustments reduce receivedKg directly on the container/receipt record
   // (history-only entry, not a separate movement against the balance) — see
@@ -119,6 +144,7 @@ export function SupplierMixBatchHistoryDialog({
           </span>
         </div>
 
+        {historyRules.controls}
         <div className="flex-1 overflow-y-auto border rounded-md">
           {isLoading ? (
             <div className="p-4 space-y-2">
@@ -149,7 +175,14 @@ export function SupplierMixBatchHistoryDialog({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {history.map((row, idx) => {
+                {historyRules.noMatches && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                      No entries match the column filters.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {historyRules.filteredRows.map((row, idx) => {
                   const meta = getKindMeta(row);
                   const Icon = meta.icon;
                   const rowKey = `${row.kind}-${row.adjId ?? row.batchId ?? row.rawStockId ?? idx}`;
@@ -167,9 +200,7 @@ export function SupplierMixBatchHistoryDialog({
                       </TableCell>
                       <TableCell
                         className={`text-end font-mono text-sm py-2.5 ${
-                          meta.sign === "+"
-                            ? "text-success-soft-foreground"
-                            : "text-destructive-soft-foreground"
+                          meta.sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                         }`}
                       >
                         {meta.sign}

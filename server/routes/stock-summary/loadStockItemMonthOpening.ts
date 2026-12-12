@@ -30,7 +30,7 @@ export async function loadStockItemMonthOpening(req: Request, res: Response) {
   }
 
   const stockItem = await storage.getStockItemById(stockItemId);
-  if (!stockItem) {
+  if (!stockItem || stockItem.companyId !== companyId) {
     return {
       done: true as const,
       value: { done: true as const, value: res.status(404).json({ message: "Stock item not found" }) },

@@ -149,7 +149,11 @@ function BarcodesTab() {
                         {row.barcode || <span className="text-muted-foreground italic">empty</span>}
                       </td>
                       <td className="p-2">
-                        {row.status === "ok" && <Badge className="bg-green-600 text-white border-0">Valid</Badge>}
+                        {row.status === "ok" && (
+                          <Badge variant="success" className="border-0">
+                            Valid
+                          </Badge>
+                        )}
                         {row.status === "duplicate" && <Badge variant="outline">Duplicate</Badge>}
                         {row.status === "empty" && <Badge variant="outline">Empty</Badge>}
                       </td>

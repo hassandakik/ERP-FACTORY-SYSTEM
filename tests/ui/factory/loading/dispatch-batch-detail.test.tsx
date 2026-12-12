@@ -45,6 +45,38 @@ describe("Dispatch batch detail", () => {
     expect(await screen.findByTestId("row-scan-1")).toHaveTextContent("#1BL-0001SHIRT-AMixed shirts50.12540");
   });
 
+  it("filters the full progress table while active truck actions and batch totals stay unchanged", async () => {
+    const page = openBatch();
+    await screen.findByTestId("row-progress-SHIRT-A");
+    await page.user.click(await screen.findByTestId("dispatch-batch-progress-desktop-article"));
+    const picker = await screen.findByRole("dialog", { name: "Article column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "SHIRT-A" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryByTestId("row-progress-KIDS")).toBeNull();
+    expect(screen.getByTestId("text-total-bales")).toHaveTextContent("3");
+    expect(screen.getByTestId("row-ride-5")).toBeInTheDocument();
+    expect(screen.getByTestId("row-ride-6")).toBeInTheDocument();
+    expect(screen.queryByTestId("dispatch-batch-rides-filters")).toBeNull();
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("filters the ride list only after the batch is closed", async () => {
+    const page = openBatch({ batch: detail("INVOICED") });
+    await screen.findByTestId("row-ride-5");
+    await page.user.click(await screen.findByTestId("dispatch-batch-rides-desktop-number"));
+    const picker = await screen.findByRole("dialog", { name: "# column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "2" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryByTestId("row-ride-5")).toBeNull();
+    expect(screen.getByTestId("row-ride-6")).toBeInTheDocument();
+    expect(screen.getByTestId("text-total-rides")).toHaveTextContent("2");
+    expect(screen.getByTestId("text-total-bales")).toHaveTextContent("3");
+    expect(screen.queryByTestId("dispatch-batch-rides-desktop-amount")).toBeNull();
+    expect(page.writes()).toEqual([]);
+  });
+
   it("opens the scanner for a loading ride and the read-only view for a dispatched one", async () => {
     const page = openBatch();
     await page.user.click(await screen.findByTestId("button-open-scanner-5"));

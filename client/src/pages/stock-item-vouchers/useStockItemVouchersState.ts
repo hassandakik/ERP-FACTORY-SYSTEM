@@ -1,5 +1,6 @@
 // Extracted from ./StockItemVouchers.tsx
 import { useState } from "react";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
@@ -12,6 +13,7 @@ import type { Transaction, VouchersData } from "./StockItemVouchersTypes";
 
 export function useStockItemVouchersState() {
   const { formatDisplayDate } = useDateFormat();
+  const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
   const params = useParams();
   const stockItemId = parseInt(params.id || "0");
@@ -23,22 +25,26 @@ export function useStockItemVouchersState() {
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_month"));
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
 
-  const { data, isLoading, isError, refetch } = useQuery<VouchersData>({
+  const { data: reportData, isLoading, isError, refetch } = useQuery<VouchersData>({
     queryKey: [
       `/api/stock-items/${stockItemId}/vouchers/${year}/${month}`,
-      { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
+      { companyId: selectedCompany?.id, role: selectedCompany?.role, startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
     ],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams({
         startDate: periodFilter.fromDate,
         endDate: periodFilter.toDate,
       });
-      const res = await fetch(`/api/stock-items/${stockItemId}/vouchers/${year}/${month}?${params}`);
+      const res = await fetch(`/api/stock-items/${stockItemId}/vouchers/${year}/${month}?${params}`, { signal });
       if (!res.ok) throw new Error("Failed to fetch vouchers");
       return res.json();
     },
-    enabled: stockItemId > 0 && year > 0 && month > 0,
+    enabled: !!selectedCompany?.id && stockItemId > 0 && year > 0 && month > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
+
+  const data = isError ? undefined : reportData;
 
   const formatNumber = (num: number, decimals = 2) => {
     if (num === 0) return "";
@@ -89,6 +95,7 @@ export function useStockItemVouchersState() {
     }
   };
   return {
+    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, stockItemId, year, month, periodFilter.fromDate, periodFilter.toDate]),
     formatAmount,
     stockItemId,
     navigate,
@@ -102,5 +109,7 @@ export function useStockItemVouchersState() {
     formatDate,
     getTransactionEditUrl,
     handleParticularsClick,
+    year,
+    month,
   };
 }

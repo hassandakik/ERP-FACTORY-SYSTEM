@@ -14,6 +14,8 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
+import { readCompleteOrderSummary, type CompleteOrderList } from "../shared/readCompleteOrderSummary";
+import { usePendingInvoiceColumnRules } from "./usePendingInvoiceColumnRules";
 
 interface CustomerOrder {
   id: number;
@@ -63,42 +65,39 @@ export function useFactoryPendingInvoicesState() {
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true && myAccess.fullAccess === true;
 
   const {
-    data: pendingOrders = [],
+    data: pendingList,
     isLoading: pendingLoading,
     isError: pendingError,
     refetch: refetchPending,
-  } = useQuery<CustomerOrder[]>({
-    queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=PENDING_VERIFICATION&profile=summary&pageSize=250",
-      selectedCompany?.id
-    ),
+  } = useQuery<CompleteOrderList<CustomerOrder>>({
+    queryKey: companyQueryKey("/api/factory/customer-orders?status=PENDING_VERIFICATION&profile=summary&pageSize=250", selectedCompany?.id, "complete-directory", selectedCompany?.role ?? null),
+    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>("/api/factory/customer-orders?status=PENDING_VERIFICATION&profile=summary&pageSize=250", signal),
     enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
 
   const {
-    data: verifiedOrders = [],
+    data: verifiedList,
     isLoading: verifiedLoading,
     isError: verifiedError,
     refetch: refetchVerified,
-  } = useQuery<CustomerOrder[]>({
-    queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=VERIFIED&profile=summary&pageSize=250",
-      selectedCompany?.id
-    ),
+  } = useQuery<CompleteOrderList<CustomerOrder>>({
+    queryKey: companyQueryKey("/api/factory/customer-orders?status=VERIFIED&profile=summary&pageSize=250", selectedCompany?.id, "complete-directory", selectedCompany?.role ?? null),
+    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>("/api/factory/customer-orders?status=VERIFIED&profile=summary&pageSize=250", signal),
     enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
 
   const {
-    data: finalizedOrders = [],
+    data: finalizedList,
     isLoading: finalizedLoading,
     isError: finalizedError,
     refetch: refetchFinalized,
-  } = useQuery<CustomerOrder[]>({
-    queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=FINALIZED&profile=summary&pageSize=250",
-      selectedCompany?.id
-    ),
+  } = useQuery<CompleteOrderList<CustomerOrder>>({
+    queryKey: companyQueryKey("/api/factory/customer-orders?status=FINALIZED&profile=summary&pageSize=250", selectedCompany?.id, "complete-directory", selectedCompany?.role ?? null),
+    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>("/api/factory/customer-orders?status=FINALIZED&profile=summary&pageSize=250", signal),
     enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
 
   const deleteMutation = useMutation({
@@ -120,6 +119,10 @@ export function useFactoryPendingInvoicesState() {
     },
   });
 
+  const pendingOrders = pendingList?.rows ?? [];
+  const verifiedOrders = verifiedList?.rows ?? [];
+  const finalizedOrders = finalizedList?.rows ?? [];
+  const listComplete = !!pendingList?.complete && !!verifiedList?.complete && !!finalizedList?.complete;
   const allOrders = [...pendingOrders, ...verifiedOrders, ...finalizedOrders];
   const isLoading = pendingLoading || verifiedLoading || finalizedLoading;
   const hasLoadError = pendingError || verifiedError || finalizedError;
@@ -130,6 +133,10 @@ export function useFactoryPendingInvoicesState() {
       : statusFilter === "PENDING_VERIFIED"
         ? allOrders.filter((o) => o.status === "PENDING_VERIFICATION" || o.status === "VERIFIED")
         : allOrders.filter((o) => o.status === statusFilter);
+
+  const ready = listComplete && !isLoading && !hasLoadError;
+  const columnRules = usePendingInvoiceColumnRules(filteredOrders, statusFilter, ready);
+  const shownOrders = ready ? columnRules.filteredRows : filteredOrders;
 
   const getStatusBadge = (status: string) => (
     <StatusBadge
@@ -158,7 +165,9 @@ export function useFactoryPendingInvoicesState() {
     allOrders,
     isLoading,
     hasLoadError,
-    filteredOrders,
+    filteredOrders: shownOrders,
+    columnRules,
+    listComplete,
     getStatusBadge,
     filters,
   };

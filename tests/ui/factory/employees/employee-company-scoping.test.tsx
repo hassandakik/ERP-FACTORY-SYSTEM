@@ -30,7 +30,7 @@ import FactoryEmployeeBonusesTab from "@/pages/factory/payroll-hub/FactoryEmploy
 import FactoryEmployeeWithdrawalsTab from "@/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab";
 import FactoryEmployees from "@/pages/factory/employees/FactoryEmployees";
 import FactoryEmployeeDetail from "@/pages/factory/employee-detail/FactoryEmployeeDetail";
-import { renderPage, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
+import { renderPage, respond, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
 import { buildSession } from "../../pageHarnessSession";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 
@@ -205,9 +205,12 @@ describe("Employee advances, bonuses and withdrawals are company-scoped", () => 
     ["FactoryEmployeeWithdrawalsTab", FactoryEmployeeWithdrawalsTab],
   ];
 
-  it.each(TABS)("%s keys the employee list to the company and never to the bare URL", async (_name, Tab) => {
+  it.each(TABS)("%s keys the employee list to the company and never to the bare URL", async (name, Tab) => {
     renderScreen(<Tab />, COMPANY, { api: (api) => api.get("/api/factory/employees", [AMINA]) });
-    await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY));
+    const expected = name === "FactoryEmployeeWithdrawalsTab"
+      ? companyQueryKey("/api/factory/employees", COMPANY, "withdrawal-directory", companyFor(COMPANY)?.role)
+      : companyQueryKey("/api/factory/employees", COMPANY);
+    await expectKey("/api/factory/employees", expected);
     expect(cachedKeys("/api/factory/employees")).not.toContainEqual(["/api/factory/employees"]);
     for (const key of cachedKeys("/api/factory/employees")) expect(key[1]).toBe(COMPANY);
   });
@@ -245,8 +248,41 @@ describe("Employee list and detail are keyed to the company", () => {
 
   it("caches the employee list under the company", async () => {
     renderScreen(<FactoryEmployees />, COMPANY, { api: (api) => api.get("/api/factory/employees", [AMINA]) });
-    await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY));
+    await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY, "directory", companyFor(COMPANY)?.role ?? null));
     for (const key of cachedKeys("/api/factory/employees")) expect(key[1]).toBe(COMPANY);
+  });
+
+  it("filters the confirmed complete directory without changing employee KPI totals", async () => {
+    const page = renderScreen(<FactoryEmployees />, COMPANY, {
+      api: (api) => api.get("/api/factory/employees", respond(
+        200, [AMINA, { ...KOFI, department: "Loading" }], { "X-Has-More": "false" }
+      )),
+    });
+    await screen.findByTestId("row-employee-5");
+    const summary = screen.getByTestId("employees-summary").textContent;
+    await page.user.click(screen.getByTestId("factory-employee-directory-desktop-department"));
+    const picker = await screen.findByRole("dialog", { name: "Department column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Sorting" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.getByTestId("row-employee-5")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-employee-9")).toBeNull();
+    expect(screen.getByTestId("factory-employee-directory-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(screen.getByTestId("employees-summary").textContent).toBe(summary);
+    expect(screen.queryByTestId("factory-employee-directory-desktop-phone")).toBeNull();
+    expect(screen.queryByTestId("factory-employee-directory-desktop-salary")).toBeNull();
+    expect(screen.queryByTestId("factory-employee-directory-desktop-balance")).toBeNull();
+    await page.user.click(within(screen.getByTestId("factory-employee-directory-filtered")).getByRole("button"));
+    expect(screen.getByTestId("row-employee-9")).toBeInTheDocument();
+  });
+
+  it("does not expose partial employee directory facets", async () => {
+    renderScreen(<FactoryEmployees />, COMPANY, {
+      api: (api) => api.get("/api/factory/employees", respond(200, [AMINA], { "X-Has-More": "true" })),
+    });
+    expect(await screen.findByTestId("factory-employee-directory-incomplete")).toBeInTheDocument();
+    expect(screen.getByTestId("row-employee-5")).toBeInTheDocument();
+    expect(screen.queryByTestId("factory-employee-directory-filters")).toBeNull();
   });
 
   it("caches the employee, statement and ledger picker under the company", async () => {

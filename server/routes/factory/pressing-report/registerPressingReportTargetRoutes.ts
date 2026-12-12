@@ -18,6 +18,8 @@ import {
   invalidDateTimeRange,
 } from "./factoryPressingReportRoutesConditions";
 import { report } from "./factoryPressingReportRoutesReport";
+import { completeHistoryRequested, sendHistoryCapacityError } from "../../../lib/completeHistorySnapshot";
+import { servePressingHistory } from "./servePressingHistory";
 import { validateRequest } from "../../../lib/validateRequest";
 import {
   dailyScheduleInput,
@@ -120,6 +122,7 @@ export function registerPressingReportTargetRoutes(app: Express) {
   app.get("/api/factory/pressing-machines/report", requireAuth, async (req: Request, res: Response) => {
     try {
       const ctx = await context(req);
+      if (completeHistoryRequested(req)) return await servePressingHistory(req, res);
       const filters = pressingReportFiltersSchema.parse(req.query);
       if (invalidDateTimeRange(filters)) {
         return res.status(400).json({
@@ -129,6 +132,7 @@ export function registerPressingReportTargetRoutes(app: Express) {
       }
       return res.json(await report(ctx, filters));
     } catch (error) {
+      if (sendHistoryCapacityError(res, error)) return;
       return handleError(res, error);
     }
   });

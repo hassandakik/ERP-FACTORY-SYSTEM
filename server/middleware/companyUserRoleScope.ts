@@ -71,7 +71,7 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
   const method = req.method.toUpperCase();
   const path = req.path;
 
-  if (method === "GET" && path === "/api/users") {
+  if (method === "GET" && (path === "/api/users" || path === "/api/users/chatbot-status")) {
     const roleRows = await loadRoleRows();
     const visibleIds = visibleUserIdsForCompany(roleRows, companyId);
     installJsonArrayFilter(res, (rows) =>

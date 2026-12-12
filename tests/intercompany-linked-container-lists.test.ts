@@ -95,6 +95,81 @@ describe("linked containers in the destination company's lists", () => {
     }));
 });
 
+
+describe("linked container document and freight reads", () => {
+  it("allows the active destination to read its own data without exposing the physical owner's records", () =>
+    withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const active = await w.trade("DOC");
+      const cancelled = await w.trade("CANCEL");
+      await cancelled.audit();
+      await cancelUnreceivedTrade(
+        {
+          tradeId: cancelled.tradeId,
+          expectedVersion: 1,
+          requestKey: `docs-cancel-${w.tag}`,
+          postingDate: "2026-06-25",
+          reason: "Sale called off",
+          cancellationEvidence: "Buyer letter",
+          sharedChargeDecision: "none",
+          confirmGoodsNotReceived: true,
+          confirmNoRealCashReversal: true,
+        },
+        w.identity()
+      );
+
+      const docTypeId = await w.one(
+        "INSERT INTO container_document_types (code, label, is_required) VALUES ($1::text, $1::text, true) RETURNING id",
+        [`BL${w.tag}`]
+      );
+      await w.q(
+        "INSERT INTO container_documents (company_id, container_id, doc_type_id, file_name, storage_key) VALUES ($1, $2, $3, 'private-source.pdf', 'private-source-key')",
+        [w.sourceCompanyId, active.containerId, docTypeId]
+      );
+      await w.q(
+        "INSERT INTO container_freight (company_id, container_id, freight_amount) VALUES ($1, $2, 500)",
+        [w.sourceCompanyId, active.containerId]
+      );
+
+      const paths = (containerId: number) => ({
+        documents: `/api/factory/containers/${containerId}/documents`,
+        freight: `/api/factory/containers/${containerId}/freight`,
+      });
+      const activePaths = paths(active.containerId);
+      const destination = await signIn(w, w.destinationCompanyId);
+      const docs = await destination.get(activePaths.documents);
+      expect(docs.status, docs.text).toBe(200);
+      expect(docs.body.documents).toEqual([]);
+      const freight = await destination.get(activePaths.freight);
+      expect(freight.status, freight.text).toBe(200);
+      expect(freight.body).toEqual([]);
+
+      for (const path of Object.values(paths(cancelled.containerId))) {
+        const denied = await destination.get(path);
+        expect(denied.status, denied.text).toBe(403);
+      }
+
+      const source = await signIn(w, w.sourceCompanyId);
+      const sourceDocs = await source.get(activePaths.documents);
+      expect(sourceDocs.status, sourceDocs.text).toBe(200);
+      expect(sourceDocs.body.documents).toEqual([expect.objectContaining({ fileName: "private-source.pdf" })]);
+      const sourceFreight = await source.get(activePaths.freight);
+      expect(sourceFreight.status, sourceFreight.text).toBe(200);
+      expect(sourceFreight.body).toEqual([expect.objectContaining({ containerId: active.containerId, computedStatus: "UNPAID" })]);
+
+      const outsider = await w.company("OUT", "erp");
+      await w.q("INSERT INTO user_company_roles (user_id, company_id, role) VALUES ($1, $2, 'Owner')", [
+        w.userId,
+        outsider,
+      ]);
+      const unrelated = await signIn(w, outsider);
+      for (const path of Object.values(activePaths)) {
+        const denied = await unrelated.get(path);
+        expect(denied.status, denied.text).toBe(403);
+      }
+    }));
+});
+
 describe("linked containers in Agent/Duty", () => {
   it("shows the OTW container in its destination, once across all accessible companies, and never as a posted duty", () =>
     withRolledBackPool(async (client) => {

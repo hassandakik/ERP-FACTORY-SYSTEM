@@ -4,9 +4,10 @@ import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Filter } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
+import { updateHeaderSelectionValues, type HeaderSelection, type HeaderValue } from "@shared/columnHeaderFilters";
 
 import { ColumnFilterCondition, type ColumnFilterConditionProps } from "./column-filter-condition";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
@@ -55,6 +56,7 @@ export function ColumnFilterMenu({
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
+  const canSelectMatches = Boolean(search.trim()) && search === debouncedSearch && !options.isFetching && !options.isError && values.length > 0;
   const active = !!(selection || condition?.current);
   const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
   function commit(result: string | void) {
@@ -100,26 +102,16 @@ export function ColumnFilterMenu({
         aria-label={`${label} column filter`}
         className="w-72 max-w-[calc(100vw-1rem)] space-y-2"
       >
-        <div className="flex flex-wrap gap-1" aria-label={`Sort ${label}`}>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => commit(onSort("asc"))}
-            aria-pressed={sort === "asc"}
-          >
-            <ArrowDownUp size={14} aria-hidden="true" />{" "}
-            {condition?.kind === "number" ? "Smallest first" : condition?.kind === "date" ? "Oldest first" : "A to Z"}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => commit(onSort("desc"))}
-            aria-pressed={sort === "desc"}
-          >
-            {condition?.kind === "number" ? "Largest first" : condition?.kind === "date" ? "Newest first" : "Z to A"}
-          </Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <ToggleGroup aria-label={`Sort ${label}`}>
+            <ToggleGroupItem pressed={sort === "asc"} onClick={() => commit(onSort("asc"))}>
+              <ArrowDownUp size={14} aria-hidden="true" />{" "}
+              {condition?.kind === "number" ? "Smallest first" : condition?.kind === "date" ? "Oldest first" : "A to Z"}
+            </ToggleGroupItem>
+            <ToggleGroupItem pressed={sort === "desc"} onClick={() => commit(onSort("desc"))}>
+              {condition?.kind === "number" ? "Largest first" : condition?.kind === "date" ? "Newest first" : "Z to A"}
+            </ToggleGroupItem>
+          </ToggleGroup>
           {sort && (
             <Button type="button" size="sm" variant="ghost" onClick={() => commit(onSort())}>
               Clear sort
@@ -150,6 +142,18 @@ export function ColumnFilterMenu({
             Deselect all
           </Button>
         </div>
+        {search.trim() && (
+          <div className="flex flex-wrap gap-1">
+            <Button type="button" variant="ghost" size="sm" disabled={!canSelectMatches}
+              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, true))}>
+              {options.hasNextPage ? "Select loaded matches" : "Select matching values"}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={!canSelectMatches}
+              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, false))}>
+              {options.hasNextPage ? "Deselect loaded matches" : "Deselect matching values"}
+            </Button>
+          </div>
+        )}
         <div
           className="max-h-52 overflow-auto rounded border p-1"
           aria-label={`${label} values`}

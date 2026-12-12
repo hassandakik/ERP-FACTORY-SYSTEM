@@ -21,6 +21,7 @@
  *   service commits independently using the operation ID as its retry key.
  */
 import type { PoolClient } from "pg";
+import { isRecord } from "@shared/typeGuards";
 import { pool } from "../../db";
 import { phase9OverridableConflicts } from "../../edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../../edge/cloudEventStore.mjs";
@@ -179,8 +180,7 @@ export async function applyBrowserOperation(
       // An exact receipt may be recovered after midnight; new postings must
       // still match the verified business date and the cashier's live till.
       if (options.posCashBusinessDate !== undefined) {
-        const voucherDate = request.input && typeof request.input === "object" && !Array.isArray(request.input)
-          ? (request.input as Record<string, unknown>).voucherDate : undefined;
+        const voucherDate = isRecord(request.input) ? request.input.voucherDate : undefined;
         if (voucherDate !== options.posCashBusinessDate) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
         }

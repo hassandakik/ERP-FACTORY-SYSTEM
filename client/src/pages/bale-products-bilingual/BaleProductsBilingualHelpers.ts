@@ -38,11 +38,11 @@ function matchesCatalogSearch(product: BilingualProduct, search: string): boolea
   ].some((value) => value?.toLocaleLowerCase().includes(needle));
 }
 
-export function filterCatalog(
-  products: BilingualProduct[],
+export function filterCatalog<T extends BilingualProduct>(
+  products: T[],
   search: string,
   translationFilter: TranslationFilter
-): BilingualProduct[] {
+): T[] {
   if (!search && translationFilter === "all") return products;
   return products.filter(
     (product) => matchesCatalogSearch(product, search) && matchesTranslationFilter(product, translationFilter)

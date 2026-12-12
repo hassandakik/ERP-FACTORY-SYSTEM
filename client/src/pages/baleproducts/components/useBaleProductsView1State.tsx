@@ -1,7 +1,7 @@
 // Extracted from ./BaleProductsView1.tsx to keep that module under the source-size cap.
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProductColumnHeaders";
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -138,10 +138,13 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const categoryRows = (rows: NonNullable<typeof activeProducts>) =>
     rows.map((row) => ({ ...row, filterCategory: row.categoryId ? categoryMap.get(row.categoryId) : undefined }));
   const defaultActiveRows = mhd.sortRows(categoryRows(activeProducts ?? []), (product) => product.articleCode);
-  const scope = `factory-bale-products:${selectedCompany?.id ?? "none"}`;
+  const scope = JSON.stringify(["factory-bale-products", selectedCompany?.id, selectedCompany?.role, hideAvgRate, hideSellingPriceBP]);
+  const visibleFields = activeBaleProductColumns.fields.filter((field) =>
+    !(field === "productionPrice" && hideAvgRate) && !(field === "sellingPrice" && hideSellingPriceBP));
+  const visibleColumns = defineLoadedTableColumns(visibleFields, activeBaleProductColumns.labels, activeBaleProductColumns.kinds, activeBaleProductColumns.values);
   const activeHeaders = useLoadedTableColumnMenus(
     defaultActiveRows,
-    activeBaleProductColumns,
+    visibleColumns,
     `${scope}:active`,
     "bale-products-active",
     () => setSelectedIds(new Set())
@@ -215,8 +218,8 @@ export function BaleProductsView1TableHeaderSection({
   hideSellingPriceBP,
 }: Pick<ReturnType<typeof useBaleProductsView1State>, "hideAvgRate" | "hideSellingPriceBP">) {
   return (
-    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-[#1b2c4d]">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
         <TableHead className="w-8"></TableHead>
         <TableHead className="w-8"></TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">

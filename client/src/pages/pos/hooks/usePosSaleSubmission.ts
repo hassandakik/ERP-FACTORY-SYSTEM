@@ -1,16 +1,18 @@
 // Saves (or updates) a POS sale and refreshes what the sale changed. What the
 // screen shows afterwards (receipt dialog, WhatsApp sends) is the caller's
 // business: it is told through onSaved.
+import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
-import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import type { Location, PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
-import { API } from "@/lib/api/endpoints";
+import {
+  announceClosedPeriodCorrection,
+  invalidatePosSaleQueries,
+  usePinnedCorrectionRevision,
+} from "./posSaleSubmissionEffects";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -30,6 +32,8 @@ export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   toast: PosToast;
   onSaved: (saved: PosSaleSaved) => void;
   onQueued?: () => void;
+  /** A correction is not a replacement POS receipt; never print it as one. */
+  onCorrectionSaved?: () => void;
 }
 
 export function usePosSaleSubmission({
@@ -46,8 +50,10 @@ export function usePosSaleSubmission({
   toast,
   onSaved,
   onQueued,
+  onCorrectionSaved,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
+  const pinnedCorrectionRevision = usePinnedCorrectionRevision(editVoucherId, editVoucher);
 
   return useMutation({
     // Run the explicit offline refusal below instead of pausing unsupported sales.
@@ -59,7 +65,7 @@ export function usePosSaleSubmission({
       }
       return await submitPosSale(
         writesDisabled,
-        editVoucherId,
+        { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
         saleData,
         posUser,
         goldenCoastParentCompanyId,
@@ -72,18 +78,9 @@ export function usePosSaleSubmission({
     onSuccess: async (data) => {
       clientSaleIdRef.current = crypto.randomUUID();
 
-      const locationId = activeLocation?.id || data.location?.id || editVoucher?.locationId;
-      if (isSpCompany) {
-        void queryClient.invalidateQueries({ queryKey: [API.sp.stock.path] });
-        void queryClient.invalidateQueries({ queryKey: [API.sp.goldenCoastCashTransferReadiness.path] });
-      } else invalidateLocationInventoryQueries(locationId);
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      if (editVoucherId)
-        void queryClient.invalidateQueries({ queryKey: [`${API.vouchers.root.path}/${editVoucherId}`] });
-      if (isSpCompany) {
-        void queryClient.invalidateQueries({ predicate: keyStartsWith(API.sp.profitReport.path) });
-      }
-      invalidateCustomerBalances(data?.voucher?.customerId ?? undefined);
+      invalidatePosSaleQueries(data, { activeLocation, editVoucher, editVoucherId, isSpCompany });
+
+      if (announceClosedPeriodCorrection(data, toast, onCorrectionSaved)) return;
 
       toast({
         title: editVoucherId ? "Sale Updated" : "Sale Saved",

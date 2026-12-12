@@ -125,7 +125,7 @@ export function ProformaCard(props: ProformaCardProps) {
       className={`overflow-hidden rounded-2xl border border-violet-500/15 bg-card shadow-sm transition-shadow dark:border-violet-400/20 ${isExpanded ? "shadow-md shadow-violet-500/5" : "hover:shadow-md"} ${!proforma.isActive ? "opacity-60" : ""}`}
     >
       {/* Card header row */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-violet-500/10 bg-gradient-to-r from-violet-500/[0.10] via-indigo-500/[0.04] to-transparent px-4 py-3.5 dark:from-violet-600/25 dark:via-indigo-500/10 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-violet-500/10 bg-blue-500/[0.10] px-4 py-3.5 dark:bg-blue-600/25 sm:px-5">
         {/* Expand toggle */}
         <button
           className="flex min-w-[170px] flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
@@ -147,7 +147,7 @@ export function ProformaCard(props: ProformaCardProps) {
           </Badge>
           {proforma.isActive && (
             <Badge
-              className="shrink-0 rounded-full border border-success-soft-border bg-emerald-600 px-2.5 text-white no-default-hover-elevate no-default-active-elevate dark:bg-emerald-600/80"
+              className="border-transparent bg-success-soft text-success-soft-foreground shrink-0 rounded-full border-success-soft-border px-2.5 text-white no-default-hover-elevate no-default-active-elevate"
               data-testid={`badge-active-${proforma.id}`}
             >
               Active
@@ -168,8 +168,7 @@ export function ProformaCard(props: ProformaCardProps) {
           )}
           {totalWeight > 0 && (
             <span data-testid={`text-total-weight-${proforma.id}`} className="font-mono">
-              {formatNumber(totalWeight, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{" "}
-              kg
+              {formatNumber(totalWeight, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg
             </span>
           )}
           {!hideProformaPrice && totalAmount > 0 && (
@@ -198,7 +197,9 @@ export function ProformaCard(props: ProformaCardProps) {
           >
             <Star
               className={
-                proforma.isActive ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground" : "h-4 w-4 text-muted-foreground"
+                proforma.isActive
+                  ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground"
+                  : "h-4 w-4 text-muted-foreground"
               }
             />
           </Button>

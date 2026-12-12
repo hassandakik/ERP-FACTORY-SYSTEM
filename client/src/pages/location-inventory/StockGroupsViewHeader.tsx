@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const ICON_BUTTON = { variant: "ghost", size: "icon" } as const;
 
@@ -44,14 +45,14 @@ export function StockGroupsViewSection({
   | "whatsappTitle"
 >) {
   return (
-    <div className="relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50 via-background to-indigo-50/80 p-4 shadow-sm dark:border-violet-500/25 dark:from-[#171035] dark:via-[#111a36] dark:to-[#0c142c] sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+    <div className="relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-violet-200/80 bg-blue-50 p-4 shadow-sm dark:border-violet-500/25 dark:bg-card sm:p-5 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex items-center gap-3 flex-1 min-w-0">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-violet-500/20">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-500 text-white shadow-lg shadow-violet-500/20">
           <Warehouse className="h-6 w-6" />
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{selectedLocationLocal.name}</h2>
+            <SectionHeading className="truncate">{selectedLocationLocal.name}</SectionHeading>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Stock Groups
             </span>

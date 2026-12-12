@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/page-state";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -38,6 +39,7 @@ export function StockQueryResults({
           </TableRow>
         </TableHeader>
         <TableBody>
+          {items.length === 0 && <TableRow><TableCell colSpan={3} className="py-10 text-center text-muted-foreground">No items match the column filters.</TableCell></TableRow>}
           {items.map((item) => (
             <TableRow
               key={item.id}
@@ -66,6 +68,7 @@ export function StockQueryResults({
 
       {/* Mobile list */}
       <div className="md:hidden phone-land:block space-y-1.5">
+        {items.length === 0 && <EmptyState title="No items match the column filters" />}
         {items.map((item) => (
           <div
             key={item.id}

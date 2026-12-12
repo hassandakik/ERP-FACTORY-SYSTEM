@@ -3,6 +3,8 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
+import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
+import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import {
   containerDocuments,
   containerDocumentTypes,
@@ -28,11 +30,15 @@ function parsePositiveId(raw: unknown): number | null {
   return Number.isInteger(value) && value > 0 ? value : null;
 }
 
-async function ownsErpContainer(containerId: number, companyId: number): Promise<boolean> {
+// Match the main ERP container detail: a Properties-owned physical container
+// may be visible in its active linked destination. Keep all document/freight
+// rows and payments scoped to the selected company, not the physical owner.
+async function canReadErpContainer(containerId: number, companyId: number): Promise<boolean> {
+  const hasTradeTable = await hasIntercompanyTradesTable();
   const [row] = await db
     .select({ id: containers.id })
     .from(containers)
-    .where(and(eq(containers.id, containerId), eq(containers.companyId, companyId)))
+    .where(containerDetailVisibilityCondition(containerId, companyId, hasTradeTable))
     .limit(1);
   return Boolean(row);
 }
@@ -49,7 +55,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
       const containerId = parsePositiveId(req.params.containerId);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
-      if (!(await ownsErpContainer(containerId, companyId))) {
+      if (!(await canReadErpContainer(containerId, companyId))) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -89,7 +95,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
       const containerId = parsePositiveId(req.params.containerId);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
-      if (!(await ownsErpContainer(containerId, companyId))) {
+      if (!(await canReadErpContainer(containerId, companyId))) {
         return res.status(403).json({ message: "Access denied" });
       }
 

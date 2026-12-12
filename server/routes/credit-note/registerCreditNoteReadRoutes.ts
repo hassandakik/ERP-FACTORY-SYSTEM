@@ -1,5 +1,6 @@
 // Extracted from ./creditNoteRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
+import { loadVoucherNoteItems } from "../../services/inventory/loadVoucherNoteItems";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { toInventoryDecimal } from "../../lib/inventoryMath";
@@ -33,6 +34,14 @@ export function registerCreditNoteReadRoutes(app: Express) {
       if (!voucher) return res.status(404).json({ message: "Credit note not found" });
       if (!["Credit Note", "Debit Note"].includes(voucher.voucherType || "")) {
         return res.status(400).json({ message: "Not a credit/debit note" });
+      }
+
+      if (req.query.view === "items") {
+        return res.json({
+          voucherId,
+          voucherType: voucher.voucherType,
+          items: await loadVoucherNoteItems(companyId, voucherId),
+        });
       }
 
       const entries = await db.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));

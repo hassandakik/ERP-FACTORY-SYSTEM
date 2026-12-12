@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
 import { readErpWorkerAdvanceBalance } from "./readErpWorkerAdvanceBalance";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
 import {
@@ -105,6 +106,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
   }
 
   if (supplierResult) {
+    const historicalJnahOpening = await readJnahHistoricalSupplierOpening(companyId, asOf);
     // A supplier of another company this company posted to (owner decision 2)
     // has no master row here: show it under its own name and code.
     const sharedIds = supplierResult.parties
@@ -121,7 +123,8 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       for (const row of rows.rows) sharedMasters.set(Number(row.id), { name: row.legal_name, code: row.code });
     }
     for (const party of supplierResult.parties) {
-      const owed = round2(-netPositionPartyValue(party));
+      const restoredOpening = party.id === 28 ? historicalJnahOpening : 0;
+      const owed = round2(-netPositionPartyValue(party) + restoredOpening);
       if (Math.abs(owed) < 0.01) continue;
       const shared = party.id !== null ? sharedMasters.get(party.id) : undefined;
       const base = {

@@ -1,9 +1,8 @@
 import type { Request, Response } from "express";
-import { pool, db } from "../../db";
-import { storage } from "../../storage";
+import { pool } from "../../db";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
-import { sumMoney, toMoney } from "../../lib/money";
-import { companyStockValue } from "../inventory/stock-valuation/stockValuation";
+import { readNetProfitStockValues } from "../../routes/net-profit-excel/readNetProfitStockValues";
+import { sectionDetails } from "../../routes/net-profit-excel-sheets/netProfitExcelSheetsComputeStats";
 import { calculateNetPositionAsOf } from "../../helpers/calculateNetPositionAsOf";
 import {
   computeBalancesFromEntries,
@@ -33,42 +32,38 @@ export async function readNetProfitStatement(req: Request, res: Response, scope:
       if (figures.done) throw new Error("NET_PROFIT_SCOPE_UNAVAILABLE");
 
       const today = isoDate(new Date());
-      let openingStock = 0;
-      if (!figures.ledgerStock) {
-        if (start) {
-          const eve = new Date(start);
-          eve.setUTCDate(eve.getUTCDate() - 1);
-          openingStock = Number(await companyStockValue(db, scope.companyId, isoDate(eve)));
-        } else {
-          const items = await storage.getAllStockItems(scope.companyId);
-          openingStock = sumMoney(items.map((item) => item.openingValue)).toNumber();
-        }
-      }
-      const closingAsOf = end && isoDate(end) < today ? isoDate(end) : null;
-      const closingStock = figures.ledgerStock
-        ? 0
-        : toMoney(await companyStockValue(db, scope.companyId, closingAsOf)).toNumber();
+      const { openingStockValue, closingStockValue } = await readNetProfitStockValues(figures);
+      const context = {
+        companyAccounts: figures.companyAccounts,
+        importChargesIds: figures.importChargesIds,
+        companyName: figures.companyName,
+      } satisfies NetProfitSheetContext;
       const stats = computeStats(
-        {
-          companyAccounts: figures.companyAccounts,
-          importChargesIds: figures.importChargesIds,
-          companyName: figures.companyName,
-        } satisfies NetProfitSheetContext,
+        context,
         computeBalancesFromEntries(figures.allPeriodEntries),
         figures.totalSalesAll.toNumber(),
-        openingStock,
-        closingStock,
+        openingStockValue,
+        closingStockValue,
         false
       );
       const asOf = end && isoDate(end) < today ? isoDate(end) : today;
       const netPosition = await calculateNetPositionAsOf(scope.companyId, asOf);
-      return projectNetProfitStatement(stats, {
+      const projected = projectNetProfitStatement(stats, {
         companyId: scope.companyId,
         startDate: scope.startDate,
         endDate: scope.endDate,
         capturedAt: new Date().toISOString(),
         netPosition: netPosition.netPosition,
       });
+      const sales = sectionDetails(context, computeBalancesFromEntries(figures.allPeriodEntries), "salesAccount", "credit");
+      return {
+        ...projected,
+        netProfit: stats.netProfit,
+        rightPane: {
+          ...projected.rightPane,
+          salesAccounts: { total: stats.salesTotal, accounts: sales.details, ledgerTotal: sales.total },
+        },
+      };
     });
     await client.query("COMMIT");
     return result;

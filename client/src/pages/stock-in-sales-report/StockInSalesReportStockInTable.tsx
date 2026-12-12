@@ -1,3 +1,4 @@
+import { completeStockFlowRows } from "./stockFlowColumnScope";
 // Extracted from ./StockInSalesReportDetail.tsx
 import { PackagePlus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -5,8 +6,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatNumber } from "@/lib/formatNumber";
 import { breakdownTitle } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { stockInDetailColumns } from "./stockInSalesColumns";
 
 export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  const { selectedCompany } = useCompany();
+  const complete = completeStockFlowRows(m.data?.stockIn) && !m.isLoading && !m.isFetching && !m.isError;
+  const rules = useToolbarColumnRules(
+    complete ? m.groupedStockIn : [],
+    stockInDetailColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, m.detailScopeKey, complete]),
+    "stock-in-detail",
+    "Stock in column filters"
+  );
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
@@ -16,6 +30,8 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
           {formatNumber(m.groupedStockIn.length, 0)} items · merged across all offloads
         </span>
       </div>
+      {rules.controls}
+      {!complete && !m.isLoading && <p className="text-xs text-muted-foreground">Column filters unavailable until the complete report is loaded.</p>}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[900px]" mobileLayout="cards">
@@ -47,7 +63,8 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
                 </TableRow>
               ) : (
                 <>
-                  {m.groupedStockIn.map((row) => (
+                  {rules.noMatches && <NoMatches colSpan={7} />}
+                  {(complete ? rules.filteredRows : m.groupedStockIn).map((row) => (
                     <TableRow key={row.key}>
                       <TableCell
                         title={

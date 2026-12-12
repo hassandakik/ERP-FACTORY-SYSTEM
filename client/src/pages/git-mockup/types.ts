@@ -19,6 +19,7 @@ export interface EnrichedContainerApi {
   id: number;
   companyId: number;
   companyName: string;
+  linkedDestinationCompanies?: Array<{ id: number; name: string }>;
   containerNumber: string;
   supplierId: number;
   supplierName: string | null;

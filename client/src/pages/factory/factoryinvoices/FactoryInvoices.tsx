@@ -19,6 +19,7 @@ import { FactoryInvoicesSection, useFactoryInvoicesState } from "./FactoryInvoic
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { FactoryInvoicesFilterTabs } from "./FactoryInvoicesFilterTabs";
 import { FactoryInvoicesSearchToolbar } from "./FactoryInvoicesSearchToolbar";
+import { useInvoiceDirectoryColumnRules } from "./useInvoiceDirectoryColumnRules";
 
 export default function FactoryInvoices() {
   const {
@@ -68,6 +69,11 @@ export default function FactoryInvoices() {
     toggleCustomer,
     visibleOptionalColumns,
   } = useFactoryInvoicesState();
+  const columnRules = useInvoiceDirectoryColumnRules(
+    filteredOrders, isColumnVisible,
+    JSON.stringify([customerFilter, statusFilter, searchTerm, fromDate, toDate, showHidden]),
+    !isLoading && !isError
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4" data-testid="invoicing-modern-dashboard">
@@ -208,6 +214,7 @@ export default function FactoryInvoices() {
           </details>
         )}
 
+        {!isLoading && !isError && <div className="px-3 pt-2">{columnRules.controls}{columnRules.active && <p className="text-xs text-muted-foreground">Showing matching individual orders. Clear column filters to restore customer grouping and move controls.</p>}</div>}
         {isLoading ? (
           <div className="space-y-3 p-4">
             {[...Array(5)].map((_, i) => (
@@ -217,6 +224,7 @@ export default function FactoryInvoices() {
         ) : (
           <FactoryInvoicesSection
             colCount={colCount}
+            flatOrders={columnRules.active && !isError ? columnRules.filteredRows : undefined}
             customerGroups={customerGroups}
             dragIdxRef={dragIdxRef}
             dropIdx={dropIdx}

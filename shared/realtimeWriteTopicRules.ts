@@ -136,6 +136,7 @@ export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
   { match: "/api/container-sales", topics: CONTAINERS },
   { match: "/api/supplier-proforma-lines", topics: CONTAINERS },
   { match: "/api/purchase-orders", topics: CONTAINERS },
+  { match: "/api/purchase-order-lines", topics: CONTAINERS },
   { match: "/api/po-import", topics: CONTAINERS },
   { match: "/api/offloads", topics: CONTAINERS },
   { match: "/api/tracking-defaults", topics: CONTAINERS },

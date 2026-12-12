@@ -1,3 +1,5 @@
+import { maskMixCosts } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
  * factoryMixBatchRoutes: FactoryMixBatchSource endpoints.
  *
@@ -129,6 +131,8 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
+      if (!reportAccess) return;
 
       const id = parseId(req.params.id);
 
@@ -154,11 +158,11 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
           createdAt: factoryMixBatchSources.createdAt,
           containerNumber: factoryContainers.containerNumber,
           supplierName: factorySuppliers.name,
-          sourceBatchCode: sql<string>`(SELECT batch_code FROM factory_mix_batches WHERE id = ${factoryMixBatchSources.sourceBatchId})`,
+          sourceBatchCode: sql<string>`(SELECT batch_code FROM factory_mix_batches WHERE id = ${factoryMixBatchSources.sourceBatchId} AND company_id = ${companyId})`,
         })
         .from(factoryMixBatchSources)
-        .leftJoin(factoryContainers, eq(factoryMixBatchSources.containerId, factoryContainers.id))
-        .leftJoin(factorySuppliers, eq(factoryMixBatchSources.supplierId, factorySuppliers.id))
+        .leftJoin(factoryContainers, and(eq(factoryMixBatchSources.containerId, factoryContainers.id), eq(factoryContainers.companyId, companyId)))
+        .leftJoin(factorySuppliers, and(eq(factoryMixBatchSources.supplierId, factorySuppliers.id), eq(factorySuppliers.companyId, companyId)))
         .where(eq(factoryMixBatchSources.mixBatchId, id));
 
       // Historical source details MUST return recorded values. Replacing a
@@ -172,7 +176,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
           (toMoney(src.costPerKg).lessThanOrEqualTo(0) || toMoney(src.totalCost).lessThanOrEqualTo(0)),
       }));
       res.set("Cache-Control", "private, no-store");
-      res.json(recordedSources);
+      res.json(recordedSources.map(row => maskMixCosts(row, reportAccess.visibility.costs)));
     } catch (error: unknown) {
       logger.error("Error fetching mix batch sources:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

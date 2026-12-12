@@ -3,9 +3,11 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 
 interface PendingBarcode {
   id: number;
@@ -19,23 +21,67 @@ interface PendingBarcode {
   createdAt: string;
 }
 
+const pendingColumns: StockReportColumn<PendingBarcode>[] = [
+  { id: "barcode", label: "Barcode", kind: "text", value: (b) => b.barcode },
+  { id: "status", label: "Status", kind: "text", value: (b) => b.printed ? "Printed" : "Not Printed" },
+  { id: "created", label: "Created", kind: "date", value: (b) => b.createdAt?.slice(0, 10) || null },
+];
+const usedColumns: StockReportColumn<PendingBarcode>[] = [
+  pendingColumns[0],
+  { id: "status", label: "Status", kind: "text", value: () => "In Inventory" },
+  pendingColumns[2],
+];
+
 export function useBarcodeManagerState() {
-  const { selectedCompany } = useCompany();
+  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession, isSyncingCompany, error: companyError } = useCompany();
+  const scopeReady = !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role]);
+  const [savedSelection, setSavedSelection] = useState<{ scope: string; ids: number[] }>({ scope, ids: [] });
+  const [usedLimit, setUsedLimit] = useState(10);
+  if (savedSelection.scope !== scope) {
+    setSavedSelection({ scope, ids: [] });
+    setUsedLimit(10);
+  }
+  const setSelectedIds = (ids: number[]) => setSavedSelection({ scope, ids });
+  const rawSelectedIds = savedSelection.scope === scope ? savedSelection.ids : [];
   const [manualBarcode, setManualBarcode] = useState("");
 
-  const {
-    data: barcodes = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<PendingBarcode[]>({
-    queryKey: ["/api/pending-barcodes", selectedCompany?.id],
-    enabled: !!selectedCompany,
+  const list = useQuery<PendingBarcode[]>({
+    queryKey: ["/api/pending-barcodes", selectedCompany?.id, selectedCompany?.role],
+    enabled: scopeReady,
+    queryFn: async ({ signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
+      const response = await fetch("/api/pending-barcodes", { credentials: "include", cache: "no-store", signal });
+      if (!response.ok) throw new Error("Unable to load barcodes");
+      const payload = await response.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (!Array.isArray(payload) || payload.some((row) => !row || row.companyId !== selectedCompany?.id ||
+          !Number.isSafeInteger(row.id) || typeof row.barcode !== "string" ||
+          typeof row.printed !== "boolean" || typeof row.used !== "boolean")) {
+        throw new Error("Invalid barcode company or row scope");
+      }
+      if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate barcode rows");
+      return payload;
+    },
   });
+  const ready = scopeReady && list.isSuccess && !list.isFetching && !list.isError && !list.isPlaceholderData;
+  const barcodes = ready ? list.data : [];
+  const isLoading = !scopeReady || list.isLoading || list.isFetching;
+  const isError = list.isError;
+  const refetch = list.refetch;
+  if (!ready && savedSelection.ids.length) setSavedSelection({ scope, ids: [] });
+
+  const unusedBarcodes = barcodes.filter((b) => !b.used);
+  const usedBarcodes = barcodes.filter((b) => b.used);
+  const pendingMenus = useStockReportColumnMenus(unusedBarcodes, pendingColumns, JSON.stringify([scope, ready]), "barcode-pending", () => setSelectedIds([]));
+  const usedMenus = useStockReportColumnMenus(usedBarcodes, usedColumns, JSON.stringify([scope, ready]), "barcode-used", () => setUsedLimit(10));
+  const visibleUnusedBarcodes = pendingMenus.filteredRows;
+  const visibleIds = new Set(visibleUnusedBarcodes.map((b) => b.id));
+  const selectedIds = rawSelectedIds.filter((id) => visibleIds.has(id));
+  const visibleUsedBarcodes = usedMenus.filteredRows.slice(0, usedLimit);
 
   const importBarcodes = useMutation({
     mutationFn: async (barcodeList: string[]) => {
@@ -134,8 +180,8 @@ export function useBarcodeManagerState() {
   const handlePrint = () => {
     const toPrint =
       selectedIds.length > 0
-        ? barcodes.filter((b) => selectedIds.includes(b.id))
-        : barcodes.filter((b) => !b.printed && !b.used);
+        ? visibleUnusedBarcodes.filter((b) => selectedIds.includes(b.id))
+        : visibleUnusedBarcodes.filter((b) => !b.printed);
 
     if (toPrint.length === 0) {
       toast({ title: "No barcodes to print", variant: "destructive" });
@@ -231,7 +277,7 @@ export function useBarcodeManagerState() {
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(barcodes.filter((b) => !b.used).map((b) => b.id));
+      setSelectedIds(visibleUnusedBarcodes.map((b) => b.id));
     } else {
       setSelectedIds([]);
     }
@@ -239,7 +285,7 @@ export function useBarcodeManagerState() {
 
   const handleSelectOne = (id: number, checked: boolean) => {
     if (checked) {
-      setSelectedIds([...selectedIds, id]);
+      if (visibleIds.has(id)) setSelectedIds([...new Set([...selectedIds, id])]);
     } else {
       setSelectedIds(selectedIds.filter((i) => i !== id));
     }
@@ -252,9 +298,12 @@ export function useBarcodeManagerState() {
     }
   };
 
-  const unusedBarcodes = barcodes.filter((b) => !b.used);
-  const usedBarcodes = barcodes.filter((b) => b.used);
   return {
+    pendingMenus,
+    usedMenus,
+    visibleUnusedBarcodes,
+    visibleUsedBarcodes,
+    showMoreUsed: () => setUsedLimit((limit) => limit + 50),
     selectedCompany,
     formatDisplayDate,
     fileInputRef,

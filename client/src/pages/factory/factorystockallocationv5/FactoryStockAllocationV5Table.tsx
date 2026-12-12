@@ -22,12 +22,15 @@ export function FactoryStockAllocationV5Table({
   recordChanges,
   setLocation,
   mhdRows,
+  totalProductCount,
 }: {
   model: ReturnType<typeof useFactoryStockAllocationV5Model>;
   mhd: ReturnType<typeof useFactoryMhdView>;
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
   setLocation: (to: string) => void;
   mhdRows: ReturnType<typeof useFactoryStockAllocationV5Model>["rows"];
+  /** Products behind the server totals row (every row after the toolbar, before column rules). */
+  totalProductCount?: number;
 }) {
   // Mount only the layout on screen; both used to be built and one hidden by CSS.
   const cardLayout = useCardLayout();
@@ -133,7 +136,11 @@ export function FactoryStockAllocationV5Table({
                     }
                   />
                 </PrintAllRowsProvider>
-                <tbody>{model.totals && <V5TotalsRow totals={model.totals} productCount={model.rows.length} />}</tbody>
+                <tbody>
+                  {model.totals && (
+                    <V5TotalsRow totals={model.totals} productCount={totalProductCount ?? model.rows.length} />
+                  )}
+                </tbody>
               </MobileCardsTable>
             </div>
           )}

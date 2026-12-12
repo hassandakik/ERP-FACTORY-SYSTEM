@@ -1,5 +1,6 @@
 // Extracted from ./factoryPressingReportRoutes.ts to keep that module under the source-size cap.
 import { pool } from "../../../db";
+import { COMPLETE_HISTORY_ROW_LIMIT, assertHistoryCapacity } from "../../../lib/completeHistorySnapshot";
 import type { PressingReportFilters } from "@shared/pressingReportContracts";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import {
@@ -9,7 +10,7 @@ import {
   type QueryCtx,
 } from "./factoryPressingReportRoutesConditions";
 
-export async function report(ctx: QueryCtx, filters: PressingReportFilters) {
+export async function report(ctx: QueryCtx, filters: PressingReportFilters, complete = false) {
   // Freeze all pages and summary at a server-derived cutoff, not the phone clock.
   const asOf = filters.asOf ?? new Date().toISOString();
   filters = { ...filters, asOf };
@@ -79,7 +80,7 @@ export async function report(ctx: QueryCtx, filters: PressingReportFilters) {
   const countSql = detailed
     ? "SELECT COUNT(*)::integer AS total" + from
     : "SELECT COUNT(*)::integer AS total FROM (SELECT 1" + from + group + ") t";
-  const pageArgs = [...args, filters.limit, (filters.page - 1) * filters.limit];
+  const pageArgs = [...args, complete ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.limit, complete ? 0 : (filters.page - 1) * filters.limit];
   const sqlPage = selectSql + " LIMIT $" + (args.length + 1) + " OFFSET $" + (args.length + 2);
 
   // Production KPIs count only non-voided records even when the history
@@ -109,6 +110,11 @@ export async function report(ctx: QueryCtx, filters: PressingReportFilters) {
     pool.query(sumSql, sumConditions.args),
     pool.query(perOperatorSql, sumConditions.args),
   ]);
+  if (complete) {
+    const total = Number(count.rows[0]?.total || 0);
+    assertHistoryCapacity(total);
+    if (rows.rows.length !== total) throw new Error("Incomplete pressing history source");
+  }
   const filteredSummary = {
     ...(summary.rows[0] ?? { totalBales: 0, totalKg: "0", voidedBales: 0 }),
     byOperator: byOperator.rows,
