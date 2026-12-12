@@ -44,8 +44,15 @@ export function isApiError(error: unknown): error is ApiError & { status: number
 }
 
 /** GET a JSON API path through the pipeline. */
-export async function apiGet<T>(path: string, options: { query?: ApiQuery; signal?: AbortSignal } = {}): Promise<T> {
-  return (await readApiJson(apiUrl(path, options.query), { signal: options.signal, on401: "throw" })) as T;
+export async function apiGet<T>(
+  path: string,
+  options: { query?: ApiQuery; signal?: AbortSignal; cache?: RequestCache } = {}
+): Promise<T> {
+  return (await readApiJson(apiUrl(path, options.query), {
+    signal: options.signal,
+    on401: "throw",
+    cache: options.cache,
+  })) as T;
 }
 
 /** GET a registered endpoint; the result has the endpoint's declared response type. */

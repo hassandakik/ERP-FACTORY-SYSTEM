@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import React from "react";
 import { Link } from "wouter";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -31,6 +32,7 @@ export function ContainerTable({
   printRef,
   renderColumnHeader,
 }: ContainerTableProps) {
+  const displayAmount = useDisplayUsdFormatter();
   const isPhone = useErpPhoneLayout();
   const virtualRows = useBoundedTableRows({
     rowCount: containers.length,
@@ -84,7 +86,6 @@ export function ContainerTable({
                   )}
                   {visibleContainers.map((c, visibleIndex) => {
                     const idx = virtualRows.startIndex + visibleIndex;
-                    const freight = parseFloat(c.poFreight ?? "0");
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
                     // Use the same server-enriched date as the header filter.
                     const maxOffDate = c.maxOffloadDate;
@@ -155,16 +156,7 @@ export function ContainerTable({
                             {canEditRow ? <EtaCell container={c} /> : fmtDate(c.eta)}
                           </TableCell>
                         )}
-                        {colVis.cost && (
-                          <TableCell className="text-end font-mono text-muted-foreground h-10">
-                            {c.grandTotal ? `$${Number(c.grandTotal).toLocaleString()}` : "—"}
-                          </TableCell>
-                        )}
-                        {colVis.freight && (
-                          <TableCell className="text-end font-mono text-muted-foreground h-10">
-                            {freight > 0 ? `$${freight.toLocaleString()}` : "—"}
-                          </TableCell>
-                        )}
+                        <ContainerCostCells c={c} colVis={colVis} />
                         {colVis.truckNo && <ContainerTruckNoCell canEditRow={canEditRow} c={c} />}
                         {colVis.location && <ContainerTrackingLocationCell c={c} canEditRow={canEditRow} />}
                         {colVis.borderDate && (
@@ -179,7 +171,9 @@ export function ContainerTable({
                         {colVis.maxOffload && (
                           <TableCell className="h-10 font-medium">
                             {maxOffDate ? (
-                              <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>{fmtDate(maxOffDate)}</span>
+                              <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>
+                                {fmtDate(maxOffDate)}
+                              </span>
                             ) : (
                               "—"
                             )}
@@ -232,7 +226,7 @@ export function ContainerTable({
                             {canEditRow ? (
                               <InlineNumberCell id={c.id} field="transportFee" value={c.transportFee} width="70px" />
                             ) : c.transportFee ? (
-                              `$${Number(c.transportFee).toLocaleString()}`
+                              displayAmount(c.transportFee, 0, 2)
                             ) : (
                               "—"
                             )}
@@ -252,7 +246,7 @@ export function ContainerTable({
                             {canEditRow ? (
                               <InlineNumberCell id={c.id} field="dutyFee" value={c.dutyFee} width="70px" />
                             ) : c.dutyFee ? (
-                              `$${Number(c.dutyFee).toLocaleString()}`
+                              displayAmount(c.dutyFee, 0, 2)
                             ) : (
                               "—"
                             )}
@@ -289,5 +283,30 @@ export function ContainerTable({
         </div>
       </div>
     </div>
+  );
+}
+
+function ContainerCostCells({
+  c,
+  colVis,
+}: {
+  c: ContainerTableProps["containers"][number];
+  colVis: ContainerTableProps["colVis"];
+}) {
+  const displayAmount = useDisplayUsdFormatter();
+  const freight = parseFloat(c.poFreight ?? "0");
+  return (
+    <>
+      {colVis.cost && (
+        <TableCell className="text-end font-mono text-muted-foreground h-10">
+          {c.grandTotal ? displayAmount(c.grandTotal, 0, 2) : "—"}
+        </TableCell>
+      )}
+      {colVis.freight && (
+        <TableCell className="text-end font-mono text-muted-foreground h-10">
+          {freight > 0 ? displayAmount(freight, 0, 2) : "—"}
+        </TableCell>
+      )}
+    </>
   );
 }

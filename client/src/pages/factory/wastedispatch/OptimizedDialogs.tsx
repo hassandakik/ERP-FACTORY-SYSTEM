@@ -17,7 +17,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 
 import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
-import { fmt, fmtKg } from "./utils";
+import { fmtKg } from "./utils";
+import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
+import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 
 export function ConfirmDisposalDialog({
   open,
@@ -52,30 +54,7 @@ export function ConfirmDisposalDialog({
           <p className="text-sm text-muted-foreground">
             You are about to remove the selected bales from stock as waste.
           </p>
-          <div className="space-y-1.5 rounded-md border border-destructive/20 bg-destructive/5 p-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Bales</span>
-              <span className="font-medium">{baleCount}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Total Weight</span>
-              <span className="font-medium">{fmtKg(weight)} kg</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Cost Written Off</span>
-              <span className="font-medium text-destructive">{fmt(cost)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Date</span>
-              <span className="font-medium">{dispatchDate}</span>
-            </div>
-            {notes && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Notes</span>
-                <span className="max-w-xs text-end font-medium">{notes}</span>
-              </div>
-            )}
-          </div>
+          <DisposalSummary {...{ baleCount, weight, cost, dispatchDate, notes }} />
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
@@ -165,6 +144,7 @@ export function PrintDispatchDialog({
   printData: { dispatch: PrintDispatch; bales: HistoryBale[] } | null;
   onClose: () => void;
 }) {
+  const fmt = useWasteDispatchMoney();
   return (
     <Dialog
       open={printData !== null}
@@ -198,11 +178,48 @@ export function PrintDispatchDialog({
             kind="print"
             variant="default"
             onClick={() => {
-              if (printData) printDispatchDocument(printData.dispatch, printData.bales);
+              if (printData) printDispatchDocument(printData.dispatch, printData.bales, fmt);
             }}
           />
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DisposalSummary({
+  baleCount,
+  weight,
+  cost,
+  dispatchDate,
+  notes,
+}: Pick<Parameters<typeof ConfirmDisposalDialog>[0], "baleCount" | "weight" | "cost" | "dispatchDate" | "notes">) {
+  return (
+    <div className="space-y-1.5 rounded-md border border-destructive/20 bg-destructive/5 p-3">
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Bales</span>
+        <span className="font-medium">{baleCount}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Total Weight</span>
+        <span className="font-medium">{fmtKg(weight)} kg</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Cost Written Off</span>
+        <span className="font-medium text-destructive">
+          <WasteDispatchViewingAmount value={cost} />
+        </span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Date</span>
+        <span className="font-medium">{dispatchDate}</span>
+      </div>
+      {notes && (
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">Notes</span>
+          <span className="max-w-xs text-end font-medium">{notes}</span>
+        </div>
+      )}
+    </div>
   );
 }

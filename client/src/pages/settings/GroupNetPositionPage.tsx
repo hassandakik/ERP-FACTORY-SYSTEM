@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, Info, RefreshCw, Scale } from "lucide-react";
@@ -16,15 +18,16 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount: formatDisplayAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const [asOfDate, setAsOfDate] = useState(todayStr());
   const [refreshGeneration, setRefreshGeneration] = useState(0);
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
 
   const formatAmount = (amount: number) => {
-    if (amount < 0) return `-${formatHistoricalBaseAmount(Math.abs(amount))}`;
-    return formatHistoricalBaseAmount(amount);
+    if (amount < 0) return `-${formatDisplayAmount(Math.abs(amount))}`;
+    return formatDisplayAmount(amount);
   };
 
   const { data, isLoading, error, refetch, isFetching } = useQuery<GroupNetPositionData>({
@@ -72,7 +75,8 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               Combined What We Have, What We Owe, and Net Position across active ERP companies. Supplier Partner,
-              Factory, and Properties are excluded.
+              Factory, and Properties are excluded. Amounts use a common USD basis and are shown in{" "}
+              {projection.currencyCode} using the active company’s display rate.
             </p>
           </div>
         </div>
@@ -94,7 +98,11 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
           <Button variant="outline" onClick={() => setRefreshGeneration((value) => value + 1)} disabled={isFetching}>
             <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh
           </Button>
-          <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
+          <div className="flex flex-col gap-1">
+            <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
+            <span className="text-[11px] text-muted-foreground text-center">Original USD workbook</span>
+          </div>
+          {data && <GroupViewingExport data={data} />}
         </div>
       </div>
 
@@ -152,7 +160,9 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                 </div>
               </CardContent>
             </Card>
-            <Card className={data.totals.netPosition >= 0 ? "border-success-soft-border" : "border-destructive-soft-border"}>
+            <Card
+              className={data.totals.netPosition >= 0 ? "border-success-soft-border" : "border-destructive-soft-border"}
+            >
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -171,64 +181,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             </Card>
           </div>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div>
-                  <CardTitle className="text-base">Company Overview</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {data.companyCount} companies included · as of {data.asOfDate}
-                  </p>
-                </div>
-                <Badge variant="outline">Group total: {formatAmount(data.totals.netPosition)}</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0 overflow-x-auto">
-              <MobileCardsTable className="w-full min-w-[720px] text-sm">
-                <thead>
-                  <tr className="border-b text-start text-xs text-muted-foreground">
-                    <th className="py-2 pe-4 font-medium">Company</th>
-                    <th className="py-2 px-3 text-end font-medium">What We Have</th>
-                    <th className="py-2 px-3 text-end font-medium">What We Owe</th>
-                    <th className="py-2 ps-3 text-end font-medium">Net Position</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.companies.map((company) => (
-                    <tr key={company.companyId} className="border-b border-border/50 last:border-0">
-                      <td className="py-3 pe-4">
-                        <div className="font-medium">{company.companyName}</div>
-                        <div className="text-xs text-muted-foreground">{company.companyCode}</div>
-                      </td>
-                      <td className="py-3 px-3 text-end font-mono tabular-nums text-success-soft-foreground">
-                        {formatAmount(company.forUsTotal)}
-                      </td>
-                      <td className="py-3 px-3 text-end font-mono tabular-nums text-destructive-soft-foreground">
-                        {formatAmount(company.onUsTotal)}
-                      </td>
-                      <td
-                        className={`py-3 ps-3 text-end font-mono tabular-nums font-semibold ${company.netPosition >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                      >
-                        {formatAmount(company.netPosition)}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="bg-muted/30 font-semibold">
-                    <td className="py-3 pe-4">GROUP TOTAL</td>
-                    <td className="py-3 px-3 text-end font-mono tabular-nums">
-                      {formatAmount(data.totals.forUsTotal)}
-                    </td>
-                    <td className="py-3 px-3 text-end font-mono tabular-nums">
-                      {formatAmount(data.totals.onUsTotal)}
-                    </td>
-                    <td className="py-3 ps-3 text-end font-mono tabular-nums">
-                      {formatAmount(data.totals.netPosition)}
-                    </td>
-                  </tr>
-                </tbody>
-              </MobileCardsTable>
-            </CardContent>
-          </Card>
+          <GroupCompanyOverview data={data} formatAmount={formatAmount} />
 
           <div className="rounded-xl border border-blue-500/20 bg-blue-500/4 px-4 py-3 flex items-start gap-3 text-sm">
             <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
@@ -253,5 +206,93 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
         </>
       )}
     </div>
+  );
+}
+
+function GroupViewingExport({ data }: { data: GroupNetPositionData }) {
+  const projection = useUsdReportProjection();
+  if (projection.currencyCode === "USD") return null;
+  return (
+    <RowsExportMenu
+      title={"Group net position — " + projection.currencyCode + " display summary"}
+      rows={data.companies}
+      columns={[
+        { header: "Company", value: (row) => row.companyName },
+        { header: "What We Have", value: (row) => projection.amount(row.forUsTotal), type: "money" },
+        { header: "What We Owe", value: (row) => projection.amount(row.onUsTotal), type: "money" },
+        { header: "Net Position", value: (row) => projection.amount(row.netPosition), type: "money" },
+      ]}
+      footer={[
+        "GROUP TOTAL",
+        projection.amount(data.totals.forUsTotal),
+        projection.amount(data.totals.onUsTotal),
+        projection.amount(data.totals.netPosition),
+      ]}
+      currencyCode={projection.currencyCode}
+      resource="erp.analytics"
+    />
+  );
+}
+
+function GroupCompanyOverview({
+  data,
+  formatAmount,
+}: {
+  data: GroupNetPositionData;
+  formatAmount: (amount: number) => string;
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <CardTitle className="text-base">Company Overview</CardTitle>
+            <p className="text-xs text-muted-foreground mt-1">
+              {data.companyCount} companies included · as of {data.asOfDate}
+            </p>
+          </div>
+          <Badge variant="outline">Group total: {formatAmount(data.totals.netPosition)}</Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0 overflow-x-auto">
+        <MobileCardsTable className="w-full min-w-[720px] text-sm">
+          <thead>
+            <tr className="border-b text-start text-xs text-muted-foreground">
+              <th className="py-2 pe-4 font-medium">Company</th>
+              <th className="py-2 px-3 text-end font-medium">What We Have</th>
+              <th className="py-2 px-3 text-end font-medium">What We Owe</th>
+              <th className="py-2 ps-3 text-end font-medium">Net Position</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.companies.map((company) => (
+              <tr key={company.companyId} className="border-b border-border/50 last:border-0">
+                <td className="py-3 pe-4">
+                  <div className="font-medium">{company.companyName}</div>
+                  <div className="text-xs text-muted-foreground">{company.companyCode}</div>
+                </td>
+                <td className="py-3 px-3 text-end font-mono tabular-nums text-success-soft-foreground">
+                  {formatAmount(company.forUsTotal)}
+                </td>
+                <td className="py-3 px-3 text-end font-mono tabular-nums text-destructive-soft-foreground">
+                  {formatAmount(company.onUsTotal)}
+                </td>
+                <td
+                  className={`py-3 ps-3 text-end font-mono tabular-nums font-semibold ${company.netPosition >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+                >
+                  {formatAmount(company.netPosition)}
+                </td>
+              </tr>
+            ))}
+            <tr className="bg-muted/30 font-semibold">
+              <td className="py-3 pe-4">GROUP TOTAL</td>
+              <td className="py-3 px-3 text-end font-mono tabular-nums">{formatAmount(data.totals.forUsTotal)}</td>
+              <td className="py-3 px-3 text-end font-mono tabular-nums">{formatAmount(data.totals.onUsTotal)}</td>
+              <td className="py-3 ps-3 text-end font-mono tabular-nums">{formatAmount(data.totals.netPosition)}</td>
+            </tr>
+          </tbody>
+        </MobileCardsTable>
+      </CardContent>
+    </Card>
   );
 }

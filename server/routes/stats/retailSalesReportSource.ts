@@ -98,7 +98,8 @@ function retailReportQuery(companyIds: number[], filters: RetailReportFilters) {
 /** Raw rows used by the existing detail and Excel report clients. */
 export async function loadRetailSalesReportRows(companyId: number, filters: RetailReportFilters) {
   const { cte, values } = retailReportQuery([companyId], filters);
-  const result = await pool.query(`
+  const result = await pool.query(
+    `
     ${cte}
     SELECT id, voucher_id AS "voucherId", voucher_number AS "voucherNumber",
       voucher_date::text AS "voucherDate", location_id AS "locationId", location_name AS "locationName",
@@ -114,7 +115,9 @@ export async function loadRetailSalesReportRows(companyId: number, filters: Reta
         ((total_sales - configured_price * quantity) / (configured_price * quantity) * 100)::float8 ELSE 0 END AS "configuredProfitPercentage",
       is_credit_sale AS "isCreditSale", customer_name AS "customerName", created_at AS "createdAt"
     FROM filtered ORDER BY voucher_date, id
-  `, values);
+  `,
+    values
+  );
   return result.rows;
 }
 
@@ -129,20 +132,31 @@ export async function loadRetailLocationSales(companyId: number, filters: Retail
     totalQuantity: string;
     totalSales: string;
     totalTransactions: string;
-  }>(`
-    ${cte}
+    usdSaleAmounts: string[];
+  }>(
+    `
+    ${cte},
+    sale_totals AS (
+      SELECT location_id, location_name, location_code, is_credit_sale, voucher_id,
+        sum(quantity) AS quantity, sum(total_sales) AS total_sales
+      FROM filtered GROUP BY location_id, location_name, location_code, is_credit_sale, voucher_id
+    )
     SELECT location_id AS "locationId", location_name AS "locationName",
       location_code AS "locationCode", is_credit_sale AS "isCreditSale",
       sum(quantity)::text AS "totalQuantity", sum(total_sales)::text AS "totalSales",
-      count(DISTINCT voucher_id)::text AS "totalTransactions"
-    FROM filtered GROUP BY location_id, location_name, location_code, is_credit_sale
-  `, values);
+      count(*)::text AS "totalTransactions",
+      array_agg(total_sales::text) AS "usdSaleAmounts"
+    FROM sale_totals GROUP BY location_id, location_name, location_code, is_credit_sale
+  `,
+    values
+  );
   return result.rows;
 }
 
 export async function loadRetailSalesTransactions(companyId: number, filters: RetailReportFilters) {
   const { cte, values } = retailReportQuery([companyId], filters);
-  const result = await pool.query(`
+  const result = await pool.query(
+    `
     ${cte}
     SELECT voucher_id AS id, voucher_number AS "voucherNumber", voucher_date::text AS "voucherDate",
       sale_created_at AS "createdAt", customer_name AS "customerName",
@@ -155,6 +169,8 @@ export async function loadRetailSalesTransactions(companyId: number, filters: Re
     FROM filtered
     GROUP BY voucher_id, voucher_number, voucher_date, sale_created_at, customer_name, payment_account_name
     ORDER BY voucher_date DESC, sale_created_at DESC
-  `, values);
+  `,
+    values
+  );
   return result.rows;
 }

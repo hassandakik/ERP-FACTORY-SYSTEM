@@ -2,9 +2,17 @@ import { useId, useMemo, useState } from "react";
 import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
 import { createColumnHeaderContract, type HeaderSelection } from "@shared/columnHeaderFilters";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
-import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet, type ColumnValues } from "@shared/loadedColumnHeaders";
 import {
-  combinedInventoryFields, combinedInventoryKinds, combinedInventoryLabels, combinedInventoryValues,
+  applyLoadedColumnHeaders,
+  loadedColumnFacet,
+  searchLoadedColumnFacet,
+  type ColumnValues,
+} from "@shared/loadedColumnHeaders";
+import {
+  combinedInventoryFields,
+  combinedInventoryKinds,
+  combinedInventoryLabels,
+  combinedInventoryValues,
   type CombinedInventoryField,
 } from "./combinedInventoryColumnFilters";
 import type { CombinedStockRow, InventoryLocationOption } from "./locationInventoryTypes";
@@ -19,27 +27,7 @@ export function useCombinedInventoryHeaderFilters(
   canFilterCost = false,
   scopeKey = ""
 ) {
-  const fields = [
-    ...combinedInventoryFields.filter((field) => field !== "category" || showCategory),
-    ...locations.map((loc) => `location:${loc.id}` as const),
-    ...(canFilterCost ? ["avgCost", "totalValue"] as const : []),
-  ] satisfies CombinedInventoryField[];
-  const labels = {
-    ...combinedInventoryLabels,
-    ...Object.fromEntries(locations.map((loc) => [`location:${loc.id}`, loc.name])),
-    avgCost: "Avg Cost", totalValue: "Total Value",
-  } as Record<CombinedInventoryField, string>;
-  const kinds = {
-    ...combinedInventoryKinds,
-    ...Object.fromEntries(locations.map((loc) => [`location:${loc.id}`, "number"])),
-    avgCost: "number", totalValue: "number",
-  } as Record<CombinedInventoryField, HeaderKind>;
-  const values = {
-    ...combinedInventoryValues,
-    ...Object.fromEntries(locations.map((loc) => [`location:${loc.id}`, (row: CombinedStockRow) => String(row.qtyByLocationName[loc.name] ?? 0)])),
-    avgCost: (row: CombinedStockRow) => Number.isFinite(row.avgCost) ? String(row.avgCost) : null,
-    totalValue: (row: CombinedStockRow) => Number.isFinite(row.totalValue) ? String(row.totalValue) : null,
-  } as ColumnValues<CombinedStockRow, CombinedInventoryField>;
+  const { fields, labels, kinds, values } = useCombinedInventoryColumns(locations, showCategory, canFilterCost);
   const scope = JSON.stringify([scopeKey, fields, locations.map((loc) => loc.name)]);
   const contract = createColumnHeaderContract(fields, kinds, true);
   const [saved, setSaved] = useState<{ scope: string; encoded: string | null }>({ scope, encoded: null });
@@ -48,9 +36,13 @@ export function useCombinedInventoryHeaderFilters(
   const state = contract.parse(encoded ?? undefined) ?? contract.empty;
   const instance = useId();
   const filteredCombinedRows = applyLoadedColumnHeaders(baseRows, state, values, kinds);
-  const facets = useMemo(() => Object.fromEntries(fields.map((field) => [
-    field, loadedColumnFacet(baseRows, state, values, field, kinds),
-  ])) as Record<CombinedInventoryField, (string | null)[]>, [baseRows, state, values, kinds, fields]);
+  const facets = useMemo(
+    () =>
+      Object.fromEntries(
+        fields.map((field) => [field, loadedColumnFacet(baseRows, state, values, field, kinds)])
+      ) as Record<CombinedInventoryField, (string | null)[]>,
+    [baseRows, state, values, kinds, fields]
+  );
   function save(next: typeof state) {
     if (!contract.fits(next)) return "Too many selected values.";
     setSaved({ scope, encoded: contract.encode(next) });
@@ -68,7 +60,11 @@ export function useCombinedInventoryHeaderFilters(
           strictComparisons: true,
           current: state.conditions?.[field],
           save: (condition) => {
-            const next = { ...state, filters: { ...state.filters }, conditions: { ...state.conditions, [field]: condition } };
+            const next = {
+              ...state,
+              filters: { ...state.filters },
+              conditions: { ...state.conditions, [field]: condition },
+            };
             delete next.filters[field];
             return save(next);
           },
@@ -87,6 +83,60 @@ export function useCombinedInventoryHeaderFilters(
       />
     );
   }
-  return { fields, filteredCombinedRows, filtersActive: encoded !== null, menu, sortActive: !!state.sort,
-    reset: () => setSaved({ scope, encoded: null }) };
+  return {
+    fields,
+    filteredCombinedRows,
+    filtersActive: encoded !== null,
+    menu,
+    sortActive: !!state.sort,
+    reset: () => setSaved({ scope, encoded: null }),
+  };
+}
+
+function useCombinedInventoryColumns(
+  locations: readonly InventoryLocationOption[],
+  showCategory: boolean,
+  canFilterCost: boolean
+) {
+  const fields = useMemo(
+    () =>
+      [
+        ...combinedInventoryFields.filter((field) => field !== "category" || showCategory),
+        ...locations.map((loc) => `location:${loc.id}` as const),
+        ...(canFilterCost ? (["avgCost", "totalValue"] as const) : []),
+      ] satisfies CombinedInventoryField[],
+    [locations, showCategory, canFilterCost]
+  );
+  const labels = {
+    ...combinedInventoryLabels,
+    ...Object.fromEntries(locations.map((loc) => [`location:${loc.id}`, loc.name])),
+    avgCost: "Avg Cost",
+    totalValue: "Total Value",
+  } as Record<CombinedInventoryField, string>;
+  const kinds = useMemo(
+    () =>
+      ({
+        ...combinedInventoryKinds,
+        ...Object.fromEntries(locations.map((loc) => [`location:${loc.id}`, "number"])),
+        avgCost: "number",
+        totalValue: "number",
+      }) as Record<CombinedInventoryField, HeaderKind>,
+    [locations]
+  );
+  const values = useMemo(
+    () =>
+      ({
+        ...combinedInventoryValues,
+        ...Object.fromEntries(
+          locations.map((loc) => [
+            `location:${loc.id}`,
+            (row: CombinedStockRow) => String(row.qtyByLocationName[loc.name] ?? 0),
+          ])
+        ),
+        avgCost: (row: CombinedStockRow) => (Number.isFinite(row.avgCost) ? String(row.avgCost) : null),
+        totalValue: (row: CombinedStockRow) => (Number.isFinite(row.totalValue) ? String(row.totalValue) : null),
+      }) as ColumnValues<CombinedStockRow, CombinedInventoryField>,
+    [locations]
+  );
+  return { fields, labels, kinds, values };
 }

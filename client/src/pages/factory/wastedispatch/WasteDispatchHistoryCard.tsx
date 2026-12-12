@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, History, Trash2 } from "lucide-react";
 import type { WasteDispatchHistoryBale } from "./types";
-import { fmt, fmtKg } from "./utils";
+import { fmtKg } from "./utils";
+import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { EmptyState } from "@/components/ui/page-state";
@@ -74,7 +75,7 @@ export function WasteDispatchHistoryCard({
                         {fmtKg(parseFloat(String(d.totalWeightKg || "0")))} kg
                       </span>
                       <Badge variant="outline" className="text-destructive border-destructive/30 text-xs">
-                        {fmt(parseFloat(String(d.totalCostWrittenOff || "0")))}
+                        <WasteDispatchViewingAmount value={parseFloat(String(d.totalCostWrittenOff || "0"))} />
                       </Badge>
                       <ExportButton
                         kind="print"
@@ -103,63 +104,7 @@ export function WasteDispatchHistoryCard({
                     </div>
                   </div>
 
-                  {isOpen && (
-                    <div className="bg-muted/30 px-4 pb-4 pt-1">
-                      {d.notes && (
-                        <p className="text-xs text-muted-foreground mb-2">
-                          <span className="font-medium">Note:</span> {d.notes}
-                        </p>
-                      )}
-                      {dispatchBales.length > 0 ? (
-                        <MobileCardsTable className="w-full text-xs mt-1 border-collapse">
-                          <thead>
-                            <tr className="border-b">
-                              <th className="text-start py-1.5 font-semibold text-muted-foreground">Reference</th>
-                              <th className="text-start py-1.5 font-semibold text-muted-foreground">Product</th>
-                              <th className="text-end py-1.5 font-semibold text-muted-foreground">Weight (kg)</th>
-                              <th className="text-end py-1.5 font-semibold text-muted-foreground">Cost W/O</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {dispatchBales.map((b: WasteDispatchHistoryBale) => (
-                              <tr key={b.id} className="border-b border-border/40 last:border-0">
-                                <td className="py-1 font-mono text-primary">{b.referenceNumber}</td>
-                                <td className="py-1">{b.productName}</td>
-                                <td className="py-1 text-end">{fmtKg(parseFloat(String(b.weightKg || "0")))}</td>
-                                <td className="py-1 text-end">{fmt(parseFloat(String(b.totalCost || "0")))}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                          <tfoot>
-                            <tr className="border-t font-semibold">
-                              <td className="pt-1.5" colSpan={2}>
-                                TOTAL — {dispatchBales.length} bale{dispatchBales.length !== 1 ? "s" : ""}
-                              </td>
-                              <td className="pt-1.5 text-end">
-                                {fmtKg(
-                                  dispatchBales.reduce(
-                                    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.weightKg || 0)),
-                                    0
-                                  )
-                                )}
-                              </td>
-                              <td className="pt-1.5 text-end text-destructive">
-                                {fmt(
-                                  dispatchBales.reduce(
-                                    (s: number, b: WasteDispatchHistoryBale) =>
-                                      s + parseFloat(String(b.totalCost || 0)),
-                                    0
-                                  )
-                                )}
-                              </td>
-                            </tr>
-                          </tfoot>
-                        </MobileCardsTable>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">No bale details available.</p>
-                      )}
-                    </div>
-                  )}
+                  {isOpen && <DispatchHistoryDetails d={d} dispatchBales={dispatchBales} />}
                 </div>
               );
             })}
@@ -185,5 +130,73 @@ export function WasteDispatchHistoryCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function DispatchHistoryDetails({
+  d,
+  dispatchBales,
+}: {
+  d: ReturnType<typeof useWasteDispatchState>["history"][number];
+  dispatchBales: WasteDispatchHistoryBale[];
+}) {
+  return (
+    <div className="bg-muted/30 px-4 pb-4 pt-1">
+      {d.notes && (
+        <p className="text-xs text-muted-foreground mb-2">
+          <span className="font-medium">Note:</span> {d.notes}
+        </p>
+      )}
+      {dispatchBales.length > 0 ? (
+        <MobileCardsTable className="w-full text-xs mt-1 border-collapse">
+          <thead>
+            <tr className="border-b">
+              <th className="text-start py-1.5 font-semibold text-muted-foreground">Reference</th>
+              <th className="text-start py-1.5 font-semibold text-muted-foreground">Product</th>
+              <th className="text-end py-1.5 font-semibold text-muted-foreground">Weight (kg)</th>
+              <th className="text-end py-1.5 font-semibold text-muted-foreground">Cost W/O</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dispatchBales.map((b: WasteDispatchHistoryBale) => (
+              <tr key={b.id} className="border-b border-border/40 last:border-0">
+                <td className="py-1 font-mono text-primary">{b.referenceNumber}</td>
+                <td className="py-1">{b.productName}</td>
+                <td className="py-1 text-end">{fmtKg(parseFloat(String(b.weightKg || "0")))}</td>
+                <td className="py-1 text-end">
+                  <WasteDispatchViewingAmount value={parseFloat(String(b.totalCost || "0"))} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t font-semibold">
+              <td className="pt-1.5" colSpan={2}>
+                TOTAL — {dispatchBales.length} bale{dispatchBales.length !== 1 ? "s" : ""}
+              </td>
+              <td className="pt-1.5 text-end">
+                {fmtKg(
+                  dispatchBales.reduce(
+                    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.weightKg || 0)),
+                    0
+                  )
+                )}
+              </td>
+              <td className="pt-1.5 text-end text-destructive">
+                <WasteDispatchViewingAmount
+                  value={dispatchBales.reduce(
+                    (s: number, b: WasteDispatchHistoryBale) =>
+                      s + parseFloat(String(b.totalCost || 0)),
+                    0
+                  )}
+                />
+              </td>
+            </tr>
+          </tfoot>
+        </MobileCardsTable>
+      ) : (
+        <p className="text-xs text-muted-foreground">No bale details available.</p>
+      )}
+    </div>
   );
 }

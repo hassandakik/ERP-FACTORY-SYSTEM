@@ -19,13 +19,11 @@ import { FormGrid } from "@/components/ui/form";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsdText } from "@/components/ViewUsd";
 
 import type { SheetsAndSacksItem } from "../types";
 import { TYPES } from "../utils";
 import { ColorPicker } from "./ColorPicker";
-
-const usd = (value: string | number) => formatUsd(parseFloat(String(value) || "0"), 2);
 
 const itemSchema = z.object({
   type: z.string(),
@@ -162,7 +160,7 @@ export function ItemFormDialog({
       />
       <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Total value</span>
-        <span className="font-mono font-semibold">{usd(totalValue)}</span>
+        <ViewUsdText className="font-mono font-semibold" value={totalValue} />
       </div>
       <div className="space-y-1.5">
         <p className="text-sm font-medium">Row Color</p>

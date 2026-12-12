@@ -30,12 +30,12 @@ export function useAccountsLegacyDialogsState() {
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateBankAccount = recordChanges.canCreate("POST", API.bankAccounts.list.path);
   const { formatDisplayDate } = useDateFormat();
-  const { formatAmount, formatHistoricalBaseAmount, isMultiCurrency } = useCurrencyContext();
+  const { formatAmount, isMultiCurrency } = useCurrencyContext();
 
-  // Account-list and statement balances are historical base values. They must
-  // not change when the user changes the current display-rate preference.
+  // Only the presentation changes with the currency switch; the booked
+  // account balance and statement running balance remain in base values.
   function formatAmountForAccount(amount: number, _accountType?: string): string {
-    return formatHistoricalBaseAmount(amount);
+    return formatAmount(amount);
   }
   const { data: myErpPages } = useQuery<{ hiddenErpCostFields?: string[] }>({
     ...erpPageAccessQueryOptions(selectedCompany?.id, true),

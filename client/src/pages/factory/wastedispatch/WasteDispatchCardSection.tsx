@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { fmt, fmtKg } from "./utils";
+import { fmtKg } from "./utils";
+import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -153,13 +154,13 @@ export function WasteDispatchCardSection({
                           className="py-2 px-3 text-end text-xs text-muted-foreground"
                           onClick={() => toggleExpandGroup(group.key)}
                         >
-                          {group.avgRate > 0 ? fmt(group.avgRate) : "—"}
+                          <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
                         </TableCell>
                         <TableCell
                           className="py-2 px-3 text-end text-sm font-medium"
                           onClick={() => toggleExpandGroup(group.key)}
                         >
-                          {group.totalCost > 0 ? fmt(group.totalCost) : "—"}
+                          <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
                         </TableCell>
                       </TableRow>
 
@@ -189,10 +190,10 @@ export function WasteDispatchCardSection({
                             <TableCell className="py-1.5 px-3 text-end text-xs">1</TableCell>
                             <TableCell className="py-1.5 px-3 text-end text-xs">{fmtKg(b.weightKg)}</TableCell>
                             <TableCell className="py-1.5 px-3 text-end text-xs text-muted-foreground">
-                              {b.totalCost > 0 ? fmt(b.totalCost) : "—"}
+                              <WasteDispatchViewingAmount value={b.totalCost} positiveOnly />
                             </TableCell>
                             <TableCell className="py-1.5 px-3 text-end text-xs">
-                              {b.totalCost > 0 ? fmt(b.totalCost) : "—"}
+                              <WasteDispatchViewingAmount value={b.totalCost} positiveOnly />
                             </TableCell>
                           </TableRow>
                         ))}
@@ -201,25 +202,41 @@ export function WasteDispatchCardSection({
                 })}
 
                 {/* Grand total row */}
-                <TableRow className="bg-muted/50 font-bold border-t-2">
-                  <TableCell className="py-2 px-3"></TableCell>
-                  <TableCell className="py-2 px-3 text-xs" colSpan={2}>
-                    TOTAL — {productGroups.length} product{productGroups.length !== 1 ? "s" : ""}
-                  </TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
-                    {grandTotals.bales > 0 && grandTotals.cost > 0 ? fmt(grandTotals.cost / grandTotals.bales) : "—"}
-                  </TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs">
-                    {grandTotals.cost > 0 ? fmt(grandTotals.cost) : "—"}
-                  </TableCell>
-                </TableRow>
+                <WasteGrandTotalRow grandTotals={grandTotals} productCount={productGroups.length} />
               </TableBody>
             </Table>
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function WasteGrandTotalRow({
+  grandTotals,
+  productCount,
+}: {
+  grandTotals: ReturnType<typeof useWasteDispatchState>["grandTotals"];
+  productCount: number;
+}) {
+  return (
+    <TableRow className="bg-muted/50 font-bold border-t-2">
+      <TableCell className="py-2 px-3"></TableCell>
+      <TableCell className="py-2 px-3 text-xs" colSpan={2}>
+        TOTAL — {productCount} product{productCount !== 1 ? "s" : ""}
+      </TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
+        {grandTotals.bales > 0 ? (
+          <WasteDispatchViewingAmount value={grandTotals.cost / grandTotals.bales} positiveOnly />
+        ) : (
+          "—"
+        )}
+      </TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs">
+        <WasteDispatchViewingAmount value={grandTotals.cost} positiveOnly />
+      </TableCell>
+    </TableRow>
   );
 }

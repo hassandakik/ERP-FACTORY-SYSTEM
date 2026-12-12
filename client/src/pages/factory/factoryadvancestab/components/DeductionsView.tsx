@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * DeductionsView — extracted sub-component.
  *
@@ -23,7 +24,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { FactoryWorker } from "@shared/schema";
 
-import { fmt } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useDeductionsViewState } from "./useDeductionsViewState";
 
@@ -57,7 +57,15 @@ export function DeductionsView() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / 100));
   const currentPage = Math.min(page, pageCount);
   useEffect(() => setPage(1), [filterWorker, filterStatus]);
-  if (isError) return <div role="alert" className="space-y-2 p-4"><p>{error?.message ?? "Complete deductions are unavailable."}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
+  if (isError)
+    return (
+      <div role="alert" className="space-y-2 p-4">
+        <p>{error?.message ?? "Complete deductions are unavailable."}</p>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   if (isLoading) return <p role="status">Loading complete worker deductions…</p>;
   return (
     <div className="space-y-4">
@@ -65,7 +73,9 @@ export function DeductionsView() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Pending Deductions</p>
-            <p className="text-xl font-bold font-mono text-destructive">{fmt(pendingTotal)}</p>
+            <p className="text-xl font-bold font-mono text-destructive">
+              <ViewUsd value={pendingTotal} />
+            </p>
             <p className="text-xs text-muted-foreground">{pendingCount} item(s) — applied at next payroll run</p>
           </CardContent>
         </Card>
@@ -161,7 +171,7 @@ export function DeductionsView() {
                         className="text-end font-mono text-destructive"
                         data-testid={`text-deduction-amount-${d.id}`}
                       >
-                        {fmt(d.amount)}
+                        <ViewUsd value={d.amount} />
                       </TableCell>
                       <TableCell>
                         <Badge variant={d.applied ? "secondary" : "outline"} className="text-xs">
@@ -190,108 +200,156 @@ export function DeductionsView() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{filtered.length} matching deductions · Page {currentPage} / {pageCount}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {filtered.length} matching deductions · Page {currentPage} / {pageCount}
+        </span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+            Previous
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={currentPage >= pageCount}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
 
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent data-testid="dialog-add-deduction">
-          <DialogHeader>
-            <DialogTitle>Add Worker Deduction</DialogTitle>
-            <DialogDescription>
-              This deduction will be applied when payroll is next generated for this worker.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label>Worker</Label>
-              <Select value={form.workerId} onValueChange={(v) => setForm((f) => ({ ...f, workerId: v }))}>
-                <SelectTrigger data-testid="select-deduction-worker">
-                  <SelectValue placeholder="Select worker" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(workers as FactoryWorker[])
-                    .filter((w) => w.active)
-                    .map((w) => (
-                      <SelectItem key={w.id} value={String(w.id)}>
-                        {w.fullName}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Amount</Label>
-                <NumericInput
-                  step="0.01"
-                  min="0.01"
-                  value={form.amount}
-                  onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-                  placeholder="0.00"
-                  data-testid="input-deduction-amount"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Date</Label>
-                <Input
-                  type="date"
-                  value={form.deductionDate}
-                  onChange={(e) => setForm((f) => ({ ...f, deductionDate: e.target.value }))}
-                  data-testid="input-deduction-date"
-                />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label>Reason (optional)</Label>
-              <Input
-                value={form.reason}
-                onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
-                placeholder="e.g. Uniform, equipment damage…"
-                data-testid="input-deduction-reason"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => createMutation.mutate()}
-              disabled={!form.workerId || !form.amount || !form.deductionDate || createMutation.isPending}
-              data-testid="button-submit-deduction"
-            >
-              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
-              Save Deduction
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AddDeductionDialog {...{ addOpen, setAddOpen, form, setForm, workers, createMutation }} />
+      <DeleteDeductionDialog {...{ deleteTarget, setDeleteTarget, deleteMutation }} />
+    </div>
+  );
+}
 
-      <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <DialogContent data-testid="dialog-confirm-delete-deduction">
-          <DialogHeader>
-            <DialogTitle>Delete Deduction</DialogTitle>
-            <DialogDescription>
-              Delete the {fmt(deleteTarget?.amount)} deduction for {deleteTarget?.workerName}? This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() =>
-                deleteTarget && deleteMutation.mutate({ workerId: deleteTarget.workerId, id: deleteTarget.id })
-              }
-              disabled={deleteMutation.isPending}
-              data-testid="button-confirm-delete-deduction"
-            >
-              {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+type DeductionState = ReturnType<typeof useDeductionsViewState>;
+
+function AddDeductionDialog({
+  addOpen,
+  setAddOpen,
+  form,
+  setForm,
+  workers,
+  createMutation,
+}: Pick<DeductionState, "addOpen" | "setAddOpen" | "form" | "setForm" | "workers" | "createMutation">) {
+  return (
+    <Dialog open={addOpen} onOpenChange={setAddOpen}>
+      <DialogContent data-testid="dialog-add-deduction">
+        <DialogHeader>
+          <DialogTitle>Add Worker Deduction</DialogTitle>
+          <DialogDescription>
+            This deduction will be applied when payroll is next generated for this worker.
+          </DialogDescription>
+        </DialogHeader>
+        <DeductionFormFields {...{ form, setForm, workers }} />
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setAddOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => createMutation.mutate()}
+            disabled={!form.workerId || !form.amount || !form.deductionDate || createMutation.isPending}
+            data-testid="button-submit-deduction"
+          >
+            {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
+            Save Deduction
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteDeductionDialog({
+  deleteTarget,
+  setDeleteTarget,
+  deleteMutation,
+}: Pick<DeductionState, "deleteTarget" | "setDeleteTarget" | "deleteMutation">) {
+  return (
+    <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+      <DialogContent data-testid="dialog-confirm-delete-deduction">
+        <DialogHeader>
+          <DialogTitle>Delete Deduction</DialogTitle>
+          <DialogDescription>
+            Delete the <ViewUsd value={deleteTarget?.amount} /> deduction for {deleteTarget?.workerName}? This cannot be
+            undone.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() =>
+              deleteTarget && deleteMutation.mutate({ workerId: deleteTarget.workerId, id: deleteTarget.id })
+            }
+            disabled={deleteMutation.isPending}
+            data-testid="button-confirm-delete-deduction"
+          >
+            {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
+            Delete
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "form" | "setForm" | "workers">) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label>Worker</Label>
+        <Select value={form.workerId} onValueChange={(v) => setForm((f) => ({ ...f, workerId: v }))}>
+          <SelectTrigger data-testid="select-deduction-worker">
+            <SelectValue placeholder="Select worker" />
+          </SelectTrigger>
+          <SelectContent>
+            {(workers as FactoryWorker[])
+              .filter((w) => w.active)
+              .map((w) => (
+                <SelectItem key={w.id} value={String(w.id)}>
+                  {w.fullName}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1">
+          <Label>Amount</Label>
+          <NumericInput
+            step="0.01"
+            min="0.01"
+            value={form.amount}
+            onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+            placeholder="0.00"
+            data-testid="input-deduction-amount"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label>Date</Label>
+          <Input
+            type="date"
+            value={form.deductionDate}
+            onChange={(e) => setForm((f) => ({ ...f, deductionDate: e.target.value }))}
+            data-testid="input-deduction-date"
+          />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label>Reason (optional)</Label>
+        <Input
+          value={form.reason}
+          onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
+          placeholder="e.g. Uniform, equipment damage…"
+          data-testid="input-deduction-reason"
+        />
+      </div>
     </div>
   );
 }

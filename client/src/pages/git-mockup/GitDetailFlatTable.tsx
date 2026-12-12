@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { cn } from "@/lib/utils";
 import { fmtD, getRealRowBg, parseNum } from "./helpers";
 import { gitFlatFields, gitFlatKinds, gitFlatLabels, gitFlatValues, gitDetailTotals } from "./gitFlatHeaders";
@@ -12,6 +12,7 @@ import type { EnrichedContainerApi } from "./types";
 const columns = defineLoadedTableColumns(gitFlatFields, gitFlatLabels, gitFlatKinds, gitFlatValues);
 
 export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi[]; scope: string }) {
+  const formatUsd = useDisplayUsdFormatter();
   const isPhone = useErpPhoneLayout();
   const menu = useLoadedTableColumnMenus(rows, columns, scope, "git-flat");
   const filtered = menu.filteredRows;
@@ -77,7 +78,9 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 <TableCell>{fmtD(gitFlatValues.border(r))}</TableCell>
                 <TableCell className={cn(r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
                   {fmtD(gitFlatValues.maxOffload(r))}
-                  {r.daysDelayed ? <span className="ms-1 text-destructive-soft-foreground text-[11px]">+{r.daysDelayed}d</span> : null}
+                  {r.daysDelayed ? (
+                    <span className="ms-1 text-destructive-soft-foreground text-[11px]">+{r.daysDelayed}d</span>
+                  ) : null}
                 </TableCell>
                 <TableCell className="text-center">
                   {r.docReceived ? (
@@ -99,20 +102,35 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 </TableCell>
               </TableRow>
             ))}
-            <TableRow className="border-t-2 font-semibold bg-muted/40">
-              <TableCell className="text-center">
-                {menu.active ? "Displayed totals" : "Totals"} ({filtered.length})
-              </TableCell>
-              <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
-              <TableCell colSpan={8} />
-              <TableCell className="text-end">{formatUsd(totals.fee, 0)}</TableCell>
-              <TableCell />
-              <TableCell className="text-end">{formatUsd(totals.duty, 0)}</TableCell>
-              <TableCell colSpan={1} />
-            </TableRow>
+            <GitFlatTotalsRow totals={totals} active={menu.active} count={filtered.length} />
           </TableBody>
         </Table>
       </div>
     </section>
+  );
+}
+
+function GitFlatTotalsRow({
+  totals,
+  active,
+  count,
+}: {
+  totals: ReturnType<typeof gitDetailTotals>;
+  active: boolean;
+  count: number;
+}) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <TableRow className="border-t-2 font-semibold bg-muted/40">
+      <TableCell className="text-center">
+        {active ? "Displayed totals" : "Totals"} ({count})
+      </TableCell>
+      <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
+      <TableCell colSpan={8} />
+      <TableCell className="text-end">{formatUsd(totals.fee, 0)}</TableCell>
+      <TableCell />
+      <TableCell className="text-end">{formatUsd(totals.duty, 0)}</TableCell>
+      <TableCell colSpan={1} />
+    </TableRow>
   );
 }

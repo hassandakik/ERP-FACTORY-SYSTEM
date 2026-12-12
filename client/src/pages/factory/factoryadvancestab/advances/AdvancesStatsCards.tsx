@@ -1,7 +1,7 @@
 // Extracted from ./AdvancesPanel.tsx
 import { Banknote, Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmt } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function AdvancesStatsCards({
   isLoading,
@@ -10,6 +10,7 @@ export function AdvancesStatsCards({
   isLoading: boolean;
   stats: { totalGiven: number; totalOutstanding: number; outstandingCount: number; total: number };
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="flex flex-wrap gap-3">
       {isLoading ? (

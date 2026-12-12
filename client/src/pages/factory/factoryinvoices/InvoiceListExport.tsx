@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { projectUsdMoneyColumns } from "@/lib/usdReportProjection";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 
 import { getFactoryInvoiceDate, getOverloadedBales, getRemainingBales } from "./invoiceCalculations";
@@ -104,6 +106,7 @@ interface InvoiceListExportProps {
 
 /** Excel export of the Factory Invoices table: the filtered orders and the visible columns. */
 export function InvoiceListExport({ orders, isColumnVisible, formatDisplayDate, period }: InvoiceListExportProps) {
+  const projection = useUsdReportProjection();
   const columns: OrderColumns = [
     { header: "Customer", value: (order) => order.customerName },
     ...COLUMN_ORDER.filter(isColumnVisible).flatMap((key) => OPTIONAL_COLUMNS[key](formatDisplayDate)),
@@ -112,7 +115,7 @@ export function InvoiceListExport({ orders, isColumnVisible, formatDisplayDate, 
     <RowsExportMenu
       title="Factory Invoices"
       rows={orders}
-      columns={columns}
+      columns={projectUsdMoneyColumns(columns, projection)}
       resource="factory.customer_orders"
       period={period}
       className="h-9 rounded-lg text-xs"

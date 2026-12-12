@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
 import { fmtMoney } from "./AccountCombobox";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useAccountTransferState } from "./useAccountTransferState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
@@ -118,8 +119,6 @@ export function AccountTransferCard({
                 {filteredEntries.map((e) => {
                   const checked = selectedIds.has(e.id);
                   const label = e.narration || e.voucherDescription || "—";
-                  const dr = fmtMoney(e.debitAmount);
-                  const cr = fmtMoney(e.creditAmount);
                   return (
                     <tr
                       key={e.id}
@@ -146,20 +145,8 @@ export function AccountTransferCard({
                       <td className="px-3 py-2 text-xs text-muted-foreground max-w-xs truncate" title={label}>
                         {label}
                       </td>
-                      <td className="px-3 py-2 text-end tabular-nums text-xs">
-                        {dr ? (
-                          <span className="font-medium">{dr}</span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-end tabular-nums text-xs">
-                        {cr ? (
-                          <span className="font-medium">{cr}</span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
+                      <TransferAmountCell value={e.debitAmount} />
+                      <TransferAmountCell value={e.creditAmount} />
                     </tr>
                   );
                 })}
@@ -202,5 +189,15 @@ export function AccountTransferCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function TransferAmountCell({ value }: { value: string }) {
+  const formatDisplayAmount = useDisplayUsdFormatter();
+  const amount = fmtMoney(value, formatDisplayAmount);
+  return (
+    <td className="px-3 py-2 text-end tabular-nums text-xs">
+      {amount ? <span className="font-medium">{amount}</span> : <span className="text-muted-foreground">—</span>}
+    </td>
   );
 }

@@ -205,6 +205,11 @@ describe("operational permission rules", () => {
     });
   });
 
+  it("requires the same Excel access for background report status and download", () => {
+    expect(required("GET", "/api/export-jobs/123")?.keys).toEqual(["exp_excel"]);
+    expect(required("GET", "/api/export-jobs/123/download")?.keys).toEqual(["exp_excel"]);
+  });
+
   it("uses specific export permissions", () => {
     expect(required("GET", "/api/factory/bales/stock-entry-history/export-pdf")).toMatchObject({
       keys: ["exp_stock_report"],

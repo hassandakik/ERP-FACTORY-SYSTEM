@@ -4,10 +4,11 @@ import { CalendarDays, Wrench } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { format } from "date-fns";
 import type { Contract, LedgerRow, Payment } from "../types";
-import { MONTH_NAMES, billingDayLabel, fmtMoneyCurrency } from "../utils";
+import { MONTH_NAMES, billingDayLabel } from "../utils";
+import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { RentalPaymentAmountCell } from "./RentalPaymentAmountCell";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export // ──────────────────────────────────────────────────────────
@@ -48,6 +49,7 @@ function LedgerView(props: {
     totalExpected,
     totalPaid,
   } = useLedgerViewState(props);
+  const fmtMoneyCurrency = useRentalDisplayMoney();
 
   return (
     <div className="space-y-3 pt-3">
@@ -141,7 +143,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums">{formatUsd(p.amount, 0, 2)}</td>
+                  <RentalPaymentAmountCell payment={p} />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -152,10 +154,7 @@ function LedgerView(props: {
         </details>
       )}
       {scheduledPayments.length > 0 && (
-        <details
-          className="rounded-md border border-warning-soft-border bg-amber-50/50 dark:bg-amber-950/20 p-2"
-          open
-        >
+        <details className="rounded-md border border-warning-soft-border bg-amber-50/50 dark:bg-amber-950/20 p-2" open>
           <summary
             className="text-sm font-semibold cursor-pointer text-warning-soft-foreground"
             data-testid="summary-scheduled-payments"
@@ -190,7 +189,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
+                  <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -236,7 +235,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
+                  <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>

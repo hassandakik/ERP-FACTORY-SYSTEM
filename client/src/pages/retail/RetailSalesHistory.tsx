@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
-import { money } from "./retailInventoryTypes";
+import { ViewUsdNumber } from "@/components/ViewUsd";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -46,7 +46,13 @@ export default function RetailSalesHistory() {
     setPage,
   } = state;
 
-  const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer, headerFilters: state.headerFilters };
+  const historyActions = {
+    draft: filters,
+    submitted: submittedFilters,
+    submit: setSubmittedFilters,
+    customer,
+    headerFilters: state.headerFilters,
+  };
   if (!retailEnabled) return null;
 
   const sales = historyQuery.data?.items ?? [];
@@ -127,11 +133,15 @@ export default function RetailSalesHistory() {
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
-                  <strong>{money(customerHistoryQuery.data.summary.totalSpent)}</strong>
+                  <strong>
+                    <ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} />
+                  </strong>
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
-                  <strong>{money(customerHistoryQuery.data.summary.totalRefunded)}</strong>
+                  <strong>
+                    <ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} />
+                  </strong>
                 </div>
                 <div className="rounded-sm border p-2">
                   <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
@@ -150,7 +160,9 @@ export default function RetailSalesHistory() {
                       <span>
                         Sale #{entry.saleId} · {entry.items.length} item(s)
                       </span>
-                      <span>-{money(entry.refundAmount)}</span>
+                      <span>
+                        -<ViewUsdNumber value={entry.refundAmount} />
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -163,7 +175,9 @@ export default function RetailSalesHistory() {
                       <span>
                         Sale #{entry.originalSaleId} → #{entry.newSaleId}
                       </span>
-                      <span>{money(entry.refundValue)}</span>
+                      <span>
+                        <ViewUsdNumber value={entry.refundValue} />
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -277,24 +291,7 @@ export default function RetailSalesHistory() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         {sales.map((sale) => (
-          <Card key={sale.id} data-testid="retail-history-sale">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
-                <span data-no-translate>Sale #{sale.id}</span>
-                <span className="text-sm font-normal text-muted-foreground">
-                  {new Date(sale.createdAt).toLocaleString()}
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-no-translate>
-                <span>{sale.customerName || "Walk-in"}</span>
-                <span className="rounded-full bg-muted px-2 py-0.5">{sale.status}</span>
-                {sale.approvedByName && <span>Approved by {sale.approvedByName}</span>}
-              </div>
-              <SaleBreakdown sale={sale} />
-            </CardContent>
-          </Card>
+          <RetailHistorySaleCard key={sale.id} sale={sale} />
         ))}
         {historyQuery.isError && !historyQuery.data ? (
           <ErrorState
@@ -321,5 +318,26 @@ export default function RetailSalesHistory() {
         />
       )}
     </div>
+  );
+}
+
+function RetailHistorySaleCard({ sale }: { sale: Parameters<typeof SaleBreakdown>[0]["sale"] }) {
+  return (
+    <Card data-testid="retail-history-sale">
+      <CardHeader className="pb-2">
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
+          <span data-no-translate>Sale #{sale.id}</span>
+          <span className="text-sm font-normal text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-no-translate>
+          <span>{sale.customerName || "Walk-in"}</span>
+          <span className="rounded-full bg-muted px-2 py-0.5">{sale.status}</span>
+          {sale.approvedByName && <span>Approved by {sale.approvedByName}</span>}
+        </div>
+        <SaleBreakdown sale={sale} />
+      </CardContent>
+    </Card>
   );
 }

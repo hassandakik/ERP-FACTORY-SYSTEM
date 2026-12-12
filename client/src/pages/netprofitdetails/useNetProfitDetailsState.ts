@@ -21,7 +21,7 @@ export function useNetProfitDetailsState(
   includeReconciliation: boolean,
   roleReady: boolean
 ) {
-  const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
   const accountOrder = useAccountDisplayOrder();
   const displayLayout = accountOrder.layout;
   const orderActions: InlineOrderActions = {
@@ -60,44 +60,7 @@ export function useNetProfitDetailsState(
     queryFn: async (context) => {
       const [closing, opening] = await loadNetProfitSnapshots(context, fromDate, periodEnd, includeReconciliation);
       if (!opening) return closing;
-      const diff = differencePositionMoney;
-      return {
-        ...closing,
-        maliLedgerBasis: closing.maliLedgerBasis !== undefined && opening.maliLedgerBasis !== undefined
-          ? closing.maliLedgerBasis - opening.maliLedgerBasis : undefined,
-        beiraReconciliationBasis: closing.beiraReconciliationBasis && opening.beiraReconciliationBasis ? {
-          opening: diff(closing.beiraReconciliationBasis.opening, opening.beiraReconciliationBasis.opening),
-          purchaseAndDutyCost: diff(closing.beiraReconciliationBasis.purchaseAndDutyCost, opening.beiraReconciliationBasis.purchaseAndDutyCost),
-          supplierReclassification: diff(closing.beiraReconciliationBasis.supplierReclassification, opening.beiraReconciliationBasis.supplierReclassification),
-        } : undefined,
-        erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
-        stockAdjustmentNet:
-          closing.stockAdjustmentNet !== undefined && opening.stockAdjustmentNet !== undefined
-            ? diff(closing.stockAdjustmentNet, opening.stockAdjustmentNet)
-            : undefined,
-        forUs: differenceNetProfitSection(closing.forUs, opening.forUs),
-        onUs: differenceNetProfitSection(closing.onUs, opening.onUs),
-        equity:
-          closing.equity && opening.equity
-            ? differenceNetProfitSection(closing.equity, opening.equity)
-            : closing.equity,
-        income: differenceNetProfitSection(closing.income, opening.income),
-        expenses: differenceNetProfitSection(closing.expenses, opening.expenses),
-        forUsTotal: diff(closing.forUsTotal, opening.forUsTotal),
-        onUsTotal: diff(closing.onUsTotal, opening.onUsTotal),
-        netPosition: diff(closing.netPosition, opening.netPosition),
-        periodOpeningNetPosition: opening.netPosition,
-        periodClosingNetPosition: closing.netPosition,
-        totalIncome: diff(closing.totalIncome, opening.totalIncome),
-        totalExpenses: diff(closing.totalExpenses, opening.totalExpenses),
-        incomeTotal: diff(closing.incomeTotal, opening.incomeTotal),
-        expensesTotal: diff(closing.expensesTotal, opening.expensesTotal),
-        netProfit: diff(closing.netProfit, opening.netProfit),
-        // The realized-profit tile always presents the month containing periodEnd,
-        // independently of the balance-sheet custom From date.
-        spPosProfit: closing.spPosProfit ?? 0,
-        netPositionLabel: "Net Position Change (selected period)",
-      };
+      return differenceNetProfitSnapshots(closing, opening);
     },
   });
 
@@ -145,5 +108,55 @@ export function useNetProfitDetailsState(
     setFxHistorySide,
     setPeriod,
     toDate,
+  };
+}
+
+function differenceNetProfitSnapshots(closing: NetProfitData, opening: NetProfitData): NetProfitData {
+  const diff = differencePositionMoney;
+  return {
+    ...closing,
+    maliLedgerBasis:
+      closing.maliLedgerBasis !== undefined && opening.maliLedgerBasis !== undefined
+        ? closing.maliLedgerBasis - opening.maliLedgerBasis
+        : undefined,
+    beiraReconciliationBasis:
+      closing.beiraReconciliationBasis && opening.beiraReconciliationBasis
+        ? {
+            opening: diff(closing.beiraReconciliationBasis.opening, opening.beiraReconciliationBasis.opening),
+            purchaseAndDutyCost: diff(
+              closing.beiraReconciliationBasis.purchaseAndDutyCost,
+              opening.beiraReconciliationBasis.purchaseAndDutyCost
+            ),
+            supplierReclassification: diff(
+              closing.beiraReconciliationBasis.supplierReclassification,
+              opening.beiraReconciliationBasis.supplierReclassification
+            ),
+          }
+        : undefined,
+    erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
+    stockAdjustmentNet:
+      closing.stockAdjustmentNet !== undefined && opening.stockAdjustmentNet !== undefined
+        ? diff(closing.stockAdjustmentNet, opening.stockAdjustmentNet)
+        : undefined,
+    forUs: differenceNetProfitSection(closing.forUs, opening.forUs),
+    onUs: differenceNetProfitSection(closing.onUs, opening.onUs),
+    equity:
+      closing.equity && opening.equity ? differenceNetProfitSection(closing.equity, opening.equity) : closing.equity,
+    income: differenceNetProfitSection(closing.income, opening.income),
+    expenses: differenceNetProfitSection(closing.expenses, opening.expenses),
+    forUsTotal: diff(closing.forUsTotal, opening.forUsTotal),
+    onUsTotal: diff(closing.onUsTotal, opening.onUsTotal),
+    netPosition: diff(closing.netPosition, opening.netPosition),
+    periodOpeningNetPosition: opening.netPosition,
+    periodClosingNetPosition: closing.netPosition,
+    totalIncome: diff(closing.totalIncome, opening.totalIncome),
+    totalExpenses: diff(closing.totalExpenses, opening.totalExpenses),
+    incomeTotal: diff(closing.incomeTotal, opening.incomeTotal),
+    expensesTotal: diff(closing.expensesTotal, opening.expensesTotal),
+    netProfit: diff(closing.netProfit, opening.netProfit),
+    // The realized-profit tile always presents the month containing periodEnd,
+    // independently of the balance-sheet custom From date.
+    spPosProfit: closing.spPosProfit ?? 0,
+    netPositionLabel: "Net Position Change (selected period)",
   };
 }

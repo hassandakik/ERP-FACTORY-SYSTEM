@@ -14,7 +14,7 @@ import type { RefObject } from "react";
 import type { Location, PosDraftSummary, PosStockPrintRow } from "./posTypes";
 import { activationProps } from "@/lib/keyboardActivation";
 import { confirmDestructive } from "@/components/ConfirmHost";
-import { formatNumber } from "@/lib/format/numbers";
+import { draftTotalLabel, type DraftMoneyView } from "../sale/posDraftDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -23,7 +23,9 @@ export interface PosDraftsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   drafts: PosDraftSummary[];
-  onLoad: (id: number) => void;
+  onLoad: (id: number, legacyCurrency?: string) => void;
+  draftCurrency?: DraftMoneyView;
+  legacyCurrencyChoices?: readonly string[];
   deleteDraft: { isPending?: boolean; mutate: (id: number) => void };
   /** False for view-only accounts: drafts can be opened but not deleted. */
   allowDraftMutations: boolean;
@@ -34,6 +36,8 @@ export function PosDraftsDialog({
   onOpenChange,
   drafts,
   onLoad,
+  draftCurrency,
+  legacyCurrencyChoices,
   deleteDraft,
   allowDraftMutations,
 }: PosDraftsDialogProps) {
@@ -53,6 +57,8 @@ export function PosDraftsDialog({
               key={draft.id}
               draft={draft}
               onLoad={onLoad}
+              draftCurrency={draftCurrency}
+              legacyCurrencyChoices={legacyCurrencyChoices}
               deleteDraft={deleteDraft}
               allowDraftMutations={allowDraftMutations}
             />
@@ -71,14 +77,20 @@ export function PosDraftsDialog({
 function DraftListItem({
   draft,
   onLoad,
+  draftCurrency,
+  legacyCurrencyChoices = [],
   deleteDraft,
   allowDraftMutations,
-}: Pick<PosDraftsDialogProps, "onLoad" | "deleteDraft" | "allowDraftMutations"> & { draft: PosDraftSummary }) {
-  const { t, tNode } = useModuleTranslation(posCatalog);
+}: Pick<
+  PosDraftsDialogProps,
+  "onLoad" | "deleteDraft" | "allowDraftMutations" | "draftCurrency" | "legacyCurrencyChoices"
+> & { draft: PosDraftSummary }) {
+  const { tNode } = useModuleTranslation(posCatalog);
+  const needsCurrency = !draft.currencyCode && legacyCurrencyChoices.length > 1;
 
   return (
     <div className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors">
-      <div className="flex-1 min-w-0 me-4 cursor-pointer" {...activationProps(() => onLoad(draft.id))}>
+      <div className="flex-1 min-w-0 me-4" {...(needsCurrency ? {} : activationProps(() => onLoad(draft.id)))}>
         {(() => {
           const count = parseInt(String(draft.item_count ?? draft.itemCount ?? 0), 10);
           const totalQty = parseFloat(String(draft.total_qty ?? draft.totalQty ?? 0));
@@ -93,7 +105,7 @@ function DraftListItem({
               {count > 0 && (
                 <p className="text-xs text-muted-foreground font-medium">
                   {tNode("pos.pOSDialogs.total", {
-                    totalAmount: formatNumber(totalAmount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                    totalAmount: draftTotalLabel(draft, totalAmount, draftCurrency),
                   })}
                 </p>
               )}
@@ -106,33 +118,9 @@ function DraftListItem({
           );
         })()}
       </div>
-      <div className="flex items-center gap-1">
-        <Button
-          aria-label={t("pos.pOSDialogs.open")}
-          variant="ghost"
-          size="icon"
-          onClick={() => onLoad(draft.id)}
-          data-testid={`button-load-draft-${draft.id}`}
-        >
-          <Check className="h-4 w-4 text-success-soft-foreground" />
-        </Button>
-        {allowDraftMutations && (
-          <Button
-            aria-label={t("pos.pOSDialogs.delete")}
-            variant="ghost"
-            size="icon"
-            onClick={() =>
-              void confirmDestructive("Delete").then((confirmed) => {
-                if (confirmed) deleteDraft.mutate(draft.id);
-              })
-            }
-            disabled={deleteDraft.isPending}
-            data-testid={`button-delete-draft-${draft.id}`}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
-        )}
-      </div>
+      <DraftListActions
+        {...{ draft, onLoad, legacyCurrencyChoices, deleteDraft, allowDraftMutations, needsCurrency }}
+      />
     </div>
   );
 }
@@ -194,6 +182,59 @@ export function PosStockPrintTemplate({ printRef, activeLocation, rows: stockInv
           <p>{t("pos.pOSDialogs.endOfReport")}</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function DraftListActions({
+  draft,
+  onLoad,
+  legacyCurrencyChoices = [],
+  deleteDraft,
+  allowDraftMutations,
+  needsCurrency,
+}: Pick<PosDraftsDialogProps, "onLoad" | "deleteDraft" | "allowDraftMutations" | "legacyCurrencyChoices"> & {
+  draft: PosDraftSummary;
+  needsCurrency: boolean;
+}) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+  return (
+    <div className="flex items-center gap-1">
+      {needsCurrency ? (
+        <div className="flex flex-col gap-1">
+          {legacyCurrencyChoices.map((code) => (
+            <Button key={code} variant="outline" size="sm" onClick={() => onLoad(draft.id, code)}>
+              {tNode("pos.pOSDialogs.openAsCurrency", { currency: code })}
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <Button
+          aria-label={t("pos.pOSDialogs.open")}
+          variant="ghost"
+          size="icon"
+          onClick={() => onLoad(draft.id)}
+          data-testid={`button-load-draft-${draft.id}`}
+        >
+          <Check className="h-4 w-4 text-success-soft-foreground" />
+        </Button>
+      )}
+      {allowDraftMutations && (
+        <Button
+          aria-label={t("pos.pOSDialogs.delete")}
+          variant="ghost"
+          size="icon"
+          onClick={() =>
+            void confirmDestructive("Delete").then((confirmed) => {
+              if (confirmed) deleteDraft.mutate(draft.id);
+            })
+          }
+          disabled={deleteDraft.isPending}
+          data-testid={`button-delete-draft-${draft.id}`}
+        >
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      )}
     </div>
   );
 }

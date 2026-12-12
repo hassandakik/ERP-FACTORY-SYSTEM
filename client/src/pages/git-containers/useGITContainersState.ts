@@ -18,8 +18,9 @@ import { useGITContainersData } from "./useGITContainersData";
 import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 export function useGITContainersState({ embedded = false }: { embedded?: boolean } = {}) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { data: user, isLoading: userLoading } = useQuery(authenticatedUserQueryOptions());
   const { selectedCompany } = useCompany();
   const isProperties = selectedCompany?.companyType === "properties";
@@ -64,29 +65,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const fileInputRef = useRef<HTMLInputElement>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
-  // ── Column visibility (per-user, persisted to localStorage) ──────────────────
-  const [colVis, setColVis] = useState<Record<OtwColId, boolean>>(DEFAULT_OTW_COL_VIS);
-  useEffect(() => {
-    if (!user?.id) return;
-    try {
-      const saved = localStorage.getItem(`otw_col_vis_${user.id}`);
-      if (saved) setColVis({ ...DEFAULT_OTW_COL_VIS, ...JSON.parse(saved) });
-    } catch {
-      // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
-    }
-  }, [user?.id]);
-  function toggleOtwCol(id: OtwColId) {
-    setColVis((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      try {
-        if (user?.id) localStorage.setItem(`otw_col_vis_${user.id}`, JSON.stringify(next));
-      } catch {
-        // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
-      }
-      return next;
-    });
-  }
-  const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
+  const { colVis, toggleOtwCol, otwHiddenCount } = useGITColumnVisibility(user?.id);
 
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];
   const isAllowed = allowedRoles.includes(effectiveRole);
@@ -134,10 +113,11 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const arrived = data?.summary?.arrived ?? localSummary.arrived;
   const delayed = data?.summary?.delayed ?? localSummary.delayed;
   const offloadOverdue = data?.summary?.overdue ?? localSummary.offloadOverdue;
-  const totalCost = data?.summary ? formatUsd(data.summary.totalCost, 0) : localSummary.totalCost;
-  const totalTransportDuty = data?.summary
-    ? formatUsd(data.summary.totalTransportDuty, 0)
-    : localSummary.totalTransportDuty;
+  // All rows and totals share the USD accounting basis; the viewing currency
+  // translates them with the active company’s rate without modifying postings.
+  const summaryFormat = formatDisplayUsd;
+  const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
+  const totalTransportDuty = summaryFormat(data?.summary?.totalTransportDuty ?? localSummary.totalTransportDutyUsd, 0);
 
   const companies = data?.facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort();
   const containerNumbers =
@@ -265,4 +245,31 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     userLoading,
     waSending,
   };
+}
+
+function useGITColumnVisibility(userId: string | number | undefined) {
+  // ── Column visibility (per-user, persisted to localStorage) ──────────────────
+  const [colVis, setColVis] = useState<Record<OtwColId, boolean>>(DEFAULT_OTW_COL_VIS);
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      const saved = localStorage.getItem(`otw_col_vis_${userId}`);
+      if (saved) setColVis({ ...DEFAULT_OTW_COL_VIS, ...JSON.parse(saved) });
+    } catch {
+      // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
+    }
+  }, [userId]);
+  function toggleOtwCol(id: OtwColId) {
+    setColVis((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        if (userId) localStorage.setItem(`otw_col_vis_${userId}`, JSON.stringify(next));
+      } catch {
+        // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
+      }
+      return next;
+    });
+  }
+  const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
+  return { colVis, toggleOtwCol, otwHiddenCount };
 }

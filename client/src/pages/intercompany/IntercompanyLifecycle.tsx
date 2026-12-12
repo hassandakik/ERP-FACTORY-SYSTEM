@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,13 +96,7 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
       {embedded && query.isSuccess && visibleTrades.length === 0 && <EmptyState title={copy.unlinked} />}
       {trade && (
         <Card>
-          <CardHeader>
-            <CardTitle>{trade.containerNumber} — verified company pair</CardTitle>
-            <CardDescription>
-              Properties #{trade.sourceCompanyId} / ERP #{trade.destinationCompanyId}. Confirmed landed cost{" "}
-              {formatUsd(trade.landedCost)}. Trade version {trade.version}.
-            </CardDescription>
-          </CardHeader>
+          <LifecycleTradeHeader trade={trade} />
           <CardContent className="space-y-4">
             {trade.canceled && (
               <p>Trade canceled. Original supplier invoices and real cash transactions remain auditable.</p>
@@ -286,4 +281,21 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
 /** Route-level wrapper stays compatible with wouter RouteComponentProps. */
 export default function IntercompanyLifecycle() {
   return <IntercompanyLifecycleContent />;
+}
+
+function LifecycleTradeHeader({
+  trade,
+}: {
+  trade: NonNullable<ReturnType<typeof useIntercompanyLifecycleContentState>["trade"]>;
+}) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <CardHeader>
+      <CardTitle>{trade.containerNumber} — verified company pair</CardTitle>
+      <CardDescription>
+        Properties #{trade.sourceCompanyId} / ERP #{trade.destinationCompanyId}. Confirmed landed cost{" "}
+        {formatDisplayUsd(trade.landedCost)} (booked {formatUsd(trade.landedCost)}). Trade version {trade.version}.
+      </CardDescription>
+    </CardHeader>
+  );
 }

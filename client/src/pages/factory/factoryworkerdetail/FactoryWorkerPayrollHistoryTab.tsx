@@ -8,19 +8,22 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PAYROLL_STATUS, fmtNum } from "./utils";
+import { PAYROLL_STATUS } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 
 type PayrollRow = NonNullable<FactoryWorkerDetailModelProps["model"]["payrolls"]>[number];
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const payrollColumns = defineLoadedTableColumns(
   ["period", "status", "paid"] as const,
   { period: "Period", status: "Status", paid: "Paid On" },
   { period: "text", status: "text", paid: "date" },
-  { period: (r: PayrollRow) => [day(r.periodStart), day(r.periodEnd)].filter(Boolean).join(" – ") || null,
+  {
+    period: (r: PayrollRow) => [day(r.periodStart), day(r.periodEnd)].filter(Boolean).join(" – ") || null,
     status: (r: PayrollRow) => (PAYROLL_STATUS[r.status] || PAYROLL_STATUS.DRAFT).label,
-    paid: (r: PayrollRow) => day(r.paidAt) }
+    paid: (r: PayrollRow) => day(r.paidAt),
+  }
 );
 
 export function FactoryWorkerPayrollHistoryTab({
@@ -33,9 +36,15 @@ export function FactoryWorkerPayrollHistoryTab({
     worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
   }["model"];
 }) {
+  const fmtNum = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(model.payrollsLoading ? [] : model.payrolls ?? [], payrollColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.payrollsLoading]), "worker-payroll-history", "Payroll history filters");
+  const rules = useToolbarColumnRules(
+    model.payrollsLoading ? [] : (model.payrolls ?? []),
+    payrollColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.payrollsLoading]),
+    "worker-payroll-history",
+    "Payroll history filters"
+  );
   return (
     <Card>
       <CardContent className="p-0">
@@ -53,7 +62,9 @@ export function FactoryWorkerPayrollHistoryTab({
         ) : (
           <div className="table-responsive">
             <div className="p-3">{rules.controls}</div>
-            {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>}
+            {rules.noMatches && (
+              <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>
+            )}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
@@ -76,11 +87,11 @@ export function FactoryWorkerPayrollHistoryTab({
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                         {p.periodStart?.slice(0, 10)} – {p.periodEnd?.slice(0, 10)}
                       </TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.baseSalary)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.transport || "0")}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.bonuses)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.advances)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm font-semibold">${fmtNum(p.netSalary)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.baseSalary)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.transport || "0")}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.bonuses)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.advances)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm font-semibold">{fmtNum(p.netSalary)}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={`text-xs ${cfg.className}`}>
                           {cfg.label}
@@ -90,49 +101,7 @@ export function FactoryWorkerPayrollHistoryTab({
                         {p.paidAt ? model.formatDate(p.paidAt) : "—"}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => model.setDetailPayrollId(p.id)}
-                            data-testid={`button-detail-payroll-${p.id}`}
-                            title="View details"
-                          >
-                            <Eye className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                          {model.canChangeExistingRecords && p.status !== "PAID" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                model.setPayTargetId(p.id);
-                                model.setPayCashAccountId("");
-                                model.setPayOpen(true);
-                              }}
-                              data-testid={`button-pay-payroll-${p.id}`}
-                            >
-                              Pay
-                            </Button>
-                          )}
-                          {model.canChangeExistingRecords &&
-                            model.isDeveloper &&
-                            (p.status === "PAID" || p.status === "APPROVED") &&
-                            !p.cashAccountId && (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => {
-                                  model.setFixAcctTargetId(p.id);
-                                  model.setFixAcctCashId("");
-                                  model.setFixAcctOpen(true);
-                                }}
-                                data-testid={`button-fix-acct-${p.id}`}
-                                title="Generate missing accounting entry"
-                              >
-                                <Wrench className="h-4 w-4 text-warning-soft-foreground" />
-                              </Button>
-                            )}
-                        </div>
+                        <WorkerPayrollActions payroll={p} model={model} />
                       </TableCell>
                     </TableRow>
                   );
@@ -143,5 +112,59 @@ export function FactoryWorkerPayrollHistoryTab({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function WorkerPayrollActions({
+  payroll: p,
+  model,
+}: {
+  payroll: PayrollRow;
+  model: FactoryWorkerDetailModelProps["model"];
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => model.setDetailPayrollId(p.id)}
+        data-testid={`button-detail-payroll-${p.id}`}
+        title="View details"
+      >
+        <Eye className="h-4 w-4 text-muted-foreground" />
+      </Button>
+      {model.canChangeExistingRecords && p.status !== "PAID" && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            model.setPayTargetId(p.id);
+            model.setPayCashAccountId("");
+            model.setPayOpen(true);
+          }}
+          data-testid={`button-pay-payroll-${p.id}`}
+        >
+          Pay
+        </Button>
+      )}
+      {model.canChangeExistingRecords &&
+        model.isDeveloper &&
+        (p.status === "PAID" || p.status === "APPROVED") &&
+        !p.cashAccountId && (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => {
+              model.setFixAcctTargetId(p.id);
+              model.setFixAcctCashId("");
+              model.setFixAcctOpen(true);
+            }}
+            data-testid={`button-fix-acct-${p.id}`}
+            title="Generate missing accounting entry"
+          >
+            <Wrench className="h-4 w-4 text-warning-soft-foreground" />
+          </Button>
+        )}
+    </div>
   );
 }

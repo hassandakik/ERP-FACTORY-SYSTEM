@@ -11,21 +11,41 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Tag } from "lucide-react";
-import { fmtKg, fmtMoney } from "../utils";
+import { fmtKg } from "../utils";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 type CategoryRow = { categoryName: string; qty: number; totalWeightKg: number; totalValue: number };
-type ProductRow = { articleCode: string; productName: string; categoryName: string; qty: number; totalWeightKg: number; costPricePerBale: number; pricePerBale: number; totalValue: number };
+type ProductRow = {
+  articleCode: string;
+  productName: string;
+  categoryName: string;
+  qty: number;
+  totalWeightKg: number;
+  costPricePerBale: number;
+  pricePerBale: number;
+  totalValue: number;
+};
 const categoryColumns = defineLoadedTableColumns(
-  ["category", "quantity", "weight"] as const, { category: "Category", quantity: "Qty", weight: "Weight" },
+  ["category", "quantity", "weight"] as const,
+  { category: "Category", quantity: "Qty", weight: "Weight" },
   { category: "text", quantity: "number", weight: "number" },
-  { category: (r: CategoryRow) => r.categoryName, quantity: (r: CategoryRow) => String(r.qty), weight: (r: CategoryRow) => String(r.totalWeightKg) }
+  {
+    category: (r: CategoryRow) => r.categoryName,
+    quantity: (r: CategoryRow) => String(r.qty),
+    weight: (r: CategoryRow) => String(r.totalWeightKg),
+  }
 );
 const productColumns = defineLoadedTableColumns(
   ["article", "product", "category", "quantity", "weight"] as const,
   { article: "Article Code", product: "Product", category: "Category", quantity: "Qty", weight: "Weight" },
   { article: "text", product: "text", category: "text", quantity: "number", weight: "number" },
-  { article: (r: ProductRow) => r.articleCode, product: (r: ProductRow) => r.productName, category: (r: ProductRow) => r.categoryName,
-    quantity: (r: ProductRow) => String(r.qty), weight: (r: ProductRow) => String(r.totalWeightKg) }
+  {
+    article: (r: ProductRow) => r.articleCode,
+    product: (r: ProductRow) => r.productName,
+    category: (r: ProductRow) => r.categoryName,
+    quantity: (r: ProductRow) => String(r.qty),
+    weight: (r: ProductRow) => String(r.totalWeightKg),
+  }
 );
 
 export function CategoryProductBreakdown({
@@ -56,13 +76,27 @@ export function CategoryProductBreakdown({
   hideCosts?: boolean;
   valuationMode?: "cost" | "selling";
 }) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const { selectedCompany } = useCompany();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, periodScope, valuationMode, hideCosts]);
-  const categoryRules = useToolbarColumnRules(categories, categoryColumns, scope, "production-categories", "Category filters");
-  const productRules = useToolbarColumnRules(products, productColumns, scope, "production-category-products", "Product filters");
+  const categoryRules = useToolbarColumnRules(
+    categories,
+    categoryColumns,
+    scope,
+    "production-categories",
+    "Category filters"
+  );
+  const productRules = useToolbarColumnRules(
+    products,
+    productColumns,
+    scope,
+    "production-category-products",
+    "Product filters"
+  );
 
-  const allOpen = categoryRules.filteredRows.length > 0 && categoryRules.filteredRows.every((cat) => openCats.has(cat.categoryName));
+  const allOpen =
+    categoryRules.filteredRows.length > 0 && categoryRules.filteredRows.every((cat) => openCats.has(cat.categoryName));
 
   function toggle(cat: string) {
     setOpenCats((prev) => {
@@ -95,7 +129,9 @@ export function CategoryProductBreakdown({
     <div className="overflow-x-auto">
       {categoryRules.controls}
       {productRules.controls}
-      {categoryRules.noMatches && <p className="text-sm text-muted-foreground">No categories match the column filters.</p>}
+      {categoryRules.noMatches && (
+        <p className="text-sm text-muted-foreground">No categories match the column filters.</p>
+      )}
       {productRules.noMatches && <p className="text-sm text-muted-foreground">No products match the column filters.</p>}
       <div className="space-y-1 min-w-[420px]">
         {/* Header row */}
@@ -116,9 +152,7 @@ export function CategoryProductBreakdown({
           >
             {allOpen ? "Collapse All" : "Show All"}
           </Button>
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide text-end w-16">
-            Qty
-          </span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide text-end w-16">Qty</span>
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide text-end w-24">
             Weight
           </span>
@@ -167,48 +201,7 @@ export function CategoryProductBreakdown({
 
               {/* Products sub-table */}
               {isOpen && catProducts.length > 0 && (
-                <div className="ms-6 mb-2 overflow-x-auto border rounded-md">
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs">Article Code</TableHead>
-                        <TableHead className="text-xs">Product</TableHead>
-                        <TableHead className="text-xs text-end">Qty</TableHead>
-                        <TableHead className="text-xs text-end">Weight</TableHead>
-                        {!hideCosts && (
-                          <TableHead className="text-xs text-end">
-                            {valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale"}
-                          </TableHead>
-                        )}
-                        {!hideCosts && <TableHead className="text-xs text-end">Value</TableHead>}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {catProducts.map((p) => (
-                        <TableRow key={p.articleCode} data-testid={`row-product-${p.articleCode}`}>
-                          <TableCell className="text-xs font-mono py-1.5">{p.articleCode}</TableCell>
-                          <TableCell className="text-xs py-1.5">{p.productName}</TableCell>
-                          <TableCell className="text-xs text-end font-mono py-1.5">
-                            {p.qty.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-xs text-end font-mono py-1.5">
-                            {fmtKg(p.totalWeightKg)}
-                          </TableCell>
-                          {!hideCosts && (
-                            <TableCell className="text-xs text-end font-mono py-1.5">
-                              {fmtMoney(p.pricePerBale)}
-                            </TableCell>
-                          )}
-                          {!hideCosts && (
-                            <TableCell className="text-xs text-end font-mono font-semibold py-1.5">
-                              {fmtMoney(p.totalValue)}
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <CategoryProductsTable {...{ catProducts, hideCosts, valuationMode }} />
               )}
             </div>
           );
@@ -228,6 +221,56 @@ export function CategoryProductBreakdown({
           {!hideCosts && <span className="text-sm font-mono font-bold text-end w-24">{fmtMoney(totalValue)}</span>}
         </div>
       </div>
+    </div>
+  );
+}
+
+function CategoryProductsTable({
+  catProducts,
+  hideCosts,
+  valuationMode,
+}: {
+  catProducts: ProductRow[];
+  hideCosts: boolean;
+  valuationMode: "cost" | "selling";
+}) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
+  return (
+    <div className="ms-6 mb-2 overflow-x-auto border rounded-md">
+      <Table mobileLayout="cards">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="text-xs">Article Code</TableHead>
+            <TableHead className="text-xs">Product</TableHead>
+            <TableHead className="text-xs text-end">Qty</TableHead>
+            <TableHead className="text-xs text-end">Weight</TableHead>
+            {!hideCosts && (
+              <TableHead className="text-xs text-end">
+                {valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale"}
+              </TableHead>
+            )}
+            {!hideCosts && <TableHead className="text-xs text-end">Value</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {catProducts.map((p) => (
+            <TableRow key={p.articleCode} data-testid={`row-product-${p.articleCode}`}>
+              <TableCell className="text-xs font-mono py-1.5">{p.articleCode}</TableCell>
+              <TableCell className="text-xs py-1.5">{p.productName}</TableCell>
+              <TableCell className="text-xs text-end font-mono py-1.5">{p.qty.toLocaleString()}</TableCell>
+              <TableCell className="text-xs text-end font-mono py-1.5">{fmtKg(p.totalWeightKg)}</TableCell>
+              {!hideCosts && (
+                <TableCell className="text-xs text-end font-mono py-1.5">{fmtMoney(p.pricePerBale)}</TableCell>
+              )}
+              {!hideCosts && (
+                <TableCell className="text-xs text-end font-mono font-semibold py-1.5">
+                  {fmtMoney(p.totalValue)}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

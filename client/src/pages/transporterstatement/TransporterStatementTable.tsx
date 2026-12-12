@@ -2,17 +2,13 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import {
-  statementFields,
-  statementKinds,
-  statementLabels,
-  statementValues,
-} from "./statementHeaders";
+import { statementFields, statementKinds, statementLabels, statementValues } from "./statementHeaders";
 import type { StatementRow } from "./types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { fmtAmt, fmtNum, today } from "./utils";
+import { today } from "./utils";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatusBadge } from "./components/StatusBadge";
 import { DueDateCell } from "./components/DueDateCell";
 import type { useTransporterStatementModel } from "./TransporterStatementModel";
@@ -85,6 +81,9 @@ function StatementEntries({
   printCopy?: boolean;
   renderHeader?: ReturnType<typeof useLoadedTableColumnMenus<StatementRow, (typeof statementFields)[number]>>["render"];
 }) {
+  const displayAmount = useDisplayUsdNumberFormatter();
+  const fmtNum = (value: string | null | undefined) => (value == null || value === "" ? "—" : displayAmount(value));
+  const fmtAmt = (value: string | null) => (value && Number(value) !== 0 ? displayAmount(value) : "");
   return (
     <Table mobileLayout="scroll">
       <TableHeader>
@@ -129,67 +128,7 @@ function StatementEntries({
             </TableCell>
           </TableRow>
         ) : (
-          rows.map((row) => {
-            const bal = parseFloat(row.runningBalance);
-            const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status && row.status !== "paid";
-            const isPaid = row.status === "paid";
-            return (
-              <TableRow
-                key={row.id}
-                className={cn(isOverdue ? "bg-destructive/5" : "", isPaid ? "opacity-50" : "")}
-                data-testid={printCopy ? undefined : `row-statement-${row.id}`}
-              >
-                <TableCell className="text-sm tabular-nums whitespace-nowrap">{m.formatDate(row.date)}</TableCell>
-                <TableCell className="text-sm max-w-[260px]">
-                  <div className="truncate" title={row.description}>
-                    {row.description || row.narration || row.voucherNumber}
-                  </div>
-                </TableCell>
-                <TableCell className="text-sm">
-                  {row.numberPlate ? (
-                    <Badge variant="outline" className="font-mono text-xs">
-                      {row.numberPlate}
-                    </Badge>
-                  ) : row.containerNumber ? (
-                    <span className="text-xs text-muted-foreground">{row.containerNumber}</span>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-end tabular-nums text-sm text-destructive">{fmtAmt(row.debit)}</TableCell>
-                <TableCell className="text-end tabular-nums text-sm text-success-soft-foreground">
-                  {fmtAmt(row.credit)}
-                </TableCell>
-                <TableCell
-                  className={cn(
-                    "text-end tabular-nums text-sm font-medium",
-                    bal > 0
-                      ? "text-warning-soft-foreground"
-                      : bal < 0
-                        ? "text-success-soft-foreground"
-                        : "text-muted-foreground"
-                  )}
-                >
-                  {fmtNum(row.runningBalance)}
-                </TableCell>
-                <TableCell>
-                  {m.isViewer || printCopy ? (
-                    <span className="text-sm">
-                      {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
-                      {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
-                        <span className="ms-1 text-xs text-muted-foreground">(manual)</span>
-                      )}
-                    </span>
-                  ) : (
-                    <DueDateCell row={row} onSave={m.handleDueDateSave} />
-                  )}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={row.status} paidAmount={row.paidAmount} total={row.credit} />
-                </TableCell>
-              </TableRow>
-            );
-          })
+          rows.map((row) => <StatementEntryRow key={row.id} {...{ row, m, printCopy, fmtAmt, fmtNum }} />)
         )}
 
         {/* Closing balance row */}
@@ -225,5 +164,76 @@ function StatementEntries({
         )}
       </TableBody>
     </Table>
+  );
+}
+
+function StatementEntryRow({
+  row,
+  m,
+  printCopy,
+  fmtAmt,
+  fmtNum,
+}: {
+  row: StatementRow;
+  m: Model;
+  printCopy: boolean;
+  fmtAmt: (value: string | null) => string;
+  fmtNum: (value: string | null | undefined) => string;
+}) {
+  const bal = parseFloat(row.runningBalance);
+  const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status && row.status !== "paid";
+  const isPaid = row.status === "paid";
+  return (
+    <TableRow
+      className={cn(isOverdue ? "bg-destructive/5" : "", isPaid ? "opacity-50" : "")}
+      data-testid={printCopy ? undefined : `row-statement-${row.id}`}
+    >
+      <TableCell className="text-sm tabular-nums whitespace-nowrap">{m.formatDate(row.date)}</TableCell>
+      <TableCell className="text-sm max-w-[260px]">
+        <div className="truncate" title={row.description}>
+          {row.description || row.narration || row.voucherNumber}
+        </div>
+      </TableCell>
+      <TableCell className="text-sm">
+        {row.numberPlate ? (
+          <Badge variant="outline" className="font-mono text-xs">
+            {row.numberPlate}
+          </Badge>
+        ) : row.containerNumber ? (
+          <span className="text-xs text-muted-foreground">{row.containerNumber}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+      </TableCell>
+      <TableCell className="text-end tabular-nums text-sm text-destructive">{fmtAmt(row.debit)}</TableCell>
+      <TableCell className="text-end tabular-nums text-sm text-success-soft-foreground">{fmtAmt(row.credit)}</TableCell>
+      <TableCell
+        className={cn(
+          "text-end tabular-nums text-sm font-medium",
+          bal > 0
+            ? "text-warning-soft-foreground"
+            : bal < 0
+              ? "text-success-soft-foreground"
+              : "text-muted-foreground"
+        )}
+      >
+        {fmtNum(row.runningBalance)}
+      </TableCell>
+      <TableCell>
+        {m.isViewer || printCopy ? (
+          <span className="text-sm">
+            {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
+            {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
+              <span className="ms-1 text-xs text-muted-foreground">(manual)</span>
+            )}
+          </span>
+        ) : (
+          <DueDateCell row={row} onSave={m.handleDueDateSave} />
+        )}
+      </TableCell>
+      <TableCell>
+        <StatusBadge status={row.status} paidAmount={row.paidAmount} total={row.credit} />
+      </TableCell>
+    </TableRow>
   );
 }

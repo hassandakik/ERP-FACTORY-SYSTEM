@@ -1,3 +1,4 @@
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { DataTable } from "@/components/ui/data-table";
@@ -335,22 +336,23 @@ function isRetailCompanyMember(company: Company | null | undefined, companyKey: 
 }
 
 function InventoryBalanceSummary({ reconciliation }: { reconciliation: InventoryReconciliation | undefined }) {
+  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
   const { t } = useModuleTranslation(retailCatalog);
 
   return reconciliation ? (
     <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2">
       <div className="rounded-md border p-2">
         <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.ledger")}</div>
-        <strong>{reconciliation.ledger}</strong>
+        <strong>{formatDisplayUsd(reconciliation.ledger, 2)}</strong>
       </div>
       <div className="rounded-md border p-2">
         <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.stockSubLedger")}</div>
-        <strong>{reconciliation.subLedger}</strong>
+        <strong>{formatDisplayUsd(reconciliation.subLedger, 2)}</strong>
       </div>
       <div className="rounded-md border p-2">
         <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.difference")}</div>
         <strong className={reconciliation.difference !== "0.00" ? "text-destructive" : ""}>
-          {reconciliation.difference}
+          {formatDisplayUsd(reconciliation.difference, 2)}
         </strong>
       </div>
     </div>
@@ -412,6 +414,7 @@ function PendingSackLedger({ control }: { control: InventoryReconciliation["pend
 }
 
 function LocationLedger({ control }: { control: InventoryReconciliation["locationControl"] }) {
+  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   if (!control) return null;
@@ -425,9 +428,19 @@ function LocationLedger({ control }: { control: InventoryReconciliation["locatio
           className="text-xs"
           columns={[
             { id: "name", header: "Location", value: (l) => l.name },
-            { id: "ordinary", header: "Ordinary stock", value: (l) => l.ordinary },
-            { id: "tracked", header: "Sack stock", value: (l) => l.tracked },
-            { id: "value", header: "Total USD", value: (l) => l.value },
+            {
+              id: "ordinary",
+              header: "Ordinary stock",
+              value: (l) => l.ordinary,
+              cell: (l) => formatDisplayUsd(l.ordinary, 2),
+            },
+            {
+              id: "tracked",
+              header: "Sack stock",
+              value: (l) => l.tracked,
+              cell: (l) => formatDisplayUsd(l.tracked, 2),
+            },
+            { id: "value", header: "Total value", value: (l) => l.value, cell: (l) => formatDisplayUsd(l.value, 2) },
           ]}
           rows={control.locations}
           rowKey={(l) => l.locationId}

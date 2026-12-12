@@ -19,7 +19,7 @@
 - All changed source blobs transferred with exact SHA checks; GitHub candidate tree equals local verified tree.
 
 ## Phase 1 historical source reconciliation
-The original revision-4 CSV contains 701 distinct table IDs referring to 567 distinct source files. The historical audit pin `8467c6ccdcc7ba7d4a561523d723addd7350e88f` was fetched. The exact sorted set of 567 paths and historical path/blob pairs were reconstructed from Git and independently checked against hashes computed from the original CSV; both SHA-256 checks matched. The accompanying [machine-readable reconciliation](./erp-column-filter-phase1-source-reconciliation-20261211.json) is pinned to `341b6e69527fc753cd5d325d658c54786b426191` (the starting revision of this pass). It stores each historical path/blob, mapped current path/blob and classification:
+The original revision-4 CSV contains 701 distinct table IDs referring to 567 distinct source files. The historical audit pin `8467c6ccdcc7ba7d4a561523d723addd7350e88f` was fetched. The exact sorted set of 567 paths and historical path/blob pairs were reconstructed from Git and independently checked against hashes computed from the original CSV; both SHA-256 checks matched. The accompanying [machine-readable reconciliation](../../operations/erp-column-filter-phase1-source-reconciliation-20261211.json) is pinned to `341b6e69527fc753cd5d325d658c54786b426191` (the starting revision of this pass). It stores each historical path/blob, mapped current path/blob and classification:
 - 28 unchanged paths and blobs.
 - 322 same paths with changed source blobs.
 - 192 Git-detected renames, with destination blob recorded.

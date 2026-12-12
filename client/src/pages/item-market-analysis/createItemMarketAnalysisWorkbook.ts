@@ -1,4 +1,6 @@
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import type { ExcelJS } from "@/lib/excelHelper";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
 // Extracted from ./itemMarketAnalysisExport.ts
 import type { MarketRow, ProfitDirectionFilter } from "./itemMarketAnalysisParts";
 
@@ -69,16 +71,16 @@ export interface ItemMarketExportOptions {
   profitDirection: ProfitDirectionFilter;
   includeOffloadingCost: boolean;
   generatedAt?: string;
+  viewingProjection?: UsdReportProjection;
 }
 
 export type ExcelValue = number | string | null;
 
 type Column = { header: string; key: string; width: number; numFmt?: string };
 
-const numberFormat = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(
-  ";(",
-  ";[Red]("
-);
+function moneyFormat(currencyCode: string) {
+  return excelNumberFormat("money", { currencyCode, negativeStyle: "parentheses" }).replace(";(", ";[Red](");
+}
 
 const quantityFormat = excelNumberFormat("decimal", { negativeStyle: "parentheses" }).replace(";(", ";[Red](");
 
@@ -97,7 +99,7 @@ const integerFields = new Set([
   "transactionCount",
 ]);
 const unitPriceFields = new Set(["avgSell", "profitPerUnit", "unitPrice", "purchaseAverage", "averageWithOffloading"]);
-function formatFor(key: string, entry: Record<string, ExcelValue>): string {
+function formatFor(key: string, entry: Record<string, ExcelValue>, currencyCode: string): string {
   if (pctFields.has(key)) return percentFormat;
   if (integerFields.has(key)) return "0";
   if (purchaseFields.has(key)) {
@@ -106,12 +108,25 @@ function formatFor(key: string, entry: Record<string, ExcelValue>): string {
     return excelNumberFormat(unitPriceFields.has(key) ? "unit-price" : "money", { currencyCode: currency });
   }
   if (moneyFields.has(key)) {
-    return unitPriceFields.has(key) ? excelNumberFormat("unit-price", { currencyCode: "USD" }) : numberFormat;
+    return unitPriceFields.has(key) ? excelNumberFormat("unit-price", { currencyCode }) : moneyFormat(currencyCode);
   }
   return quantityFormat;
 }
 
+export function projectItemMarketMoney(
+  entry: Record<string, ExcelValue>,
+  projection?: UsdReportProjection
+): Record<string, ExcelValue> {
+  if (!projection) return entry;
+  return Object.fromEntries(
+    Object.entries(entry).map(([key, value]) => [key, moneyFields.has(key) ? projection.amount(value) : value])
+  );
+}
+
 export async function createItemMarketAnalysisWorkbook(options: ItemMarketExportOptions) {
+  const projection = options.viewingProjection;
+  const currencyCode = projection?.currencyCode ?? "USD";
+  const numberFormat = moneyFormat(currencyCode);
   // Load the large Excel library only when the user clicks Export.
   const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
   const workbook = new ExcelJS.Workbook();
@@ -126,7 +141,18 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     const sheet = workbook.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1, xSplit: 2 }],
     });
-    sheet.columns = columns;
+    sheet.columns = columns.map((column) =>
+      moneyFields.has(column.key)
+        ? {
+            ...column,
+            header: column.header.includes("(USD)")
+              ? column.header.replace("(USD)", `(${currencyCode})`)
+              : currencyCode === "USD"
+                ? column.header
+                : `${column.header} (${currencyCode})`,
+          }
+        : column
+    );
     const header = sheet.getRow(1);
     header.height = 30;
     header.font = { name: "Aptos", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
@@ -134,7 +160,7 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     header.alignment = { vertical: "middle", wrapText: true };
 
     values.forEach((entry, i) => {
-      const row = sheet.addRow(entry);
+      const row = sheet.addRow(projectItemMarketMoney(entry, projection));
       row.height = 20;
       if (i % 2 === 1) {
         row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + pale } };
@@ -144,7 +170,7 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
         const key = columns[column - 1].key;
         cell.alignment = { vertical: "middle" };
         if (typeof cell.value === "number") {
-          cell.numFmt = columns[column - 1].numFmt ?? formatFor(key, entry);
+          cell.numFmt = columns[column - 1].numFmt ?? formatFor(key, entry, currencyCode);
         }
         if (key === "profit" && typeof cell.value === "number") {
           cell.font = { color: { argb: cell.value < 0 ? "FFB4232B" : "FF167A55" }, bold: true };
@@ -158,6 +184,19 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     return sheet;
   }
 
+  writeMarketOverview(workbook, options, currencyCode, numberFormat);
+  return { writeFile, workbook, addDataSheet };
+}
+
+function writeMarketOverview(
+  workbook: ExcelJS.Workbook,
+  options: ItemMarketExportOptions,
+  currencyCode: string,
+  numberFormat: string
+) {
+  const projection = options.viewingProjection;
+  const navy = "17324D";
+  const pale = "F4F7FA";
   const overview = workbook.addWorksheet("Overview", {
     views: [{ state: "frozen", ySplit: 3 }],
   });
@@ -200,21 +239,20 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     ["Items", options.summary.itemCount],
     ["Imported Qty", options.summary.importedQty],
     ["Sold Qty", options.summary.soldQty],
-    ["Revenue (USD)", options.summary.revenue],
-    ["Historical Profit (USD)", options.summary.profit],
+    [`Revenue (${currencyCode})`, options.summary.revenue],
+    [`Historical Profit (${currencyCode})`, options.summary.profit],
     ["Margin (%)", options.summary.marginPct],
   ];
   metrics.forEach(([name, value], i) => {
     overview.getCell(metricStart + 1 + i, 1).value = name;
     const cell = overview.getCell(metricStart + 1 + i, 2);
-    cell.value = value;
+    cell.value = i === 3 || i === 4 ? (projection ? projection.amount(value) : value) : value;
     cell.numFmt = i === 5 ? percentFormat : i >= 3 ? numberFormat : quantityFormat;
     cell.font = { bold: true };
   });
   overview.getCell(26, 1).value =
-    "Source: historic report results under authorized company and location access. Purchase figures are native currency; mixed currencies are not summed. Revenue, cost of sales, and historical profit use report values.";
+    "Source: historic report results under authorized company and location access. Purchase figures are native currency; mixed currencies are not summed. Revenue, cost of sales, and historical profit use viewing-currency equivalents of the USD report values; original purchases remain native.";
   overview.mergeCells("A26:D27");
   overview.getCell("A26").alignment = { wrapText: true, vertical: "top" };
   overview.getCell("A26").font = { italic: true, color: { argb: "FF555F6B" }, size: 10 };
-  return { writeFile, workbook, addDataSheet };
 }

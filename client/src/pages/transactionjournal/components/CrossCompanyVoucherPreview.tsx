@@ -37,7 +37,7 @@ export function CrossCompanyVoucherPreview({
   onClose: () => void;
   onOpenOwnerDaybook: () => void;
 }) {
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount, formatHistoricalBaseAmount } = useCurrencyContext();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
   const [selectedDialogRow, setSelectedDialogRow] = useState<number | null>(null);
   const [viewProfitFilter, setViewProfitFilter] = useState<"all" | "gain" | "loss" | "even">("all");
@@ -89,7 +89,7 @@ export function CrossCompanyVoucherPreview({
       revisionsLoading={false}
       revisionsError={snapshot.revisionsError}
       retryVoucherRevisions={() => void query.refetch()}
-      formatAmount={formatHistoricalBaseAmount}
+      formatAmount={formatAmount ?? formatHistoricalBaseAmount}
       formatDisplayDate={formatDisplayDate}
       formatDisplayTime={formatDisplayTime}
       cashAccountBalance={snapshot.cashAccountBalance}

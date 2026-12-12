@@ -1,4 +1,5 @@
 import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import { RowsExportMenu, type RowsExportColumn, type RowsExportSheet } from "@/c
 import {
   SectionTable,
   fmtKg,
-  fmtMoney,
   fmtN,
   groupByCategory,
   type BucketRow,
@@ -216,13 +216,13 @@ export default function BaleLedger() {
                       </div>
                       <div className="text-center">
                         <p className="text-xl font-bold" data-testid="grand-total-cost">
-                          {fmtMoney(grand.totalCost)}
+                          <ViewUsd value={grand.totalCost} />
                         </p>
                         <p className="text-xs text-muted-foreground">total sell value</p>
                       </div>
                       {grand.baleCount > 0 && grand.totalCost > 0 && (
                         <div className="text-center">
-                          <p className="text-xl font-bold">{fmtMoney(grand.totalCost / grand.baleCount)}</p>
+                          <ViewUsdText as="p" className="text-xl font-bold" value={grand.totalCost / grand.baleCount} />
                           <p className="text-xs text-muted-foreground">avg/bale</p>
                         </div>
                       )}
@@ -273,7 +273,7 @@ export default function BaleLedger() {
                           <p className="text-muted-foreground">
                             {fmtN(s.bales)} bales · {fmtKg(s.kg)} kg
                           </p>
-                          {s.cost > 0 && <p className="text-muted-foreground">{fmtMoney(s.cost)}</p>}
+                          {s.cost > 0 && <ViewUsdText as="p" className="text-muted-foreground" value={s.cost} />}
                         </div>
                       ))}
                     </div>

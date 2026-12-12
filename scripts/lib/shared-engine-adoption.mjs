@@ -24,18 +24,18 @@ const otwReports = [
 export const canonicalEngines = [
   { key: "ledger-balances", file: accounting + "balances/ledgerBalanceEngine.ts" },
   { key: "voucher-posting", file: accounting + "centralPostingEngine.ts" },
-  { key: "voucher-lifecycle", file: accounting + "voucherLifecycleService.ts" },
+  { key: "voucher-lifecycle", file: accounting + "voucher-lifecycle/voucherLifecycleService.ts" },
   {
     key: "company-voucher-lock",
-    file: accounting + "companyVoucherLock.ts",
+    file: accounting + "shared/companyVoucherLock.ts",
     required: [accounting + "voucherCorrectionHelpers.ts", accounting + "databaseVoucherReversalLoader.ts"],
   },
   {
     key: "exact-voucher-reversal-identity",
-    file: accounting + "exactVoucherReversalIdentity.ts",
+    file: accounting + "shared/exactVoucherReversalIdentity.ts",
     required: [accounting + "voucherCorrectionHelpers.ts", accounting + "voucherReversal.ts"],
   },
-  { key: "account-classification", file: accounting + "accountClassification.ts" },
+  { key: "account-classification", file: accounting + "account/accountClassification.ts" },
   { key: "net-position-rules", file: accounting + "netPositionRules.ts", required: netPositionRuleConsumers },
   { key: "net-position-classifier", file: accounting + "erpNetPositionClassifier.ts", required: genericReports },
   {
@@ -44,12 +44,17 @@ export const canonicalEngines = [
     required: ["server/helpers/calculateNetPositionAsOf.ts", "server/routes/stats/computeNetPositionFigures.ts"],
   },
   { key: "net-position-stock", file: accounting + "erpNetPositionStockSource.ts", required: stockReports },
-  { key: "net-position-otw", file: accounting + "erpNetPositionOtw.ts", required: otwReports },
-  { key: "fx-valuation", file: accounting + "monetaryFxValuationService.ts" },
+  { key: "net-position-otw", file: accounting + "erp-net-position-otw/erpNetPositionOtw.ts", required: otwReports },
+  { key: "fx-valuation", file: accounting + "monetary-fx/monetaryFxValuationService.ts" },
   {
     key: "recorded-fx-rate-query",
     file: accounting + "recordedExchangeRateQuery.ts",
-    required: ["server/storage/accounting/exchange-rates.ts", "server/services/rental/rentalPaymentRate.ts"],
+    required: ["server/storage/accounting/exchange-rates.ts"],
+  },
+  {
+    key: "unified-fx-quote-store",
+    file: "server/services/fx/exchangeRateService.ts",
+    required: ["server/services/rental/rentalPaymentRate.ts"],
   },
   {
     key: "tenant-rental-contract-policy",

@@ -7,7 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { fmt, useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import { useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryEmployeePayrollTabDialog } from "./FactoryEmployeePayrollTabDialog";
 
@@ -16,10 +18,30 @@ const employeeColumns = defineLoadedTableColumns(
   ["employee", "code", "department"] as const,
   { employee: "Employee", code: "Code", department: "Department" },
   { employee: "text", code: "text", department: "text" },
-  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code, department: (r: EmployeeRow) => r.department || "No Department" }
+  {
+    employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "),
+    code: (r: EmployeeRow) => r.code,
+    department: (r: EmployeeRow) => r.department || "No Department",
+  }
 );
 
+function payrollColumns(money: ReturnType<typeof useDisplayUsdFormatter>): DataTableColumnInput<EmployeeRow>[] {
+  return [
+    {
+      id: "employee",
+      header: "Employee",
+      value: (employee) => [employee.firstName, employee.lastName].filter(Boolean).join(" "),
+      phone: "title",
+    },
+    { id: "code", header: "Code", value: (employee) => employee.code || "—" },
+    { id: "department", header: "Department", value: (employee) => employee.department || "No Department" },
+    { id: "salary", header: "Monthly Salary", numeric: true, cell: (employee) => money(employee.monthlySalary) },
+    { id: "balance", header: "Balance", numeric: true, cell: (employee) => money(employee.currentBalance) },
+  ];
+}
+
 export default function FactoryEmployeePayrollTab() {
+  const fmt = useDisplayUsdFormatter();
   const {
     refetch,
     isError,
@@ -57,9 +79,14 @@ export default function FactoryEmployeePayrollTab() {
   } = useFactoryEmployeePayrollTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !payrollOpen;
-  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-payroll", "Employee column filters");
+  const rules = useToolbarColumnRules(
+    ready ? employees : [],
+    employeeColumns,
+    JSON.stringify([company?.id, company?.role, ready]),
+    "employee-payroll",
+    "Employee column filters"
+  );
   const shown = ready ? rules.filteredRows : employees;
-
 
   if (isLoading) {
     return (
@@ -102,15 +129,24 @@ export default function FactoryEmployeePayrollTab() {
         )}
       </div>
 
-      {listComplete ? rules.controls : <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
+      {listComplete ? (
+        rules.controls
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          The complete employee directory is not confirmed. Column filters are unavailable.
+        </p>
+      )}
       {ready && rules.active ? (
         <Card className="overflow-x-auto">
-          <p className="p-3 text-xs text-muted-foreground">Filtered view only. Payroll totals and posting use the original roster.</p>
-          <Table mobileLayout="cards">
-            <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Code</TableHead><TableHead>Department</TableHead><TableHead className="text-end">Monthly Salary</TableHead><TableHead className="text-end">Balance</TableHead></TableRow></TableHeader>
-            <TableBody>{shown.map((emp) => <TableRow key={emp.id}><TableCell>{emp.firstName} {emp.lastName}</TableCell><TableCell>{emp.code || "—"}</TableCell><TableCell>{emp.department || "No Department"}</TableCell><TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell><TableCell className="text-end font-mono">{fmt(emp.currentBalance)}</TableCell></TableRow>)}</TableBody>
-          </Table>
-          {!shown.length && <p className="p-4 text-center text-sm text-muted-foreground">No matching employees.</p>}
+          <p className="p-3 text-xs text-muted-foreground">
+            Filtered view only. Payroll totals and posting use the original roster.
+          </p>
+          <DataTable
+            rows={shown}
+            columns={payrollColumns(fmt)}
+            rowKey={(employee) => employee.id}
+            emptyMessage="No matching employees."
+          />
         </Card>
       ) : employees.length === 0 ? (
         <EmptyState icon={Users} title="No active employees found." />
@@ -157,38 +193,7 @@ export default function FactoryEmployeePayrollTab() {
                     </span>
                   </CardHeader>
                 </button>
-                {isExpanded && (
-                  <CardContent className="border-t border-border/70 bg-background/60 p-0 pb-2">
-                    <div className="overflow-x-auto">
-                      <Table mobileLayout="cards">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead className="ps-6">Employee</TableHead>
-                            <TableHead>Code</TableHead>
-                            <TableHead className="text-end">Monthly Salary</TableHead>
-                            <TableHead className="text-end">Balance</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {emps.map((emp) => (
-                            <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
-                              <TableCell className="ps-6 font-medium">
-                                {emp.firstName} {emp.lastName}
-                              </TableCell>
-                              <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
-                              <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
-                              <TableCell
-                                className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
-                              >
-                                {fmt(emp.currentBalance)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </CardContent>
-                )}
+                {isExpanded && <DepartmentPayrollTable employees={emps} />}
               </Card>
             );
           })}
@@ -220,5 +225,41 @@ export default function FactoryEmployeePayrollTab() {
         totalNet={totalNet}
       />
     </div>
+  );
+}
+
+function DepartmentPayrollTable({ employees: emps }: { employees: EmployeeRow[] }) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <CardContent className="border-t border-border/70 bg-background/60 p-0 pb-2">
+      <div className="overflow-x-auto">
+        <Table mobileLayout="cards">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead className="ps-6">Employee</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead className="text-end">Monthly Salary</TableHead>
+              <TableHead className="text-end">Balance</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {emps.map((emp) => (
+              <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
+                <TableCell className="ps-6 font-medium">
+                  {emp.firstName} {emp.lastName}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
+                <TableCell
+                  className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
+                >
+                  {fmt(emp.currentBalance)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </CardContent>
   );
 }

@@ -4,8 +4,10 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { db, pool } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
-import { InsertDraftPosSale, userLocations } from "@shared/schema";
+import { type DraftPosSaleWrite, userLocations } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { ACCOUNTING_CURRENCY_CODES } from "@shared/currencyCatalog";
+import { draftCurrencyMetadata } from "@shared/posDraftCurrency";
 import { z } from "zod";
 import {
   emptyBody,
@@ -36,6 +38,8 @@ const draftFields = {
   paymentAccountId: numberOrString.nullable().optional(),
   isCreditSale: z.boolean().nullable().optional(),
   notes: z.string().nullable().optional(),
+  currencyCode: z.enum(ACCOUNTING_CURRENCY_CODES).nullable().optional(),
+  exchangeRate: numberOrString.nullable().optional(),
   items: z.array(draftItem).nullable().optional(),
 };
 
@@ -149,14 +153,12 @@ export function registerPosDraftRoutes(app: Express): void {
         return res.status(400).json({ message: "At least one item is required" });
       }
 
-      const draftData: InsertDraftPosSale = {
-        userId,
-        locationId,
-        paymentAccountType: paymentAccountType || null,
-        paymentAccountId: paymentAccountId || null,
-        isCreditSale: isCreditSale || false,
-        notes: notes || null,
-      };
+      const currency = draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate);
+      if (!currency) return res.status(400).json({ message: "Invalid draft currency or exchange rate." });
+      const draftData = buildDraftCreate(
+        { userId, locationId, paymentAccountType, paymentAccountId, isCreditSale, notes },
+        currency
+      );
 
       const draft = await storage.createDraftPosSale(draftData, items);
       return res.status(201).json(draft);
@@ -184,12 +186,12 @@ export function registerPosDraftRoutes(app: Express): void {
 
       const { locationId, paymentAccountType, paymentAccountId, isCreditSale, notes, items } = req.body;
 
-      const updateData: Partial<InsertDraftPosSale> = {};
-      if (locationId !== undefined) updateData.locationId = locationId;
-      if (paymentAccountType !== undefined) updateData.paymentAccountType = paymentAccountType;
-      if (paymentAccountId !== undefined) updateData.paymentAccountId = paymentAccountId;
-      if (isCreditSale !== undefined) updateData.isCreditSale = isCreditSale;
-      if (notes !== undefined) updateData.notes = notes;
+      const metadata = resolveDraftPatchMetadata(req.body);
+      if ("error" in metadata) return res.status(400).json({ message: metadata.error });
+      const updateData = buildDraftUpdate(
+        { locationId, paymentAccountType, paymentAccountId, isCreditSale, notes },
+        metadata.currency
+      );
 
       const draft = await storage.updateDraftPosSale(id, updateData, items);
       return res.json(draft);
@@ -221,4 +223,54 @@ export function registerPosDraftRoutes(app: Express): void {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+/** Only explicitly supplied fields are patched; item replacement controls currency metadata. */
+function buildDraftUpdate(
+  fields: Partial<
+    Pick<DraftPosSaleWrite, "locationId" | "paymentAccountType" | "paymentAccountId" | "isCreditSale" | "notes">
+  >,
+  currency: NonNullable<ReturnType<typeof draftCurrencyMetadata>> | undefined
+): Partial<DraftPosSaleWrite> {
+  const { locationId, paymentAccountType, paymentAccountId, isCreditSale, notes } = fields;
+  const updateData: Partial<DraftPosSaleWrite> = { ...currency };
+  if (locationId !== undefined) updateData.locationId = locationId;
+  if (paymentAccountType !== undefined) updateData.paymentAccountType = paymentAccountType;
+  if (paymentAccountId !== undefined) updateData.paymentAccountId = paymentAccountId;
+  if (isCreditSale !== undefined) updateData.isCreditSale = isCreditSale;
+  if (notes !== undefined) updateData.notes = notes;
+  return updateData;
+}
+
+function buildDraftCreate(
+  fields: Pick<
+    DraftPosSaleWrite,
+    "userId" | "locationId" | "paymentAccountType" | "paymentAccountId" | "isCreditSale" | "notes"
+  >,
+  currency: NonNullable<ReturnType<typeof draftCurrencyMetadata>>
+): DraftPosSaleWrite {
+  const { userId, locationId, paymentAccountType, paymentAccountId, isCreditSale, notes } = fields;
+  return {
+    userId,
+    locationId,
+    paymentAccountType: paymentAccountType || null,
+    paymentAccountId: paymentAccountId || null,
+    isCreditSale: isCreditSale || false,
+    notes: notes || null,
+    ...currency,
+  };
+}
+
+function resolveDraftPatchMetadata(body: {
+  currencyCode?: unknown;
+  exchangeRate?: unknown;
+  items?: unknown;
+}): { error: string } | { currency: NonNullable<ReturnType<typeof draftCurrencyMetadata>> | undefined } {
+  const hasCurrency = body.currencyCode !== undefined || body.exchangeRate !== undefined;
+  if (hasCurrency && !Array.isArray(body.items)) return { error: "Currency changes require draft items." };
+  // An older client replacing items without currency metadata may have
+  // changed their denomination. Clear the metadata rather than mislabel it.
+  const currency = Array.isArray(body.items) ? draftCurrencyMetadata(body.currencyCode, body.exchangeRate) : undefined;
+  if (currency === null) return { error: "Invalid draft currency or exchange rate." };
+  return { currency };
 }

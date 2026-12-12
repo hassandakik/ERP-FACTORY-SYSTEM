@@ -17,7 +17,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { StatCard } from "./components/StatCard";
 import { fmt } from "./utils";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export type ProfitModel = ReturnType<typeof useSupplierProfitCheckModel>;
 
@@ -92,6 +92,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
 }
 
 export function LandingCharges({ model }: { model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const inputs = [
     { label: "Freight", value: model.freight, set: model.setFreight, id: "input-freight" },
     { label: "Duties", value: model.duties, set: model.setDuties, id: "input-duties" },
@@ -131,13 +132,13 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
           {[
             {
               label: "Total Extra",
-              value: formatUsd(model.totalExtraCharges, 2),
+              value: formatDisplayUsd(model.totalExtraCharges, 2),
               highlight: false,
             },
             { label: "Total Bales", value: model.totalBales.toLocaleString(), highlight: false },
             {
               label: "Extra / Bale",
-              value: formatUsd(model.extraCostPerBale, 2),
+              value: formatDisplayUsd(model.extraCostPerBale, 2),
               highlight: true,
             },
           ].map((metric) => (
@@ -148,7 +149,9 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
               <div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">
                 {metric.label}
               </div>
-              <div className={`text-sm font-bold tabular-nums ${metric.highlight ? "text-warning-soft-foreground" : ""}`}>
+              <div
+                className={`text-sm font-bold tabular-nums ${metric.highlight ? "text-warning-soft-foreground" : ""}`}
+              >
                 {metric.value}
               </div>
             </div>
@@ -165,6 +168,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
 }
 
 export function ProfitSummary({ model }: { model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const summary = model.summary;
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -185,13 +189,17 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
         icon={CircleDollarSign}
         iconBg="bg-warning-soft text-warning-soft-foreground"
         label="Total Landing Cost"
-        value={formatUsd(summary.totalLandingCost, 2)}
+        value={formatDisplayUsd(summary.totalLandingCost, 2)}
       />
       <StatCard
         icon={TrendingUp}
-        iconBg={summary.totalCostProfit >= 0 ? "bg-success-soft text-success-soft-foreground" : "bg-destructive-soft text-destructive-soft-foreground"}
+        iconBg={
+          summary.totalCostProfit >= 0
+            ? "bg-success-soft text-success-soft-foreground"
+            : "bg-destructive-soft text-destructive-soft-foreground"
+        }
         label="Cost Profit"
-        value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatUsd(Math.abs(summary.totalCostProfit), 2)}`}
+        value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
         sub={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}
         valueColor={summary.totalCostProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}
       />

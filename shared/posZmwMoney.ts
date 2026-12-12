@@ -48,10 +48,14 @@ function legacyWholeKwachaPrice(line: ZmwSaleLine, rate: Decimal): Decimal | nul
   return whole.div(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).eq(usd) ? whole : null;
 }
 
+/** Exact ngwee rounding for one native POS line, shared by posting and preview. */
+export function roundZmwLineAmount(quantity: Decimal.Value, unit: Decimal.Value): Decimal {
+  return new Decimal(quantity).times(unit).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+}
+
 function nativeLineSum(lines: readonly ZmwSaleLine[], units: readonly Decimal[]): Decimal {
   return lines.reduce(
-    (sum, line, index) =>
-      sum.plus(decimal(line.quantity, "quantity").times(units[index]).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)),
+    (sum, line, index) => sum.plus(roundZmwLineAmount(decimal(line.quantity, "quantity"), units[index])),
     new Decimal(0)
   );
 }
@@ -117,7 +121,7 @@ export function calculateZmwSaleAmounts(
     const unit = resolveZmwUnitPrice(line, historicalRate, allowReconstruction);
     // Round each native line to ngwee, THEN sum. Do not round USD per line and
     // multiply the rounded USD sum by the rate to recreate a native amount.
-    nativeTotal = nativeTotal.plus(quantity.times(unit).toDecimalPlaces(2, Decimal.ROUND_HALF_UP));
+    nativeTotal = nativeTotal.plus(roundZmwLineAmount(quantity, unit));
   }
   if (!nativeTotal.gt(0)) throw new Error(zmwAmountErrorMessages.totalRequired);
   const usdTotal = nativeTotal.div(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);

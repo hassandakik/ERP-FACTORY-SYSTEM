@@ -318,6 +318,77 @@ describe("upgrade from 0077 as a restricted database owner", { skip: pgSkip }, (
   });
 });
 
+describe("POS draft currency upgrade 0080", { skip: pgSkip }, () => {
+  it("preserves legacy draft denomination as unknown, widens rates, and records new quotes exactly", async () => {
+    const db = await createDatabase("draftcurrency");
+    const prefix = loadMigrations().filter((m) => m.number <= 79);
+    const oldRegistry = fixtureRegistry(Object.fromEntries(prefix.map((m) => [m.file, m.sql])));
+    const installed = runner(["apply"], { db, env: { ...APPLY, ERP_MIGRATIONS_DIR: oldRegistry } });
+    assert.equal(installed.status, 0, installed.out);
+    const seed = await withClient(db, async (c) => {
+      const company = (
+        await c.query(
+          "INSERT INTO companies(code,name,company_type,base_currency,active) VALUES ('DRAFT-UPGRADE','Draft upgrade','erp','USD',true) RETURNING id"
+        )
+      ).rows[0].id;
+      const location = (
+        await c.query(
+          "INSERT INTO locations(company_id,code,name,active) VALUES ($1,'DRAFT','Draft shop',true) RETURNING id",
+          [company]
+        )
+      ).rows[0].id;
+      const stock = (
+        await c.query(
+          "INSERT INTO stock_items(company_id,code,name,uom,selling_price,active) VALUES ($1,'DRAFT-ITEM','Draft item','PCS','40',true) RETURNING id",
+          [company]
+        )
+      ).rows[0].id;
+      const draft = (
+        await c.query(
+          "INSERT INTO draft_pos_sales(user_id,location_id,notes) VALUES ('legacy-draft-user',$1,'keep original') RETURNING id",
+          [location]
+        )
+      ).rows[0].id;
+      await c.query(
+        "INSERT INTO draft_pos_sale_items(draft_id,stock_item_id,quantity,rate,amount) VALUES ($1,$2,2,1999.92,3999.84)",
+        [draft, stock]
+      );
+      return { draft, stock, location };
+    });
+    const upgraded = runner(["apply"], { db, env: APPLY });
+    assert.equal(upgraded.status, 0, upgraded.out);
+    await withClient(db, async (c) => {
+      const legacy = (
+        await c.query("SELECT currency_code,exchange_rate,notes FROM draft_pos_sales WHERE id=$1", [seed.draft])
+      ).rows[0];
+      assert.deepEqual(legacy, { currency_code: null, exchange_rate: null, notes: "keep original" });
+      const legacyItem = (
+        await c.query("SELECT rate::text,amount::text FROM draft_pos_sale_items WHERE draft_id=$1", [seed.draft])
+      ).rows[0];
+      assert.equal(legacyItem.rate, "1999.920000");
+      assert.equal(legacyItem.amount, "3999.84");
+      const draft = (
+        await c.query(
+          "INSERT INTO draft_pos_sales(user_id,location_id,currency_code,exchange_rate) VALUES ('new-draft-user',$1,'ZMW',20.8) RETURNING id,exchange_rate::text",
+          [seed.location]
+        )
+      ).rows[0];
+      assert.equal(draft.exchange_rate, "20.8000000000");
+      await c.query(
+        "INSERT INTO draft_pos_sale_items(draft_id,stock_item_id,quantity,rate,amount) VALUES ($1,$2,1,96.153846,96.15)",
+        [draft.id, seed.stock]
+      );
+      const newItem = (
+        await c.query("SELECT rate::text,amount::text FROM draft_pos_sale_items WHERE draft_id=$1", [draft.id])
+      ).rows[0];
+      assert.deepEqual(newItem, { rate: "96.153846", amount: "96.15" });
+    });
+    assert.equal(runner(["verify"], { db }).status, 0);
+    const secondApply = runner(["apply"], { db, env: APPLY });
+    assert.equal(secondApply.status, 0, secondApply.out);
+  });
+});
+
 describe("transactional application, partial failure and concurrency", { skip: pgSkip }, () => {
   it("rolls back a failing migration completely and resumes after the fix", async () => {
     const db = await createDatabase("partial");

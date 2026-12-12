@@ -6,6 +6,7 @@
  */
 import React from "react";
 import { act, renderHook } from "@testing-library/react";
+import { TestUsdCurrencyProvider } from "./testCurrencyProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
@@ -36,7 +37,11 @@ function mount(me: Record<string, unknown>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(authenticatedUserQueryKey, me);
   return renderHook(() => useGITContainersState(), {
-    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <TestUsdCurrencyProvider>{children}</TestUsdCurrencyProvider>
+      </QueryClientProvider>
+    ),
   });
 }
 

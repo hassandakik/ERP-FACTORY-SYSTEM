@@ -7,13 +7,10 @@
  */
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
 import type { BadgeVariant, DaybookEntry, DisplayDate, PayrollSummary } from "./types";
 import { apiNumber } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { PayrollEarningsTable } from "./PayrollEarningsTable";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-
-const usd = (value: number) => formatUsd(value, 0, 2);
 
 export function PayrollPaymentView({
   entry,
@@ -30,11 +27,6 @@ export function PayrollPaymentView({
 }) {
   const p = payrollSummary;
   const n = apiNumber;
-
-  const grossEarnings = p
-    ? n(p.baseSalary) + n(p.baleEarnings) + n(p.kgEarnings) + n(p.overtimePay) + n(p.bonuses) + n(p.transport)
-    : 0;
-  const netPay = p ? n(p.netSalary) : 0;
 
   const periodLabel = p ? `${p.periodStart} – ${p.periodEnd}` : "—";
 
@@ -90,100 +82,7 @@ export function PayrollPaymentView({
               </MobileCardsTable>
             </div>
 
-            {/* Earnings breakdown */}
-            <div className="rounded-md border overflow-x-auto">
-              <MobileCardsTable className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/40 border-b">
-                    <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Earnings Breakdown
-                    </th>
-                    <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Amount
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {n(p.baseSalary) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2">Base Salary</td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.baseSalary))}</td>
-                    </tr>
-                  )}
-                  {n(p.baleEarnings) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2">
-                        Bale Earnings
-                        {n(p.balesCount) > 0 && (
-                          <span className="text-xs text-muted-foreground ms-1">({p.balesCount} bales)</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.baleEarnings))}</td>
-                    </tr>
-                  )}
-                  {n(p.kgEarnings) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2">
-                        KG Earnings
-                        {n(p.kgProcessed) > 0 && (
-                          <span className="text-xs text-muted-foreground ms-1">
-                            ({formatNumber(n(p.kgProcessed))} kg)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.kgEarnings))}</td>
-                    </tr>
-                  )}
-                  {n(p.overtimePay) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2">
-                        Overtime
-                        {n(p.overtimeHours) > 0 && (
-                          <span className="text-xs text-muted-foreground ms-1">
-                            ({formatNumber(n(p.overtimeHours))} hrs)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.overtimePay))}</td>
-                    </tr>
-                  )}
-                  {n(p.bonuses) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2">Bonuses</td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.bonuses))}</td>
-                    </tr>
-                  )}
-                  {n(p.transport) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2">Transport</td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.transport))}</td>
-                    </tr>
-                  )}
-                  <tr className="border-b bg-muted/20">
-                    <td className="px-3 py-2 font-medium">Gross Earnings</td>
-                    <td className="px-3 py-2 text-end font-mono font-medium">{usd(grossEarnings)}</td>
-                  </tr>
-                  {n(p.deductions) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2 text-destructive">Deductions</td>
-                      <td className="px-3 py-2 text-end font-mono text-destructive">−{usd(n(p.deductions))}</td>
-                    </tr>
-                  )}
-                  {n(p.advances) > 0 && (
-                    <tr className="border-b">
-                      <td className="px-3 py-2 text-destructive">Advance Recovery</td>
-                      <td className="px-3 py-2 text-end font-mono text-destructive">−{usd(n(p.advances))}</td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-muted/50 font-bold border-t">
-                    <td className="px-3 py-2">Net Pay</td>
-                    <td className="px-3 py-2 text-end font-mono">{usd(netPay)}</td>
-                  </tr>
-                </tfoot>
-              </MobileCardsTable>
-            </div>
+            <PayrollEarningsTable payroll={p} />
 
             {/* Attendance summary */}
             {(n(p.presentDays) > 0 || n(p.absentDays) > 0) && (

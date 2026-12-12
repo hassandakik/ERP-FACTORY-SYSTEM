@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/pages/factory/factoryworkers/utils";
 import { PersonStatusBadge } from "@/pages/factory/people/PeopleRoster";
-import { fmt } from "./FactoryEmployeeDetailTypes";
+import { ViewUsd } from "@/components/ViewUsd";
 import { FactoryEmployeeDetailSection } from "./FactoryEmployeeDetailDialogSection";
 import type { Employee } from "@/pages/factory/employee-detail/FactoryEmployeeDetailTypes";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -107,7 +107,9 @@ export function FactoryEmployeeProfileCard({
               )}
               <div className="flex items-center gap-2 text-sm">
                 <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
-                <span className="text-xs font-mono ms-auto">{fmt(employee.monthlySalary)} / mo</span>
+                <span className="text-xs font-mono ms-auto">
+                  <ViewUsd value={employee.monthlySalary} /> / mo
+                </span>
               </div>
             </div>
 
@@ -118,23 +120,10 @@ export function FactoryEmployeeProfileCard({
                   className={`text-xl font-bold font-mono ${balance < 0 ? "text-destructive-soft-foreground" : balance > 0 ? "text-success-soft-foreground" : ""}`}
                   data-testid="text-employee-balance"
                 >
-                  {fmt(employee.currentBalance)}
+                  <ViewUsd value={employee.currentBalance} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs text-center">
-                <div>
-                  <div className="text-muted-foreground">Deposits</div>
-                  <div className="font-mono font-medium text-success-soft-foreground">
-                    {fmt(employee.totalDeposits)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">Withdrawn</div>
-                  <div className="font-mono font-medium text-destructive-soft-foreground">
-                    {fmt(employee.totalWithdrawals)}
-                  </div>
-                </div>
-              </div>
+              <EmployeeDepositWithdrawalTotals employee={employee} />
             </div>
 
             {recordChanges.allowed && (
@@ -195,6 +184,25 @@ export function FactoryEmployeeProfileCard({
         stmtError={stmtError}
         stmtLoading={stmtLoading}
       />
+    </div>
+  );
+}
+
+function EmployeeDepositWithdrawalTotals({ employee }: { employee: Employee }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 text-xs text-center">
+      <div>
+        <div className="text-muted-foreground">Deposits</div>
+        <div className="font-mono font-medium text-success-soft-foreground">
+          <ViewUsd value={employee.totalDeposits} />
+        </div>
+      </div>
+      <div>
+        <div className="text-muted-foreground">Withdrawn</div>
+        <div className="font-mono font-medium text-destructive-soft-foreground">
+          <ViewUsd value={employee.totalWithdrawals} />
+        </div>
+      </div>
     </div>
   );
 }

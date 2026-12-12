@@ -6,7 +6,8 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchHistoryBales } from "../optimizedData";
-import { fmt, fmtKg } from "../utils";
+import { fmtKg } from "../utils";
+import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -83,7 +84,7 @@ export function DispatchHistoryItem({
           </span>
           <span className="text-muted-foreground">{fmtKg(dispatch.totalWeightKg)} kg</span>
           <Badge variant="outline" className="border-destructive/30 text-xs text-destructive">
-            {fmt(dispatch.totalCostWrittenOff)}
+            <WasteDispatchViewingAmount value={dispatch.totalCostWrittenOff} />
           </Badge>
           <ExportButton
             kind="print"
@@ -157,7 +158,9 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
               <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
               <td className="py-1">{bale.productName}</td>
               <td className="py-1 text-end">{fmtKg(Number(bale.weightKg || 0))}</td>
-              <td className="py-1 text-end">{fmt(Number(bale.totalCost || 0))}</td>
+              <td className="py-1 text-end">
+                <WasteDispatchViewingAmount value={Number(bale.totalCost || 0)} />
+              </td>
             </tr>
           ))}
         </tbody>

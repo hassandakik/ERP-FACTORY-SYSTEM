@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatKg } from "@/lib/formatNumber";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import {
   decimalUnits,
   formatDecimalUnits,
@@ -129,6 +131,7 @@ export function RefSacBatchTotals({
   remaining: bigint;
   exceeds: boolean;
 }) {
+  const projection = useUsdReportProjection();
   return (
     <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-3" aria-live="polite">
       <div>
@@ -138,6 +141,11 @@ export function RefSacBatchTotals({
       <div>
         <p className="text-xs text-muted-foreground">Selling value</p>
         <strong className="tabular-nums">{formatUsd(sellingValue)}</strong>
+        {projection.currencyCode !== "USD" && (
+          <p className="text-xs text-muted-foreground">
+            View equivalent: {formatProjectedUsd(projection, sellingValue)}
+          </p>
+        )}
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Remaining after batch</p>

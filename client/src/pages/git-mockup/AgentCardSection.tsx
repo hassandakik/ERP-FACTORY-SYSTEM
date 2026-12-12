@@ -2,9 +2,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Boxes, Check, Coins, Plus, Trash2, Truck, Wallet, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmt } from "./helpers";
 import { useAgentCardState } from "./useAgentCardState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function AgentCardSection({
@@ -40,42 +39,7 @@ export function AgentCardSection({
   return (
     <div className="border-b">
       {adjustments.length > 0 && (
-        <div className="px-3 pt-2 space-y-1">
-          {adjustments.map((a) => (
-            <div key={a.id} className="flex items-center gap-2 text-xs">
-              <span className="flex-1 text-foreground truncate">{a.description}</span>
-              <span
-                className={cn(
-                  "font-semibold tabular-nums shrink-0",
-                  a.type === "debit" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                )}
-              >
-                {a.type === "debit" ? "+" : "−"}
-                {formatUsd(a.amount, 0)}
-              </span>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "text-[11px] shrink-0 no-default-active-elevate",
-                  a.type === "debit" ? "text-success-soft-foreground border-success" : "text-destructive-soft-foreground border-destructive"
-                )}
-              >
-                {a.type === "debit" ? "Dr" : "Cr"}
-              </Badge>
-              <button
-                onClick={async () => {
-                  if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
-                }}
-                disabled={deleteAdjMutation.isPending}
-                className="shrink-0 text-muted-foreground hover:text-destructive-soft-foreground transition-colors disabled:opacity-40"
-                title="Remove"
-                data-testid={`button-delete-adj-${a.id}`}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-        </div>
+        <AgentAdjustmentList adjustments={adjustments} deleteAdjMutation={deleteAdjMutation} />
       )}
       {showAdjForm ? (
         <div className="px-3 py-2 flex items-center gap-1.5 flex-wrap">
@@ -116,7 +80,9 @@ export function AgentCardSection({
               onClick={() => setNewType("credit")}
               className={cn(
                 "px-2.5 py-1 transition-colors",
-                newType === "credit" ? "bg-destructive text-white" : "bg-background text-muted-foreground hover:bg-muted"
+                newType === "credit"
+                  ? "bg-destructive text-white"
+                  : "bg-background text-muted-foreground hover:bg-muted"
               )}
               data-testid={`button-adj-credit-${agentName}`}
             >
@@ -174,6 +140,7 @@ export function AgentCardStats({
   ReturnType<typeof useAgentCardState>,
   "activePreviewRows" | "agentName" | "balanceKind" | "containerCount" | "displayBalance" | "upcomingDuty"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 dark:border-violet-500/15 dark:bg-slate-950/70 lg:grid-cols-4">
       <div className="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
@@ -191,7 +158,7 @@ export function AgentCardStats({
             )}
             data-testid={`agent-balance-${agentName}`}
           >
-            {displayBalance === null ? "Unavailable" : `${fmt(Math.abs(displayBalance), 0)}`}
+            {displayBalance === null ? "Unavailable" : formatUsd(Math.abs(displayBalance), 0)}
             {balanceKind && <span className="ms-1 text-xs font-semibold">({balanceKind})</span>}
           </p>
         </div>
@@ -263,6 +230,53 @@ export function AgentCardNoteEditor({
       <button onClick={cancelNote} title="Cancel" className="mt-0.5 text-muted-foreground hover:text-foreground">
         <XIcon className="h-4 w-4" />
       </button>
+    </div>
+  );
+}
+
+function AgentAdjustmentList({
+  adjustments,
+  deleteAdjMutation,
+}: Pick<ReturnType<typeof useAgentCardState>, "adjustments" | "deleteAdjMutation">) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <div className="px-3 pt-2 space-y-1">
+      {adjustments.map((a) => (
+        <div key={a.id} className="flex items-center gap-2 text-xs">
+          <span className="flex-1 text-foreground truncate">{a.description}</span>
+          <span
+            className={cn(
+              "font-semibold tabular-nums shrink-0",
+              a.type === "debit" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
+            )}
+          >
+            {a.type === "debit" ? "+" : "−"}
+            {formatUsd(a.amount, 0)}
+          </span>
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-[11px] shrink-0 no-default-active-elevate",
+              a.type === "debit"
+                ? "text-success-soft-foreground border-success"
+                : "text-destructive-soft-foreground border-destructive"
+            )}
+          >
+            {a.type === "debit" ? "Dr" : "Cr"}
+          </Badge>
+          <button
+            onClick={async () => {
+              if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
+            }}
+            disabled={deleteAdjMutation.isPending}
+            className="shrink-0 text-muted-foreground hover:text-destructive-soft-foreground transition-colors disabled:opacity-40"
+            title="Remove"
+            data-testid={`button-delete-adj-${a.id}`}
+          >
+            <Trash2 className="h-3 w-3" />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { receiptDisplayEquivalent } from "@/pages/retail/retailReceiptViewingAmounts";
 import { useQuery } from "@tanstack/react-query";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
@@ -56,7 +58,6 @@ export function RetailSupplierReceiptDetails({
       </div>
     );
   const receipt = query.data;
-  const money = (value: string | number) => formatMoneyDisplay(value, { currency: receipt.currency });
   return (
     <section className="space-y-3" data-testid="retail-supplier-receipt-details">
       <h3 className="text-lg font-semibold">Items received</h3>
@@ -73,51 +74,7 @@ export function RetailSupplierReceiptDetails({
           Receipt movement history does not reconcile; review in Inventory.
         </p>
       )}
-      <div className="max-h-[55vh] overflow-auto rounded-md border max-sm:max-h-none max-sm:overflow-visible">
-        <MobileCardsTable className="w-full min-w-[600px] text-start text-sm">
-          <thead className="sticky top-0 bg-muted">
-            <tr>
-              {["Photo", "Item / Variant", "Quantity", "Unit cost", "Total cost"].map((label) => (
-                <th key={label} className="p-2">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {receipt.items.map((item) => (
-              <tr key={item.rowNumber} className="border-t">
-                <td className="p-2">
-                  <RetailPhotoGallery images={item.imageUrls ?? []} title={item.name || item.brand || item.barcode} />
-                </td>
-                <td className="p-2">
-                  <strong>
-                    {item.brand} {item.name || item.category || "Variant #" + item.variantId}
-                  </strong>
-                  <div className="text-xs text-muted-foreground">
-                    {[item.category, item.color, item.size, item.barcode].filter(Boolean).join(" · ")}
-                  </div>
-                </td>
-                <td className="p-2 tabular-nums">{item.quantity}</td>
-                <td className="p-2 tabular-nums">{item.unitCost == null ? "Not recorded" : money(item.unitCost)}</td>
-                <td className="p-2 tabular-nums">
-                  {item.unitCost == null ? "Not recorded" : money(Number(item.unitCost) * item.quantity)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot className="border-t bg-muted font-semibold">
-            <tr>
-              <td colSpan={2} className="p-2">
-                Total
-              </td>
-              <td className="p-2">{receipt.totalUnits}</td>
-              <td />
-              <td className="p-2">{money(receipt.purchaseTotal)}</td>
-            </tr>
-          </tfoot>
-        </MobileCardsTable>
-      </div>
+      <ReceiptLineTable receipt={receipt} />
       <p className="text-xs text-muted-foreground">
         Photos are from the current product catalogue. Quantities and costs are from the original receipt.
       </p>
@@ -159,5 +116,61 @@ export function RetailSupplierReceiptDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReceiptLineTable({ receipt }: { receipt: RetailSupplierPurchaseDetail }) {
+  const projection = useUsdReportProjection();
+  const equivalent = receiptDisplayEquivalent(receipt, projection);
+  const money = (value: string | number) => formatMoneyDisplay(value, { currency: receipt.currency });
+  return (
+    <div className="max-h-[55vh] overflow-auto rounded-md border max-sm:max-h-none max-sm:overflow-visible">
+      <MobileCardsTable className="w-full min-w-[600px] text-start text-sm">
+        <thead className="sticky top-0 bg-muted">
+          <tr>
+            {["Photo", "Item / Variant", "Quantity", "Unit cost", "Total cost"].map((label) => (
+              <th key={label} className="p-2">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {receipt.items.map((item) => (
+            <tr key={item.rowNumber} className="border-t">
+              <td className="p-2">
+                <RetailPhotoGallery images={item.imageUrls ?? []} title={item.name || item.brand || item.barcode} />
+              </td>
+              <td className="p-2">
+                <strong>
+                  {item.brand} {item.name || item.category || "Variant #" + item.variantId}
+                </strong>
+                <div className="text-xs text-muted-foreground">
+                  {[item.category, item.color, item.size, item.barcode].filter(Boolean).join(" · ")}
+                </div>
+              </td>
+              <td className="p-2 tabular-nums">{item.quantity}</td>
+              <td className="p-2 tabular-nums">{item.unitCost == null ? "Not recorded" : money(item.unitCost)}</td>
+              <td className="p-2 tabular-nums">
+                {item.unitCost == null ? "Not recorded" : money(Number(item.unitCost) * item.quantity)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="border-t bg-muted font-semibold">
+          <tr>
+            <td colSpan={2} className="p-2">
+              Total
+            </td>
+            <td className="p-2">{receipt.totalUnits}</td>
+            <td />
+            <td className="p-2">
+              {money(receipt.purchaseTotal)}
+              {equivalent && <div className="text-xs text-muted-foreground">Display equivalent: {equivalent}</div>}
+            </td>
+          </tr>
+        </tfoot>
+      </MobileCardsTable>
+    </div>
   );
 }

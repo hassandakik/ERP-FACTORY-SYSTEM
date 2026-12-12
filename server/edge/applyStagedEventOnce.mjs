@@ -88,6 +88,11 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       throw new Phase9ApplyRefusal("PHASE9_CLOUD_WRITER_FENCE_UNVERIFIED");
     }
 
+    // The staged company has been validated against operator approval and the
+    // cloud writer fence. Keep tenant RLS enabled and bind the scope to this
+    // transaction only, including authorization and read-after-apply proof.
+    await queryable.query("SELECT set_config('app.current_company_id', $1, true)", [String(event.companyId)]);
+
     const decision = await queryable.query(
       `SELECT d.decision, c.operation_id::text AS operation_id, c.code, c.operation_kind
          FROM factory_edge_event_conflict_decisions d
@@ -122,16 +127,7 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       const handled = await translatePhase9LanStockItems(queryable, approved.siteId, event);
       await handler.authorize(queryable, handled);
       result = await handler.apply(queryable, handled, Object.freeze({ overrideConflicts, siteId: approved.siteId }));
-      if (
-        !result ||
-        !["cloud-applied", "already-present"].includes(result.outcome) ||
-        !Number.isSafeInteger(result.cloudRef) ||
-        result.cloudRef < 1 ||
-        typeof result.businessDate !== "string" ||
-        !DAY.test(result.businessDate)
-      ) {
-        throw new Phase9ApplyRefusal("PHASE9_APPLY_RESULT_INVALID");
-      }
+      assertApplyResult(result);
       if (!(await handler.verify(queryable, handled, result))) {
         throw new Phase9ApplyRefusal("PHASE9_READ_AFTER_APPLY_FAILED");
       }
@@ -171,5 +167,18 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       await recordConflict(queryable, approved, stream, event, error);
     }
     throw error;
+  }
+}
+
+function assertApplyResult(result) {
+  if (
+    !result ||
+    !["cloud-applied", "already-present"].includes(result.outcome) ||
+    !Number.isSafeInteger(result.cloudRef) ||
+    result.cloudRef < 1 ||
+    typeof result.businessDate !== "string" ||
+    !DAY.test(result.businessDate)
+  ) {
+    throw new Phase9ApplyRefusal("PHASE9_APPLY_RESULT_INVALID");
   }
 }

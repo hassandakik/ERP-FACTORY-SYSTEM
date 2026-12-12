@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { RetailReceiptViewingAmount } from "./RetailReceiptViewingAmount";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -6,7 +8,6 @@ import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { getJson } from "./retailInventoryTypes";
 import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS, RetailReceiptFilterFields } from "./RetailReceiptFilterFields";
 import {
@@ -33,7 +34,8 @@ export function RetailSupplierImportHistory({
   companyId: number;
   onReprint: (items: RetailSupplierReceiptLabelItem[]) => void;
 }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const projection = useUsdReportProjection();
+  const { t } = useModuleTranslation(retailCatalog);
 
   const { formatDisplayDate } = useDateFormat();
   const [query, setQuery] = useState("");
@@ -152,7 +154,7 @@ export function RetailSupplierImportHistory({
                   id: "payable",
                   header: "Payable",
                   className: "whitespace-nowrap tabular-nums",
-                  cell: (entry) => formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency }),
+                  cell: (entry) => <RetailReceiptViewingAmount receipt={entry} projection={projection} />,
                 },
                 {
                   id: "details",
@@ -174,39 +176,7 @@ export function RetailSupplierImportHistory({
               rowKey={(entry) => entry.operationId}
               emptyMessage="No supplier imports match this search."
             />
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                {t("retail.retailSupplierImportHistory.showing")} {data.rows.length ? offset + 1 : 0}
-                {tNode("retail.retailSupplierImportHistory.ofMatchingRecords", { value: offset + data.rows.length })}
-                {data.nextOffset !== null ? " (more available)" : ""}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={offset === 0}
-                  onClick={() => {
-                    setOffset(Math.max(0, offset - limit));
-                    setSelectedId(null);
-                  }}
-                >
-                  {t("retail.retailSupplierImportHistory.previous")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={data.nextOffset === null}
-                  onClick={() => {
-                    setOffset(data.nextOffset ?? offset);
-                    setSelectedId(null);
-                  }}
-                >
-                  {t("retail.retailSupplierImportHistory.next")}
-                </Button>
-              </div>
-            </div>
+            <ReceiptHistoryPagination {...{ data, offset, limit, setOffset, setSelectedId }} />
           </div>
         )}
 
@@ -230,5 +200,56 @@ export function RetailSupplierImportHistory({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReceiptHistoryPagination({
+  data,
+  offset,
+  limit,
+  setOffset,
+  setSelectedId,
+}: {
+  data: RetailSupplierHistoryPage;
+  offset: number;
+  limit: number;
+  setOffset: (offset: number) => void;
+  setSelectedId: (id: number | null) => void;
+}) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-muted-foreground">
+        {t("retail.retailSupplierImportHistory.showing")} {data.rows.length ? offset + 1 : 0}
+        {tNode("retail.retailSupplierImportHistory.ofMatchingRecords", { value: offset + data.rows.length })}
+        {data.nextOffset !== null ? " (more available)" : ""}
+      </span>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={offset === 0}
+          onClick={() => {
+            setOffset(Math.max(0, offset - limit));
+            setSelectedId(null);
+          }}
+        >
+          {t("retail.retailSupplierImportHistory.previous")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={data.nextOffset === null}
+          onClick={() => {
+            setOffset(data.nextOffset ?? offset);
+            setSelectedId(null);
+          }}
+        >
+          {t("retail.retailSupplierImportHistory.next")}
+        </Button>
+      </div>
+    </div>
   );
 }

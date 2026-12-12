@@ -1,3 +1,4 @@
+import { ViewUsd } from "@/components/ViewUsd";
 // Extracted from ./RepaymentAuditDialog.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Fragment } from "react";
@@ -5,7 +6,6 @@ import { CheckCircle2, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fmt } from "../utils";
 import type { AuditAdvance } from "../types";
 import type { CashAccount } from "@/pages/factory/factoryadvancestab/types";
 import type { Dispatch } from "react";
@@ -95,30 +95,7 @@ export function RepaymentAuditSummary({
           </p>
 
           {repayAuditForm.cashAccountId && (
-            <div className="rounded-md border overflow-hidden text-sm">
-              <div className="px-4 py-2 bg-muted/20 text-xs font-medium text-muted-foreground border-b">
-                Posting Impact — Journal: DR Factory Workers Salary Payable / CR Factory Worker Advances
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-x">
-                <div className="px-4 py-3 text-center">
-                  <p className="text-xs text-muted-foreground mb-1">Cash Account Balance</p>
-                  <p className="font-mono font-bold">
-                    {auditCashBalance ? fmt(parseFloat(auditCashBalance.balance)) : "…"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">No change</p>
-                </div>
-                <div className="px-4 py-3 text-center">
-                  <p className="text-xs text-muted-foreground mb-1">Factory Worker Advances</p>
-                  <p className="font-mono font-bold text-success-soft-foreground">−{fmt(missingTotal)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">Decreases (CR)</p>
-                </div>
-                <div className="px-4 py-3 text-center">
-                  <p className="text-xs text-muted-foreground mb-1">Workers Salary Payable</p>
-                  <p className="font-mono font-bold text-warning-soft-foreground">−{fmt(missingTotal)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">Decreases (DR)</p>
-                </div>
-              </div>
-            </div>
+            <RepaymentAuditPostingImpact auditCashBalance={auditCashBalance} missingTotal={missingTotal} />
           )}
 
           <div className="border rounded-md overflow-hidden">
@@ -150,8 +127,12 @@ export function RepaymentAuditSummary({
                         data-testid={`row-audit-${a.id}`}
                       >
                         <span className="text-xs text-muted-foreground ps-2">{formatDate(a.advanceDate)}</span>
-                        <span className="font-mono text-end text-xs">{fmt(a.amount)}</span>
-                        <span className="font-mono text-end font-medium">{fmt(missingAmt)}</span>
+                        <span className="font-mono text-end text-xs">
+                          <ViewUsd value={a.amount} />
+                        </span>
+                        <span className="font-mono text-end font-medium">
+                          <ViewUsd value={missingAmt} />
+                        </span>
                         <Badge variant="outline" className="text-xs">
                           {a.caseType === "missing_voucher" ? "Case A" : "Case B"}
                         </Badge>
@@ -165,7 +146,9 @@ export function RepaymentAuditSummary({
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
               <span>Total Missing</span>
               <span></span>
-              <span className="font-mono text-end">{fmt(missingTotal)}</span>
+              <span className="font-mono text-end">
+                <ViewUsd value={missingTotal} />
+              </span>
               <span></span>
               <span></span>
             </div>
@@ -183,6 +166,45 @@ export function RepaymentAuditSummary({
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function RepaymentAuditPostingImpact({
+  auditCashBalance,
+  missingTotal,
+}: {
+  auditCashBalance: { balance: string; name: string } | undefined;
+  missingTotal: number;
+}) {
+  return (
+    <div className="rounded-md border overflow-hidden text-sm">
+      <div className="px-4 py-2 bg-muted/20 text-xs font-medium text-muted-foreground border-b">
+        Posting Impact — Journal: DR Factory Workers Salary Payable / CR Factory Worker Advances
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-x">
+        <div className="px-4 py-3 text-center">
+          <p className="text-xs text-muted-foreground mb-1">Cash Account Balance</p>
+          <p className="font-mono font-bold">
+            {auditCashBalance ? <ViewUsd value={parseFloat(auditCashBalance.balance)} /> : "…"}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">No change</p>
+        </div>
+        <div className="px-4 py-3 text-center">
+          <p className="text-xs text-muted-foreground mb-1">Factory Worker Advances</p>
+          <p className="font-mono font-bold text-success-soft-foreground">
+            −<ViewUsd value={missingTotal} />
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">Decreases (CR)</p>
+        </div>
+        <div className="px-4 py-3 text-center">
+          <p className="text-xs text-muted-foreground mb-1">Workers Salary Payable</p>
+          <p className="font-mono font-bold text-warning-soft-foreground">
+            −<ViewUsd value={missingTotal} />
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">Decreases (DR)</p>
+        </div>
+      </div>
     </div>
   );
 }

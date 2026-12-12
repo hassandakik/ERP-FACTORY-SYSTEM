@@ -1,3 +1,4 @@
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Save } from "lucide-react";
@@ -87,7 +88,7 @@ function RetailFinancialReconciliationCard({
   summary: Reconciliation["summary"] | undefined;
   problems: ReconciliationRow[];
 }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <Card>
       <CardHeader>
@@ -124,28 +125,7 @@ function RetailFinancialReconciliationCard({
                 {t("retail.retailFinancialPanel.retailSalesPaymentsAndAccountingAre")}
               </div>
             ) : (
-              <div className="max-h-64 space-y-2 overflow-y-auto">
-                {problems.slice(0, 50).map((row) => (
-                  <div key={row.sale_id} className="rounded-md border border-destructive/30 p-2 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <strong className="flex items-center gap-1">
-                        <AlertTriangle className="h-4 w-4 text-destructive" />{" "}
-                        {tNode("retail.retailFinancialPanel.sale", { sale_id: row.sale_id })}
-                      </strong>
-                      <span>{new Date(row.created_at).toLocaleString()}</span>
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {tNode("retail.retailFinancialPanel.salePaidRefunds", {
-                        totalAmount: row.totalAmount.toFixed(2),
-                        payments: row.payments.toFixed(2),
-                        refunds: row.refunds.toFixed(2),
-                      })}
-                      {row.accountingMissing ? " · accounting missing" : ""}
-                      {row.paymentMismatch ? " · payment mismatch" : ""}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <RetailReconciliationProblems problems={problems} />
             )}
           </>
         ) : (
@@ -308,6 +288,35 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
       {accounts ? (
         <RetailLedgerPanel companyKey={companyKey} ledgers={accounts.ledgers} banks={accounts.banks} />
       ) : null}
+    </div>
+  );
+}
+
+function RetailReconciliationProblems({ problems }: { problems: ReconciliationRow[] }) {
+  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
+  const { tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="max-h-64 space-y-2 overflow-y-auto">
+      {problems.slice(0, 50).map((row) => (
+        <div key={row.sale_id} className="rounded-md border border-destructive/30 p-2 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <strong className="flex items-center gap-1">
+              <AlertTriangle className="h-4 w-4 text-destructive" />{" "}
+              {tNode("retail.retailFinancialPanel.sale", { sale_id: row.sale_id })}
+            </strong>
+            <span>{new Date(row.created_at).toLocaleString()}</span>
+          </div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {tNode("retail.retailFinancialPanel.salePaidRefunds", {
+              totalAmount: formatDisplayUsd(row.totalAmount, 2),
+              payments: formatDisplayUsd(row.payments, 2),
+              refunds: formatDisplayUsd(row.refunds, 2),
+            })}
+            {row.accountingMissing ? " · accounting missing" : ""}
+            {row.paymentMismatch ? " · payment mismatch" : ""}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

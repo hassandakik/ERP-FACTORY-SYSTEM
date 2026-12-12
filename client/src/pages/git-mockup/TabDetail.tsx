@@ -1,4 +1,4 @@
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
@@ -56,35 +56,7 @@ export function TabDetail() {
     <div className="space-y-4">
       {modeSelector}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Container tracking summary">
-        {summaryCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className={cn(
-                "flex min-h-24 items-center gap-3 rounded-2xl border p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4",
-                card.style
-              )}
-            >
-              <div
-                className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12",
-                  card.iconStyle
-                )}
-              >
-                <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-foreground/75">{card.label}</div>
-                <div className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums">
-                  {card.value.toLocaleString("en-US")}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <TrackingSummaryCards summaryCards={summaryCards} />
 
       {allContainers.length === 0 ? (
         <EmptyState icon={FileX} title="No active containers found" className="rounded-md px-6 py-10" />
@@ -151,9 +123,15 @@ export function TabDetail() {
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/40 bg-blue-600 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/10">
                   <span>TOTAL — ALL COMPANIES ({filtered.length} containers)</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
-                    <span>CTR COST: {formatUsd(totals.amount, 2)}</span>
-                    <span>TRANSPORT: {formatUsd(totals.fee, 0)}</span>
-                    <span>DUTY: {formatUsd(totals.duty, 0)}</span>
+                    <span>
+                      CTR COST: <ViewUsd value={totals.amount} />
+                    </span>
+                    <span>
+                      TRANSPORT: <ViewUsd value={totals.fee} precision={0} />
+                    </span>
+                    <span>
+                      DUTY: <ViewUsd value={totals.duty} precision={0} />
+                    </span>
                   </div>
                 </div>
               )}
@@ -163,6 +141,40 @@ export function TabDetail() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function TrackingSummaryCards({ summaryCards }: Pick<ReturnType<typeof useTabDetailState>, "summaryCards">) {
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Container tracking summary">
+      {summaryCards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.label}
+            className={cn(
+              "flex min-h-24 items-center gap-3 rounded-2xl border p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4",
+              card.style
+            )}
+          >
+            <div
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12",
+                card.iconStyle
+              )}
+            >
+              <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-foreground/75">{card.label}</div>
+              <div className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums">
+                {card.value.toLocaleString("en-US")}
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

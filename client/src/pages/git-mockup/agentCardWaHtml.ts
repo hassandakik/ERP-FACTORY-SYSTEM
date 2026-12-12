@@ -10,9 +10,10 @@ type PrepaidRow = WaRows["waPrepaidRows"][number];
 type OpenPartialRow = WaRows["waVisibleOpenPartial"][number];
 type TransitRow = WaRows["waRemainingRows"][number];
 
-const usd0 = (amount: number) => formatUsd(amount, 0);
+const defaultUsd0 = (amount: number) => formatUsd(amount, 0);
+type AmountFormatter = (amount: number) => string;
 
-function prepaidRowHtml(r: PrepaidRow, tdOpen: WaRows["tdOpen"], esc: Esc): string {
+function prepaidRowHtml(r: PrepaidRow, tdOpen: WaRows["tdOpen"], esc: Esc, usd0: AmountFormatter): string {
   return `<tr style="background:#d1fae5">
           <td style="${tdOpen("left", true)}">${esc(r.containerNumber)}</td>
           <td style="${tdOpen()}">${esc(r.supplierCode ?? r.supplierName ?? "—")}</td>
@@ -36,7 +37,13 @@ function openPartialRowLook(r: OpenPartialRow, i: number) {
   return { bg, statusColor, statusLabel };
 }
 
-function openPartialRowHtml(r: OpenPartialRow, i: number, tdOpen: WaRows["tdOpen"], esc: Esc): string {
+function openPartialRowHtml(
+  r: OpenPartialRow,
+  i: number,
+  tdOpen: WaRows["tdOpen"],
+  esc: Esc,
+  usd0: AmountFormatter
+): string {
   const { bg, statusColor, statusLabel } = openPartialRowLook(r, i);
   return `<tr style="background:${bg}">
           <td style="${tdOpen("left", true)}">${esc(r.containerNumber)}</td>
@@ -53,7 +60,7 @@ function openPartialRowHtml(r: OpenPartialRow, i: number, tdOpen: WaRows["tdOpen
         </tr>`;
 }
 
-export function openRowsHtml(waRows: WaRows, esc: Esc): string {
+export function openRowsHtml(waRows: WaRows, esc: Esc, usd0: AmountFormatter = defaultUsd0): string {
   const { tdOpen, isReconciledWa, waPrepaidRows, waVisibleOpenPartial } = waRows;
   let openRowsHtml = "";
   const totalTopRows = waPrepaidRows.length + waVisibleOpenPartial.length;
@@ -63,16 +70,16 @@ export function openRowsHtml(waRows: WaRows, esc: Esc): string {
     openRowsHtml = `<tr><td colspan="11" style="padding:16px;text-align:center;color:#065f46;font-style:italic;font-size:11px;border:1px solid #a7f3d0;background:#d1fae5;">All containers reconciled by manual entries — no outstanding balance.</td></tr>`;
   } else {
     waPrepaidRows.forEach((r) => {
-      openRowsHtml += prepaidRowHtml(r, tdOpen, esc);
+      openRowsHtml += prepaidRowHtml(r, tdOpen, esc, usd0);
     });
     waVisibleOpenPartial.forEach((r, i) => {
-      openRowsHtml += openPartialRowHtml(r, i, tdOpen, esc);
+      openRowsHtml += openPartialRowHtml(r, i, tdOpen, esc, usd0);
     });
   }
   return openRowsHtml;
 }
 
-function adjustmentRowHtml(a: AdjEntry, esc: Esc): string {
+function adjustmentRowHtml(a: AdjEntry, esc: Esc, usd0: AmountFormatter): string {
   return `
             <tr>
               <td style="font-size:10.5px;padding:2px 0;color:#374151;">${esc(a.description)}</td>
@@ -85,19 +92,29 @@ function adjustmentRowHtml(a: AdjEntry, esc: Esc): string {
             </tr>`;
 }
 
-export function adjustmentsHtml(hasAdj: boolean, adjustments: AdjEntry[], esc: Esc): string {
+export function adjustmentsHtml(
+  hasAdj: boolean,
+  adjustments: AdjEntry[],
+  esc: Esc,
+  usd0: AmountFormatter = defaultUsd0
+): string {
   return hasAdj
     ? `
       <div style="background:#f9fafb;border-bottom:1px solid #e5e7eb;padding:8px 14px;">
         <div style="font-size:10.5px;font-weight:700;color:#374151;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;">Manual Entries</div>
         <table style="width:100%;border-collapse:collapse;">
-          ${adjustments.map((a) => adjustmentRowHtml(a, esc)).join("")}
+          ${adjustments.map((a) => adjustmentRowHtml(a, esc, usd0)).join("")}
         </table>
       </div>`
     : "";
 }
 
-export function balanceRowHtml(waRows: WaRows, hasBalance: boolean, esc: Esc): string {
+export function balanceRowHtml(
+  waRows: WaRows,
+  hasBalance: boolean,
+  esc: Esc,
+  usd0: AmountFormatter = defaultUsd0
+): string {
   const { hasAdj, displayBal, adjustedBal, adjIsDebit } = waRows;
   const finalBal = hasAdj ? adjustedBal : displayBal;
   const finalLabel = hasAdj ? (adjIsDebit ? "Dr" : "Cr") : "";
@@ -131,7 +148,13 @@ function sortTransitRows(waTransitRows: TransitRow[]): TransitRow[] {
   });
 }
 
-function transitRowHtml(r: TransitRow, i: number, tdTransit: WaRows["tdTransit"], esc: Esc): string {
+function transitRowHtml(
+  r: TransitRow,
+  i: number,
+  tdTransit: WaRows["tdTransit"],
+  esc: Esc,
+  usd0: AmountFormatter
+): string {
   const bg = i % 2 === 0 ? "#f0f9ff" : "#e0f2fe";
   return `<tr style="background:${bg}">
           <td style="${tdTransit("left", true)}">${esc(r.containerNumber)}</td>
@@ -144,7 +167,12 @@ function transitRowHtml(r: TransitRow, i: number, tdTransit: WaRows["tdTransit"]
         </tr>`;
 }
 
-export function transitHtml(waRows: WaRows, transitTransporterFilter: string | null, esc: Esc): string {
+export function transitHtml(
+  waRows: WaRows,
+  transitTransporterFilter: string | null,
+  esc: Esc,
+  usd0: AmountFormatter = defaultUsd0
+): string {
   const { thTransit, tdTransit, waPrepaidRows, waRemainingRows } = waRows;
   let transitHtml = "";
   const waTransitRows = transitTransporterFilter
@@ -155,7 +183,7 @@ export function transitHtml(waRows: WaRows, transitTransporterFilter: string | n
     let transitRowsHtml = "";
     const sortedWaTransitRows = sortTransitRows(waTransitRows);
     sortedWaTransitRows.forEach((r, i: number) => {
-      transitRowsHtml += transitRowHtml(r, i, tdTransit, esc);
+      transitRowsHtml += transitRowHtml(r, i, tdTransit, esc, usd0);
     });
     const transitCols = ["CONTAINER", "SUPPLIER", "PLATE", "BORDER DATE", "TRANSPORTER", "LOCATION", "DUTY"];
     transitHtml = `
@@ -163,7 +191,7 @@ export function transitHtml(waRows: WaRows, transitTransporterFilter: string | n
           <span style="font-size:12px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.08em;">
             In Transit — ${waTransitRows.length} Container${waTransitRows.length !== 1 ? "s" : ""}${waPrepaidRows.length > 0 ? ` (${waPrepaidRows.length} Prepaid)` : ""}
           </span>
-          <span style="font-size:12px;font-weight:700;color:#94a3b8;letter-spacing:0.04em;">${usd0(transitTotal)} Upcoming Duty</span>
+          <span style="font-size:12px;font-weight:700;color:#94a3b8;letter-spacing:0.04em;">${esc(usd0(transitTotal))} Upcoming Duty</span>
         </div>
         <table style="width:100%;border-collapse:collapse;">
           <thead><tr>${transitCols.map((h) => `<th style="${thTransit()}">${h}</th>`).join("")}</tr></thead>

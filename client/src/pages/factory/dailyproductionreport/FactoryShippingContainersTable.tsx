@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 // Extracted from ./FactoryShippingContainers.tsx
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,7 +11,6 @@ import {
   ShippingStatusBadge,
   stickyCellBase,
   stickyHeadBase,
-  shippingCostUsd,
 } from "../factoryshippingcontainers/utils";
 import { DocIndicator } from "../factoryshippingcontainers/components/DocIndicator";
 import { EditableCellInput } from "../factoryshippingcontainers/components/EditableCellInput";
@@ -217,7 +218,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
               {m.colVis.containerCost && (
                 <TableCell className="text-xs whitespace-nowrap font-medium">
                   {r.grandTotal ? (
-                    <span className="shipping-cost">{shippingCostUsd(r.grandTotal)}</span>
+                    <ShippingCostAmount value={r.grandTotal} />
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
@@ -298,5 +299,14 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
         )}
       </TableBody>
     </Table>
+  );
+}
+
+function ShippingCostAmount({ value }: { value: string | number | null }) {
+  const projection = useUsdReportProjection();
+  return (
+    <span className="shipping-cost">
+      {formatProjectedUsd(projection, value, 0, projection.currencyCode === "USD" ? 3 : 2)}
+    </span>
   );
 }

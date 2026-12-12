@@ -379,13 +379,21 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
           {
             "pressing.confirmation.v1": {
               ...phase9PressingApplyHandler,
-              verify: async () => {
+              verify: async (queryable) => {
+                const scope = await queryable.query(
+                  "SELECT current_setting('app.current_company_id', true) AS company_id"
+                );
+                expect(scope.rows[0].company_id).toBe(String(approval.companyId));
                 throw new Error("power loss");
               },
             },
           }
         )
       ).rejects.toThrow("power loss");
+      const rolledBackScope = await client.query(
+        "SELECT current_setting('app.current_company_id', true) AS company_id"
+      );
+      expect(rolledBackScope.rows[0].company_id || null).toBeNull();
       expect((await cloudAdmin.query("SELECT count(*)::int AS n FROM factory_pressing_confirmations")).rows[0].n).toBe(
         1
       );
@@ -403,6 +411,8 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
       await expect(applyPendingStagedEvents(client, approval, handlers)).rejects.toThrow(
         "PHASE9_PRESSING_ALREADY_CONFIRMED"
       );
+      const committedScope = await client.query("SELECT current_setting('app.current_company_id', true) AS company_id");
+      expect(committedScope.rows[0].company_id || null).toBeNull();
       const applied = await cloudAdmin.query("SELECT count(*)::int AS n FROM factory_edge_applied_events");
       expect(applied.rows[0].n).toBe(9);
       const fifth = await cloudAdmin.query("SELECT cloud_ref FROM factory_edge_applied_events WHERE sequence = 5");

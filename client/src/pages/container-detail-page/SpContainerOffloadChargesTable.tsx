@@ -1,10 +1,11 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpContainerDetailView.tsx
 import { CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
 
 export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail }) {
+  const fmt2 = useDisplayUsdFormatter();
   return (
     <CardContent className="p-0">
       {(spc.offloadCharges ?? []).length > 0 ? (
@@ -13,7 +14,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
             <TableRow>
               <TableHead>Type</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead className="text-end">Amount (USD)</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

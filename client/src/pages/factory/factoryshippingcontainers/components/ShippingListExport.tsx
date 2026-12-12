@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { projectUsdMoneyColumns } from "@/lib/usdReportProjection";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 
 import type { DisplayRow, ShippingColId } from "../types";
@@ -41,11 +43,15 @@ interface ShippingListExportProps {
 
 /** Excel export of the active shipping containers table: filtered rows, visible data columns. */
 export function ShippingListExport({ rows, colVis, period }: ShippingListExportProps) {
+  const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
       title="Shipping Containers"
       rows={rows}
-      columns={COLUMNS.filter(({ id }) => colVis[id]).map(({ column }) => column)}
+      columns={projectUsdMoneyColumns(
+        COLUMNS.filter(({ id }) => colVis[id]).map(({ column }) => column),
+        projection
+      )}
       resource="factory.customer_orders"
       period={period}
       className="h-9 rounded-lg text-xs"

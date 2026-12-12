@@ -1,3 +1,4 @@
+import { ViewUsd } from "@/components/ViewUsd";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -124,27 +125,7 @@ export function AddToBatchDialog({
               </Select>
             </div>
           )}
-          <div className="space-y-2">
-            <Label>Target Batch</Label>
-            <Select value={addToBatchTargetId} onValueChange={setAddToBatchTargetId}>
-              <SelectTrigger {...labelled("Target Batch", "select-add-to-batch-target")}>
-                <SelectValue placeholder="Select batch..." />
-              </SelectTrigger>
-              <SelectContent>
-                {activeBatches.map((b) => (
-                  <SelectItem key={b.id} value={b.id.toString()}>
-                    {b.name || b.batchCode} — {formatNumber(parseFloat(b.remainingKg))} kg @ $
-                    {parseFloat(b.costPerKg).toFixed(4)}/kg
-                  </SelectItem>
-                ))}
-                {activeBatches.length === 0 && (
-                  <SelectItem value="__none__" disabled>
-                    No active batches
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
+          <TargetBatchSelect {...{ activeBatches, addToBatchTargetId, setAddToBatchTargetId }} />
           <div className="space-y-2">
             <Label>Weight to Add (kg)</Label>
             <NumericInput
@@ -181,5 +162,40 @@ export function AddToBatchDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TargetBatchSelect({
+  activeBatches,
+  addToBatchTargetId,
+  setAddToBatchTargetId,
+}: {
+  activeBatches: MixBatchRow[];
+  addToBatchTargetId: string;
+  setAddToBatchTargetId: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>Target Batch</Label>
+      <Select value={addToBatchTargetId} onValueChange={setAddToBatchTargetId}>
+        <SelectTrigger {...labelled("Target Batch", "select-add-to-batch-target")}>
+          <SelectValue placeholder="Select batch..." />
+        </SelectTrigger>
+        <SelectContent>
+          {activeBatches.map((b) => (
+            <SelectItem key={b.id} value={b.id.toString()}>
+              {b.name || b.batchCode} — {formatNumber(parseFloat(b.remainingKg))} kg @{" "}
+              <ViewUsd value={b.costPerKg} precision={4} />
+              /kg
+            </SelectItem>
+          ))}
+          {activeBatches.length === 0 && (
+            <SelectItem value="__none__" disabled>
+              No active batches
+            </SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

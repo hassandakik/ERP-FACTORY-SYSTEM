@@ -5,6 +5,7 @@
 import { and, gt, inArray, sql } from "drizzle-orm";
 import { voucherEntries } from "@shared/schema";
 import { db } from "../../db";
+import { toMoney } from "../../lib/money";
 
 export async function withPosZmwNativeTotals<T extends object>(
   vouchers: T[]
@@ -41,8 +42,14 @@ export async function withPosZmwNativeTotals<T extends object>(
   }
 
   return vouchers.map((voucher) => {
-    const row = voucher as T & { id?: unknown };
+    const row = voucher as T & { id?: unknown; totalAmount?: string | number | null };
     const nativeZmwTotal = typeof row.id === "number" ? totals.get(row.id) : undefined;
-    return nativeZmwTotal == null ? voucher : { ...voucher, nativeZmwTotal };
+    if (nativeZmwTotal == null) return voucher;
+    // Debit and credit entries contain magnitudes, even on a reversed sale.
+    return {
+      ...voucher,
+      // Preserve the exact stored decimal string, including its scale.
+      nativeZmwTotal: toMoney(row.totalAmount).lt(0) ? "-" + nativeZmwTotal : nativeZmwTotal,
+    };
   });
 }

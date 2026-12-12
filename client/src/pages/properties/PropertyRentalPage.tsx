@@ -38,7 +38,7 @@ export default function PropertyRentalPage(props: Props) {
     units,
     unitsQuery,
     contractTotalsAvailable,
-    kwachaView,
+    localCurrencyView,
     currentRole,
     reconciledAccountTotalsReady,
     ledgerUsdMoney,
@@ -148,10 +148,10 @@ export default function PropertyRentalPage(props: Props) {
             currencies. Individual contracts and ledger balances remain unchanged.
           </p>
         )}
-        {kwachaView && (
+        {localCurrencyView && (
           <p className="text-xs text-muted-foreground">
-            Rental overview uses the current company exchange rate. Contracts, payment entry and posted statements
-            retain their recorded currency.
+            Rental viewing amounts use the current company exchange rate. Contract records, payment entry and official
+            statement exports retain their recorded currency.
           </p>
         )}
         {hasRolePermission(currentRole, "system.developer") && showHistoricalPaid && reconciledAccountTotalsReady && (

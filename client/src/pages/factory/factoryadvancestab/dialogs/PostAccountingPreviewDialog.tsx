@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * PostAccountingPreviewDialog — extracted from AdvancesView.tsx during the Phase 4 split.
@@ -22,7 +23,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 
 export function PostAccountingPreviewDialog({
   cashAccounts,
@@ -45,6 +45,7 @@ export function PostAccountingPreviewDialog({
   unvouchered: AdvancesModel["unvouchered"];
   unvoucheredLoading: AdvancesModel["unvoucheredLoading"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
       open={postAccountingOpen}
@@ -120,9 +121,7 @@ export function PostAccountingPreviewDialog({
                       <span>Worker / Date</span>
                       <span className="text-end">Type</span>
                       <span className="text-end text-blue-600 dark:text-blue-400">DR Advances</span>
-                      <span className="text-end text-warning-soft-foreground">
-                        CR {selectedAcct?.name ?? "Cash"}
-                      </span>
+                      <span className="text-end text-warning-soft-foreground">CR {selectedAcct?.name ?? "Cash"}</span>
                     </div>
                     <div className="divide-y max-h-56 overflow-y-auto">
                       {Object.entries(grouped).map(([workerName, advs]) => (
@@ -146,9 +145,7 @@ export function PostAccountingPreviewDialog({
                               <span className="font-mono text-end text-blue-700 dark:text-blue-400">
                                 {fmt(adv.amount)}
                               </span>
-                              <span className="font-mono text-end text-warning-soft-foreground">
-                                {fmt(adv.amount)}
-                              </span>
+                              <span className="font-mono text-end text-warning-soft-foreground">{fmt(adv.amount)}</span>
                             </div>
                           ))}
                         </Fragment>

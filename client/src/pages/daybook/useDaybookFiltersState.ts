@@ -40,7 +40,7 @@ export function useDaybookFiltersState(
   const vouchersBase: "/properties/vouchers" | "/vouchers" =
     selectedCompany?.companyType === "properties" ? "/properties/vouchers" : "/vouchers";
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
-  const { formatHistoricalBaseAmount: formatAmount, formatTransactionAmount } = useCurrencyContext();
+  const { formatAmount, formatTransactionAmount } = useCurrencyContext();
   const [, navigate] = useLocation();
   const { data: myErpPages } = useQuery<{ hiddenErpCostFields?: string[] }>({
     ...erpPageAccessQueryOptions(selectedCompany?.id, true),

@@ -14,7 +14,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Info } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SupplierFxConversionDialog, type SupplierPaymentFxDialogsProps } from "./SupplierFxConversionDialog";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -39,6 +39,7 @@ export function SupplierPaymentFxDialogs({
   fxConversionMutation,
   wrapAdminAction,
 }: SupplierPaymentFxDialogsProps) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <>
       <Dialog
@@ -150,27 +151,17 @@ export function SupplierPaymentFxDialogs({
                 {paymentForm.amount && paymentForm.fxRateToUsd && parseFloat(paymentForm.fxRateToUsd) > 0 && (
                   <p className="text-sm font-medium mt-1.5 text-primary">
                     = $
-                    {formatNumber((parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd)), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                    {formatNumber(parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd), {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
                     USD
                   </p>
                 )}
               </div>
             )}
 
-            {isOverpayment && (
-              <div className="p-3 rounded-md bg-warning-soft border border-warning-soft-border">
-                <div className="flex items-center gap-2 text-warning-soft-foreground font-semibold mb-1">
-                  <Info className="h-4 w-4" />
-                  Overpayment Detected
-                </div>
-                <p className="text-xs text-warning-soft-foreground">
-                  Total USD payout (${paymentAmtUsd.toFixed(2)}) exceeds the current USD balance ($
-                  {paymentBalanceUsd.toFixed(2)}). Remaining{" "}
-                  <span className="font-bold">{formatUsd(overpaymentUsd, 2)}</span> will be recorded as a credit (CR) on
-                  the supplier's statement.
-                </p>
-              </div>
-            )}
+            {isOverpayment && <SupplierOverpaymentNotice {...{ paymentAmtUsd, paymentBalanceUsd, overpaymentUsd }} />}
 
             <div>
               <Label>Paid From Account</Label>
@@ -218,5 +209,26 @@ export function SupplierPaymentFxDialogs({
         fxConversionMutation={fxConversionMutation}
       />
     </>
+  );
+}
+
+function SupplierOverpaymentNotice({
+  paymentAmtUsd,
+  paymentBalanceUsd,
+  overpaymentUsd,
+}: Pick<SupplierPaymentFxDialogsProps, "paymentAmtUsd" | "paymentBalanceUsd" | "overpaymentUsd">) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <div className="p-3 rounded-md bg-warning-soft border border-warning-soft-border">
+      <div className="flex items-center gap-2 text-warning-soft-foreground font-semibold mb-1">
+        <Info className="h-4 w-4" />
+        Overpayment Detected
+      </div>
+      <p className="text-xs text-warning-soft-foreground">
+        Total USD payout (${paymentAmtUsd.toFixed(2)}) exceeds the current USD balance ($
+        {paymentBalanceUsd.toFixed(2)}). Remaining <span className="font-bold">{formatUsd(overpaymentUsd, 2)}</span>{" "}
+        will be recorded as a credit (CR) on the supplier's statement.
+      </p>
+    </div>
   );
 }

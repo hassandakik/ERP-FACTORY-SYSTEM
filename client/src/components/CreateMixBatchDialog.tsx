@@ -9,7 +9,7 @@ import { MIX_BATCH_TARGET_OPTIONS } from "@/pages/factory/production-raw-stock/m
 import type { CreateMixBatchDialogProps } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { CreateMixBatchDialogSection } from "./CreateMixBatchDialogSection";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 import { CreateMixBatchDialogContent } from "./CreateMixBatchDialogContent";
 
 export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
@@ -144,7 +144,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
                     return (
                       <SelectItem key={b.id} value={b.id.toString()}>
                         {b.name || b.batchCode} — {formatNumber(remaining)} kg remaining @{" "}
-                        {formatUsd(parseFloat(b.costPerKg), 4)}
+                        <ViewUsd value={parseFloat(b.costPerKg)} precision={4} />
                         /kg
                       </SelectItem>
                     );
@@ -226,13 +226,13 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
             <div>
               <p className="text-sm text-muted-foreground">Total Cost</p>
               <p className="text-2xl font-bold font-mono" data-testid="text-total-cost">
-                {formatUsd(totalCost, 0, 2)}
+                <ViewUsd value={totalCost} precision={[0, 2]} />
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Blended Cost/kg</p>
               <p className="text-2xl font-bold font-mono" data-testid="text-cost-per-kg">
-                {formatUsd(blendedCostPerKg, 4)}
+                <ViewUsd value={blendedCostPerKg} precision={4} />
               </p>
             </div>
           </div>

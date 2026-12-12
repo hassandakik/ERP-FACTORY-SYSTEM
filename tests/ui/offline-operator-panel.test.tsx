@@ -1,13 +1,43 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { parseEdgeOperatorStatus } from "@/lib/offline/edgeOperatorStatus";
 
-const companyScope = vi.hoisted(() => ({ id: 5, role: "Admin", switching: false }));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useOptionalCompany: () => ({ selectedCompany: { id: companyScope.id, role: companyScope.role }, isSyncingCompany: companyScope.switching }),
-}));
+const companyScope = { id: 5, role: "Admin", switching: false };
+
+function withCompany(node: ReactElement) {
+  const selectedCompany: Company = {
+    id: companyScope.id,
+    code: "TEST",
+    name: "Test Factory",
+    active: true,
+    role: companyScope.role,
+    companyType: "factory",
+  };
+  return (
+    <CompanyContext.Provider
+      value={{
+        selectedCompany,
+        companies: [selectedCompany],
+        isLoading: false,
+        isCheckingCompanySession: false,
+        isSyncingCompany: companyScope.switching,
+        error: null,
+        selectCompany: async () => true,
+      }}
+    >
+      {node}
+    </CompanyContext.Provider>
+  );
+}
+
+function render(node: ReactElement) {
+  const result = renderUi(withCompany(node));
+  return { ...result, rerender: (next: ReactElement) => result.rerender(withCompany(next)) };
+}
 
 const report = (overrides: Record<string, unknown> = {}) => ({
   siteId: "11111111-2222-4333-8444-555555555555",
@@ -98,9 +128,13 @@ describe("FactoryEdgeOperatorPanel", () => {
 
   it("clears site evidence during company switching and ignores a late response from the old scope", async () => {
     let finishOld!: (response: Response) => void;
-    const oldResponse = new Promise<Response>((resolve) => { finishOld = resolve; });
-    const response = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const oldResponse = new Promise<Response>((resolve) => {
+      finishOld = resolve;
+    });
+    const response = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
       .mockImplementationOnce(() => oldResponse)
       .mockImplementation(async () => response(403, { code: "EDGE_SITE_OPERATOR_SCOPE_REQUIRED" }));
     const { rerender } = render(<FactoryEdgeOperatorPanel />);
@@ -112,7 +146,10 @@ describe("FactoryEdgeOperatorPanel", () => {
     companyScope.switching = false;
     rerender(<FactoryEdgeOperatorPanel />);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
-    await act(async () => { finishOld(response(200, report())); await oldResponse; });
+    await act(async () => {
+      finishOld(response(200, report()));
+      await oldResponse;
+    });
     expect(screen.queryByTestId("factory-edge-operator-panel")).toBeNull();
     expect((fetchSpy.mock.calls[0][1]?.signal as AbortSignal).aborted).toBe(true);
   });

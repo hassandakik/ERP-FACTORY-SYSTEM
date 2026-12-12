@@ -1,10 +1,12 @@
 import { useMemo } from "react";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { getTopProfitCompanyByItem, groupMarketRows } from "./itemMarketAnalysisGrouping";
 import { fetchSalePriceExportRows } from "./itemMarketAnalysisSalePrices";
 import { normalizeItemCode } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisData } from "./useItemMarketAnalysisData";
 
 export function useItemMarketAnalysisModel() {
+  const viewingProjection = useUsdReportProjection();
   const itemMarketAnalysisData = useItemMarketAnalysisData();
   const {
     selectedCompany,
@@ -51,60 +53,11 @@ export function useItemMarketAnalysisModel() {
     columnRules,
   } = itemMarketAnalysisData;
 
-  const summary = useMemo(() => {
-    const totals = rows.reduce(
-      (acc, row) => {
-        acc.importedQty += row.importedQty;
-        acc.soldQty += row.soldQty;
-        acc.revenue += row.revenue;
-        acc.profit += row.profit;
-        return acc;
-      },
-      { importedQty: 0, soldQty: 0, revenue: 0, profit: 0 }
-    );
-
-    return {
-      itemCount: new Set(rows.map((row) => normalizeItemCode(row.code) || `ID:${row.companyId}:${row.stockItemId}`))
-        .size,
-      ...totals,
-      marginPct: totals.revenue === 0 ? 0 : (totals.profit / totals.revenue) * 100,
-    };
-  }, [rows]);
-
-  const selectedCompanyNames = useMemo(
-    () => erpCompanies.filter((company) => selectedCompanyIds.includes(company.id)),
-    [erpCompanies, selectedCompanyIds]
-  );
-
-  const companySummaries = useMemo(
-    () =>
-      selectedCompanyNames.map((company) => {
-        const companyRows = rows.filter((row) => row.companyId === company.id);
-        const totals = companyRows.reduce(
-          (acc, row) => {
-            acc.importedQty += row.importedQty;
-            acc.soldQty += row.soldQty;
-            acc.revenue += row.revenue;
-            acc.profit += row.profit;
-            return acc;
-          },
-          { importedQty: 0, soldQty: 0, revenue: 0, profit: 0 }
-        );
-        return {
-          companyId: company.id,
-          companyCode: company.code,
-          companyName: company.name,
-          itemCount: companyRows.length,
-          ...totals,
-          marginPct: totals.revenue === 0 ? 0 : (totals.profit / totals.revenue) * 100,
-        };
-      }),
-    [rows, selectedCompanyNames]
-  );
-
-  const topProfitCompanyByItem = useMemo(() => getTopProfitCompanyByItem(rows), [rows]);
-
-  const groupedRows = useMemo(() => groupMarketRows(rows), [rows]);
+  const { summary, selectedCompanyNames, companySummaries, topProfitCompanyByItem, groupedRows } = useMarketSummaries({
+    rows,
+    erpCompanies,
+    selectedCompanyIds,
+  });
 
   const handleExportExcel = async () => {
     if (!data || isFetching || isExporting || search.trim() !== debouncedSearch) return;
@@ -118,6 +71,7 @@ export function useItemMarketAnalysisModel() {
       const { exportItemMarketAnalysisExcel } = await import("./itemMarketAnalysisExport");
       await exportItemMarketAnalysisExcel({
         groups: groupedRows,
+        viewingProjection,
         rows,
         companySummaries,
         summary,
@@ -204,3 +158,65 @@ export function useItemMarketAnalysisModel() {
 }
 
 export type ItemMarketAnalysisModel = ReturnType<typeof useItemMarketAnalysisModel>;
+
+function useMarketSummaries({
+  rows,
+  erpCompanies,
+  selectedCompanyIds,
+}: Pick<ReturnType<typeof useItemMarketAnalysisData>, "rows" | "erpCompanies" | "selectedCompanyIds">) {
+  const summary = useMemo(() => {
+    const totals = rows.reduce(
+      (acc, row) => {
+        acc.importedQty += row.importedQty;
+        acc.soldQty += row.soldQty;
+        acc.revenue += row.revenue;
+        acc.profit += row.profit;
+        return acc;
+      },
+      { importedQty: 0, soldQty: 0, revenue: 0, profit: 0 }
+    );
+
+    return {
+      itemCount: new Set(rows.map((row) => normalizeItemCode(row.code) || `ID:${row.companyId}:${row.stockItemId}`))
+        .size,
+      ...totals,
+      marginPct: totals.revenue === 0 ? 0 : (totals.profit / totals.revenue) * 100,
+    };
+  }, [rows]);
+
+  const selectedCompanyNames = useMemo(
+    () => erpCompanies.filter((company) => selectedCompanyIds.includes(company.id)),
+    [erpCompanies, selectedCompanyIds]
+  );
+
+  const companySummaries = useMemo(
+    () =>
+      selectedCompanyNames.map((company) => {
+        const companyRows = rows.filter((row) => row.companyId === company.id);
+        const totals = companyRows.reduce(
+          (acc, row) => {
+            acc.importedQty += row.importedQty;
+            acc.soldQty += row.soldQty;
+            acc.revenue += row.revenue;
+            acc.profit += row.profit;
+            return acc;
+          },
+          { importedQty: 0, soldQty: 0, revenue: 0, profit: 0 }
+        );
+        return {
+          companyId: company.id,
+          companyCode: company.code,
+          companyName: company.name,
+          itemCount: companyRows.length,
+          ...totals,
+          marginPct: totals.revenue === 0 ? 0 : (totals.profit / totals.revenue) * 100,
+        };
+      }),
+    [rows, selectedCompanyNames]
+  );
+
+  const topProfitCompanyByItem = useMemo(() => getTopProfitCompanyByItem(rows), [rows]);
+
+  const groupedRows = useMemo(() => groupMarketRows(rows), [rows]);
+  return { summary, selectedCompanyNames, companySummaries, topProfitCompanyByItem, groupedRows };
+}

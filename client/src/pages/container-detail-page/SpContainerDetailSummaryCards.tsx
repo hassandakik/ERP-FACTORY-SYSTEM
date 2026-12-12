@@ -1,6 +1,6 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpContainerDetailView.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
 
 export function SpContainerDetailSummaryCards({
@@ -12,6 +12,7 @@ export function SpContainerDetailSummaryCards({
   baseCostAfterDiscount: number;
   chargesTotal: number;
 }) {
+  const fmt2 = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <Card>

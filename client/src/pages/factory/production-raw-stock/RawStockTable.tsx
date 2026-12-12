@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState, useMemo } from "react";
 import { formatNumber } from "@/lib/formatNumber";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -24,6 +25,7 @@ interface RawStockTableProps {
 }
 
 export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: RawStockTableProps) {
+  const displayAmount = useDisplayUsdFormatter();
   // View Only / Create Only roles see raw stock without adjust, deduct or batch actions.
   const recordChanges = useExistingRecordChangeAccess();
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({ Uncategorized: true });
@@ -137,13 +139,13 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
                               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Value</div>
                               <div className="mt-0.5 font-mono font-medium">
-                                ${formatNumber(parseFloat(row.valueRemainingUsd))}
+                                {displayAmount(row.valueRemainingUsd, 0, 2)}
                               </div>
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
                               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Cost / kg</div>
                               <div className="mt-0.5 font-mono font-medium">
-                                ${parseFloat(row.costPerKgUsd || "0").toFixed(6)}
+                                {displayAmount(row.costPerKgUsd || "0", 6)}
                               </div>
                             </div>
                           </div>
@@ -182,9 +184,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                 <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide text-foreground">
                   Available (Free)
                 </TableHead>
-                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
-                  Value (USD)
-                </TableHead>
+                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">Value</TableHead>
                 <ActionsTableHead className="w-[120px] py-3" />
               </TableRow>
             </TableHeader>
@@ -262,14 +262,14 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               <div className="flex flex-col items-end">
-                                <span>${formatNumber(parseFloat(row.valueRemainingUsd))}</span>
+                                <span>{displayAmount(row.valueRemainingUsd, 0, 2)}</span>
                                 <span className="text-[11px] opacity-60">
                                   {/* Rate is the received-weighted purchase cost/kg — it must only
                                   move when new stock is received (offload/ADD adjustment),
                                   never when existing stock is drawn down by a mix batch. Do
                                   NOT derive it from valueRemainingUsd/freeKg — that ratio
                                   shifts with usage and drifted from the true rate. */}
-                                  ${parseFloat(row.costPerKgUsd || "0").toFixed(6)}
+                                  {displayAmount(row.costPerKgUsd || "0", 6)}
                                   /kg
                                 </span>
                               </div>

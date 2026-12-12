@@ -5,7 +5,8 @@
  * lays the table out. Heavy libraries load on demand.
  */
 import { exportFileName } from "@/lib/exportFile";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { printDocument } from "@/lib/printDocument";
 
 export type PeopleExportCellType = "text" | "integer" | "money" | "date";
@@ -31,6 +32,32 @@ export interface PeopleExportSpec<Row> {
   period?: { from?: string | null; to?: string | null };
   /** Extra line under the title (for example the person's name). */
   subtitle?: string;
+  /** All money columns in these reports are USD accounting measures unless a caller projects them explicitly. */
+  currencyCode?: string;
+}
+
+/** Only monetary cells are projected. Quantities, codes, dates and original data stay unchanged. */
+export function projectPeopleReport<Row>(
+  spec: PeopleExportSpec<Row>,
+  projection: UsdReportProjection
+): PeopleExportSpec<Row> {
+  const currencyCode = projection.currencyCode;
+  return {
+    ...spec,
+    currencyCode,
+    columns: spec.columns.map((column) =>
+      column.type !== "money"
+        ? column
+        : {
+            ...column,
+            header: currencyCode === "USD" ? column.header : `${column.header} (${currencyCode})`,
+            value: (row, index) => projection.amount(column.value(row, index)),
+          }
+    ),
+    footer: spec.footer?.map((value, index) =>
+      spec.columns[index]?.type === "money" ? projection.amount(value) : value
+    ),
+  };
 }
 
 function columnKey(index: number): string {
@@ -50,11 +77,20 @@ function numericOrNull(value: unknown): number | null {
 }
 
 /** Cell text for PDF and print output. */
-export function peopleExportCellText(value: unknown, type: PeopleExportCellType | undefined): string {
+export function peopleExportCellText(
+  value: unknown,
+  type: PeopleExportCellType | undefined,
+  currencyCode = "USD"
+): string {
   if (value === null || value === undefined || value === "") return "";
   if (type === "money") {
     const n = numericOrNull(value);
-    return n === null ? String(value) : formatUsd(n, 2);
+    return n === null
+      ? String(value)
+      : formatMoneyDisplay(n, {
+          currency: currencyCode,
+          minimumFractionDigits: currencyCode === "CFA" ? 0 : 2,
+        });
   }
   return String(value);
 }
@@ -74,6 +110,7 @@ export async function exportPeopleTableExcel<Row>(spec: PeopleExportSpec<Row>): 
     header: column.header,
     type: excelType(column.type),
     width: column.width ?? (column.type === "money" ? 16 : 18),
+    ...(column.type === "money" ? { numberFormatOptions: { currencyCode: spec.currencyCode ?? "USD" } } : {}),
   }));
   const rows = spec.rows.map((row, rowIndex) => {
     const record: Record<string, unknown> = {};
@@ -102,6 +139,7 @@ export async function exportPeopleTableExcel<Row>(spec: PeopleExportSpec<Row>): 
   const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
   await exportOperationalWorkbook({
     title: spec.title,
+    currencyCode: spec.currencyCode ?? "USD",
     fileName: fileName(spec as PeopleExportSpec<unknown>, "xlsx"),
     filters: filters.length ? filters : undefined,
     sheets: [{ name: spec.title.slice(0, 31), columns, rows, footer }],
@@ -110,13 +148,15 @@ export async function exportPeopleTableExcel<Row>(spec: PeopleExportSpec<Row>): 
 
 function bodyRows<Row>(spec: PeopleExportSpec<Row>): string[][] {
   return spec.rows.map((row, rowIndex) =>
-    spec.columns.map((column) => peopleExportCellText(column.value(row, rowIndex), column.type))
+    spec.columns.map((column) => peopleExportCellText(column.value(row, rowIndex), column.type, spec.currencyCode))
   );
 }
 
 function footerRow<Row>(spec: PeopleExportSpec<Row>): string[] | null {
   if (!spec.footer) return null;
-  return spec.columns.map((column, index) => peopleExportCellText(spec.footer?.[index] ?? null, column.type));
+  return spec.columns.map((column, index) =>
+    peopleExportCellText(spec.footer?.[index] ?? null, column.type, spec.currencyCode)
+  );
 }
 
 export async function exportPeopleTablePdf<Row>(spec: PeopleExportSpec<Row>): Promise<void> {

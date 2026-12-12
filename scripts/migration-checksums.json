@@ -316,6 +316,10 @@
     {
       "id": "0079_portable_management_guard_scope",
       "checksum": "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
+    },
+    {
+      "id": "0080_pos_draft_currency",
+      "checksum": "a946991348729eb5af44639efb1060b619cb3402a3c25ace37815ac78b0c88d4"
     }
   ]
 }

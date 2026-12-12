@@ -1,9 +1,11 @@
 import type { ReportData } from "../types";
-import { fmtMoney, fmtRate } from "../utils";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 import { ProductionSummaryFormulaScope, ProductionSummaryMetric } from "./ProductionSummaryMetric";
 
 function RunningRateRow({ running }: { running: ReportData["runningTableBalance"] }) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
+  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   const rate = running?.costPerKg;
   const displayRate = rate == null ? "—" : fmtRate(rate);
   const valid = running != null && rate != null && running.weightKg > 0 &&
@@ -13,7 +15,7 @@ function RunningRateRow({ running }: { running: ReportData["runningTableBalance"
       `Remaining rolling weight: ${running.weightKg.toLocaleString("en-US", { maximumFractionDigits: 10 })} kg`,
       `Remaining rolling value (rounded to cents): ${fmtMoney(running.value)}`,
       `Rounded inputs: ${fmtMoney(running.value)} ÷ ${running.weightKg.toLocaleString("en-US", { maximumFractionDigits: 10 })} kg`,
-      `Server running rate (up to 10 decimals): $${rate.toFixed(10)}/kg`,
+      `Server running rate (up to 10 decimals): ${fmtMoney(rate, 10, 10)}/kg`,
       "The server divides the unrounded remaining value by the remaining weight before rounding the rate; the displayed value is rounded to cents.",
     ] : [
       "Running rate unavailable: no remaining weight, inconsistent history, or missing data.",
@@ -54,6 +56,8 @@ export function BalanceOnTableCostRows({
   balance?: ReportData["balanceOnTable"];
   running?: ReportData["runningTableBalance"];
 }) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
+  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
     <>
       <StatRow label="Cumulative Rate" value={fmtRate(balance?.costPerKg ?? 0)} />

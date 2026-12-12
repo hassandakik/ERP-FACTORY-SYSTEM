@@ -41,7 +41,7 @@ export function preparePosSale(input: PosSaleInput): PosSaleCheck {
   const notReady = checkSaleReady(input, editingAsPos);
   if (notReady) return notReady;
   const pricing = salePricing(input);
-  if (pricing.saleCurrency !== "USD" && !isUsableRate(input.exchangeRate)) {
+  if ((pricing.saleCurrency !== "USD" || input.activeCurrency !== "USD") && !isUsableRate(input.exchangeRate)) {
     return refuse(missing(), posText("pos.usePosCheckout.pleaseEnterAnExchangeRateFor"));
   }
   const lines = checkLines(input.rows, pricing);
@@ -100,10 +100,15 @@ function salePricing(input: PosSaleInput): SalePricing {
   const { editVoucherId, editVoucher, activeCurrency, exchangeRate } = input;
   // An edited Kwacha or CFA sale stays in its own currency at its locked rate,
   // even while the grid shows it in USD; its local prices then follow from the USD ones.
-  const editedLocal = editVoucherId && (editVoucher?.currency === "ZMW" || editVoucher?.currency === "CFA");
-  const saleCurrency = editedLocal ? (editVoucher!.currency as "ZMW" | "CFA") : activeCurrency;
+  const editedCurrency = editVoucherId && editVoucher?.currency;
+  const saleCurrency =
+    editedCurrency === "USD" || editedCurrency === "ZMW" || editedCurrency === "CFA" ? editedCurrency : activeCurrency;
   const salePrice = (row: SaleRow) =>
-    saleCurrency === activeCurrency ? row.rate : Number((row.rateUSD * (exchangeRate ?? NaN)).toFixed(2));
+    saleCurrency === "USD"
+      ? row.rateUSD
+      : saleCurrency === activeCurrency
+        ? row.rate
+        : Number((row.rateUSD * (exchangeRate ?? NaN)).toFixed(2));
   return { saleCurrency, salePrice };
 }
 

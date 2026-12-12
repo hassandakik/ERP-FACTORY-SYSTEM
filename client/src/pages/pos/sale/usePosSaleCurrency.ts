@@ -9,6 +9,7 @@ export interface PosSaleCurrencyInput {
   editVoucherId?: string;
   editVoucher?: PosEditVoucher | null;
   displayCurrency: string | null;
+  baseCurrency?: string;
   selectedCurrency: Currency;
   dailyExchangeRate: number | null;
   /** The approved USD/ZMW rate of the sale date (new ZMW sales only). */
@@ -18,37 +19,57 @@ export interface PosSaleCurrencyInput {
 
 /** Pure: which currency and rate a new or edited sale uses. */
 export function resolvePosSaleCurrency(input: PosSaleCurrencyInput): PosSaleCurrency {
-  const { editVoucherId, editVoucher, displayCurrency, selectedCurrency } = input;
+  const { editVoucherId, editVoucher, displayCurrency } = input;
   const editedCurrency = editVoucherId && editVoucher?.currency;
-  // A Kwacha or CFA sale being edited follows the header currency switch as a
-  // view of the same sale; it is still saved in its own currency at its locked rate.
-  const editingLocalSale = (editedCurrency === "ZMW" || editedCurrency === "CFA") && editedCurrency === displayCurrency;
-  const activeCurrency: Currency = editingLocalSale
-    ? selectedCurrency
-    : displayCurrency
-      ? (editedCurrency === displayCurrency || editedCurrency === "USD") &&
-        typeof editedCurrency === "string" &&
-        isSupportedAccountingCurrency(editedCurrency)
-        ? editedCurrency
-        : selectedCurrency
-      : "USD";
-  return { activeCurrency, exchangeRate: saleExchangeRate(input, editingLocalSale), editingLocalSale };
+  // Display choice is independent of the original posting currency.
+  const editingLocalSale =
+    (editedCurrency === "ZMW" || editedCurrency === "CFA") &&
+    (editedCurrency === displayCurrency || editedCurrency === input.baseCurrency);
+  const editingUsdSale = editedCurrency === "USD" && Boolean(displayCurrency);
+  const exchangeRate = saleExchangeRate(input, editingLocalSale, editingUsdSale);
+  const activeCurrency = resolveActiveCurrency(input, editedCurrency, editingLocalSale || editingUsdSale, exchangeRate);
+  return { activeCurrency, exchangeRate, editingLocalSale, ...(editingUsdSale ? { editingUsdSale } : {}) };
+}
+
+function resolveActiveCurrency(
+  input: PosSaleCurrencyInput,
+  editedCurrency: unknown,
+  editingSale: boolean,
+  exchangeRate: number | null
+): Currency {
+  if (editingSale) return input.selectedCurrency !== "USD" && !exchangeRate ? "USD" : input.selectedCurrency;
+  if (!input.displayCurrency) return "USD";
+  if (
+    (editedCurrency === input.displayCurrency || editedCurrency === "USD") &&
+    typeof editedCurrency === "string" &&
+    isSupportedAccountingCurrency(editedCurrency)
+  ) {
+    return editedCurrency;
+  }
+  return input.selectedCurrency;
+}
+
+function positiveSaleRate(rate: number | null): number | null {
+  return rate && Number.isFinite(rate) && rate > 0 ? rate : null;
 }
 
 /** Pure: the rate that turns the grid currency into USD. */
-function saleExchangeRate(input: PosSaleCurrencyInput, editingLocalSale: boolean): number | null {
+function saleExchangeRate(
+  input: PosSaleCurrencyInput,
+  editingLocalSale: boolean,
+  editingUsdSale: boolean
+): number | null {
   const { editVoucherId, editVoucher, displayCurrency } = input;
   const editLockedRate = editVoucherId && editVoucher?.exchangeRate ? Number(editVoucher.exchangeRate) : null;
-  const lockedRate = editLockedRate && editLockedRate > 0 ? editLockedRate : null;
+  const lockedRate = positiveSaleRate(editLockedRate);
+  // A USD-origin sale has no locked foreign rate. The current quote is only a view.
+  if (editingUsdSale) return positiveSaleRate(input.dailyExchangeRate);
   if (displayCurrency === "ZMW") {
     if (editVoucherId) return lockedRate;
-    const approvedZmwRate = input.datedZmwRate;
-    return !input.isFetchingDatedZmwRate && approvedZmwRate && Number.isFinite(approvedZmwRate) && approvedZmwRate > 0
-      ? approvedZmwRate
-      : null;
+    return input.isFetchingDatedZmwRate ? null : positiveSaleRate(input.datedZmwRate);
   }
   // A CFA sale is edited at the rate it was sold at, never today's.
-  return editingLocalSale && lockedRate ? lockedRate : input.dailyExchangeRate;
+  return editingLocalSale ? lockedRate : input.dailyExchangeRate;
 }
 
 export function usePosSaleCurrency(input: {
@@ -57,7 +78,7 @@ export function usePosSaleCurrency(input: {
   editVoucher?: PosEditVoucher | null;
   saleDate: string;
 }): PosSaleCurrency {
-  const { selectedCurrency, exchangeRate: dailyExchangeRate, displayCurrency } = useCurrencyContext();
+  const { selectedCurrency, exchangeRate: dailyExchangeRate, displayCurrency, baseCurrency } = useCurrencyContext();
   // Zambia posting uses the approved rate of the sale date, never the
   // browser's current rate for an earlier sale date (cash and credit alike).
   const { datedZmwRate, isFetchingDatedZmwRate } = usePosZmwSaleRate({
@@ -70,6 +91,7 @@ export function usePosSaleCurrency(input: {
     editVoucherId: input.editVoucherId,
     editVoucher: input.editVoucher,
     displayCurrency,
+    baseCurrency,
     selectedCurrency,
     dailyExchangeRate,
     datedZmwRate: Number(datedZmwRate?.rate),

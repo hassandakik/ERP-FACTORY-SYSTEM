@@ -15,7 +15,8 @@ import {
   posDaybookType,
 } from "./posdaybook/daybookHeaders";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { formatPosVoucherAmount } from "./posdaybook/zmwDisplay";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -25,7 +26,6 @@ export function POSDaybookDaybookResultsSection({
   columnVouchers,
   headerMenus,
   error,
-  formatCashAmount,
   hiddenRowIds,
   isError,
   isLoading,
@@ -69,6 +69,7 @@ export function POSDaybookDaybookResultsSection({
   | "whatsappMutation"
 >) {
   const { t, tNode } = useModuleTranslation(posCatalog);
+  const currency = useCurrencyContext();
 
   const printReceipt = usePrintPosReceipt();
   const isPhone = useErpPhoneLayout();
@@ -200,7 +201,7 @@ export function POSDaybookDaybookResultsSection({
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{posDaybookLocation(voucher)}</TableCell>
                   <TableCell className="whitespace-nowrap text-end font-semibold tabular-nums">
-                    {voucher.voucherType === "Sales" ? formatPosVoucherAmount(voucher, formatCashAmount) : "—"}
+                    {voucher.voucherType === "Sales" ? formatPostedSaleDisplay(voucher, currency) : "—"}
                   </TableCell>
                   <TableCell
                     className={isPhone ? "hidden" : "max-w-[220px] truncate text-muted-foreground"}

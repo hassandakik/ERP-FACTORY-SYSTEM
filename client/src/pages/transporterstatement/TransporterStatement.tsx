@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { TrendingDown, TrendingUp, Minus, RefreshCw, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-import { fmtNum } from "./utils";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { SettingsPopover } from "./components/SettingsPopover";
 import { useTransporterStatementModel } from "./TransporterStatementModel";
 import { TransporterStatementTable } from "./TransporterStatementTable";
@@ -165,39 +165,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
         </div>
 
         {/* ── Summary strip ────────────────────────────── */}
-        {m.selectedAccountId && m.statement && m.stats && (
-          <div className="flex flex-wrap gap-3 mb-4 shrink-0 print:hidden">
-            <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
-              <TrendingDown className="h-4 w-4 text-destructive" />
-              <span className="text-muted-foreground">Total Paid:</span>
-              <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalDebit))}</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
-              <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
-              <span className="text-muted-foreground">Total Charged:</span>
-              <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalCredit))}</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
-              <Minus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Outstanding:</span>
-              <span
-                className={cn(
-                  "font-medium tabular-nums",
-                  m.closingBal > 0 ? "text-warning-soft-foreground" : m.closingBal < 0 ? "text-success-soft-foreground" : ""
-                )}
-              >
-                {fmtNum(m.statement.closingBalance)}
-                {m.closingBal > 0 && <span className="ms-1 text-xs">Cr</span>}
-                {m.closingBal < 0 && <span className="ms-1 text-xs">Dr</span>}
-              </span>
-            </div>
-            {m.stats.overdueCount > 0 && (
-              <div className="flex items-center gap-2 rounded-md border bg-destructive/10 px-3 py-2 text-sm">
-                <span className="text-destructive font-medium">{m.stats.overdueCount} overdue</span>
-              </div>
-            )}
-          </div>
-        )}
+        <TransporterStatementSummary m={m} />
 
         {/* ── Table ────────────────────────────────────── */}
         <TransporterStatementTable m={m} />
@@ -212,5 +180,43 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
         )}
       </div>
     </>
+  );
+}
+
+function TransporterStatementSummary({ m }: { m: ReturnType<typeof useTransporterStatementModel> }) {
+  const fmtNum = useDisplayUsdNumberFormatter();
+  if (!m.selectedAccountId || !m.statement || !m.stats) return null;
+  return (
+    <div className="flex flex-wrap gap-3 mb-4 shrink-0 print:hidden">
+      <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
+        <TrendingDown className="h-4 w-4 text-destructive" />
+        <span className="text-muted-foreground">Total Paid:</span>
+        <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalDebit))}</span>
+      </div>
+      <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
+        <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
+        <span className="text-muted-foreground">Total Charged:</span>
+        <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalCredit))}</span>
+      </div>
+      <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
+        <Minus className="h-4 w-4 text-muted-foreground" />
+        <span className="text-muted-foreground">Outstanding:</span>
+        <span
+          className={cn(
+            "font-medium tabular-nums",
+            m.closingBal > 0 ? "text-warning-soft-foreground" : m.closingBal < 0 ? "text-success-soft-foreground" : ""
+          )}
+        >
+          {fmtNum(m.statement.closingBalance)}
+          {m.closingBal > 0 && <span className="ms-1 text-xs">Cr</span>}
+          {m.closingBal < 0 && <span className="ms-1 text-xs">Dr</span>}
+        </span>
+      </div>
+      {m.stats.overdueCount > 0 && (
+        <div className="flex items-center gap-2 rounded-md border bg-destructive/10 px-3 py-2 text-sm">
+          <span className="text-destructive font-medium">{m.stats.overdueCount} overdue</span>
+        </div>
+      )}
+    </div>
   );
 }

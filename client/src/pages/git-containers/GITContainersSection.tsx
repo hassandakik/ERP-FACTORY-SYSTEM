@@ -213,6 +213,7 @@ export function GITContainersSection2({
         <span className="text-xs text-muted-foreground ms-1 max-sm:col-span-2 max-sm:ms-0">
           {data.total} active container{data.total !== 1 ? "s" : ""}
           {data.mode === "single" && data.companyName ? ` — ${data.companyName}` : ""}
+          {allCompanies && " · Monetary equivalents use the active company’s display rate"}
         </span>
       )}
     </div>

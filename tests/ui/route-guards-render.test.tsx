@@ -186,7 +186,10 @@ describe("ErpRoutes access guard", () => {
       await waitFor(() => expect(user.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-StockHub")).not.toBeInTheDocument();
       user.unmount();
-      const profit = mountAt("/properties/supplier-profit-check", <PropertiesRoutes user={{ role: "Developer" } as any} />);
+      const profit = mountAt(
+        "/properties/supplier-profit-check",
+        <PropertiesRoutes user={{ role: "Developer" } as any} />
+      );
       await waitFor(() => expect(profit.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-SupplierProfitCheck")).not.toBeInTheDocument();
     } finally {

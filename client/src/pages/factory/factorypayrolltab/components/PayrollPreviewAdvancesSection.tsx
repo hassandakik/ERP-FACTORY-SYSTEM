@@ -1,5 +1,5 @@
 // Extracted from ./PayrollPreviewDialog.tsx
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -34,7 +34,7 @@ export function PayrollPreviewAdvancesSection({
         >
           {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
           {r.pendingAdvances.length} outstanding advance{r.pendingAdvances.length !== 1 ? "s" : ""} · Total:{" "}
-          {formatUsd(r.totalAdvanceBalance, 2)}
+          <ViewUsd value={r.totalAdvanceBalance} />
         </Button>
         <div className="flex items-center gap-2 ms-auto">
           <span className="text-xs text-muted-foreground">Deduct:</span>
@@ -80,11 +80,10 @@ export function PayrollPreviewAdvancesSection({
             <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
               <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
               <span className="text-muted-foreground">
-                Original: <span className="font-mono">{formatUsd(parseFloat(adv.amount), 2)}</span>
+                Original: <ViewUsdText className="font-mono" value={parseFloat(adv.amount)} />
               </span>
               <span>
-                Remaining:{" "}
-                <span className="font-mono font-medium">{formatUsd(parseFloat(adv.remainingBalance), 2)}</span>
+                Remaining: <ViewUsdText className="font-mono font-medium" value={parseFloat(adv.remainingBalance)} />
               </span>
               {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
             </div>

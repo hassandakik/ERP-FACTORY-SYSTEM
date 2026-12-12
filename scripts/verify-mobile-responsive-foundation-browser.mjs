@@ -239,9 +239,17 @@ async function readState(page, route, workspace) {
     // override), so the probe is built the way the real controls are.
     touchActionProbe.className = "opacity-0 group-hover:opacity-100 touch:opacity-100";
     touchActionProbe.setAttribute("aria-hidden", "true");
-    mainContent?.appendChild(touchActionProbe);
+    // Isolate this media-query probe from the page's actual hovered groups.
+    // Navigating after a click can leave the pointer over a .group ancestor
+    // (notably Agents and Chat), which intentionally reveals real actions.
+    // The probe must measure the non-hovered default on both input types.
+    const probeRoot = document.createElement("div");
+    probeRoot.style.cssText = "position:fixed;left:-10000px;top:-10000px;pointer-events:none";
+    probeRoot.className = "group";
+    probeRoot.appendChild(touchActionProbe);
+    document.body.appendChild(probeRoot);
     const touchActionOpacity = window.getComputedStyle(touchActionProbe).opacity;
-    touchActionProbe.remove();
+    probeRoot.remove();
 
     const state = {
       route: currentRoute,

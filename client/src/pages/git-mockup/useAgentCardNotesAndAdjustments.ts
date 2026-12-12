@@ -1,6 +1,7 @@
 // Extracted from ./useAgentCardState.ts
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useMemo } from "react";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { sendAgentCardToWhatsApp } from "./agentCardWaSend";
@@ -56,22 +57,8 @@ export function useAgentCardNotesAndAdjustments(
   }["agent"]
 ) {
   // ── Note ──────────────────────────────────────────────────────────────────
-  const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
-  const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
-  const note = noteData?.note ?? "";
-  const noteMutation = useMutation({
-    mutationFn: (newNote: string) =>
-      apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: noteQKey }),
-  });
-  const saveNote = () => {
-    noteMutation.mutate(draftNote.trim());
-    setEditingNote(false);
-  };
-  const cancelNote = () => {
-    setDraftNote(note);
-    setEditingNote(false);
-  };
+  const formatDisplayAmount = useDisplayUsdFormatter();
+  const { note, saveNote, cancelNote } = useAgentNote({ draftNote, setEditingNote, setDraftNote }, companyId, agent);
 
   // ── Adjustments ──────────────────────────────────────────────────────────
   const adjQKey = [`/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`];
@@ -120,8 +107,18 @@ export function useAgentCardNotesAndAdjustments(
       transitTransporterFilter,
       toast,
       setWaSending,
+      formatDisplayAmount: (value) => formatDisplayAmount(value, 0),
     });
-  }, [agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending]);
+  }, [
+    agent,
+    customOrder,
+    dbPrepaidIds,
+    adjustments,
+    transitTransporterFilter,
+    toast,
+    setWaSending,
+    formatDisplayAmount,
+  ]);
 
   // ── Computed state ────────────────────────────────────────────────────────
   const {
@@ -154,4 +151,32 @@ export function useAgentCardNotesAndAdjustments(
     partialRows,
     openRows,
   };
+}
+
+function useAgentNote(
+  {
+    draftNote,
+    setEditingNote,
+    setDraftNote,
+  }: Pick<ReturnType<typeof useAgentCardUiState>, "draftNote" | "setEditingNote" | "setDraftNote">,
+  companyId: number,
+  agent: AgentDutySummary
+) {
+  const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
+  const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
+  const note = noteData?.note ?? "";
+  const noteMutation = useMutation({
+    mutationFn: (newNote: string) =>
+      apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: noteQKey }),
+  });
+  const saveNote = () => {
+    noteMutation.mutate(draftNote.trim());
+    setEditingNote(false);
+  };
+  const cancelNote = () => {
+    setDraftNote(note);
+    setEditingNote(false);
+  };
+  return { note, saveNote, cancelNote };
 }

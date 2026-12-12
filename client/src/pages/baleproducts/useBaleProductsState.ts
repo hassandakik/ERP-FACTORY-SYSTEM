@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -22,11 +23,13 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 
 type CatalogView = { language: FactoryCatalogLanguage; search: string; translationFilter: TranslationFilter };
 
-async function fetchLanguageCatalog<T>(path: string, language: FactoryCatalogLanguage, signal: AbortSignal): Promise<T[]> {
+async function fetchLanguageCatalog<T>(
+  path: string,
+  language: FactoryCatalogLanguage,
+  signal: AbortSignal
+): Promise<T[]> {
   const scope = captureCompanyReadSnapshot();
-  const response = await fetch(`${path}?lang=${encodeURIComponent(language)}`, { credentials: "include", signal });
-  if (!response.ok) throw new Error("Could not load catalog");
-  const data: unknown = await response.json();
+  const data = await apiGet<unknown>(path, { query: { lang: language }, signal });
   assertCompanyReadSnapshot(scope);
   if (!Array.isArray(data)) throw new Error("Invalid catalog response");
   return data as T[];
@@ -134,19 +137,40 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     perUserHiddenBP.includes("hide_export_selling_price");
 
   const { data: products, isLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey(API.factory.baleProducts.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
-    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal) } : {}),
+    queryKey: companyQueryKey(
+      API.factory.baleProducts.path,
+      selectedCompany?.id,
+      ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])
+    ),
+    ...(catalogView
+      ? {
+          queryFn: ({ signal }: { signal: AbortSignal }) =>
+            fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal),
+        }
+      : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
-    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal) } : {}),
+    queryKey: companyQueryKey(
+      API.factory.categories.path,
+      selectedCompany?.id,
+      ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])
+    ),
+    ...(catalogView
+      ? {
+          queryFn: ({ signal }: { signal: AbortSignal }) =>
+            fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal),
+        }
+      : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const scopedProducts = accessReady ? products : undefined;
-  const visibleCatalog = catalogView && scopedProducts ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter) : scopedProducts;
+  const visibleCatalog =
+    catalogView && scopedProducts
+      ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter)
+      : scopedProducts;
   const sources = productSourceOptions(scopedProducts ?? []);
   const categoryMap = new Map<number, string>();
   categories?.forEach((c) => categoryMap.set(c.id, c.name));

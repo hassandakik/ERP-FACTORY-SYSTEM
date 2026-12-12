@@ -1,0 +1,98 @@
+name: Temporary Currency Audit Repair — source query fix
+
+on:
+  push:
+    branches:
+      - fix/analytics-pos-zmw-sales-details-20261211
+    paths:
+      - .github/workflows/temporary-currency-audit-repair.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: currency-audit-repair
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/fix/analytics-pos-zmw-sales-details-20261211'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact repair revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Install pinned Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.22.2
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Format repaired sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' -t changed < <(git diff --name-only -z --diff-filter=ACMR d4c17139a0c40edd132a25978be078bcf780db5b HEAD -- client/src server shared tests scripts)
+          files=()
+          for file in "${changed[@]}"; do
+            case "$file" in
+              *.ts|*.tsx|*.css|*.mjs) files+=("$file") ;;
+            esac
+          done
+          if [ "${#files[@]}" -gt 0 ]; then
+            node node_modules/prettier/bin/prettier.cjs --write "${files[@]}"
+            node node_modules/prettier/bin/prettier.cjs --check "${files[@]}"
+            git add -- "${files[@]}"
+          fi
+      - name: Regenerate source-bound SQL review register
+        run: |
+          set -euo pipefail
+          node scripts/verify-raw-sql-allowlist.mjs --write-register
+          node scripts/verify-raw-sql-allowlist.mjs
+          git add docs/security/raw-sql-audit-findings.json
+      - name: Publish only formatted sources and generated register
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Format repository audit repairs and regenerate validated raw SQL register"
+            git push origin HEAD:refs/heads/fix/analytics-pos-zmw-sales-details-20261211
+          fi
+      - name: Verify repository source audits
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/currency-audit-results
+          git rev-parse HEAD > /tmp/currency-audit-results/head.txt
+          failed=0
+          for name in audit-doc-index audit-ui-unification-ratchet audit-layering-debt-ratchet audit-i18n verify-iphone-duo-release verify-mobile-responsive-release-regression verify-raw-sql-allowlist audit-script-inventory; do
+            if node "scripts/$name.mjs" > "/tmp/currency-audit-results/$name.log" 2>&1; then
+              printf '%s PASS\n' "$name" | tee -a /tmp/currency-audit-results/results.txt
+            else
+              printf '%s FAIL\n' "$name" | tee -a /tmp/currency-audit-results/results.txt
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - name: Archive exact source and audit evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/currency-audit-results
+          git archive HEAD | gzip -c > /tmp/currency-audit-results/source.tar.gz
+          git rev-parse HEAD > /tmp/currency-audit-results/head.txt
+      - name: Upload audit repair evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: currency-audit-repair-evidence
+          path: /tmp/currency-audit-results
+          retention-days: 3

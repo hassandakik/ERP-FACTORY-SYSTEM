@@ -21,6 +21,7 @@ const [
   salesComparison,
   orphanedRecords,
   queryClient,
+  reportAccess,
 ] = await Promise.all([
   read("server/routes/stats/salesReportBandwidthRoutes.ts"),
   read("server/routes/stats/statsRoutes.ts"),
@@ -31,6 +32,7 @@ const [
   read("client/src/pages/sales-report-comparison/SalesReportComparison.tsx"),
   read("client/src/pages/orphaned-records/OrphanedRecords.tsx"),
   read("client/src/lib/queryClientGetQueryFn.ts"),
+  read("server/services/security/filterReportReadAccess.ts"),
 ]);
 
 assert.match(routes, /\/api\/sales-report\/summary/, "current-company compact summary route is required");
@@ -50,7 +52,25 @@ assert.match(
   /COALESCE\(SUM\(COALESCE\(sales\.total_sales/,
   "summary totals must be calculated server-side with null-safe aggregation"
 );
-assert.match(routes, /getAccessibleCompanyIds/, "all-company routes must retain company access scoping");
+// Both aggregate routes must derive their database scope from independently
+// authorized company memberships, not the caller's requested company filter.
+assert.match(reportAccess, /getAccessibleCompanyIds\(context\.userId\)/, "analytics authorization must resolve company memberships");
+assert.match(reportAccess, /canAccess\(target\.role, "mod_analytics", map\)/, "each company must authorize analytics");
+assert.match(reportAccess, /financial && !reportFinancialFieldsAllowed/, "each company must authorize financial fields");
+assert.match(routes, /authorizedWholeCompanyAnalyticsIds\(req, true\)/, "company selection must require financial analytics access");
+assert.match(routes, /\.filter\(\(company\) => accessibleSet\.has\(company\.id\)\)/, "company options must be limited to authorized IDs");
+for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboard/sales-report-comparison"]) {
+  const start = routes.indexOf('app.get("' + endpoint + '"');
+  assert.ok(start >= 0, "missing " + endpoint);
+  const next = routes.indexOf("\n  app.get(", start + 1);
+  const handler = routes.slice(start, next < 0 ? routes.length : next);
+  assert.match(handler, /requireErpFinancialReportAccess\(req, res, "sales", true\)/, endpoint + " must authorize company-wide sales access");
+  assert.match(handler, /const accessibleCompanies = await getAccessibleCompanies\(req\)/, endpoint + " must resolve accessible companies");
+  assert.match(handler, /filterCompaniesByCodes\(accessibleCompanies, req\.query\.companyFilter\)/, endpoint + " must restrict requested companies");
+  assert.match(handler, /const authorizedIds = accessibleCompanies\.map\(\(company\) => company\.id\)/, endpoint + " must derive scope from authorized companies");
+  assert.match(handler, /createTenantDatabaseScope\(primaryCompanyId, authorizedIds, "authorized-companies"\)/, endpoint + " must retain tenant database scope");
+}
+
 assert.match(routes, /stockGroupNames/, "all-company stock groups must filter by cross-company names");
 
 // The compact endpoints must be mounted by the registry the server actually

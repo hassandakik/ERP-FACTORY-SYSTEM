@@ -2,11 +2,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
-import { fmtSalary } from "../utils";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { SalaryOverviewEmployeeCard } from "./SalaryOverviewEmployeeCard";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 
 export function SalaryOverviewSection({ report }: { report: DailyProductionReportState }) {
+  const fmtSalary = useDisplayUsdNumberFormatter();
   const {
     salaryKpi,
     monthlySalarySummary,
@@ -152,37 +153,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                 </Card>
               </Collapsible>
 
-              {/* Worker Remaining */}
-              <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
-                <CardContent className="py-3 px-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
-                    Worker Remaining
-                  </p>
-                  {workerRemaining !== null ? (
-                    <p
-                      className={
-                        workerRemaining < 0
-                          ? "text-xl font-bold tabular-nums text-blue-600 dark:text-blue-400"
-                          : workerRemaining === 0
-                            ? "text-xl font-bold tabular-nums text-success-soft-foreground"
-                            : "text-xl font-bold tabular-nums text-warning-soft-foreground"
-                      }
-                      data-testid="text-worker-remaining"
-                    >
-                      {workerRemaining < 0
-                        ? `Overpaid ${fmtSalary(Math.abs(workerRemaining))}`
-                        : fmtSalary(workerRemaining)}
-                    </p>
-                  ) : (
-                    <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
-                  )}
-                  {ms && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {fmtSalary(ms.totalWorkerPaid)} <span className="opacity-60">paid this month</span>
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+              <WorkerRemainingCard workerRemaining={workerRemaining} totalWorkerPaid={ms?.totalWorkerPaid} />
 
               {/* Total Payroll */}
               <Card data-testid="card-total-payroll">
@@ -228,5 +199,43 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
         );
       })()}
     </>
+  );
+}
+
+function WorkerRemainingCard({
+  workerRemaining,
+  totalWorkerPaid,
+}: {
+  workerRemaining: number | null;
+  totalWorkerPaid?: number;
+}) {
+  const fmtSalary = useDisplayUsdNumberFormatter();
+  return (
+    <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
+      <CardContent className="py-3 px-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Worker Remaining</p>
+        {workerRemaining !== null ? (
+          <p
+            className={
+              workerRemaining < 0
+                ? "text-xl font-bold tabular-nums text-blue-600 dark:text-blue-400"
+                : workerRemaining === 0
+                  ? "text-xl font-bold tabular-nums text-success-soft-foreground"
+                  : "text-xl font-bold tabular-nums text-warning-soft-foreground"
+            }
+            data-testid="text-worker-remaining"
+          >
+            {workerRemaining < 0 ? `Overpaid ${fmtSalary(Math.abs(workerRemaining))}` : fmtSalary(workerRemaining)}
+          </p>
+        ) : (
+          <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
+        )}
+        {totalWorkerPaid !== undefined && (
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {fmtSalary(totalWorkerPaid)} <span className="opacity-60">paid this month</span>
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

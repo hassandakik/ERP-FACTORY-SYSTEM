@@ -1,4 +1,5 @@
-import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithTestUsdCurrency as rtlRender } from "../../../../../tests/ui/testCurrencyProvider";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

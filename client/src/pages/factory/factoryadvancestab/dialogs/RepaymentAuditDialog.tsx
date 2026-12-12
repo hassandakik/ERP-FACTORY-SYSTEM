@@ -1,3 +1,4 @@
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * RepaymentAuditDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -18,10 +19,24 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 
 import type { AuditAdvance } from "../types";
 import { RepaymentAuditSummary } from "./RepaymentAuditSummary";
+function sumMissingRepayments(advances: readonly AuditAdvance[]): number {
+  return advances.reduce((sum, advance) => {
+    if (advance.caseType === "missing_voucher") {
+      return (
+        sum +
+        advance.missingVoucherRepayments.reduce(
+          (repaymentSum, repayment) => repaymentSum + parseFloat(repayment.amount || "0"),
+          0
+        )
+      );
+    }
+    return sum + parseFloat(advance.amount || "0");
+  }, 0);
+}
+
 export function RepaymentAuditDialog({
   auditCashBalance,
   auditData,
@@ -73,18 +88,7 @@ export function RepaymentAuditDialog({
         ) : !auditData ? null : (
           (() => {
             const { summary, advances: auditAdvances } = auditData;
-            const missingTotal = auditAdvances.reduce((sum, advance) => {
-              if (advance.caseType === "missing_voucher") {
-                return (
-                  sum +
-                  advance.missingVoucherRepayments.reduce(
-                    (repaymentSum, repayment) => repaymentSum + parseFloat(repayment.amount || "0"),
-                    0
-                  )
-                );
-              }
-              return sum + parseFloat(advance.amount || "0");
-            }, 0);
+            const missingTotal = sumMissingRepayments(auditAdvances);
 
             const grouped: Record<string, AuditAdvance[]> = {};
             for (const a of auditAdvances) {
@@ -139,19 +143,7 @@ export function RepaymentAuditDialog({
                   Posting…
                 </>
               ) : (
-                `Post Missing Entries — ${fmt(
-                  auditData?.advances.reduce(
-                    (sum, advance) =>
-                      sum +
-                      (advance.caseType === "missing_voucher"
-                        ? advance.missingVoucherRepayments.reduce(
-                            (repaymentSum, repayment) => repaymentSum + parseFloat(repayment.amount || "0"),
-                            0
-                          )
-                        : parseFloat(advance.amount || "0")),
-                    0
-                  ) ?? 0
-                )}`
+                <ViewUsd prefix="Post Missing Entries — " value={sumMissingRepayments(auditData?.advances ?? [])} />
               )}
             </Button>
           )}

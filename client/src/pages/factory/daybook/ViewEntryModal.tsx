@@ -7,7 +7,7 @@
 import { LoadingState } from "@/components/ui/page-state";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
+import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import type { DaybookEntry } from "./types";
 import { ContainerImportView } from "./entry-views/ContainerImportView";
 import { PayrollPaymentView } from "./entry-views/PayrollPaymentView";
@@ -48,8 +48,6 @@ export function ViewEntryModal({
     loadingOrder,
     isBaleStockEntry,
     bales,
-    amt,
-    sym,
     isOffloadRawStock,
     metaContainerDetail,
     metaContainerId,
@@ -123,27 +121,13 @@ export function ViewEntryModal({
 
   // ── BALE_STOCK_ENTRY enriched view ────────────────────────────────────────
   if (isBaleStockEntry && bales.length > 0) {
-    const totalAmt = amt;
-    const amtPerBale = bales.length > 0 ? totalAmt / bales.length : 0;
-    const groups = bales.reduce((acc: Record<string, { count: number; totalAmount: number }>, b) => {
-      const key = b.productName || b.ref || "Unknown";
-      if (!acc[key]) acc[key] = { count: 0, totalAmount: 0 };
-      acc[key].count += 1;
-      const price = b.productionPrice == null ? NaN : Number(b.productionPrice);
-      acc[key].totalAmount += Number.isFinite(price) ? price : amtPerBale;
-      return acc;
-    }, {});
-    const sortedGroups = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
     return (
       <ViewEntryBaleStockSection
         badgeVariant={badgeVariant}
         badgeClass={badgeClass}
         formatDisplayDate={formatDisplayDate}
         entry={entry}
-        sortedGroups={sortedGroups}
-        sym={sym}
         bales={bales}
-        totalAmt={totalAmt}
       />
     );
   }
@@ -161,8 +145,6 @@ export function ViewEntryModal({
         metaContainerId={metaContainerId}
         onClose={onClose}
         onNavigate={onNavigate}
-        sym={sym}
-        amt={amt}
       />
     );
   }
@@ -197,10 +179,7 @@ export function ViewEntryModal({
           </div>
           <div className="rounded-md border px-4 py-3 space-y-1">
             <p className="text-xs text-muted-foreground">Commission Amount</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
             {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
           </div>
         </div>
@@ -229,10 +208,7 @@ export function ViewEntryModal({
           )}
           <div className="rounded-md border px-4 py-3">
             <p className="text-xs text-muted-foreground">Written Off Value</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
           </div>
         </div>
       </>
@@ -269,10 +245,7 @@ export function ViewEntryModal({
           )}
           <div className="rounded-md border px-4 py-3 space-y-1">
             <p className="text-xs text-muted-foreground">Amount</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
             {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
           </div>
         </div>
@@ -286,8 +259,6 @@ export function ViewEntryModal({
       badgeClass={badgeClass}
       entry={entry}
       formatDisplayDate={formatDisplayDate}
-      sym={sym}
-      amt={amt}
       isBaleRemoval={isBaleRemoval}
       bales={bales}
       hasBalesMeta={hasBalesMeta}
