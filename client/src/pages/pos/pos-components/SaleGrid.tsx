@@ -35,29 +35,18 @@ export interface SaleGridProps {
   isEditMode?: boolean;
 }
 
-export function SaleGrid({
-  rows,
-  columns,
-  highlightedIndex,
-  matchingItemCount,
-  pickerListId,
-  setSelectedCell,
-  updateRow,
-  handleDeleteRow,
-  handleKeyDown,
-  setActiveRow,
-  setSearchTerm,
-  setHighlightedIndex,
-  getStockWarning,
-  formatDisplayAmount,
-  activeCurrency,
-  exchangeRate,
-  inputRefs,
-  clearActiveRowTimerRef,
-  focusCell,
-  toast,
-  isEditMode = false,
-}: SaleGridProps) {
+export function SaleGrid(props: SaleGridProps) {
+  const {
+    rows,
+    columns,
+    handleDeleteRow,
+    formatDisplayAmount,
+    activeCurrency,
+    exchangeRate,
+    focusCell,
+    toast,
+    isEditMode = false,
+  } = props;
   const { t } = useModuleTranslation(posCatalog);
   const numericDraft = usePosNumericDraft();
 
@@ -121,87 +110,7 @@ export function SaleGrid({
                   formatDisplayAmount={formatDisplayAmount}
                 />
               ) : (
-                <input
-                  ref={(el) => {
-                    if (el) inputRefs.current[`${rowIndex}-${colIndex}`] = el;
-                  }}
-                  role={col.key === "itemName" ? "combobox" : undefined}
-                  aria-autocomplete={col.key === "itemName" ? "list" : undefined}
-                  aria-expanded={col.key === "itemName" ? matchingItemCount > 0 : undefined}
-                  aria-controls={col.key === "itemName" ? pickerListId : undefined}
-                  aria-activedescendant={
-                    col.key === "itemName" && matchingItemCount > 0 && highlightedIndex >= 0
-                      ? `${pickerListId}-item-${Math.min(highlightedIndex, matchingItemCount - 1)}`
-                      : undefined
-                  }
-                  type={col.key === "quantity" || col.key === "rate" ? "number" : "text"}
-                  inputMode={col.key === "quantity" || col.key === "rate" ? "decimal" : undefined}
-                  step={col.key === "quantity" || col.key === "rate" ? "any" : undefined}
-                  value={
-                    col.key === "amount"
-                      ? formatDisplayAmount(row.amount)
-                      : col.key === "quantity" || col.key === "rate"
-                        ? numericDraft.valueFor(`${row.id}:${col.key}:${activeCurrency}`, row[col.key])
-                        : row[col.key as keyof SaleRow]
-                  }
-                  onChange={(e) => {
-                    if (col.key === "quantity" || col.key === "rate") {
-                      numericDraft.remember(`${row.id}:${col.key}:${activeCurrency}`, e.target.value);
-                    }
-                    if (col.key !== "amount") {
-                      updateRow(rowIndex, col.key as keyof SaleRow, e.target.value);
-                      if (col.key === "itemName") {
-                        setSearchTerm(e.target.value);
-                        setHighlightedIndex(0);
-                      }
-                    }
-                  }}
-                  onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
-                  onFocus={() => {
-                    if (clearActiveRowTimerRef.current) clearTimeout(clearActiveRowTimerRef.current);
-                    setSelectedCell({ row: rowIndex, col: colIndex });
-                    if (col.key === "itemName") {
-                      setActiveRow(rowIndex);
-                      setSearchTerm(row.itemName);
-                      setHighlightedIndex(0);
-                    } else if (
-                      (col.key === "quantity" || col.key === "rate") &&
-                      row.itemName?.trim() &&
-                      !row.stockItemId
-                    ) {
-                      toast({
-                        title: t("pos.saleGrid.invalidItem"),
-                        description: t("pos.saleGrid.pleaseSelectAnItemFromThe"),
-                        variant: "destructive",
-                      });
-                      setTimeout(() => {
-                        setSelectedCell({ row: rowIndex, col: 0 });
-                        focusCell(rowIndex, 0);
-                        setActiveRow(rowIndex);
-                        setSearchTerm(row.itemName);
-                        setHighlightedIndex(0);
-                      }, 0);
-                      return;
-                    }
-                  }}
-                  onBlur={() => {
-                    numericDraft.clear(`${row.id}:${col.key}:${activeCurrency}`);
-                    if (col.key === "itemName") {
-                      clearActiveRowTimerRef.current = setTimeout(() => {
-                        setActiveRow(null);
-                      }, 200);
-                    }
-                  }}
-                  readOnly={col.key === "amount"}
-                  className={`w-full h-full px-1.5 sm:px-3 bg-transparent outline-hidden focus:bg-accent/20 text-xs sm:text-sm ${
-                    col.key === "quantity" || col.key === "rate" || col.key === "amount" ? "font-mono text-end" : ""
-                  } ${col.key === "amount" ? "cursor-not-allowed" : ""} ${
-                    col.key === "quantity" && getStockWarning(row) ? "text-destructive font-bold" : ""
-                  }`}
-                  placeholder={col.key === "itemName" ? "Type to search..." : ""}
-                  aria-label={t("pos.saleGrid.line", { label: String(col.label), value: String(rowIndex + 1) })}
-                  data-testid={`input-${col.key}-${rowIndex}`}
-                />
+                <SaleGridInput {...{ grid: props, row, rowIndex, col, colIndex, numericDraft }} />
               )}
             </PosCartCell>
           ))}
@@ -209,4 +118,149 @@ export function SaleGrid({
       ))}
     </PosCartGrid>
   );
+}
+
+type SaleGridInputProps = {
+  grid: SaleGridProps;
+  row: SaleRow;
+  rowIndex: number;
+  col: POSColumn;
+  colIndex: number;
+  numericDraft: ReturnType<typeof usePosNumericDraft>;
+};
+function SaleGridInput({ grid, row, rowIndex, col, colIndex, numericDraft }: SaleGridInputProps) {
+  const { t } = useModuleTranslation(posCatalog);
+  const {
+    inputRefs,
+    activeCurrency,
+    updateRow,
+    setSearchTerm,
+    setHighlightedIndex,
+    handleKeyDown,
+    clearActiveRowTimerRef,
+    setActiveRow,
+    getStockWarning,
+  } = grid;
+  const isNumeric = col.key === "quantity" || col.key === "rate";
+  const isItem = col.key === "itemName";
+  const isAmount = col.key === "amount";
+  return (
+    <input
+      ref={(el) => {
+        if (el) inputRefs.current[`${rowIndex}-${colIndex}`] = el;
+      }}
+      {...itemPickerAttributes(grid, isItem)}
+      type={isNumeric ? "number" : "text"}
+      inputMode={isNumeric ? "decimal" : undefined}
+      step={isNumeric ? "any" : undefined}
+      value={saleGridInputValue({ grid, row, col, numericDraft, isNumeric, isAmount })}
+      onChange={(e) => {
+        if (isNumeric) {
+          numericDraft.remember(`${row.id}:${col.key}:${activeCurrency}`, e.target.value);
+        }
+        if (!isAmount) {
+          updateRow(rowIndex, col.key as keyof SaleRow, e.target.value);
+          if (isItem) {
+            setSearchTerm(e.target.value);
+            setHighlightedIndex(0);
+          }
+        }
+      }}
+      onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+      onFocus={() => focusSaleGridInput({ grid, row, rowIndex, colIndex, isItem, isNumeric, t })}
+      onBlur={() => {
+        numericDraft.clear(`${row.id}:${col.key}:${activeCurrency}`);
+        if (isItem) {
+          clearActiveRowTimerRef.current = setTimeout(() => {
+            setActiveRow(null);
+          }, 200);
+        }
+      }}
+      readOnly={isAmount}
+      className={saleGridInputClass(isNumeric, isAmount, col.key === "quantity" && Boolean(getStockWarning(row)))}
+      placeholder={isItem ? "Type to search..." : ""}
+      aria-label={t("pos.saleGrid.line", { label: String(col.label), value: String(rowIndex + 1) })}
+      data-testid={`input-${col.key}-${rowIndex}`}
+    />
+  );
+}
+
+function focusSaleGridInput({
+  grid,
+  row,
+  rowIndex,
+  colIndex,
+  isItem,
+  isNumeric,
+  t,
+}: Pick<SaleGridInputProps, "grid" | "row" | "rowIndex" | "colIndex"> & {
+  isItem: boolean;
+  isNumeric: boolean;
+  t: (key: "pos.saleGrid.invalidItem" | "pos.saleGrid.pleaseSelectAnItemFromThe") => string;
+}) {
+  const {
+    clearActiveRowTimerRef,
+    setSelectedCell,
+    setActiveRow,
+    setSearchTerm,
+    setHighlightedIndex,
+    toast,
+    focusCell,
+  } = grid;
+  if (clearActiveRowTimerRef.current) clearTimeout(clearActiveRowTimerRef.current);
+  setSelectedCell({ row: rowIndex, col: colIndex });
+  if (isItem) {
+    setActiveRow(rowIndex);
+    setSearchTerm(row.itemName);
+    setHighlightedIndex(0);
+  } else if (isNumeric && row.itemName?.trim() && !row.stockItemId) {
+    toast({
+      title: t("pos.saleGrid.invalidItem"),
+      description: t("pos.saleGrid.pleaseSelectAnItemFromThe"),
+      variant: "destructive",
+    });
+    setTimeout(() => {
+      setSelectedCell({ row: rowIndex, col: 0 });
+      focusCell(rowIndex, 0);
+      setActiveRow(rowIndex);
+      setSearchTerm(row.itemName);
+      setHighlightedIndex(0);
+    }, 0);
+    return;
+  }
+}
+
+function itemPickerAttributes(grid: SaleGridProps, isItem: boolean): React.InputHTMLAttributes<HTMLInputElement> {
+  if (!isItem) return {};
+  const { matchingItemCount, pickerListId, highlightedIndex } = grid;
+  return {
+    role: "combobox",
+    "aria-autocomplete": "list",
+    "aria-expanded": matchingItemCount > 0,
+    "aria-controls": pickerListId,
+    "aria-activedescendant":
+      matchingItemCount > 0 && highlightedIndex >= 0
+        ? `${pickerListId}-item-${Math.min(highlightedIndex, matchingItemCount - 1)}`
+        : undefined,
+  };
+}
+
+function saleGridInputValue({
+  grid,
+  row,
+  col,
+  numericDraft,
+  isNumeric,
+  isAmount,
+}: Pick<SaleGridInputProps, "grid" | "row" | "col" | "numericDraft"> & { isNumeric: boolean; isAmount: boolean }) {
+  if (isAmount) return grid.formatDisplayAmount(row.amount);
+  if (isNumeric && (col.key === "quantity" || col.key === "rate"))
+    return numericDraft.valueFor(`${row.id}:${col.key}:${grid.activeCurrency}`, row[col.key]);
+  return row[col.key as keyof SaleRow];
+}
+
+function saleGridInputClass(isNumeric: boolean, isAmount: boolean, hasWarning: boolean) {
+  return `w-full h-full px-1.5 sm:px-3 bg-transparent outline-hidden focus:bg-accent/20 text-xs sm:text-sm ${
+    isNumeric || isAmount ? "font-mono text-end" : ""
+  } ${isAmount ? "cursor-not-allowed" : ""} ${hasWarning ? "text-destructive font-bold" : ""}`;
 }

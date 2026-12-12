@@ -112,14 +112,7 @@ export function usePosRowCalculations({
     // If no suitable row found, append one
     if (targetRow === -1 || targetRow == null) {
       targetRow = newRows.length;
-      newRows.push({
-        id: Date.now().toString(),
-        itemName: "",
-        quantity: 0,
-        rate: 0,
-        rateUSD: 0,
-        amount: 0,
-      });
+      newRows.push(emptySaleSelectionRow());
     }
     const resolved = resolveItemRate(item);
     // A typed price converts back to USD exactly as editing the Rate cell does (updateRow).
@@ -145,14 +138,7 @@ export function usePosRowCalculations({
     };
 
     if (targetRow === rows.length - 1) {
-      newRows.push({
-        id: Date.now().toString(),
-        itemName: "",
-        quantity: 0,
-        rate: 0,
-        rateUSD: 0,
-        amount: 0,
-      });
+      newRows.push(emptySaleSelectionRow());
     }
     setRows(newRows);
     setSearchTerm("");
@@ -179,4 +165,15 @@ export function usePosRowCalculations({
   };
 
   return { selectItem, updateRow, ensureItemSellable, resolveItemRate };
+}
+
+function emptySaleSelectionRow(): SaleRow {
+  return {
+    id: Date.now().toString(),
+    itemName: "",
+    quantity: 0,
+    rate: 0,
+    rateUSD: 0,
+    amount: 0,
+  };
 }

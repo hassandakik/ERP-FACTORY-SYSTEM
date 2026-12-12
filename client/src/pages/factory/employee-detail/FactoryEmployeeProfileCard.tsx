@@ -123,20 +123,7 @@ export function FactoryEmployeeProfileCard({
                   <ViewUsd value={employee.currentBalance} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs text-center">
-                <div>
-                  <div className="text-muted-foreground">Deposits</div>
-                  <div className="font-mono font-medium text-success-soft-foreground">
-                    <ViewUsd value={employee.totalDeposits} />
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">Withdrawn</div>
-                  <div className="font-mono font-medium text-destructive-soft-foreground">
-                    <ViewUsd value={employee.totalWithdrawals} />
-                  </div>
-                </div>
-              </div>
+              <EmployeeDepositWithdrawalTotals employee={employee} />
             </div>
 
             {recordChanges.allowed && (
@@ -197,6 +184,25 @@ export function FactoryEmployeeProfileCard({
         stmtError={stmtError}
         stmtLoading={stmtLoading}
       />
+    </div>
+  );
+}
+
+function EmployeeDepositWithdrawalTotals({ employee }: { employee: Employee }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 text-xs text-center">
+      <div>
+        <div className="text-muted-foreground">Deposits</div>
+        <div className="font-mono font-medium text-success-soft-foreground">
+          <ViewUsd value={employee.totalDeposits} />
+        </div>
+      </div>
+      <div>
+        <div className="text-muted-foreground">Withdrawn</div>
+        <div className="font-mono font-medium text-destructive-soft-foreground">
+          <ViewUsd value={employee.totalWithdrawals} />
+        </div>
+      </div>
     </div>
   );
 }

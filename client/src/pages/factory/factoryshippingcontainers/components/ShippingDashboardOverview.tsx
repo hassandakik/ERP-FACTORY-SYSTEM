@@ -88,7 +88,6 @@ export function ShippingDashboardOverview({
   allowNewOrder,
   showOrderValue,
 }: ShippingDashboardOverviewProps) {
-  const projection = useUsdReportProjection();
   const loading = rows.filter((row) => row.status === "LOADING").length;
   const notFinalized = rows.filter((row) => !row.finalizedDate && row.status !== "CANCELLED").length;
   const delayed = rows.filter((row) => isShippingEtaOverdue(row, today)).length;
@@ -186,16 +185,21 @@ export function ShippingDashboardOverview({
           icon={<FileCheck2 className="h-5 w-5" />}
           tone="violet"
         />
-        {showOrderValue && (
-          <Metric
-            label="Total order value"
-            value={formatProjectedUsd(projection, total, 0)}
-            caption={`Sum of listed order totals (${projection.currencyCode})`}
-            icon={<DollarSign className="h-5 w-5" />}
-            tone="cyan"
-          />
-        )}
+        {showOrderValue && <ShippingOrderValue total={total} />}
       </div>
     </div>
+  );
+}
+
+function ShippingOrderValue({ total }: { total: number }) {
+  const projection = useUsdReportProjection();
+  return (
+    <Metric
+      label="Total order value"
+      value={formatProjectedUsd(projection, total, 0)}
+      caption={`Sum of listed order totals (${projection.currencyCode})`}
+      icon={<DollarSign className="h-5 w-5" />}
+      tone="cyan"
+    />
   );
 }
