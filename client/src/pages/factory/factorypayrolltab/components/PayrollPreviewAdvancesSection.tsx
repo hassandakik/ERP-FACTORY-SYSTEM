@@ -1,5 +1,5 @@
 // Extracted from ./PayrollPreviewDialog.tsx
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -80,16 +80,10 @@ export function PayrollPreviewAdvancesSection({
             <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
               <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
               <span className="text-muted-foreground">
-                Original:{" "}
-                <span className="font-mono">
-                  <ViewUsd value={parseFloat(adv.amount)} />
-                </span>
+                Original: <ViewUsdText className="font-mono" value={parseFloat(adv.amount)} />
               </span>
               <span>
-                Remaining:{" "}
-                <span className="font-mono font-medium">
-                  <ViewUsd value={parseFloat(adv.remainingBalance)} />
-                </span>
+                Remaining: <ViewUsdText className="font-mono font-medium" value={parseFloat(adv.remainingBalance)} />
               </span>
               {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
             </div>

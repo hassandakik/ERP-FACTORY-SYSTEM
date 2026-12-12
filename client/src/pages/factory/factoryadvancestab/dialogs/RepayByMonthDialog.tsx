@@ -22,7 +22,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { AdvanceRecord } from "../types";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsdText } from "@/components/ViewUsd";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function RepayByMonthDialog({
@@ -160,9 +160,7 @@ export function RepayByMonthDialog({
                         </Badge>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-warning-soft-foreground">
-                          <ViewUsd value={total} />
-                        </span>
+                        <ViewUsdText className="font-mono font-bold text-warning-soft-foreground" value={total} />
                         <Button
                           size="sm"
                           disabled={
@@ -239,20 +237,17 @@ function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; tot
           data-testid={`row-rbm-advance-${adv.id}`}
         >
           <span className="font-medium">{adv.workerName}</span>
-          <span className="font-mono text-end text-muted-foreground">
-            <ViewUsd value={adv.amount} />
-          </span>
-          <span className="font-mono text-end font-semibold text-warning-soft-foreground">
-            <ViewUsd value={adv.remainingBalance} />
-          </span>
+          <ViewUsdText className="font-mono text-end text-muted-foreground" value={adv.amount} />
+          <ViewUsdText
+            className="font-mono text-end font-semibold text-warning-soft-foreground"
+            value={adv.remainingBalance}
+          />
         </div>
       ))}
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm bg-muted/20">
         <span className="font-semibold text-muted-foreground">Total</span>
         <span></span>
-        <span className="font-mono text-end font-bold">
-          <ViewUsd value={total} />
-        </span>
+        <ViewUsdText className="font-mono text-end font-bold" value={total} />
       </div>
     </div>
   );

@@ -84,7 +84,7 @@ export async function getDraftPosSaleById(id: number): Promise<DraftPosSaleDetai
 }
 
 export async function createDraftPosSale(
-  draft: schema.InsertDraftPosSale,
+  draft: schema.DraftPosSaleWrite,
   items: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
 ): Promise<schema.DraftPosSale> {
   return db.transaction(async (tx) => {
@@ -108,7 +108,7 @@ export async function createDraftPosSale(
 
 export async function updateDraftPosSale(
   id: number,
-  draft: Partial<schema.InsertDraftPosSale>,
+  draft: Partial<schema.DraftPosSaleWrite>,
   items?: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
 ): Promise<schema.DraftPosSale> {
   return db.transaction(async (tx) => {

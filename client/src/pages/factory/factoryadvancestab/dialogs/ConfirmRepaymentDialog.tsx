@@ -64,34 +64,7 @@ export function ConfirmRepaymentDialog({
           </div>
         </div>
 
-        {/* Per-advance breakdown */}
-        <div className="border rounded-md overflow-hidden mt-2">
-          <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">
-            <span>Worker</span>
-            <span className="text-end">Original</span>
-            <span className="text-end">Will repay</span>
-          </div>
-          <div className="divide-y">
-            {(confirmRepay?.items || []).map((adv) => (
-              <div key={adv.id} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm">
-                <span className="font-medium">{adv.workerName}</span>
-                <span className="font-mono text-end text-muted-foreground">
-                  <ViewUsd value={adv.amount} />
-                </span>
-                <span className="font-mono text-end font-semibold text-warning-soft-foreground">
-                  <ViewUsd value={adv.remainingBalance} />
-                </span>
-              </div>
-            ))}
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20">
-              <span>Total</span>
-              <span></span>
-              <span className="font-mono text-end">
-                <ViewUsd value={confirmRepay?.total ?? 0} />
-              </span>
-            </div>
-          </div>
-        </div>
+        <RepaymentAdvanceBreakdown confirmRepay={confirmRepay} />
 
         <DialogFooter className="gap-2 mt-2">
           <Button
@@ -124,5 +97,37 @@ export function ConfirmRepaymentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RepaymentAdvanceBreakdown({ confirmRepay }: Pick<AdvancesModel, "confirmRepay">) {
+  return (
+    <div className="border rounded-md overflow-hidden mt-2">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">
+        <span>Worker</span>
+        <span className="text-end">Original</span>
+        <span className="text-end">Will repay</span>
+      </div>
+      <div className="divide-y">
+        {(confirmRepay?.items || []).map((adv) => (
+          <div key={adv.id} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm">
+            <span className="font-medium">{adv.workerName}</span>
+            <span className="font-mono text-end text-muted-foreground">
+              <ViewUsd value={adv.amount} />
+            </span>
+            <span className="font-mono text-end font-semibold text-warning-soft-foreground">
+              <ViewUsd value={adv.remainingBalance} />
+            </span>
+          </div>
+        ))}
+        <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20">
+          <span>Total</span>
+          <span></span>
+          <span className="font-mono text-end">
+            <ViewUsd value={confirmRepay?.total ?? 0} />
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

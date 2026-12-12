@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCount, formatQuantity } from "@/lib/formatNumber";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdCell } from "@/components/ViewUsd";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import type { RefSacSaleRow, RefSacStockRow } from "@shared/factoryRefSacReportMath";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -130,11 +130,7 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
               </TableCell>
               <TableCell className="text-end tabular-nums">{formatCount(row.soldCount)}</TableCell>
               <TableCell className="text-end tabular-nums">{formatQuantity(row.soldKg, 3, 3)}</TableCell>
-              {report.priceVisible && (
-                <TableCell className="text-end tabular-nums">
-                  <ViewUsd value={row.availableSellingUsd} />
-                </TableCell>
-              )}
+              {report.priceVisible && <ViewUsdCell className="text-end tabular-nums" value={row.availableSellingUsd} />}
             </TableRow>
           ))}
           {!rows.length && (
@@ -249,18 +245,10 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
               <TableCell className="text-end tabular-nums">{formatQuantity(row.kg, 3, 3)}</TableCell>
               {report.priceVisible && (
                 <>
-                  <TableCell className="text-end tabular-nums">
-                    <ViewUsd value={row.refSacRevenueUsd} />
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    <ViewUsd value={row.wholeSaleUsd} />
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    <ViewUsd value={row.wholeLineTotalUsd} />
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    <ViewUsd value={row.daybookUsd} />
-                  </TableCell>
+                  <ViewUsdCell className="text-end tabular-nums" value={row.refSacRevenueUsd} />
+                  <ViewUsdCell className="text-end tabular-nums" value={row.wholeSaleUsd} />
+                  <ViewUsdCell className="text-end tabular-nums" value={row.wholeLineTotalUsd} />
+                  <ViewUsdCell className="text-end tabular-nums" value={row.daybookUsd} />
                   <TableCell className="text-end tabular-nums">
                     <ViewUsd value={row.voucherRevenueUsd} />
                     {row.receiptNumber && (

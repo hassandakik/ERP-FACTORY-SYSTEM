@@ -51,6 +51,12 @@ export const insertDraftPosSaleSchema = createInsertSchema(draftPosSales)
   });
 
 export type InsertDraftPosSale = z.infer<typeof insertDraftPosSaleSchema>;
+// A persisted draft can explicitly clear nullable payment fields and notes.
+export type DraftPosSaleWrite = Omit<InsertDraftPosSale, "paymentAccountType" | "paymentAccountId" | "notes"> & {
+  paymentAccountType?: InsertDraftPosSale["paymentAccountType"] | null;
+  paymentAccountId?: number | null;
+  notes?: string | null;
+};
 export type DraftPosSale = typeof draftPosSales.$inferSelect;
 
 export const draftPosSaleItems = pgTable("draft_pos_sale_items", {

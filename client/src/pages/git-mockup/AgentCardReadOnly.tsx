@@ -1,5 +1,5 @@
 import type { AgentDutySummary } from "./types";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { fmtD } from "./helpers";
 import { Building2 } from "lucide-react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -45,15 +45,11 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Container duty</p>
-          <strong>
-            <ViewUsd value={agent.containerDutyTotal} />
-          </strong>
+          <ViewUsdText as="strong" value={agent.containerDutyTotal} />
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Cleared</p>
-          <strong>
-            <ViewUsd value={agent.clearedByPayments} />
-          </strong>
+          <ViewUsdText as="strong" value={agent.clearedByPayments} />
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Open balance</p>
@@ -79,12 +75,8 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
                 <td className="p-2">{r.supplierCode || r.supplierName || "—"}</td>
                 <td className="p-2">{fmtD(r.offloadDate)}</td>
                 <td className="p-2">{r.transporter || "—"}</td>
-                <td className="p-2 text-end">
-                  <ViewUsd value={r.dutyFee} />
-                </td>
-                <td className="p-2 text-end">
-                  <ViewUsd value={r.remainingAmount} />
-                </td>
+                <ViewUsdText as="td" className="p-2 text-end" value={r.dutyFee} />
+                <ViewUsdText as="td" className="p-2 text-end" value={r.remainingAmount} />
               </tr>
             ))}
             {rows.length === 0 && (
