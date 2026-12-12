@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -102,9 +102,7 @@ export function SectionTable({
                   {fmtN(total.baleCount)} bales
                 </Badge>
                 <span className="text-muted-foreground">{fmtKg(total.totalWeightKg)} kg</span>
-                <span className="font-semibold">
-                  <ViewUsd value={total.totalCost} />
-                </span>
+                <ViewUsdText className="font-semibold" value={total.totalCost} />
                 {avgRate > 0 && (
                   <span className="text-muted-foreground">
                     avg <ViewUsd value={avgRate} />
@@ -181,9 +179,7 @@ export function SectionTable({
                                 </span>
                               )}
                               {catCost > 0 && (
-                                <span className="font-semibold">
-                                  <ViewUsd value={catCost} />
-                                </span>
+                                <ViewUsdText className="font-semibold" value={catCost} />
                               )}
                             </div>
                           </div>

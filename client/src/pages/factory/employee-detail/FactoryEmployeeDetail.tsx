@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAvatarColor } from "@/pages/factory/factoryworkers/utils";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsdText } from "@/components/ViewUsd";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { FactoryEmployeeDetailDialogSection } from "./FactoryEmployeeDetailDialogSection";
 import { FactoryEmployeeProfileCard } from "./FactoryEmployeeProfileCard";
@@ -197,15 +197,11 @@ export default function FactoryEmployeeDetail() {
               <div className="font-medium text-xs text-muted-foreground mb-1">Accounting Entry</div>
               <div className="flex justify-between">
                 <span>DR: Payroll Expense</span>
-                <span className="font-mono">
-                  <ViewUsd value={depositAmount || 0} />
-                </span>
+                <ViewUsdText className="font-mono" value={depositAmount || 0} />
               </div>
               <div className="flex justify-between">
                 <span>CR: Employee Account ({employee.code})</span>
-                <span className="font-mono">
-                  <ViewUsd value={depositAmount || 0} />
-                </span>
+                <ViewUsdText className="font-mono" value={depositAmount || 0} />
               </div>
             </div>
           </div>

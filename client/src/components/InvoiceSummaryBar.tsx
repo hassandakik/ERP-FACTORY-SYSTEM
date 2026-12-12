@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { fmt, sum, sumBales, type OrderLike, type Bucket, type LoadingStats } from "./InvoiceSummaryBarHelpers";
 
 export function InvoiceSummaryBar({
@@ -129,9 +129,7 @@ export function InvoiceSummaryBar({
         </span>
         {!hideTotalsUsd && (
           <span>
-            <span className="font-medium text-foreground">
-              <ViewUsd value={totalAmount} precision={[0, 2]} />
-            </span>
+            <ViewUsdText className="font-medium text-foreground" value={totalAmount} precision={[0, 2]} />
           </span>
         )}
       </div>
@@ -162,9 +160,7 @@ export function InvoiceSummaryBar({
                   </span>
                   {!hideTotalsUsd && (
                     <span>
-                      <span className="font-medium text-foreground">
-                        <ViewUsd value={amount} precision={[0, 2]} />
-                      </span>
+                      <ViewUsdText className="font-medium text-foreground" value={amount} precision={[0, 2]} />
                     </span>
                   )}
                 </div>

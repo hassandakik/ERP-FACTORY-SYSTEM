@@ -1,4 +1,4 @@
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { ArrowLeft, Package, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -199,9 +199,7 @@ export default function BatchDetail(props: BatchDetailProps) {
                 </span>
                 <span>
                   Avg Cost/kg:{" "}
-                  <span className="font-mono font-medium text-foreground">
-                    <ViewUsd value={avgCost} precision={4} />
-                  </span>
+                  <ViewUsdText className="font-mono font-medium text-foreground" value={avgCost} precision={4} />
                 </span>
               </div>
             </>

@@ -1,5 +1,5 @@
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -276,9 +276,7 @@ export default function BaleLedger() {
                             {fmtN(s.bales)} bales · {fmtKg(s.kg)} kg
                           </p>
                           {s.cost > 0 && (
-                            <p className="text-muted-foreground">
-                              <ViewUsd value={s.cost} />
-                            </p>
+                            <ViewUsdText as="p" className="text-muted-foreground" value={s.cost} />
                           )}
                         </div>
                       ))}

@@ -22,3 +22,22 @@ export const ViewUsdNumber = memo(function ViewUsdNumber({ value }: { value: num
   const format = useDisplayUsdNumberFormatter();
   return <>{format(value)}</>;
 });
+
+/** Render a viewing-currency amount in the existing semantic text element. */
+export function ViewUsdText({
+  as: Tag = "span",
+  className,
+  value,
+  precision,
+}: {
+  as?: "span" | "p" | "strong" | "div" | "td";
+  className?: string;
+  value: number | string | null | undefined;
+  precision?: number | readonly [number, number];
+}) {
+  return (
+    <Tag className={className}>
+      <ViewUsd value={value} precision={precision} />
+    </Tag>
+  );
+}

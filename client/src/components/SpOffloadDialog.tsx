@@ -1,4 +1,4 @@
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsdText } from "@/components/ViewUsd";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,27 +92,19 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-muted/20 p-3">
             <div>
               <p className="text-xs text-muted-foreground">Base Cost</p>
-              <p className="font-semibold text-sm">
-                <ViewUsd value={costs.totalBaseCost} />
-              </p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalBaseCost} />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Landed Charges</p>
-              <p className="font-semibold text-sm">
-                <ViewUsd value={costs.totalLandedCost} />
-              </p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalLandedCost} />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Final Stock Cost</p>
-              <p className="font-semibold text-sm">
-                <ViewUsd value={costs.totalFinalCost} />
-              </p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalFinalCost} />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">OTW Reversal</p>
-              <p className="font-semibold text-sm">
-                <ViewUsd value={costs.invoiceTotal} />
-              </p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.invoiceTotal} />
             </div>
           </div>
 
