@@ -1,3 +1,4 @@
+import { FactoryMachineAttendanceCard } from "../factoryattendance/machine/FactoryMachineAttendanceCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ export default function FactoryEmployeeAttendanceTab() {
 
   return (
     <div className="space-y-5 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-3 shadow-sm sm:p-5 dark:border-blue-400/10 dark:bg-[hsl(var(--factory-hue)_62%_12%)]  ">
+      <FactoryMachineAttendanceCard date={selectedDate} kind="employee" />
       <div className="inline-flex flex-wrap gap-2 rounded-xl border border-border bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
         <Button
           variant={mode === "daily" ? "default" : "outline"}
