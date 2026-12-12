@@ -182,34 +182,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                   <PayrollPreviewAdvancesSection payroll={payroll} r={r} isExpanded={isExpanded} />
                 )}
 
-                {/* Outstanding Loans section (informational — not deducted from salary) */}
-                {(r.outstandingLoans?.length ?? 0) > 0 && (
-                  <div className="border-t bg-blue-50/40 dark:bg-blue-950/20 px-3 py-2 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">
-                        Outstanding Loan{(r.outstandingLoans?.length ?? 0) !== 1 ? "s" : ""} (manual repayment — not
-                        deducted from salary):
-                      </span>
-                      <span className="text-sm font-mono font-medium text-blue-700 dark:text-blue-400">
-                        {formatUsd(r.totalLoanBalance ?? 0, 2)}
-                      </span>
-                    </div>
-                    <div className="space-y-0.5">
-                      {r.outstandingLoans?.map((loan) => (
-                        <div key={loan.id} className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                          <span className="font-mono">{loan.advanceDate}</span>
-                          <span>
-                            Remaining:{" "}
-                            <span className="font-mono font-medium">
-                              {formatUsd(parseFloat(loan.remainingBalance), 2)}
-                            </span>
-                          </span>
-                          {loan.notes && <span className="italic truncate max-w-[200px]">{loan.notes}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <PayrollPreviewLoans r={r} />
               </div>
             );
           })}
@@ -281,5 +254,35 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PayrollPreviewLoans({ r }: { r: FactoryPayrollState["previewRows"][number] }) {
+  const formatUsd = useDisplayUsdFormatter();
+  if (!(r.outstandingLoans?.length ?? 0)) return null;
+  return (
+    <div className="border-t bg-blue-50/40 dark:bg-blue-950/20 px-3 py-2 space-y-1">
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">
+          Outstanding Loan{(r.outstandingLoans?.length ?? 0) !== 1 ? "s" : ""} (manual repayment — not deducted from
+          salary):
+        </span>
+        <span className="text-sm font-mono font-medium text-blue-700 dark:text-blue-400">
+          {formatUsd(r.totalLoanBalance ?? 0, 2)}
+        </span>
+      </div>
+      <div className="space-y-0.5">
+        {r.outstandingLoans?.map((loan) => (
+          <div key={loan.id} className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <span className="font-mono">{loan.advanceDate}</span>
+            <span>
+              Remaining:{" "}
+              <span className="font-mono font-medium">{formatUsd(parseFloat(loan.remainingBalance), 2)}</span>
+            </span>
+            {loan.notes && <span className="italic truncate max-w-[200px]">{loan.notes}</span>}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

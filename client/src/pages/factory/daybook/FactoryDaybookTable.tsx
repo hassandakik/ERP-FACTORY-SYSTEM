@@ -194,7 +194,7 @@ function currencyTotalsByDate(rows: CondensedRow[]) {
 
 export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
   const { isLoading, isError, error, refetch, filteredEntries, condensedRows, hasActiveFilters, showAmounts } = model;
-  const { periodFilter, txTypeFilter, statusFilter, searchQuery, formatDisplayDate } = model;
+  const { periodFilter, txTypeFilter, statusFilter, searchQuery } = model;
   const pagination = useClientTablePagination(condensedRows.length, GROUPS_PER_PAGE);
   const { resetPage } = pagination;
   useEffect(() => {
@@ -271,29 +271,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
           </TableHeader>
           {Array.from(dateGroups.entries()).map(([date, rows]) => (
             <Fragment key={date}>
-              <TableBody className={BODY_CLASS}>
-                <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
-                  <TableCell className="sticky start-0 z-10 bg-inherit ps-4 text-sm font-semibold">
-                    {formatDisplayDate(date + "T00:00:00")}
-                  </TableCell>
-                  <TableCell />
-                  <TableCell className="text-end font-mono font-semibold tabular-nums">
-                    {showAmounts && (
-                      <div className="space-y-0.5">
-                        {dayTotals.get(date)!.map(([currency, total]) => (
-                          <div key={currency} className="whitespace-nowrap">
-                            {formatDaybookOriginal(total, currency)}
-                            {currency !== "USD" && (
-                              <span className="ms-1 text-xs text-muted-foreground">{currency}</span>
-                            )}
-                          </div>
-                        ))}
-                        <ViewingEquivalent rows={allDateGroups.get(date) ?? []} projection={model.exportProjection} />
-                      </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
+              <DaybookDateSummary {...{ date, model, dayTotals, allDateGroups }} />
               {rows.map((row) => (
                 <CondensedGroupRows key={row.key} row={row} model={model} />
               ))}
@@ -302,5 +280,42 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
         </ErpListTable>
       )}
     </DaybookResults>
+  );
+}
+
+function DaybookDateSummary({
+  date,
+  model,
+  dayTotals,
+  allDateGroups,
+}: {
+  date: string;
+  model: FactoryDaybookModel;
+  dayTotals: ReturnType<typeof currencyTotalsByDate>;
+  allDateGroups: ReturnType<typeof groupsByDate>;
+}) {
+  const { showAmounts, formatDisplayDate } = model;
+  return (
+    <TableBody className={BODY_CLASS}>
+      <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
+        <TableCell className="sticky start-0 z-10 bg-inherit ps-4 text-sm font-semibold">
+          {formatDisplayDate(date + "T00:00:00")}
+        </TableCell>
+        <TableCell />
+        <TableCell className="text-end font-mono font-semibold tabular-nums">
+          {showAmounts && (
+            <div className="space-y-0.5">
+              {dayTotals.get(date)!.map(([currency, total]) => (
+                <div key={currency} className="whitespace-nowrap">
+                  {formatDaybookOriginal(total, currency)}
+                  {currency !== "USD" && <span className="ms-1 text-xs text-muted-foreground">{currency}</span>}
+                </div>
+              ))}
+              <ViewingEquivalent rows={allDateGroups.get(date) ?? []} projection={model.exportProjection} />
+            </div>
+          )}
+        </TableCell>
+      </TableRow>
+    </TableBody>
   );
 }

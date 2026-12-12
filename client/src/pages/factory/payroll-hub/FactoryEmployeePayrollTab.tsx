@@ -193,38 +193,7 @@ export default function FactoryEmployeePayrollTab() {
                     </span>
                   </CardHeader>
                 </button>
-                {isExpanded && (
-                  <CardContent className="border-t border-border/70 bg-background/60 p-0 pb-2">
-                    <div className="overflow-x-auto">
-                      <Table mobileLayout="cards">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead className="ps-6">Employee</TableHead>
-                            <TableHead>Code</TableHead>
-                            <TableHead className="text-end">Monthly Salary</TableHead>
-                            <TableHead className="text-end">Balance</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {emps.map((emp) => (
-                            <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
-                              <TableCell className="ps-6 font-medium">
-                                {emp.firstName} {emp.lastName}
-                              </TableCell>
-                              <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
-                              <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
-                              <TableCell
-                                className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
-                              >
-                                {fmt(emp.currentBalance)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </CardContent>
-                )}
+                {isExpanded && <DepartmentPayrollTable employees={emps} />}
               </Card>
             );
           })}
@@ -256,5 +225,41 @@ export default function FactoryEmployeePayrollTab() {
         totalNet={totalNet}
       />
     </div>
+  );
+}
+
+function DepartmentPayrollTable({ employees: emps }: { employees: EmployeeRow[] }) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <CardContent className="border-t border-border/70 bg-background/60 p-0 pb-2">
+      <div className="overflow-x-auto">
+        <Table mobileLayout="cards">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead className="ps-6">Employee</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead className="text-end">Monthly Salary</TableHead>
+              <TableHead className="text-end">Balance</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {emps.map((emp) => (
+              <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
+                <TableCell className="ps-6 font-medium">
+                  {emp.firstName} {emp.lastName}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
+                <TableCell
+                  className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
+                >
+                  {fmt(emp.currentBalance)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </CardContent>
   );
 }

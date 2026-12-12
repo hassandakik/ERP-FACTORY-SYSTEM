@@ -209,38 +209,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                 model={model}
               />
 
-              <div
-                className="min-w-0 space-y-1 text-start lg:max-w-[300px] lg:flex-[0_1_280px] lg:text-end"
-                data-testid={`supplier-directory-balance-${supplier.id}`}
-              >
-                <div className="text-xs text-muted-foreground">
-                  {usdEquivalent === null || Math.abs(usdEquivalent) <= 0.005
-                    ? "Balance (display equivalent)"
-                    : usdEquivalent > 0
-                      ? "You owe this supplier (display equivalent)"
-                      : "This supplier owes you (display equivalent)"}
-                </div>
-                {usdEquivalent === null ? (
-                  <div className="text-xs text-warning-soft-foreground" role="alert">
-                    Set FX rate for {missingRates.join(", ") || "the outstanding currency"} in Factory Settings
-                  </div>
-                ) : (
-                  <div
-                    className={`text-base font-bold tabular-nums ${
-                      usdEquivalent > 0.005
-                        ? "text-destructive-soft-foreground"
-                        : usdEquivalent < -0.005
-                          ? "text-success-soft-foreground"
-                          : "text-muted-foreground"
-                    }`}
-                    data-testid={`text-directory-usd-equivalent-${supplier.id}`}
-                  >
-                    {Math.abs(usdEquivalent) <= 0.005
-                      ? formatUsd(0, 2)
-                      : `${usdEquivalent > 0 ? "-" : ""}${formatUsd(Math.abs(usdEquivalent), 2)}`}
-                  </div>
-                )}
-              </div>
+              <SupplierDirectoryBalance supplierId={supplier.id} {...{ usdEquivalent, missingRates }} />
               <FactorySuppliersDirectoryActions
                 openSupplier={openSupplier}
                 supplier={supplier}
@@ -258,6 +227,52 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
       </div>
 
       <FactorySuppliersDialogBundle model={model} includeDeleteConfirm />
+    </div>
+  );
+}
+
+function SupplierDirectoryBalance({
+  supplierId,
+  usdEquivalent,
+  missingRates,
+}: {
+  supplierId: number;
+  usdEquivalent: number | null;
+  missingRates: NonNullable<SuppliersModel["filteredTopLevel"][number]["usdEquivalentMissingRates"]>;
+}) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <div
+      className="min-w-0 space-y-1 text-start lg:max-w-[300px] lg:flex-[0_1_280px] lg:text-end"
+      data-testid={`supplier-directory-balance-${supplierId}`}
+    >
+      <div className="text-xs text-muted-foreground">
+        {usdEquivalent === null || Math.abs(usdEquivalent) <= 0.005
+          ? "Balance (display equivalent)"
+          : usdEquivalent > 0
+            ? "You owe this supplier (display equivalent)"
+            : "This supplier owes you (display equivalent)"}
+      </div>
+      {usdEquivalent === null ? (
+        <div className="text-xs text-warning-soft-foreground" role="alert">
+          Set FX rate for {missingRates.join(", ") || "the outstanding currency"} in Factory Settings
+        </div>
+      ) : (
+        <div
+          className={`text-base font-bold tabular-nums ${
+            usdEquivalent > 0.005
+              ? "text-destructive-soft-foreground"
+              : usdEquivalent < -0.005
+                ? "text-success-soft-foreground"
+                : "text-muted-foreground"
+          }`}
+          data-testid={`text-directory-usd-equivalent-${supplierId}`}
+        >
+          {Math.abs(usdEquivalent) <= 0.005
+            ? formatUsd(0, 2)
+            : `${usdEquivalent > 0 ? "-" : ""}${formatUsd(Math.abs(usdEquivalent), 2)}`}
+        </div>
+      )}
     </div>
   );
 }

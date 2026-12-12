@@ -265,23 +265,34 @@ export function BatchRow({
         </div>
       )}
 
-      <Dialog open={bonusPayrollId !== null} onOpenChange={(open) => !open && setBonusPayrollId(null)}>
-        <DialogContent
-          className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-          data-testid="dialog-production-bonus-review"
-        >
-          <DialogHeader>
-            <DialogTitle>Production Bonus Review</DialogTitle>
-          </DialogHeader>
-          {bonusPayroll && (
-            <ProductionBonusDecisionPanel
-              payrollId={bonusPayroll.id}
-              payrollStatus={bonusPayroll.status}
-              onChanged={() => queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] })}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <BatchProductionBonusDialog {...{ bonusPayrollId, setBonusPayrollId, bonusPayroll }} />
     </div>
+  );
+}
+
+function BatchProductionBonusDialog({
+  bonusPayrollId,
+  setBonusPayrollId,
+  bonusPayroll,
+}: {
+  bonusPayrollId: number | null;
+  setBonusPayrollId: (id: number | null) => void;
+  bonusPayroll: PayrollRecord | null;
+}) {
+  return (
+    <Dialog open={bonusPayrollId !== null} onOpenChange={(open) => !open && setBonusPayrollId(null)}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-testid="dialog-production-bonus-review">
+        <DialogHeader>
+          <DialogTitle>Production Bonus Review</DialogTitle>
+        </DialogHeader>
+        {bonusPayroll && (
+          <ProductionBonusDecisionPanel
+            payrollId={bonusPayroll.id}
+            payrollStatus={bonusPayroll.status}
+            onChanged={() => queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] })}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
