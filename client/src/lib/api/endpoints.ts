@@ -63,6 +63,9 @@ export const API = {
   containerSales: {
     root: resource("/api/container-sales"),
   },
+  creditNotes: {
+    root: resource("/api/credit-notes"),
+  },
   customers: {
     list: list("/api/customers"),
   },
