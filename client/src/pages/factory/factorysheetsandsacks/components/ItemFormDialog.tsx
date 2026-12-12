@@ -19,7 +19,7 @@ import { FormGrid } from "@/components/ui/form";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 
 import type { SheetsAndSacksItem } from "../types";
 import { TYPES } from "../utils";
@@ -59,7 +59,6 @@ export function ItemFormDialog({
   onClose: () => void;
   existing?: SheetsAndSacksItem | null;
 }) {
-  const usd = useDisplayUsdFormatter();
   const { toast } = useToast();
   const form = useFormDialogForm(itemSchema, valuesOf(existing));
   const [packQty, pcsPerPack, unitPrice, rowColor] = form.watch(["packQty", "pcsPerPack", "unitPrice", "rowColor"]);
@@ -161,7 +160,7 @@ export function ItemFormDialog({
       />
       <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Total value</span>
-        <span className="font-mono font-semibold">{usd(totalValue)}</span>
+        <span className="font-mono font-semibold"><ViewUsd value={totalValue} /></span>
       </div>
       <div className="space-y-1.5">
         <p className="text-sm font-medium">Row Color</p>

@@ -1,12 +1,11 @@
 import type { AgentDutySummary } from "./types";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { fmtD } from "./helpers";
 import { Building2 } from "lucide-react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 /** A projection only: do not mount AgentCard's mutations or prepaid repair effects for viewers. */
 export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
-  const formatUsd = useDisplayUsdFormatter();
   const pending = [...agent.partialRows, ...agent.openRows];
   const rows = [
     ...pending,
@@ -42,19 +41,19 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
       <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 text-sm dark:border-violet-500/15 dark:bg-slate-950/70 sm:grid-cols-4 [&>div]:rounded-xl [&>div]:border [&>div]:border-border/70 [&>div]:bg-background/90 [&>div]:p-3 dark:[&>div]:bg-violet-500/10">
         <div>
           <p className="text-xs text-muted-foreground">Ledger balance</p>
-          <strong>{agent.ledgerBalance === null ? "—" : formatUsd(agent.ledgerBalance, 2)}</strong>
+          <strong>{agent.ledgerBalance === null ? "—" : <ViewUsd value={agent.ledgerBalance} />}</strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Container duty</p>
-          <strong>{formatUsd(agent.containerDutyTotal, 2)}</strong>
+          <strong><ViewUsd value={agent.containerDutyTotal} /></strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Cleared</p>
-          <strong>{formatUsd(agent.clearedByPayments, 2)}</strong>
+          <strong><ViewUsd value={agent.clearedByPayments} /></strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Open balance</p>
-          <strong>{agent.openBalance === null ? "—" : formatUsd(agent.openBalance, 2)}</strong>
+          <strong>{agent.openBalance === null ? "—" : <ViewUsd value={agent.openBalance} />}</strong>
         </div>
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
@@ -76,8 +75,8 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
                 <td className="p-2">{r.supplierCode || r.supplierName || "—"}</td>
                 <td className="p-2">{fmtD(r.offloadDate)}</td>
                 <td className="p-2">{r.transporter || "—"}</td>
-                <td className="p-2 text-end">{formatUsd(r.dutyFee, 2)}</td>
-                <td className="p-2 text-end">{formatUsd(r.remainingAmount, 2)}</td>
+                <td className="p-2 text-end"><ViewUsd value={r.dutyFee} /></td>
+                <td className="p-2 text-end"><ViewUsd value={r.remainingAmount} /></td>
               </tr>
             ))}
             {rows.length === 0 && (

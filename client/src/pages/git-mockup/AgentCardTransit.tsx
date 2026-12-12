@@ -1,5 +1,5 @@
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { useState } from "react";
 import { ChevronUp, ChevronDown, ArrowUp, Filter, Truck } from "lucide-react";
 import { fmtD } from "./helpers";
@@ -20,7 +20,6 @@ interface AgentCardTransitProps {
 }
 
 export function AgentCardTransit(props: AgentCardTransitProps) {
-  const formatUsd = useDisplayUsdFormatter();
   const {
     agentName,
     remainingTransitRows,
@@ -62,10 +61,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
               <span className="ms-1 text-success-soft-foreground">({prepaidTransitRows.length} prepaid)</span>
             )}{" "}
             ·{" "}
-            {formatUsd(
-              remainingTransitRows.reduce((s, r) => s + r.dutyFee, 0),
-              0
-            )}{" "}
+            <ViewUsd value={remainingTransitRows.reduce((s, r) => s + r.dutyFee, 0)} precision={0} />{" "}
             upcoming duty
           </span>
           {showActive ? (
@@ -139,7 +135,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                       <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
                       <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
                       <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-                      <td className="py-0.5 px-2 text-end">{formatUsd(r.dutyFee, 0)}</td>
+                      <td className="py-0.5 px-2 text-end"><ViewUsd value={r.dutyFee} precision={0} /></td>
                       <td className="py-0.5 px-1 text-center">
                         {canDesignate && (
                           <button

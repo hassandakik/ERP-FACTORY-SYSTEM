@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
@@ -11,7 +11,6 @@ import { GitDetailFlatTable } from "./GitDetailFlatTable";
 import { useTabDetailState } from "./useTabDetailState";
 
 export function TabDetail() {
-  const formatUsd = useDisplayUsdFormatter();
   const {
     view,
     setView,
@@ -152,9 +151,9 @@ export function TabDetail() {
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/40 bg-blue-600 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/10">
                   <span>TOTAL — ALL COMPANIES ({filtered.length} containers)</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
-                    <span>CTR COST: {formatUsd(totals.amount, 2)}</span>
-                    <span>TRANSPORT: {formatUsd(totals.fee, 0)}</span>
-                    <span>DUTY: {formatUsd(totals.duty, 0)}</span>
+                    <span>CTR COST: <ViewUsd value={totals.amount} /></span>
+                    <span>TRANSPORT: <ViewUsd value={totals.fee} precision={0} /></span>
+                    <span>DUTY: <ViewUsd value={totals.duty} precision={0} /></span>
                   </div>
                 </div>
               )}

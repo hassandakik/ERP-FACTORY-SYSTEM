@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AlertTriangle } from "lucide-react";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ApiPreviewRow } from "@/pages/git-mockup/types";
@@ -38,7 +38,6 @@ export function ReplacePrepaidContainerDialog({
     unknown
   >;
 }) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog
       open={replaceTarget !== null}
@@ -55,7 +54,7 @@ export function ReplacePrepaidContainerDialog({
           <DialogDescription>
             Select an in-transit container to swap in place of{" "}
             <span className="font-mono font-semibold">{replaceTarget?.containerNumber}</span> (
-            {formatUsd(replaceTarget?.dutyFee ?? 0, 0)} duty).
+            <ViewUsd value={replaceTarget?.dutyFee ?? 0} precision={0} /> duty).
           </DialogDescription>
         </DialogHeader>
         {replaceAmountWarning && (
@@ -64,8 +63,8 @@ export function ReplacePrepaidContainerDialog({
             <div className="flex-1">
               <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
               <p>
-                Old: <span className="font-mono font-semibold">{formatUsd(replaceAmountWarning.oldAmount, 0)}</span> →
-                New: <span className="font-mono font-semibold">{formatUsd(replaceAmountWarning.newAmount, 0)}</span>
+                Old: <span className="font-mono font-semibold"><ViewUsd value={replaceAmountWarning.oldAmount} precision={0} /></span> →
+                New: <span className="font-mono font-semibold"><ViewUsd value={replaceAmountWarning.newAmount} precision={0} /></span>
               </p>
             </div>
           </div>
@@ -107,7 +106,7 @@ export function ReplacePrepaidContainerDialog({
                   </span>
                   <span className="text-muted-foreground grow">{r.supplierCode ?? r.supplierName ?? "—"}</span>
                   <span className="font-mono text-muted-foreground shrink-0">{r.numberPlate ?? ""}</span>
-                  <span className="font-semibold text-end shrink-0 w-20">{formatUsd(r.dutyFee, 0)}</span>
+                  <span className="font-semibold text-end shrink-0 w-20"><ViewUsd value={r.dutyFee} precision={0} /></span>
                   {amountsDiffer && <AlertTriangle className="h-3 w-3 text-warning-soft-foreground shrink-0" />}
                 </button>
               );
