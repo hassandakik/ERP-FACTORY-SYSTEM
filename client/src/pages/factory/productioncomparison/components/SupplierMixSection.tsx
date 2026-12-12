@@ -178,48 +178,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                 </TableRow>
               )}
             </TableBody>
-            {m.supplierSummary.length > 0 && (
-              <TableFooter>
-                <TableRow className="border-t-2 border-blue-500/30 bg-blue-600/10 font-bold hover:bg-blue-600/15 dark:bg-blue-600/20 dark:hover:bg-blue-600/25">
-                  <TableCell className="text-blue-700 dark:text-blue-100">∑</TableCell>
-                  <TableCell className="whitespace-nowrap font-bold text-blue-700 dark:text-blue-100">
-                    Total ({m.supplierSummary.length} suppliers)
-                  </TableCell>
-                  <TableCell className="text-end font-bold tabular-nums">{fmtKg(m.totalSupAKg)} kg</TableCell>
-                  {!m.costsHidden && (
-                    <TableCell className="text-end font-bold tabular-nums">{fmtUsd(m.totalSupACost)}</TableCell>
-                  )}
-                  {!m.costsHidden && (
-                    <TableCell className="text-end font-bold tabular-nums">
-                      {costPerKgUsd(m.totalSupACost, m.totalSupAKg)}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-end font-bold tabular-nums">{fmtKg(m.totalSupBKg)} kg</TableCell>
-                  {!m.costsHidden && (
-                    <TableCell className="text-end font-bold tabular-nums">{fmtUsd(m.totalSupBCost)}</TableCell>
-                  )}
-                  {!m.costsHidden && (
-                    <TableCell className="text-end font-bold tabular-nums">
-                      {costPerKgUsd(m.totalSupBCost, m.totalSupBKg)}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-end font-bold">
-                    <DiffCell value={m.totalSupKgDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtKg(n) + " kg"} />
-                  </TableCell>
-                  {!m.costsHidden && (
-                    <TableCell className="text-end font-bold">
-                      <DiffCell value={m.totalSupCostDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtUsd(Math.abs(n))} />
-                    </TableCell>
-                  )}
-                  <TableCell className="text-end font-bold tabular-nums">
-                    {m.totalSupBKg > 0 ? ((m.totalSupKgDiff / m.totalSupBKg) * 100).toFixed(1) + "%" : "—"}
-                  </TableCell>
-                  <TableCell className="text-end">
-                    <SupplierDailyTrend rows={m.supplierBreakdownA} increased={m.totalSupKgDiff >= 0} />
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            )}
+            {m.supplierSummary.length > 0 && <SupplierMixTotals m={m} />}
           </Table>
 
           {/* Daily detail (collapsible-style: always shown when ≤30 rows, hidden behind toggle otherwise) */}
@@ -270,5 +229,48 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
         </div>
       )}
     </>
+  );
+}
+
+function SupplierMixTotals({ m }: { m: ProductionComparisonModel }) {
+  const fmtUsd = useDisplayUsdFormatter();
+  const costPerKgUsd = (cost: number, kg: number) => (kg > 0 ? fmtUsd(cost / kg, 4) : "—");
+  return (
+    <TableFooter>
+      <TableRow className="border-t-2 border-blue-500/30 bg-blue-600/10 font-bold hover:bg-blue-600/15 dark:bg-blue-600/20 dark:hover:bg-blue-600/25">
+        <TableCell className="text-blue-700 dark:text-blue-100">∑</TableCell>
+        <TableCell className="whitespace-nowrap font-bold text-blue-700 dark:text-blue-100">
+          Total ({m.supplierSummary.length} suppliers)
+        </TableCell>
+        <TableCell className="text-end font-bold tabular-nums">{fmtKg(m.totalSupAKg)} kg</TableCell>
+        {!m.costsHidden && <TableCell className="text-end font-bold tabular-nums">{fmtUsd(m.totalSupACost)}</TableCell>}
+        {!m.costsHidden && (
+          <TableCell className="text-end font-bold tabular-nums">
+            {costPerKgUsd(m.totalSupACost, m.totalSupAKg)}
+          </TableCell>
+        )}
+        <TableCell className="text-end font-bold tabular-nums">{fmtKg(m.totalSupBKg)} kg</TableCell>
+        {!m.costsHidden && <TableCell className="text-end font-bold tabular-nums">{fmtUsd(m.totalSupBCost)}</TableCell>}
+        {!m.costsHidden && (
+          <TableCell className="text-end font-bold tabular-nums">
+            {costPerKgUsd(m.totalSupBCost, m.totalSupBKg)}
+          </TableCell>
+        )}
+        <TableCell className="text-end font-bold">
+          <DiffCell value={m.totalSupKgDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtKg(n) + " kg"} />
+        </TableCell>
+        {!m.costsHidden && (
+          <TableCell className="text-end font-bold">
+            <DiffCell value={m.totalSupCostDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtUsd(Math.abs(n))} />
+          </TableCell>
+        )}
+        <TableCell className="text-end font-bold tabular-nums">
+          {m.totalSupBKg > 0 ? ((m.totalSupKgDiff / m.totalSupBKg) * 100).toFixed(1) + "%" : "—"}
+        </TableCell>
+        <TableCell className="text-end">
+          <SupplierDailyTrend rows={m.supplierBreakdownA} increased={m.totalSupKgDiff >= 0} />
+        </TableCell>
+      </TableRow>
+    </TableFooter>
   );
 }

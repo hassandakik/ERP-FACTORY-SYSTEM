@@ -87,28 +87,7 @@ export default function FactoryContainerTracking() {
         <span className="text-xs text-muted-foreground">
           {filtered.length} container{filtered.length !== 1 ? "s" : ""}
         </span>
-        <RowsExportMenu
-          title="Container Tracking"
-          rows={filtered}
-          columns={[
-            { header: "#", value: (row) => filtered.indexOf(row) + 1, type: "number" },
-            { header: "Container #", value: (row) => row.containerNumber },
-            { header: "Customer", value: (row) => row.customerName },
-            { header: "Invoice", value: (row) => row.invoiceNumber },
-            {
-              header: `Cost (${projection.currencyCode})`,
-              value: (row) => projection.amount(row.grandTotal),
-              type: "money",
-              numberFormatOptions: { currencyCode: projection.currencyCode },
-            },
-            { header: "ETA", value: (row) => (row.eta ? fmtDate(row.eta) : null) },
-            { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
-            { header: "Manual Tracking Link", value: (row) => row.trackingLink },
-          ]}
-          resource="factory.customer_orders"
-          className="ms-auto"
-          data-testid="button-export-container-tracking"
-        />
+        <ContainerTrackingExport filtered={filtered} />
       </div>
 
       {isLoading ? (
@@ -220,5 +199,33 @@ export default function FactoryContainerTracking() {
         />
       )}
     </div>
+  );
+}
+
+function ContainerTrackingExport({ filtered }: { filtered: InvoiceContainerRow[] }) {
+  const projection = useUsdReportProjection();
+  return (
+    <RowsExportMenu
+      title="Container Tracking"
+      rows={filtered}
+      columns={[
+        { header: "#", value: (row) => filtered.indexOf(row) + 1, type: "number" },
+        { header: "Container #", value: (row) => row.containerNumber },
+        { header: "Customer", value: (row) => row.customerName },
+        { header: "Invoice", value: (row) => row.invoiceNumber },
+        {
+          header: `Cost (${projection.currencyCode})`,
+          value: (row) => projection.amount(row.grandTotal),
+          type: "money",
+          numberFormatOptions: { currencyCode: projection.currencyCode },
+        },
+        { header: "ETA", value: (row) => (row.eta ? fmtDate(row.eta) : null) },
+        { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
+        { header: "Manual Tracking Link", value: (row) => row.trackingLink },
+      ]}
+      resource="factory.customer_orders"
+      className="ms-auto"
+      data-testid="button-export-container-tracking"
+    />
   );
 }

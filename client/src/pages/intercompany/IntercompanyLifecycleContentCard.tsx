@@ -39,7 +39,6 @@ export function IntercompanyLifecycleContentCard({
   | "setSelectedTradeId"
   | "visibleTrades"
 >) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader>
@@ -77,10 +76,7 @@ export function IntercompanyLifecycleContentCard({
                 <TableRow key={row.tradeId}>
                   <TableCell>{row.containerNumber}</TableCell>
                   <TableCell>Company #{row.destinationCompanyId}</TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    {formatDisplayUsd(row.landedCost)}
-                    <div className="text-xs text-muted-foreground">Booked: {formatUsd(row.landedCost)}</div>
-                  </TableCell>
+                  <LifecycleCostCell cost={row.landedCost} />
                   <TableCell>
                     {row.canceled
                       ? "Canceled " + row.canceled.date
@@ -119,5 +115,15 @@ export function IntercompanyLifecycleContentCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function LifecycleCostCell({ cost }: { cost: Parameters<typeof formatUsd>[0] }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <TableCell className="text-end tabular-nums">
+      {formatDisplayUsd(cost)}
+      <div className="text-xs text-muted-foreground">Booked: {formatUsd(cost)}</div>
+    </TableCell>
   );
 }

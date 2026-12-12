@@ -166,30 +166,44 @@ export function LinkedTradesEditorContentCardSection({
                 })}
               </TableBody>
             </Table>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="ic-edit-date">Adjustment posting date</Label>
-                <Input
-                  id="ic-edit-date"
-                  type="date"
-                  value={postingDate}
-                  onChange={(e) => setPostingDate(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="ic-edit-reason">Reason / source evidence</Label>
-                <Input id="ic-edit-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-              </div>
-            </div>
-            <Button
-              disabled={editMutation.isPending || detail.isError || detail.data.physicalStatus !== "OTW"}
-              onClick={() => editMutation.mutate()}
-            >
-              {editMutation.isPending ? "Validating both companies…" : "Synchronize this linked purchase order"}
-            </Button>
+            <LinkedPoPostingFields {...{ postingDate, setPostingDate, reason, setReason, editMutation, detail }} />
           </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function LinkedPoPostingFields({
+  postingDate,
+  setPostingDate,
+  reason,
+  setReason,
+  editMutation,
+  detail,
+}: Pick<
+  ReturnType<typeof useLinkedTradesEditorContentState>,
+  "postingDate" | "setPostingDate" | "reason" | "setReason" | "editMutation" | "detail"
+>) {
+  if (!detail.data) return null;
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="ic-edit-date">Adjustment posting date</Label>
+          <Input id="ic-edit-date" type="date" value={postingDate} onChange={(e) => setPostingDate(e.target.value)} />
+        </div>
+        <div>
+          <Label htmlFor="ic-edit-reason">Reason / source evidence</Label>
+          <Input id="ic-edit-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </div>
+      <Button
+        disabled={editMutation.isPending || detail.isError || detail.data.physicalStatus !== "OTW"}
+        onClick={() => editMutation.mutate()}
+      >
+        {editMutation.isPending ? "Validating both companies…" : "Synchronize this linked purchase order"}
+      </Button>
+    </>
   );
 }
