@@ -14,7 +14,7 @@ import { plusMoney, toMoney } from "../../lib/money";
 import { fetchSpGitContainers } from "../../lib/spGitTracking";
 import { fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
 import { OFFLOADED_STATUSES } from "./_helpersFifoAllocate";
-import { loadLinkedPostedAgentDuties } from "./loadLinkedPostedAgentDuties";
+import { loadLinkedPostedAgentDuties } from "../../services/intercompany/loadLinkedPostedAgentDuties";
 
 export async function loadAgentDutyContainers(cid: number, activeRows?: RawContainerRow[]) {
   // Preserve the existing company-owned, offloaded inputs to the duty ledger

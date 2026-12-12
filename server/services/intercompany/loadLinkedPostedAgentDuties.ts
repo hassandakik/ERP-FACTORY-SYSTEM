@@ -4,9 +4,9 @@ import {
   intercompanyTrades, suppliers, voucherEntries, vouchers,
 } from "../../../shared/schema";
 import { db } from "../../db";
-import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
-import { linkedReceiptEffectiveDate } from "../../services/intercompany/linkedReceiptEffectiveFields";
-import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { activeLinkedReceipt } from "./activeLinkedReceipt";
+import { linkedReceiptEffectiveDate } from "./linkedReceiptEffectiveFields";
+import { hasLinkedOffloadReadSchema } from "./linked-offload-read-model/linkedOffloadReadModel";
 
 /** Read actual destination duty liabilities from linked receipts, not the
  * physical owner’s OTW status or estimated duty. No accounting writes. */
@@ -51,7 +51,6 @@ export async function loadLinkedPostedAgentDuties(companyId: number) {
       eq(r.destinationCompanyId, companyId),
       activeLinkedReceipt(),
       isNotNull(linkedReceiptEffectiveDate),
-      isNull(containers.deletedAt),
       isNotNull(containers.agent),
       sql`trim(${containers.agent}) <> ''`,
       eq(vouchers.sourceModule, "INTERCOMPANY_CONTAINER"),
