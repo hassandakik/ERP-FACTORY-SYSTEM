@@ -60,12 +60,17 @@ function hydratedDisplayRate(
 
 type EditPricing = ReturnType<typeof readPostedLocalPrices> & { voucherCurrency: PosEditVoucher["currency"]; view: EditView };
 
-function hydratedRow(item: PosEditSalesItem, index: number, pricing: EditPricing): SaleRow {
-  const quantity = Number(item.quantity ?? 0);
+function hydratedRates(item: PosEditSalesItem, index: number, pricing: EditPricing) {
   const storedUsd = Number(item.sellingPrice ?? 0);
   const local = pricing.localPrices?.[index] ?? null;
   const usdRate = local === null ? storedUsd : local.div(pricing.lockedRate).toNumber();
   const rate = hydratedDisplayRate(usdRate, local, pricing.voucherCurrency, pricing.view);
+  return { usdRate, rate };
+}
+
+function hydratedRow(item: PosEditSalesItem, index: number, pricing: EditPricing): SaleRow {
+  const quantity = Number(item.quantity ?? 0);
+  const { usdRate, rate } = hydratedRates(item, index, pricing);
   return {
     id: String(index + 1),
     itemName: item.stockItemName || "",
