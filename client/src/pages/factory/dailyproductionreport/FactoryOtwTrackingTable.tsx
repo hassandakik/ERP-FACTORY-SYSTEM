@@ -1,11 +1,11 @@
-import { useOtwViewingAmount } from "./useOtwViewingAmount";
+import { OtwCostCells } from "./OtwCostCells";
 // Extracted from ./FactoryOtwTrackingTab.tsx
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Radio, Pencil, CheckCircle2, Clock, Copy, LayoutList, AlertTriangle, FileCheck2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { calcDelayDays, ccySym, containerCost, isOverdue, num } from "../factoryotwtrackingtab/utils";
+import { calcDelayDays, isOverdue } from "../factoryotwtrackingtab/utils";
 import { EtaCell } from "../factoryotwtrackingtab/components/EtaCell";
 import { NotesCell } from "../factoryotwtrackingtab/components/NotesCell";
 import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
@@ -32,7 +32,6 @@ export function FactoryOtwTrackingTable({
   m: FactoryOtwTrackingTabModel;
   onEdit: OtwTrackingTabProps["onEdit"];
 }) {
-  const displayNative = useOtwViewingAmount();
   return (
     <section
       aria-label="OTW container list"
@@ -107,10 +106,6 @@ export function FactoryOtwTrackingTable({
           </TableHeader>
           <TableBody>
             {m.filtered.map((c, idx) => {
-              const cost = containerCost(c);
-              const frSym = ccySym(c.freightCurrencyCode || c.currencyCode);
-              const commSym = ccySym(c.commissionCurrencyCode || "USD");
-              const dutySym = ccySym(c.currencyCode);
               const delayDays = calcDelayDays(c);
               const overdue = isOverdue(c);
               return (
@@ -149,29 +144,7 @@ export function FactoryOtwTrackingTable({
                       readOnly={!m.recordChanges.allowed}
                     />
                   </TableCell>
-                  <TableCell className="py-3 text-end font-semibold tabular-nums">
-                    {cost.amount > 0 ? displayNative(c.currencyCode, cost.symbol, cost.amount) : "—"}
-                  </TableCell>
-                  <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                    {num(c.freight) > 0
-                      ? displayNative(c.freightCurrencyCode || c.currencyCode, frSym, num(c.freight))
-                      : "—"}
-                  </TableCell>
-                  {m.detailedView && (
-                    <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.commissionAmount) > 0
-                        ? displayNative(c.commissionCurrencyCode || "USD", commSym, num(c.commissionAmount))
-                        : "—"}
-                    </TableCell>
-                  )}
-                  {m.detailedView && (
-                    <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.dutyAmount) > 0 ? displayNative(c.currencyCode, dutySym, num(c.dutyAmount)) : "—"}
-                    </TableCell>
-                  )}
-                  {m.detailedView && (
-                    <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
-                  )}
+                  <OtwCostCells container={c} detailedView={m.detailedView} />
                   <TableCell className="py-3 text-end tabular-nums text-foreground/80">
                     {c.totalKg ? formatNumber(Number(c.totalKg), { maximumFractionDigits: 0 }) : "—"}
                   </TableCell>
