@@ -1,3 +1,4 @@
+import { FactoryMachineAttendanceCard } from "../factoryattendance/machine/FactoryMachineAttendanceCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,7 @@ export default function FactoryAttendance() {
   return (
     <div className="factory-tracking-modern factory-tracking-attendance factory-attendance-refresh">
       <div className="space-y-4">
+        <FactoryMachineAttendanceCard date={selectedDate} kind="worker" />
         {/* Workers hub "Attendance" tab: the Payroll hub PageHeader titles the page; keep the date context only. */}
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="rounded-full bg-background/50 px-2.5 py-1 text-[11px] font-medium">

@@ -36,6 +36,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
             absentDays: number;
             base: number;
             bonus: number;
+            overtimePay?: number;
             transportMonthly: number;
             transportPaid: number;
             salaryDeduction: number;
@@ -65,7 +66,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           // Failure here is non-fatal and the surrounding flow continues deliberately.
         }
 
-        const NUM_COLS = 13;
+        const NUM_COLS = 14;
 
         // Row 1 — logo placeholder
         const logoRow = ws.addRow([]);
@@ -102,6 +103,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           { key: "absent", width: 13 },
           { key: "base", width: 13 },
           { key: "bonus", width: 12 },
+          { key: "overtime", width: 14 },
           { key: "transMo", width: 16 },
           { key: "transPaid", width: 16 },
           { key: "salDed", width: 18 },
@@ -121,6 +123,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           "Absent Days",
           "Base ($)",
           "Bonus ($)",
+          "Overtime ($)",
           "Transport/mo ($)",
           "Transport Paid ($)",
           "Salary Deduction ($)",
@@ -148,6 +151,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
 
         let totalBase = 0,
           totalBonus = 0,
+          totalOvertime = 0,
           totalTransMo = 0,
           totalTransPaid = 0;
         let totalSalDed = 0,
@@ -165,6 +169,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
             absent: r.absentDays,
             base: r.base,
             bonus: r.bonus,
+            overtime: r.overtimePay ?? 0,
             transMo: r.transportMonthly,
             transPaid: r.transportPaid,
             salDed: r.salaryDeduction,
@@ -193,7 +198,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
             dataRow.getCell(k).numFmt = DAYS_FMT;
             dataRow.getCell(k).alignment = { horizontal: "center", vertical: "middle" };
           });
-          (["base", "bonus", "transMo", "transPaid", "salDed", "advDed", "net"] as const).forEach((k) => {
+          (["base", "bonus", "overtime", "transMo", "transPaid", "salDed", "advDed", "net"] as const).forEach((k) => {
             dataRow.getCell(k).numFmt = MONEY_FMT;
             dataRow.getCell(k).alignment = { horizontal: "right", vertical: "middle" };
           });
@@ -201,6 +206,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           // Accumulate totals
           totalBase += r.base;
           totalBonus += r.bonus;
+          totalOvertime += r.overtimePay ?? 0;
           totalTransMo += r.transportMonthly;
           totalTransPaid += r.transportPaid;
           totalSalDed += r.salaryDeduction;
@@ -219,6 +225,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           absent: "",
           base: totalBase,
           bonus: totalBonus,
+          overtime: totalOvertime,
           transMo: totalTransMo,
           transPaid: totalTransPaid,
           salDed: totalSalDed,
@@ -238,7 +245,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           };
         });
         totRow.getCell("name").alignment = { horizontal: "left", vertical: "middle" };
-        (["base", "bonus", "transMo", "transPaid", "salDed", "advDed", "net"] as const).forEach((k) => {
+        (["base", "bonus", "overtime", "transMo", "transPaid", "salDed", "advDed", "net"] as const).forEach((k) => {
           totRow.getCell(k).numFmt = MONEY_FMT;
         });
 

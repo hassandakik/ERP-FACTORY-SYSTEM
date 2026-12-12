@@ -62,6 +62,7 @@ export function useFactoryPayrollState() {
     periodStart: _periodStartLocal,
     periodEnd: _lastDayOfMonth,
     frequency: "Monthly",
+    useApprovedMachineHours: false,
     daysCount: "",
     bonusPerWorker: "",
     cashAccountId: "",

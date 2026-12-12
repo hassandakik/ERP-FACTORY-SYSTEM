@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { Server } from "http";
 
+import { registerAttendancePushRoutes } from "./routes/factory-attendance/attendancePushRoutes";
 import { registerReportBuilderRoutes } from "./routes/report-builder/reportBuilderRoutes";
 import { registerApplicationRoutes } from "./routes/applicationRoutes";
 import { registerOperationalMonitoringRoutes } from "./routes/admin/operationalMonitoringRoutes";
@@ -13,10 +14,9 @@ import { registerOperationalVoucherRequestBoundary } from "./services/accounting
 import { registerVoucherPathPhase5to6Boundary } from "./services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 
 export function registerRoutes(app: Express): Promise<Server> {
-  // This machine-to-machine endpoint must be authenticated by the webhook
-  // token, not by ERP browser cookies, tenant roles or session CSRF.
-  // Register its exact path before human-session request boundaries.
+  // Machine endpoints use dedicated credentials, before human-session boundaries.
   registerStockTransferOrderWaApprovalWebhookRoutes(app);
+  registerAttendancePushRoutes(app);
   registerTenantIsolationBoundary(app);
   registerOperationalVoucherRequestBoundary(app);
   registerVoucherPathPhase5to6Boundary(app);

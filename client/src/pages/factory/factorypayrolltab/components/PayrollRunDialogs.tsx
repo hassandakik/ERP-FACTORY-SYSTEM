@@ -15,23 +15,25 @@ import {
 } from "@/components/ui/dialog";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { PayrollPreviewDialog } from "./PayrollPreviewDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryCatalog } from "@/i18n/catalog/factory";
 
 export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t, tNode } = useModuleTranslation(factoryCatalog);
+
   return (
     <>
       {/* Run Payroll Dialog */}
       <Dialog open={payroll.runOpen} onOpenChange={payroll.setRunOpen}>
         <DialogContent className="max-w-2xl flex flex-col max-h-[90vh]" data-testid="dialog-run-payroll">
           <DialogHeader className="shrink-0">
-            <DialogTitle>Run Payroll</DialogTitle>
-            <DialogDescription>
-              Configure the payroll period and settings, then preview before generating.
-            </DialogDescription>
+            <DialogTitle>{t("factory.payrollRunDialogs.runPayroll")}</DialogTitle>
+            <DialogDescription>{t("factory.payrollRunDialogs.configureThePayrollPeriodAndSettings")}</DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto space-y-4 pe-1 min-h-0">
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs">Period Start</span>
+                <span className="text-xs">{t("factory.payrollRunDialogs.periodStart")}</span>
                 <Input
                   type="date"
                   value={payroll.runForm.periodStart}
@@ -40,7 +42,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs">Period End</span>
+                <span className="text-xs">{t("factory.payrollRunDialogs.periodEnd")}</span>
                 <Input
                   type="date"
                   value={payroll.runForm.periodEnd}
@@ -51,16 +53,16 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
             </div>
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs">Days Count (auto)</span>
+                <span className="text-xs">{t("factory.payrollRunDialogs.daysCountAuto")}</span>
                 <NumericInput
-                  placeholder="Auto-calculated"
+                  placeholder={t("factory.payrollRunDialogs.autoCalculated")}
                   value={payroll.runForm.daysCount}
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, daysCount: e.target.value }))}
                   data-testid="input-days-count"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs">Bonus Per Worker</span>
+                <span className="text-xs">{t("factory.payrollRunDialogs.bonusPerWorker")}</span>
                 <NumericInput
                   step="0.01"
                   value={payroll.runForm.bonusPerWorker}
@@ -69,18 +71,32 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                 />
               </label>
             </div>
+            <div className="rounded-md border p-3 space-y-1">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Checkbox
+                  checked={payroll.runForm.useApprovedMachineHours}
+                  onCheckedChange={(value) =>
+                    payroll.setRunForm((f) => ({ ...f, useApprovedMachineHours: value === true }))
+                  }
+                />
+                {t("factory.payrollRunDialogs.useApprovedMachineAttendanceHourlyDaily")}
+              </label>
+              <p className="text-xs text-muted-foreground">
+                {t("factory.payrollRunDialogs.requiresEveryDateInThePeriod")}
+              </p>
+            </div>
             <div className="space-y-1">
-              <Label className="text-xs">Cash Account (optional, used at payment)</Label>
+              <Label className="text-xs">{t("factory.payrollRunDialogs.cashAccountOptionalUsedAtPayment")}</Label>
               <UnifiedAccountPicker
                 options={(payroll.cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
                 value={payroll.runForm.cashAccountId}
                 onChange={(v) => payroll.setRunForm((f) => ({ ...f, cashAccountId: v }))}
-                placeholder="Select account (optional)"
+                placeholder={t("factory.payrollRunDialogs.selectAccountOptional")}
                 testId="select-cash-account"
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs">Workers</Label>
+              <Label className="text-xs">{t("factory.payrollRunDialogs.workers")}</Label>
               <div className="flex gap-3">
                 <Button
                   variant={payroll.runForm.targetAll ? "default" : "outline"}
@@ -88,7 +104,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                   onClick={() => payroll.setRunForm((f) => ({ ...f, targetAll: true, pickedWorkerIds: [] }))}
                   data-testid="button-all-workers"
                 >
-                  All Active ({payroll.activeWorkers.length})
+                  {tNode("factory.payrollRunDialogs.allActive", { count: payroll.activeWorkers.length })}
                 </Button>
                 <Button
                   variant={!payroll.runForm.targetAll ? "default" : "outline"}
@@ -96,7 +112,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                   onClick={() => payroll.setRunForm((f) => ({ ...f, targetAll: false }))}
                   data-testid="button-select-workers"
                 >
-                  Select Workers
+                  {t("factory.payrollRunDialogs.selectWorkers")}
                 </Button>
               </div>
               {!payroll.runForm.targetAll && (
@@ -125,18 +141,18 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               )}
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Notes (optional)</Label>
+              <Label className="text-xs">{t("factory.payrollRunDialogs.notesOptional")}</Label>
               <Input
                 value={payroll.runForm.notes}
                 onChange={(e) => payroll.setRunForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder="e.g. March 2026 payroll"
+                placeholder={t("factory.payrollRunDialogs.eGMarch2026Payroll")}
                 data-testid="input-payroll-notes"
               />
             </div>
           </div>
           <DialogFooter className="shrink-0">
             <Button variant="outline" onClick={() => payroll.setRunOpen(false)}>
-              Cancel
+              {t("factory.payrollRunDialogs.cancel")}
             </Button>
             <Button
               onClick={() => payroll.previewMutation.mutate()}

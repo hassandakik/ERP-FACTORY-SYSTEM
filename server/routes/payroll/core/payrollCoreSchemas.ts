@@ -37,6 +37,7 @@ const previewBodyFields = {
   daysCount: optionalNumberLike,
   bonusPerWorker: optionalNumberLike,
   transportOverrides: perWorkerOverrides,
+  useApprovedMachineHours: z.boolean().optional(),
 };
 
 export const payrollPreviewInput = {
@@ -51,6 +52,7 @@ export const payrollGenerateBulkInput = {
     cashAccountId: optionalNumberLike,
     notes: z.string().nullable().optional(),
     advanceOverrides: perWorkerOverrides,
+    machineEvidence: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)).optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -74,6 +76,7 @@ export const payrollPreviewExcelInput = {
           absentDays: excelCell,
           base: excelCell,
           bonus: excelCell,
+          overtimePay: excelCell,
           transportMonthly: excelCell,
           transportPaid: excelCell,
           salaryDeduction: excelCell,

@@ -1,3 +1,4 @@
+import { FactoryMachineAttendanceCard } from "../factoryattendance/machine/FactoryMachineAttendanceCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/ui/page-state";
@@ -5,6 +6,7 @@ import { SectionSaveBar } from "@/components/SectionSaveBar";
 import { Switch } from "@/components/ui/switch";
 import type { FactorySettingsData } from "./types";
 import { FactorySettingsAdminTools } from "./FactorySettingsAdminTools";
+import { FactoryAttendanceDevicesCard } from "./FactoryAttendanceDevicesCard";
 import { AutomaticPriorityPrintingCard } from "./AutomaticPriorityPrintingCard";
 import { RecalculateBaleCostsCard } from "./components/RecalculateBaleCostsCard";
 import { DeveloperChristmasModePanel } from "@/pages/settings/DeveloperChristmasModePanel";
@@ -92,6 +94,10 @@ export function FactorySettingsView(props: Props) {
       <DeveloperChristmasModePanel />
 
       <AutomaticPriorityPrintingCard />
+
+      <FactoryAttendanceDevicesCard />
+
+      <FactoryMachineAttendanceCard />
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
