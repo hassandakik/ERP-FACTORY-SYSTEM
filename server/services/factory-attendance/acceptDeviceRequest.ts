@@ -1,13 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { companies, factoryAttendanceDevices, factoryAttendanceScanEvents, locations } from "@shared/schema";
-import type { Database } from "../../db";
+import { db as applicationDb, type Database } from "../../db";
+import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import {
   createTenantDatabaseScope,
   runWithDatabaseMaintenanceScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../security/databaseScopeRuntimeContext";
 import { matchesDeviceCredential } from "./deviceCredential";
-import { createAttendanceTimeResolver, type AttendancePunch } from "./taPushProtocol";
+import { createAttendanceTimeResolver, validDeviceSerial, type AttendancePunch } from "./taPushProtocol";
 
 const devices = factoryAttendanceDevices;
 
@@ -20,8 +21,10 @@ export async function acceptAttendanceDeviceRequest(
   credential: string,
   punches?: AttendancePunch[]
 ): Promise<boolean> {
-  const [candidate] = await runWithDatabaseMaintenanceScope("factory attendance device authentication", () =>
-    db
+  if (pcLocalMode() || !validDeviceSerial(serial) || !/^[a-f0-9]{64}$/.test(credential)) return false;
+  // Drizzle builders are lazy thenables: await inside the maintenance context.
+  const [candidate] = await runWithDatabaseMaintenanceScope("factory attendance device authentication", async () =>
+    await db
       .select({ id: devices.id, companyId: devices.companyId, credentialHash: devices.credentialHash, enabled: devices.enabled })
       .from(devices)
       .where(eq(devices.serialNumber, serial))
@@ -85,4 +88,8 @@ export async function acceptAttendanceDeviceRequest(
       return true;
     })
   );
+}
+
+export function acceptCloudAttendanceDeviceRequest(serial: string, credential: string, punches?: AttendancePunch[]) {
+  return acceptAttendanceDeviceRequest(applicationDb, serial, credential, punches);
 }

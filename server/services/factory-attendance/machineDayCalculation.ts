@@ -152,7 +152,7 @@ export function calculateMachineDay(
   const regularMinutes = floorMinutes(regularAfterBreak);
   const overtimeMinutes = floorMinutes(overtimeAfterBreak);
   const workedMinutes = floorMinutes(Math.max(0, grossMs - additionalBreakMs));
-  if (regularMs === 0) return { ...base, status: "Needs review", issues: [...issues, "No work inside the scheduled shift"] };
+  if (regularAfterBreak === 0) return { ...base, status: "Needs review", issues: [...issues, "No work inside the scheduled shift"] };
   const status = day.halfDayMinutes > 0 && regularMinutes < day.halfDayMinutes ? "Half Day"
     : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes ? "Late" : "Present";
   return { ...base, status, workedMinutes, regularMinutes, overtimeMinutes,

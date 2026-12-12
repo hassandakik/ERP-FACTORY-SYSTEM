@@ -8,6 +8,7 @@ import { loadMachineAttendanceReport } from "../factory-attendance/machineAttend
 import { lockAttendanceDevicesForReview } from "../factory-attendance/machineAttendanceApproval";
 import { enumerateDates } from "../factory-attendance/machineDayCalculation";
 import { PayrollServiceError } from "./payrollServiceError";
+import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import type { MachinePayrollHours } from "../../routes/payroll/core/workerPayAmounts";
 
 type Worker = typeof factoryWorkers.$inferSelect;
@@ -34,7 +35,9 @@ export function approvedMachineWorker(
   if (!hourly && !daily) refuse(worker, "machine-hour payroll currently supports Hourly and Daily workers only; use the existing payroll mode for fixed salaries");
   if (hourly && toMoney(worker.hourlyRate).lte(0)) refuse(worker, "set a positive hourly rate");
   if (daily && toMoney(worker.baseSalary).lte(0)) refuse(worker, "set a positive daily rate");
-  const byDate = new Map(rows.map((row) => [row.date, row]));
+  const eligibleRows = rows.filter((row) => row.kind === "worker" && row.personId === worker.id);
+  const byDate = new Map(eligibleRows.map((row) => [row.date, row]));
+  if (byDate.size !== eligibleRows.length) refuse(worker, "duplicate schedule dates");
   let regularMinutes = 0;
   let overtimeMinutes = 0;
   let dailyUnits = 0;
@@ -75,6 +78,7 @@ export function approvedMachineWorker(
 export async function loadApprovedMachinePayroll(
   db: DatabaseOrTransaction, companyId: number, workers: Worker[], from: string, to: string
 ) {
+  if (pcLocalMode()) throw new PayrollServiceError(409, "Machine payroll is cloud-only");
   if (!machineDate.safeParse(from).success || !machineDate.safeParse(to).success || !workers.length) {
     throw new PayrollServiceError(400, "Select workers and valid payroll dates");
   }

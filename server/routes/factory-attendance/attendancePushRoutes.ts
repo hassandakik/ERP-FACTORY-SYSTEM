@@ -1,12 +1,12 @@
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { db } from "../../db";
+import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import { validateRequest } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
 import { clientAddressRateLimitKey } from "../../security/clientAddress";
 import { attendanceBearer } from "../../services/factory-attendance/deviceCredential";
-import { acceptAttendanceDeviceRequest } from "../../services/factory-attendance/acceptDeviceRequest";
+import { acceptCloudAttendanceDeviceRequest } from "../../services/factory-attendance/acceptDeviceRequest";
 import {
   attendanceOptions,
   MAX_ATTLOG_BYTES,
@@ -34,6 +34,7 @@ function sendText(res: Response, status: number, value: string) {
 }
 
 async function handlePush(req: Request, res: Response) {
+  if (pcLocalMode()) return sendText(res, 503, "Cloud attendance only");
   const serial = req.query.SN;
   const credential = attendanceBearer(req.headers.authorization);
   // Never accept an ERP session or serial alone as a device credential.
@@ -51,7 +52,7 @@ async function handlePush(req: Request, res: Response) {
     }
   }
   try {
-    if (!(await acceptAttendanceDeviceRequest(db, serial, credential, punches))) {
+    if (!(await acceptCloudAttendanceDeviceRequest(serial, credential, punches))) {
       return sendText(res, 401, "Unauthorized");
     }
     if (punches !== undefined) return sendText(res, 200, `OK: ${punches.length}`);

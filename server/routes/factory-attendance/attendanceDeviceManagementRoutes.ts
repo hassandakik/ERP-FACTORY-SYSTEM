@@ -7,6 +7,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireRole } from "../../auth";
 import type { Database } from "../../db";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
+import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
   AttendanceDeviceError,
@@ -25,6 +26,7 @@ const listInput = {
 const actionInput = { body: attendanceDeviceAction };
 
 export async function factoryAdmin(db: Database, req: Request, expectedCompanyId: number) {
+  if (pcLocalMode()) return null;
   const context = await getActiveCompanyPermissionContext(req);
   if (context.companyId !== expectedCompanyId || !hasRolePermission(context.role, "company.privileged") || context.assignedLocationId != null) {
     return null;

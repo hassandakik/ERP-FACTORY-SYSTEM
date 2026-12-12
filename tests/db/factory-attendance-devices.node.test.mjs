@@ -9,7 +9,7 @@ import { takeCatalogSnapshot } from "../../server/schema/schemaCatalog.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const adminUrl = process.env.MIGRATION_TEST_ADMIN_URL;
-const tables = ["factory_attendance_devices", "factory_attendance_device_people", "factory_attendance_scan_events"];
+const tables = ["factory_attendance_devices", "factory_attendance_device_people", "factory_attendance_scan_events", "factory_attendance_shift_days"];
 const relevant = (line) => tables.some((table) => line.includes(`public.${table}`)) || /\tpublic\.fad_.*scope_uidx\t/.test(line);
 const manifest = readFileSync(new URL("../../migrations/manifest/schema.tsv", import.meta.url), "utf8")
   .trimEnd()
@@ -115,6 +115,10 @@ test(
       await client.query(eventSql, [a.company, device.id, a.location, "unmapped", ...params.slice(4)]);
       await reject(eventSql, [b.company, device.id, b.location, ...params.slice(3)], "23503");
       assert.equal((await client.query("SELECT count(*)::int AS n FROM factory_attendance_scan_events")).rows[0].n, 3);
+      const scheduleSql = "INSERT INTO factory_attendance_shift_days (company_id,company_type,worker_id,work_date,location_id,timezone,shift_name,day_kind,start_minute,end_minute,created_by) VALUES ($1,$2,$3,\'2026-12-12\',$4,\'Asia/Beirut\',\'Day\',\'work\',480,1020,\'fixture\')";
+      await client.query(scheduleSql, [a.company, a.type, a.worker, a.location]);
+      await reject(scheduleSql, [a.company, a.type, b.worker, a.location], "23503");
+      await reject(scheduleSql, [a.company, a.type, a.worker, a.location], "23505");
       // Verify RLS using a non-owner role; never test tenant enforcement as superuser.
       const role = `att_test_${randomUUID().replaceAll("-", "")}`;
       await client.query("BEGIN");
@@ -122,13 +126,16 @@ test(
         await client.query(`CREATE ROLE ${role} NOLOGIN NOBYPASSRLS`);
         await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
         await client.query(
-          `GRANT SELECT ON factory_attendance_devices, factory_attendance_device_people, factory_attendance_scan_events TO ${role}`
+          `GRANT SELECT ON factory_attendance_devices, factory_attendance_device_people, factory_attendance_scan_events, factory_attendance_shift_days TO ${role}`
         );
         await client.query(`SET LOCAL ROLE ${role}`);
         await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(b.company)]);
         assert.equal((await client.query("SELECT count(*)::int AS n FROM factory_attendance_scan_events")).rows[0].n, 0);
         await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(a.company)]);
         assert.equal((await client.query("SELECT count(*)::int AS n FROM factory_attendance_scan_events")).rows[0].n, 3);
+        assert.equal((await client.query("SELECT count(*)::int AS n FROM factory_attendance_shift_days")).rows[0].n, 1);
+        await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(b.company)]);
+        assert.equal((await client.query("SELECT count(*)::int AS n FROM factory_attendance_shift_days")).rows[0].n, 0);
       } finally {
         await client.query("ROLLBACK");
       }

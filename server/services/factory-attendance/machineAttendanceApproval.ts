@@ -46,6 +46,9 @@ export async function approveMachineAttendance(
   db: Database, companyId: number, actor: ReviewActor, approvedBy: string,
   input: MachineReviewInput, authorizedDates: readonly string[]
 ) {
+  if (input.companyId !== companyId || input.confirmNoMissingUploads !== true || !input.reviews.length) {
+    throw new AttendanceDeviceError("Confirm terminal reconciliation in this Factory before approval");
+  }
   const ids = input.reviews.map((row) => row.scheduleId);
   if (new Set(ids).size !== ids.length) throw new AttendanceDeviceError("Duplicate approval selection");
   return db.transaction(async (tx) => {

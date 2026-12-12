@@ -59,7 +59,7 @@ export async function loadMachineAttendanceReport(
       .where(eq(devices.companyId, companyId)).limit(501),
     db.select({ workerId: mappings.workerId, employeeId: mappings.employeeId, deviceId: mappings.deviceId, active: mappings.active })
       .from(mappings).where(eq(mappings.companyId, companyId)).limit(20001),
-    db.select({ id: scans.id, workerId: mappings.workerId, employeeId: mappings.employeeId, deviceId: scans.deviceId,
+    db.select({ id: scans.id, workerId: mappings.workerId, employeeId: mappings.employeeId, deviceId: scans.deviceId, mappingActive: mappings.active, mappingUpdatedAt: mappings.updatedAt,
       locationId: scans.locationId, timezone: scans.deviceTimezone, deviceUserId: scans.deviceUserId, localAt: scans.deviceLocalAt,
       occurredAt: scans.occurredAt, punchState: scans.punchState, verifyMode: scans.verifyMode })
       .from(scans).leftJoin(mappings, and(eq(mappings.companyId, scans.companyId), eq(mappings.deviceId, scans.deviceId),
@@ -104,8 +104,11 @@ export async function loadMachineAttendanceReport(
     set.add(mapping.deviceId);
     mappedDevices.set(key, set);
   }
+  const unlinked = (event: (typeof eventRows)[number]) =>
+    (event.workerId === null && event.employeeId === null) ||
+    (event.mappingActive === false && (!event.occurredAt || !event.mappingUpdatedAt || event.occurredAt >= event.mappingUpdatedAt));
   for (const event of eventRows) {
-    if (event.workerId === null && event.employeeId === null) continue;
+    if (unlinked(event)) continue;
     const key = personKey(event);
     const list = eventsByPerson.get(key) ?? [];
     list.push(event);
@@ -150,7 +153,8 @@ export async function loadMachineAttendanceReport(
         return device && device.locationId === day.locationId && device.timezone === day.timezone ? [device] : [];
       });
       const reconciled = relevantDevices.length > 0 && relevantDevices.every((device) => device.enabled &&
-        device.lastSyncAt !== null && device.lastSeenAt !== null && device.lastSeenAt.getTime() >= (window?.end ?? Infinity) &&
+        device.lastSyncAt !== null && device.lastSyncAt.getTime() >= (window?.end ?? Infinity) &&
+        device.lastSeenAt !== null && device.lastSeenAt.getTime() >= (window?.captureEnd ?? Infinity) &&
         now - device.lastSeenAt.getTime() <= 300_000);
       const punches: MachinePunch[] = selectedEvents.map((event) => ({
         id: String(event.id), deviceId: event.deviceId, localAt: event.localAt,
@@ -161,10 +165,17 @@ export async function loadMachineAttendanceReport(
         !personDays.some((other) => belonging(other, event))).map((event) => String(event.id));
       if (outside.length) calculation = { ...calculation, status: "Needs review", complete: false,
         issues: [...calculation.issues, "Punch outside scheduled location/time window"] };
-      const fingerprint = fingerprintDay(day, calculation, outside);
+      const unresolved = eventRows.filter((event) => unlinked(event) && event.locationId === day.locationId &&
+        (event.occurredAt && window ? event.occurredAt.getTime() >= window.captureStart && event.occurredAt.getTime() <= window.captureEnd
+          : event.localAt.slice(0, 10) === day.workDate)).map((event) => String(event.id));
+      if (unresolved.length && calculation.status === "Absent") {
+        calculation = { ...calculation, status: "Needs review", complete: false,
+          issues: [...calculation.issues, "Unmapped or retired PIN scans require reconciliation before absence"] };
+      }
+      const fingerprint = fingerprintDay(day, calculation, [...outside, ...(calculation.status === "Needs review" && !selectedEvents.length ? unresolved : [])].sort());
       const actualStatus = official?.status ?? null;
       const offDay = calculation.status === "Rest" || calculation.status === "Holiday";
-      const statusConflict = actualStatus !== null && !offDay && actualStatus !== calculation.status;
+      const statusConflict = actualStatus !== null && (offDay || actualStatus !== calculation.status);
       const validPerson = worker
         ? worker.active && (!worker.contractStartDate || worker.contractStartDate <= day.workDate) &&
           (!worker.contractEndDate || worker.contractEndDate >= day.workDate)
@@ -176,6 +187,7 @@ export async function loadMachineAttendanceReport(
         : null;
       const changedAfterApproval = !!day.approval && (
         day.approval.fingerprint !== fingerprint ||
+        (day.approval.officialAttendanceId === null && actualStatus !== null) ||
         (day.approval.officialAttendanceId !== null && (day.approval.officialAttendanceId !== official?.id ||
           day.approval.status !== actualStatus))
       );
@@ -210,7 +222,7 @@ export async function loadMachineAttendanceReport(
     people: picker ? roster : [], peopleTruncated: false,
     unassignedCount: unassigned.length, unassignedScans: unassigned.slice(0, 100).map((event) => ({
       id: String(event.id), deviceId: event.deviceId, deviceUserId: event.deviceUserId, localAt: event.localAt,
-      person: event.workerId !== null ? workersById.get(event.workerId)?.name ?? null
+      person: unlinked(event) ? null : event.workerId !== null ? workersById.get(event.workerId)?.name ?? null
         : event.employeeId !== null ? employeesById.get(event.employeeId)?.code ?? null : null,
     })),
   };
