@@ -69,6 +69,13 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                 />
               </label>
             </div>
+            <div className="rounded-md border p-3 space-y-1">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Checkbox checked={payroll.runForm.useApprovedMachineHours} onCheckedChange={(value) => payroll.setRunForm((f) => ({ ...f, useApprovedMachineHours: value === true }))} />
+                Use approved machine attendance (Hourly / Daily)
+              </label>
+              <p className="text-xs text-muted-foreground">Requires every date in the period to be approved, including rest days and holidays. Hourly workers use approved regular minutes; daily workers use approved paid days. Overtime uses the worker's configured rate. Rest days and holidays are unpaid in this mode; hourly paid leave needs manual payroll. Monthly salaries keep the existing workflow.</p>
+            </div>
             <div className="space-y-1">
               <Label className="text-xs">Cash Account (optional, used at payment)</Label>
               <UnifiedAccountPicker

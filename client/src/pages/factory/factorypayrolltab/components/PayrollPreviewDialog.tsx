@@ -29,23 +29,23 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
             {payroll.previewRows
               .reduce((s, r) => {
                 const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-                const hasAtt = r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
+                const hasAtt = !!r.machineAttendanceFingerprint || r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
                 const prorated =
                   hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
-                return s + r.base + r.bonus + prorated - parseFloat(payroll.advanceOverrides[r.id] || "0");
+                return s + r.base + r.bonus + (r.overtimePay ?? 0) + prorated - parseFloat(payroll.advanceOverrides[r.id] || "0") - (r.pendingDeductions || 0);
               }, 0)
               .toFixed(2)}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
           {payroll.previewRows.map((r) => {
-            const hasAtt = r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
+            const hasAtt = !!r.machineAttendanceFingerprint || r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
             const deductAmt = parseFloat(payroll.advanceOverrides[r.id] || "0");
             const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
             const proratedTransport =
               hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
             const salaryDeductions = r.pendingDeductions || 0;
-            const computedNet = r.base + r.bonus + proratedTransport - deductAmt - salaryDeductions;
+            const computedNet = r.base + r.bonus + (r.overtimePay ?? 0) + proratedTransport - deductAmt - salaryDeductions;
             const isExpanded = payroll.expandedAdvanceWorkers.has(r.id);
             return (
               <div key={r.id} className="border rounded-md" data-testid={`row-preview-${r.id}`}>
@@ -101,6 +101,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                   {/* Salary breakdown */}
                   <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
                     <span className="text-muted-foreground">Base: {formatUsd(r.base, 2)}</span>
+                    {r.machineAttendanceFingerprint && <span className="text-muted-foreground">Approved: {((r.machineRegularMinutes ?? 0) / 60).toFixed(2)}h · OT {((r.machineOvertimeMinutes ?? 0) / 60).toFixed(2)}h = {formatUsd(r.overtimePay ?? 0, 2)}</span>}
                     {r.bonus > 0 && <span className="text-muted-foreground">Bonus: {formatUsd(r.bonus, 2)}</span>}
                     {r.transportMonthly > 0 && (
                       <span className="text-muted-foreground flex flex-wrap items-center gap-1">
@@ -223,12 +224,12 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
               try {
                 const exportRows = payroll.previewRows.map((r) => {
                   const mRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-                  const rHasAtt = r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
+                  const rHasAtt = !!r.machineAttendanceFingerprint || r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
                   const transportPaid =
                     rHasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * mRate : mRate;
                   const advanceDeduction = parseFloat(payroll.advanceOverrides[r.id] || "0");
                   const salaryDeduction = r.pendingDeductions || 0;
-                  const net = r.base + r.bonus + transportPaid - advanceDeduction - salaryDeduction;
+                  const net = r.base + r.bonus + (r.overtimePay ?? 0) + transportPaid - advanceDeduction - salaryDeduction;
                   return {
                     employeeCode: r.employeeCode || null,
                     name: r.name,
@@ -238,6 +239,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                     absentDays: r.absentDays,
                     base: r.base,
                     bonus: r.bonus,
+                    overtimePay: r.overtimePay ?? 0,
                     transportMonthly: mRate,
                     transportPaid,
                     salaryDeduction,

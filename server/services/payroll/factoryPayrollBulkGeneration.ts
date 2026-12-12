@@ -25,6 +25,7 @@ import {
 } from "./payrollGenerationJournal";
 import { assertNoOverlappingPayroll } from "./payrollPeriodOverlapPolicy";
 import { PayrollServiceError } from "./payrollServiceError";
+import { loadApprovedMachinePayroll, lockAndVerifyMachinePayroll } from "./approvedMachinePayroll";
 
 /** A factory worker row, as the bulk generation selects it. */
 export type PayrollTargetWorker = typeof factoryWorkers.$inferSelect;
@@ -42,6 +43,8 @@ export interface BulkPayrollRequest {
   notes?: string | null;
   advanceOverrides?: PerWorkerOverrides;
   transportOverrides?: PerWorkerOverrides;
+  useApprovedMachineHours?: boolean;
+  machineEvidence?: Record<string, string>;
 }
 
 /** A per-worker override from the request, or null when absent or unparsable (the default applies). */
@@ -218,6 +221,15 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
   const { companyId, request } = input;
   const { periodStart, periodEnd, days, bonus } = parsePeriod(request);
   const { targetWorkers, workerIdList } = await loadTargetWorkers(companyId, request.workerIds, periodStart, periodEnd);
+  if (request.useApprovedMachineHours) {
+    const initial = await loadApprovedMachinePayroll(db, companyId, targetWorkers, periodStart, periodEnd);
+    if (!request.machineEvidence || Object.keys(request.machineEvidence).length !== initial.size ||
+        [...initial].some(([id, value]) => request.machineEvidence?.[String(id)] !== value.fingerprint)) {
+      throw new PayrollServiceError(409, "Attendance or pay rates changed; preview again");
+    }
+  } else if (request.machineEvidence) {
+    throw new PayrollServiceError(400, "Machine payroll selection mismatch");
+  }
   const { attendanceByWorker, deductionByWorker, deductionAmtByWorker } = await loadWorkerInputs(
     companyId,
     periodStart,
@@ -228,6 +240,9 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
 
   return db.transaction(async (tx) => {
     await lockPayrollPeriodTx(tx, companyId, workerIdList, periodStart, periodEnd);
+    const machine = request.useApprovedMachineHours
+      ? await lockAndVerifyMachinePayroll(tx, companyId, workerIdList, periodStart, periodEnd, request.machineEvidence)
+      : null;
     const advancesByWorker = await lockPayrollAdvances(tx, companyId, workerIdList);
     let count = 0;
     let totalNetCents = 0;
@@ -242,12 +257,15 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
         advanceDeduction,
         pendingDeductions: workerPendingDeductions,
         net,
+        overtimePay,
+        overtimeHours,
       } = computeWorkerPayAmounts({
-        worker,
+        worker: machine?.workers.get(worker.id) ?? worker,
+        machineHours: machine?.reviewed.get(worker.id)?.hours,
         days,
         periodStart,
         periodEnd,
-        attendance: attendanceByWorker.get(worker.id) || [],
+        attendance: machine?.reviewed.get(worker.id)?.attendance ?? (attendanceByWorker.get(worker.id) || []),
         bonus,
         transportOverride: overrideFor(request.transportOverrides, worker.id),
         advanceBalance: advances.reduce((sum, advance) => sum.plus(advance.remainingBalance), new MoneyDecimal(0)),
@@ -278,15 +296,15 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
           transport: transport.toFixed(2),
           baleEarnings: "0",
           kgEarnings: "0",
-          overtimePay: "0",
+          overtimePay: overtimePay?.toFixed(2) ?? "0",
           deductions: workerPendingDeductions.toFixed(2),
           advances: accounting.advances,
           netSalary: accounting.netSalary,
           balesCount: 0,
           kgProcessed: "0",
-          overtimeHours: "0",
+          overtimeHours: overtimeHours?.toFixed(2) ?? "0",
           status: "DRAFT",
-          notes: request.notes || null,
+          notes: machine ? [request.notes, "Approved machine attendance: " + machine.reviewed.get(worker.id)?.fingerprint].filter(Boolean).join("\n") : request.notes || null,
           cashAccountId: request.cashAccountId ? parseInt(String(request.cashAccountId)) : null,
         })
         .returning({ id: factoryPayrolls.id });

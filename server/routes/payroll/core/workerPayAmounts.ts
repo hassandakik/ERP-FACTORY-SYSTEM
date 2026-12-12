@@ -15,6 +15,8 @@ export interface PayrollWorkerInput {
   payFrequency?: string | null;
   salaryType?: string | null;
   transportAllowance?: string | null;
+  hourlyRate?: string | null;
+  overtimeRate?: string | null;
 }
 
 export interface PayrollAttendanceInput {
@@ -23,7 +25,15 @@ export interface PayrollAttendanceInput {
   count?: number;
 }
 
+export interface MachinePayrollHours {
+  regularMinutes: number;
+  overtimeMinutes: number;
+  dailyUnits: number;
+  hourly: boolean;
+}
+
 export interface WorkerPayInput {
+  machineHours?: MachinePayrollHours;
   worker: PayrollWorkerInput;
   days: number;
   periodStart: string;
@@ -50,6 +60,8 @@ export interface WorkerPayAmounts {
   pendingDeductions: Decimal;
   net: Decimal;
   presentDays: number;
+  overtimePay?: Decimal;
+  overtimeHours?: Decimal;
 }
 
 export function daysInMonthOf(date: string): number {
@@ -109,7 +121,11 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   const freq = worker.payFrequency || worker.salaryType || "Monthly";
 
   let exactBase: Decimal;
-  if (freq === "Weekly")
+  if (input.machineHours) {
+    exactBase = input.machineHours.hourly
+      ? toMoney(worker.hourlyRate).times(input.machineHours.regularMinutes).div(60)
+      : baseSalary.times(input.machineHours.dailyUnits);
+  } else if (freq === "Weekly")
     exactBase = toMoney(worker.weeklySalary || baseSalary)
       .times(days)
       .div(7);
@@ -134,7 +150,8 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   }
   const transport = exactTransport.toDecimalPlaces(2);
 
-  const gross = base.plus(bonus).plus(transport);
+  const overtimePay = input.machineHours ? toMoney(worker.overtimeRate).times(input.machineHours.overtimeMinutes).div(60).toDecimalPlaces(2) : new MoneyDecimal(0);
+  const gross = base.plus(bonus).plus(transport).plus(overtimePay);
   const advanceDeduction = (
     input.advanceOverride
       ? MoneyDecimal.min(input.advanceOverride, gross, input.advanceBalance)
@@ -143,5 +160,6 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   const pendingDeductions = input.pendingDeductions.toDecimalPlaces(2);
   const net = gross.minus(advanceDeduction).minus(pendingDeductions);
 
-  return { base, transport, transportMonthly, gross, advanceDeduction, pendingDeductions, net, presentDays };
+  return { base, transport, transportMonthly, gross, advanceDeduction, pendingDeductions, net, presentDays,
+    ...(input.machineHours ? { overtimePay, overtimeHours: toMoney(input.machineHours.overtimeMinutes).div(60) } : {}) };
 }
