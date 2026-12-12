@@ -97,7 +97,7 @@ export function ProductionSummaryMetric({
       <PopoverContent
         aria-label={`${formula.label} calculation`}
         data-testid={`${testId}-formula`}
-        className="w-80 max-w-[calc(100vw-2rem)] space-y-2 text-sm"
+        className="w-[min(20rem,calc(100vw-2rem))] space-y-2 text-sm"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onPointerEnter={cancelHoverClose}
