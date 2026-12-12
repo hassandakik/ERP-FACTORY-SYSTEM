@@ -79,20 +79,8 @@ jobs:
           tests/factory-machine-attendance-calculation.test.ts
           tests/factory-machine-payroll-calculation.test.ts
           tests/factory-attendance-end-to-end.test.ts
-      - name: Changed-source formatting evidence
+      - name: Check changed-source formatting
         if: success() || failure()
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          node --input-type=module <<'JS'
-          import {execFileSync} from 'node:child_process';
-          import fs from 'node:fs';
-          const list=execFileSync('git',['diff','--name-only','-z','--diff-filter=ACMR',process.env.PR_BASE,'HEAD','--','client/src','server','shared','tests','scripts'],{encoding:'utf8'}).split('\0').filter(p=>/\.(ts|tsx|css|mjs)$/.test(p));
-          if(list.length) execFileSync(process.execPath,['node_modules/prettier/bin/prettier.cjs','--write',...list]);
-          for(const p of list){
-            const before=execFileSync('git',['show','HEAD:'+p],{encoding:'utf8'});
-            const after=fs.readFileSync(p,'utf8');
-            if(before===after)continue;
-            for(let i=0;i<after.length;i+=3500)console.log('ATTENDANCE_FORMAT '+JSON.stringify({path:p,offset:i,chunk:after.slice(i,i+3500)}));
-          }
-          JS
+        run: npm run format:check:changed -- --base "$PR_BASE"

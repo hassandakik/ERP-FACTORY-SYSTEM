@@ -1,17 +1,14 @@
 import type { Express, Request, Response, RequestHandler, NextFunction } from "express";
-import { and, eq, inArray } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { factoryAttendanceShiftDays } from "@shared/schema";
 import { MACHINE_ATTENDANCE_PATH, machineAttendanceAction, machineDate } from "@shared/factoryMachineAttendanceContract";
 import { requireRole } from "../../auth";
-import type { Database } from "../../db";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { clientAddressRateLimitKey } from "../../security/clientAddress";
-import { AttendanceDeviceError } from "../../services/factory-attendance/deviceManagement";
+import { AttendanceDeviceError, type AttendanceDatabase } from "../../services/factory-attendance/deviceManagement";
 import { loadMachineAttendanceReport } from "../../services/factory-attendance/machineAttendanceReport";
 import { saveMachineSchedule } from "../../services/factory-attendance/machineScheduleService";
-import { approveMachineAttendance } from "../../services/factory-attendance/machineAttendanceApproval";
+import { approveMachineAttendance, getMachineReviewDates } from "../../services/factory-attendance/machineAttendanceApproval";
 import { requireAttendanceEditApproval } from "../factory/attendanceEditPolicy";
 import { factoryAdmin } from "./attendanceDeviceManagementRoutes";
 
@@ -35,7 +32,7 @@ function sendMachineError(res: Response, error: unknown) {
   return res.status(500).json({ message: "Machine attendance request failed; refresh before retrying." });
 }
 
-export function registerMachineAttendanceRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
+export function registerMachineAttendanceRoutes(app: Express, requireAuth: RequestHandler, db: AttendanceDatabase) {
   app.get(
     MACHINE_ATTENDANCE_PATH,
     requireAuth,
@@ -72,11 +69,7 @@ export function registerMachineAttendanceRoutes(app: Express, requireAuth: Reque
         if (body.action === "schedule") {
           return res.json(await saveMachineSchedule(db, context.companyId, context.companyType, actor, body));
         }
-        const selected = await db.select({ date: factoryAttendanceShiftDays.workDate }).from(factoryAttendanceShiftDays)
-          .where(and(eq(factoryAttendanceShiftDays.companyId, context.companyId), inArray(factoryAttendanceShiftDays.id,
-            body.reviews.map((row) => row.scheduleId))));
-        if (selected.length !== body.reviews.length) return res.status(404).json({ message: "Attendance review not found" });
-        const dates = selected.map((row) => row.date);
+        const dates = await getMachineReviewDates(db, context.companyId, body.reviews.map((row) => row.scheduleId));
         const approver = await requireAttendanceEditApproval(req, res, context.companyId, dates, body);
         if (approver === undefined) return;
         return res.json(await approveMachineAttendance(db, context.companyId, actor, approver?.id ?? actor.userId, body, dates));

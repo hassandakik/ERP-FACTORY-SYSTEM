@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmAction } from "@/components/ConfirmHost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -229,8 +230,8 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
                 <Button
                   variant="outline"
                   disabled={disabled}
-                  onClick={() => {
-                    if (window.confirm("Rotate the credential? The device will be disabled until you configure its new credential.")) {
+                  onClick={async () => {
+                    if (await confirmAction({ title: "Rotate the credential?", description: "The device will be disabled until you configure its new credential.", tone: "destructive" })) {
                       void submit({ action: "rotate", companyId, deviceId });
                     }
                   }}

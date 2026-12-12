@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { confirmAction } from "@/components/ConfirmHost";
+import { downloadBlob } from "@/lib/downloadBlob";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -145,12 +147,7 @@ export function AttendanceDeviceMappings({ data, companyId, deviceId, search, on
             variant="outline"
             disabled={disabled}
             onClick={() => {
-              const url = URL.createObjectURL(new Blob([exportText], { type: "text/csv;charset=utf-8" }));
-              const anchor = document.createElement("a");
-              anchor.href = url;
-              anchor.download = "attendance-device-" + deviceId + "-mappings-" + offset + ".csv";
-              anchor.click();
-              window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+              downloadBlob(new Blob([exportText], { type: "text/csv;charset=utf-8" }), "attendance-device-" + deviceId + "-mappings-" + offset + ".csv");
             }}
           >
             Export active mappings on this page
@@ -167,8 +164,8 @@ export function AttendanceDeviceMappings({ data, companyId, deviceId, search, on
               <TableCell>{row.workerId !== null ? "Worker " + row.workerId : "Employee " + row.employeeId}</TableCell>
               <TableCell>{row.active ? "Linked" : "Retired"}</TableCell>
               <TableCell>
-                {row.active && <Button size="sm" variant="outline" disabled={disabled} onClick={() => {
-                  if (window.confirm("Retire this PIN permanently? Historical scans remain saved.")) {
+                {row.active && <Button size="sm" variant="outline" disabled={disabled} onClick={async () => {
+                  if (await confirmAction({ title: "Retire this PIN permanently?", description: "Historical scans remain saved.", tone: "destructive" })) {
                     void submit({ action: "retire", companyId, deviceId, mappingId: row.id });
                   }
                 }}>Retire</Button>}

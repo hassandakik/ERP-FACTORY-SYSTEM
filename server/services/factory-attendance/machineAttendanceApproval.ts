@@ -113,3 +113,10 @@ export async function approveMachineAttendance(
     return { approved, alreadyApproved };
   });
 }
+
+export async function getMachineReviewDates(db: Database, companyId: number, scheduleIds: number[]): Promise<string[]> {
+  const selected = await db.select({ date: days.workDate }).from(days)
+    .where(and(eq(days.companyId, companyId), inArray(days.id, scheduleIds)));
+  if (selected.length !== scheduleIds.length) throw new AttendanceDeviceError("Attendance review not found", 404);
+  return selected.map((row) => row.date);
+}

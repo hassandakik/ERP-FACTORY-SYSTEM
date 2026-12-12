@@ -1,16 +1,15 @@
 import type { Express, Request, Response, RequestHandler } from "express";
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { companies } from "@shared/schema";
 import { attendanceDeviceAction, FACTORY_ATTENDANCE_DEVICE_PATH } from "@shared/factoryAttendanceDeviceContract";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireRole } from "../../auth";
-import type { Database } from "../../db";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
   AttendanceDeviceError,
+  type AttendanceDatabase,
+  getActiveFactoryType,
   changeAttendanceDevice,
   loadAttendanceDevices,
 } from "../../services/factory-attendance/deviceManagement";
@@ -25,16 +24,14 @@ const listInput = {
 };
 const actionInput = { body: attendanceDeviceAction };
 
-export async function factoryAdmin(db: Database, req: Request, expectedCompanyId: number) {
+export async function factoryAdmin(db: AttendanceDatabase, req: Request, expectedCompanyId: number) {
   if (pcLocalMode()) return null;
   const context = await getActiveCompanyPermissionContext(req);
   if (context.companyId !== expectedCompanyId || !hasRolePermission(context.role, "company.privileged") || context.assignedLocationId != null) {
     return null;
   }
-  const [company] = await db.select({ companyType: companies.companyType }).from(companies)
-    .where(and(eq(companies.id, context.companyId), eq(companies.active, true))).limit(1);
-  if (!company || !["factory", "factory_v2"].includes(company.companyType)) return null;
-  return { ...context, companyType: company.companyType };
+  const companyType = await getActiveFactoryType(db, context.companyId);
+  return companyType ? { ...context, companyType } : null;
 }
 
 function sendError(res: Response, error: unknown) {
@@ -42,7 +39,7 @@ function sendError(res: Response, error: unknown) {
   return res.status(500).json({ message: "Attendance device request failed. No unconfirmed changes were saved." });
 }
 
-export function registerAttendanceDeviceManagement(app: Express, requireAuth: RequestHandler, db: Database) {
+export function registerAttendanceDeviceManagement(app: Express, requireAuth: RequestHandler, db: AttendanceDatabase) {
   app.get(FACTORY_ATTENDANCE_DEVICE_PATH, requireAuth, requireRole("Admin", "Owner"), validateRequest(listInput),
     async (req, res) => {
       res.set("Cache-Control", "no-store");

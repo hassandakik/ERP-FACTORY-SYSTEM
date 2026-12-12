@@ -1,5 +1,6 @@
 import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import {
+  companies,
   employees,
   factoryAttendanceDevices,
   factoryAttendanceDevicePeople,
@@ -8,6 +9,7 @@ import {
   locations,
 } from "@shared/schema";
 import type { Database, DbTransaction } from "../../db";
+export type AttendanceDatabase = Database;
 import type { AttendanceDeviceAction } from "@shared/factoryAttendanceDeviceContract";
 import { createDeviceCredential, hashDeviceCredential } from "./deviceCredential";
 import { validDeviceTimezone } from "./taPushProtocol";
@@ -174,4 +176,10 @@ export async function changeAttendanceDevice(
       }
     }
   });
+}
+
+export async function getActiveFactoryType(db: AttendanceDatabase, companyId: number): Promise<string | null> {
+  const [company] = await db.select({ companyType: companies.companyType }).from(companies)
+    .where(and(eq(companies.id, companyId), eq(companies.active, true))).limit(1);
+  return company && ["factory", "factory_v2"].includes(company.companyType) ? company.companyType : null;
 }
