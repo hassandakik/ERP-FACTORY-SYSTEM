@@ -1386,6 +1386,44 @@ column	public.factory_attendance.shift	{"type":"character varying(50)","notNull"
 column	public.factory_attendance.status	{"type":"character varying(20)","notNull":true,"default":"'Present'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance.worker_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.active	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.device_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.device_user_id	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.employee_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.employee_type	{"type":"text","notNull":true,"default":"'Employee'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.id	{"type":"integer","notNull":true,"default":"nextval('factory_attendance_device_people_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.updated_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_device_people.worker_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.company_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.credential_hash	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.enabled	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.firmware_version	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.id	{"type":"integer","notNull":true,"default":"nextval('factory_attendance_devices_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.last_seen_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.last_sync_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.location_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.model	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.serial_number	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.timezone	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.updated_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.device_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.device_local_at	{"type":"timestamp without time zone","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.device_timezone	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.device_user_id	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.id	{"type":"bigint","notNull":true,"default":"nextval('factory_attendance_scan_events_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.location_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.occurred_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.processed_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.punch_state	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.received_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.verify_mode	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_scan_events.work_code	{"type":"text","notNull":true,"default":"''::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_cost_snapshots.bale_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_cost_snapshots.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_cost_snapshots.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -6691,6 +6729,29 @@ constraint	public.factory_alerts.factory_alerts_pkey	{"type":"p","def":"PRIMARY 
 constraint	public.factory_attendance.factory_attendance_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_attendance.factory_attendance_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_attendance.factory_attendance_worker_id_fkey	{"type":"f","def":"FOREIGN KEY (worker_id) REFERENCES factory_workers(id)","validated":true}
+constraint	public.factory_attendance_device_people.factory_attendance_device_people_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.factory_attendance_device_people.fadp_device_fk	{"type":"f","def":"FOREIGN KEY (company_id, device_id) REFERENCES factory_attendance_devices(company_id, id) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_device_people.fadp_device_pin_uq	{"type":"u","def":"UNIQUE (company_id, device_id, device_user_id)","validated":true}
+constraint	public.factory_attendance_device_people.fadp_employee_fk	{"type":"f","def":"FOREIGN KEY (company_id, employee_id, employee_type) REFERENCES employees(company_id, id, employee_type) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_device_people.fadp_employee_type_ck	{"type":"c","def":"CHECK (employee_type = 'Employee'::text)","validated":true}
+constraint	public.factory_attendance_device_people.fadp_one_person_ck	{"type":"c","def":"CHECK (num_nonnulls(worker_id, employee_id) = 1)","validated":true}
+constraint	public.factory_attendance_device_people.fadp_pin_ck	{"type":"c","def":"CHECK (btrim(device_user_id) <> ''::text)","validated":true}
+constraint	public.factory_attendance_device_people.fadp_worker_fk	{"type":"f","def":"FOREIGN KEY (company_id, worker_id) REFERENCES factory_workers(company_id, id) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_devices.factory_attendance_devices_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.factory_attendance_devices.fad_credential_ck	{"type":"c","def":"CHECK (NOT enabled OR credential_hash IS NOT NULL)","validated":true}
+constraint	public.factory_attendance_devices.fad_factory_company_ck	{"type":"c","def":"CHECK (company_type = ANY (ARRAY['factory'::text, 'factory_v2'::text]))","validated":true}
+constraint	public.factory_attendance_devices.fad_factory_company_fk	{"type":"f","def":"FOREIGN KEY (company_id, company_type) REFERENCES companies(id, company_type) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_devices.fad_location_fk	{"type":"f","def":"FOREIGN KEY (company_id, location_id) REFERENCES locations(company_id, id) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_devices.fad_scope_uq	{"type":"u","def":"UNIQUE (company_id, id)","validated":true}
+constraint	public.factory_attendance_devices.fad_serial_ck	{"type":"c","def":"CHECK (btrim(serial_number) <> ''::text)","validated":true}
+constraint	public.factory_attendance_devices.fad_serial_uq	{"type":"u","def":"UNIQUE (serial_number)","validated":true}
+constraint	public.factory_attendance_devices.fad_timezone_ck	{"type":"c","def":"CHECK (btrim(timezone) <> ''::text)","validated":true}
+constraint	public.factory_attendance_scan_events.factory_attendance_scan_events_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.factory_attendance_scan_events.fase_device_fk	{"type":"f","def":"FOREIGN KEY (company_id, device_id) REFERENCES factory_attendance_devices(company_id, id) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_scan_events.fase_event_uq	{"type":"u","def":"UNIQUE (company_id, device_id, device_user_id, device_local_at, punch_state, verify_mode, work_code)","validated":true}
+constraint	public.factory_attendance_scan_events.fase_location_fk	{"type":"f","def":"FOREIGN KEY (company_id, location_id) REFERENCES locations(company_id, id) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_attendance_scan_events.fase_pin_ck	{"type":"c","def":"CHECK (btrim(device_user_id) <> ''::text)","validated":true}
+constraint	public.factory_attendance_scan_events.fase_timezone_ck	{"type":"c","def":"CHECK (btrim(device_timezone) <> ''::text)","validated":true}
 constraint	public.factory_bale_cost_snapshots.factory_bale_cost_snapshots_bale_id_fkey	{"type":"f","def":"FOREIGN KEY (bale_id) REFERENCES factory_bales(id) ON DELETE CASCADE","validated":true}
 constraint	public.factory_bale_cost_snapshots.factory_bale_cost_snapshots_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_bale_cost_snapshots.factory_bale_cost_snapshots_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -9016,7 +9077,10 @@ index	public.factory_alerts_company_idx	{"table":"public.factory_alerts","def":"
 index	public.factory_alerts_pkey	{"table":"public.factory_alerts","def":"CREATE UNIQUE INDEX factory_alerts_pkey ON public.factory_alerts USING btree (id)","valid":true,"constraint":true}
 index	public.factory_alerts_read_idx	{"table":"public.factory_alerts","def":"CREATE INDEX factory_alerts_read_idx ON public.factory_alerts USING btree (company_id, is_read)","valid":true,"constraint":false}
 index	public.factory_attendance_company_date_idx	{"table":"public.factory_attendance","def":"CREATE INDEX factory_attendance_company_date_idx ON public.factory_attendance USING btree (company_id, attendance_date)","valid":true,"constraint":false}
+index	public.factory_attendance_device_people_pkey	{"table":"public.factory_attendance_device_people","def":"CREATE UNIQUE INDEX factory_attendance_device_people_pkey ON public.factory_attendance_device_people USING btree (id)","valid":true,"constraint":true}
+index	public.factory_attendance_devices_pkey	{"table":"public.factory_attendance_devices","def":"CREATE UNIQUE INDEX factory_attendance_devices_pkey ON public.factory_attendance_devices USING btree (id)","valid":true,"constraint":true}
 index	public.factory_attendance_pkey	{"table":"public.factory_attendance","def":"CREATE UNIQUE INDEX factory_attendance_pkey ON public.factory_attendance USING btree (id)","valid":true,"constraint":true}
+index	public.factory_attendance_scan_events_pkey	{"table":"public.factory_attendance_scan_events","def":"CREATE UNIQUE INDEX factory_attendance_scan_events_pkey ON public.factory_attendance_scan_events USING btree (id)","valid":true,"constraint":true}
 index	public.factory_attendance_worker_date_unique	{"table":"public.factory_attendance","def":"CREATE UNIQUE INDEX factory_attendance_worker_date_unique ON public.factory_attendance USING btree (worker_id, attendance_date)","valid":true,"constraint":false}
 index	public.factory_bale_cost_bale_idx	{"table":"public.factory_bale_cost_snapshots","def":"CREATE INDEX factory_bale_cost_bale_idx ON public.factory_bale_cost_snapshots USING btree (bale_id)","valid":true,"constraint":false}
 index	public.factory_bale_cost_company_idx	{"table":"public.factory_bale_cost_snapshots","def":"CREATE INDEX factory_bale_cost_company_idx ON public.factory_bale_cost_snapshots USING btree (company_id)","valid":true,"constraint":false}
@@ -9506,6 +9570,19 @@ index	public.factory_workers_active_idx	{"table":"public.factory_workers","def":
 index	public.factory_workers_code_idx	{"table":"public.factory_workers","def":"CREATE INDEX factory_workers_code_idx ON public.factory_workers USING btree (company_id, employee_code)","valid":true,"constraint":false}
 index	public.factory_workers_company_idx	{"table":"public.factory_workers","def":"CREATE INDEX factory_workers_company_idx ON public.factory_workers USING btree (company_id)","valid":true,"constraint":false}
 index	public.factory_workers_pkey	{"table":"public.factory_workers","def":"CREATE UNIQUE INDEX factory_workers_pkey ON public.factory_workers USING btree (id)","valid":true,"constraint":true}
+index	public.fad_company_type_scope_uidx	{"table":"public.companies","def":"CREATE UNIQUE INDEX fad_company_type_scope_uidx ON public.companies USING btree (id, company_type)","valid":true,"constraint":false}
+index	public.fad_employee_scope_uidx	{"table":"public.employees","def":"CREATE UNIQUE INDEX fad_employee_scope_uidx ON public.employees USING btree (company_id, id, employee_type)","valid":true,"constraint":false}
+index	public.fad_location_idx	{"table":"public.factory_attendance_devices","def":"CREATE INDEX fad_location_idx ON public.factory_attendance_devices USING btree (company_id, location_id)","valid":true,"constraint":false}
+index	public.fad_scope_uq	{"table":"public.factory_attendance_devices","def":"CREATE UNIQUE INDEX fad_scope_uq ON public.factory_attendance_devices USING btree (company_id, id)","valid":true,"constraint":true}
+index	public.fad_serial_uq	{"table":"public.factory_attendance_devices","def":"CREATE UNIQUE INDEX fad_serial_uq ON public.factory_attendance_devices USING btree (serial_number)","valid":true,"constraint":true}
+index	public.fad_worker_scope_uidx	{"table":"public.factory_workers","def":"CREATE UNIQUE INDEX fad_worker_scope_uidx ON public.factory_workers USING btree (company_id, id)","valid":true,"constraint":false}
+index	public.fadp_device_pin_uq	{"table":"public.factory_attendance_device_people","def":"CREATE UNIQUE INDEX fadp_device_pin_uq ON public.factory_attendance_device_people USING btree (company_id, device_id, device_user_id)","valid":true,"constraint":true}
+index	public.fadp_employee_idx	{"table":"public.factory_attendance_device_people","def":"CREATE INDEX fadp_employee_idx ON public.factory_attendance_device_people USING btree (company_id, employee_id)","valid":true,"constraint":false}
+index	public.fadp_worker_idx	{"table":"public.factory_attendance_device_people","def":"CREATE INDEX fadp_worker_idx ON public.factory_attendance_device_people USING btree (company_id, worker_id)","valid":true,"constraint":false}
+index	public.fase_company_time_idx	{"table":"public.factory_attendance_scan_events","def":"CREATE INDEX fase_company_time_idx ON public.factory_attendance_scan_events USING btree (company_id, occurred_at)","valid":true,"constraint":false}
+index	public.fase_device_time_idx	{"table":"public.factory_attendance_scan_events","def":"CREATE INDEX fase_device_time_idx ON public.factory_attendance_scan_events USING btree (company_id, device_id, device_local_at)","valid":true,"constraint":false}
+index	public.fase_event_uq	{"table":"public.factory_attendance_scan_events","def":"CREATE UNIQUE INDEX fase_event_uq ON public.factory_attendance_scan_events USING btree (company_id, device_id, device_user_id, device_local_at, punch_state, verify_mode, work_code)","valid":true,"constraint":true}
+index	public.fase_pending_idx	{"table":"public.factory_attendance_scan_events","def":"CREATE INDEX fase_pending_idx ON public.factory_attendance_scan_events USING btree (company_id, processed_at, received_at)","valid":true,"constraint":false}
 index	public.fcte_dedup_unique	{"table":"public.factory_container_tracking_events","def":"CREATE UNIQUE INDEX fcte_dedup_unique ON public.factory_container_tracking_events USING btree (container_id, event_time, event_status)","valid":true,"constraint":false}
 index	public.file_folders_company_idx	{"table":"public.file_folders","def":"CREATE INDEX file_folders_company_idx ON public.file_folders USING btree (company_id)","valid":true,"constraint":false}
 index	public.file_folders_pkey	{"table":"public.file_folders","def":"CREATE UNIQUE INDEX file_folders_pkey ON public.file_folders USING btree (id)","valid":true,"constraint":true}
@@ -10377,6 +10454,9 @@ policy	public.factory_account_whatsapp_rules.factory_account_whatsapp_rules_comp
 policy	public.factory_advance_repayments.factory_advance_repayments_company_scope_policy	{"table":"public.factory_advance_repayments","name":"factory_advance_repayments_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_alerts.factory_alerts_company_scope_policy	{"table":"public.factory_alerts","name":"factory_alerts_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_attendance.factory_attendance_company_scope_policy	{"table":"public.factory_attendance","name":"factory_attendance_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.factory_attendance_device_people.factory_attendance_device_people_company_scope_policy	{"table":"public.factory_attendance_device_people","name":"factory_attendance_device_people_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.factory_attendance_devices.factory_attendance_devices_company_scope_policy	{"table":"public.factory_attendance_devices","name":"factory_attendance_devices_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.factory_attendance_scan_events.factory_attendance_scan_events_company_scope_policy	{"table":"public.factory_attendance_scan_events","name":"factory_attendance_scan_events_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_bale_cost_snapshots.factory_bale_cost_snapshots_company_scope_policy	{"table":"public.factory_bale_cost_snapshots","name":"factory_bale_cost_snapshots_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_bale_import_batches.factory_bale_import_batches_company_scope_policy	{"table":"public.factory_bale_import_batches","name":"factory_bale_import_batches_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_bale_order_status_repairs.factory_bale_order_status_repairs_company_scope_policy	{"table":"public.factory_bale_order_status_repairs","name":"factory_bale_order_status_repairs_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
@@ -10783,7 +10863,10 @@ sequence	public.export_recipients_id_seq	{"type":"integer","start":"1","incremen
 sequence	public.factory_account_whatsapp_rules_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_account_whatsapp_rules.id"}
 sequence	public.factory_advance_repayments_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_advance_repayments.id"}
 sequence	public.factory_alerts_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_alerts.id"}
+sequence	public.factory_attendance_device_people_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_attendance_device_people.id"}
+sequence	public.factory_attendance_devices_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_attendance_devices.id"}
 sequence	public.factory_attendance_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_attendance.id"}
+sequence	public.factory_attendance_scan_events_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.factory_attendance_scan_events.id"}
 sequence	public.factory_bale_cost_snapshots_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_bale_cost_snapshots.id"}
 sequence	public.factory_bale_import_batches_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_bale_import_batches.id"}
 sequence	public.factory_bale_photos_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_bale_photos.id"}
@@ -11253,6 +11336,9 @@ table	public.factory_account_whatsapp_rules	{"kind":"r","unlogged":false,"rls":t
 table	public.factory_advance_repayments	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_alerts	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_attendance	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.factory_attendance_device_people	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
+table	public.factory_attendance_devices	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
+table	public.factory_attendance_scan_events	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
 table	public.factory_bale_cost_snapshots	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_bale_import_batches	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_bale_order_status_repairs	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
