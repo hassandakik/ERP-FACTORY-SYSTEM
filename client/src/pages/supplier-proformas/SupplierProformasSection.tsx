@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Pencil, Star, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import { toIsoLocalDate } from "@/lib/format";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -308,7 +309,7 @@ function useProformaListFilters({
         id: "created",
         label: "Created",
         kind: "date",
-        value: (proforma) => format(new Date(proforma.createdAt), "yyyy-MM-dd"),
+        value: (proforma) => toIsoLocalDate(new Date(proforma.createdAt)),
       },
       {
         id: "default",
