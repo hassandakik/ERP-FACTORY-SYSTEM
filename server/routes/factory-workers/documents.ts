@@ -18,6 +18,8 @@ import { factoryWorkerDocuments } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import multer from "multer";
+import { rejectActiveContentUploads, storedUploadExtension } from "../../security/uploadedFileResponse";
+import { sendWorkerDocumentFromDatabase } from "./sendWorkerDocumentFromDatabase";
 
 export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // Use memory storage so file bytes are always available in req.file.buffer —
@@ -27,6 +29,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
   const docUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: rejectActiveContentUploads,
   });
 
   // POST /api/factory/workers/:id/documents - Upload document
@@ -44,7 +47,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         // Generate a stable filename (same format as before so existing URLs keep working)
-        const ext = path.extname(req.file.originalname);
+        const ext = storedUploadExtension(req.file.originalname);
         const generatedFilename = `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
         const fileUrl = `/api/factory/uploads/workers/docs/${generatedFilename}`;
 
@@ -155,6 +158,8 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
   //      Replit have ephemeral disks that get wiped on every redeploy.
   app.get("/api/factory/uploads/workers/docs/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
+      const companyId = getFactoryCompanyId(req);
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
       const filename = req.params.filename;
       const base = path.resolve(process.cwd(), "uploads", "workers", "docs");
       const filePath = path.resolve(base, filename);
@@ -164,11 +169,8 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
         return res.status(400).json({ message: "Invalid file path" });
       }
 
-      if (fs.existsSync(filePath)) {
-        return res.sendFile(filePath);
-      }
-
-      // Disk miss — fall back to the DB copy.
+      // Only the owning company may read a worker document, whether it is
+      // served from the disk cache or from the database copy.
       const [doc] = await db
         .select({
           fileData: factoryWorkerDocuments.fileData,
@@ -176,29 +178,16 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
           originalName: factoryWorkerDocuments.originalName,
         })
         .from(factoryWorkerDocuments)
-        .where(eq(factoryWorkerDocuments.fileName, filename))
+        .where(and(eq(factoryWorkerDocuments.fileName, filename), eq(factoryWorkerDocuments.companyId, companyId)))
         .limit(1);
 
-      if (!doc?.fileData) {
-        return res.status(404).json({ message: "File not found" });
+      if (!doc) return res.status(404).json({ message: "File not found" });
+      if (fs.existsSync(filePath)) {
+        return res.sendFile(filePath);
       }
 
-      const buf = Buffer.from(doc.fileData, "base64");
-
-      // Re-hydrate the disk cache so subsequent requests are fast.
-      try {
-        const dir = path.dirname(filePath);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(filePath, buf);
-      } catch (cacheErr) {
-        logger.error("Failed to re-hydrate worker doc disk cache:", { error: cacheErr });
-      }
-
-      res.setHeader("Content-Type", doc.fileType || "application/octet-stream");
-      if (doc.originalName) {
-        res.setHeader("Content-Disposition", `inline; filename="${doc.originalName.replace(/"/g, "")}"`);
-      }
-      res.send(buf);
+      // Disk miss — fall back to the DB copy.
+      return sendWorkerDocumentFromDatabase(res, doc, filePath);
     } catch (error: unknown) {
       logger.error("Error serving worker document:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
