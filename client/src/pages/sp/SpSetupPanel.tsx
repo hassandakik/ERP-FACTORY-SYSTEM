@@ -49,11 +49,11 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             {status?.isConfigured ? (
-              <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+              <Badge variant="success">
                 <CheckCircle2 className="h-3 w-3 me-1" /> Configured
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+              <Badge variant="warning">
                 <AlertCircle className="h-3 w-3 me-1" /> Not set up
               </Badge>
             )}
@@ -144,11 +144,11 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             {goldenCoastReady ? (
-              <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+              <Badge variant="success">
                 <CheckCircle2 className="h-3 w-3 me-1" /> Ready
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+              <Badge variant="warning">
                 <AlertCircle className="h-3 w-3 me-1" /> Action needed
               </Badge>
             )}
@@ -216,7 +216,7 @@ export default function SpSetupPanel() {
                   )}
                 </p>
               )}
-              {phase13.blockers?.length > 0 && <p className="text-xs text-warning-soft-foreground">{phase13.blockers.join(" · ")}</p>}
+              <SetupBlockers blockers={phase13.blockers} />
             </div>
           )}
 
@@ -263,7 +263,7 @@ export default function SpSetupPanel() {
                 The dedicated Supplier Partner sales flow applies this entry automatically.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+            <Badge variant="success">
               <ShieldCheck className="h-3 w-3 me-1" /> Automatic
             </Badge>
           </div>
@@ -286,4 +286,9 @@ export default function SpSetupPanel() {
       </Card>
     </div>
   );
+}
+
+function SetupBlockers({ blockers }: { blockers: string[] | undefined }) {
+  if (!blockers?.length) return null;
+  return <p className="text-xs text-warning-soft-foreground">{blockers.join(" · ")}</p>;
 }

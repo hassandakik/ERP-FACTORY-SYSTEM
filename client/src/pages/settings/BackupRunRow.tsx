@@ -50,16 +50,8 @@ export function RunRow({ run }: { run: BackupRun }) {
               {fmtBytes(run.zipSizeBytes)}
             </span>
           )}
-          {run.status === "success" && (
-            <Badge className="bg-success-soft text-success-soft-foreground border-0">
-              Success
-            </Badge>
-          )}
-          {run.status === "partial_failed" && (
-            <Badge className="bg-warning-soft text-warning-soft-foreground border-0">
-              Partial Fail
-            </Badge>
-          )}
+          {run.status === "success" && <Badge variant="success">Success</Badge>}
+          {run.status === "partial_failed" && <Badge variant="warning">Partial Fail</Badge>}
           {run.status === "failed" && (
             <Badge variant="destructive" className="border-0">
               Failed
@@ -95,7 +87,9 @@ export function RunRow({ run }: { run: BackupRun }) {
         {/* WhatsApp status */}
         {run.whatsappAttempted && (
           <div className="flex items-center gap-1.5">
-            <MessageSquare className={`h-3 w-3 ${run.whatsappSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
+            <MessageSquare
+              className={`h-3 w-3 ${run.whatsappSuccess ? "text-success-soft-foreground" : "text-destructive"}`}
+            />
             <span>WhatsApp: {run.whatsappSuccess ? "Sent" : "Failed"}</span>
             {!run.whatsappSuccess && !isRunning && (
               <button onClick={retryWhatsApp} className="text-primary hover:underline font-medium ms-1">
