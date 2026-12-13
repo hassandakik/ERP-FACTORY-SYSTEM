@@ -3,7 +3,7 @@
  * searches them, opens a transfer's voucher, and lets users who may change
  * records edit a transfer's notes.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import StockTransfers from "@/pages/sales-tools-hub/StockTransfers";
 import type { StockTransferRow } from "@/pages/sales-tools-hub/useStockTransfersState";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
@@ -124,6 +124,32 @@ describe("Stock Transfers list", () => {
     const stat = (label: string) => screen.getByText(label, { selector: "p" }).nextElementSibling;
     expect(stat("Transfers")).toHaveTextContent("2");
     expect(stat("Total Value")).toHaveTextContent("$ 350");
+
+    await page.user.click(screen.getByRole("button", { name: "Clear all column filters" }));
+    expect(await screen.findByTestId("row-transfer-1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear all column filters" })).toBeNull();
+  });
+
+  it("says when the column filters leave no transfers", async () => {
+    const page = openList();
+    await screen.findByTestId("row-transfer-1");
+    const toolbar = screen.getByRole("toolbar", { name: "Stock transfer column controls" });
+    await page.user.click(within(toolbar).getByTestId("stock-transfers-status"));
+    const picker = await screen.findByRole("dialog", { name: "Status column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(await screen.findByText("Clear or adjust the column filters.")).toBeInTheDocument();
+  });
+
+  it("reloads the transfers for another period", async () => {
+    const page = openList();
+    await screen.findByTestId("row-transfer-1");
+    const before = page.api.callsTo("GET", LIST).length;
+    fireEvent.pointerDown(screen.getByTestId("period-filter-dropdown"), { button: 0, ctrlKey: false });
+    await page.user.click(await screen.findByTestId("period-preset-yesterday"));
+    await waitFor(() => expect(page.api.callsTo("GET", LIST).length).toBeGreaterThan(before));
+    const query = page.api.callsTo("GET", LIST).at(-1)!.query;
+    expect(query.get("startDate")).toBe(query.get("endDate"));
   });
 
   it("opens the transfer's voucher in the daybook", async () => {

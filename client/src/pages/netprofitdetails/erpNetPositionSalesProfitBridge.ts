@@ -1,0 +1,264 @@
+/**
+ * The arithmetic behind the ERP Net Position sales-profit comparison: how
+ * Sales Report cost profit, Analytics indirect expenses and the company's
+ * identified adjustments bridge to the Net Position balance or movement.
+ * Pure functions over the two reports, so the card only fetches and renders.
+ */
+import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
+import type { selectExpensePeriodReport } from "../analyticslegacy/useAnalyticsLegacyWithExpenseParents";
+
+export type SalesProfitReconciliation = {
+  whatWeHave: number;
+  whatWeOwe: number;
+  opening?: number;
+  closing?: number;
+  historicalStockDifference?: number;
+  kinshasa?: { accessCash: number; salesReturns: number; postedSales: number; exactCost?: number };
+  jnahIncome?: { accessMoney: number; salesReturns: number };
+  mali?: { ledgerBasis?: number };
+  zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
+  assets?: ReadonlyArray<{ name: string; value: number }>;
+  liabilities?: ReadonlyArray<{ name: string; value: number }>;
+  beiraBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
+  auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
+};
+
+type SalesTotals = { totalSales: number; totalCost: number; costProfit: number };
+type IndirectExpenses = ReturnType<typeof selectExpensePeriodReport>;
+type Row = { label: string; value: number };
+type Bridge = ReturnType<typeof salesProfitBridge>;
+
+const sum = (rows: ReadonlyArray<Row>, start: number) =>
+  rows.reduce((total, { value }) => differencePositionMoney(total, -value), start);
+
+function beiraBridge(totals: SalesTotals, reconciliation: SalesProfitReconciliation, stockTotal: number) {
+  const basis = reconciliation.beiraBasis;
+  if (!basis) return [];
+  const stockDifference = differencePositionMoney(stockTotal, -totals.totalCost);
+  return [
+    { label: "Net opening balances", value: basis.opening },
+    { label: "Purchases reclassified to supplier clearing", value: basis.supplierReclassification },
+    {
+      label: "Stock and purchase-cost difference",
+      value: differencePositionMoney(stockDifference, basis.purchaseAndDutyCost),
+    },
+  ];
+}
+
+function zambiaBridge(totals: SalesTotals, zambia: SalesProfitReconciliation["zambiaAdjustments"]): Row[] {
+  if (!zambia) return [];
+  const posted =
+    zambia.postedSales === undefined
+      ? []
+      : [
+          {
+            label: "Posted sales compared with Sales Report",
+            value: differencePositionMoney(zambia.postedSales, totals.totalSales),
+          },
+        ];
+  return [
+    { label: "Access Cash (indirect income)", value: zambia.accessCash },
+    { label: "Unrealized FX gain or loss", value: zambia.unrealizedFx },
+    ...posted,
+  ];
+}
+
+function incomeBridge(
+  totals: SalesTotals,
+  reconciliation: SalesProfitReconciliation,
+  exactCostInExpenses: boolean,
+  zambiaRows: Row[]
+): Row[] {
+  const { kinshasa, jnahIncome: jnah } = reconciliation;
+  if (jnah && !kinshasa)
+    return [
+      { label: "Access Money income", value: jnah.accessMoney },
+      { label: "Sales returns and allowances", value: jnah.salesReturns },
+    ];
+  if (!kinshasa) return zambiaRows;
+  const exactCost =
+    kinshasa.exactCost === undefined || exactCostInExpenses
+      ? []
+      : [
+          {
+            label: "Recorded versus exact sales cost",
+            value: differencePositionMoney(totals.totalCost, kinshasa.exactCost),
+          },
+        ];
+  return [
+    {
+      label: "Posted sales compared with Sales Report",
+      value: differencePositionMoney(kinshasa.postedSales, totals.totalSales),
+    },
+    { label: "Access Cash income", value: kinshasa.accessCash },
+    { label: "Sales returns and allowances", value: kinshasa.salesReturns },
+    ...exactCost,
+  ];
+}
+
+function stockValue(reconciliation: SalesProfitReconciliation) {
+  const stock = (reconciliation.assets ?? []).filter(({ name }) => name === "Inventory" || name === "Stock OTW");
+  return sum(
+    stock.map(({ name, value }) => ({ label: name, value })),
+    0
+  );
+}
+
+/** Stock mixing the bridge adds back: none where income adjustments already explain it. */
+function stockMixing(reconciliation: SalesProfitReconciliation, indirect: IndirectExpenses | undefined) {
+  if (reconciliation.zambiaAdjustments || reconciliation.jnahIncome || reconciliation.kinshasa) return 0;
+  return indirect?.stockMixing?.netExpense ?? 0;
+}
+
+function maliOpeningBasis(
+  totals: SalesTotals,
+  mali: SalesProfitReconciliation["mali"],
+  stockTotal: number,
+  mixing: number
+) {
+  if (mali?.ledgerBasis === undefined) return undefined;
+  return differencePositionMoney(mali.ledgerBasis + stockTotal + totals.totalCost + mixing, totals.totalSales);
+}
+
+function remainingDifference(difference: number | undefined, mixing: number, rows: ReadonlyArray<Row>) {
+  if (difference === undefined) return undefined;
+  return rows.reduce(
+    (remaining, { value }) => differencePositionMoney(remaining, value),
+    differencePositionMoney(difference, mixing)
+  );
+}
+
+function bridgeRowsFor(
+  reconciliation: SalesProfitReconciliation,
+  showIncomeRows: boolean,
+  incomeRows: Row[],
+  beiraRows: Row[]
+): Row[] {
+  if (showIncomeRows) return incomeRows;
+  if (reconciliation.beiraBasis) return beiraRows;
+  return [
+    { label: "Historical stock difference", value: reconciliation.historicalStockDifference ?? 0 },
+    ...(reconciliation.auditedStockDifferences ?? []),
+  ];
+}
+
+/** Every figure the comparison shows, from the two reports and the identified adjustments. */
+export function salesProfitBridge(
+  totals: SalesTotals,
+  indirect: IndirectExpenses | undefined,
+  reconciliation: SalesProfitReconciliation,
+  exactCostInExpenses: boolean
+) {
+  const { zambiaAdjustments } = reconciliation;
+  const operatingProfit = indirect ? differencePositionMoney(totals.costProfit, indirect.total) : undefined;
+  const netPosition = differencePositionMoney(reconciliation.whatWeHave, reconciliation.whatWeOwe);
+  const difference = operatingProfit === undefined ? undefined : differencePositionMoney(netPosition, operatingProfit);
+  const mixing = stockMixing(reconciliation, indirect);
+  const stockTotal = stockValue(reconciliation);
+  const beiraRows = beiraBridge(totals, reconciliation, stockTotal);
+  const zambiaRows = zambiaBridge(totals, zambiaAdjustments);
+  const incomeRows = incomeBridge(totals, reconciliation, exactCostInExpenses, zambiaRows);
+  const showIncomeRows = Boolean(reconciliation.kinshasa || reconciliation.jnahIncome || zambiaAdjustments);
+  const bridgeRows = bridgeRowsFor(reconciliation, showIncomeRows, incomeRows, beiraRows);
+  return {
+    operatingProfit,
+    netPosition,
+    difference,
+    mixing,
+    maliBasis: maliOpeningBasis(totals, reconciliation.mali, stockTotal, mixing),
+    beiraSubtotal: sum(beiraRows, 0),
+    incomeRows,
+    showIncomeRows,
+    bridgeRows,
+    otherDifference: remainingDifference(difference, mixing, bridgeRows),
+    zambiaNetDeductions:
+      indirect && zambiaAdjustments
+        ? zambiaRows.reduce((deductions, { value }) => differencePositionMoney(deductions, value), indirect.total)
+        : undefined,
+  };
+}
+
+/** The rows of "How profit connects to Net Position", in display order. */
+export function comparisonRows(
+  bridge: Bridge & { difference: number },
+  reconciliation: SalesProfitReconciliation,
+  fromDate: string | undefined,
+  kinshasaAllTime: boolean
+): Array<readonly [string, number]> {
+  const { mali, jnahIncome: jnah, kinshasa, beiraBasis } = reconciliation;
+  const { maliBasis, mixing, otherDifference, difference } = bridge;
+  const maliRows = () => [
+    ...(maliBasis === undefined
+      ? []
+      : [
+          [fromDate ? "Change in opening and historical balances" : "Opening Balance Net Position", maliBasis] as const,
+        ]),
+    ["Remaining difference", differencePositionMoney(difference, maliBasis ?? 0)] as const,
+  ];
+  const incomeRows = () => [
+    ...bridge.incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
+    ...(kinshasa || jnah || otherDifference
+      ? [[kinshasaAllTime ? "Opening Net Position Balance" : "Remaining difference", otherDifference ?? 0] as const]
+      : []),
+  ];
+  const beiraRows = () => [
+    ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
+    [
+      fromDate ? "Change from opening balances, clearing and stock valuation" : "Opening Balance Net Position",
+      bridge.beiraSubtotal,
+    ] as const,
+    ["Remaining difference", otherDifference ?? 0] as const,
+  ];
+  const middle = mali
+    ? maliRows()
+    : bridge.showIncomeRows
+      ? incomeRows()
+      : beiraBasis
+        ? beiraRows()
+        : [["Difference between the reports", difference] as const];
+  return [
+    ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
+    ["Profit after indirect expenses", bridge.operatingProfit ?? 0],
+    ...middle,
+    [fromDate ? "Net Position change" : "Net Position balance", bridge.netPosition],
+    ...(reconciliation.closing === undefined ? [] : [["Net Position at the end", reconciliation.closing] as const]),
+  ];
+}
+
+/** The amounts behind the calculation, shown in the expandable details. */
+export function detailRows(
+  bridge: Bridge,
+  reconciliation: SalesProfitReconciliation,
+  fromDate: string | undefined
+): Array<readonly [string, number]> {
+  const { mali, beiraBasis } = reconciliation;
+  const { mixing, otherDifference, showIncomeRows } = bridge;
+  return [
+    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
+    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+    ...(mixing === 0 || mali || beiraBasis ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
+    ...bridge.bridgeRows
+      .filter(({ value }) => !mali && !showIncomeRows && value !== 0)
+      .map(({ label, value }) => [label, value] as const),
+    ...(!otherDifference || mali || showIncomeRows || beiraBasis
+      ? []
+      : [["Other amounts still to break down", otherDifference] as const]),
+  ];
+}
+
+/** The note under the comparison, by which company's bridge applies. */
+export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kinshasaAllTime: boolean): string {
+  if (reconciliation.mali)
+    return "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding.";
+  if (reconciliation.kinshasa)
+    return kinshasaAllTime
+      ? "Opening Net Position Balance is the calculated remainder after the listed adjustments. Its opening-stock component is still under review."
+      : "Stock mixing is included in indirect expenses. Remaining difference is the amount still to trace after the listed adjustments.";
+  if (reconciliation.jnahIncome)
+    return "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total.";
+  if (reconciliation.zambiaAdjustments)
+    return "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance.";
+  if (reconciliation.beiraBasis)
+    return "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount.";
+  return "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.";
+}

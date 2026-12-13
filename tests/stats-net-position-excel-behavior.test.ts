@@ -116,17 +116,19 @@ describe("net position Excel behavior", () => {
       const detail = workbook.getWorksheet("Detailed")!;
       expect(overview.getCell("A3").value).toBe("WHAT WE HAVE");
       expect(overview.getCell("D3").value).toBe("WHAT WE OWE");
-      // Have: cash 100 + stock 40 + OTW 25; owe: loan 50 + Supplier A 30 + payroll 15.
+      // Have: cash 100 + stock 40 + OTW 25; owe: loan 50 + Supplier A 30. The export is the
+      // screen's canonical report (7553fc52): the payroll 15 the ledger does not hold is
+      // reported only in the "not yet in the ledger" memo, outside the net position.
       expect(overview.getCell("B4").value).toEqual({ formula: "Detailed!E4", result: 165 });
-      expect(overview.getCell("E4").value).toEqual({ formula: "Detailed!M4", result: 95 });
-      expect(overview.getCell("B6").value).toEqual({ formula: "ROUND(B4-E4+B5,2)", result: 70 });
+      expect(overview.getCell("E4").value).toEqual({ formula: "Detailed!M4", result: 80 });
+      expect(overview.getCell("B6").value).toEqual({ formula: "ROUND(B4-E4+B5,2)", result: 85 });
       expect(detail.getCell("E4").value).toMatchObject({
         formula: expect.stringContaining("NPAssets[Balance USD]"),
         result: 165,
       });
       expect(detail.getCell("M4").value).toMatchObject({
         formula: expect.stringContaining("NPLiabilities[Balance USD]"),
-        result: 95,
+        result: 80,
       });
       const labels = column(workbook, "Overview", 1);
       expect(labels).toContain("Not yet in the ledger (not included in the net position)");

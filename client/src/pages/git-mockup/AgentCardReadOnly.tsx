@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import type { AgentDutySummary } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { fmt, fmtD } from "./helpers";
@@ -17,6 +18,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
       allocationStatus: "In Transit",
     })),
   ];
+  const menus = useAgentRowMenus(rows, agent);
   return (
     <section
       className="overflow-hidden rounded-2xl border border-violet-200/70 bg-card shadow-sm dark:border-violet-500/25"
@@ -57,6 +59,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
+        <StockReportColumnControls menus={menus} allSurfaces note={AGENT_FILTER_NOTE} />
         <MobileCardsTable className="w-full text-xs text-start">
           <thead className="bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
             <tr>
@@ -69,7 +72,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {menus.filteredRows.map((r) => (
               <tr key={r.id} className="border-t">
                 <td className="p-2 font-mono">{r.containerNumber}</td>
                 <td className="p-2">{r.supplierCode || r.supplierName || "—"}</td>
@@ -79,16 +82,45 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
                 <td className="p-2 text-end">$ {fmt(r.remainingAmount, 2)}</td>
               </tr>
             ))}
-            {rows.length === 0 && (
-              <tr>
-                <td className="p-3 text-center text-muted-foreground" colSpan={6}>
-                  No open containers
-                </td>
-              </tr>
-            )}
+            <AgentRowsEmptyRow show={menus.filteredRows.length === 0} filtered={menus.active} />
           </tbody>
         </MobileCardsTable>
       </div>
     </section>
+  );
+}
+
+const AGENT_FILTER_NOTE = "Display filters only; ledger balances and allocated amounts are unchanged.";
+
+function AgentRowsEmptyRow({ show, filtered }: { show: boolean; filtered: boolean }) {
+  if (!show) return null;
+  return (
+    <tr>
+      <td className="p-3 text-center text-muted-foreground" colSpan={6}>
+        {filtered ? "No matching containers" : "No open containers"}
+      </td>
+    </tr>
+  );
+}
+
+type AgentRow = {
+  containerNumber: string;
+  supplierCode: string | null;
+  supplierName: string | null;
+  offloadDate: string | null;
+  transporter: string | null;
+};
+
+function useAgentRowMenus<Row extends AgentRow>(rows: Row[], agent: AgentDutySummary) {
+  return useStockReportColumnMenus(
+    rows,
+    [
+      { id: "container", label: "Container", kind: "text", value: (row) => row.containerNumber },
+      { id: "supplier", label: "Supplier", kind: "text", value: (row) => row.supplierCode || row.supplierName },
+      { id: "offloadDate", label: "Offload date", kind: "date", value: (row) => row.offloadDate },
+      { id: "transporter", label: "Transporter", kind: "text", value: (row) => row.transporter },
+    ],
+    JSON.stringify([agent.agentName, agent.ledgerAccountId]),
+    "agent-read-only"
   );
 }

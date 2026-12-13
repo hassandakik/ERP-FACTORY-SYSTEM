@@ -44,7 +44,13 @@ const policy = requireMarkers("server/services/security/privilegedMaintenanceRou
   '"POST", "PUT", "PATCH", "DELETE"',
   "PRIVILEGED_MAINTENANCE_ROLE_REQUIRED",
   "PRIVILEGED_MAINTENANCE_PERMISSION_REQUIRED",
-  'input.role === "Developer" && input.developerBypass',
+  'hasRolePermission(input.role, "system.developer") && input.developerBypass',
+  'hasRolePermission(input.role, "company.admin")',
+]);
+
+requireMarkers("shared/accessControlV2RolePermissions.ts", [
+  '"system.developer": ["Developer"]',
+  '"company.admin": ["Admin"]',
 ]);
 
 requireMarkers("server/middleware/privilegedMaintenanceScope.ts", [

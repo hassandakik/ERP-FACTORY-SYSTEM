@@ -1,6 +1,6 @@
 import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
-import { readMaliNetPositionBasis } from "./readMaliNetPositionBasis";
-import { readBeiraNetPositionBasis } from "./readBeiraNetPositionBasis";
+import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
+import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";

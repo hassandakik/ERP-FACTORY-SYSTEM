@@ -42,15 +42,40 @@ const receive = z
     confirmPhysicalArrival: z.literal(true),
     confirmNoAdditionalUnpostedCharges: z.literal(true),
     allowStockVariance: z.boolean().optional(),
-    localCharges:z.array(z.strictObject({kind:z.enum(["duties","transport","additional"]),description:z.string().trim().min(1).max(180),amount:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(20),creditAccountId:id})).max(100).optional(),
+    localCharges: z
+      .array(
+        z.strictObject({
+          kind: z.enum(["duties", "transport", "additional"]),
+          description: z.string().trim().min(1).max(180),
+          amount: z
+            .string()
+            .regex(/^\d+(?:\.\d{1,2})?$/)
+            .max(20),
+          creditAccountId: id,
+        })
+      )
+      .max(100)
+      .optional(),
   })
   .strict();
-const correction = z.object({
-  action:z.enum(["reverse","replace"]),expectedVersion:id,receiptId:id,requestKey:key,postingDate:day,reason,
-  confirmedLocalChargeCorrection:z.boolean(),localChargeEvidence:z.string().trim().max(2000).optional(),
-  replacement:receive.omit({expectedVersion:true,requestKey:true,postingDate:true,reason:true}).optional(),
-}).strict().refine(v=>(v.action==="replace")===Boolean(v.replacement),"Replacement evidence must match the selected correction action");
-const receiveOrCorrect=z.union([receive,correction]);
+const correction = z
+  .object({
+    action: z.enum(["reverse", "replace"]),
+    expectedVersion: id,
+    receiptId: id,
+    requestKey: key,
+    postingDate: day,
+    reason,
+    confirmedLocalChargeCorrection: z.boolean(),
+    localChargeEvidence: z.string().trim().max(2000).optional(),
+    replacement: receive.omit({ expectedVersion: true, requestKey: true, postingDate: true, reason: true }).optional(),
+  })
+  .strict()
+  .refine(
+    (v) => (v.action === "replace") === Boolean(v.replacement),
+    "Replacement evidence must match the selected correction action"
+  );
+const receiveOrCorrect = z.union([receive, correction]);
 const cancel = z
   .object({
     expectedVersion: id,
@@ -187,7 +212,10 @@ export function registerIntercompanyPhase5Routes(app: Express) {
     async (req, res) => {
       try {
         const parsed = receiveOrCorrect.parse(req.body);
-        if("action" in parsed)return res.status(201).json(await correctLinkedReceipt({tradeId:routeId.parse(req.params.tradeId),...parsed},actor(req)));
+        if ("action" in parsed)
+          return res
+            .status(201)
+            .json(await correctLinkedReceipt({ tradeId: routeId.parse(req.params.tradeId), ...parsed }, actor(req)));
         return res.status(201).json(
           await receiveLinkedTrade(
             {

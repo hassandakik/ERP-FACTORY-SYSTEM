@@ -11,7 +11,7 @@ import { logger } from "../../lib/logger";
 import { validateStatementDateRange } from "../../lib/accountStatementExportSafety";
 import { requireAuth } from "../../auth";
 import { HttpError } from "../../lib/httpError";
-import { loadAgentOpeningBalance } from "./loadAgentOpeningBalance";
+import { loadAgentOpeningBalance } from "../../services/accounting/balances/loadAgentOpeningBalance";
 import { requireFactoryAgentStatementAccount } from "../../middleware/factoryAgentAccountScope";
 import {
   registerAccountDeletedVoucherRoutes,

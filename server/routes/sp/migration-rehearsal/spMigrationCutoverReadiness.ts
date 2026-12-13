@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { sqlArray } from "../../../lib/sqlArray";
 import { loadStockItemMap, pn } from "./spMigrationRehearsalCommon";
-import { resultRows, firstRow } from "../../../lib/queryResult";
+import { resultRows } from "../../../lib/queryResult";
 import { resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
 import { buildCutoverReadinessChecks } from "./buildCutoverReadinessChecks";
 import type { CutoverReadiness } from "./spMigrationCutoverReadinessTypes";
@@ -43,6 +43,23 @@ async function getCompletedActions(sourceId: number, targetId: number): Promise<
       AND status = 'completed'
   `);
   return new Set(resultRows(result).map((row) => String(row.action)));
+}
+
+// One read of the target company's inventory instead of one query per source
+// row; (location_id, stock_item_id) is unique, so each key has at most one row.
+async function loadTargetInventoryByItemLocation(targetId: number) {
+  const result = await db.execute(sql`
+    SELECT id, stock_item_id, location_id, quantity, average_rate, total_value
+    FROM inventory
+    WHERE company_id = ${targetId}
+    ORDER BY id ASC
+  `);
+  const byKey = new Map<string, Record<string, unknown>>();
+  for (const row of resultRows(result)) {
+    const key = `${pn(row.stock_item_id)}:${pn(row.location_id)}`;
+    if (!byKey.has(key)) byKey.set(key, row);
+  }
+  return byKey;
 }
 
 export async function buildCutoverReadiness(sourceId: number, targetId: number): Promise<CutoverReadiness> {
@@ -86,6 +103,7 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
     ORDER BY id ASC
   `);
   const sourceInventory = resultRows(sourceInventoryResult);
+  const targetInventory = await loadTargetInventoryByItemLocation(targetId);
   const stockDiffs = [];
   const unmappedInventory = [];
 
@@ -106,15 +124,7 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
       continue;
     }
 
-    const targetResult = await db.execute(sql`
-      SELECT id, quantity, average_rate, total_value
-      FROM inventory
-      WHERE company_id = ${targetId}
-        AND stock_item_id = ${targetStockItemId}
-        AND location_id = ${locationMap.targetLocationId}
-      LIMIT 1
-    `);
-    const targetRow = firstRow(targetResult);
+    const targetRow = targetInventory.get(`${targetStockItemId}:${locationMap.targetLocationId}`);
     const sourceQty = pn(sourceRow.quantity);
     const sourceRate = pn(sourceRow.average_rate);
     const targetQty = pn(targetRow?.quantity);

@@ -136,6 +136,22 @@ describe("Retail stock count — review and finalize", () => {
     );
   });
 
+  it("summarises a finalized count with every line counted and no variance", async () => {
+    const clean = {
+      status: "finalized" as const,
+      countedLineCount: 3,
+      uncountedLineCount: 0,
+      varianceLineCount: 0,
+      varianceQuantityTotal: 0,
+    };
+    const page = openStockCount({ sessions: [session(clean)], detail: session(clean) });
+    await openSession(page);
+    const finalized = await screen.findByTestId("stock-count-finalized");
+    expect(finalized).toHaveTextContent(/3 movements written to the ledger\.$/);
+    expect(finalized).not.toHaveTextContent(/variance lines/);
+    expect(screen.queryByText(/uncounted/)).toBeNull();
+  });
+
   it("filters the complete finalized line list without changing the session totals", async () => {
     const page = openStockCount({
       sessions: [session({ status: "finalized" })],

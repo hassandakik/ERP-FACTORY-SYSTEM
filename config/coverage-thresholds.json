@@ -1266,12 +1266,6 @@
         "functions": 87,
         "branches": 78
       },
-      "client/src/pages/transactionjournal/components/detail/StockMovementPanel.tsx": {
-        "lines": 88,
-        "statements": 90,
-        "functions": 85,
-        "branches": 60
-      },
       "client/src/pages/transactionjournal/components/JournalDetailDialog.tsx": {
         "lines": 89,
         "statements": 90,

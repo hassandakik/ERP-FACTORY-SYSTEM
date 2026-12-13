@@ -356,6 +356,7 @@ export const applicationArabicTranslations = {
   "offlineMode.recoveryHelp":
     "نسخة مقروءة من كل قيد لم يصل إلى السحابة بعد، لإعادة إدخاله يدويًا إذا لزم استبدال هذا الحاسوب. احتفظ بها سرًّا.",
   "offlineMode.availableTitle": "ما يعمل دون اتصال",
+  "dashboard.activityUnavailable": "غير متاح",
   "offlineMode.unavailableTitle": "ما يحتاج إلى اتصال",
   "offlineMode.manage": "إدارة القيود دون اتصال",
   "offlineMode.code.PHASE9_STOCK_WOULD_GO_NEGATIVE": "المخزون في السحابة أقل مما يتطلبه هذا.",

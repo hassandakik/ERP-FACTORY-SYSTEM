@@ -59,9 +59,10 @@
 
   /*
  * Touch screens have no hover: controls revealed by `group-hover` (row actions, image tools,
- * snapshot drill-ins) stay visible so they can be tapped.
+ * snapshot drill-ins) stay visible so they can be tapped. Same query as the shared `touch:`
+ * variant (index-theme-tokens.css): a desktop without a pointing device is not a touch screen.
  */
-  @media (hover: none) {
+  @media (hover: none) and (pointer: coarse) {
     :is([data-factory-workspace], html[data-app-shell="factory"] [role="dialog"])
       .opacity-0:is([class*="group-hover:opacity-"], [class*="group-focus-within:opacity-"]) {
       opacity: 1;

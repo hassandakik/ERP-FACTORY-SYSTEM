@@ -70,5 +70,8 @@ export function visibleContainers(): string[] {
 
 /** The value shown on the summary card with this label. */
 export function card(label: string): string {
-  return screen.getByTitle(label).nextElementSibling?.textContent ?? "";
+  const stat = screen
+    .getByText(label, { selector: "[data-responsive-stat-card] span" })
+    .closest<HTMLElement>("[data-responsive-stat-card]")!;
+  return stat.querySelector("[data-testid^='text-stat-value-']")?.textContent ?? "";
 }

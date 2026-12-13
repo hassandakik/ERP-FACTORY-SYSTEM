@@ -49,13 +49,13 @@ export function SalaryOverviewEmployeeTrigger({
           {ms && ms.daysInMonth > 0 && (
             <p className="text-sm font-semibold tabular-nums text-muted-foreground">
               {fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
-              <span className="text-xs font-normal opacity-60 ms-1">/day</span>
+              <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
             </p>
           )}
         </div>
         {ms && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {fmtSalary(ms.totalEmployeeMonthlySalary)} <span className="opacity-60">monthly total</span>
+            {fmtSalary(ms.totalEmployeeMonthlySalary)} <span className="text-muted-foreground">monthly total</span>
           </p>
         )}
       </div>

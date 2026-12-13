@@ -1,4 +1,8 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "../stock-ledger/stockReportColumnMenus";
 import type { DebugData } from "./OpeningStockDetailHelpers";
 // Extracted from ./OpeningStockDetail.tsx
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,16 +10,45 @@ import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
+import { formatDateTime } from "@/lib/format";
 
 const INVENTORY_COLUMNS: StockReportColumn<DebugData["inventoryRecords"][number]>[] = [
   { id: "id", label: "ID", kind: "number", value: (r) => r.id },
   { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
-  { id: "status", label: "Status", kind: "text", value: (r) => r.locationStatus === "Active" ? "Active" : r.locationStatus === "INACTIVE" ? "INACTIVE" : "DELETED" },
+  {
+    id: "status",
+    label: "Status",
+    kind: "text",
+    value: (r) => (r.locationStatus === "Active" ? "Active" : r.locationStatus === "INACTIVE" ? "INACTIVE" : "DELETED"),
+  },
   { id: "quantity", label: "Quantity", kind: "number", value: (r) => r.quantity },
   { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.averageRate },
   { id: "value", label: "Total Value", kind: "number", value: (r) => r.totalValue },
-  { id: "updated", label: "Last Updated", kind: "text", value: (r) => new Date(r.lastUpdated).toLocaleString() },
+  { id: "updated", label: "Last Updated", kind: "text", value: (r) => formatDateTime(r.lastUpdated) },
 ];
+
+function StockItemMasterData({ stockItem }: { stockItem: DebugData["stockItem"] }) {
+  return (
+    <div className="bg-muted/50 p-4 rounded-lg">
+      <h3 className="font-semibold mb-2">Stock Item Master Data</h3>
+      <div className="grid grid-cols-2 gap-2 text-sm">
+        <div>
+          Code: <span className="font-mono">{stockItem.code}</span>
+        </div>
+        <div>Name: {stockItem.name}</div>
+        <div>
+          Opening Qty: <span className="font-mono">{stockItem.openingQty}</span>
+        </div>
+        <div>
+          Opening Rate: <span className="font-mono">{stockItem.openingRate}</span>
+        </div>
+        <div>
+          Opening Value: <span className="font-mono">{stockItem.openingValue}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function OpeningStockDetailDialogContent({
   debugData,
@@ -26,7 +59,12 @@ export function OpeningStockDetailDialogContent({
   ReturnType<typeof useOpeningStockDetailState>,
   "debugData" | "debugLoading" | "formatAmount" | "selectedItem"
 >) {
-  const menus = useStockReportColumnMenus(debugData?.inventoryRecords ?? [], INVENTORY_COLUMNS, String(debugData?.stockItem.id ?? selectedItem?.id), "opening-debug");
+  const menus = useStockReportColumnMenus(
+    debugData?.inventoryRecords ?? [],
+    INVENTORY_COLUMNS,
+    String(debugData?.stockItem.id ?? selectedItem?.id),
+    "opening-debug"
+  );
   return (
     <DialogContent className="max-w-3xl max-h-[80vh] overflow-auto">
       <DialogHeader>
@@ -40,25 +78,7 @@ export function OpeningStockDetailDialogContent({
         </div>
       ) : debugData ? (
         <div className="space-y-4">
-          {/* Stock Item Info */}
-          <div className="bg-muted/50 p-4 rounded-lg">
-            <h3 className="font-semibold mb-2">Stock Item Master Data</h3>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div>
-                Code: <span className="font-mono">{debugData.stockItem.code}</span>
-              </div>
-              <div>Name: {debugData.stockItem.name}</div>
-              <div>
-                Opening Qty: <span className="font-mono">{debugData.stockItem.openingQty}</span>
-              </div>
-              <div>
-                Opening Rate: <span className="font-mono">{debugData.stockItem.openingRate}</span>
-              </div>
-              <div>
-                Opening Value: <span className="font-mono">{debugData.stockItem.openingValue}</span>
-              </div>
-            </div>
-          </div>
+          <StockItemMasterData stockItem={debugData.stockItem} />
 
           {/* Inventory Records */}
           <div>
@@ -96,15 +116,15 @@ export function OpeningStockDetailDialogContent({
                       <TableCell className="text-end font-mono">{formatNumber(rec.quantity, 0)}</TableCell>
                       <TableCell className="text-end font-mono">{formatNumber(rec.averageRate)}</TableCell>
                       <TableCell className="text-end font-mono">{formatAmount(rec.totalValue)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {new Date(rec.lastUpdated).toLocaleString()}
-                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{formatDateTime(rec.lastUpdated)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             ) : (
-              <p className="text-muted-foreground text-center py-4">{menus.active ? "No matching inventory records." : "No inventory records found for this item."}</p>
+              <p className="text-muted-foreground text-center py-4">
+                {menus.active ? "No matching inventory records." : "No inventory records found for this item."}
+              </p>
             )}
           </div>
 

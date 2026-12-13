@@ -488,13 +488,15 @@ describe("chat receivables and alerts (A4/M3)", () => {
 
 describe("shared supplier in the posting company (M1)", () => {
   it("carries the subsidiary's payable in its own net position", async () => {
+    // The canonical ERP report lists each supplier account on the Owe side.
+    const supplierPayables = (lines: { category: string; value: number }[]) =>
+      lines.filter((line) => line.category === "Supplier").reduce((sum, line) => sum + line.value, 0);
     const childPosition = await calculateNetPositionAsOf(child, AS_OF);
-    const payables = childPosition.onUsLines.find((line) => line.label === "Supplier Payables");
     // The subsidiary's own supplier (999 opening) plus the 50 it posted to the shared supplier.
-    expect(payables?.value).toBe(1049);
+    expect(supplierPayables(childPosition.onUsLines)).toBe(1049);
 
     const parentPosition = await calculateNetPositionAsOf(parent, AS_OF);
-    expect(parentPosition.onUsLines.find((line) => line.label === "Supplier Payables")?.value).toBe(280);
+    expect(supplierPayables(parentPosition.onUsLines)).toBe(280);
   });
 
   it("counts the shared supplier once per posting company, excluding the intercompany difference from group totals", async () => {

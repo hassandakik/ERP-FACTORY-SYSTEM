@@ -8,8 +8,7 @@ const en = {
   loading: "Loading linked container details…",
   unauthorized: "Intercompany financial actions require Owner, Admin or Developer permissions.",
   failed: "Unable to load verified intercompany container records.",
-  unlinked:
-    "No intercompany trade is linked to this physical container.",
+  unlinked: "No intercompany trade is linked to this physical container.",
   importPo: "Import PO",
   destination: "Destination ERP",
   landed: "Confirmed landed cost",
@@ -35,8 +34,7 @@ const translations: Record<ApplicationLanguage, Labels> = {
     unauthorized:
       "Les actions financières intersociétés nécessitent les droits Propriétaire, Administrateur ou Développeur.",
     failed: "Impossible de charger les données intersociétés vérifiées.",
-    unlinked:
-      "Aucun échange intersociétés n'est associé à ce conteneur.",
+    unlinked: "Aucun échange intersociétés n'est associé à ce conteneur.",
     importPo: "Importer un BC",
     destination: "Société ERP destinataire",
     landed: "Coût rendu confirmé",
@@ -58,8 +56,7 @@ const translations: Record<ApplicationLanguage, Labels> = {
     loading: "جارٍ تحميل بيانات الحاوية المرتبطة…",
     unauthorized: "تتطلب الإجراءات المالية بين الشركات صلاحيات المالك أو المسؤول أو المطوّر.",
     failed: "تعذر تحميل بيانات التعامل بين الشركات.",
-    unlinked:
-      "لا يوجد تعامل بين الشركات مرتبط بهذه الحاوية.",
+    unlinked: "لا يوجد تعامل بين الشركات مرتبط بهذه الحاوية.",
     importPo: "استيراد أمر شراء",
     destination: "شركة ERP المستلمة",
     landed: "التكلفة المؤكدة بعد الشحن",
