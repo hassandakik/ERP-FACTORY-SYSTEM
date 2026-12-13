@@ -22,6 +22,7 @@ import {
 import { readFactoryEdgeConfiguration, shouldStartEdgeBackgroundJobs } from "./edge/edgeRuntimePolicy.mjs";
 import compression from "compression";
 import { securityHeadersMiddleware } from "./security/securityHeaders";
+import { UPLOADED_FILE_DOWNLOAD_PATHS, uploadedFileResponseGuard } from "./security/uploadedFileResponse";
 import { registerRoutes } from "./routes";
 import { markStartupMigrationsComplete } from "./startupMigrationReport";
 import { registerDbHealthRoute } from "./health/dbHealthRoute";
@@ -94,6 +95,9 @@ app.use(
 // enforced policy built in server/security/securityHeaders.ts; violations are
 // collected at /api/csp-report.
 app.use(securityHeadersMiddleware());
+// User-uploaded files may only render inline as raster images or PDF; anything
+// else is forced to a sandboxed download (server/security/uploadedFileResponse.ts).
+app.use(UPLOADED_FILE_DOWNLOAD_PATHS, uploadedFileResponseGuard);
 
 // General API body limit is 2 MB. Upload routes specify their own higher limit via multer.
 app.use(

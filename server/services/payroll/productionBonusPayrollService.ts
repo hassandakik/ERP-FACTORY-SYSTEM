@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import Decimal from "decimal.js";
 import { sqlArray } from "../../lib/sqlArray";
 import { resultRows as rows } from "../../lib/queryResult";
 import type { DatabaseOrTransaction } from "../../db";
@@ -130,23 +131,38 @@ export async function syncProductionBonusProposalsForPeriod(
 }
 
 /**
- * Attach unclaimed allocations only to DRAFT payroll. If an APPROVED allocation
- * survived a deleted payroll, reattachment adds just that approved delta back to
- * total bonus/net and rebuilds the normal PAYROLL-GEN voucher. This preserves
- * transport and every other payroll component because net is adjusted by delta,
- * not reconstructed from a shortened formula.
+ * Runs `work` atomically: inside a new transaction when given the pool handle,
+ * or inside a savepoint when the caller already holds a transaction. Executors
+ * without a `transaction` method (test doubles) run `work` directly.
  */
-export async function attachProductionBonusesToPayroll(
+async function runAtomically(
   executor: DatabaseOrTransaction,
-  payrollId: number
+  work: (tx: DatabaseOrTransaction) => Promise<void>
 ): Promise<void> {
+  const transactional = executor as { transaction?: unknown };
+  if (typeof transactional.transaction !== "function") return work(executor);
+  await (executor.transaction as (fn: (tx: DatabaseOrTransaction) => Promise<void>) => Promise<void>)(work);
+}
+
+/**
+ * Locks the payroll row for the rest of the transaction and returns it. Every
+ * caller that attaches bonuses goes through this lock, so two concurrent
+ * attaches for one payroll run one after the other and the second sees the
+ * allocations the first already attached.
+ */
+async function lockPayrollForBonusAttach(executor: DatabaseOrTransaction, payrollId: number) {
   const payrollResult = await executor.execute(sql`
     SELECT id, company_id AS "companyId", worker_id AS "workerId",
            period_start::text AS "periodStart", period_end::text AS "periodEnd", status,
            bonuses::text AS bonuses, net_salary::text AS "netSalary"
     FROM factory_payrolls WHERE id = ${payrollId} LIMIT 1
+    FOR UPDATE
   `);
-  const payroll = rows(payrollResult)[0];
+  return rows(payrollResult)[0];
+}
+
+async function attachProductionBonusesToLockedPayroll(executor: DatabaseOrTransaction, payrollId: number) {
+  const payroll = await lockPayrollForBonusAttach(executor, payrollId);
   if (!payroll) throw new Error("Payroll record not found");
   if (String(payroll.status) !== "DRAFT") return;
 
@@ -173,45 +189,64 @@ export async function attachProductionBonusesToPayroll(
   `);
   const newTotals = (await getProductionBonusTotalsForPayrollIds(executor, [payrollId])).get(payrollId) ?? EMPTY_TOTALS;
 
-  if (Math.abs(newTotals.approved - oldTotals.approved) > 0.0001) {
-    const oldTotalBonus = Number(payroll.bonuses ?? 0);
-    const otherBonus = Math.max(0, oldTotalBonus - oldTotals.approved);
-    const newTotalBonus = Number((otherBonus + newTotals.approved).toFixed(2));
-    const newNet = Number((Number(payroll.netSalary ?? 0) + (newTotalBonus - oldTotalBonus)).toFixed(2));
-    await executor.execute(sql`
-      UPDATE factory_payrolls
-      SET bonuses = ${newTotalBonus.toFixed(2)}, net_salary = ${newNet.toFixed(2)}
-      WHERE id = ${payrollId}
-    `);
-    await rebuildPayrollGenVoucher(
-      executor,
-      Number(payroll.companyId),
-      String(payroll.periodStart),
-      String(payroll.periodEnd)
-    );
-  }
+  const oldApproved = new Decimal(oldTotals.approved || 0);
+  const newApproved = new Decimal(newTotals.approved || 0);
+  if (newApproved.equals(oldApproved)) return;
+
+  const oldTotalBonus = new Decimal(String(payroll.bonuses ?? 0) || 0);
+  const otherBonus = Decimal.max(0, oldTotalBonus.minus(oldApproved));
+  const newTotalBonus = otherBonus.plus(newApproved).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const newNet = new Decimal(String(payroll.netSalary ?? 0) || 0)
+    .plus(newTotalBonus.minus(oldTotalBonus))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  await executor.execute(sql`
+    UPDATE factory_payrolls
+    SET bonuses = ${newTotalBonus.toFixed(2)}, net_salary = ${newNet.toFixed(2)}
+    WHERE id = ${payrollId}
+  `);
+  await rebuildPayrollGenVoucher(
+    executor,
+    Number(payroll.companyId),
+    String(payroll.periodStart),
+    String(payroll.periodEnd)
+  );
+}
+
+/**
+ * Attach unclaimed allocations only to DRAFT payroll. If an APPROVED allocation
+ * survived a deleted payroll, reattachment adds just that approved delta back to
+ * total bonus/net and rebuilds the normal PAYROLL-GEN voucher. This preserves
+ * transport and every other payroll component because net is adjusted by delta,
+ * not reconstructed from a shortened formula.
+ *
+ * The allocation claim, the bonus/net update and the voucher rebuild commit
+ * together under a row lock on the payroll, so a crash cannot leave claimed
+ * allocations unpaid and concurrent calls cannot apply the delta twice.
+ */
+export async function attachProductionBonusesToPayroll(
+  executor: DatabaseOrTransaction,
+  payrollId: number
+): Promise<void> {
+  await runAtomically(executor, (tx) => attachProductionBonusesToLockedPayroll(tx, payrollId));
 }
 
 export async function prepareProductionBonusesForPayroll(
   executor: DatabaseOrTransaction,
   payrollId: number
 ): Promise<void> {
-  const payrollResult = await executor.execute(sql`
-    SELECT company_id AS "companyId", period_start::text AS "periodStart",
-           period_end::text AS "periodEnd", status
-    FROM factory_payrolls WHERE id = ${payrollId} LIMIT 1
-  `);
-  const payroll = rows(payrollResult)[0];
-  if (!payroll) throw new Error("Payroll record not found");
-  if (String(payroll.status) !== "DRAFT") return;
+  await runAtomically(executor, async (tx) => {
+    const payroll = await lockPayrollForBonusAttach(tx, payrollId);
+    if (!payroll) throw new Error("Payroll record not found");
+    if (String(payroll.status) !== "DRAFT") return;
 
-  await syncProductionBonusProposalsForPeriod(
-    executor,
-    Number(payroll.companyId),
-    String(payroll.periodStart),
-    String(payroll.periodEnd)
-  );
-  await attachProductionBonusesToPayroll(executor, payrollId);
+    await syncProductionBonusProposalsForPeriod(
+      tx,
+      Number(payroll.companyId),
+      String(payroll.periodStart),
+      String(payroll.periodEnd)
+    );
+    await attachProductionBonusesToLockedPayroll(tx, payrollId);
+  });
 }
 
 export async function getProductionBonusDetailsForPayroll(

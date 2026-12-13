@@ -16,6 +16,7 @@ import { eq, and, or, sql } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { rejectActiveContentUploads, storedUploadExtension } from "../../../security/uploadedFileResponse";
 import {
   chatUploadInput,
   chatTypingInput,
@@ -33,11 +34,15 @@ export function registerFactoryChatRoutes(app: Express) {
   const chatStorage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, chatUploadsDir),
     filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname);
+      const ext = storedUploadExtension(file.originalname);
       cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
     },
   });
-  const chatUpload = multer({ storage: chatStorage, limits: { fileSize: 25 * 1024 * 1024 } });
+  const chatUpload = multer({
+    storage: chatStorage,
+    limits: { fileSize: 25 * 1024 * 1024 },
+    fileFilter: rejectActiveContentUploads,
+  });
 
   const typingStatus = new Map<string, { receiverId: string; until: number }>();
 
