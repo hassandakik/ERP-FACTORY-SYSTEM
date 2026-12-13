@@ -19,6 +19,7 @@ import { factoryWorkerDocuments } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 import multer from "multer";
 import { rejectActiveContentUploads, storedUploadExtension } from "../../security/uploadedFileResponse";
+import { sendWorkerDocumentFromDatabase } from "./sendWorkerDocumentFromDatabase";
 
 export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // Use memory storage so file bytes are always available in req.file.buffer —
@@ -186,26 +187,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
       }
 
       // Disk miss — fall back to the DB copy.
-      if (!doc.fileData) {
-        return res.status(404).json({ message: "File not found" });
-      }
-
-      const buf = Buffer.from(doc.fileData, "base64");
-
-      // Re-hydrate the disk cache so subsequent requests are fast.
-      try {
-        const dir = path.dirname(filePath);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(filePath, buf);
-      } catch (cacheErr) {
-        logger.error("Failed to re-hydrate worker doc disk cache:", { error: cacheErr });
-      }
-
-      res.setHeader("Content-Type", doc.fileType || "application/octet-stream");
-      if (doc.originalName) {
-        res.setHeader("Content-Disposition", `inline; filename="${doc.originalName.replace(/"/g, "")}"`);
-      }
-      res.send(buf);
+      return sendWorkerDocumentFromDatabase(res, doc, filePath);
     } catch (error: unknown) {
       logger.error("Error serving worker document:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

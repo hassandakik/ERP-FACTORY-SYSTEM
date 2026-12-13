@@ -161,6 +161,34 @@ async function lockPayrollForBonusAttach(executor: DatabaseOrTransaction, payrol
   return rows(payrollResult)[0];
 }
 
+function decimalOf(value: unknown): Decimal {
+  const text = String(value ?? "").trim();
+  return new Decimal(text === "" ? 0 : text);
+}
+
+/**
+ * New bonus and net salary once the approved production bonus moves from
+ * `oldApproved` to `newApproved`, or null when it did not move. Other bonus
+ * components and every other part of net pay are kept by adjusting by delta.
+ */
+function adjustPayForApprovedBonus(
+  payroll: Record<string, unknown>,
+  oldApprovedValue: unknown,
+  newApprovedValue: unknown
+): { bonuses: string; netSalary: string } | null {
+  const oldApproved = decimalOf(oldApprovedValue);
+  const newApproved = decimalOf(newApprovedValue);
+  if (newApproved.equals(oldApproved)) return null;
+
+  const oldTotalBonus = decimalOf(payroll.bonuses);
+  const otherBonus = Decimal.max(0, oldTotalBonus.minus(oldApproved));
+  const newTotalBonus = otherBonus.plus(newApproved).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const newNet = decimalOf(payroll.netSalary)
+    .plus(newTotalBonus.minus(oldTotalBonus))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  return { bonuses: newTotalBonus.toFixed(2), netSalary: newNet.toFixed(2) };
+}
+
 async function attachProductionBonusesToLockedPayroll(executor: DatabaseOrTransaction, payrollId: number) {
   const payroll = await lockPayrollForBonusAttach(executor, payrollId);
   if (!payroll) throw new Error("Payroll record not found");
@@ -189,19 +217,11 @@ async function attachProductionBonusesToLockedPayroll(executor: DatabaseOrTransa
   `);
   const newTotals = (await getProductionBonusTotalsForPayrollIds(executor, [payrollId])).get(payrollId) ?? EMPTY_TOTALS;
 
-  const oldApproved = new Decimal(oldTotals.approved || 0);
-  const newApproved = new Decimal(newTotals.approved || 0);
-  if (newApproved.equals(oldApproved)) return;
-
-  const oldTotalBonus = new Decimal(String(payroll.bonuses ?? 0) || 0);
-  const otherBonus = Decimal.max(0, oldTotalBonus.minus(oldApproved));
-  const newTotalBonus = otherBonus.plus(newApproved).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const newNet = new Decimal(String(payroll.netSalary ?? 0) || 0)
-    .plus(newTotalBonus.minus(oldTotalBonus))
-    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const adjusted = adjustPayForApprovedBonus(payroll, oldTotals.approved, newTotals.approved);
+  if (!adjusted) return;
   await executor.execute(sql`
     UPDATE factory_payrolls
-    SET bonuses = ${newTotalBonus.toFixed(2)}, net_salary = ${newNet.toFixed(2)}
+    SET bonuses = ${adjusted.bonuses}, net_salary = ${adjusted.netSalary}
     WHERE id = ${payrollId}
   `);
   await rebuildPayrollGenVoucher(

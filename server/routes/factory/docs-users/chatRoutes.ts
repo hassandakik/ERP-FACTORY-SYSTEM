@@ -25,6 +25,8 @@ import {
   chatClearInput,
 } from "./chatRoutesHelpers";
 
+const CHAT_UPLOAD_OPTIONS = { limits: { fileSize: 25 * 1024 * 1024 }, fileFilter: rejectActiveContentUploads };
+
 export function registerFactoryChatRoutes(app: Express) {
   // ============ DIRECT MESSAGES / CHAT ============
 
@@ -38,11 +40,7 @@ export function registerFactoryChatRoutes(app: Express) {
       cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
     },
   });
-  const chatUpload = multer({
-    storage: chatStorage,
-    limits: { fileSize: 25 * 1024 * 1024 },
-    fileFilter: rejectActiveContentUploads,
-  });
+  const chatUpload = multer({ storage: chatStorage, ...CHAT_UPLOAD_OPTIONS });
 
   const typingStatus = new Map<string, { receiverId: string; until: number }>();
 
