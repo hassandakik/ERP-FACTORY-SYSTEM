@@ -137,11 +137,7 @@ export default function FactoryStockBaleList() {
               {locked.length} locked in loading
             </Badge>
           )}
-          {reserved.length > 0 && (
-            <Badge variant="warning">
-              {reserved.length} reserved for order
-            </Badge>
-          )}
+          {reserved.length > 0 && <Badge variant="warning">{reserved.length} reserved for order</Badge>}
           <RowsExportMenu
             title={`In Stock Bales ${articleCode}`}
             sheetName="In Stock Bales"
@@ -228,24 +224,15 @@ export default function FactoryStockBaleList() {
                     <td className="px-3 py-2 text-xs text-muted-foreground">{bale.workerName || "—"}</td>
                     <td className="px-3 py-2 text-center">
                       {bale.lockedInLoading ? (
-                        <Badge
-                          variant="warning"
-                          className="text-[11px] px-1.5 h-5"
-                        >
+                        <Badge variant="warning" className="text-[11px] px-1.5 h-5">
                           Loading
                         </Badge>
                       ) : bale.blockedByOrder ? (
-                        <Badge
-                          variant="warning"
-                          className="text-[11px] px-1.5 h-5"
-                        >
+                        <Badge variant="warning" className="text-[11px] px-1.5 h-5">
                           Reserved
                         </Badge>
                       ) : (
-                        <Badge
-                          variant="success"
-                          className="text-[11px] px-1.5 h-5"
-                        >
+                        <Badge variant="success" className="text-[11px] px-1.5 h-5">
                           Available
                         </Badge>
                       )}

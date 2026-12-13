@@ -192,7 +192,9 @@ export function ProductionBonusDecisionPanel({
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">Approved</div>
-          <div className="font-mono text-sm font-bold text-success-soft-foreground">${money(details.totals.approved)}</div>
+          <div className="font-mono text-sm font-bold text-success-soft-foreground">
+            ${money(details.totals.approved)}
+          </div>
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">Pending</div>

@@ -49,10 +49,7 @@ export function PayrollAttendanceDetailDialog({
                       {attendanceDetail.presentDates.map((e) => (
                         <div key={e.date} className="flex items-center justify-between text-sm py-0.5">
                           <span className="font-mono text-muted-foreground">{e.date}</span>
-                          <Badge
-                            variant="success"
-                            className="text-xs"
-                          >
+                          <Badge variant="success" className="text-xs">
                             {e.status}
                           </Badge>
                         </div>
@@ -69,10 +66,7 @@ export function PayrollAttendanceDetailDialog({
                       {attendanceDetail.halfDayDates.map((e) => (
                         <div key={e.date} className="flex items-center justify-between text-sm py-0.5">
                           <span className="font-mono text-muted-foreground">{e.date}</span>
-                          <Badge
-                            variant="warning"
-                            className="text-xs"
-                          >
+                          <Badge variant="warning" className="text-xs">
                             {e.status}
                           </Badge>
                         </div>
@@ -89,7 +83,10 @@ export function PayrollAttendanceDetailDialog({
                       {attendanceDetail.absentDates.map((e) => (
                         <div key={e.date} className="flex items-center justify-between text-sm py-0.5">
                           <span className="font-mono text-muted-foreground">{e.date}</span>
-                          <Badge variant="destructive" className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs">
+                          <Badge
+                            variant="destructive"
+                            className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs"
+                          >
                             {e.status}
                           </Badge>
                         </div>

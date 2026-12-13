@@ -186,9 +186,7 @@ export default function AiValidationPage() {
                     <CardTitle className="text-sm flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 text-warning-soft-foreground" />
                       Warnings
-                      <Badge variant="warning"
-                        data-testid="badge-warning-count"
-                      >
+                      <Badge variant="warning" data-testid="badge-warning-count">
                         {result.warnings.length}
                       </Badge>
                     </CardTitle>

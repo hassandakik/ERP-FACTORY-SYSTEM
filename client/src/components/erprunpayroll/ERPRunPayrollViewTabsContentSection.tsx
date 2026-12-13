@@ -80,17 +80,11 @@ export function ERPRunPayrollViewTabsContentSection({
                     </TableCell>
                     <TableCell>
                       {run.status === "PAID" ? (
-                        <Badge
-                          variant="success"
-                          className="no-default-active-elevate"
-                        >
+                        <Badge variant="success" className="no-default-active-elevate">
                           Paid{run.managementCorrection?.revision ? " · corrected" : ""}
                         </Badge>
                       ) : (
-                        <Badge
-                          variant="warning"
-                          className="no-default-active-elevate"
-                        >
+                        <Badge variant="warning" className="no-default-active-elevate">
                           Draft
                         </Badge>
                       )}

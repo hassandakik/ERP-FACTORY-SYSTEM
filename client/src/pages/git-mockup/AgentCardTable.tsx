@@ -69,10 +69,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
               <td className="py-0.5 px-2 text-center text-muted-foreground">—</td>
               <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.dutyFee, 0)}</td>
               <td className="py-0.5 px-2 text-center">
-                <Badge
-                  variant="success"
-                  className="text-[11px] no-default-active-elevate"
-                >
+                <Badge variant="success" className="text-[11px] no-default-active-elevate">
                   Prepaid
                 </Badge>
               </td>
@@ -140,10 +137,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.remainingAmount, 0)}</td>
                 <td className="py-0.5 px-2 text-center">
                   {r.allocationStatus === "Partially Cleared" ? (
-                    <Badge
-                      variant="warning"
-                      className="text-[11px] no-default-active-elevate"
-                    >
+                    <Badge variant="warning" className="text-[11px] no-default-active-elevate">
                       Partial
                     </Badge>
                   ) : (

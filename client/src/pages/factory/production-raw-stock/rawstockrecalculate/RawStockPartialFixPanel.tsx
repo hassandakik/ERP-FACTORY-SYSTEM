@@ -94,7 +94,10 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                           ${r.next.costPerKgUsd.toFixed(6)}
                         </TableCell>
                         <TableCell className="text-end">
-                          <Badge variant="destructive" className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]">
+                          <Badge
+                            variant="destructive"
+                            className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]"
+                          >
                             {r.diffPct > 0 ? "+" : ""}
                             {r.diffPct.toFixed(1)}%
                           </Badge>

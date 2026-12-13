@@ -18,10 +18,7 @@ export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
           <span className="font-medium truncate">{item.account.name}</span>
           <span className="font-mono text-xs text-muted-foreground shrink-0">{item.account.code}</span>
           {item.codeConflict && (
-            <Badge
-              variant="warning"
-              className="text-xs shrink-0"
-            >
+            <Badge variant="warning" className="text-xs shrink-0">
               Renamed
             </Badge>
           )}

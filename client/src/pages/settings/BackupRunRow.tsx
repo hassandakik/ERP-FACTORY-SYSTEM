@@ -95,7 +95,9 @@ export function RunRow({ run }: { run: BackupRun }) {
         {/* WhatsApp status */}
         {run.whatsappAttempted && (
           <div className="flex items-center gap-1.5">
-            <MessageSquare className={`h-3 w-3 ${run.whatsappSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
+            <MessageSquare
+              className={`h-3 w-3 ${run.whatsappSuccess ? "text-success-soft-foreground" : "text-destructive"}`}
+            />
             <span>WhatsApp: {run.whatsappSuccess ? "Sent" : "Failed"}</span>
             {!run.whatsappSuccess && !isRunning && (
               <button onClick={retryWhatsApp} className="text-primary hover:underline font-medium ms-1">

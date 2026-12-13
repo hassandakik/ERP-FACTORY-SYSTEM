@@ -66,11 +66,7 @@ export function WhatsAppExportSection() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {settings?.enabled && (
-            <Badge variant="success">
-              Active
-            </Badge>
-          )}
+          {settings?.enabled && <Badge variant="success">Active</Badge>}
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>
@@ -140,18 +136,12 @@ export function WhatsAppExportSection() {
               )}
               {instanceStateData &&
                 (instanceStateData.state === "authorized" ? (
-                  <Badge
-                    variant="success"
-                    className="gap-1"
-                  >
+                  <Badge variant="success" className="gap-1">
                     <CheckCircle className="h-3 w-3" />
                     Authorized
                   </Badge>
                 ) : instanceStateData.state === "sleepMode" ? (
-                  <Badge
-                    variant="warning"
-                    className="gap-1"
-                  >
+                  <Badge variant="warning" className="gap-1">
                     <Moon className="h-3 w-3" />
                     Sleeping
                   </Badge>
@@ -164,10 +154,7 @@ export function WhatsAppExportSection() {
                     Not authorized
                   </Badge>
                 ) : instanceStateData.state === "yellowCard" ? (
-                  <Badge
-                    variant="warning"
-                    className="gap-1"
-                  >
+                  <Badge variant="warning" className="gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     Warning
                   </Badge>

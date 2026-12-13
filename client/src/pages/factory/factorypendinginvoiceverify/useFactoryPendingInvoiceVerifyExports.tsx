@@ -87,28 +87,19 @@ export function useFactoryPendingInvoiceVerifyExports({
         );
       case "UNDER_LOADED":
         return (
-          <Badge
-            variant="warning"
-            data-testid="badge-under-loaded"
-          >
+          <Badge variant="warning" data-testid="badge-under-loaded">
             Under Loaded
           </Badge>
         );
       case "OVER_LOADED":
         return (
-          <Badge
-            variant="success"
-            data-testid="badge-over-loaded"
-          >
+          <Badge variant="success" data-testid="badge-over-loaded">
             Over Loaded
           </Badge>
         );
       case "MATCH":
         return (
-          <Badge
-            variant="success"
-            data-testid="badge-match"
-          >
+          <Badge variant="success" data-testid="badge-match">
             <CheckCircle className="h-3 w-3 me-1" />
             Match
           </Badge>

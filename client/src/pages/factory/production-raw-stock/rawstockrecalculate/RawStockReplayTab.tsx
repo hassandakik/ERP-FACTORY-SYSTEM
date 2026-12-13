@@ -59,7 +59,11 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                 {[
                   { label: "Containers scanned", value: replayPreview.summary.containersScanned },
                   { label: "Suppliers scanned", value: replayPreview.summary.suppliersScanned },
-                  { label: "Safe to repair", value: replayPreview.summary.safeSuppliers, cls: "text-success-soft-foreground" },
+                  {
+                    label: "Safe to repair",
+                    value: replayPreview.summary.safeSuppliers,
+                    cls: "text-success-soft-foreground",
+                  },
                   {
                     label: "Manual review",
                     value: replayPreview.summary.manualReviewSuppliers,
@@ -201,18 +205,12 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                             <TableCell className="text-end">{s.affectedBaleCount}</TableCell>
                             <TableCell>
                               {s.safeToRepair ? (
-                                <Badge
-                                  variant="success"
-                                  className="text-[11px]"
-                                >
+                                <Badge variant="success" className="text-[11px]">
                                   Safe
                                 </Badge>
                               ) : isForceAppliable ? (
                                 <div className="flex flex-col gap-0.5">
-                                  <Badge
-                                    variant="warning"
-                                    className="text-[11px]"
-                                  >
+                                  <Badge variant="warning" className="text-[11px]">
                                     {s.reasons[0]}
                                   </Badge>
                                   <span className="text-[11px] text-muted-foreground">gap: {kgGap.toFixed(3)} kg</span>

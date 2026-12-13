@@ -45,8 +45,16 @@ export function RawStockFullAuditTab({
             {[
               { label: "Scanned", value: fullAudit.summary.totalContainersScanned, cls: "text-foreground" },
               { label: "Correct", value: fullAudit.summary.containersCorrect, cls: "text-success-soft-foreground" },
-              { label: "Safe repairs", value: fullAudit.summary.safeRepairsAvailable, cls: "text-destructive-soft-foreground" },
-              { label: "Unresolved FX", value: fullAudit.summary.unresolvedFxContainers, cls: "text-warning-soft-foreground" },
+              {
+                label: "Safe repairs",
+                value: fullAudit.summary.safeRepairsAvailable,
+                cls: "text-destructive-soft-foreground",
+              },
+              {
+                label: "Unresolved FX",
+                value: fullAudit.summary.unresolvedFxContainers,
+                cls: "text-warning-soft-foreground",
+              },
               {
                 label: "Container cost mismatch",
                 value: fullAudit.summary.containerCostMismatches,
@@ -57,7 +65,11 @@ export function RawStockFullAuditTab({
                 value: fullAudit.summary.activeRawStockMismatches,
                 cls: "text-destructive-soft-foreground",
               },
-              { label: "Zero-cost sources", value: fullAudit.summary.zeroCostSources, cls: "text-destructive-soft-foreground" },
+              {
+                label: "Zero-cost sources",
+                value: fullAudit.summary.zeroCostSources,
+                cls: "text-destructive-soft-foreground",
+              },
               {
                 label: "Nonzero source mismatch",
                 value: fullAudit.summary.nonZeroSourceCostMismatches,
@@ -111,9 +123,7 @@ export function RawStockFullAuditTab({
                       <TableCell>{r.codes.map(codeBadge)}</TableCell>
                       <TableCell className="text-end">
                         {r.safeToRepair ? (
-                          <Badge variant="success">
-                            Yes
-                          </Badge>
+                          <Badge variant="success">Yes</Badge>
                         ) : r.codes.includes("MANUAL_REVIEW_REQUIRED") ? (
                           <div className="flex items-center justify-end gap-2">
                             <Button
@@ -125,9 +135,7 @@ export function RawStockFullAuditTab({
                             >
                               Apply rate from FX table
                             </Button>
-                            <Badge variant="warning">
-                              Manual review
-                            </Badge>
+                            <Badge variant="warning">Manual review</Badge>
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>

@@ -216,7 +216,9 @@ export default function SpSetupPanel() {
                   )}
                 </p>
               )}
-              {phase13.blockers?.length > 0 && <p className="text-xs text-warning-soft-foreground">{phase13.blockers.join(" · ")}</p>}
+              {phase13.blockers?.length > 0 && (
+                <p className="text-xs text-warning-soft-foreground">{phase13.blockers.join(" · ")}</p>
+              )}
             </div>
           )}
 

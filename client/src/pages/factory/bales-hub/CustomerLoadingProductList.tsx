@@ -220,10 +220,7 @@ export function CustomerLoadingProductList({
                             Loaded · {product.loadingCount}
                           </Badge>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="border-border bg-muted text-muted-foreground"
-                          >
+                          <Badge variant="outline" className="border-border bg-muted text-muted-foreground">
                             Never loaded
                           </Badge>
                         )}
