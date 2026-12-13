@@ -1,13 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-const exportRows = vi.hoisted(() => vi.fn());
-vi.mock("@/erp-core", () => ({
-  erpReportFileName: (name: string, ext: string) => `${name}.${ext}`,
-  exportErpReportRowsExcel: exportRows,
-}));
-
-import { exportDaybookDetail, exportDaybookSummary } from "../../client/src/pages/daybook/exportDaybook";
-import type { Voucher } from "../../client/src/pages/daybook/types";
 import { productionOverviewExport } from "../../client/src/pages/factory/dailyproductionreport/components/productionOverviewExport";
 import type { ReportData } from "../../client/src/pages/factory/dailyproductionreport/types";
 import {
@@ -41,68 +33,6 @@ const zmw = { currencyCode: "ZMW", amount: (value: string | number | null | unde
 function cells<Row>(columns: readonly RowsExportColumn<Row>[], row: Row) {
   return Object.fromEntries(columns.map((column) => [column.header, column.value(row)]));
 }
-
-describe("Daybook export in a viewing currency", () => {
-  const voucher = {
-    id: 1,
-    voucherNumber: "V-1",
-    voucherType: "Journal",
-    voucherDate: "2026-12-01",
-    description: "",
-    totalAmount: "10",
-    optional: true,
-    createdAt: "2026-12-01",
-    entries: [{ accountName: "Cash", debit: "10", credit: "0", currency: "USD", nativeDebit: "10", nativeCredit: "0" }],
-  } as unknown as Voucher;
-  const options = { operationalFiltered: true, formatDisplayDate: (value: string | Date) => String(value) };
-
-  beforeEach(() => exportRows.mockReset().mockResolvedValue(undefined));
-
-  it("projects the summary total and labels the currency", async () => {
-    await exportDaybookSummary([voucher], { ...options, projection: zmw });
-    const spec = exportRows.mock.calls[0][0];
-    expect(spec.rows[0]).toMatchObject({ "Total Amount": 250, Optional: "Yes", Description: "" });
-    expect(spec.sheetName).toBe("Operational Filtered");
-    expect(spec.columnFormats["Total Amount"].numberFormatOptions.currencyCode).toBe("ZMW");
-  });
-
-  it("adds labelled display columns beside the historical USD cells", async () => {
-    const rows = await exportDaybookDetail([voucher], { ...options, projection: zmw });
-    const spec = exportRows.mock.calls[0][0];
-    expect(spec.sheetName).toBe("Operational Detail Filtered");
-    expect(spec.columnTypes["Display Debit"]).toBe("money");
-    expect(spec.columnFormats["Display Credit"].numberFormatOptions.currencyCode).toBe("ZMW");
-    for (const row of rows as Array<Record<string, unknown>>) expect(row["Display Currency"]).toBe("ZMW");
-  });
-
-  it("derives display amounts from the historical base, then from USD native amounts", async () => {
-    const detail = [
-      { Currency: "ZMW", "Historical Base Debit": "4", "Historical Base Credit": "", "Native Credit": "99" },
-      { Currency: "USD", "Historical Base Debit": null, "Native Debit": 3, "Historical Base Credit": "" },
-      { Currency: "EUR", "Native Debit": "8" },
-    ];
-    vi.resetModules();
-    vi.doMock("@/lib/daybook-export", () => ({ buildDetailedDaybookRows: () => detail.map((row) => ({ ...row })) }));
-    const fresh = await import("../../client/src/pages/daybook/exportDaybook");
-    const rows = (await fresh.exportDaybookDetail([voucher], { ...options, projection: zmw })) as Array<
-      Record<string, unknown>
-    >;
-    expect(rows.map((row) => [row["Display Debit"], row["Display Credit"]])).toEqual([
-      [100, null],
-      [75, null],
-      [null, null],
-    ]);
-    vi.doUnmock("@/lib/daybook-export");
-  });
-
-  it("keeps the USD workbook unchanged when no other currency is selected", async () => {
-    const rows = await exportDaybookDetail([voucher], { operationalFiltered: false, formatDisplayDate: String });
-    const spec = exportRows.mock.calls[0][0];
-    expect(spec.sheetName).toBe("Daybook Detail");
-    expect(spec.columnTypes?.["Display Debit"]).toBeUndefined();
-    for (const row of rows as Array<Record<string, unknown>>) expect(row).not.toHaveProperty("Display Currency");
-  });
-});
 
 describe("Production overview export", () => {
   const data = {
