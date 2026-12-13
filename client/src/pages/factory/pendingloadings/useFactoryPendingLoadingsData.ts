@@ -14,11 +14,23 @@ import { UNDO_TIMEOUT_MS, type PendingLoad, type Proforma, type UndoItem } from 
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { readCompleteOrderSummary, type CompleteOrderList } from "../shared/readCompleteOrderSummary";
+import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { pendingLoadingColumns } from "./pendingLoadingColumns";
 
+/** The loading orders' complete summary directory; the URL is also its cache-key prefix. */
+const LOADING_SUMMARY_URL = `${API.factory.customerOrders.path}?status=LOADING&profile=summary&pageSize=250`;
+const loadingSummaryQuery = (companyId: number | undefined, role: string | null) => ({
+  queryKey: companyQueryKey(LOADING_SUMMARY_URL, companyId, "complete-directory", role),
+  queryFn: ({ signal }: { signal: AbortSignal }) => readCompleteOrderSummary<PendingLoad>(LOADING_SUMMARY_URL, signal),
+  enabled: Boolean(companyId),
+  placeholderData: () => undefined,
+  refetchInterval: visibleTabInterval(60_000),
+});
+
 const NO_LOADS: PendingLoad[] = [];
+/** The column filters' storage key and accessible label. */
+const COLUMN_FILTER_STORE = ["pending-loadings", "Pending loading column filters"] as const;
 
 const customerLabel = (load: PendingLoad) => load.customerName || "Customer #" + load.customerId;
 
@@ -144,13 +156,7 @@ export function useFactoryPendingLoadingsData() {
     isLoading,
     isError: loadsError,
     refetch: refetchLoads,
-  } = useQuery<CompleteOrderList<PendingLoad>>({
-    queryKey: companyQueryKey("/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250", selectedCompany?.id, "complete-directory", selectedCompany?.role ?? null),
-    queryFn: ({ signal }) => readCompleteOrderSummary<PendingLoad>("/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250", signal),
-    enabled: Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-    refetchInterval: visibleTabInterval(60_000),
-  });
+  } = useQuery<CompleteOrderList<PendingLoad>>(loadingSummaryQuery(selectedCompany?.id, selectedCompany?.role ?? null));
   const loads = loadList?.rows ?? NO_LOADS;
   const listComplete = loadList?.complete === true;
 
@@ -278,13 +284,19 @@ export function useFactoryPendingLoadingsData() {
   // All dashboard totals come from the existing loading summary response; no financial
   // calculations, stock operations, or server requests are changed by these controls.
   const { totalBales, totalKg, customerCount, customerNames } = useMemo(() => summarizeLoads(loads), [loads]);
-  // The search box updates immediately; the list follows at a lower priority,
-  // so fast typing never waits on filtering and re-rendering the cards.
+  // The list follows the search box at a lower priority, so fast typing never waits on the cards.
   const deferredSearchTerm = useDeferredValue(searchTerm);
-  const baseLoads = useMemo(() => filterAndSortLoads(loads, customerFilter, deferredSearchTerm, sortOrder), [loads, customerFilter, deferredSearchTerm, sortOrder]);
+  const baseLoads = useMemo(
+    () => filterAndSortLoads(loads, customerFilter, deferredSearchTerm, sortOrder),
+    [loads, customerFilter, deferredSearchTerm, sortOrder]
+  );
   const ready = listComplete && !isLoading && !loadsError;
-  const columnRules = useToolbarColumnRules(ready ? baseLoads : [], pendingLoadingColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, customerFilter, deferredSearchTerm, sortOrder, ready]), "pending-loadings", "Pending loading column filters");
+  const columnRules = useToolbarColumnRules(
+    ready ? baseLoads : [],
+    pendingLoadingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, customerFilter, deferredSearchTerm, sortOrder, ready]),
+    ...COLUMN_FILTER_STORE
+  );
   const visibleLoads = ready ? columnRules.filteredRows : baseLoads;
   const groups = useMemo(() => groupLoadsByCustomer(visibleLoads), [visibleLoads]);
   const exportGroups = useMemo(() => groupLoadsByCustomer(baseLoads), [baseLoads]);

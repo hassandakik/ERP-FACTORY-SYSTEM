@@ -95,14 +95,15 @@ async function seedRent(q: Q, companyId: number, one: (t: string, p?: unknown[])
   const active = await contract(shop1, "ACTIVE", null);
   const ended = await contract(shop2, "EXPIRED", "2026-12-31");
   await contract(shop2, "CANCELLED", "2026-02-01");
-  const ledger = (contractId: number, unitId: number, month: number, amount: string) =>
+  const ledger = (contractId: number, unitId: number, month: number, amount: string, year = 2026) =>
     one(
       `INSERT INTO property_monthly_ledger (company_id, contract_id, unit_id, year, month, expected_amount, module, created_at)
-       VALUES ($1, $2, $3, 2026, $4, $5, 'FACTORY', $6) RETURNING id`,
-      [companyId, contractId, unitId, month, amount, created]
+       VALUES ($1, $2, $3, $7, $4, $5, 'FACTORY', $6) RETURNING id`,
+      [companyId, contractId, unitId, month, amount, created, year]
     );
   const jan = await ledger(active, shop1, 1, "100");
-  await ledger(active, shop1, 12, "100"); // due after the as-of date
+  // Due after the as-of date, which is today's date in the replay test: keep it in the far future.
+  await ledger(active, shop1, 12, "100", 2099);
   const endedJan = await ledger(ended, shop2, 1, "200");
   const payment = (
     contractId: number,

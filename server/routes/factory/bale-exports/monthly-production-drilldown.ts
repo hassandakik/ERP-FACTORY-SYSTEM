@@ -8,7 +8,11 @@ import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../lib/factoryAccessControl";
-import { monthlyBaleFacet, monthlyBaleFilteredRows, parseMonthlyBaleHeaderRequest } from "./monthly-production-bale-headers";
+import {
+  monthlyBaleFacet,
+  monthlyBaleFilteredRows,
+  parseMonthlyBaleHeaderRequest,
+} from "../../../services/factory/monthlyProductionBaleHeaders";
 
 type Row = Record<string, unknown>;
 type Period = { productId: number; months: string[] };
@@ -18,12 +22,16 @@ const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.
 function parsePeriod(req: Request): Period | null {
   const rawProduct = req.query.productId;
   const rawMonths = req.query.months;
-  if (typeof rawProduct !== "string" || !/^[1-9]\d*$/.test(rawProduct) ||
-      typeof rawMonths !== "string") return null;
+  if (typeof rawProduct !== "string" || !/^[1-9]\d*$/.test(rawProduct) || typeof rawMonths !== "string") return null;
   const productId = Number(rawProduct);
   const months = [...new Set(rawMonths.split(","))];
-  if (!Number.isSafeInteger(productId) || months.length === 0 || months.length > 240 ||
-      months.some((m) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(m))) return null;
+  if (
+    !Number.isSafeInteger(productId) ||
+    months.length === 0 ||
+    months.length > 240 ||
+    months.some((m) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(m))
+  )
+    return null;
   return { productId, months };
 }
 
@@ -31,7 +39,10 @@ function parsePeriod(req: Request): Period | null {
 // One active, non-deleted bale = one produced bale, even if its stock status
 // has subsequently changed or it was imported without a worker.
 function productionSource(companyId: number, period: Period) {
-  const monthParams = sql.join(period.months.map((month) => sql`${month}`), sql`, `);
+  const monthParams = sql.join(
+    period.months.map((month) => sql`${month}`),
+    sql`, `
+  );
   return sql`
     FROM factory_bales b
     JOIN factory_bale_products p
@@ -61,8 +72,9 @@ async function productFor(companyId: number, productId: number) {
 }
 
 function readPage(value: unknown): number {
-  return typeof value === "string" && /^[1-9]\d*$/.test(value) &&
-    Number.isSafeInteger(Number(value)) ? Number(value) : 1;
+  return typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
+    ? Number(value)
+    : 1;
 }
 
 export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): void {
@@ -95,8 +107,11 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
           TO_CHAR(DATE_TRUNC('month', COALESCE(b.stock_entry_date::date, b.created_at::date)), 'YYYY-MM')
       `);
       type MonthlyWorker = {
-        workerId: number; workerName: string; quantity: number;
-        weightKg: string; monthlyBales: Record<string, number>;
+        workerId: number;
+        workerName: string;
+        quantity: number;
+        weightKg: string;
+        monthlyBales: Record<string, number>;
       };
       const byWorker = new Map<number, MonthlyWorker>();
       for (const row of resultRows<Row>(result)) {
@@ -104,8 +119,10 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
         let worker = byWorker.get(workerId);
         if (!worker) {
           worker = {
-            workerId, workerName: String(row.workerName ?? "Unassigned"),
-            quantity: 0, weightKg: "0",
+            workerId,
+            workerName: String(row.workerName ?? "Unassigned"),
+            quantity: 0,
+            weightKg: "0",
             monthlyBales: Object.fromEntries(period.months.map((month) => [month, 0])),
           };
           byWorker.set(workerId, worker);
@@ -116,12 +133,14 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
         worker.weightKg = String(number(worker.weightKg) + number(row.weightKg));
         worker.monthlyBales[month] = (worker.monthlyBales[month] ?? 0) + count;
       }
-      const workers = [...byWorker.values()].sort((a, b) =>
-        b.quantity - a.quantity || a.workerName.localeCompare(b.workerName)
+      const workers = [...byWorker.values()].sort(
+        (a, b) => b.quantity - a.quantity || a.workerName.localeCompare(b.workerName)
       );
       res.set("Cache-Control", "private, no-store");
       return res.json({
-        product, months: period.months, workers,
+        product,
+        months: period.months,
+        workers,
         totalBales: workers.reduce((sum, row) => sum + row.quantity, 0),
         totalWeightKg: workers.reduce((sum, row) => sum + number(row.weightKg), 0),
       });
@@ -139,14 +158,17 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
     if (!access.allowed) return sendFactoryAccessDenied(res, access);
     const period = parsePeriod(req);
     const rawWorker = req.query.workerId;
-    if (!period || typeof rawWorker !== "string" || !/^(0|[1-9]\d*)$/.test(rawWorker) ||
-        !Number.isSafeInteger(Number(rawWorker)))
+    if (
+      !period ||
+      typeof rawWorker !== "string" ||
+      !/^(0|[1-9]\d*)$/.test(rawWorker) ||
+      !Number.isSafeInteger(Number(rawWorker))
+    )
       return res.status(400).json({ message: "Invalid product, months or worker" });
 
     const workerId = Number(rawWorker);
     const view = req.query.view === undefined ? "condensed" : req.query.view;
-    if (view !== "condensed" && view !== "detailed")
-      return res.status(400).json({ message: "Invalid bale view" });
+    if (view !== "condensed" && view !== "detailed") return res.status(400).json({ message: "Invalid bale view" });
     const headerRequest = parseMonthlyBaleHeaderRequest(req.query, view);
     if (!headerRequest) return res.status(400).json({ message: "Invalid bale column filters" });
     const page = Math.min(readPage(req.query.page), 100000);
@@ -174,8 +196,10 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
           ${productionSource(companyId, period)}
           AND ${workerFilter}
         `),
-        headerRequest.encoded ? null : view === "condensed"
-          ? db.execute(sql`
+        headerRequest.encoded
+          ? null
+          : view === "condensed"
+            ? db.execute(sql`
               SELECT ${dateExpr}::text AS date,
                      MAX(p.name) AS "productName",
                      COUNT(*)::int AS quantity,
@@ -186,7 +210,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
               ORDER BY ${dateExpr} DESC
               LIMIT ${limit} OFFSET ${offset}
             `)
-          : db.execute(sql`
+            : db.execute(sql`
               SELECT b.id, b.bale_code AS "baleCode", b.reference_number AS "referenceNumber",
                      b.article_code AS "articleCode", b.product_name AS "productName",
                      b.weight_kg::text AS "weightKg", b.quantity, b.status,
@@ -199,7 +223,9 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
               ORDER BY b.stock_entry_date DESC NULLS LAST, b.created_at DESC, b.id DESC
               LIMIT ${limit} OFFSET ${offset}
             `),
-        headerRequest.encoded ? monthlyBaleFilteredRows(source, view, product, headerRequest.headers, limit, offset) : null,
+        headerRequest.encoded
+          ? monthlyBaleFilteredRows(source, view, product, headerRequest.headers, limit, offset)
+          : null,
       ]);
       const totals = resultRows<Row>(totalsResult)[0];
       const totalBales = number(totals?.totalBales);
@@ -207,36 +233,52 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       const unfilteredRows = view === "condensed" ? number(totals?.totalGroups) : totalBales;
       const totalRows = filtered?.totalRows ?? unfilteredRows;
       const rows = filtered?.rows ?? (rowsResult ? resultRows<Row>(rowsResult) : []);
-      const groups = view === "condensed"
-        ? rows.map((row) => ({
-            date: String(row.date),
-            productName: String(row.productName ?? product.name),
-            quantity: number(row.quantity),
-            weightKg: String(row.weightKg ?? "0"),
-          }))
-        : [];
-      const bales = view === "detailed"
-        ? rows.map((row) => ({
-            id: number(row.id),
-            baleCode: String(row.baleCode ?? ""),
-            referenceNumber: String(row.referenceNumber ?? ""),
-            articleCode: String(row.articleCode ?? ""),
-            productName: String(row.productName ?? ""),
-            weightKg: String(row.weightKg ?? "0"),
-            quantity: number(row.quantity),
-            status: String(row.status ?? ""),
-            stockEntryDate: row.stockEntryDate == null ? null : String(row.stockEntryDate),
-            finalizedAt: row.finalizedAt == null ? null : row.finalizedAt instanceof Date ? row.finalizedAt.toISOString() : String(row.finalizedAt),
-            category: row.category == null ? null : String(row.category),
-            grade: row.grade == null ? null : String(row.grade),
-            workerName: row.workerName == null ? null : String(row.workerName),
-            locationName: row.locationName == null ? null : String(row.locationName),
-          }))
-        : [];
+      const groups =
+        view === "condensed"
+          ? rows.map((row) => ({
+              date: String(row.date),
+              productName: String(row.productName ?? product.name),
+              quantity: number(row.quantity),
+              weightKg: String(row.weightKg ?? "0"),
+            }))
+          : [];
+      const bales =
+        view === "detailed"
+          ? rows.map((row) => ({
+              id: number(row.id),
+              baleCode: String(row.baleCode ?? ""),
+              referenceNumber: String(row.referenceNumber ?? ""),
+              articleCode: String(row.articleCode ?? ""),
+              productName: String(row.productName ?? ""),
+              weightKg: String(row.weightKg ?? "0"),
+              quantity: number(row.quantity),
+              status: String(row.status ?? ""),
+              stockEntryDate: row.stockEntryDate == null ? null : String(row.stockEntryDate),
+              finalizedAt:
+                row.finalizedAt == null
+                  ? null
+                  : row.finalizedAt instanceof Date
+                    ? row.finalizedAt.toISOString()
+                    : String(row.finalizedAt),
+              category: row.category == null ? null : String(row.category),
+              grade: row.grade == null ? null : String(row.grade),
+              workerName: row.workerName == null ? null : String(row.workerName),
+              locationName: row.locationName == null ? null : String(row.locationName),
+            }))
+          : [];
       res.set("Cache-Control", "private, no-store");
       return res.json({
-        product, months: period.months, workerId, view, page, limit,
-        totalBales, totalWeightKg, totalRows, groups, bales,
+        product,
+        months: period.months,
+        workerId,
+        view,
+        page,
+        limit,
+        totalBales,
+        totalWeightKg,
+        totalRows,
+        groups,
+        bales,
         ...(headerRequest.encoded ? { unfilteredRows, headerFilters: headerRequest.encoded } : {}),
       });
     } catch (error: unknown) {

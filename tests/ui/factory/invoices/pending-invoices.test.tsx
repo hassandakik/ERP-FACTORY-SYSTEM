@@ -119,6 +119,18 @@ describe("Factory pending invoices", () => {
     ]);
   });
 
+  it("offers column filters once every status list is confirmed complete", async () => {
+    openPending({
+      api: (api) =>
+        api.get("/api/factory/customer-orders", ({ query }) => {
+          const rows = ORDERS.filter((o) => o.status === query.get("status"));
+          return respond(200, rows, { "X-Total-Count": String(rows.length), "X-Page-Size": "500", "X-Page": "1" });
+        }),
+    });
+    expect(await screen.findByRole("toolbar", { name: /column filters/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete invoice 202" })).toBeInTheDocument();
+  });
+
   it("hides the loading-status export from non-admins", async () => {
     openPending({
       factoryAccess: {

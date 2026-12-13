@@ -21,7 +21,11 @@ import { db, pool } from "../server/db";
 import { getStockGroupById } from "../server/storage/inventory/stockGroupStorage";
 import { calculateNetPositionAsOf } from "../server/helpers/calculateNetPositionAsOf";
 import { readCanonicalErpNetPosition } from "../server/helpers/readCanonicalErpNetPosition";
-import { createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  getDatabaseScopeRuntimeContext,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "../shared/gcLshiMovement";
 import { adjustInventory } from "../server/inventoryHelper";
 import { computeRawBalance } from "../server/routes/admin/userManagementRoutes";
@@ -144,8 +148,9 @@ describe("stock value readers", () => {
     expect(stockLines[0].value).toBe(12.51);
     const liveReport = await agent.get("/api/stats/net-profit").query({ toDate: today, stockAdjustments: "1" });
     expect(liveReport.status).toBe(200);
-    expect(liveReport.body.forUs.accounts.filter((row: { name: string }) => row.name === stockLines[0].label))
-      .toEqual([expect.objectContaining({ value: 12.51 })]);
+    expect(liveReport.body.forUs.accounts.filter((row: { name: string }) => row.name === stockLines[0].label)).toEqual([
+      expect.objectContaining({ value: 12.51 }),
+    ]);
 
     // The raw balance takes stock on floor with the same figure: moving the
     // stock value by 1.00 moves the raw balance by exactly 1.00.

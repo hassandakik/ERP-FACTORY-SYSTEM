@@ -29,7 +29,7 @@
   border-color: hsl(var(--factory-hue) 100% 58% / 0.57);
 }
 .dark .factory-production-premium [data-testid="card-wipers-garbage"] {
-  background: #121f35;
+  background: hsl(var(--factory-hue) 49% 14%);
   border-color: rgba(236, 57, 91, 0.51);
 }
 .dark .factory-production-premium [data-testid="card-balance-on-table"] {

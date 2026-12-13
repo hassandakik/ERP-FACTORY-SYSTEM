@@ -2,6 +2,7 @@ import React from "react";
 import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
+import { completeReadAnswer } from "./completeReadStubs";
 
 export type SeededQuery = readonly [queryKey: readonly unknown[], data: unknown];
 
@@ -66,11 +67,15 @@ export function providersWrapper(seedQueries: readonly SeededQuery[] = []) {
  * and errors, so loaded and failure states get exercised too.
  */
 export function stubFetch(): void {
-  (global as any).fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: () => Promise.resolve([]),
-    text: () => Promise.resolve(""),
-    headers: new Headers(),
+  (global as any).fetch = vi.fn(async (input: unknown) => {
+    const body =
+      completeReadAnswer(String(typeof input === "string" ? input : ((input as Request)?.url ?? input)), []) ?? [];
+    return {
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(body),
+      text: () => Promise.resolve(""),
+      headers: new Headers(),
+    };
   });
 }

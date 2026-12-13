@@ -34,11 +34,12 @@ describe("Zambia purchase cost schema", () => {
     }
   });
 
-  it("refuses a Kwacha order without its evidence, without validating historical rows", () => {
+  it("refuses a Kwacha order without its evidence, validated once historical rows were checked", () => {
     const constraint = manifestEntry("constraint", "public.purchase_orders.purchase_orders_zmw_historical_rate_ck")
       ?.def as { def: string; validated: boolean } | undefined;
-    // NOT VALID: existing (USD) rows are never scanned or rewritten.
-    expect(constraint?.validated).toBe(false);
+    // Added NOT VALID so existing (USD) rows were never rewritten; migration 0067
+    // validated it once the historical rows were confirmed to satisfy it.
+    expect(constraint?.validated).toBe(true);
     expect(constraint?.def).toContain("upper(currency) <> 'ZMW'::text OR historical_exchange_rate > 0::numeric");
     for (const column of PURCHASE_ORDER_COLUMNS.filter(
       (name) => name.startsWith("native_") && name !== "native_line_count"

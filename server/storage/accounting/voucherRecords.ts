@@ -94,7 +94,8 @@ export async function getVoucherEntriesByVoucher(voucherId: number) {
     .leftJoin(schema.employees, eq(schema.voucherEntries.employeeId, schema.employees.id))
     .leftJoin(factorySupplierMaster, factorySupplierMasterJoin)
     .leftJoin(schema.customers, eq(schema.voucherEntries.customerId, schema.customers.id))
-    .where(eq(schema.voucherEntries.voucherId, voucherId));
+    .where(eq(schema.voucherEntries.voucherId, voucherId))
+    .orderBy(schema.voucherEntries.id);
 
   return entries.map((entry) => {
     const employeeName =

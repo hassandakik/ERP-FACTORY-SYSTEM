@@ -1,12 +1,16 @@
 import { PgDialect } from "drizzle-orm/pg-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { db } from "../server/db";
 import { readJnahHistoricalSupplierOpening } from "../server/services/accounting/balances/readJnahHistoricalSupplierOpening";
 
-const { execute } = vi.hoisted(() => ({ execute: vi.fn() }));
-vi.mock("../server/db", () => ({ db: { execute } }));
+// The reader's only database call is db.execute; the spy answers it and records the query.
+let execute: MockInstance;
 
 describe("JNAH historical supplier opening", () => {
-  beforeEach(() => execute.mockReset());
+  beforeEach(() => {
+    execute = vi.spyOn(db, "execute");
+  });
+  afterEach(() => execute.mockRestore());
 
   it("restores the audited opening only before the dated replacement vouchers", async () => {
     execute.mockResolvedValue({ rows: [{ amount: "43155.00" }] });
@@ -16,7 +20,11 @@ describe("JNAH historical supplier opening", () => {
     expect(sql).toContain("JNAH-17-SETTLEMENT-20261201");
     expect(sql).toContain("COALESCE(purchase.effective_date,purchase.voucher_date)='2026-12-01'");
 
-    for (const [company, day] of [[17, "2026-12-01"], [17, null], [18, "2026-11-30"]] as const) {
+    for (const [company, day] of [
+      [17, "2026-12-01"],
+      [17, null],
+      [18, "2026-11-30"],
+    ] as const) {
       expect(await readJnahHistoricalSupplierOpening(company, day)).toBe(0);
     }
     expect(execute).toHaveBeenCalledTimes(1);

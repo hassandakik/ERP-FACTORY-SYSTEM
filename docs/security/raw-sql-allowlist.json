@@ -12675,7 +12675,7 @@
       "reason": "The IN-list is built from integer primary keys read from the companies table (no request input) and coerced with Number(); an integer column cannot carry SQL syntax."
     },
     {
-      "id": "f1a78393964cc707d3b5",
+      "id": "b091276c6608424045c4",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",

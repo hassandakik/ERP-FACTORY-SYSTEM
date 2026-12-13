@@ -14,7 +14,7 @@ import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
-import { originGuard } from "../server/security/originGuard";
+import { isAllowedWebSocketOrigin, originGuard } from "../server/security/originGuard";
 import { parseRuleId, validateRouteAccessRule } from "../server/security/access/validateRouteAccessRule";
 
 function guardedApp() {
@@ -118,6 +118,17 @@ const valid = {
   roles: "any",
   permission: ["mod_erp"],
 };
+
+describe("isAllowedWebSocketOrigin", () => {
+  it("admits clients without an Origin, the app WebViews and the request's own host only", () => {
+    expect(isAllowedWebSocketOrigin(undefined, "erp.example")).toBe(true);
+    expect(isAllowedWebSocketOrigin("capacitor://localhost", undefined)).toBe(true);
+    expect(isAllowedWebSocketOrigin("https://erp.example", "erp.example")).toBe(true);
+    expect(isAllowedWebSocketOrigin("https://erp.example", undefined)).toBe(false);
+    expect(isAllowedWebSocketOrigin("https://evil.example", "erp.example")).toBe(false);
+    expect(isAllowedWebSocketOrigin("not a url", "erp.example")).toBe(false);
+  });
+});
 
 describe("validateRouteAccessRule", () => {
   it("accepts a well-formed rule and parses its id", () => {

@@ -55,6 +55,7 @@ export function FiscalCloseReviewEnforcementCard({
             </div>
             <Button
               variant="outline"
+              className="h-auto min-h-9 max-w-full whitespace-normal text-start"
               disabled={policyReason.trim().length < 10 || policyConfirm !== "POLICY CHANGE" || changePolicy.isPending}
               onClick={() => changePolicy.mutate(!policy.data!.enforceReviewedClose)}
             >
