@@ -10,14 +10,16 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
 import { voucherBookedOnSql } from "../../services/accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../../services/accounting/balances/periodReportRules";
-import type { Request, Response } from "express";
+import type { Request } from "express";
+import { HttpError } from "../../lib/httpError";
 
-export async function computeNetProfitExcelFigures(req: Request, res: Response) {
+/** The workbook figures for the request's company; throws HttpError(400) when no company is selected. */
+export async function computeNetProfitExcelFigures(req: Request) {
   const role = req.user?.role;
   const isAdminOrDev = hasRolePermission(role, "system.admin");
   const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
   const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) throw new HttpError(400, "No company selected");
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
@@ -167,7 +169,6 @@ export async function computeNetProfitExcelFigures(req: Request, res: Response) 
     }
   }
   return {
-    done: false as const,
     companyId,
     companyName,
     startDate,

@@ -9,7 +9,7 @@
     --entry-panel: hsl(var(--card) / 0.94);
     --entry-subtle: hsl(var(--muted) / 0.32);
     --entry-edge: hsl(var(--border) / 0.78);
-    --entry-glow: 0 14px 35px -29px rgba(6, 49, 118, 0.45);
+    --entry-glow: 0 14px 35px -29px hsl(var(--factory-hue) 90% 24% / 0.45);
     position: relative;
     min-width: 0;
   }
@@ -33,7 +33,7 @@
     background: rgb(14 165 233 / 0.19);
     box-shadow:
       inset 0 1px rgb(255 255 255 / 0.09),
-      0 12px 24px -20px rgba(15, 23, 42, 0.18);
+      0 12px 24px -20px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.18);
   }
   .bale-entry-refresh .stock-entry-toolbar-button {
     border-color: var(--entry-edge);
@@ -42,7 +42,7 @@
     box-shadow: var(--entry-glow);
   }
   .bale-entry-refresh .stock-entry-toolbar-button:hover {
-    border-color: rgba(16, 81, 185, 0.38);
+    border-color: hsl(var(--factory-hue) 84% 39% / 0.38);
     background: hsl(var(--muted) / 0.55);
     color: hsl(var(--foreground));
   }
@@ -54,9 +54,9 @@
     min-width: 0;
     padding: 19px 19px 20px;
     overflow: visible;
-    border: 1px solid rgba(16, 81, 185, 0.29);
+    border: 1px solid hsl(var(--factory-hue) 84% 39% / 0.29);
     border-radius: 19px;
-    background: rgba(16, 81, 185, 0.07);
+    background: hsl(var(--factory-hue) 84% 39% / 0.07);
     box-shadow:
       var(--entry-glow),
       inset 0 1px rgb(255 255 255 / 0.065);
@@ -73,9 +73,9 @@
     transform: rotate(-16deg);
     background: repeating-linear-gradient(
       90deg,
-      rgb(16, 81, 185) 0 3px,
+      hsl(var(--factory-hue) 84% 39%) 0 3px,
       transparent 3px 7px,
-      rgb(16, 81, 185) 7px 9px,
+      hsl(var(--factory-hue) 84% 39%) 7px 9px,
       transparent 9px 13px
     );
     -webkit-mask-image: linear-gradient(to left, black, transparent);
@@ -94,27 +94,27 @@
   }
   .bale-entry-refresh .stock-entry-label-icon {
     flex: none;
-    border: 1px solid rgba(16, 81, 185, 0.22);
-    background: rgba(16, 81, 185, 0.13);
-    color: rgb(8, 61, 147);
+    border: 1px solid hsl(var(--factory-hue) 84% 39% / 0.22);
+    background: hsl(var(--factory-hue) 84% 39% / 0.13);
+    color: hsl(var(--factory-hue) 90% 30%);
   }
   .dark .bale-entry-refresh .stock-entry-label-icon {
-    color: rgb(52, 113, 211);
+    color: hsl(var(--factory-hue) 64% 52%);
   }
   .bale-entry-refresh .stock-entry-scan-input {
     border-color: rgb(14 165 233 / 0.62);
     background: hsl(var(--background) / 0.92);
     color: hsl(var(--foreground));
     box-shadow:
-      0 0 0 3px rgba(15, 23, 42, 0.06),
+      0 0 0 3px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.06),
       inset 0 1px rgb(255 255 255 / 0.045);
   }
   .bale-entry-refresh .stock-entry-scan-input:focus-visible {
     outline: none;
     border-color: rgb(14 165 233);
     box-shadow:
-      0 0 0 3px rgba(15, 23, 42, 0.16),
-      0 9px 21px -18px rgba(15, 23, 42, 0.18);
+      0 0 0 3px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.16),
+      0 9px 21px -18px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.18);
   }
   .bale-entry-refresh .stock-entry-camera button {
     border-radius: 11px;
@@ -156,7 +156,7 @@
     border-bottom-color: var(--entry-edge);
   }
   .bale-entry-refresh .stock-entry-desktop-table tbody tr:hover {
-    background: rgba(16, 81, 185, 0.055);
+    background: hsl(var(--factory-hue) 84% 39% / 0.055);
   }
   .bale-entry-refresh .stock-entry-desktop-table tbody tr:last-child td {
     border-bottom: 0;
@@ -176,13 +176,13 @@
     background: transparent;
   }
   .bale-entry-refresh .stock-entry-empty-icon {
-    color: rgb(13, 65, 148);
-    border: 1px solid rgba(20, 83, 184, 0.2);
+    color: hsl(var(--factory-hue) 84% 32%);
+    border: 1px solid hsl(var(--factory-hue) 80% 40% / 0.2);
     background: rgb(14 165 233 / 0.14);
-    box-shadow: 0 13px 29px -21px rgba(15, 23, 42, 0.18);
+    box-shadow: 0 13px 29px -21px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.18);
   }
   .dark .bale-entry-refresh .stock-entry-empty-icon {
-    color: rgb(94, 148, 234);
+    color: hsl(var(--factory-hue) 77% 64%);
   }
 
   /* Right-side options and running totals (same controlled inputs and handlers). */
@@ -208,7 +208,7 @@
   }
   .bale-entry-refresh .stock-entry-sidebar [role="combobox"]:focus-visible,
   .bale-entry-refresh .stock-entry-sidebar input[type="date"]:focus-visible {
-    border-color: rgba(16, 81, 185, 0.68);
+    border-color: hsl(var(--factory-hue) 84% 39% / 0.68);
   }
   .bale-entry-refresh .stock-entry-total-grid {
     border-top-color: var(--entry-edge);
@@ -229,18 +229,18 @@
     color: rgb(56 189 248);
   }
   .bale-entry-refresh .stock-entry-confirm {
-    border: 1px solid rgba(52, 113, 211, 0.48);
-    background: #083d93;
+    border: 1px solid hsl(var(--factory-hue) 64% 52% / 0.48);
+    background: hsl(var(--factory-hue) 90% 30%);
     box-shadow:
-      0 10px 23px -17px rgba(15, 23, 42, 0.18),
+      0 10px 23px -17px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.18),
       inset 0 1px rgb(255 255 255 / 0.18);
     transition:
       background 0.15s ease,
       box-shadow 0.15s ease;
   }
   .bale-entry-refresh .stock-entry-confirm:hover:not(:disabled) {
-    background: #063176;
-    box-shadow: 0 13px 26px -16px rgba(15, 23, 42, 0.18);
+    background: hsl(var(--factory-hue) 90% 24%);
+    box-shadow: 0 13px 26px -16px hsl(calc(var(--factory-hue) + 5) 47% 11% / 0.18);
   }
   .bale-entry-refresh .stock-entry-confirm:disabled {
     opacity: 0.56;

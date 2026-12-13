@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../fakeApi";
 import { MATRIX, matrixRows, openMatrix } from "./monthlyProductionFixtures";
 
@@ -78,9 +78,16 @@ describe("Monthly production matrix", () => {
     expect(screen.queryByTestId("move-matrix-item-1")).not.toBeInTheDocument();
     expect(document.querySelector("tbody tr")?.getAttribute("draggable")).toBe("false");
     expect(page.writes()).toEqual([]);
-    await page.user.click(within(screen.getByTestId("monthly-production-matrix-filtered")).getByRole("button", { name: "Clear column filters" }));
+    await page.user.click(
+      within(screen.getByTestId("monthly-production-matrix-filtered")).getByRole("button", {
+        name: "Clear column filters",
+      })
+    );
     expect(matrixRows().map((row) => row[0])).toEqual([
-      "Winter Coats", "Summer Mix A", "Cotton Wipers", "Total produced (bales)",
+      "Winter Coats",
+      "Summer Mix A",
+      "Cotton Wipers",
+      "Total produced (bales)",
     ]);
     expect(screen.getByTestId("move-matrix-item-1")).toBeInTheDocument();
   });
@@ -178,6 +185,33 @@ describe("Monthly production matrix", () => {
     expect(await screen.findByText("Winter Coats")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Move/ })).not.toBeInTheDocument();
     expect(document.querySelector("tbody tr")?.getAttribute("draggable")).toBe("false");
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("saves the shared order when an item is dragged onto another row", async () => {
+    const page = openMatrix({
+      api: (api) => api.put("/api/factory/monthly-production-matrix/order", { ok: true }),
+    });
+    const row = (name: string) => screen.getByText(name).closest("tr")!;
+    await screen.findByText("Winter Coats");
+    const dataTransfer = { effectAllowed: "" };
+    fireEvent.dragStart(row("Winter Coats"), { dataTransfer });
+    expect(dataTransfer.effectAllowed).toBe("move");
+    fireEvent.dragOver(row("Cotton Wipers"));
+    fireEvent.drop(row("Cotton Wipers"));
+    fireEvent.dragEnd(row("Winter Coats"));
+    await waitFor(() =>
+      expect(page.sent("PUT", "/api/factory/monthly-production-matrix/order")).toEqual([{ productIds: [1, 3, 2] }])
+    );
+  });
+
+  it("ignores drags from read-only users", async () => {
+    const page = openMatrix({ role: "View Only" });
+    const row = (name: string) => screen.getByText(name).closest("tr")!;
+    await screen.findByText("Winter Coats");
+    expect(fireEvent.dragStart(row("Winter Coats"), { dataTransfer: { effectAllowed: "" } })).toBe(false);
+    expect(fireEvent.dragOver(row("Cotton Wipers"))).toBe(true);
+    fireEvent.drop(row("Cotton Wipers"));
     expect(page.writes()).toEqual([]);
   });
 

@@ -16,6 +16,8 @@ function fixture(t) {
     "config/pr-protection-policy.json",
     ".github/workflows/pr-checks.yml",
     ".github/workflows/security.yml",
+    ".github/workflows/domain-contracts.yml",
+    ".github/workflows/main-ci.yml",
     ".github/workflows/repo-maintenance.yml",
     ".github/workflows/main-certification.yml",
   ]) {
@@ -31,14 +33,12 @@ function fixture(t) {
   return { run, change };
 }
 
-test("the checked-in policy protects all ten live contexts", (t) => {
+test("the checked-in policy names exactly the three aggregate PR gates", (t) => {
   const f = fixture(t);
   const result = f.run();
   assert.equal(result.status, 0, result.stderr);
   const policy = JSON.parse(result.stdout);
-  assert.equal(policy.requiredContexts.length, 10);
-  assert.ok(policy.requiredContexts.includes("Dependency Review"));
-  assert.ok(!policy.retiredCompatibilityContexts.includes("Dependency Review"));
+  assert.deepEqual(policy.requiredContexts, ["Check / Build / Lint / Test", "Security CI", "Business CI"]);
 });
 
 for (const filter of ["paths", "paths-ignore"]) {
@@ -54,7 +54,7 @@ for (const filter of ["paths", "paths-ignore"]) {
 }
 
 test("removing a required producer or its PR trigger is rejected", (t) => {
-  for (const remove of ["name: Dependency Review", "  pull_request:"]) {
+  for (const remove of ["name: Security CI", "  pull_request:"]) {
     const f = fixture(t);
     f.change(".github/workflows/security.yml", (source) => source.replace(remove, "# removed"));
     assert.notEqual(f.run().status, 0);
@@ -84,7 +84,7 @@ for (const declaration of [
 test("a prefix match cannot stand in for the exact required check name", (t) => {
   const f = fixture(t);
   f.change(".github/workflows/pr-checks.yml", (source) =>
-    source.replace("name: Classified untranslated-text audit", "name: Classified untranslated-text audit v2")
+    source.replace("name: Check / Build / Lint / Test", "name: Check / Build / Lint / Test v2")
   );
   assert.notEqual(f.run().status, 0);
 });

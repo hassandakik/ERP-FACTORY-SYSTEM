@@ -27,7 +27,13 @@ import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { installFakeApi, type FakeApi, type FakeHandler } from "../../fakeApi";
 import { factoryFullAccess } from "../../pageMocks";
-import { buildSession, registerSessionRoutes, seedSessionCache, seedSessionStorage } from "../../pageHarnessSession";
+import {
+  buildSession,
+  registerSessionRoutes,
+  seedSessionCache,
+  seedSessionStorage,
+  type HarnessRole,
+} from "../../pageHarnessSession";
 
 export const COMPANY_A = 71;
 export const COMPANY_B = 72;
@@ -44,6 +50,8 @@ export interface CompanySwitchOptions {
   /** /api/factory/my-access answer for a company. Default: full access naming that company. */
   access?: (companyId: number) => FakeHandler;
   api?: (api: FakeApi, server: FakeServer) => void;
+  /** Signed-in role. Default: the session builder's Admin. */
+  role?: HarnessRole;
 }
 
 /** A read whose answer depends on the server session's company. */
@@ -60,12 +68,15 @@ export const fullAccessFor = (companyId: number) => ({
   companyName: `Factory ${companyId}`,
 });
 
-function companyRecord(id: number): Company {
-  return { ...buildSession({ company: { id, name: `Factory ${id}`, companyType: "factory" } }).company };
+function companyRecord(id: number, role?: HarnessRole): Company {
+  return { ...buildSession({ role, company: { id, name: `Factory ${id}`, companyType: "factory" } }).company };
 }
 
 function setup(options: CompanySwitchOptions) {
-  const session = buildSession({ company: { id: COMPANY_A, name: `Factory ${COMPANY_A}`, companyType: "factory" } });
+  const session = buildSession({
+    role: options.role,
+    company: { id: COMPANY_A, name: `Factory ${COMPANY_A}`, companyType: "factory" },
+  });
   queryClient.clear();
   _testOnly_resetSessionExpired();
   _testOnly_resetCompanyCacheScope();
@@ -85,7 +96,7 @@ function setup(options: CompanySwitchOptions) {
   });
   options.api?.(api, server);
 
-  const companies = [companyRecord(COMPANY_A), companyRecord(COMPANY_B)];
+  const companies = [companyRecord(COMPANY_A, options.role), companyRecord(COMPANY_B, options.role)];
   const [startPath, search = ""] = (options.route ?? "/factory").split("?");
   const memory = memoryLocation({ path: startPath, searchPath: search, record: true });
   const controls: { setCompany: (company: Company) => void } = { setCompany: () => {} };

@@ -18,6 +18,21 @@ import {
 } from "./ensureCloudEventSchema.mjs";
 import { RECEIPT_COLUMNS, receiptFromRow, recordConflict } from "./stageEvents.mjs";
 
+// A handler must report a cloud-applied/already-present outcome with a positive
+// cloud reference and an ISO business day; anything else is refused.
+function assertHandlerApplyResult(result) {
+  if (
+    !result ||
+    !["cloud-applied", "already-present"].includes(result.outcome) ||
+    !Number.isSafeInteger(result.cloudRef) ||
+    result.cloudRef < 1 ||
+    typeof result.businessDate !== "string" ||
+    !DAY.test(result.businessDate)
+  ) {
+    throw new Phase9ApplyRefusal("PHASE9_APPLY_RESULT_INVALID");
+  }
+}
+
 /**
  * Apply exactly one staged event. `handlers[kind]` provides
  *   authorize(client, event)      — throws Phase9EventConflict if the actor
@@ -117,21 +132,14 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       }
       const handler = Object.prototype.hasOwnProperty.call(handlers, event.kind) ? handlers[event.kind] : null;
       if (!handler) throw new Phase9ApplyRefusal("PHASE9_HANDLER_MISSING");
+      // Company and writer fence are verified above: scope this transaction (SET LOCAL, cleared on COMMIT/ROLLBACK) before handler reads/writes.
+      await queryable.query("SELECT set_config('app.current_company_id', $1, true)", [String(approved.companyId)]);
       // Plan batch 2: items created on the LAN are named by their LAN id; the
       // handler sees the cloud item instead (or the apply waits for its create).
       const handled = await translatePhase9LanStockItems(queryable, approved.siteId, event);
       await handler.authorize(queryable, handled);
       result = await handler.apply(queryable, handled, Object.freeze({ overrideConflicts, siteId: approved.siteId }));
-      if (
-        !result ||
-        !["cloud-applied", "already-present"].includes(result.outcome) ||
-        !Number.isSafeInteger(result.cloudRef) ||
-        result.cloudRef < 1 ||
-        typeof result.businessDate !== "string" ||
-        !DAY.test(result.businessDate)
-      ) {
-        throw new Phase9ApplyRefusal("PHASE9_APPLY_RESULT_INVALID");
-      }
+      assertHandlerApplyResult(result);
       if (!(await handler.verify(queryable, handled, result))) {
         throw new Phase9ApplyRefusal("PHASE9_READ_AFTER_APPLY_FAILED");
       }

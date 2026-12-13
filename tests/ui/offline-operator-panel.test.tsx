@@ -3,11 +3,18 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { parseEdgeOperatorStatus } from "@/lib/offline/edgeOperatorStatus";
+import { CompanyContext } from "@/contexts/CompanyContext";
+import type { ContextType, ReactNode } from "react";
 
-const companyScope = vi.hoisted(() => ({ id: 5, role: "Admin", switching: false }));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useOptionalCompany: () => ({ selectedCompany: { id: companyScope.id, role: companyScope.role }, isSyncingCompany: companyScope.switching }),
-}));
+const companyScope = { id: 5, role: "Admin", switching: false };
+/** The real company context, read afresh on each (re)render so a test can switch company. */
+function CompanyScope({ children }: { children: ReactNode }) {
+  const value = {
+    selectedCompany: { id: companyScope.id, role: companyScope.role },
+    isSyncingCompany: companyScope.switching,
+  } as unknown as ContextType<typeof CompanyContext>;
+  return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
+}
 
 const report = (overrides: Record<string, unknown> = {}) => ({
   siteId: "11111111-2222-4333-8444-555555555555",
@@ -87,7 +94,7 @@ describe("parseEdgeOperatorStatus", () => {
 describe("FactoryEdgeOperatorPanel", () => {
   it("shows pending work, relay state and blocks handover", async () => {
     const fetchSpy = mockFetch(200, report());
-    render(<FactoryEdgeOperatorPanel />);
+    render(<FactoryEdgeOperatorPanel />, { wrapper: CompanyScope });
     expect(await screen.findByTestId("factory-edge-operator-panel")).toBeTruthy();
     expect(fetchSpy).toHaveBeenCalledWith("/api/edge/operator/status", expect.objectContaining({ cache: "no-store" }));
     expect(screen.getByTestId("factory-edge-pending-total").textContent).toBe("1");
@@ -98,12 +105,16 @@ describe("FactoryEdgeOperatorPanel", () => {
 
   it("clears site evidence during company switching and ignores a late response from the old scope", async () => {
     let finishOld!: (response: Response) => void;
-    const oldResponse = new Promise<Response>((resolve) => { finishOld = resolve; });
-    const response = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const oldResponse = new Promise<Response>((resolve) => {
+      finishOld = resolve;
+    });
+    const response = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
       .mockImplementationOnce(() => oldResponse)
       .mockImplementation(async () => response(403, { code: "EDGE_SITE_OPERATOR_SCOPE_REQUIRED" }));
-    const { rerender } = render(<FactoryEdgeOperatorPanel />);
+    const { rerender } = render(<FactoryEdgeOperatorPanel />, { wrapper: CompanyScope });
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
     companyScope.switching = true;
     rerender(<FactoryEdgeOperatorPanel />);
@@ -112,14 +123,17 @@ describe("FactoryEdgeOperatorPanel", () => {
     companyScope.switching = false;
     rerender(<FactoryEdgeOperatorPanel />);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
-    await act(async () => { finishOld(response(200, report())); await oldResponse; });
+    await act(async () => {
+      finishOld(response(200, report()));
+      await oldResponse;
+    });
     expect(screen.queryByTestId("factory-edge-operator-panel")).toBeNull();
     expect((fetchSpy.mock.calls[0][1]?.signal as AbortSignal).aborted).toBe(true);
   });
 
   it("reports handover ready only when nothing is pending", async () => {
     mockFetch(200, report({ pendingTotal: 0, handoverReady: true, streams: [] }));
-    render(<FactoryEdgeOperatorPanel />);
+    render(<FactoryEdgeOperatorPanel />, { wrapper: CompanyScope });
     expect((await screen.findByTestId("factory-edge-handover-state")).textContent).toBe("Safe to hand back to cloud");
   });
 
@@ -129,7 +143,7 @@ describe("FactoryEdgeOperatorPanel", () => {
     [200, { unexpected: true }],
   ])("renders nothing for HTTP %s or an unrecognized body", async (status, body) => {
     const fetchSpy = mockFetch(status, body);
-    const { container } = render(<FactoryEdgeOperatorPanel />);
+    const { container } = render(<FactoryEdgeOperatorPanel />, { wrapper: CompanyScope });
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     await Promise.resolve();
     expect(container.innerHTML).toBe("");
@@ -176,7 +190,7 @@ describe("FactoryEdgeOperatorPanel pause / resume button", () => {
         return { status: 200, body: { paused: true } };
       },
     });
-    render(<FactoryEdgeOperatorPanel />);
+    render(<FactoryEdgeOperatorPanel />, { wrapper: CompanyScope });
     fireEvent.click(await screen.findByTestId("button-edge-relay-toggle"));
     fireEvent.change(await screen.findByTestId("input-edge-operator-reason"), { target: { value: "short" } });
     fireEvent.change(screen.getByTestId("input-edge-operator-password"), { target: { value: "secret" } });
@@ -199,7 +213,7 @@ describe("FactoryEdgeOperatorPanel pause / resume button", () => {
       "/api/edge/operator/status": () => ({ status: 200, body: report() }),
       "/api/edge/operator/sync-control": () => ({ status: 401, body: { code: "EDGE_OPERATOR_PASSWORD_INVALID" } }),
     });
-    render(<FactoryEdgeOperatorPanel />);
+    render(<FactoryEdgeOperatorPanel />, { wrapper: CompanyScope });
     fireEvent.click(await screen.findByTestId("button-edge-relay-toggle"));
     await confirmWith("cloud restore today", "wrong");
     expect((await screen.findByTestId("text-edge-operator-error")).textContent).toContain(
@@ -247,7 +261,7 @@ describe("FactoryEdgeConflictsPanel", () => {
         return { status: 200, body: { stream: "stock", sequence: "4", decision: "approve-override" } };
       },
     });
-    render(<FactoryEdgeConflictsPanel />);
+    render(<FactoryEdgeConflictsPanel />, { wrapper: CompanyScope });
     expect(await screen.findByTestId("button-edge-approve-stock-4")).toBeTruthy();
     expect(screen.queryByTestId("button-edge-approve-pos-9")).toBeNull();
     expect(screen.getByTestId("button-edge-reject-pos-9")).toBeTruthy();
@@ -268,7 +282,7 @@ describe("FactoryEdgeConflictsPanel", () => {
     const fetchSpy = routeFetch({
       "/api/edge/operator/conflicts": () => ({ status: 404, body: { code: "EDGE_OPERATOR_CONSOLE_DISABLED" } }),
     });
-    const { container } = render(<FactoryEdgeConflictsPanel />);
+    const { container } = render(<FactoryEdgeConflictsPanel />, { wrapper: CompanyScope });
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     await Promise.resolve();
     expect(container.innerHTML).toBe("");

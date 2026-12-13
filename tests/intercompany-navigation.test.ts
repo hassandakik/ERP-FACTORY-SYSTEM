@@ -49,8 +49,11 @@ describe("Phase 7 retired intercompany navigation and protected compatibility", 
       expect(allItems.some((entry) => entry.url === path)).toBe(true);
     }
     expect(allItems.some((entry) => entry.url === "/properties/po-import")).toBe(false);
-    expect(getPropertiesVisibleNavSections(true, true).flatMap((section) => section.items)
-      .some((entry) => entry.url === "/properties/po-import")).toBe(false);
+    expect(
+      getPropertiesVisibleNavSections(true, true)
+        .flatMap((section) => section.items)
+        .some((entry) => entry.url === "/properties/po-import")
+    ).toBe(false);
     expect(findPropertiesNavigationEntry("/properties/po-import")?.navigation).toBe("hidden");
     expect(
       getPropertiesVisibleNavSections(false, false)

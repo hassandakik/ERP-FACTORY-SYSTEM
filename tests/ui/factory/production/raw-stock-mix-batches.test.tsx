@@ -52,6 +52,18 @@ describe("Mix batch list", () => {
     expect(within(screen.getByTestId("row-mix-batch-22")).getAllByRole("cell")[4]).toHaveTextContent("$1.2000/kg");
   });
 
+  it("counts a single batch in the singular and opens it from its code or name", async () => {
+    const page = openRawStock({ mixBatches: [MIX_BATCHES[0]] });
+    const row = await screen.findByTestId(`row-mix-batch-${MIX_BATCHES[0].id}`);
+    expect(screen.getByText(/^1 batch · Used:/)).toBeInTheDocument();
+    await page.user.click(within(row).getByTestId(`link-mix-batch-detail-${MIX_BATCHES[0].id}`));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await page.user.click(within(row).getAllByRole("cell")[1]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
   it("previews 15 batches and reveals the rest on request", async () => {
     const many = Array.from({ length: 17 }, (_, i) =>
       mixBatch({ id: 100 + i, batchCode: `MB-${100 + i}`, totalWeightKg: "100", totalCost: "90" })
@@ -227,6 +239,19 @@ describe("Mix cost Excel export", () => {
     const { name, book } = await exportWorkbook("all-time");
     expect(name).toBe("Raw_Materials_Cost_Analysis_All_Time.xlsx");
     expect(String(book.getWorksheet("Dashboard")!.getCell("A9").value)).toBe("DAILY COST BREAKDOWN  ·  ALL TIME");
+  });
+
+  it("explains an export that fails without an error message", async () => {
+    const page = openRawStock({
+      api: (api) =>
+        api.get("/api/factory/mix-batches/cost-sources", () => {
+          throw "offline";
+        }),
+    });
+    await screen.findByTestId("row-mix-batch-21");
+    await page.user.click(screen.getByTestId("button-export-mix-batch-cost-excel"));
+    expect(await screen.findByText("Could not generate the Excel workbook.")).toBeInTheDocument();
+    expect(mocks.downloadBlob).not.toHaveBeenCalled();
   });
 
   it("reports a failed cost-source load without downloading", async () => {

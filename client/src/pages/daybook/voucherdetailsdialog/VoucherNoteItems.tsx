@@ -5,6 +5,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { voucherNoteLabels as labels } from "@/i18n/voucherKpiTranslations";
 import { formatQuantity } from "@/lib/formatNumber";
+import { API } from "@/lib/api/endpoints";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
 
 interface NoteResponse {
@@ -24,7 +25,7 @@ export function LocalVoucherNoteItems({
 }) {
   const language = useApplicationLanguageCode();
   const query = useQuery<NoteResponse>({
-    queryKey: companyDataKey(`/api/credit-notes/${voucherId}?view=items`, companyId),
+    queryKey: companyDataKey(`${API.creditNotes.root.path}/${voucherId}?view=items`, companyId),
     // An edit can replace every line while the dialog is closed.
     gcTime: 0,
     staleTime: 0,

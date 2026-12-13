@@ -210,7 +210,11 @@ async function readState(page, route, viewport) {
               .filter((element) => Number(getComputedStyle(element).opacity || "1") < 0.5).length
           : 0;
 
-      const mobileCandidates = mobileAlternative && routeRoot ? [...routeRoot.querySelectorAll('[class~="md:hidden"]')] : [];
+      // A phone-only column-filter toolbar is a control strip, not a card/list view of the data.
+      const mobileCandidates =
+        mobileAlternative && routeRoot
+          ? [...routeRoot.querySelectorAll('[class~="md:hidden"]:not([data-column-filter-strip])')]
+          : [];
       const desktopCandidates =
         mobileAlternative && routeRoot ? [...routeRoot.querySelectorAll('[class~="hidden"][class~="md:block"]')] : [];
       const mobileVisibleCount = mobileCandidates.filter(visible).length;

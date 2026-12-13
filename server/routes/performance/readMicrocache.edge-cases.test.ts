@@ -4,8 +4,8 @@ import { createReadMicrocacheMiddleware } from "./readMicrocache";
 function makeRequest(overrides: Record<string, unknown> = {}) {
   return {
     method: "GET",
-    path: "/api/sales-report",
-    originalUrl: "/api/sales-report?startDate=2026-07-01",
+    path: "/api/accounts/all",
+    originalUrl: "/api/accounts/all?startDate=2026-07-01",
     headers: {},
     query: {},
     body: undefined,

@@ -6,6 +6,8 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
+import Daybook from "@/pages/daybook/Daybook";
+import { ADMIN, daybookApi, page, voucher } from "./daybookFixtures";
 import {
   RetailSupplierReceiptDetails,
   RetailSupplierReceiptDialog,
@@ -138,5 +140,20 @@ describe("Retail supplier receipt in Daybook", () => {
       api.get(URL, respond(500, {}))
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the linked receipt.");
+  });
+
+  it("shows the received items inside the Daybook details of the receipt's journal", async () => {
+    const view = renderPage(<Daybook user={ADMIN} />, {
+      route: "/daybook",
+      company: { companyType: "retail" },
+      api: daybookApi(page([voucher(300, "Journal", "84.00", { voucherNumber: "RETAIL-SUP-21" })]), (api) => {
+        api.get("/api/vouchers/:id/view-entries", { entries: [] });
+        api.get(URL, receipt());
+      }),
+    });
+    await view.user.click(await screen.findByTitle("View detail"));
+    const dialog = await screen.findByRole("dialog", { name: "Voucher Details" });
+    expect(await within(dialog).findByText("INV-7781")).toBeInTheDocument();
+    expect(within(dialog).getByText("Lusaka Wholesale")).toBeInTheDocument();
   });
 });

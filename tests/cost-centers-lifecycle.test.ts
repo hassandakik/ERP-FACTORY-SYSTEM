@@ -10,6 +10,10 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "costctrlife";
@@ -18,6 +22,11 @@ const BASE = "/api/cost-centers";
 const REPORT_WINDOW = "fromDate=2026-09-01&toDate=2026-09-30";
 
 let ctx: TestContext;
+
+/** Runs a raw fixture write in the company's tenant scope, as the app's own writes run. */
+function inCompany<T>(run: () => Promise<T>): Promise<T> {
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(ctx.companyId), run);
+}
 let agent: ReturnType<typeof request.agent>;
 let expenseAccountId: number;
 let adminId: number;
@@ -479,9 +488,11 @@ describe("Cost centers lifecycle (migrations applied)", () => {
     const third = await postExpense("10.00", "History C");
     const stalePreview = await agent.post(`${BASE}/historical/preview`).send(plan);
     expect(stalePreview.status, stalePreview.text).toBe(201);
-    await pool.query(`UPDATE vouchers SET voucher_date = '2026-09-12', effective_date = '2026-09-12' WHERE id = $1`, [
-      third.voucherId,
-    ]);
+    await inCompany(() =>
+      pool.query(`UPDATE vouchers SET voucher_date = '2026-09-12', effective_date = '2026-09-12' WHERE id = $1`, [
+        third.voucherId,
+      ])
+    );
     const stale = await agent
       .post(`${BASE}/historical/${stalePreview.body.batchId}/apply`)
       .send({ confirmation: "APPLY" });

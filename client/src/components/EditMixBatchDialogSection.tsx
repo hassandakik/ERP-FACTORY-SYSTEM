@@ -40,11 +40,7 @@ export function EditMixBatchDialogSection({
     <div className="space-y-3">
       <h3 className="font-medium">Sources</h3>
       {historicalSourcesLocked && (
-        <p
-          role="status"
-          className="text-xs text-warning-soft-foreground"
-          data-testid="mix-batch-completed-source-lock"
-        >
+        <p role="status" className="text-xs text-warning-soft-foreground" data-testid="mix-batch-completed-source-lock">
           Completed batch: source quantities are review-only until historical output and accounting reconciliation
           (Phases 3–5). Name, date and notes remain editable.
         </p>
@@ -83,7 +79,7 @@ export function EditMixBatchDialogSection({
       <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
           <Select value={selectedSourceId} disabled={historicalSourcesLocked} onValueChange={handleSourceIdChange}>
-            <SelectTrigger data-testid="select-supplier-source">
+            <SelectTrigger aria-label="Supplier source" data-testid="select-supplier-source">
               <SelectValue placeholder="Select supplier" />
             </SelectTrigger>
             <SelectContent>
