@@ -77,7 +77,9 @@ effects. Only two must be set:
 | `SESSION_SECRET` | Signs sessions; the server exits without it in production |
 
 Everything else has a working default — `NODE_ENV`, `PORT` (`5000`),
-`CSRF_ENFORCE` (`0` = warn-only, otherwise hard 403), pool sizing, alert
+`CSRF_ENFORCE` (defaults to on, returning a hard 403; set it to `0` for
+warn-only, which production refuses to start with unless
+`CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1`), pool sizing, alert
 thresholds, the optional AI provider keys (`OPENAI_API_KEY`, `GEMINI_API_KEY`,
 `XAI_API_KEY`), container-tracking provider keys, WhatsApp delivery, and the
 factory LAN settings (off by default). `npm run verify:env-docs` fails CI if a

@@ -173,8 +173,14 @@ let agent: ReturnType<typeof request.agent>;
 const failures: SweepFailure[] = [];
 let sweptPaths: string[] = [];
 const observed: Record<string, SweptResponse> = {};
+let priorCodeAgentEnabled: string | undefined;
 
 beforeAll(async () => {
+  // The code assistant is opt-in outside production (server/security/codeAgentPolicy.ts).
+  // Turn it on so /api/chatbot/github-settings and /api/chatbot/patch-history are
+  // swept on their success path rather than the "code assistant off" 403.
+  priorCodeAgentEnabled = process.env.CODE_AGENT_ENABLED;
+  process.env.CODE_AGENT_ENABLED = "1";
   ctx = await seedTestData(TEST_PREFIX);
   // users.chatbot_enabled defaults to false in the deployed schema, which the
   // migrations reproduce (Drizzle declares true, which only drizzle-kit push
@@ -287,6 +293,8 @@ afterAll(async () => {
   // idempotent.
   await cleanupTestData(TEST_PREFIX);
   closeTestServer();
+  if (priorCodeAgentEnabled === undefined) delete process.env.CODE_AGENT_ENABLED;
+  else process.env.CODE_AGENT_ENABLED = priorCodeAgentEnabled;
 }, 60000);
 
 describe("API smoke sweep", () => {
