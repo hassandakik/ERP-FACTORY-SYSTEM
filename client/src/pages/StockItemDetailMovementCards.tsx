@@ -19,6 +19,8 @@ type FormatAmount = ReturnType<typeof useStockItemDetailState>["formatAmount"];
 const sum = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
   rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
 
+const PURCHASE_MENUS_ID = "stock-detail-purchases";
+
 export function StockItemDetailMovementCards({
   itemDetails,
   formatAmount,
@@ -37,12 +39,7 @@ export function StockItemDetailMovementCards({
   /** Company, item, period and location toolbar scope; a change starts with no header rules. */
   filterScope: string;
 }) {
-  const purchases = useLoadedTableColumnMenus(
-    itemDetails.purchases,
-    purchaseColumns,
-    filterScope,
-    "stock-detail-purchases"
-  );
+  const purchases = useLoadedTableColumnMenus(itemDetails.purchases, purchaseColumns, filterScope, PURCHASE_MENUS_ID);
   const sales = useLoadedTableColumnMenus(filteredSales, saleColumns, filterScope, "stock-detail-sales");
   const purchaseRows = purchases.filteredRows;
   const saleRows = sales.filteredRows;

@@ -10,6 +10,11 @@ import { moveNode, type AccountDisplayNode } from "./DisplayAccountGroupsHelpers
 import { useDisplayAccountGroupsState } from "./useDisplayAccountGroupsState";
 export type { AccountDisplayNode, AccountDisplayLayout } from "./DisplayAccountGroupsHelpers";
 
+// Phones: the name and its #id take the first line; the group picker and arrows wrap below
+// instead of squeezing the name to a few characters per line.
+const ROW_NAME_CLASSES = "text-sm min-w-0 flex-1 break-words max-sm:basis-[calc(100%-4rem)]";
+const GROUP_PICKER_CLASSES = "w-40 h-8 text-xs max-sm:w-auto max-sm:flex-1";
+
 export default function DisplayAccountGroups() {
   const {
     selectedCompany,
@@ -81,9 +86,7 @@ export default function DisplayAccountGroups() {
           aria-hidden="true"
         />
         {isGroup && <Folder className="h-4 w-4 text-primary shrink-0" />}
-        {/* Phones: the name and its #id take the first line; the group picker and arrows wrap below
-            instead of squeezing the name to a few characters per line. */}
-        <span className="text-sm min-w-0 flex-1 break-words max-sm:basis-[calc(100%-4rem)]">{displayName}</span>
+        <span className={ROW_NAME_CLASSES}>{displayName}</span>
         {account && <span className="shrink-0 text-xs text-muted-foreground">#{account.id}</span>}
         {isGroup ? (
           <>
@@ -110,10 +113,7 @@ export default function DisplayAccountGroups() {
             disabled={!canEditLayout}
             onValueChange={(v) => mutate(moveNode(nodes, item.key, v === "ungrouped" ? null : v))}
           >
-            <SelectTrigger
-              className="w-40 h-8 text-xs max-sm:w-auto max-sm:flex-1"
-              aria-label={`Group for ${displayName}`}
-            >
+            <SelectTrigger className={GROUP_PICKER_CLASSES} aria-label={`Group for ${displayName}`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

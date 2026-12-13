@@ -13,6 +13,15 @@ type RowActions = Pick<
 > &
   Pick<AccountTableProps, "toggleParent" | "handleAccountChange" | "onEdit" | "onMove" | "hideBalances" | "arranging">;
 
+// 32px on touch (p-2.5 around the 12px icon) instead of the global 44px button floor:
+// the whole row is already the tap target, and 44px squeezed the account name.
+const editAccountButtonProps = (account: Account) => ({
+  title: "Edit account",
+  "aria-label": `Edit ${account.name}`,
+  "data-compact-control": "true",
+  "data-testid": `button-edit-account-${account.accountId}`,
+});
+
 export function renderAccountTableParent(
   account: Account,
   isExpanded: boolean,
@@ -106,12 +115,7 @@ export function renderAccountTableParent(
                 e.stopPropagation();
                 onEdit(account);
               }}
-              title="Edit account"
-              aria-label={`Edit ${account.name}`}
-              // 32px on touch (p-2.5 around the 12px icon) instead of the global 44px button floor:
-              // the whole row is already the tap target, and 44px squeezed the account name.
-              data-compact-control="true"
-              data-testid={`button-edit-account-${account.accountId}`}
+              {...editAccountButtonProps(account)}
             >
               <Pencil className="h-3 w-3" />
             </button>
