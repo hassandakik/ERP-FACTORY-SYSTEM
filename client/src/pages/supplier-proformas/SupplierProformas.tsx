@@ -100,7 +100,6 @@ export default function SupplierProformas() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <SupplierProformasSection
-          supplierId={supplierId}
           isError={isError}
           refetch={refetch}
           commitRename={commitRename}

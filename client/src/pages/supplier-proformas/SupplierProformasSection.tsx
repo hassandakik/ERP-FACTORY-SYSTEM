@@ -16,7 +16,6 @@ import { StopRowActivation } from "@/components/StopRowActivation";
 export function SupplierProformasSection({
   isError,
   refetch,
-  supplierId,
   commitRename,
   deleteMutation,
   destinationLabel,
@@ -38,7 +37,6 @@ export function SupplierProformasSection({
   startRename,
 }: Pick<
   ReturnType<typeof useSupplierProformasState>,
-  | "supplierId"
   | "commitRename"
   | "deleteMutation"
   | "destinationLabel"
@@ -61,39 +59,13 @@ export function SupplierProformasSection({
   | "isError"
   | "refetch"
 >) {
-  const destinationRows = (proformas ?? [])
-    .filter(
-      (proforma) =>
-        filterDestinationId === "all" || String(proforma.destinationCompanyId ?? ownerCompanyId) === filterDestinationId
-    )
-    .sort((a, b) => (a.destinationCompanyId ?? ownerCompanyId ?? 0) - (b.destinationCompanyId ?? ownerCompanyId ?? 0));
-  const menus = useStockReportColumnMenus(
-    destinationRows,
-    [
-      { id: "reference", label: "Reference", kind: "text", value: (proforma) => proforma.reference },
-      {
-        id: "destination",
-        label: "Destination",
-        kind: "text",
-        value: (proforma) => destinationLabel(proforma.destinationCompanyId),
-      },
-      {
-        id: "created",
-        label: "Created",
-        kind: "date",
-        value: (proforma) => format(new Date(proforma.createdAt), "yyyy-MM-dd"),
-      },
-      {
-        id: "default",
-        label: "Default",
-        kind: "text",
-        value: (proforma) => (proforma.isStarred ? "Default" : "Not default"),
-      },
-    ],
-    JSON.stringify([supplierId, ownerCompanyId, filterDestinationId, renamingId]),
-    "supplier-proforma-list"
-  );
-  const shownProformas = renamingId !== null ? destinationRows : menus.filteredRows;
+  const { menus, shownProformas, filtersHidden, unmatched } = useProformaListFilters({
+    proformas,
+    filterDestinationId,
+    ownerCompanyId,
+    destinationLabel,
+    renamingId,
+  });
   return (
     <div>
       <Card>
@@ -123,10 +95,7 @@ export function SupplierProformasSection({
               </SelectContent>
             </Select>
           </div>
-          {proformas && renamingId === null && <StockReportColumnControls menus={menus} allSurfaces />}
-          {proformas && shownProformas.length === 0 && destinationRows.length > 0 && (
-            <EmptyState title="No proformas match the column filters" />
-          )}
+          <ProformaListFilterBar menus={menus} hidden={filtersHidden} unmatched={unmatched} />
           {shownProformas.map((p) => (
             <div
               key={p.id}
@@ -305,5 +274,71 @@ export function SupplierProformasDialogSection({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type ProformaListRow = NonNullable<ReturnType<typeof useSupplierProformasState>["proformas"]>[number];
+
+// The destination picker narrows first; column filters are display-only and pause while a proforma is renamed.
+function useProformaListFilters({
+  proformas,
+  filterDestinationId,
+  ownerCompanyId,
+  destinationLabel,
+  renamingId,
+}: Pick<
+  ReturnType<typeof useSupplierProformasState>,
+  "proformas" | "filterDestinationId" | "ownerCompanyId" | "destinationLabel" | "renamingId"
+>) {
+  const destinationOf = (proforma: ProformaListRow) => proforma.destinationCompanyId ?? ownerCompanyId;
+  const destinationRows = (proformas ?? [])
+    .filter((proforma) => filterDestinationId === "all" || String(destinationOf(proforma)) === filterDestinationId)
+    .sort((a, b) => (destinationOf(a) ?? 0) - (destinationOf(b) ?? 0));
+  const menus = useStockReportColumnMenus(
+    destinationRows,
+    [
+      { id: "reference", label: "Reference", kind: "text", value: (proforma) => proforma.reference },
+      {
+        id: "destination",
+        label: "Destination",
+        kind: "text",
+        value: (proforma) => destinationLabel(proforma.destinationCompanyId),
+      },
+      {
+        id: "created",
+        label: "Created",
+        kind: "date",
+        value: (proforma) => format(new Date(proforma.createdAt), "yyyy-MM-dd"),
+      },
+      {
+        id: "default",
+        label: "Default",
+        kind: "text",
+        value: (proforma) => (proforma.isStarred ? "Default" : "Not default"),
+      },
+    ],
+    JSON.stringify([proformas?.[0]?.supplierId, ownerCompanyId, filterDestinationId, renamingId]),
+    "supplier-proforma-list"
+  );
+  const shownProformas = renamingId !== null ? destinationRows : menus.filteredRows;
+  const filtersHidden = !proformas || renamingId !== null;
+  return { menus, shownProformas, filtersHidden, unmatched: destinationRows.length > 0 && shownProformas.length === 0 };
+}
+
+function ProformaListFilterBar({
+  menus,
+  hidden,
+  unmatched,
+}: {
+  menus: ReturnType<typeof useStockReportColumnMenus<ProformaListRow>>;
+  hidden: boolean;
+  unmatched: boolean;
+}) {
+  if (hidden) return null;
+  return (
+    <>
+      <StockReportColumnControls menus={menus} allSurfaces />
+      {unmatched && <EmptyState title="No proformas match the column filters" />}
+    </>
   );
 }

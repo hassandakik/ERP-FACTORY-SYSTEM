@@ -178,6 +178,28 @@ export const erpColumnFilterTranslations: readonly Entry[] = [
   { en: "Grouping", ar: "التجميع", fr: "Regroupement" },
   { en: "Item comparison metric", ar: "مقياس مقارنة الأصناف", fr: "Indicateur de comparaison des articles" },
   { en: "Open details", ar: "فتح التفاصيل", fr: "Ouvrir les détails" },
+  { en: "No matching charges", ar: "لا توجد رسوم مطابقة", fr: "Aucun frais correspondant" },
+  {
+    en: "No matching prepaid charges",
+    ar: "لا توجد رسوم مدفوعة مسبقًا مطابقة",
+    fr: "Aucun frais prépayé correspondant",
+  },
+  {
+    en: "No charges match the column filters.",
+    ar: "لا توجد رسوم تطابق عوامل تصفية الأعمدة.",
+    fr: "Aucun frais ne correspond aux filtres de colonnes.",
+  },
+  {
+    en: "No proformas match the column filters",
+    ar: "لا توجد فواتير مبدئية تطابق عوامل تصفية الأعمدة",
+    fr: "Aucune facture proforma ne correspond aux filtres de colonnes",
+  },
+  {
+    en: "All lines are visible while editing.",
+    ar: "تظهر جميع الأسطر أثناء التعديل.",
+    fr: "Toutes les lignes restent visibles pendant la modification.",
+  },
+  { en: "Offload date", ar: "تاريخ التفريغ", fr: "Date de déchargement" },
 ];
 
 const byEnglish = new Map(erpColumnFilterTranslations.map((entry) => [entry.en, entry]));

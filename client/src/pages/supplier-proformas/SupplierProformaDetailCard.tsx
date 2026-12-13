@@ -71,25 +71,7 @@ export function SupplierProformaDetailCard({
   totalQty: number;
   totalAmount: number;
 }) {
-  const editing = addingLine || editingLineId !== null;
-  const menus = useStockReportColumnMenus(
-    lines,
-    [
-      { id: "barcode", label: "Barcode", kind: "text", value: (line) => line.barcode },
-      { id: "item", label: "Item Name", kind: "text", value: (line) => line.itemName },
-      { id: "qty", label: "Qty", kind: "number", value: (line) => line.qty },
-      { id: "price", label: "Price/Bale", kind: "number", value: (line) => line.pricePerBale },
-      {
-        id: "total",
-        label: "Total Amount",
-        kind: "number",
-        value: (line) => calculateLineTotal(line.qty, line.pricePerBale),
-      },
-    ],
-    JSON.stringify([selectedProformaId, selectedProforma?.companyId, editing]),
-    "supplier-proforma-lines"
-  );
-  const shownLines = editing ? lines : menus.filteredRows;
+  const filters = useProformaLineFilters(lines, selectedProforma, addingLine, editingLineId);
   return (
     <div className="lg:col-span-2">
       {selectedProformaId && selectedProforma ? (
@@ -125,20 +107,15 @@ export function SupplierProformaDetailCard({
             </div>
           </CardHeader>
           <CardContent>
-            {!editing && <StockReportColumnControls menus={menus} />}
-            {editing && <p className="pb-2 text-xs text-muted-foreground">All lines are visible while editing.</p>}
+            <ProformaLineFilterControls menus={filters.menus} editing={filters.editing} />
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead>{editing ? "Barcode" : menus.render("barcode", "desktop")}</TableHead>
-                  <TableHead>{editing ? "Item Name" : menus.render("item", "desktop")}</TableHead>
-                  <TableHead className="text-end">{editing ? "Qty" : menus.render("qty", "desktop")}</TableHead>
-                  <TableHead className="text-end">
-                    {editing ? "Price/Bale" : menus.render("price", "desktop")}
-                  </TableHead>
-                  <TableHead className="text-end">
-                    {editing ? "Total Amount" : menus.render("total", "desktop")}
-                  </TableHead>
+                  <TableHead>{filters.head("barcode")}</TableHead>
+                  <TableHead>{filters.head("item")}</TableHead>
+                  <TableHead className="text-end">{filters.head("qty")}</TableHead>
+                  <TableHead className="text-end">{filters.head("price")}</TableHead>
+                  <TableHead className="text-end">{filters.head("total")}</TableHead>
                   <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -151,7 +128,7 @@ export function SupplierProformaDetailCard({
                     setNewLine={setNewLine}
                   />
                 )}
-                {shownLines.map((line) => (
+                {filters.shownLines.map((line) => (
                   <TableRow key={line.id} data-testid={`row-line-${line.id}`}>
                     {editingLineId === line.id ? (
                       <>
@@ -247,15 +224,10 @@ export function SupplierProformaDetailCard({
                     )}
                   </TableRow>
                 ))}
-                {shownLines.length === 0 && !addingLine && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
-                      {menus.active
-                        ? "No lines match the column filters."
-                        : "No lines yet. Add lines manually or import from Excel."}
-                    </TableCell>
-                  </TableRow>
-                )}
+                <ProformaLinesEmptyRow
+                  show={filters.shownLines.length === 0 && !addingLine}
+                  filtered={filters.menus.active}
+                />
               </TableBody>
               {lines.length > 0 && (
                 <TableFooter>
@@ -288,5 +260,60 @@ export function SupplierProformaDetailCard({
         </Card>
       )}
     </div>
+  );
+}
+
+const proformaLineColumns = [
+  { id: "barcode", label: "Barcode", kind: "text", value: (line: ProformaLine) => line.barcode },
+  { id: "item", label: "Item Name", kind: "text", value: (line: ProformaLine) => line.itemName },
+  { id: "qty", label: "Qty", kind: "number", value: (line: ProformaLine) => line.qty },
+  { id: "price", label: "Price/Bale", kind: "number", value: (line: ProformaLine) => line.pricePerBale },
+  {
+    id: "total",
+    label: "Total Amount",
+    kind: "number",
+    value: (line: ProformaLine) => calculateLineTotal(line.qty, line.pricePerBale),
+  },
+] as const;
+type ProformaLineColumnId = (typeof proformaLineColumns)[number]["id"];
+
+// Filters are display-only and are switched off while a line is added or edited, so a draft is never hidden.
+function useProformaLineFilters(
+  lines: ProformaLine[],
+  proforma: Proforma | undefined,
+  addingLine: boolean,
+  editingLineId: number | null
+) {
+  const editing = addingLine || editingLineId !== null;
+  const menus = useStockReportColumnMenus(
+    lines,
+    [...proformaLineColumns],
+    JSON.stringify([proforma?.id, proforma?.companyId, editing]),
+    "supplier-proforma-lines"
+  );
+  const head = (id: ProformaLineColumnId) =>
+    editing ? proformaLineColumns.find((column) => column.id === id)?.label : menus.render(id, "desktop");
+  return { editing, menus, shownLines: editing ? lines : menus.filteredRows, head };
+}
+
+function ProformaLineFilterControls({
+  menus,
+  editing,
+}: {
+  menus: ReturnType<typeof useStockReportColumnMenus<ProformaLine>>;
+  editing: boolean;
+}) {
+  if (editing) return <p className="pb-2 text-xs text-muted-foreground">All lines are visible while editing.</p>;
+  return <StockReportColumnControls menus={menus} />;
+}
+
+function ProformaLinesEmptyRow({ show, filtered }: { show: boolean; filtered: boolean }) {
+  if (!show) return null;
+  return (
+    <TableRow>
+      <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
+        {filtered ? "No lines match the column filters." : "No lines yet. Add lines manually or import from Excel."}
+      </TableCell>
+    </TableRow>
   );
 }
