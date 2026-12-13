@@ -61,15 +61,38 @@ export function SupplierProformasSection({
   | "isError"
   | "refetch"
 >) {
-  const destinationRows = (proformas ?? []).filter(
-    (proforma) => filterDestinationId === "all" || String(proforma.destinationCompanyId ?? ownerCompanyId) === filterDestinationId
-  ).sort((a, b) => (a.destinationCompanyId ?? ownerCompanyId ?? 0) - (b.destinationCompanyId ?? ownerCompanyId ?? 0));
-  const menus = useStockReportColumnMenus(destinationRows, [
-    { id: "reference", label: "Reference", kind: "text", value: (proforma) => proforma.reference },
-    { id: "destination", label: "Destination", kind: "text", value: (proforma) => destinationLabel(proforma.destinationCompanyId) },
-    { id: "created", label: "Created", kind: "date", value: (proforma) => format(new Date(proforma.createdAt), "yyyy-MM-dd") },
-    { id: "default", label: "Default", kind: "text", value: (proforma) => proforma.isStarred ? "Default" : "Not default" },
-  ], JSON.stringify([supplierId, ownerCompanyId, filterDestinationId, renamingId]), "supplier-proforma-list");
+  const destinationRows = (proformas ?? [])
+    .filter(
+      (proforma) =>
+        filterDestinationId === "all" || String(proforma.destinationCompanyId ?? ownerCompanyId) === filterDestinationId
+    )
+    .sort((a, b) => (a.destinationCompanyId ?? ownerCompanyId ?? 0) - (b.destinationCompanyId ?? ownerCompanyId ?? 0));
+  const menus = useStockReportColumnMenus(
+    destinationRows,
+    [
+      { id: "reference", label: "Reference", kind: "text", value: (proforma) => proforma.reference },
+      {
+        id: "destination",
+        label: "Destination",
+        kind: "text",
+        value: (proforma) => destinationLabel(proforma.destinationCompanyId),
+      },
+      {
+        id: "created",
+        label: "Created",
+        kind: "date",
+        value: (proforma) => format(new Date(proforma.createdAt), "yyyy-MM-dd"),
+      },
+      {
+        id: "default",
+        label: "Default",
+        kind: "text",
+        value: (proforma) => (proforma.isStarred ? "Default" : "Not default"),
+      },
+    ],
+    JSON.stringify([supplierId, ownerCompanyId, filterDestinationId, renamingId]),
+    "supplier-proforma-list"
+  );
   const shownProformas = renamingId !== null ? destinationRows : menus.filteredRows;
   return (
     <div>
@@ -105,90 +128,90 @@ export function SupplierProformasSection({
             <EmptyState title="No proformas match the column filters" />
           )}
           {shownProformas.map((p) => (
-              <div
-                key={p.id}
-                className={`flex items-center justify-between gap-2 p-2 rounded-md cursor-pointer ${selectedProformaId === p.id ? "bg-accent" : "hover-elevate"}`}
-                {...activationProps(() => setSelectedProformaId(p.id), { role: null })}
-                data-testid={`row-proforma-${p.id}`}
-              >
-                <StopRowActivation className="min-w-0 flex-1" enabled={renamingId === p.id}>
-                  {renamingId === p.id ? (
-                    <Input
-                      ref={renameInputRef}
-                      value={renameValue}
-                      onChange={(e) => setRenameValue(e.target.value)}
-                      onBlur={() => commitRename(p.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          commitRename(p.id);
-                        }
-                        if (e.key === "Escape") {
-                          e.stopPropagation();
-                          setRenamingId(null);
-                        }
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      className="h-7 text-sm px-2 py-0"
-                      data-testid={`input-rename-proforma-${p.id}`}
-                    />
-                  ) : (
-                    <>
-                      <div className="flex items-center gap-1.5">
-                        {p.isStarred && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
-                        <span className="text-sm font-medium truncate">{p.reference}</span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {destinationLabel(p.destinationCompanyId)} · {format(new Date(p.createdAt), "MMM d, yyyy")}
-                      </div>
-                    </>
-                  )}
-                </StopRowActivation>
-                {recordChanges.allowed && renamingId !== p.id && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => startRename(e, p)}
-                    data-testid={`button-rename-proforma-${p.id}`}
-                    title="Rename"
-                  >
-                    <Pencil className="h-3 w-3 text-muted-foreground" />
-                  </Button>
-                )}
-                {recordChanges.allowed && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      starMutation.mutate(p.id);
+            <div
+              key={p.id}
+              className={`flex items-center justify-between gap-2 p-2 rounded-md cursor-pointer ${selectedProformaId === p.id ? "bg-accent" : "hover-elevate"}`}
+              {...activationProps(() => setSelectedProformaId(p.id), { role: null })}
+              data-testid={`row-proforma-${p.id}`}
+            >
+              <StopRowActivation className="min-w-0 flex-1" enabled={renamingId === p.id}>
+                {renamingId === p.id ? (
+                  <Input
+                    ref={renameInputRef}
+                    value={renameValue}
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onBlur={() => commitRename(p.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitRename(p.id);
+                      }
+                      if (e.key === "Escape") {
+                        e.stopPropagation();
+                        setRenamingId(null);
+                      }
                     }}
-                    disabled={starMutation.isPending}
-                    data-testid={`button-star-proforma-${p.id}`}
-                    title={p.isStarred ? "Remove default for this destination" : "Use as default for this destination"}
-                  >
-                    <Star
-                      className={`h-3.5 w-3.5 ${p.isStarred ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
-                    />
-                  </Button>
+                    onClick={(e) => e.stopPropagation()}
+                    className="h-7 text-sm px-2 py-0"
+                    data-testid={`input-rename-proforma-${p.id}`}
+                  />
+                ) : (
+                  <>
+                    <div className="flex items-center gap-1.5">
+                      {p.isStarred && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
+                      <span className="text-sm font-medium truncate">{p.reference}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {destinationLabel(p.destinationCompanyId)} · {format(new Date(p.createdAt), "MMM d, yyyy")}
+                    </div>
+                  </>
                 )}
-                {recordChanges.allowed && (
-                  <Button
-                    aria-label="Delete"
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingDelete(() => () => deleteMutation.mutate(p.id));
-                    }}
-                    disabled={deleteMutation.isPending}
-                    data-testid={`button-delete-proforma-${p.id}`}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
-            ))}
+              </StopRowActivation>
+              {recordChanges.allowed && renamingId !== p.id && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => startRename(e, p)}
+                  data-testid={`button-rename-proforma-${p.id}`}
+                  title="Rename"
+                >
+                  <Pencil className="h-3 w-3 text-muted-foreground" />
+                </Button>
+              )}
+              {recordChanges.allowed && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    starMutation.mutate(p.id);
+                  }}
+                  disabled={starMutation.isPending}
+                  data-testid={`button-star-proforma-${p.id}`}
+                  title={p.isStarred ? "Remove default for this destination" : "Use as default for this destination"}
+                >
+                  <Star
+                    className={`h-3.5 w-3.5 ${p.isStarred ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
+                  />
+                </Button>
+              )}
+              {recordChanges.allowed && (
+                <Button
+                  aria-label="Delete"
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingDelete(() => () => deleteMutation.mutate(p.id));
+                  }}
+                  disabled={deleteMutation.isPending}
+                  data-testid={`button-delete-proforma-${p.id}`}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>

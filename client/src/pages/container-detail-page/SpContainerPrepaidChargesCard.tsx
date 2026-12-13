@@ -6,12 +6,17 @@ import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
 
 export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail }) {
-  const menus = useStockReportColumnMenus(spc.prepaid ?? [], [
-    { id: "type", label: "Type", kind: "text", value: (row) => row.chargeType?.replace(/_/g, " ") },
-    { id: "description", label: "Description", kind: "text", value: (row) => row.notes || row.agentName },
-    { id: "amount", label: "Amount (USD)", kind: "number", value: (row) => row.amountPaidUsd },
-    { id: "date", label: "Date", kind: "date", value: (row) => row.prepaidDate },
-  ], String(spc.id), "sp-prepaid");
+  const menus = useStockReportColumnMenus(
+    spc.prepaid ?? [],
+    [
+      { id: "type", label: "Type", kind: "text", value: (row) => row.chargeType?.replace(/_/g, " ") },
+      { id: "description", label: "Description", kind: "text", value: (row) => row.notes || row.agentName },
+      { id: "amount", label: "Amount (USD)", kind: "number", value: (row) => row.amountPaidUsd },
+      { id: "date", label: "Date", kind: "date", value: (row) => row.prepaidDate },
+    ],
+    String(spc.id),
+    "sp-prepaid"
+  );
   return (
     <Card>
       <CardHeader className="px-4 pt-4 pb-2">
@@ -41,7 +46,13 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
                 <TableCell className="text-sm text-muted-foreground">{charge.prepaidDate ?? "—"}</TableCell>
               </TableRow>
             ))}
-            {menus.filteredRows.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">No matching prepaid charges</TableCell></TableRow>}
+            {menus.filteredRows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  No matching prepaid charges
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

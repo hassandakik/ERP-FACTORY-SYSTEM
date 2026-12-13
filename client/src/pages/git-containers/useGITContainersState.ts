@@ -84,7 +84,13 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     });
   }
   // Rules are scoped to the current account, role and visible columns; never revive a hidden filter.
-  const headerScope = JSON.stringify([user?.id, effectiveRole, selectedCompany?.id, allCompanies, OTW_COLS.map((column) => colVis[column.id])]);
+  const headerScope = JSON.stringify([
+    user?.id,
+    effectiveRole,
+    selectedCompany?.id,
+    allCompanies,
+    OTW_COLS.map((column) => colVis[column.id]),
+  ]);
   const [headerState, setHeaderState] = useState({ scope: headerScope, query: null as string | null });
   if (headerState.scope !== headerScope) setHeaderState({ scope: headerScope, query: null });
   const headerFilterQuery = headerState.scope === headerScope ? headerState.query : null;

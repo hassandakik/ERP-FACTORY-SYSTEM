@@ -272,46 +272,63 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
   );
 }
 
-function ContainerErpChargesTable({ m, v }: { m: ReturnType<typeof useContainerDetailErpViewModel>; v: ReturnType<typeof deriveContainerErpView> }) {
-  const menus = useStockReportColumnMenus(v.charges, [
-    { id: "type", label: "Misc Type", kind: "text", value: (row) => row.chargeType },
-    { id: "amount", label: "Amount", kind: "number", value: (row) => parseFloat(row.amount || "0") },
-  ], JSON.stringify([m.containerId, m.isPropertiesContainer]), "erp-extra-charges");
+function ContainerErpChargesTable({
+  m,
+  v,
+}: {
+  m: ReturnType<typeof useContainerDetailErpViewModel>;
+  v: ReturnType<typeof deriveContainerErpView>;
+}) {
+  const menus = useStockReportColumnMenus<{ chargeType: string; amount: string }>(
+    v.charges,
+    [
+      { id: "type", label: "Misc Type", kind: "text", value: (row) => row.chargeType },
+      { id: "amount", label: "Amount", kind: "number", value: (row) => parseFloat(row.amount || "0") },
+    ],
+    JSON.stringify([m.containerId, m.isPropertiesContainer]),
+    "erp-extra-charges"
+  );
   return (
-        <div className="rounded-lg border bg-card overflow-x-auto">
-          <div className="px-4 py-3 bg-muted/40 border-b">
-            <p className="text-sm font-semibold">Extra Charges</p>
-          </div>
-          <StockReportColumnControls menus={menus} allSurfaces />
-          <MobileCardsTable className="w-full text-sm min-w-[360px]">
-            <thead>
-              <tr className="border-b">
-                <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Misc Type
-                </th>
-                <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Amount
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {menus.filteredRows.map((c, i: number) => (
-                <tr key={i} className="border-t first:border-t-0">
-                  <td className="px-4 py-2.5 text-muted-foreground">{c.chargeType}</td>
-                  <td className="px-4 py-2.5 text-end tabular-nums font-medium">
-                    {m.formatAmount(parseFloat(c.amount || "0"))}
-                  </td>
-                </tr>
-              ))}
-              {menus.filteredRows.length === 0 && <tr><td colSpan={2} className="text-center text-muted-foreground py-3">No matching charges</td></tr>}
-            </tbody>
-            <tfoot>
-              <tr className="border-t bg-muted/20">
-                <td className="px-4 py-2.5 font-semibold">Total Charges</td>
-                <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
-              </tr>
-            </tfoot>
-          </MobileCardsTable>
-        </div>
+    <div className="rounded-lg border bg-card overflow-x-auto">
+      <div className="px-4 py-3 bg-muted/40 border-b">
+        <p className="text-sm font-semibold">Extra Charges</p>
+      </div>
+      <StockReportColumnControls menus={menus} allSurfaces />
+      <MobileCardsTable className="w-full text-sm min-w-[360px]">
+        <thead>
+          <tr className="border-b">
+            <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              Misc Type
+            </th>
+            <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              Amount
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {menus.filteredRows.map((c, i: number) => (
+            <tr key={i} className="border-t first:border-t-0">
+              <td className="px-4 py-2.5 text-muted-foreground">{c.chargeType}</td>
+              <td className="px-4 py-2.5 text-end tabular-nums font-medium">
+                {m.formatAmount(parseFloat(c.amount || "0"))}
+              </td>
+            </tr>
+          ))}
+          {menus.filteredRows.length === 0 && (
+            <tr>
+              <td colSpan={2} className="text-center text-muted-foreground py-3">
+                No matching charges
+              </td>
+            </tr>
+          )}
+        </tbody>
+        <tfoot>
+          <tr className="border-t bg-muted/20">
+            <td className="px-4 py-2.5 font-semibold">Total Charges</td>
+            <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
+          </tr>
+        </tfoot>
+      </MobileCardsTable>
+    </div>
   );
 }
