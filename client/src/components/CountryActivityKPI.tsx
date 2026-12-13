@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/page-state";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import {
   addDays,
   formatRange,
@@ -65,9 +67,20 @@ function CompanyRow({ company }: { company: CompanyActivity }) {
 // ── Data hook ─────────────────────────────────────────────────────────────────
 // A payload without a companies array is reported as unavailable rather than
 // rendered as an empty list, so a broken response is never mistaken for "no data".
+// The companies it may show depend on the active company's role, so the cache is keyed by it:
+// a switch must never show the previous company's activity.
 function useCountryActivity(startStr: string, endStr: string) {
+  const { selectedCompany } = useCompany();
   const { data, isLoading, isError } = useQuery<ActivityResponse>({
-    queryKey: ["/api/stats/country-activity", startStr, endStr],
+    queryKey: companyQueryKey(
+      "/api/stats/country-activity",
+      selectedCompany?.id,
+      selectedCompany?.role,
+      startStr,
+      endStr
+    ),
+    enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
     queryFn: async () => {
       const res = await fetch(`/api/stats/country-activity?startDate=${startStr}&endDate=${endStr}`, {
         credentials: "include",
