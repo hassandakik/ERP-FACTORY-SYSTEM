@@ -114,7 +114,7 @@ export function POImportDraftCard({
           <ShoppingCart className="h-4 w-4 text-warning-soft-foreground shrink-0" />
           <span className="text-sm font-semibold text-warning-soft-foreground">PO Import Preview</span>
           {unresolvedCount > 0 && (
-            <Badge variant="outline" className="text-[11px] px-1.5 text-warning-soft-foreground border-warning">
+            <Badge variant="warning" className="text-[11px] px-1.5">
               {unresolvedCount} unresolved
             </Badge>
           )}
