@@ -42,6 +42,16 @@ const languageOptions: Array<{
   { value: "fr", labelKey: "language.french" },
 ];
 
+// Phones in every shell hide the floating notes button, so the workspace menu opens the panel instead.
+function shellHidesFloatingNotes(simplifyMobileNavigation: boolean, appMode: string) {
+  return (
+    simplifyMobileNavigation ||
+    appMode === "factory" ||
+    appMode === "properties" ||
+    document.documentElement.dataset.appShell === "pos"
+  );
+}
+
 function getInitials(username: string) {
   const words = username.trim().split(/\s+/);
   if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
@@ -116,10 +126,9 @@ export default function MobileWorkspaceControls({
     onLogout();
   };
 
-  // ERP, Factory and Properties phones hide the floating notes button, so the workspace menu opens the panel instead.
   const appMode = useAppMode();
   const notesAvailable =
-    (simplifyMobileNavigation || appMode === "factory" || appMode === "properties") &&
+    shellHidesFloatingNotes(simplifyMobileNavigation, appMode) &&
     open &&
     document.documentElement.dataset.userNotes === "available";
   const openNotes = () => {
