@@ -31,8 +31,9 @@ describe("Phase 7 backend-message translations", () => {
     // refactor bring the combined catalog to 850; the 11 Individual access
     // refusals and results bring it to 861. Refusing legacy .xls uploads (audit
     // 2.20) reworded the Excel-only message and added the .xls refusal: 862.
-    expect(backendMessagesPhase7Translations).toHaveLength(862);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(862);
+    // Refusing active-content uploads (HTML, SVG, XML, scripts) adds 1: 863.
+    expect(backendMessagesPhase7Translations).toHaveLength(863);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(863);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
@@ -52,6 +53,17 @@ describe("Phase 7 backend-message translations", () => {
       )
     ).toBe("لا يمكن نقل سوى أولوية نشطة موجودة دون اختيار لون جديد.");
     expect(isPhase7BackendMessageText("Color is required and must be 64 characters or fewer.")).toBe(false);
+  });
+
+  it("translates the active-content upload refusal", () => {
+    const refusal = "This file type is not allowed. Upload an image, PDF or office document instead.";
+    expect(isPhase7BackendMessageText(refusal)).toBe(true);
+    expect(translatePhase7BackendMessageText(refusal, "fr")).toBe(
+      "Ce type de fichier n’est pas autorisé. Téléversez plutôt une image, un PDF ou un document bureautique."
+    );
+    expect(translatePhase7BackendMessageText(refusal, "ar")).toBe(
+      "نوع الملف هذا غير مسموح به. ارفع صورة أو ملف PDF أو مستند مكتبي بدلاً من ذلك."
+    );
   });
 
   it("translates the PO-import preview rejection", () => {
