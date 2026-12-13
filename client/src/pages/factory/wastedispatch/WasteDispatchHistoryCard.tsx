@@ -185,8 +185,7 @@ function DispatchHistoryDetails({
               <td className="pt-1.5 text-end text-destructive">
                 <WasteDispatchViewingAmount
                   value={dispatchBales.reduce(
-                    (s: number, b: WasteDispatchHistoryBale) =>
-                      s + parseFloat(String(b.totalCost || 0)),
+                    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.totalCost || 0)),
                     0
                   )}
                 />

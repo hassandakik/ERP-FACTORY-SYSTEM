@@ -87,8 +87,7 @@ export function EditMixBatchDialogSection({
               {availableSuppliers?.map((stock) => (
                 <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
-                  {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}
-                  /kg)
+                  {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}/kg)
                 </SelectItem>
               ))}
               {(!availableSuppliers || availableSuppliers.length === 0) && (
@@ -141,6 +140,18 @@ export function EditMixBatchDialogSection({
         </Button>
       </div>
     </div>
+  );
+}
+
+function SourceReviewWarnings({ warnings }: { warnings: readonly string[] }) {
+  return (
+    <>
+      {warnings.map((warning, i) => (
+        <p key={i} role="alert" className="text-xs text-destructive">
+          {warning}
+        </p>
+      ))}
+    </>
   );
 }
 
@@ -213,11 +224,7 @@ export function EditMixBatchDialogMixSourceEditReview({
               recalculates the cost during the final transaction.
             </p>
           )}
-          {sourceReview.warnings.map((warning, i) => (
-            <p key={i} role="alert" className="text-xs text-destructive">
-              {warning}
-            </p>
-          ))}
+          <SourceReviewWarnings warnings={sourceReview.warnings} />
         </div>
       )}
     </div>

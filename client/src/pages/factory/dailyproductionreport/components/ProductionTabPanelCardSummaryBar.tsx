@@ -42,29 +42,29 @@ export function ProductionTabPanelCardSummaryBar({
   return (
     <ProductionSummaryFormulaScope>
       <Card data-testid="card-summary-bar">
-      <CardContent className="py-3 px-4">
-        {isLoading ? (
-          <div className="flex gap-6 flex-wrap">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-5 w-40" />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {/* Row 1 — money summary */}
-            {showMoneySummary && (
-              <ProductionMoneySummary
-                {...{ isOwner, productionProfitMarginPct, productionProfitValue, valuationMode, formulas }}
-              />
-            )}
+        <CardContent className="py-3 px-4">
+          {isLoading ? (
+            <div className="flex gap-6 flex-wrap">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-5 w-40" />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {/* Row 1 — money summary */}
+              {showMoneySummary && (
+                <ProductionMoneySummary
+                  {...{ isOwner, productionProfitMarginPct, productionProfitValue, valuationMode, formulas }}
+                />
+              )}
 
-            {/* Missing-price diagnostics are intentionally not shown in the Production Overview UI. */}
+              {/* Missing-price diagnostics are intentionally not shown in the Production Overview UI. */}
 
-            {/* Row 2 — weight breakdown */}
-            <ProductionWeightSummary data={data} showMoneySummary={showMoneySummary} formulas={formulas} />
-          </div>
-        )}
-      </CardContent>
+              {/* Row 2 — weight breakdown */}
+              <ProductionWeightSummary data={data} showMoneySummary={showMoneySummary} formulas={formulas} />
+            </div>
+          )}
+        </CardContent>
       </Card>
     </ProductionSummaryFormulaScope>
   );
@@ -89,7 +89,11 @@ function ProductionMoneySummary({
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {valuationMode === "selling" ? "Selling Value" : "Cost Value"}
           </span>
-          <ProductionSummaryMetric className="text-base font-bold text-blue-600 dark:text-blue-400" testId="text-production-value" formula={formulas.value}>
+          <ProductionSummaryMetric
+            className="text-base font-bold text-blue-600 dark:text-blue-400"
+            testId="text-production-value"
+            formula={formulas.value}
+          >
             {formulas.value.result}
           </ProductionSummaryMetric>
         </div>
@@ -99,7 +103,11 @@ function ProductionMoneySummary({
           <div className="w-px h-5 bg-border" />
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weight Cost</span>
-            <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-cost" formula={formulas.weightCost}>
+            <ProductionSummaryMetric
+              className="text-base font-bold"
+              testId="text-weight-cost"
+              formula={formulas.weightCost}
+            >
               {formulas.weightCost.result}
             </ProductionSummaryMetric>
           </div>
@@ -108,7 +116,11 @@ function ProductionMoneySummary({
           <div className="w-px h-5 bg-border" />
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Margin</span>
-            <ProductionSummaryMetric className="text-base font-bold tabular-nums" testId="text-profit-margin" formula={formulas.margin}>
+            <ProductionSummaryMetric
+              className="text-base font-bold tabular-nums"
+              testId="text-profit-margin"
+              formula={formulas.margin}
+            >
               {productionProfitMarginPct.toFixed(1)}%
             </ProductionSummaryMetric>
           </div>
@@ -118,7 +130,10 @@ function ProductionMoneySummary({
   );
 }
 
-function ProductionProfitMetric({ productionProfitValue, formula }: {
+function ProductionProfitMetric({
+  productionProfitValue,
+  formula,
+}: {
   productionProfitValue: number;
   formula: SummaryFormulas["profit"];
 }) {
@@ -133,7 +148,8 @@ function ProductionProfitMetric({ productionProfitValue, formula }: {
               ? "bg-destructive-soft text-destructive-soft-foreground"
               : "bg-muted text-muted-foreground"
         }`}
-        testId="text-profit-value" formula={formula}
+        testId="text-profit-value"
+        formula={formula}
       >
         {productionProfitValue > 0 ? "+" : ""}
         {formula.result}
@@ -149,7 +165,11 @@ function ProductionProfitMetric({ productionProfitValue, formula }: {
   );
 }
 
-function ProductionWeightSummary({ data, showMoneySummary, formulas }: Pick<SummaryState, "data" | "showMoneySummary"> & {
+function ProductionWeightSummary({
+  data,
+  showMoneySummary,
+  formulas,
+}: Pick<SummaryState, "data" | "showMoneySummary"> & {
   formulas: SummaryFormulas;
 }) {
   const origKg = data?.rawMaterial.totalWeightKg ?? 0;
@@ -167,14 +187,22 @@ function ProductionWeightSummary({ data, showMoneySummary, formulas }: Pick<Summ
     >
       <div className="flex items-center gap-2">
         <span className="text-sm font-semibold text-muted-foreground">Productions</span>
-        <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-productions" formula={formulas.productions}>
+        <ProductionSummaryMetric
+          className="text-base font-bold"
+          testId="text-weight-productions"
+          formula={formulas.productions}
+        >
           {fmtKg(productionsKg)}
         </ProductionSummaryMetric>
       </div>
       <span className="text-muted-foreground text-base font-semibold">&#8722;</span>
       <div className="flex items-center gap-2">
         <span className="text-sm font-semibold text-muted-foreground">Original Batches</span>
-        <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-batches" formula={formulas.batches}>
+        <ProductionSummaryMetric
+          className="text-base font-bold"
+          testId="text-weight-batches"
+          formula={formulas.batches}
+        >
           {fmtKg(origKg)}
         </ProductionSummaryMetric>
       </div>
@@ -183,7 +211,8 @@ function ProductionWeightSummary({ data, showMoneySummary, formulas }: Pick<Summ
         <span className="text-sm font-semibold text-muted-foreground">Total</span>
         <ProductionSummaryMetric
           className={`text-base font-bold ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-          testId="text-weight-total" formula={formulas.total}
+          testId="text-weight-total"
+          formula={formulas.total}
         >
           {fmtKg(totalKg)}
         </ProductionSummaryMetric>

@@ -210,11 +210,7 @@ function StatementEntryRow({
       <TableCell
         className={cn(
           "text-end tabular-nums text-sm font-medium",
-          bal > 0
-            ? "text-warning-soft-foreground"
-            : bal < 0
-              ? "text-success-soft-foreground"
-              : "text-muted-foreground"
+          bal > 0 ? "text-warning-soft-foreground" : bal < 0 ? "text-success-soft-foreground" : "text-muted-foreground"
         )}
       >
         {fmtNum(row.runningBalance)}

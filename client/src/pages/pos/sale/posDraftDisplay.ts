@@ -3,6 +3,7 @@ import { draftCurrencyMetadata, projectDraftPrice } from "@shared/posDraftCurren
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { posText } from "@/i18n/catalog/pos";
 import type { PosDraftSummary, SaleRow } from "../pos-components/posTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 export type DraftMoneyView = { activeCurrency: string; exchangeRate: number | null };
 
@@ -50,7 +51,7 @@ export function draftTotalLabel(draft: PosDraftSummary, amount: number, view?: D
   const source = draft.currencyCode;
   if (!source)
     return (
-      amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+      formatNumber(amount, { language: "en", minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
       " (" +
       posText("pos.pOSDialogs.currencyUnrecorded") +
       ")"

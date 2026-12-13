@@ -8553,5 +8553,10 @@
     "en": "Inventory page ${page} failed",
     "ar": "فشل تحميل صفحة المخزون {{0}}",
     "fr": "Échec de la page d’inventaire {{0}}"
+  },
+  {
+    "en": "Historical USD amount unavailable",
+    "ar": "المبلغ التاريخي بالدولار الأمريكي غير متاح",
+    "fr": "Montant historique en USD indisponible"
   }
 ]
