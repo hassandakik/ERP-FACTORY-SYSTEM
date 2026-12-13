@@ -26,6 +26,10 @@ import { formatNum } from "./utils";
  * Keyed on the sale being edited, so leaving edit mode ("New sale") or opening
  * another sale starts from a fresh cart instead of the previous sale's state.
  */
+// Phones save from the sticky bar at the bottom (FactoryPosMobileSheets); a second Save here was a duplicate.
+const COMPLETE_SALE_CLASSES =
+  "gap-1 bg-orange-600 text-white hover:bg-orange-700 max-md:hidden dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2";
+
 export default function FactoryPOS() {
   const editKey = new URLSearchParams(useSearch()).get("edit") ?? "new";
   return <FactoryPOSScreen key={editKey} />;
@@ -78,7 +82,7 @@ function FactoryPOSScreen() {
                 disabled={
                   model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs
                 }
-                className="gap-1 bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2"
+                className={COMPLETE_SALE_CLASSES}
                 data-testid="button-complete-sale"
               >
                 {isSaving ? (

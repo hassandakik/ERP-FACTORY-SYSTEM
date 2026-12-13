@@ -6,7 +6,9 @@ test("production code-agent policy cannot be enabled by a feature flag", async (
   const { isCodeAgentEnabled, requireCodeAgentEnabled } = await import("../server/security/codeAgentPolicy.ts");
   assert.equal(isCodeAgentEnabled({ NODE_ENV: "production" }), false);
   assert.equal(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "1" }), false);
-  assert.equal(isCodeAgentEnabled({ NODE_ENV: "development" }), true);
+  // Opt-in outside production: off without the flag, on only when turned on.
+  assert.equal(isCodeAgentEnabled({ NODE_ENV: "development" }), false);
+  assert.equal(isCodeAgentEnabled({ NODE_ENV: "development", CODE_AGENT_ENABLED: "1" }), true);
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
   try {
@@ -57,5 +59,8 @@ test("production code intents stop before assistant file reads", () => {
   const guard = source.indexOf("effectiveChatIntent(classifiedIntent, access, isCodeAgentEnabled())");
   assert.ok(guard >= 0 && guard < source.indexOf('if (intent === "code_read")'));
   const access = readFileSync(new URL("../server/chat/chatAccess.ts", import.meta.url), "utf8");
-  assert.match(access, /if \(\(classified === "code_read" \|\| classified === "code_edit"\) && !\(codeAgentEnabled && access\.codeAgent\)\)/);
+  assert.match(
+    access,
+    /if \(\(classified === "code_read" \|\| classified === "code_edit"\) && !\(codeAgentEnabled && access\.codeAgent\)\)/
+  );
 });

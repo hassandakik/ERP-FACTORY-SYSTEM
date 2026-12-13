@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { rewriteCssColorMix } from "../build/cssColorMixRewrite";
 import { cssColorMixPlugin } from "../build/viteCssColorMixPlugin";
@@ -33,6 +35,42 @@ describe("build-time color-mix rewrite", () => {
       "hsl(var(--sidebar))"
     );
     expect(rewriteCssColorMix("color-mix(in srgb, hsl(var(--primary)) 74%, #173d8f)")).toBe("hsl(var(--primary))");
+  });
+
+  it("keeps the requested opacity when the colour is a bare CSS variable", () => {
+    expect(rewriteCssColorMix("color-mix(in srgb, var(--card-accent) 18%, transparent)")).toBe(
+      "rgb(from var(--card-accent) r g b / 0.18)"
+    );
+    expect(rewriteCssColorMix("color-mix(in srgb, transparent, var(--x) 27%)")).toBe("rgb(from var(--x) r g b / 0.27)");
+    expect(rewriteCssColorMix("color-mix(in srgb, var(--x) 100%, transparent)")).toBe("var(--x)");
+  });
+
+  it("adds alpha to channel variables wrapped in rgb() and hsl()", () => {
+    expect(rewriteCssColorMix("color-mix(in srgb, rgb(var(--card-accent-c)) 18%, transparent)")).toBe(
+      "rgb(var(--card-accent-c) / 0.18)"
+    );
+    expect(rewriteCssColorMix("color-mix(in srgb, hsl(var(--pt-accent-c)) 48%, transparent)")).toBe(
+      "hsl(var(--pt-accent-c) / 0.48)"
+    );
+  });
+
+  it("keeps app stylesheets in shapes html2canvas can read after the rewrite", () => {
+    const root = join(__dirname, "..", "client", "src");
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name.endsWith(".css")) {
+          const rewritten = rewriteCssColorMix(readFileSync(path, "utf8"));
+          if (/\bfrom\s+var\(/.test(rewritten)) offenders.push(path.slice(root.length + 1));
+        }
+      }
+    };
+    walk(root);
+    // A bare var() mixed with transparent becomes relative colour syntax, which screen capture cannot
+    // parse. Use a channel variable instead: rgb(var(--x-c)) or hsl(var(--x-c)).
+    expect(offenders).toEqual([]);
   });
 
   it("rewrites every color-mix() in a stylesheet", () => {
