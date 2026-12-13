@@ -75,9 +75,6 @@ export async function getJson<T>(url: string): Promise<T> {
   return response.json();
 }
 
-export const money = (value: number | undefined) =>
-  formatNumber(Number(value ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 export const quantity = (value: number | undefined) => formatNumber(Number(value ?? 0), { maximumFractionDigits: 2 });
 
 export function isoDateInput(date: Date) {

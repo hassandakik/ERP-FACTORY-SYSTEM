@@ -432,15 +432,20 @@ function LocationLedger({ control }: { control: InventoryReconciliation["locatio
               id: "ordinary",
               header: "Ordinary stock",
               value: (l) => l.ordinary,
-              cell: (l) => formatDisplayUsd(l.ordinary, 2),
+              format: (value) => formatDisplayUsd(value as string, 2),
             },
             {
               id: "tracked",
               header: "Sack stock",
               value: (l) => l.tracked,
-              cell: (l) => formatDisplayUsd(l.tracked, 2),
+              format: (value) => formatDisplayUsd(value as string, 2),
             },
-            { id: "value", header: "Total value", value: (l) => l.value, cell: (l) => formatDisplayUsd(l.value, 2) },
+            {
+              id: "value",
+              header: "Total value",
+              value: (l) => l.value,
+              format: (value) => formatDisplayUsd(value as string, 2),
+            },
           ]}
           rows={control.locations}
           rowKey={(l) => l.locationId}
