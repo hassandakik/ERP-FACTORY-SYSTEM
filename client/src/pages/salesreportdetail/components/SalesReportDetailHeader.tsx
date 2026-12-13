@@ -112,9 +112,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
             <Button
               variant="ghost"
               size="sm"
-              className={
-                plFilter === "gain" ? "toggle-elevate toggle-elevated text-success-soft-foreground" : "toggle-elevate"
-              }
+              className={plToggleClass(plFilter === "gain", "text-success-soft-foreground")}
               onClick={() => setPlFilter("gain")}
               data-testid="button-filter-gaining"
             >
@@ -124,11 +122,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
             <Button
               variant="ghost"
               size="sm"
-              className={
-                plFilter === "loss"
-                  ? "toggle-elevate toggle-elevated text-destructive-soft-foreground"
-                  : "toggle-elevate"
-              }
+              className={plToggleClass(plFilter === "loss", "text-destructive-soft-foreground")}
               onClick={() => setPlFilter("loss")}
               data-testid="button-filter-losing"
             >
@@ -286,4 +280,8 @@ function ColumnToggleList({
       ))}
     </div>
   );
+}
+
+function plToggleClass(active: boolean, tone: string) {
+  return active ? `toggle-elevate toggle-elevated ${tone}` : "toggle-elevate";
 }

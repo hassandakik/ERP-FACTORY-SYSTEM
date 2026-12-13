@@ -50,16 +50,8 @@ export function RunRow({ run }: { run: BackupRun }) {
               {fmtBytes(run.zipSizeBytes)}
             </span>
           )}
-          {run.status === "success" && (
-            <Badge variant="success" className="border-0">
-              Success
-            </Badge>
-          )}
-          {run.status === "partial_failed" && (
-            <Badge variant="warning" className="border-0">
-              Partial Fail
-            </Badge>
-          )}
+          {run.status === "success" && <Badge variant="success">Success</Badge>}
+          {run.status === "partial_failed" && <Badge variant="warning">Partial Fail</Badge>}
           {run.status === "failed" && (
             <Badge variant="destructive" className="border-0">
               Failed

@@ -216,9 +216,7 @@ export default function SpSetupPanel() {
                   )}
                 </p>
               )}
-              {phase13.blockers?.length > 0 && (
-                <p className="text-xs text-warning-soft-foreground">{phase13.blockers.join(" · ")}</p>
-              )}
+              <SetupBlockers blockers={phase13.blockers} />
             </div>
           )}
 
@@ -288,4 +286,9 @@ export default function SpSetupPanel() {
       </Card>
     </div>
   );
+}
+
+function SetupBlockers({ blockers }: { blockers: string[] | undefined }) {
+  if (!blockers?.length) return null;
+  return <p className="text-xs text-warning-soft-foreground">{blockers.join(" · ")}</p>;
 }

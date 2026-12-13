@@ -42,40 +42,7 @@ export function RawStockFullAuditTab({
         <>
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { label: "Scanned", value: fullAudit.summary.totalContainersScanned, cls: "text-foreground" },
-              { label: "Correct", value: fullAudit.summary.containersCorrect, cls: "text-success-soft-foreground" },
-              {
-                label: "Safe repairs",
-                value: fullAudit.summary.safeRepairsAvailable,
-                cls: "text-destructive-soft-foreground",
-              },
-              {
-                label: "Unresolved FX",
-                value: fullAudit.summary.unresolvedFxContainers,
-                cls: "text-warning-soft-foreground",
-              },
-              {
-                label: "Container cost mismatch",
-                value: fullAudit.summary.containerCostMismatches,
-                cls: "text-destructive-soft-foreground",
-              },
-              {
-                label: "Active RS mismatch",
-                value: fullAudit.summary.activeRawStockMismatches,
-                cls: "text-destructive-soft-foreground",
-              },
-              {
-                label: "Zero-cost sources",
-                value: fullAudit.summary.zeroCostSources,
-                cls: "text-destructive-soft-foreground",
-              },
-              {
-                label: "Nonzero source mismatch",
-                value: fullAudit.summary.nonZeroSourceCostMismatches,
-                cls: "text-destructive-soft-foreground",
-              },
-            ].map(({ label, value, cls }) => (
+            {auditSummaryStats(fullAudit.summary).map(({ label, value, cls }) => (
               <div key={label} className="border rounded-md p-3 bg-card text-center space-y-1">
                 <div className={`text-xl font-bold ${cls}`}>{value}</div>
                 <div className="text-[11px] text-muted-foreground leading-tight">{label}</div>
@@ -150,4 +117,41 @@ export function RawStockFullAuditTab({
       )}
     </div>
   );
+}
+
+function auditSummaryStats(summary: FullAuditResult["summary"]) {
+  return [
+    { label: "Scanned", value: summary.totalContainersScanned, cls: "text-foreground" },
+    { label: "Correct", value: summary.containersCorrect, cls: "text-success-soft-foreground" },
+    {
+      label: "Safe repairs",
+      value: summary.safeRepairsAvailable,
+      cls: "text-destructive-soft-foreground",
+    },
+    {
+      label: "Unresolved FX",
+      value: summary.unresolvedFxContainers,
+      cls: "text-warning-soft-foreground",
+    },
+    {
+      label: "Container cost mismatch",
+      value: summary.containerCostMismatches,
+      cls: "text-destructive-soft-foreground",
+    },
+    {
+      label: "Active RS mismatch",
+      value: summary.activeRawStockMismatches,
+      cls: "text-destructive-soft-foreground",
+    },
+    {
+      label: "Zero-cost sources",
+      value: summary.zeroCostSources,
+      cls: "text-destructive-soft-foreground",
+    },
+    {
+      label: "Nonzero source mismatch",
+      value: summary.nonZeroSourceCostMismatches,
+      cls: "text-destructive-soft-foreground",
+    },
+  ];
 }
