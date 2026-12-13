@@ -89,7 +89,8 @@ export function auditRealtimeWave3(root = repoRoot) {
     /classifyOptionsFor\(/,
     /ledgerCarriesStock\(companyId, toDate\)/,
     /readRetailNetPositionStock\(/,
-    /classifyNetPositionAccounts\(\s*retailStock \? accountsForClassify\.filter/,
+    // Retail stock accounts stay out of classification whenever the retail projection supplies stock.
+    /classifyNetPositionAccounts\(\s*accountsForClassify\.filter\([^\n]*\(!retailStock \|\| !retailStock\.accountIds\.has\(a\.id\)\)/,
     /classifyEquityAccounts\(companyAccounts, accountBalances\)/,
   ]) {
     if (!required.test(standardNetPosition)) {

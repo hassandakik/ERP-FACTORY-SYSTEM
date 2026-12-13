@@ -735,6 +735,13 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Golden Coast sections", ar: "أقسام غولدن كوست", fr: "Sections Golden Coast" },
   { en: "Supplier Partner reports", ar: "تقارير شريك المورد", fr: "Rapports du partenaire fournisseur" },
   { en: "Supplier details", ar: "تفاصيل المورد", fr: "Détails du fournisseur" },
+  // Complete order summary reader (client/src/lib/readCompleteOrderSummary.ts).
+  {
+    en: "Failed to load order summary",
+    ar: "تعذّر تحميل ملخص الطلبات",
+    fr: "Impossible de charger le récapitulatif des commandes",
+  },
+  { en: "Invalid order summary", ar: "ملخص الطلبات غير صالح", fr: "Récapitulatif des commandes non valide" },
 ];
 const entryByVisibleText = new Map<string, SharedEntry>();
 

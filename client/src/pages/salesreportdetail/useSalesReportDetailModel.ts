@@ -1,4 +1,3 @@
-import { apiGet, isApiError } from "@/lib/api/request";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -13,6 +12,33 @@ import type { PLBasis, PLFilter, SalesReportItem } from "./types";
 import { LOCATION_PALETTE } from "./utils";
 import { projectSalesReportItemToZmw } from "./projectSalesReportItemToZmw";
 import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDetailModelHelpers";
+import { apiGetFresh } from "@/lib/api/request";
+
+/** The company's sales report rows, read through the pipeline and checked against the company it was asked for. */
+async function loadSalesReport(apiUrl: string, signal: AbortSignal): Promise<SalesReportItem[]> {
+  const scope = captureCompanyReadSnapshot();
+  const result = await apiGetFresh(
+    apiUrl,
+    (status) =>
+      status === 403
+        ? "Sales financial report is restricted for your account or location."
+        : "Failed to load sales report",
+    { signal }
+  );
+  assertCompanyReadSnapshot(scope);
+  if (!Array.isArray(result)) throw new Error("Invalid sales report response");
+  return result;
+}
+
+/**
+ * A failed refresh withholds the report (an authorization refusal, a company
+ * change or an invalid answer), except a server outage (5xx): the rows already
+ * loaded for this same company and role stay on screen with a warning.
+ */
+function visibleReportItems(items: SalesReportItem[], isError: boolean, error: unknown): SalesReportItem[] {
+  if (!isError) return items;
+  return ((error as { status?: number } | null)?.status ?? 0) >= 500 ? items : [];
+}
 
 export function useSalesReportDetailModel() {
   const handleBack = useBackToParent();
@@ -86,24 +112,13 @@ export function useSalesReportDetailModel() {
     refetch,
   } = useQuery<SalesReportItem[]>({
     queryKey: [apiUrl, { companyId: selectedCompany?.id, role: selectedCompany?.role }],
-    queryFn: async ({ signal }) => {
-      const scope = captureCompanyReadSnapshot();
-      const result = await apiGet<unknown>(apiUrl, { cache: "no-store", signal }).catch((error: unknown) => {
-        if (isApiError(error) && error.status === 403) {
-          throw new Error("Sales financial report is restricted for your account or location.", { cause: error });
-        }
-        throw error;
-      });
-      assertCompanyReadSnapshot(scope);
-      if (!Array.isArray(result)) throw new Error("Invalid sales report response");
-      return result;
-    },
+    queryFn: ({ signal }) => loadSalesReport(apiUrl, signal),
     enabled: !!startDate,
     staleTime: 0,
     refetchOnMount: "always",
   });
 
-  const baseItems = isError ? [] : reportItems;
+  const baseItems = visibleReportItems(reportItems, isError, error);
   const rate = Number(exchangeRate);
   const validRate = Number.isFinite(rate) && rate > 0;
   const allLocked =

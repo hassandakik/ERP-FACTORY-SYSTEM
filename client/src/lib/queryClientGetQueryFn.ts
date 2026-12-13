@@ -104,21 +104,32 @@ export function _testOnly_resetSessionExpired() {
   _sessionVerificationPromise = null;
 }
 
+/**
+ * The error body of a failed response as an object. A body that is not JSON
+ * (for example a Render/proxy 502 HTML page) becomes a clean status message
+ * instead of raw markup in a toast; a JSON body that is not an object (null, a
+ * bare string or number) carries no error fields.
+ */
+async function readErrorData(res: Response) {
+  const text = await res.text();
+  let errorData;
+  try {
+    errorData = JSON.parse(text);
+  } catch {
+    const isHtml = text.trimStart().startsWith("<");
+    const fallback = isHtml
+      ? `Server error (${res.status}${res.statusText ? ` – ${res.statusText}` : ""}). Please try again.`
+      : text || res.statusText;
+    return { message: fallback };
+  }
+  if (!errorData || typeof errorData !== "object")
+    return { message: res.statusText || `Request failed (${res.status})` };
+  return errorData;
+}
+
 export async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = await res.text();
-    let errorData;
-    try {
-      errorData = JSON.parse(text);
-    } catch {
-      // If the body is an HTML page (e.g. a Render/proxy 502 error page) don't
-      // dump raw markup into the toast — show a clean status-code message instead.
-      const isHtml = text.trimStart().startsWith("<");
-      const fallback = isHtml
-        ? `Server error (${res.status}${res.statusText ? ` – ${res.statusText}` : ""}). Please try again.`
-        : text || res.statusText;
-      errorData = { message: fallback };
-    }
+    const errorData = await readErrorData(res);
 
     // Preserve structured API error fields without mass-assigning response data.
     const error: Error &
@@ -192,11 +203,7 @@ export async function readApiJson(
     signal: querySignal,
     on401: unauthorizedBehavior,
     cache,
-  }: {
-    signal?: AbortSignal;
-    on401: UnauthorizedBehavior;
-    cache?: RequestCache;
-  }
+  }: { signal?: AbortSignal; on401: UnauthorizedBehavior; cache?: RequestCache }
 ) {
   // Callers that genuinely need hidden system accounts request
   // ?includeHidden=true explicitly. Do not globally upgrade every Factory

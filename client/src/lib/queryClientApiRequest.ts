@@ -1,5 +1,6 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
 import { offlineError } from "./offline/offlineError";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";

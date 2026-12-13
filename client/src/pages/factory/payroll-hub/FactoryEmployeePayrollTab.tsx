@@ -40,6 +40,49 @@ function payrollColumns(money: ReturnType<typeof useDisplayUsdFormatter>): DataT
   ];
 }
 
+function PayrollSummaryBar({
+  employeeCount,
+  totalMonthlyBase,
+  canRun,
+  previewLoading,
+  onRun,
+}: {
+  employeeCount: number;
+  totalMonthlyBase: number;
+  canRun: boolean;
+  previewLoading: boolean;
+  onRun: () => void;
+}) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+        <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <Users className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
+          <strong className="font-semibold text-foreground tabular-nums">{employeeCount}</strong> active employees
+        </span>
+        <span className="hidden h-7 w-px bg-border sm:block" aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <WalletCards className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
+          Base payroll: <strong className="font-semibold text-foreground tabular-nums">{fmt(totalMonthlyBase)}</strong>
+          /mo
+        </span>
+      </div>
+      {canRun && (
+        <Button
+          onClick={onRun}
+          disabled={previewLoading}
+          data-testid="button-run-payroll"
+          className="h-11 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/25"
+        >
+          {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
+          Run Payroll
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export default function FactoryEmployeePayrollTab() {
   const fmt = useDisplayUsdFormatter();
   const {
@@ -103,31 +146,13 @@ export default function FactoryEmployeePayrollTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
-            <Users className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
-            <strong className="font-semibold text-foreground tabular-nums">{employees.length}</strong> active employees
-          </span>
-          <span className="hidden h-7 w-px bg-border sm:block" aria-hidden="true" />
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
-            <WalletCards className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
-            Base payroll:{" "}
-            <strong className="font-semibold text-foreground tabular-nums">{fmt(totalMonthlyBase)}</strong>/mo
-          </span>
-        </div>
-        {recordChanges.allowed && (
-          <Button
-            onClick={openPayroll}
-            disabled={previewLoading}
-            data-testid="button-run-payroll"
-            className="h-11 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/25"
-          >
-            {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
-            Run Payroll
-          </Button>
-        )}
-      </div>
+      <PayrollSummaryBar
+        employeeCount={employees.length}
+        totalMonthlyBase={totalMonthlyBase}
+        canRun={recordChanges.allowed}
+        previewLoading={previewLoading}
+        onRun={openPayroll}
+      />
 
       {listComplete ? (
         rules.controls

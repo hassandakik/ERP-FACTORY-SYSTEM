@@ -14,8 +14,10 @@ describe("Phase 3 translation completion", () => {
     // 8317 with the row-history reconstruction error codes (#2468); 8325 with
     // the phrases merged on main by 2026-11-13 without updating this count;
     // 8326 when the invoice revert dialog's one question became a title and a
-    // question describing what reverting actually does (2026-12-02).
-    expect(entries).toHaveLength(8326);
+    // question describing what reverting actually does (2026-12-02); 8328 when
+    // the renamed location-delete and stock-import toasts got their entries back
+    // (2026-12-10).
+    expect(entries).toHaveLength(8328);
     expect(new Set(entries.map((entry) => entry.en)).size).toBe(entries.length);
   });
 

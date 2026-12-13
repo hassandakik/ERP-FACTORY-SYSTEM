@@ -5,9 +5,17 @@ import { setAppTimezone } from "@/lib/queryClientGetAppDate";
 afterEach(() => {
   setAppTimezone(null);
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 it("does not clear an overnight cart by reporting a previous-day sale queued", async () => {
+  // The offline POS cash build flag comes from the environment; re-import the real flags with it set.
+  vi.stubEnv("VITE_OFFLINE_POS_CASH_ENABLED", "1");
+  vi.resetModules();
+  const featureFlags = await import("@/lib/featureFlags");
+  expect(featureFlags.OFFLINE_POS_CASH_ENABLED).toBe(true);
+  expect(featureFlags.OFFLINE_MODE_ENABLED).toBe(false);
+
   vi.useFakeTimers({ toFake: ["Date"] });
   // In Beirut it is already December 11 although UTC still says December 10.
   vi.setSystemTime(new Date("2026-12-10T22:01:00Z"));

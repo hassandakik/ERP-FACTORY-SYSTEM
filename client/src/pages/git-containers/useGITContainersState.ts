@@ -44,10 +44,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const [notesFilter, setNotesFilter] = useState("ALL");
   const [sortOrder, setSortOrder] = useState("DEFAULT");
   const [search, setSearch] = useState("");
-  const headerScope = JSON.stringify([user?.id, selectedCompany?.id, allCompanies]);
-  const [headerState, setHeaderState] = useState({ scope: "", query: null as string | null });
-  const headerFilterQuery = headerState.scope === headerScope ? headerState.query : null;
-  const setHeaderFilterQuery = (query: string | null) => setHeaderState({ scope: headerScope, query });
   const [showFilters, setShowFilters] = useState(false);
   const isPhoneLayout = useErpPhoneLayout();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -66,6 +62,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const printRef = useRef<HTMLDivElement>(null);
 
   const { colVis, toggleOtwCol, otwHiddenCount } = useGITColumnVisibility(user?.id);
+  const headerScope = JSON.stringify([user?.id, effectiveRole, selectedCompany?.id, allCompanies, colVis]);
+  const [headerFilterQuery, setHeaderFilterQuery] = useScopedHeaderFilter(headerScope);
 
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];
   const isAllowed = allowedRoles.includes(effectiveRole);
@@ -272,4 +270,13 @@ function useGITColumnVisibility(userId: string | number | undefined) {
   }
   const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
   return { colVis, toggleOtwCol, otwHiddenCount };
+}
+
+// Header filter rules belong to one account, role, company scope and column layout:
+// a change to any of them clears the rule so a hidden column never keeps filtering.
+function useScopedHeaderFilter(scope: string) {
+  const [state, setState] = useState({ scope, query: null as string | null });
+  if (state.scope !== scope) setState({ scope, query: null });
+  const query = state.scope === scope ? state.query : null;
+  return [query, (next: string | null) => setState({ scope, query: next })] as const;
 }

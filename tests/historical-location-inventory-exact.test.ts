@@ -40,6 +40,7 @@ vi.mock("../server/db", async () => {
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 
 describe("historical location inventory", () => {
+  // Raw reads (posted supplier returns, legacy linked receipts) answer empty unless a test says otherwise.
   beforeEach(() => execute.mockReset().mockResolvedValue({ rows: [] }));
 
   it("reverses legacy linked receipts from the historical closing quantity and value", async () => {

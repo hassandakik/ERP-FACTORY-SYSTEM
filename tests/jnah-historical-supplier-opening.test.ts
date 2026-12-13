@@ -6,7 +6,10 @@ import { readJnahHistoricalSupplierOpening } from "../server/services/accounting
 const execute = vi.fn<(query: SQL) => Promise<readonly { amount: string }[]>>();
 
 describe("JNAH historical supplier opening", () => {
-  beforeEach(() => execute.mockReset());
+  beforeEach(() => {
+    execute = vi.spyOn(db, "execute");
+  });
+  afterEach(() => execute.mockRestore());
 
   it("restores the audited opening only before the dated replacement vouchers", async () => {
     execute.mockResolvedValue([{ amount: "43155.00" }]);

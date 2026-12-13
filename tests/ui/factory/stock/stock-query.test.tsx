@@ -1,4 +1,3 @@
-import { ERP_PHONE_LAYOUT_QUERY } from "@/hooks/use-erp-phone-layout";
 /**
  * Stock Query – Factory: inventory in hand by item, finalized sales by item,
  * the KPI totals and averages, the selected item's locations and sales, the
@@ -6,22 +5,30 @@ import { ERP_PHONE_LAYOUT_QUERY } from "@/hooks/use-erp-phone-layout";
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import type { exportOperationalWorkbook as ExportWorkbook } from "@/lib/operationalExcelExport";
 import FactoryStockQueryWorkspace from "@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
+import { ERP_PHONE_LAYOUT_QUERY } from "@/lib/breakpoints";
 
 const viewport = { phone: false };
+// Drive the real phone-layout hook through the media query it reads.
+const realMatchMedia = window.matchMedia;
 beforeEach(() => {
-  vi.stubGlobal("matchMedia", (query: string) => ({
+  window.matchMedia = ((query: string) => ({
     matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
     media: query,
+    onchange: null,
     addEventListener: () => {},
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
-  }));
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+});
+afterEach(() => {
+  window.matchMedia = realMatchMedia;
 });
 
 const downloadBlob = vi.hoisted(() => vi.fn<(blob: Blob, name: string) => void>());

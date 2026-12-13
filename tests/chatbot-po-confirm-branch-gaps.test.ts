@@ -14,6 +14,9 @@ const harness = vi.hoisted(() => ({
   dbInsert: vi.fn(),
   insertValues: vi.fn(),
   loggerError: vi.fn(),
+  enrollmentRows: [] as unknown[],
+  /** Selects other than the enrollment lookup: the order, container and stock reads. */
+  dataSelects: 0,
   queryResults: [] as unknown[],
 }));
 
@@ -79,6 +82,7 @@ vi.mock("../server/lib/logger", () => ({
   },
 }));
 
+import { propertiesPurchasingEnrollments } from "@shared/schema";
 import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
@@ -145,6 +149,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   harness.queryResults.length = 0;
   harness.requireAIActionPermission.mockResolvedValue(null);
+  // Not enrolled in Properties purchasing unless a test says so.
+  harness.enrollmentRows = [];
+  harness.dataSelects = 0;
   harness.logAIAction.mockResolvedValue(undefined);
   harness.listSuppliers.mockResolvedValue([{ id: 10, legalName: "Alpha Supplier" }]);
   harness.getContainerByNumber.mockResolvedValue(null);
@@ -153,7 +160,24 @@ beforeEach(() => {
   harness.getParentCompanyId.mockResolvedValue(null);
   harness.getCompanyById.mockResolvedValue({ id: 7, baseCurrency: "USD", displayCurrency: null });
   harness.clearERPContextCache.mockReturnValue(undefined);
-  harness.dbSelect.mockImplementation(() => queryFor(harness.queryResults.shift() ?? []));
+  // The Properties purchasing enrollment lookup reads its own table; every other
+  // select takes the next queued result.
+  harness.dbSelect.mockImplementation(() => {
+    let value: unknown = [];
+    const query = queryFor(undefined);
+    query.from = vi.fn((table: unknown) => {
+      if (table === propertiesPurchasingEnrollments) {
+        value = harness.enrollmentRows;
+      } else {
+        harness.dataSelects += 1;
+        value = harness.queryResults.shift() ?? [];
+      }
+      return query;
+    });
+    query.then = (resolve: (v: unknown) => unknown, reject: (r: unknown) => unknown) =>
+      Promise.resolve(value).then(resolve, reject);
+    return query;
+  });
   harness.insertValues.mockResolvedValue(undefined);
   harness.dbInsert.mockReturnValue({ values: harness.insertValues });
 });
@@ -198,6 +222,19 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
     expect(harness.listSuppliers).not.toHaveBeenCalled();
   });
 
+  it("refuses a company enrolled in Properties purchasing before looking up suppliers", async () => {
+    harness.enrollmentRows = [{ erpCompanyId: 7, propertiesCompanyId: 8 }];
+    const handler = captureConfirmHandler();
+    const res = responseHarness();
+
+    await handler(confirmRequest(), res);
+
+    expect(res.statusCode).toBe(409);
+    expect(res.body.message).toContain("must be imported in Properties");
+    expect(harness.listSuppliers).not.toHaveBeenCalled();
+    expect(harness.createContainer).not.toHaveBeenCalled();
+  });
+
   it("rejects suppliers outside the visible company supplier set", async () => {
     harness.listSuppliers.mockResolvedValue([{ id: 11, legalName: "Other Supplier" }]);
     const handler = captureConfirmHandler();
@@ -207,7 +244,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
 
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "Supplier not found" });
-    expect(harness.dbSelect).not.toHaveBeenCalled();
+    expect(harness.dataSelects).toBe(0);
   });
 
   it("rejects unresolved line items with their best available names", async () => {
@@ -226,7 +263,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
 
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "2 item(s) still unresolved: Raw Bale, Named Bale" });
-    expect(harness.dbSelect).not.toHaveBeenCalled();
+    expect(harness.dataSelects).toBe(0);
   });
 
   it("blocks a duplicate PO number before looking up or creating a container", async () => {

@@ -132,16 +132,12 @@ export default function FactoryStockBaleList() {
         <PageActions>
           <Badge variant="secondary">{available.length} available</Badge>
           {locked.length > 0 && (
-            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+            <Badge variant="warning">
               <AlertTriangle className="h-3 w-3 me-1" />
               {locked.length} locked in loading
             </Badge>
           )}
-          {reserved.length > 0 && (
-            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
-              {reserved.length} reserved for order
-            </Badge>
-          )}
+          {reserved.length > 0 && <Badge variant="warning">{reserved.length} reserved for order</Badge>}
           <RowsExportMenu
             title={`In Stock Bales ${articleCode}`}
             sheetName="In Stock Bales"
@@ -228,24 +224,15 @@ export default function FactoryStockBaleList() {
                     <td className="px-3 py-2 text-xs text-muted-foreground">{bale.workerName || "—"}</td>
                     <td className="px-3 py-2 text-center">
                       {bale.lockedInLoading ? (
-                        <Badge
-                          variant="outline"
-                          className="text-[11px] px-1.5 h-5 text-warning-soft-foreground border-warning-soft-border"
-                        >
+                        <Badge variant="warning" className="text-[11px] px-1.5 h-5">
                           Loading
                         </Badge>
                       ) : bale.blockedByOrder ? (
-                        <Badge
-                          variant="outline"
-                          className="text-[11px] px-1.5 h-5 text-warning-soft-foreground border-warning-soft-border"
-                        >
+                        <Badge variant="warning" className="text-[11px] px-1.5 h-5">
                           Reserved
                         </Badge>
                       ) : (
-                        <Badge
-                          variant="outline"
-                          className="text-[11px] px-1.5 h-5 text-success-soft-foreground border-success-soft-border"
-                        >
+                        <Badge variant="success" className="text-[11px] px-1.5 h-5">
                           Available
                         </Badge>
                       )}

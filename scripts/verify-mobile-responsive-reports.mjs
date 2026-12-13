@@ -11,8 +11,8 @@ const chart = await read("client/src/components/ui/chart.tsx");
 const statCard = await read("client/src/components/StatCard.tsx");
 const categoryPie = await read("client/src/pages/factory/dailyproductionreport/components/CategoryPieChart.tsx");
 const miniPie = await read("client/src/pages/factory/dailyproductionreport/components/MiniPieChart.tsx");
-const donut = await read("client/src/pages/factory/dailyproductionreport/components/ProductionDonutPlot.tsx");
-const premiumCss = await read("client/src/pages/factory/dailyproductionreport/components/production-overview-premium-kpis.css");
+const donutPlot = await read("client/src/pages/factory/dailyproductionreport/components/ProductionDonutPlot.tsx");
+const premiumChartCss = await read("client/src/pages/factory/dailyproductionreport/components/production-overview-premium-kpis.css");
 const failures = [];
 
 for (const token of [
@@ -57,21 +57,34 @@ for (const [name, contents] of [
     "ResponsiveChartPanel",
     "ResponsiveChartViewport",
     "ResponsiveLegendList",
-    "production-premium-chart-content grid min-w-0",
-    "ProductionDonutPlot",
-    "w-full min-w-0 max-w-",
+    "production-premium-chart-content",
+    "min-w-0",
+    "<ProductionDonutPlot",
   ]) {
     if (!contents.includes(token)) failures.push(`${name} mobile contract missing: ${token}`);
   }
 }
 
-// The Factory charts now render a scalable SVG instead of a Recharts
-// ResponsiveContainer. Verify the shared SVG and the actual phone grid rule.
-for (const token of ['viewBox="0 0 152 116"', 'preserveAspectRatio="xMidYMin meet"', 'aria-label="Production 3D pie chart"']) {
-  if (!donut.includes(token)) failures.push(`Production pie SVG contract missing: ${token}`);
+// Both production charts draw through one SVG plot. It must scale from its
+// viewBox with the column (the role Recharts' minWidth={0}/minHeight={1} had):
+// no fixed pixel width or height, and no Recharts container that could
+// measure a zero-size parent on phones.
+for (const token of ["viewBox=", "preserveAspectRatio="]) {
+  if (!donutPlot.includes(token)) failures.push(`ProductionDonutPlot mobile contract missing: ${token}`);
 }
-if (!/@media\s*\(max-width:\s*420px\)\s*\{\s*\.factory-production-premium\s+\.production-premium-chart-content\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(premiumCss)) {
-  failures.push("Factory production pie and legend must stack on narrow phones");
+if (/<svg\b[^>]*\s(?:width|height)=/.test(donutPlot)) {
+  failures.push("ProductionDonutPlot mobile contract: the SVG must not set a fixed width or height");
+}
+// The legend/plot grid collapses to a single column on phones.
+if (
+  !/@media \(max-width: 420px\) \{\s*\.factory-production-premium \.production-premium-chart-content \{\s*grid-template-columns: minmax\(0, 1fr\);/.test(
+    premiumChartCss
+  )
+) {
+  failures.push("Production chart mobile contract missing: single-column chart content at max-width 420px");
+}
+if (donutPlot.includes("ResponsiveContainer")) {
+  failures.push("ProductionDonutPlot mobile contract: use the viewBox-scaled SVG, not a Recharts container");
 }
 
 for (const contents of [report, chart, statCard]) {

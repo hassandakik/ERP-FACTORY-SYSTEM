@@ -1,4 +1,3 @@
-import { apiGet } from "@/lib/api/request";
 import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
 import {
   pressingHistoryContract,
@@ -9,6 +8,8 @@ import {
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
 import type { PressingReportFilters } from "@shared/pressingReportContracts";
 import { pressingParams } from "../pressing-scanner/pressingReportClient";
+import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 export function PressingHistoryColumnFilter({
   field,
   filters,
@@ -69,10 +70,11 @@ export function PressingHistoryColumnFilter({
         params.set("headerSearch", search);
         params.set("headerOffset", String(offset));
         if (headerFilters) params.set("headerFilters", headerFilters);
-        return apiGet<ColumnFilterOptionsPage>("/api/factory/pressing-machines/report?" + params, {
-          cache: "no-store",
-          signal,
-        });
+        return apiGetFresh<ColumnFilterOptionsPage>(
+          API.factory.pressingReport.path + "?" + params,
+          "Could not load complete pressing column values.",
+          { signal }
+        );
       }}
     />
   );

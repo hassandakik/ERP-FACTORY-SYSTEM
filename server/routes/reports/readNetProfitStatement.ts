@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { computeNetProfitExcelFigures } from "../net-profit-excel/computeNetProfitExcelFigures";
-import { readNetProfitStockValues } from "../net-profit-excel/readNetProfitStockValues";
+import { readNetProfitStockValues } from "../../services/inventory/stock-valuation/readNetProfitStockValues";
 import {
   computeBalancesFromEntries,
   computeStats,
@@ -69,6 +69,6 @@ export async function readNetProfitStatement(req: Request, res: Response) {
       },
     });
   } catch (error: unknown) {
-    return res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }

@@ -68,19 +68,19 @@ export function useContainerDetailDataState(
     } catch (error) {
       toast({ title: "PDF export failed", description: getErrorDetails(error).message, variant: "destructive" });
     }
-  }, [isSupplierPartner, containerId, toast]);
+  }, [containerId, isSupplierPartner, toast]);
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("print") === "true") {
-      // Remove the print param from URL to prevent re-printing on refresh
-      const newUrl = window.location.pathname;
-      window.history.replaceState({}, "", newUrl);
-      // Trigger print after a short delay to allow content to load
-      setTimeout(() => {
-        void handlePrint();
-      }, 1000);
-    }
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("print") !== "true") return;
+    const timer = window.setTimeout(() => {
+      // Consume the one-shot print only when it starts; cleanup/navigation must not print an abandoned page.
+      if (window.location.href !== url.href) return;
+      url.searchParams.delete("print");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      void handlePrint();
+    }, 1000);
+    return () => window.clearTimeout(timer);
   }, [handlePrint]);
 
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });

@@ -1,7 +1,7 @@
-import { db } from "../../db";
-import { storage } from "../../storage";
-import { sumMoney, toMoney } from "../../lib/money";
-import { companyStockValue } from "../inventory/stock-valuation/stockValuation";
+import { db } from "../../../db";
+import { storage } from "../../../storage";
+import { sumMoney, toMoney } from "../../../lib/money";
+import { companyStockValue } from "./stockValuation";
 
 /** Identical stock valuation basis for the statement and workbook. */
 export async function readNetProfitStockValues({

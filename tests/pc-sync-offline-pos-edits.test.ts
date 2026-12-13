@@ -22,6 +22,10 @@ import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { pool, type DbTransaction } from "../server/db";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { capturePhase9PosSaleCancelTx, capturePhase9PosSaleEditTx } from "../server/edge/posOutbox";
 import { phase9PosSaleCancelEnvelope, phase9PosSaleEditEnvelope } from "../server/edge/posSaleEnvelope.mjs";
@@ -36,6 +40,11 @@ const DEVICE = randomUUID();
 const EDIT_KIND = "pos.sale-edit.v1";
 const CANCEL_KIND = "pos.sale-cancel.v1";
 let ctx: TestContext;
+
+/** Runs a raw fixture write in the company's tenant scope, as the app's own writes run. */
+function inCompany<T>(run: () => Promise<T>): Promise<T> {
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(ctx.companyId), run);
+}
 let agent: ReturnType<typeof request.agent>;
 
 function body(kind: string, part: { input?: unknown; envelope?: unknown }, ref: number, operationId = randomUUID()) {
@@ -176,7 +185,9 @@ describe("PC offline POS edits and cancellations: in the cloud", () => {
   it("re-checks the live edit rules: a Manager past their edit days and a cashier elsewhere are held", async () => {
     const sale = await deliveredSale(1_000_000_503);
     // Make the sale three days old in the cloud.
-    await pool.query("UPDATE vouchers SET voucher_date = voucher_date - 3 WHERE id = $1", [sale.cloud]);
+    await inCompany(() =>
+      pool.query("UPDATE vouchers SET voucher_date = voucher_date - 3 WHERE id = $1", [sale.cloud])
+    );
     const old = {
       ...sale,
       date: (await pool.query("SELECT voucher_date::text AS d FROM vouchers WHERE id = $1", [sale.cloud])).rows[0].d,

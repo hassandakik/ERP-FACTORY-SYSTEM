@@ -4309,5 +4309,10 @@
     "en": "Per-person exceptions moved to Individual access in Users & Permissions.",
     "ar": "نُقلت الاستثناءات الخاصة بكل شخص إلى الصلاحيات الفردية في المستخدمون والصلاحيات.",
     "fr": "Les exceptions par personne ont été déplacées vers l’accès individuel dans Utilisateurs et autorisations."
+  },
+  {
+    "en": "This file type is not allowed. Upload an image, PDF or office document instead.",
+    "ar": "نوع الملف هذا غير مسموح به. ارفع صورة أو ملف PDF أو مستند مكتبي بدلاً من ذلك.",
+    "fr": "Ce type de fichier n’est pas autorisé. Téléversez plutôt une image, un PDF ou un document bureautique."
   }
 ]

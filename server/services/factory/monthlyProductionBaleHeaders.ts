@@ -1,6 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
-import { db } from "../../../db";
-import { resultRows } from "../../../lib/queryResult";
+import { db } from "../../db";
+import { resultRows } from "../../lib/queryResult";
 import {
   monthlyBaleContract,
   monthlyBaleFields,

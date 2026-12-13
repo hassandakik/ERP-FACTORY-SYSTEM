@@ -56,6 +56,16 @@ const currentMonthEnd = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, "0")}`;
 };
 
+function groupEmployeesByDepartment(employees: Employee[]) {
+  const map: Record<string, Employee[]> = {};
+  for (const e of employees) {
+    const dept = e.department || "No Department";
+    if (!map[dept]) map[dept] = [];
+    map[dept].push(e);
+  }
+  return map;
+}
+
 export function useFactoryEmployeePayrollTabState() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -158,15 +168,7 @@ export function useFactoryEmployeePayrollTabState() {
     onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
   });
 
-  const grouped = useMemo(() => {
-    const map: Record<string, Employee[]> = {};
-    for (const e of employees) {
-      const dept = e.department || "No Department";
-      if (!map[dept]) map[dept] = [];
-      map[dept].push(e);
-    }
-    return map;
-  }, [employees]);
+  const grouped = useMemo(() => groupEmployeesByDepartment(employees), [employees]);
 
   const totalMonthlyBase = useMemo(
     () => employees.reduce((s, e) => s + parseFloat(e.monthlySalary || "0"), 0),

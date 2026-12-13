@@ -1,4 +1,3 @@
-import { apiGet } from "@/lib/api/request";
 // Extracted from ./ImportCycleDiagnostics.tsx: state, queries and handlers for ImportCycleDiagnostics.
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -6,10 +5,27 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ImportCycleData, DiagnosticsData } from "./importCycleDiagnosticsTypes";
+
+type DetailedAudit = Pick<DiagnosticsData, "reconciliation" | "containerAudit">;
+
+/** The privileged per-container audit, for company admins only, checked for both of its sections. */
+async function loadDetailedAudit(allowed: boolean, signal: AbortSignal): Promise<DetailedAudit> {
+  if (!allowed) throw new Error("Admin access required");
+  const snapshot = captureCompanyReadSnapshot();
+  const result = await apiGetFresh<DetailedAudit>(API.debug.importCycle.path, "Detailed audit could not be loaded", {
+    signal,
+  });
+  assertCompanyReadSnapshot(snapshot);
+  if (!Array.isArray(result.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
+    throw new Error("Detailed audit response is incomplete");
+  return result;
+}
 
 export function useImportCycleDiagnosticsModel() {
   const { formatAmount } = useCurrencyContext();
@@ -40,24 +56,11 @@ export function useImportCycleDiagnosticsModel() {
 
   // Keep the expensive, privileged audit separate from the regular diagnostics summary.
   const canLoadDetailedAudit = hasRolePermission(selectedCompany?.role, "company.admin");
-  const audit = useQuery<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>({
-    queryKey: ["/api/debug/import-cycle", selectedCompany?.id, selectedCompany?.role, appMode],
+  const audit = useQuery<DetailedAudit>({
+    queryKey: [API.debug.importCycle.path, selectedCompany?.id, selectedCompany?.role, appMode],
     enabled: false,
     retry: false,
-    queryFn: async ({ signal }) => {
-      if (!canLoadDetailedAudit) throw new Error("Admin access required");
-      const snapshot = captureCompanyReadSnapshot();
-      const result = await apiGet<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>(
-        "/api/debug/import-cycle",
-        {
-          signal,
-        }
-      );
-      assertCompanyReadSnapshot(snapshot);
-      if (!Array.isArray(result?.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
-        throw new Error("Detailed audit response is incomplete");
-      return result;
-    },
+    queryFn: ({ signal }) => loadDetailedAudit(canLoadDetailedAudit, signal),
   });
   const auditData = canLoadDetailedAudit && !audit.isError && !audit.isFetching ? audit.data : undefined;
 
@@ -71,7 +74,7 @@ export function useImportCycleDiagnosticsModel() {
     onSuccess: (data: { message?: string }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-balance"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-diagnostics"] });
-      queryClient.removeQueries({ queryKey: ["/api/debug/import-cycle"] });
+      queryClient.removeQueries({ queryKey: [API.debug.importCycle.path] });
       toast({ title: "Recalculated", description: data.message ?? "" });
     },
     onError: (e: Error) => toast({ title: "Recalculation failed", description: e.message, variant: "destructive" }),

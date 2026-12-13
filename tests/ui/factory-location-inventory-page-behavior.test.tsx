@@ -209,11 +209,11 @@ describe("factory location inventory page behavior", () => {
     // Bales and KG are combined cards (d64cb5a): the total, then regular and
     // wipers & garbage. Nothing here is a special category, so all of it is regular.
     // The card labels repeat as table headers, so anchor on the card-only split label.
-    const balesCard = screen.getByText("Regular Bales").closest(".rounded-xl");
+    const balesCard = screen.getByText("Regular Bales").closest("[data-responsive-stat-card]");
     expect(balesCard).toHaveTextContent(/Total Bales\s*12/);
     expect(balesCard).toHaveTextContent(/Regular Bales\s*12/);
     expect(balesCard).toHaveTextContent(/Wipers & Garbage Bales\s*0/);
-    const kgCard = screen.getByText("Regular KG").closest(".rounded-xl");
+    const kgCard = screen.getByText("Regular KG").closest("[data-responsive-stat-card]");
     expect(kgCard).toHaveTextContent(/Total KG\s*650/);
     expect(kgCard).toHaveTextContent(/Regular KG\s*650/);
     expect(screen.getByTestId("stat-categories")).toHaveTextContent("2");

@@ -197,9 +197,24 @@ async function reversePaymentTx(
       return { paymentId: payment.id, reversed: true, replayed: true };
     rejectEdit("Payment has already been reversed with a different key");
   }
-  await assertOriginalPaidCompanyPair(tx, payment, pair.id);
+  // Reversal follows ORIGINAL account targets even if the relationship was
+  // disabled or remapped after the real transfer. The payment row is immutable.
+  const [storedPair] = await tx
+    .select()
+    .from(intercompanyRelationshipPolicies)
+    .where(eq(intercompanyRelationshipPolicies.id, pair.id))
+    .for("update");
+  if (
+    !storedPair ||
+    payment.sourceCompanyId !== storedPair.sourceCompanyId ||
+    payment.destinationCompanyId !== storedPair.destinationCompanyId
+  ) {
+    rejectEdit("Original paid company pair is inconsistent");
+  }
   const releases = await releasePaymentAllocationsTx(tx, { paymentId: payment.id, actorUserId: actor.actorUserId });
-  const { currency, src, dst } = await postPairedReversalJournals(tx, payment, input, actor);
+  const currency = payment.transactionCurrency as PaymentCurrency;
+  const { src, dst } = await postPaymentReversalVouchersTx(tx, payment, input, actor, currency);
+  if (src.replayed || dst.replayed) rejectEdit("Payment reversal journals exist without matching reversal record");
   await tx.execute(sql`SELECT set_config('erp.ic_payment_reversal', ${String(payment.id)}, true)`);
   const [updated] = await tx
     .update(intercompanyContainerPayments)
@@ -219,25 +234,13 @@ async function reversePaymentTx(
   await tx.execute(sql.raw("SELECT set_config('erp.ic_payment_reversal','',true)"));
   if (!updated) rejectEdit("Paired payment disappeared during reversal");
   await assertPairedPaymentJournalsTx(tx, updated);
-  await tx.insert(intercompanyAuditEvents).values({
-    eventKey: "ic-payment-reversal:" + payment.id,
-    relationshipId: payment.relationshipId,
-    sourceCompanyId: payment.sourceCompanyId,
-    actorUserId: actor.actorUserId,
-    eventType: "intercompany-paired-cash-reversed",
-    sourceReference: payment.transferReference,
-    payload: {
-      originalPaymentId: payment.id,
-      originalCurrency: currency,
-      historicalRate: payment.historicalRate,
-      reversalDate: input.reversalDate,
-      reversalKey: input.requestKey,
-      reversedAllocations: releases,
-      ...(historical ? { historicalRehearsal: true, noMigrationCreditApplied: true } : {}),
-      ...(committed ? { historicalCommitted: true, noMigrationCreditApplied: true } : {}),
-      sourceReversalVoucherId: src.voucher.id,
-      destinationReversalVoucherId: dst.voucher.id,
-    },
+  await recordPaymentReversalAuditTx(tx, payment, input, actor, {
+    currency,
+    releases,
+    historical,
+    committed,
+    src,
+    dst,
   });
   return {
     paymentId: payment.id,
@@ -248,13 +251,18 @@ async function reversePaymentTx(
   };
 }
 
-async function postPairedReversalJournals(
+type IntercompanyPaymentRow = typeof intercompanyContainerPayments.$inferSelect;
+type ReversalVoucher = Awaited<ReturnType<typeof postErpVoucherTx>>;
+
+// Post the source and destination reversal journals, in that order, against the
+// ORIGINAL payment's accounts and historical rate.
+async function postPaymentReversalVouchersTx(
   tx: DbTransaction,
-  payment: typeof intercompanyContainerPayments.$inferSelect,
+  payment: IntercompanyPaymentRow,
   input: MirroredReversalInput,
-  actor: EditIdentity
+  actor: EditIdentity,
+  currency: PaymentCurrency
 ) {
-  const currency = payment.transactionCurrency as PaymentCurrency;
   const src = await postErpVoucherTx(tx, {
     companyId: payment.sourceCompanyId,
     voucherType: "Payment",
@@ -293,27 +301,42 @@ async function postPairedReversalJournals(
       { supplierId: payment.destinationSupplierId }
     ),
   });
-  if (src.replayed || dst.replayed) rejectEdit("Payment reversal journals exist without matching reversal record");
-  return { currency, src, dst };
+  return { src, dst };
 }
 
-async function assertOriginalPaidCompanyPair(
+async function recordPaymentReversalAuditTx(
   tx: DbTransaction,
-  payment: typeof intercompanyContainerPayments.$inferSelect,
-  pairId: (typeof intercompanyRelationshipPolicies.$inferSelect)["id"]
-) {
-  // Reversal follows ORIGINAL account targets even if the relationship was
-  // disabled or remapped after the real transfer. The payment row is immutable.
-  const [storedPair] = await tx
-    .select()
-    .from(intercompanyRelationshipPolicies)
-    .where(eq(intercompanyRelationshipPolicies.id, pairId))
-    .for("update");
-  if (
-    !storedPair ||
-    payment.sourceCompanyId !== storedPair.sourceCompanyId ||
-    payment.destinationCompanyId !== storedPair.destinationCompanyId
-  ) {
-    rejectEdit("Original paid company pair is inconsistent");
+  payment: IntercompanyPaymentRow,
+  input: MirroredReversalInput,
+  actor: EditIdentity,
+  reversal: {
+    currency: PaymentCurrency;
+    releases: Awaited<ReturnType<typeof releasePaymentAllocationsTx>>;
+    historical: boolean;
+    committed: boolean;
+    src: ReversalVoucher;
+    dst: ReversalVoucher;
   }
+) {
+  const { currency, releases, historical, committed, src, dst } = reversal;
+  await tx.insert(intercompanyAuditEvents).values({
+    eventKey: "ic-payment-reversal:" + payment.id,
+    relationshipId: payment.relationshipId,
+    sourceCompanyId: payment.sourceCompanyId,
+    actorUserId: actor.actorUserId,
+    eventType: "intercompany-paired-cash-reversed",
+    sourceReference: payment.transferReference,
+    payload: {
+      originalPaymentId: payment.id,
+      originalCurrency: currency,
+      historicalRate: payment.historicalRate,
+      reversalDate: input.reversalDate,
+      reversalKey: input.requestKey,
+      reversedAllocations: releases,
+      ...(historical ? { historicalRehearsal: true, noMigrationCreditApplied: true } : {}),
+      ...(committed ? { historicalCommitted: true, noMigrationCreditApplied: true } : {}),
+      sourceReversalVoucherId: src.voucher.id,
+      destinationReversalVoucherId: dst.voucher.id,
+    },
+  });
 }

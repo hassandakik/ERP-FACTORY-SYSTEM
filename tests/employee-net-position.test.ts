@@ -145,6 +145,21 @@ function resHarness() {
   return res;
 }
 
+/** A manual Factory rate (USD per unit) as the fx_rate_quotes reader returns it. */
+function fxQuoteRow(currency: string, usdPerUnit: string) {
+  return {
+    store: "factory",
+    rate_id: 1,
+    currency,
+    quoted_currency: currency,
+    direction: "USD_PER_UNIT",
+    stored_rate: usdPerUnit,
+    effective_date: "2026-01-01",
+    source: "manual",
+    created_at: null,
+  };
+}
+
 describe("Phase 33D employee/factory net position", () => {
   const routes = buildRoutes();
 
@@ -273,7 +288,7 @@ describe("Phase 33D employee/factory net position", () => {
       totalSupplierLiabilities: 8576.06,
       totalSupplierOverpayments: 0,
     });
-    harness.executeResults.push({ rows: [{ currency_code: "EUR", rate_to_usd: "1.12" }] }, { rows: [] });
+    harness.executeResults.push({ rows: [fxQuoteRow("EUR", "1.12")] }, { rows: [] });
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
     await routes.get("GET /api/factory/net-position")!(req(), res);
@@ -306,7 +321,7 @@ describe("Phase 33D employee/factory net position", () => {
       totalSupplierLiabilities: 9494.93,
       totalSupplierOverpayments: 0,
     });
-    harness.executeResults.push({ rows: [{ currency_code: "EUR", rate_to_usd: "1.24" }] }, { rows: [] });
+    harness.executeResults.push({ rows: [fxQuoteRow("EUR", "1.24")] }, { rows: [] });
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
     await routes.get("GET /api/factory/net-position")!(req(), res);
@@ -373,7 +388,7 @@ describe("Phase 33D employee/factory net position", () => {
       ])
     );
 
-    harness.executeResults.push({ rows: [{ currency_code: "CDF", rate_to_usd: "0.00035" }] });
+    harness.executeResults.push({ rows: [fxQuoteRow("CDF", "0.00035")] });
     // A past date: OTW, the order pipeline and worker advances come from the
     // dated services (recorded scans/transitions, dated repayments).
     harness.loadHistoricalPipeline.mockResolvedValue({

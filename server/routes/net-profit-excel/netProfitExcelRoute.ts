@@ -1,6 +1,6 @@
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Express } from "express";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { logAudit } from "../helpers/_helpers";
@@ -14,7 +14,7 @@ import {
   type NetProfitSheetContext,
 } from "../net-profit-excel-sheets/netProfitExcelSheets";
 import { computeNetProfitExcelFigures } from "./computeNetProfitExcelFigures";
-import { readNetProfitStockValues } from "./readNetProfitStockValues";
+import { readNetProfitStockValues } from "../../services/inventory/stock-valuation/readNetProfitStockValues";
 
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
@@ -23,10 +23,8 @@ export function registerNetProfitExcelRoute(app: Express) {
       const {
         companyId,
         companyName,
-        startDate,
         endDate,
         periodLabel,
-        ledgerStock,
         companyAccounts,
         vouchersByMonth,
         sortedMonths,
@@ -38,12 +36,7 @@ export function registerNetProfitExcelRoute(app: Express) {
         importChargesIds,
       } = netProfitExcelFiguresResult;
 
-      const { openingStockValue, closingStockValue } = await readNetProfitStockValues({
-        companyId,
-        startDate,
-        endDate,
-        ledgerStock,
-      });
+      const { openingStockValue, closingStockValue } = await readNetProfitStockValues(netProfitExcelFiguresResult);
       const isoDate = (date: Date) => date.toISOString().split("T")[0];
       const today = isoDate(new Date());
 
@@ -145,7 +138,7 @@ export function registerNetProfitExcelRoute(app: Express) {
       res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Net profit Excel export error:", { error: error });
-      if (!res.headersSent) res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 

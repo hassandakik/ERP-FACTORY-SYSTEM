@@ -94,10 +94,7 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                           ${r.next.costPerKgUsd.toFixed(6)}
                         </TableCell>
                         <TableCell className="text-end">
-                          <Badge variant="outline" className="text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft text-[11px]">
-                            {r.diffPct > 0 ? "+" : ""}
-                            {r.diffPct.toFixed(1)}%
-                          </Badge>
+                          <CostDiffBadge pct={r.diffPct} />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -137,5 +134,17 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
         </div>
       )}
     </>
+  );
+}
+
+function CostDiffBadge({ pct }: { pct: number }) {
+  return (
+    <Badge
+      variant="destructive"
+      className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]"
+    >
+      {pct > 0 ? "+" : ""}
+      {pct.toFixed(1)}%
+    </Badge>
   );
 }

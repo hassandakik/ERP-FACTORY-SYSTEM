@@ -65,9 +65,9 @@ Branch and merge rules: `.github/RELEASE_GOVERNANCE.md`.
 2. **Wait for `Main Certification`** (`.github/workflows/main-certification.yml`)
    to succeed on the exact merged `main` SHA. Render does **not** wait for it:
    the live service auto-deploys every `main` commit that builds. Until the
-   owner switches the service's auto-deploy to "after CI checks pass", a red
+   owner switches the service's auto-deploy to Off for the manual full-certification policy, a red
    `Main Certification` on a deployed commit means production is already
-   running it: decide at once whether to roll back.
+   running it: decide at once whether to roll back. After CI Checks Pass alone cannot guarantee an undispatched manual certification. The production checklist contains the exact-SHA read-only preflight and postdeploy checker.
 3. **Before a release with a non-trivial migration**, note the latest Render
    managed-backup recovery point (next section) and review the pending
    migrations read-only:

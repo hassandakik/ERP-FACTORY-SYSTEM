@@ -16,6 +16,9 @@ const bundled = await build({
   platform: "browser",
   format: "esm",
   target: "es2022",
+  // Vite supplies import.meta.env in a real build; give this bundle the same
+  // production object (no VITE_* flags set, so opt-in rollouts stay off).
+  define: { "import.meta.env": JSON.stringify({ MODE: "production", DEV: false, PROD: true, SSR: false }) },
   write: false,
   logLevel: "warning",
 });

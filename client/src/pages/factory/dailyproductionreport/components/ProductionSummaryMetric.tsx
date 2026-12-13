@@ -14,6 +14,8 @@ import { fmtKg, fmtMoney } from "../utils";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 
 type Formula = { label: string; formula: string; details: string[]; result: string };
+// 20rem wide, never wider than a phone screen less its margins.
+const FORMULA_POPOVER_CLASS = "w-[min(20rem,calc(100vw-2rem))] space-y-2 text-sm";
 type ActiveFormula = { id: string; mode: "hover" | "pinned" } | null;
 const FormulaContext = createContext<{
   active: ActiveFormula;
@@ -23,6 +25,21 @@ const FormulaContext = createContext<{
 export function ProductionSummaryFormulaScope({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ActiveFormula>(null);
   return <FormulaContext.Provider value={{ active, setActive }}>{children}</FormulaContext.Provider>;
+}
+
+function FormulaBreakdown({ formula }: { formula: Formula }) {
+  return (
+    <>
+      <div className="font-semibold">{formula.label} calculation</div>
+      <div className="rounded-md bg-muted p-2 font-medium">{formula.formula}</div>
+      <div className="max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
+        {formula.details.map((detail, index) => (
+          <div key={index}>{detail}</div>
+        ))}
+      </div>
+      <div className="border-t border-border pt-2 font-semibold tabular-nums">Result: {formula.result}</div>
+    </>
+  );
 }
 
 export function ProductionSummaryMetric({
@@ -97,7 +114,7 @@ export function ProductionSummaryMetric({
       <PopoverContent
         aria-label={`${formula.label} calculation`}
         data-testid={`${testId}-formula`}
-        className="w-80 max-w-[calc(100vw-2rem)] space-y-2 text-sm"
+        className={FORMULA_POPOVER_CLASS}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onPointerEnter={cancelHoverClose}
@@ -105,14 +122,7 @@ export function ProductionSummaryMetric({
           if (event.pointerType === "mouse") scheduleHoverClose();
         }}
       >
-        <div className="font-semibold">{formula.label} calculation</div>
-        <div className="rounded-md bg-muted p-2 font-medium">{formula.formula}</div>
-        <div className="max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
-          {formula.details.map((detail, index) => (
-            <div key={index}>{detail}</div>
-          ))}
-        </div>
-        <div className="border-t border-border pt-2 font-semibold tabular-nums">Result: {formula.result}</div>
+        <FormulaBreakdown formula={formula} />
       </PopoverContent>
     </Popover>
   );

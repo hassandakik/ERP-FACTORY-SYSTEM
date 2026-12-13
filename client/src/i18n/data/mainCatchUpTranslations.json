@@ -8418,5 +8418,140 @@
     "en": "Location is outside your report scope",
     "ar": "الموقع خارج نطاق تقريرك",
     "fr": "L’emplacement est hors du périmètre de votre rapport"
+  },
+  {
+    "en": "Offload allocation rounding · TLLU7562412",
+    "ar": "تقريب توزيع التفريغ · TLLU7562412",
+    "fr": "Arrondi de répartition du déchargement · TLLU7562412"
+  },
+  {
+    "en": "Stock value difference · HS0173 and HS0085",
+    "ar": "فرق قيمة المخزون · HS0173 و HS0085",
+    "fr": "Écart de valeur du stock · HS0173 et HS0085"
+  },
+  {
+    "en": "Sales cost field difference · six lines",
+    "ar": "فرق حقل تكلفة المبيعات · ستة أسطر",
+    "fr": "Écart du champ coût des ventes · six lignes"
+  },
+  {
+    "en": "Supplier source",
+    "ar": "مصدر المورد",
+    "fr": "Source fournisseur"
+  },
+  {
+    "en": "Detailed audit could not be loaded",
+    "ar": "تعذّر تحميل التدقيق المفصّل",
+    "fr": "Impossible de charger l’audit détaillé"
+  },
+  {
+    "en": "Detailed audit response is incomplete",
+    "ar": "استجابة التدقيق المفصّل غير مكتملة",
+    "fr": "La réponse de l’audit détaillé est incomplète"
+  },
+  {
+    "en": "Duplicate archive rows",
+    "ar": "صفوف أرشيف مكررة",
+    "fr": "Lignes d’archive en double"
+  },
+  {
+    "en": "Financial figures in this report are restricted for your account.",
+    "ar": "الأرقام المالية في هذا التقرير مقيّدة لحسابك.",
+    "fr": "Les montants financiers de ce rapport sont restreints pour votre compte."
+  },
+  {
+    "en": "Incomplete stock-flow snapshot",
+    "ar": "لقطة حركة المخزون غير مكتملة",
+    "fr": "Instantané des flux de stock incomplet"
+  },
+  {
+    "en": "Invalid archive company or row scope",
+    "ar": "شركة الأرشيف أو نطاق الصف غير صالح",
+    "fr": "Société ou périmètre de ligne d’archive invalide"
+  },
+  {
+    "en": "Invalid location or stock item",
+    "ar": "موقع أو صنف مخزون غير صالح",
+    "fr": "Emplacement ou article de stock invalide"
+  },
+  {
+    "en": "Inventory changed during loading; refresh and retry.",
+    "ar": "تغيّر المخزون أثناء التحميل؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire a changé pendant le chargement ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory cost access changed; export again.",
+    "ar": "تغيّرت صلاحية الوصول إلى تكلفة المخزون؛ صدّر مرة أخرى.",
+    "fr": "L’accès au coût de l’inventaire a changé ; exportez à nouveau."
+  },
+  {
+    "en": "Inventory history authorization is unavailable",
+    "ar": "تفويض سجل المخزون غير متاح",
+    "fr": "L’autorisation de l’historique d’inventaire est indisponible"
+  },
+  {
+    "en": "Inventory is incomplete; refresh and retry.",
+    "ar": "المخزون غير مكتمل؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire est incomplet ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory preview is incomplete or inconsistent; refresh and retry.",
+    "ar": "معاينة المخزون غير مكتملة أو غير متسقة؛ حدّث وأعد المحاولة.",
+    "fr": "L’aperçu de l’inventaire est incomplet ou incohérent ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory returned an invalid or repeated row; refresh and retry.",
+    "ar": "أعاد المخزون صفًا غير صالح أو مكررًا؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire a renvoyé une ligne invalide ou répétée ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory source data is still loading or unavailable; refresh before exporting",
+    "ar": "بيانات مصدر المخزون لا تزال قيد التحميل أو غير متاحة؛ حدّث قبل التصدير",
+    "fr": "Les données source de l’inventaire sont en cours de chargement ou indisponibles ; actualisez avant d’exporter"
+  },
+  {
+    "en": "Location is outside your assigned scope",
+    "ar": "الموقع خارج النطاق المخصص لك",
+    "fr": "L’emplacement est hors de votre périmètre attribué"
+  },
+  {
+    "en": "Report authorization is temporarily unavailable.",
+    "ar": "تفويض التقرير غير متاح مؤقتًا.",
+    "fr": "L’autorisation du rapport est temporairement indisponible."
+  },
+  {
+    "en": "Stock item or location not found",
+    "ar": "لم يُعثر على صنف المخزون أو الموقع",
+    "fr": "Article de stock ou emplacement introuvable"
+  },
+  {
+    "en": "The detailed audit could not be loaded. Retry or check access.",
+    "ar": "تعذّر تحميل التدقيق المفصّل. أعد المحاولة أو تحقق من الصلاحيات.",
+    "fr": "Impossible de charger l’audit détaillé. Réessayez ou vérifiez l’accès."
+  },
+  {
+    "en": "This report requires authorized company-wide or location-specific financial access.",
+    "ar": "يتطلب هذا التقرير صلاحية مالية مصرّحًا بها على مستوى الشركة أو الموقع.",
+    "fr": "Ce rapport nécessite un accès financier autorisé à l’échelle de la société ou de l’emplacement."
+  },
+  {
+    "en": "Unable to load barcodes",
+    "ar": "تعذّر تحميل رموز الباركود",
+    "fr": "Impossible de charger les codes-barres"
+  },
+  {
+    "en": "Unable to load stock archives",
+    "ar": "تعذّر تحميل أرشيفات المخزون",
+    "fr": "Impossible de charger les archives de stock"
+  },
+  {
+    "en": "Unable to resolve report field visibility",
+    "ar": "تعذّر تحديد ظهور حقول التقرير",
+    "fr": "Impossible de déterminer la visibilité des champs du rapport"
+  },
+  {
+    "en": "Inventory page ${page} failed",
+    "ar": "فشل تحميل صفحة المخزون {{0}}",
+    "fr": "Échec de la page d’inventaire {{0}}"
   }
 ]

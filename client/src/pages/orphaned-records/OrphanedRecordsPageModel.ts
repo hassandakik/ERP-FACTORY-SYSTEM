@@ -1,4 +1,3 @@
-import { apiGet } from "@/lib/api/request";
 // Extracted from ./OrphanedRecords.tsx: state, queries and handlers for OrphanedRecordsPage.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -10,8 +9,34 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { OrphanedRecordsResponse, StockGroupArchive } from "./orphanedRecordsTypes";
 import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+
+const isOpenArchiveRow = (row: StockGroupArchive | null, companyId: number) =>
+  !!row &&
+  row.companyId === companyId &&
+  Number.isSafeInteger(row.id) &&
+  row.restoredAt == null &&
+  row.deletedAt == null;
+
+/** The company's open stock-group archives; refuses rows of another company, restored or deleted rows and repeated ids. */
+async function loadStockGroupArchives(companyId: number, signal: AbortSignal): Promise<StockGroupArchive[]> {
+  const snapshot = captureCompanyReadSnapshot();
+  const payload = await apiGetFresh<StockGroupArchive[]>(
+    API.stockGroupArchives.root.path,
+    "Unable to load stock archives",
+    {
+      signal,
+    }
+  );
+  assertCompanyReadSnapshot(snapshot);
+  if (!Array.isArray(payload) || !payload.every((row) => isOpenArchiveRow(row, companyId))) {
+    throw new Error("Invalid archive company or row scope");
+  }
+  if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate archive rows");
+  return payload;
+}
 
 export function useOrphanedRecordsPageModel() {
   const appMode = useAppMode();
@@ -48,28 +73,9 @@ export function useOrphanedRecordsPageModel() {
   });
 
   const archiveQuery = useQuery<StockGroupArchive[]>({
-    queryKey: ["/api/stock-group-archives", company?.id, company?.role, appMode],
+    queryKey: [API.stockGroupArchives.root.path, company?.id, company?.role, appMode],
     enabled: archivesScopeReady,
-    queryFn: async ({ signal }) => {
-      const snapshot = captureCompanyReadSnapshot();
-      const payload = await apiGet<unknown>("/api/stock-group-archives", { cache: "no-store", signal });
-      assertCompanyReadSnapshot(snapshot);
-      if (
-        !Array.isArray(payload) ||
-        payload.some(
-          (row) =>
-            !row ||
-            row.companyId !== company?.id ||
-            !Number.isSafeInteger(row.id) ||
-            row.restoredAt != null ||
-            row.deletedAt != null
-        )
-      ) {
-        throw new Error("Invalid archive company or row scope");
-      }
-      if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate archive rows");
-      return payload;
-    },
+    queryFn: ({ signal }) => loadStockGroupArchives(Number(company?.id), signal),
   });
   const archivesLoading = !archivesScopeReady || archiveQuery.isLoading || archiveQuery.isFetching;
   const archivesError = archiveQuery.isError;
@@ -85,7 +91,7 @@ export function useOrphanedRecordsPageModel() {
     },
     onSuccess: () => {
       toast({ title: "Restored", description: "Stock group inventory restored successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-group-archives"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
       queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     },
@@ -101,7 +107,7 @@ export function useOrphanedRecordsPageModel() {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Archive deleted successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-group-archives"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;

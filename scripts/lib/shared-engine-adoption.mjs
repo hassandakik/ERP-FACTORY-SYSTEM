@@ -51,8 +51,10 @@ export const canonicalEngines = [
     file: accounting + "recordedExchangeRateQuery.ts",
     required: ["server/storage/accounting/exchange-rates.ts"],
   },
+  // Rental posting now reads the canonical, direction-aware quote view. Keep
+  // the runtime adoption requirement on its actual replacement engine.
   {
-    key: "unified-fx-quote-store",
+    key: "exchange-rate-store",
     file: "server/services/fx/exchangeRateService.ts",
     required: ["server/services/rental/rentalPaymentRate.ts"],
   },

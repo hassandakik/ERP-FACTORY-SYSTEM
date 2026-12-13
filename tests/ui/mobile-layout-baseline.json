@@ -21,7 +21,6 @@
     "client/src/pages/factory/productiontargets/ProductionBonusWeeklySheetView.tsx",
     "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceGrid.tsx",
     "client/src/pages/pos/pos-components/POSDialogs.tsx",
-    "client/src/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv.tsx",
     "client/src/pages/settings/PageVisibilityTree.tsx",
     "client/src/pages/settings/RolePermissionMatrixTable.tsx",
     "client/src/pages/stock-transfer-order/StockTransferOrderMatrix.tsx",

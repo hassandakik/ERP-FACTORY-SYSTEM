@@ -10,13 +10,29 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useShippingColumnVisibility } from "../factoryshippingcontainers/hooks/useShippingColumnVisibility";
 import type { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
 import { API } from "@/lib/api/endpoints";
-import { readCompleteOrderSummary, type CompleteOrderList } from "../shared/readCompleteOrderSummary";
+import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
 
 interface AuthMe {
   id: number;
   role?: string;
   currentCompanyId?: number | null;
   companyId?: number | null;
+}
+
+type DonePage = { rows: ShippingRow[]; total: number; totalPages: number };
+
+/** One server page of completed rows: the fallback when the complete list cannot be confirmed. */
+async function readShippingDonePage(donePage: number, signal: AbortSignal): Promise<DonePage> {
+  const response = await fetch(LIST_KEY + "?isDone=true&page=" + donePage + "&pageSize=100", {
+    credentials: "include",
+    signal,
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Failed to load completed shipping containers");
+  const rows: ShippingRow[] = await response.json();
+  const total = Number(response.headers.get("X-Total-Count")) || rows.length;
+  const totalPages = Number(response.headers.get("X-Total-Pages")) || (total > 0 ? 1 : 0);
+  return { rows, total, totalPages };
 }
 
 export function useFactoryShippingContainersData({
@@ -209,24 +225,9 @@ function useCompletedShippingRows(
     data: donePageData,
     isLoading: donePageLoading,
     isError: donePageError,
-  } = useQuery<{
-    rows: ShippingRow[];
-    total: number;
-    totalPages: number;
-  }>({
+  } = useQuery<DonePage>({
     queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
-    queryFn: async ({ signal }) => {
-      const response = await fetch(LIST_KEY + "?isDone=true&page=" + donePage + "&pageSize=100", {
-        credentials: "include",
-        signal,
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error("Failed to load completed shipping containers");
-      const rows: ShippingRow[] = await response.json();
-      const total = Number(response.headers.get("X-Total-Count")) || rows.length;
-      const totalPages = Number(response.headers.get("X-Total-Pages")) || (total > 0 ? 1 : 0);
-      return { rows, total, totalPages };
-    },
+    queryFn: ({ signal }) => readShippingDonePage(donePage, signal),
     enabled: useFallback && Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
   });

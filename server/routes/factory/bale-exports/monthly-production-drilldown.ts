@@ -12,7 +12,7 @@ import {
   monthlyBaleFacet,
   monthlyBaleFilteredRows,
   parseMonthlyBaleHeaderRequest,
-} from "../../../services/factory/bale-exports/monthly-production-bale-headers";
+} from "../../../services/factory/monthlyProductionBaleHeaders";
 
 type Row = Record<string, unknown>;
 type Period = { productId: number; months: string[] };

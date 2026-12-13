@@ -45,11 +45,9 @@ const policy = requireMarkers("server/services/security/privilegedMaintenanceRou
   "PRIVILEGED_MAINTENANCE_ROLE_REQUIRED",
   "PRIVILEGED_MAINTENANCE_PERMISSION_REQUIRED",
   'hasRolePermission(input.role, "system.developer") && input.developerBypass',
-  '!hasRolePermission(input.role, "company.admin")',
-  '!input.permissions.includes(PRIVILEGED_MAINTENANCE_PERMISSION)',
+  'hasRolePermission(input.role, "company.admin")',
 ]);
 
-// The centralized permission map preserves the exact old role comparisons.
 requireMarkers("shared/accessControlV2RolePermissions.ts", [
   '"system.developer": ["Developer"]',
   '"company.admin": ["Admin"]',

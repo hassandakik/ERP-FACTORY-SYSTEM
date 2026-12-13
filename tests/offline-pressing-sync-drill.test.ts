@@ -420,6 +420,8 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
       // Lost ACK: replay returns the stored receipt and posts nothing new.
       const replay = await applyStagedEventOnce(client, { ...approval, sequence: "5" }, handlers);
       expect(replay).toMatchObject({ replayed: true, outcome: "cloud-applied", cloudRef: fifth.rows[0].cloud_ref });
+      const committedScope = await client.query("SELECT current_setting('app.current_company_id', true) AS scope");
+      expect(committedScope.rows[0].scope || "").toBe("");
       await expect(applyPendingStagedEvents(client, approval, handlers)).rejects.toThrow(
         "PHASE9_PRESSING_ALREADY_CONFIRMED"
       );

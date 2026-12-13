@@ -45,16 +45,16 @@ export function PosTransferOrdersContent({
                 <span className="text-xs text-muted-foreground">{formatDate(transfer.voucherDate)}</span>
                 {transfer.inventoryApplied ? (
                   <Badge
-                    variant="secondary"
-                    className="gap-1 border border-success-soft-border bg-success-soft text-xs text-success-soft-foreground"
+                    variant="success"
+                    className="gap-1 border text-xs"
                     data-testid={"badge-applied-" + transfer.voucherId}
                   >
                     <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> {t("pos.posTransferOrdersContent.applied")}
                   </Badge>
                 ) : (
                   <Badge
-                    variant="secondary"
-                    className="gap-1 border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground"
+                    variant="warning"
+                    className="gap-1 border text-xs"
                     data-testid={"badge-pending-" + transfer.voucherId}
                   >
                     <Clock className="h-3 w-3" aria-hidden="true" /> {t("pos.posTransferOrdersContent.pending")}

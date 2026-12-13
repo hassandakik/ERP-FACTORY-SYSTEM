@@ -3,6 +3,7 @@ import { ViewUsd } from "@/components/ViewUsd";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/formatNumber";
 import { apiNumber, type MixBatchSource } from "./types";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 
 function MixBatchSourceRow({ src, sourcesTotalKg }: { src: MixBatchSource; sourcesTotalKg: number }) {
   const srcKg = apiNumber(src.weightKg);
@@ -44,6 +45,8 @@ function MixBatchSourceRow({ src, sourcesTotalKg }: { src: MixBatchSource; sourc
 
 export function MixBatchSourcesTable({ mixBatchSources }: { mixBatchSources: MixBatchSource[] }) {
   const sourcesTotalKg = mixBatchSources.reduce((sum, src) => sum + apiNumber(src.weightKg), 0);
+  // The amounts below follow the viewing currency, so the header names it.
+  const { currencyCode } = useUsdReportProjection();
   return (
     <div>
       <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
@@ -64,7 +67,7 @@ export function MixBatchSourcesTable({ mixBatchSources }: { mixBatchSources: Mix
                   Weight
                 </th>
                 <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Cost / kg
+                  Cost / kg ({currencyCode})
                 </th>
                 <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Total

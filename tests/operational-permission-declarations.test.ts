@@ -85,6 +85,10 @@ const REVIEWED_UNGUARDED_ROUTES: Record<string, string> = {
     "Reads the company's workbook colours and logo so exports can be styled; it produces no export.",
   "PUT /api/excel-export/appearance":
     "Admin/Developer-only save of the workbook appearance settings (the route's own requireRole guard and effective-role check); it produces no export.",
+  "GET /api/export-jobs/:id":
+    "Status of a background export job (server/lib/exportWorker/exportJobs.ts). getExportJob returns only a job owned by the session user; the job itself is created by an export route that already enforces its export permission (e.g. GET /api/stats/group-net-position-excel).",
+  "GET /api/export-jobs/:id/download":
+    "Download of the finished bytes of the session user's own background export job; another user's job reads as 404. The export permission is enforced when the job is started, not re-derived here.",
   "GET /api/pos/shifts/current":
     "Registered before GET /api/pos/shifts/:id; any POS user reads their own open shift, so it must not inherit the shift-summary permission.",
 };
