@@ -70,7 +70,8 @@ function FactoryReservationFields({ model }: { model: SackManagementModel }) {
 export function SackDraftSection({ model }: { model: SackManagementModel }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const { error, suppliers, locations, source, setSource, external, save, valid, disabled } = model;
+  const { error, suppliers, locations, source, setSource, external, save, valid, disabled, invoiceBatch, importNotice } = model;
+  const invoiceMode = source === "external" && invoiceBatch !== null;
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <h3 className="font-semibold">{t("retail.sackIntakeSections.importSack")}</h3>
@@ -96,6 +97,7 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
       ) : (
         <ExternalSackReceiptFields
           form={external}
+          invoiceMode={invoiceMode}
           disabled={disabled}
           suppliers={suppliers.data ?? []}
           locations={locations.data ?? []}
@@ -103,8 +105,9 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
       )}
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
         <Plus className="me-2 h-4 w-4" />
-        {save.isPending ? "Saving…" : "Import sack / save draft"}
+        {save.isPending ? "Saving…" : invoiceMode ? `Import ${invoiceBatch.sacks.length} separate sacks` : "Import sack / save draft"}
       </Button>
+      {importNotice && <p role="status" className="text-sm">{importNotice}</p>}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
