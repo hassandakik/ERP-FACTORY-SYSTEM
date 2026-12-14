@@ -1,6 +1,5 @@
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import type { LocationSales, POSTransaction } from "./types";
 import { useAnalyticsLegacyFilters } from "./useAnalyticsLegacyFilters";
 
@@ -96,7 +95,10 @@ export function useAnalyticsLegacySalesData() {
     queryKey: ["/api/financial/sales", selectedCompany?.id, dateRange],
     queryFn: async () => {
       const params = new URLSearchParams(dateRange as Record<string, string>);
-      const response = await apiRequest("GET", `/api/financial/sales?${params}`);
+      const response = await fetch(`/api/financial/sales?${params}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch sales data");
       return response.json();
     },
     enabled: !!selectedCompany,
@@ -123,19 +125,13 @@ export function useAnalyticsLegacySalesData() {
 
   const detailsDateRange = getDetailsDateRange();
   const { data: transactions = [], isLoading: transactionsLoading } = useQuery<POSTransaction[]>({
-    queryKey: [
-      "/api/financial/sales",
-      selectedCompany?.id,
-      selectedLocationForDetails,
-      "transactions",
-      detailsDateRange,
-    ],
+    queryKey: ["/api/financial/sales", selectedCompany?.id, selectedLocationForDetails, "transactions", detailsDateRange],
     queryFn: async () => {
       const params = new URLSearchParams(detailsDateRange as Record<string, string>);
-      const response = await apiRequest(
-        "GET",
-        `/api/financial/sales/${selectedLocationForDetails}/transactions?${params}`
-      );
+      const response = await fetch(`/api/financial/sales/${selectedLocationForDetails}/transactions?${params}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch transactions");
       return response.json();
     },
     enabled: !!selectedLocationForDetails,
