@@ -61,7 +61,7 @@ describe("purgeUnsafeFactoryLoadingScans", () => {
     expect(removed).toBe(2);
     const remaining = JSON.parse(window.localStorage.getItem(QUEUE_KEY) as string);
     expect(remaining).toHaveLength(2);
-    expect(remaining.every((i: { url: string }) => i.url !== "/api/factory/customer-orders/5/bales" || i.method === "GET")).toBe(true);
+    expect(remaining.every((i: { url: string; method: string }) => i.url !== "/api/factory/customer-orders/5/bales" || i.method === "GET")).toBe(true);
   });
 
   it("dispatches a prune event when something was removed", () => {

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProductionTargetBonusHistoryRow } from "@shared/productionTargetBonusReporting";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { ProductionBonusHistoryPanel } from "@/pages/factory/productiontargets/ProductionBonusHistoryPanel";
-import { renderPage, respond, type RenderedPage } from "../../pageHarness";
+import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE, choose } from "../invoices/factoryTestKit";
 import { pinClock } from "./productionTargetsPage";
 
@@ -72,7 +72,7 @@ const awards = [
   }),
 ];
 
-function mount(api?: Parameters<typeof renderPage>[1]["api"]): RenderedPage {
+function mount(api?: RenderPageOptions["api"]): RenderedPage {
   return renderPage(<ProductionBonusHistoryPanel />, {
     appMode: "factory",
     axe: FACTORY_AXE,
