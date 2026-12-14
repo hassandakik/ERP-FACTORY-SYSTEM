@@ -92,9 +92,12 @@ describe("user presence updates", () => {
       await profile(world.userId, world.companyId, "Self");
       await profile(duplicate, world.companyId, "Old Name");
       await profile(duplicate, otherCompany, "Actual Name");
-      // A user with no name in the active company can use a saved name in another company.
+      // A placeholder in the active company must not hide a real name elsewhere.
+      await profile(local, world.companyId, "  uSeR  ");
       await profile(local, otherCompany, "Fallback Name");
-      await profile(unnamed, otherCompany, "   ");
+      // If all profiles are blank or placeholders, do not return a username.
+      await profile(unnamed, world.companyId, "   ");
+      await profile(unnamed, otherCompany, "User");
       await profile(sameName, otherCompany, "Actual Name");
       await session(duplicate, "old", world.companyId, 60);
       await session(duplicate, "latest", otherCompany, 10);
