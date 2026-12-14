@@ -62,6 +62,15 @@ async function resolveJournalCompanies(
   return { allowedCompanyIds, targetCompanyIds };
 }
 
+/** Names of the caller's authorized companies, for the journal's company picker. */
+function journalCompanyNames(allowedCompanyIds: number[]) {
+  return db
+    .select({ id: companies.id, name: companies.name })
+    .from(companies)
+    .where(inArray(companies.id, allowedCompanyIds))
+    .orderBy(companies.name);
+}
+
 export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth: RequestHandler) {
   app.get("/api/global/transactions", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -105,12 +114,7 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
         ...headerRequest,
       });
       if (headerRequest.facet) return res.json(journal);
-      const companyRows = await db
-        .select({ id: companies.id, name: companies.name })
-        .from(companies)
-        .where(inArray(companies.id, allowedCompanyIds))
-        .orderBy(companies.name);
-      return res.json({ ...journal, companies: companyRows });
+      return res.json({ ...journal, companies: await journalCompanyNames(allowedCompanyIds) });
     } catch (error) {
       logger.error("[CentralGlobalTransactions]", { error });
       return res.status(500).json({ message: "Failed to fetch global transactions" });
