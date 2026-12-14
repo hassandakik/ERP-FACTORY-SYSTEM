@@ -135,6 +135,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
     },
     onError: (e: ClientErrorLike) => {
       toast({ title: "Could not post due accruals", description: e.message, variant: "destructive" });

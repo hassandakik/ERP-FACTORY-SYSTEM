@@ -103,7 +103,7 @@ function BulkPaymentDialog({
       });
       return (await response.json()) as BulkPaymentResponse;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       bulkRequest.current = null;
       const confirmed = data.results.filter((row) => !row.error && !!row.paymentGroupId);
       const failed = data.results.filter((row) => !!row.error);
@@ -112,6 +112,7 @@ function BulkPaymentDialog({
 
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
 
       if (failed.length > 0 || incomplete) {
         // A bulk call may partially succeed. Never resend already-posted

@@ -90,6 +90,7 @@ export function PaymentForm({
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
       setForm((f) => ({ ...f, amount: "", notes: "" }));
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
