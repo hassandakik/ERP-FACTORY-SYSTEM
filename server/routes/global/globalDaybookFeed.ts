@@ -10,6 +10,20 @@
 import { pool } from "../../db";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { operationalHistoricalSupplierGlobalExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
+import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
+import {
+  globalJournalColumnFields,
+  globalJournalColumnKinds,
+  type GlobalJournalColumnField,
+} from "@shared/globalJournalColumnHeaders";
+import {
+  columnFacetSql,
+  columnHeaderOrder,
+  columnHeaderWhere,
+  facetPage,
+  type HeaderBind,
+  type HeaderSqlColumns,
+} from "../../lib/columnHeaderSql";
 
 type JournalInput = {
   targetCompanyIds: number[];
@@ -21,13 +35,104 @@ type JournalInput = {
   search?: string;
   page: number;
   limit: number;
+  /** Header rules, applied after the toolbar scope and before COUNT/LIMIT. */
+  headers?: ColumnHeaderFilters<GlobalJournalColumnField>;
+  /** When set, return one page of distinct values for this field instead of rows. */
+  facet?: { field: GlobalJournalColumnField; search: string; offset: number };
 };
 
+/** Header expressions over the `combined` CTE columns; all text-valued. */
+const journalColumns: HeaderSqlColumns<GlobalJournalColumnField> = {
+  fields: globalJournalColumnFields,
+  kinds: globalJournalColumnKinds,
+  expressions: {
+    company: `"companyName"`,
+    voucherNumber: `"voucherNumber"`,
+    type: `"voucherType"`,
+    date: `to_char("voucherDate", 'YYYY-MM-DD')`,
+    currency: "currency",
+    description: "description",
+  },
+};
+
+const JOURNAL_ORDER = `LOWER("companyName") ASC, "companyId" ASC,
+      CASE
+        WHEN LOWER(TRIM("voucherType")) = 'payment' THEN 0
+        WHEN LOWER(TRIM("voucherType")) = 'receipt' THEN 1
+        WHEN LOWER(TRIM("voucherType")) = 'journal' THEN 2
+        WHEN LOWER(TRIM("voucherType")) IN ('sale', 'sales') THEN 3
+        WHEN LOWER(TRIM("voucherType")) = 'purchase' THEN 4
+        WHEN LOWER(REPLACE(TRIM("voucherType"), ' ', '')) = 'stocktransfer' THEN 5
+        WHEN LOWER(TRIM("voucherType")) = 'offload' THEN 6
+        ELSE 7
+      END ASC,
+      CASE
+        WHEN LOWER(TRIM("voucherType")) IN ('sale', 'sales') THEN 'sales'
+        WHEN LOWER(REPLACE(TRIM("voucherType"), ' ', '')) = 'stocktransfer' THEN 'stock transfer'
+        ELSE LOWER(TRIM("voucherType"))
+      END ASC,
+      "voucherDate" DESC, id DESC`;
+
+/**
+ * Runs the page, count and summary over the scoped `combined` CTE. Header rules
+ * narrow only the page and count (`filtered`); the per-company debit/credit
+ * summary keeps the toolbar scope, so posted totals never follow a header rule.
+ */
+async function runJournalQueries(
+  cte: string,
+  values: unknown[],
+  bind: HeaderBind,
+  input: Pick<JournalInput, "page" | "limit" | "headers" | "facet">
+) {
+  const { page, limit, headers, facet } = input;
+  // Positional parameters: the scope binds first, then header rules, then paging.
+  const scopeValues = values.slice();
+  const where = headers ? columnHeaderWhere(journalColumns, headers, bind, facet?.field) : "TRUE";
+  const filteredCte = `${cte}, filtered AS (SELECT * FROM combined WHERE ${where})`;
+  if (facet) {
+    const sql = `${filteredCte}, ${columnFacetSql(journalColumns, { ...facet, source: "filtered" }, bind)}`;
+    return facetPage((await pool.query(sql, values)).rows, facet.offset);
+  }
+  const filteredValues = values.slice();
+  const pageSql = `${filteredCte}
+    SELECT * FROM filtered
+    -- Group globally before LIMIT/OFFSET, so a voucher type is not intermixed
+    -- with other types from the same company across consecutive pages.
+    ORDER BY ${columnHeaderOrder(journalColumns, headers)}${JOURNAL_ORDER}
+    LIMIT ${bind(limit)} OFFSET ${bind((page - 1) * limit)}`;
+  const [pageResult, countResult, summaryResult] = await Promise.all([
+    pool.query(pageSql, values),
+    pool.query(`${filteredCte} SELECT COUNT(*)::integer AS total FROM filtered`, filteredValues),
+    pool.query(
+      `${cte}
+      SELECT
+        j."companyId" AS "companyId",
+        j."companyName" AS "companyName",
+        j.currency AS currency,
+        COUNT(DISTINCT (j."entryType", j.id))::integer AS "voucherCount",
+        COALESCE(SUM(CASE WHEN ve.debit_amount > 0 THEN ve.debit_amount ELSE 0 END), 0)::text AS "totalDebits",
+        COALESCE(SUM(CASE WHEN ve.credit_amount > 0 THEN ve.credit_amount ELSE 0 END), 0)::text AS "totalCredits"
+      FROM combined j
+      LEFT JOIN voucher_entries ve
+        ON j."entryType" = 'voucher' AND ve.voucher_id = j.id
+      GROUP BY j."companyId", j."companyName", j.currency
+      ORDER BY j."companyName"`,
+      scopeValues
+    ),
+  ]);
+
+  const total = Number(countResult.rows[0]?.total ?? 0);
+  return {
+    vouchers: pageResult.rows,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+    summary: summaryResult.rows,
+  };
+}
+
 export async function getGlobalDaybookFeed(input: JournalInput) {
-  const {
-    targetCompanyIds, startDate, endDate, voucherType, currency,
-    optional, search, page, limit,
-  } = input;
+  const { targetCompanyIds, startDate, endDate, voucherType, currency, optional, search } = input;
 
   const values: unknown[] = [targetCompanyIds];
   const bind = (value: unknown) => {
@@ -100,7 +205,7 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
   voucherWhere.push(
     "v.voucher_number NOT LIKE 'SP-OTW-REV-%'",
     "v.voucher_number NOT LIKE 'SP-STOCK-%'",
-    "v.voucher_number NOT LIKE 'SP-OPNSTK-%'",
+    "v.voucher_number NOT LIKE 'SP-OPNSTK-%'"
   );
 
   const cte = `
@@ -157,53 +262,5 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
       WHERE ${offloadWhere.join(" AND ")}
     )`;
 
-  const pageValues = [...values, limit, (page - 1) * limit];
-  const pageSql = `${cte}
-    SELECT * FROM combined
-    -- Group globally before LIMIT/OFFSET, so a voucher type is not intermixed
-    -- with other types from the same company across consecutive pages.
-    ORDER BY LOWER("companyName") ASC, "companyId" ASC,
-      CASE
-        WHEN LOWER(TRIM("voucherType")) = 'payment' THEN 0
-        WHEN LOWER(TRIM("voucherType")) = 'receipt' THEN 1
-        WHEN LOWER(TRIM("voucherType")) = 'journal' THEN 2
-        WHEN LOWER(TRIM("voucherType")) IN ('sale', 'sales') THEN 3
-        WHEN LOWER(TRIM("voucherType")) = 'purchase' THEN 4
-        WHEN LOWER(REPLACE(TRIM("voucherType"), ' ', '')) = 'stocktransfer' THEN 5
-        WHEN LOWER(TRIM("voucherType")) = 'offload' THEN 6
-        ELSE 7
-      END ASC,
-      CASE
-        WHEN LOWER(TRIM("voucherType")) IN ('sale', 'sales') THEN 'sales'
-        WHEN LOWER(REPLACE(TRIM("voucherType"), ' ', '')) = 'stocktransfer' THEN 'stock transfer'
-        ELSE LOWER(TRIM("voucherType"))
-      END ASC,
-      "voucherDate" DESC, id DESC
-    LIMIT $${values.length + 1} OFFSET $${values.length + 2}`;
-  const [pageResult, countResult, summaryResult] = await Promise.all([
-    pool.query(pageSql, pageValues),
-    pool.query(`${cte} SELECT COUNT(*)::integer AS total FROM combined`, values),
-    pool.query(`${cte}
-      SELECT
-        j."companyId" AS "companyId",
-        j."companyName" AS "companyName",
-        j.currency AS currency,
-        COUNT(DISTINCT (j."entryType", j.id))::integer AS "voucherCount",
-        COALESCE(SUM(CASE WHEN ve.debit_amount > 0 THEN ve.debit_amount ELSE 0 END), 0)::text AS "totalDebits",
-        COALESCE(SUM(CASE WHEN ve.credit_amount > 0 THEN ve.credit_amount ELSE 0 END), 0)::text AS "totalCredits"
-      FROM combined j
-      LEFT JOIN voucher_entries ve
-        ON j."entryType" = 'voucher' AND ve.voucher_id = j.id
-      GROUP BY j."companyId", j."companyName", j.currency
-      ORDER BY j."companyName"`, values),
-  ]);
-
-  const total = Number(countResult.rows[0]?.total ?? 0);
-  return {
-    vouchers: pageResult.rows,
-    total,
-    page,
-    totalPages: Math.ceil(total / limit),
-    summary: summaryResult.rows,
-  };
+  return runJournalQueries(cte, values, bind, input);
 }

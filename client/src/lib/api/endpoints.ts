@@ -72,6 +72,9 @@ export const API = {
   daybook: {
     root: resource("/api/daybook"),
   },
+  globalTransactions: {
+    root: resource("/api/global/transactions"),
+  },
   debug: {
     importCycle: resource("/api/debug/import-cycle"),
   },

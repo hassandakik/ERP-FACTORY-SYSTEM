@@ -6,9 +6,60 @@ import { logger } from "../../lib/logger";
 import { requireNonPOS } from "../../auth";
 import { resolveAllowedGlobalCompanyIds } from "../../services/security/globalCompanyScopeService";
 import { getGlobalDaybookFeed } from "./globalDaybookFeed";
+import { globalJournalColumnContract } from "@shared/globalJournalColumnHeaders";
+import { parseFacetRequest } from "../../lib/columnHeaderSql";
 
-function emptyResult(page: number) {
+/** Header rules and an optional facet request; null when either is malformed. */
+function parseJournalHeaderRequest(query: Record<string, unknown>) {
+  const headers = globalJournalColumnContract.parse(query.headerFilters);
+  const facet = parseFacetRequest(query, globalJournalColumnContract.isField);
+  if (!headers || facet === "invalid") return null;
+  return { headers, facet: facet ?? undefined };
+}
+
+function emptyResult(page: number, facet: boolean) {
+  if (facet) return { values: [], nextOffset: null };
   return { vouchers: [], total: 0, page, totalPages: 0, summary: [], companies: [] };
+}
+
+/** The caller's authorized companies for the feed, and the requested subset; null when empty. */
+async function resolveJournalCompanies(
+  userId: string,
+  role: string,
+  includeFactory: boolean,
+  companyIdsParam: string | undefined
+): Promise<{ allowedCompanyIds: number[]; targetCompanyIds: number[] } | null> {
+  let allowedCompanyIds = await resolveAllowedGlobalCompanyIds(userId, role);
+  if (allowedCompanyIds.length === 0) return null;
+
+  if (!includeFactory) {
+    const rows = await db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(
+        and(
+          inArray(companies.id, allowedCompanyIds),
+          or(
+            eq(companies.companyType, "erp"),
+            eq(companies.companyType, "properties"),
+            eq(companies.companyType, "supplier_partner")
+          )
+        )
+      );
+    allowedCompanyIds = rows.map((row) => row.id);
+    if (allowedCompanyIds.length === 0) return null;
+  }
+
+  let targetCompanyIds = allowedCompanyIds;
+  if (companyIdsParam && companyIdsParam !== "all") {
+    const requested = companyIdsParam
+      .split(",")
+      .map((value) => Number.parseInt(value, 10))
+      .filter((value) => Number.isSafeInteger(value) && value > 0);
+    targetCompanyIds = requested.filter((companyId) => allowedCompanyIds.includes(companyId));
+    if (targetCompanyIds.length === 0) return null;
+  }
+  return { allowedCompanyIds, targetCompanyIds };
 }
 
 export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth: RequestHandler) {
@@ -32,37 +83,12 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
       const page = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
       const limit = Math.min(200, Math.max(1, Number.parseInt(limitParam || "50", 10) || 50));
       const includeFactory = includeFactoryParam === "true";
+      const headerRequest = parseJournalHeaderRequest(req.query);
+      if (!headerRequest) return res.status(400).json({ code: "INVALID_COLUMN_FILTERS" });
 
-      let allowedCompanyIds = await resolveAllowedGlobalCompanyIds(userId, role);
-      if (allowedCompanyIds.length === 0) return res.json(emptyResult(page));
-
-      if (!includeFactory) {
-        const rows = await db
-          .select({ id: companies.id })
-          .from(companies)
-          .where(
-            and(
-              inArray(companies.id, allowedCompanyIds),
-              or(
-                eq(companies.companyType, "erp"),
-                eq(companies.companyType, "properties"),
-                eq(companies.companyType, "supplier_partner")
-              )
-            )
-          );
-        allowedCompanyIds = rows.map((row) => row.id);
-        if (allowedCompanyIds.length === 0) return res.json(emptyResult(page));
-      }
-
-      let targetCompanyIds = allowedCompanyIds;
-      if (companyIdsParam && companyIdsParam !== "all") {
-        const requested = companyIdsParam
-          .split(",")
-          .map((value) => Number.parseInt(value, 10))
-          .filter((value) => Number.isSafeInteger(value) && value > 0);
-        targetCompanyIds = requested.filter((companyId) => allowedCompanyIds.includes(companyId));
-        if (targetCompanyIds.length === 0) return res.json(emptyResult(page));
-      }
+      const scope = await resolveJournalCompanies(userId, role, includeFactory, companyIdsParam);
+      if (!scope) return res.json(emptyResult(page, Boolean(headerRequest.facet)));
+      const { allowedCompanyIds, targetCompanyIds } = scope;
 
       // All Daybook is a unified DISPLAY feed: posted vouchers + non-voucher
       // offload events. Accounting entries are never created or adjusted here.
@@ -76,7 +102,9 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
         search,
         page,
         limit,
+        ...headerRequest,
       });
+      if (headerRequest.facet) return res.json(journal);
       const companyRows = await db
         .select({ id: companies.id, name: companies.name })
         .from(companies)
