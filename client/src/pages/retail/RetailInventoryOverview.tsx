@@ -1,23 +1,17 @@
 import { Boxes, Coins, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { FormDialog } from "@/components/form-dialog/FormDialog";
-import { FormTextField } from "@/components/form-dialog/FormDialogFields";
-import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
 import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
 const units = (value: number) => value.toLocaleString();
-
-// The submit button is gated per mode through submitDisabled, so neither field needs a schema rule.
-const manageSchema = z.object({ name: z.string(), confirmation: z.string() });
 
 export function RetailInventoryOverview({
   overview,
@@ -44,9 +38,6 @@ export function RetailInventoryOverview({
   const { toast } = useToast();
   const [editing, setEditing] = useState<Location | null>(null);
   const [deleteMode, setDeleteMode] = useState(false);
-  const form = useFormDialogForm(manageSchema, { name: "", confirmation: "" });
-  const name = form.watch("name");
-  const confirmation = form.watch("confirmation");
   const close = () => {
     setEditing(null);
     setDeleteMode(false);
@@ -88,10 +79,6 @@ export function RetailInventoryOverview({
       toast({ title: "Could not update location", description: error.message, variant: "destructive" });
     },
   });
-  const startEditing = (location: Location) => {
-    setEditing(location);
-    setDeleteMode(false);
-  };
 
   const metrics = [
     {
@@ -174,7 +161,10 @@ export function RetailInventoryOverview({
                     aria-label={`Manage location ${location.name} (${location.code})`}
                     title="Rename or delete location"
                     data-testid={`manage-retail-location-${location.id}`}
-                    onClick={() => startEditing(location)}
+                    onClick={() => {
+                      setEditing(location);
+                      setDeleteMode(false);
+                    }}
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -184,80 +174,16 @@ export function RetailInventoryOverview({
           })}
         </div>
       </div>
-      <FormDialog
+      <RetailLocationManageDialog
+        editing={editing}
         open={!!editing && canManageLocations}
-        onOpenChange={(open) => {
-          if (!open && !mutation.isPending) close();
-        }}
-        form={form}
-        title={deleteMode ? "Delete location" : "Manage location"}
-        description={
-          editing
-            ? `${editing.name} (${editing.code}). ${
-                deleteMode
-                  ? "Only empty locations can be deleted. Historical transactions are retained."
-                  : "Change the display name without changing the location code or stock."
-              }`
-            : undefined
-        }
-        resetValues={{ name: editing?.name ?? "", confirmation: "" }}
-        onSubmit={async () => {
-          if (!editing) return;
-          if (deleteMode) await mutation.mutateAsync({ location: editing, remove: true });
-          else await mutation.mutateAsync({ location: editing, name: name.trim() });
-        }}
+        deleteMode={deleteMode}
+        setDeleteMode={setDeleteMode}
         pending={mutation.isPending}
-        confirmDiscard={false}
-        otherErrors="caller"
-        submitVariant={deleteMode ? "destructive" : undefined}
-        submitLabel={deleteMode ? "Delete location" : "Save name"}
-        submitDisabled={
-          deleteMode ? confirmation !== "DELETE" : !editing || name.trim() === "" || name.trim() === editing.name
-        }
-        extraActions={
-          deleteMode ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => {
-                setDeleteMode(false);
-                form.setValue("confirmation", "");
-              }}
-            >
-              Back
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={mutation.isPending}
-              onClick={() => setDeleteMode(true)}
-            >
-              Delete location
-            </Button>
-          )
-        }
-      >
-        {deleteMode ? (
-          <FormTextField
-            key="confirmation"
-            control={form.control}
-            name="confirmation"
-            label="Type DELETE to confirm"
-            testId="input-retail-location-delete-confirm"
-          />
-        ) : (
-          <FormTextField
-            key="name"
-            control={form.control}
-            name="name"
-            label="Location name"
-            testId="input-retail-location-name"
-            inputProps={{ maxLength: 120 }}
-          />
-        )}
-      </FormDialog>
+        onClose={close}
+        onRename={(name) => (editing ? mutation.mutateAsync({ location: editing, name }) : Promise.resolve())}
+        onDelete={() => (editing ? mutation.mutateAsync({ location: editing, remove: true }) : Promise.resolve())}
+      />
     </section>
   );
 }
