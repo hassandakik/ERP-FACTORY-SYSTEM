@@ -143,8 +143,10 @@ describe("supplier usage report — PDF", () => {
 });
 
 describe("supplier usage report — Excel", () => {
-  const containerMap = new Map<number, unknown>([[1, { containerNumber: "MSKU1234567" }]]);
-  const supplierMap = new Map<number, unknown>([[1, { name: "Northern Mills" }]]);
+  type ContainerInfo = { containerNumber: string; supplierId: number | null };
+  // The container carries no supplier link, so its rows read "Unknown".
+  const containerMap = new Map<number, ContainerInfo>([[1, { containerNumber: "MSKU1234567" } as ContainerInfo]]);
+  const supplierMap = new Map<number, { name: string }>([[1, { name: "Northern Mills" }]]);
   const allMixSources = [
     // The mix-source sheet reads the container and weight; weights arrive as numeric strings.
     { containerId: 1, weightKg: "60" },
