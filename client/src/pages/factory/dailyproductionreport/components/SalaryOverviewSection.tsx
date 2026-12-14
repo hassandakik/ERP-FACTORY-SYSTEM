@@ -232,7 +232,7 @@ function WorkerRemainingCard({
         )}
         {totalWorkerPaid !== undefined && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {fmtSalary(totalWorkerPaid)} <span className="opacity-60">paid this month</span>
+            {fmtSalary(totalWorkerPaid)} <span className="text-muted-foreground">paid this month</span>
           </p>
         )}
       </CardContent>
