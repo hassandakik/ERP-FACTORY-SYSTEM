@@ -213,3 +213,33 @@
     }
   }
 }
+
+/*
+ * Long button labels on phones (round-3 audit page-sideways findings). Buttons are `whitespace-nowrap`,
+ * so a label such as "Preview Historical Allocation (Dry Run)" or "Provision / Repair Golden Coast & HADI"
+ * pushed the page sideways. On phones a button never grows past its container and its label wraps
+ * instead; in wrapping rows a button still moves to its own line first, so short labels are unchanged.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:not([role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], .ui-toggle-item) {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:not(
+        [role="tab"],
+        [role="checkbox"],
+        [role="radio"],
+        [role="switch"],
+        [role="combobox"],
+        .ui-toggle-item
+      ):is([class*=" h-8"], [class*=" h-9"], [class*=" h-10"], [class*=" h-11"]) {
+      height: auto;
+    }
+  }
+}
