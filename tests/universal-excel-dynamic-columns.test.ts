@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import {
   buildUniversalExcelDimensionColumns,
   buildLocationPriceColumns,
@@ -66,7 +67,7 @@ async function xlsxRoundTrip(workbook: ExcelJS.Workbook): Promise<ExcelJS.Workbo
   const content = Buffer.from(await workbook.xlsx.writeBuffer());
   expect(content.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
   const reopened = new ExcelJS.Workbook();
-  await reopened.xlsx.load(content);
+  await reopened.xlsx.load(toArrayBuffer(content));
   return reopened;
 }
 

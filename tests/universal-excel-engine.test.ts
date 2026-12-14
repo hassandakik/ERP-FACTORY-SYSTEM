@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import {
   buildUniversalExcelWorkbook,
   UNIVERSAL_EXCEL_SCHEMA_VERSION,
@@ -37,7 +38,7 @@ async function roundTrip(spec: UniversalExcelWorkbookSpec): Promise<ExcelJS.Work
   const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
   expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
   const reloaded = new ExcelJS.Workbook();
-  await reloaded.xlsx.load(bytes);
+  await reloaded.xlsx.load(toArrayBuffer(bytes));
   return reloaded;
 }
 

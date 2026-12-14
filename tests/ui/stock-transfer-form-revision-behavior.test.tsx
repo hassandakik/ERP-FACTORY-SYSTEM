@@ -254,6 +254,12 @@ vi.mock("@/components/ui/form", async () => {
 });
 
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
+import type { StockTransferFormProps } from "@/pages/vouchers/stocktransferform/types";
+import { standIn } from "../helpers/typed-route-capture-g4";
+
+// The form is mounted without an isPOS prop (as before), so the revision payload's
+// `optional` field stays undefined rather than false.
+const editProps = standIn<StockTransferFormProps>({ voucherIdToEdit: 90 });
 
 describe("stock transfer form revision behavior", () => {
   beforeEach(() => {
@@ -271,7 +277,7 @@ describe("stock transfer form revision behavior", () => {
   });
 
   it("hydrates an existing transfer and applies +delta quantity editing relative to the persisted quantity", async () => {
-    render(<StockTransferForm voucherIdToEdit={90} isPOS={false} />);
+    render(<StockTransferForm {...editProps} />);
     const qty = (await screen.findByTestId("input-transfer-quantity-0")) as HTMLInputElement;
     await waitFor(() => expect(qty.value).toBe("5"));
     expect(screen.getByTestId("text-transfer-total")).toHaveTextContent("$50.00");
@@ -284,7 +290,7 @@ describe("stock transfer form revision behavior", () => {
   });
 
   it("updates the transfer before recording the revision and then refetches both revision histories", async () => {
-    render(<StockTransferForm voucherIdToEdit={90} isPOS={false} />);
+    render(<StockTransferForm {...editProps} />);
     const qty = (await screen.findByTestId("input-transfer-quantity-0")) as HTMLInputElement;
     await waitFor(() => expect(qty.value).toBe("5"));
     fireEvent.focus(qty);
@@ -328,7 +334,7 @@ describe("stock transfer form revision behavior", () => {
   });
 
   it("approves a pending revision through the registered approval endpoint and invalidates transfer state", async () => {
-    render(<StockTransferForm voucherIdToEdit={90} isPOS={false} />);
+    render(<StockTransferForm {...editProps} />);
     const historyToggle = await screen.findByText("Revision History");
     fireEvent.click(historyToggle.closest("button")!);
     const approveButton = await screen.findByTestId("button-approve-revision-41");

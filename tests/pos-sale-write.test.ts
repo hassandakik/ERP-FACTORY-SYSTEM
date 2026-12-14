@@ -1,15 +1,44 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import type { FactoryPosReceiptInput } from "../server/services/accounting/factoryPosReceipt";
+import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+
+type Settle = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+interface SelectBuilder {
+  from: Mock<() => SelectBuilder>;
+  where: Mock<() => SelectBuilder>;
+  orderBy: Mock<() => SelectBuilder>;
+  limit: Mock<() => SelectBuilder>;
+  for: Mock<() => Promise<unknown[]>>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+interface MutationBuilder {
+  set: Mock<(values: Record<string, unknown>) => MutationBuilder>;
+  where: Mock<() => MutationBuilder>;
+  returning: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface InsertBuilder {
+  returning: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface TxDouble {
+  insert: Mock<(table: unknown) => { values: Mock<(values: Record<string, unknown>) => InsertBuilder> }>;
+  select: Mock<() => SelectBuilder>;
+  update: Mock<(table: unknown) => MutationBuilder>;
+  delete: Mock<(table: unknown) => MutationBuilder>;
+}
 
 const harness = vi.hoisted(() => {
   const dbSelectResults: unknown[][] = [];
   const txSelectResults: unknown[][] = [];
   const returningResults: unknown[][] = [];
-  const inserted: Array<{ table: unknown; values: any }> = [];
-  const updated: Array<{ table: unknown; values: any }> = [];
+  const inserted: Array<{ table: unknown; values: Record<string, unknown> }> = [];
+  const updated: Array<{ table: unknown; values: Record<string, unknown> }> = [];
   const deleted: Array<{ table: unknown }> = [];
 
   const selectBuilder = (result: unknown[], _lockTerminal = false) => {
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       orderBy: vi.fn(() => builder),
@@ -22,8 +51,8 @@ const harness = vi.hoisted(() => {
   };
 
   const mutationBuilder = (kind: "update" | "delete", table: unknown) => {
-    const builder: any = {
-      set: vi.fn((values: any) => {
+    const builder: MutationBuilder = {
+      set: vi.fn((values: Record<string, unknown>) => {
         if (kind === "update") updated.push({ table, values });
         return builder;
       }),
@@ -36,12 +65,12 @@ const harness = vi.hoisted(() => {
     return builder;
   };
 
-  const tx: any = {
+  const tx: TxDouble = {
     insert: vi.fn((table: unknown) => ({
-      values: vi.fn((values: any) => {
+      values: vi.fn((values: Record<string, unknown>) => {
         inserted.push({ table, values });
         const result = returningResults.shift();
-        const builder: any = {
+        const builder: InsertBuilder = {
           returning: vi.fn(async () => result ?? []),
           then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
             Promise.resolve(undefined).then(resolve, reject),
@@ -55,9 +84,9 @@ const harness = vi.hoisted(() => {
     delete: vi.fn((table: unknown) => mutationBuilder("delete", table)),
   };
 
-  const db: any = {
+  const db = {
     select: vi.fn(() => selectBuilder(dbSelectResults.shift() ?? [])),
-    transaction: vi.fn(async (callback: (tx: any) => unknown) => callback(tx)),
+    transaction: vi.fn(async (callback: (tx: TxDouble) => unknown) => callback(tx)),
   };
 
   return {
@@ -70,12 +99,12 @@ const harness = vi.hoisted(() => {
     db,
     tx,
     getOrCreateLedgerAccount: vi.fn(async () => 900),
-    withDurableFinancialOperation: vi.fn(async (_options: unknown, callback: (tx: any) => unknown) => callback(tx)),
+    withDurableFinancialOperation: vi.fn(async (_options: unknown, callback: (tx: TxDouble) => unknown) => callback(tx)),
     resolveFinancialOperationKey: vi.fn(() => "phase33d-key"),
     financialOperationFingerprint: vi.fn(() => "fingerprint"),
     financialOperationRequestPayload: vi.fn((body: unknown) => body),
     loggerError: vi.fn(),
-    postReceipt: vi.fn(async (_tx: unknown, _input: any) => 1),
+    postReceipt: vi.fn(async (_tx: unknown, _input: FactoryPosReceiptInput) => 1),
   };
 });
 
@@ -92,7 +121,7 @@ vi.mock("../server/services/factory/factoryPosSale/factoryPosSaleBales", () => (
   releasePosSaleBalesTx: async () => ({ legacy: true, restored: [] }),
   posSaleBalesCostTx: async () => ({ toDecimalPlaces: () => ({ gt: () => false }) }),
 }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount }));
 // Wave 8.4 continuation: the sale's ledger voucher (FPOS-RCPT) is posted by
 // services/accounting/factoryPosReceipt.ts, covered with a database by
@@ -121,7 +150,7 @@ vi.mock("../server/routes/helpers/companyOwnership", () => ({
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: () => "2026-09-17" }));
 vi.mock("../server/lib/httpHandlers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../server/lib/httpHandlers")>()),
-  getErrorMessage: (error: any) => error?.message || String(error),
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
 
@@ -135,38 +164,30 @@ function postedReceipt(index = 0) {
     input,
     cash: factoryPosCashLeg(input).toFixed(2),
     unpaid: factoryPosUnpaid(input).toFixed(2),
-    deductions: input.deductions.map((row: any) => [row.accountId, row.amount.toFixed(2)]),
+    deductions: input.deductions.map((row) => [row.accountId, row.amount.toFixed(2)]),
   };
 }
 
-type Handler = (req: any, res: any) => unknown;
-
 function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: Handler[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1)!);
-  const app: any = { post: register("POST"), put: register("PUT") };
+  const { app, routes: chains } = createRouteRecorderApp();
   registerPosSaleWriteRoutes(app);
-  return routes;
+  return new Map([...chains].map(([key, handlers]) => [key, handlers.at(-1)!]));
 }
 
 function req(overrides: Record<string, unknown> = {}) {
   return {
     method: "POST",
     path: "/api/factory/pos/sale",
-    session: { factoryCompanyId: 7, currentCompanyId: 8, userId: "55", username: "tester" },
+    session: { factoryCompanyId: 7, currentCompanyId: 8, userId: "55", username: "tester" } as Request["session"],
     params: {},
     body: {},
     ...overrides,
-  } as any;
+  } as Request;
 }
 
 function resHarness() {
-  const res: any = {
-    statusCode: 200,
-    body: undefined,
+  const res = withResponseExtras({ statusCode: 200 }, { body: undefined as unknown });
+  Object.assign(res, {
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -175,7 +196,7 @@ function resHarness() {
       res.body = body;
       return res;
     }),
-  };
+  });
   return res;
 }
 
@@ -415,8 +436,8 @@ describe("Phase 33D factory POS sale writes", () => {
     );
 
     expect(res.statusCode).toBe(400);
-    expect(res.body.message).toContain("INSUFFICIENT_BALE_STOCK");
-    expect(res.body.message).toContain("only 1 available");
+    expect((res.body as { message: string }).message).toContain("INSUFFICIENT_BALE_STOCK");
+    expect((res.body as { message: string }).message).toContain("only 1 available");
     expect(harness.txSelectResults).toHaveLength(0);
     expect(harness.updated).toHaveLength(0);
   });
