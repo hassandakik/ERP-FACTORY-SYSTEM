@@ -260,6 +260,7 @@ Audits and the repair procedures they define.
 | [erp-phase3-navigation-permissions-ux-2026-11-11.md](audits/erp-phase3-navigation-permissions-ux-2026-11-11.md) | ERP Phase 3 navigation, permissions and company page grant audit |
 | [erp-phase4-confirmed-defect-remediation-2026-11-11.md](audits/erp-phase4-confirmed-defect-remediation-2026-11-11.md) | ERP Phase 4 stock transfer convergence defect remediation |
 | [historical-sold-bale-cost-reconciliation-review.md](audits/historical-sold-bale-cost-reconciliation-review.md) | Review-only reconciliation of historical sold-bale costs and the guarded pre-invoice recost |
+| [layering-i18n-list-limit-status-2026-12-14.md](audits/layering-i18n-list-limit-status-2026-12-14.md) | Status of the layering/ratchet debt and i18n/list-limit roadmap items (2026-12-14) |
 | [mali-hmd-cost-repair-procedure.md](audits/mali-hmd-cost-repair-procedure.md) | Evidence-gated MALI/HMD landed-cost, adjustment, transfer and COGS repair procedure (backend-only) |
 
 ## Factory unification — [`factory-unification/`](factory-unification/)

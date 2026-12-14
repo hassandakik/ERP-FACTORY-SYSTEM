@@ -1454,7 +1454,6 @@
           "client/src/pages/import-cycle-diagnostics/ImportCycleContainerAuditCard.tsx": 1,
           "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx": 2,
           "client/src/pages/intercompany/IntercompanyLifecycleContentCard.tsx": 1,
-          "client/src/pages/intercompany/LinkedTradesEditor.tsx": 1,
           "client/src/pages/intercompany/LinkedTradesEditorContentCardSection.tsx": 1,
           "client/src/pages/intercompany/RedistributeInvoiceCard.tsx": 1,
           "client/src/pages/intercompany-links/IntercompanyLinks.tsx": 1,
