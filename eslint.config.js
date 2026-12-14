@@ -180,6 +180,10 @@ export default tseslint.config(
       // server bundle's require shim (scripts/build-server.mjs) exists only for
       // bundled CommonJS dependencies, not for application code.
       "@typescript-eslint/no-require-imports": "error",
+      // A deliberate no-op says why inside its body (a context default before
+      // its provider mounts, a best-effort call whose failure is safe to drop);
+      // a test stub uses vi.fn() or `() => undefined`.
+      "@typescript-eslint/no-empty-function": "error",
       // See noDangerouslySetInnerHTML above.
       "no-restricted-syntax": ["error", noDangerouslySetInnerHTML],
 
@@ -196,9 +200,6 @@ export default tseslint.config(
       // Non-null assertions are an established idiom across the codebase and a
       // separate, large migration lane. Not enabled to avoid a 1k+ violation sweep.
       "@typescript-eslint/no-non-null-assertion": "off",
-      // Empty functions (noop callbacks, empty catch handlers) are intentional
-      // in many places. Not enabled to avoid a broad, low-signal cleanup.
-      "@typescript-eslint/no-empty-function": "off",
       // Client code logs to console in offline/debug paths; routing those
       // through a client logger is a separate instrumentation migration.
       "no-console": "off",
