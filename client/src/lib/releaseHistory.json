@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.1.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
+      "Route the active users counter, Properties rent KPIs and banner downloads through the shared request helpers, and build the active users list as a phone-friendly two-column table."
+    ]
+  },
+  {
     "version": "3.0.6",
     "date": "2026-12-14",
     "changes": [
