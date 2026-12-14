@@ -5,6 +5,7 @@ import { z } from "zod";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { registerTicketReportingRoutes } from "./ticketReportingRoutes";
 import { db } from "../../db";
+import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
@@ -34,7 +35,7 @@ export function respondError(res: Response, error: unknown) {
   ) {
     return res.status(400).json({ message: "Assignee or linked record is not valid in the active company." });
   }
-  console.error("[tickets] operation failed", error);
+  logger.error("Ticket operation failed", { module: "tickets", error });
   return res.status(500).json({ message: "Ticket operation failed" });
 }
 
