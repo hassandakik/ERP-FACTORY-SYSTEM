@@ -76,6 +76,7 @@ describe("archiveCompanyLocation", () => {
         inventoryRows: 1,
         inStockBales: 0,
         retailInventoryRows: 0,
+        pendingSacks: 0,
       },
     });
     await pool.query("DELETE FROM inventory WHERE location_id=$1", [location.id]);
