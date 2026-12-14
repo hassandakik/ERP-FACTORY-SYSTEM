@@ -8058,5 +8058,10 @@
     "en": "Inventory page ${page} failed",
     "ar": "فشل تحميل صفحة المخزون {{0}}",
     "fr": "Échec de la page d’inventaire {{0}}"
+  },
+  {
+    "en": "Warehouse balance summary is unavailable.",
+    "ar": "ملخص رصيد المستودع غير متاح.",
+    "fr": "Le récapitulatif du solde de l’entrepôt n’est pas disponible."
   }
 ]
