@@ -40,7 +40,7 @@ The Bales Hub has a barcode lookup tab (`tab_bales_barcode`). Scanning a barcode
 Factory customer orders track shipments of bales to buyers. The flow:
 
 1. **Order created** (`orderCrudRoutes.ts`) — associates a customer, requested products, and quantities.
-2. **Stock allocated** (`factoryStockAllocationV3Routes.ts` / V5) — bales are reserved for the order.
+2. **Stock allocated** (`stock-allocation-v5/`, under `/api/factory/v5/*`) — bales are reserved for the order. (The older `factoryStockAllocationV3Routes.ts` is retained only to replay offline-queued load operations; the client uses V5 and `/factory/stock-allocation-v3` redirects to it.)
 3. **Loading** (`orderFinalizeLoadingRoutes.ts`) — allocated bales are marked as loaded onto a container/truck.
 4. **Proforma invoice** (`factoryCustomerProformaRoutes.ts`) — pricing document generated for the customer.
 5. **Dispatch** (`factoryDispatchBatchRoutes.ts`) — final dispatch record created.
