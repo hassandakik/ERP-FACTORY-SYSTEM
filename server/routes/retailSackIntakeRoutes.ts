@@ -3,6 +3,7 @@ import { buildRetailSackLocationWorkbook } from "../services/retail/retailSackLo
 import { registerRetailSackProfitabilityRoutes } from "./retailSackProfitabilityRoutes";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
+import { saveSackInvoiceBatch, sackInvoiceBatchSchema } from "../services/retail/saveSackInvoiceBatch";
 import { requireAuth, requireNonPOS } from "../auth";
 import { SackCompanyAccessError } from "../services/retail/sackCompanyPermissions";
 import { hasCompanyFeaturePermissions } from "../lib/permissionMiddleware";
@@ -116,7 +117,7 @@ const confirmInput = {
   body: confirmSackIntakeSchema,
 } satisfies RequestSchemas;
 const factoryLinkInput = { query: emptyQuery, body: linkFactorySackSchema } satisfies RequestSchemas;
-const createInput = { query: emptyQuery, body: sackIntakeDraftSchema } satisfies RequestSchemas;
+const createInput = { query: emptyQuery, body: z.union([sackIntakeDraftSchema, sackInvoiceBatchSchema]) } satisfies RequestSchemas;
 const discardInput = {
   params: z.strictObject({ id: z.coerce.number().int().positive() }),
   query: emptyQuery,
@@ -221,7 +222,9 @@ function registerSackDraftRoutes(app: Express) {
     requireNonPOS,
     validateRequest(createInput),
     sackRoute(async (req, res, companyId) => {
-      const result = await saveSackIntakeDraft(companyId, String(req.user!.id), req.body);
+      const result = req.body.sourceType === "external_invoice"
+        ? await saveSackInvoiceBatch(companyId, String(req.user!.id), req.body)
+        : await saveSackIntakeDraft(companyId, String(req.user!.id), req.body);
       return res.status(result.replayed ? 200 : 201).json(result);
     })
   );
