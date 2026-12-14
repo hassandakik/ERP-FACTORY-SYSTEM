@@ -255,6 +255,7 @@ Audits and the repair procedures they define.
 
 | Doc | What it covers |
 |---|---|
+| [customer-specific-logic-2026-12-14.md](audits/customer-specific-logic-2026-12-14.md) | Read-only audit of tenant-specific logic in core ERP code and which items can be made data-driven |
 | [erp-phase1-financial-integrity-2026-11-11.md](audits/erp-phase1-financial-integrity-2026-11-11.md) | ERP Phase 1 financial integrity audit (stock adjustment lifecycle) |
 | [erp-phase3-navigation-permissions-ux-2026-11-11.md](audits/erp-phase3-navigation-permissions-ux-2026-11-11.md) | ERP Phase 3 navigation, permissions and company page grant audit |
 | [erp-phase4-confirmed-defect-remediation-2026-11-11.md](audits/erp-phase4-confirmed-defect-remediation-2026-11-11.md) | ERP Phase 4 stock transfer convergence defect remediation |
