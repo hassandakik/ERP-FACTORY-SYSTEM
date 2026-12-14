@@ -72,13 +72,14 @@ async function checkReceiptReferences({ tx, companyId, input }: PurchaseScope) {
           eq(retailStockOperations.operationType, "pending_sack"),
           and(
             eq(retailStockOperations.operationType, "sack_intake_draft"),
-            sql`${retailStockOperations.metadata}->>'status' = 'awaiting_receipt'`
+            sql`(${retailStockOperations.metadata}->>'status' = 'awaiting_receipt' OR (${retailStockOperations.metadata}->>'status' = 'draft' AND ${retailStockOperations.metadata}->>'invoiceBatchId' IS NOT NULL))`
           )
         ),
         sql`((${input.sackReference || ""} <> '' AND
         lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${(input.sackReference || "").toLowerCase()})
         OR (${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}
-        AND lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})))`
+        AND (lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})
+          OR (${retailStockOperations.operationType} = 'sack_intake_draft' AND lower(trim(${retailStockOperations.metadata}->>'invoiceReference')) = lower(${input.invoiceReference})))))`
       )
     )
     .limit(1);

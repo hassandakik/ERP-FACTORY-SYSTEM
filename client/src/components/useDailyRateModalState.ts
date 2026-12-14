@@ -1,6 +1,7 @@
 // Extracted from ./DailyRateModal.tsx
 import { useState, useEffect } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
+import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
@@ -52,10 +53,7 @@ export function useDailyRateModalState(companyId: DailyRateModalProps["companyId
   }>({
     queryKey: ["/api/exchange-rates/check-today", companyId],
     queryFn: async () => {
-      const res = await fetch(`/api/exchange-rates/check-today?companyId=${companyId}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to check rate");
+      const res = await apiRequest("GET", `/api/exchange-rates/check-today?companyId=${companyId}`);
       return res.json();
     },
     enabled: canEditRate && !!companyId && !!company?.displayCurrency && company.displayCurrency !== "none",

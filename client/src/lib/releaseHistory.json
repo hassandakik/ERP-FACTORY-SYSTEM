@@ -4,7 +4,56 @@
     "date": "2026-12-14",
     "changes": [
       "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
-      "Route the active users counter, Properties rent KPIs and banner downloads through the shared request helpers, and build the active users list as a phone-friendly two-column table."
+      "Move the banner download read into a shared client helper and show the active users list as a phone-friendly two-column table."
+    ]
+  },
+  {
+    "version": "3.0.14",
+    "date": "2026-12-14",
+    "changes": [
+      "External retail sack invoice imports now post the supplier payable and pending inventory when saved, without adding any sellable products."
+    ]
+  },
+  {
+    "version": "3.0.13",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a status audit for the layering/ratchet-debt and i18n/list-limit roadmap items: records that both previously-failing CI gates (raw-fetch layering and test-typecheck) are now green, and documents the remaining already-passing baseline cleanup and the safe patterns for it. Documentation only; no behavior changed."
+    ]
+  },
+  {
+    "version": "3.0.12",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the stock query, closing-stock detail and legacy account-groups reads through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change."
+    ]
+  },
+  {
+    "version": "3.0.11",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the country-activity KPI, the FX history report and the daily-rate check through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change — caching and error messaging are handled by the shared layer."
+    ]
+  },
+  {
+    "version": "3.0.10",
+    "date": "2026-12-14",
+    "changes": [
+      "Type the request/response fakes in the read-microcache test suite against the real Express types so it type-checks cleanly, clearing the last outstanding test-typecheck gate failure. Test-only change; no application behavior affected."
+    ]
+  },
+  {
+    "version": "3.0.9",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix type errors in the open-items rental-filter and container-loading scan-audit test suites so they type-check again, clearing two outstanding test-typecheck gate failures. Test-only change; no application behavior affected."
+    ]
+  },
+  {
+    "version": "3.0.8",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the global active-users counter and the property-rental overview KPIs through the shared request layer instead of raw fetch calls (no behavior change — caching is already enforced server-side), clearing two outstanding layering-debt gate failures."
     ]
   },
   {

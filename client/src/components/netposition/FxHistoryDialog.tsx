@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeftRight, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { apiRequest } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/format";
 import { buildFxReportAccounts, hasVisibleFxResult, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -92,17 +93,7 @@ function useFxData(props: FxHistoryDialogProps, view: Tab, from = "", to = "", s
       const cutoff = asOf && (!to || to > asOf) ? asOf : to;
       if (cutoff) params.set("to", cutoff);
       if (source) params.set("sourceKey", source);
-      const response = await fetch(`${endpoint}?${params}`, { credentials: "include" });
-      if (!response.ok) {
-        const raw = await response.text();
-        let message = raw;
-        try {
-          message = JSON.parse(raw)?.message || raw;
-        } catch {
-          /* plain response */
-        }
-        throw new Error(message);
-      }
+      const response = await apiRequest("GET", `${endpoint}?${params}`);
       const result: FxActivityData = await response.json();
       if (result.companyId !== companyId || result.mode !== scope)
         throw new Error("Company context changed. Reopen the FX report.");

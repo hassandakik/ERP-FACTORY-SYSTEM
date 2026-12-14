@@ -70,6 +70,7 @@ const mobileSections: MobileSection[] = [
         "/properties/vouchers",
         "/properties/voucher-detail",
         "/properties/agents",
+        "/properties/global-ledger",
         "/properties/dashboard",
         "/properties/ledger-monthly",
         "/properties/ledger-vouchers"

@@ -64,7 +64,7 @@ describe("open-item rental schedule column filters", () => {
     const picker = await screen.findByRole("dialog", { name: "Status column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "UNPAID" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     expect(screen.queryByTestId("row-rent-due-2026-01")).toBeNull();
     expect(screen.queryByTestId("row-rent-due-2026-02")).toBeNull();

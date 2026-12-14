@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { pool } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -61,8 +61,7 @@ function searchableEntryText(entry: {
  * (companies.parent_company_id); the global parentCompanyId setting no longer
  * decides anything here.
  */
-export function registerHistoricalSupplierReferenceRoutes(app: Express) {
-  app.get("/api/accounts/supplier/:id/transactions", requireAuth, async (req, res) => {
+export const readAgentSupplierTransactions = async (req: Request, res: Response) => {
     try {
       const supplierId = parseInt(req.params.id);
       if (isNaN(supplierId)) {
@@ -235,5 +234,8 @@ export function registerHistoricalSupplierReferenceRoutes(app: Express) {
       if (sendAgentStatementHistoryError(res, error)) return;
       return res.status(500).json({ message: getErrorMessage(error) });
     }
-  });
+};
+
+export function registerHistoricalSupplierReferenceRoutes(app: Express) {
+  app.get("/api/accounts/supplier/:id/transactions", requireAuth, (req, res) => readAgentSupplierTransactions(req, res));
 }

@@ -1,8 +1,7 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useQuery } from "@tanstack/react-query";
-import { getAppDate } from "@/lib/queryClient";
+import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import { apiGet } from "@/lib/api/request";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
@@ -45,11 +44,13 @@ export function usePropertyRentalOverview(
       rentalBusinessDay,
       "shop-rental-paid-kpi",
     ],
-    queryFn: ({ signal }) =>
-      apiGet("/api/reports/ledger-monthly-summary/1007", {
-        query: { startDate: `${rentalBusinessDay.slice(0, 4)}-01-01`, endDate: rentalBusinessDay },
-        signal,
-      }),
+    queryFn: async () => {
+      const response = await apiRequest(
+        "GET",
+        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`
+      );
+      return response.json();
+    },
     enabled: usesRentExpensePaidBasis,
   });
   // Monthly ledger closingBalance is CREDIT-positive; expense debit is negative.
@@ -72,20 +73,16 @@ export function usePropertyRentalOverview(
 
   // The two ledger-backed cards are independently usable even if payment-history
   // reconciliation fails. The full reconciliation remains gated below.
-  const scopedSnapshot =
-    showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
+  const scopedSnapshot = showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id
+    ? historyReconciliation
+    : null;
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: [
-      "/api/properties/rental/payments",
-      { companyId: selectedCompany?.id, view: "warehouse-balance-summary" },
-    ],
+    queryKey: ["/api/properties/rental/payments", { companyId: selectedCompany?.id, view: "warehouse-balance-summary" }],
     enabled: showHistoricalPaid && !!selectedCompany?.id,
-    queryFn: ({ signal }) =>
-      apiGet("/api/properties/rental/payments", {
-        query: { view: "warehouse-balance-summary" },
-        cache: "no-store",
-        signal,
-      }),
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/properties/rental/payments?view=warehouse-balance-summary");
+      return response.json();
+    },
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -93,7 +90,7 @@ export function usePropertyRentalOverview(
     refetchInterval: visibleTabInterval(30_000),
     refetchIntervalInBackground: false,
   });
-  const currentRentAndCashBalance = currentBalance.isError ? null : (currentBalance.data?.rentAndCashBalance ?? null);
+  const currentRentAndCashBalance = currentBalance.isError ? null : currentBalance.data?.rentAndCashBalance ?? null;
   const rentAndCashReady = currentRentAndCashBalance !== null;
   const guaranteeReady = scopedSnapshot?.depositBalance != null;
   const reconciledAccountTotalsReady =

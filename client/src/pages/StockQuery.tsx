@@ -17,6 +17,7 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";
+import { apiRequest } from "@/lib/queryClient";
 
 interface StockItem {
   id: number;
@@ -90,8 +91,7 @@ export default function StockQuery() {
   } = useQuery<PagedStockItems>({
     queryKey: erpCompanyDataKey(stockQueryUrl, selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch(stockQueryUrl, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch stock items");
+      const res = await apiRequest("GET", stockQueryUrl);
       return res.json();
     },
     enabled: !isFactory && selectedCompany?.id != null,

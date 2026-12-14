@@ -55,7 +55,10 @@ export const PROPERTIES_NAV_SECTIONS: NavSection[] = [
   {
     label: "Accounting",
     color: NAV_COLOR.accounting,
-    items: [{ title: "Accounts", url: "/properties/accounts", icon: Landmark }],
+    items: [
+      { title: "Accounts", url: "/properties/accounts", icon: Landmark },
+      { title: "Global Ledger", url: "/properties/global-ledger", icon: UserRound },
+    ],
   },
   {
     label: "Accounting Tools",
