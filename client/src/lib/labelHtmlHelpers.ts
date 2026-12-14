@@ -176,9 +176,14 @@ export let _bannerTimestamps: Record<string, number | null> = {};
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
 
+export function getLabelBannerImageUrl(design: string, timestamp?: number | null): string {
+  // New URL namespace bypasses the old immutable HTTP/service-worker entries.
+  const path = `/labels/hmd-${encodeURIComponent(design)}.jpg`;
+  return timestamp ? `${path}?t=${timestamp}&banner=v2` : `${path}?banner=v2`;
+}
+
 export function _getBannerNetworkUrl(design: string): string {
-  const ts = _bannerTimestamps[design];
-  return ts ? `/labels/hmd-${design}.jpg?t=${ts}` : `/labels/hmd-${design}.jpg`;
+  return getLabelBannerImageUrl(design, _bannerTimestamps[design]);
 }
 
 export function _prefetchBanner(slug: string): void {
@@ -186,6 +191,7 @@ export function _prefetchBanner(slug: string): void {
   const url = _getBannerNetworkUrl(slug);
   fetch(url, { credentials: "include" })
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
+    .then((blob) => (blob.type.startsWith("image/") ? blob : Promise.reject()))
     .then(
       (blob) =>
         new Promise<string>((resolve, reject) => {
@@ -196,7 +202,8 @@ export function _prefetchBanner(slug: string): void {
         })
     )
     .then((b64) => {
-      _bannerBase64Cache[slug] = b64;
+      // A replaced/reverted banner may have finished its older fetch late.
+      if (_getBannerNetworkUrl(slug) === url) _bannerBase64Cache[slug] = b64;
     })
     .catch(() => {});
 }
@@ -205,7 +212,7 @@ export function setBannerTimestamps(ts: Record<string, number | null>) {
   _bannerTimestamps = ts;
   // Clear stale base64 cache for any slug whose timestamp changed.
   // Do NOT eagerly prefetch here — wait until user explicitly requests print.
-  for (const slug of Object.keys(ts)) delete _bannerBase64Cache[slug];
+  for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
 }
 
 /**

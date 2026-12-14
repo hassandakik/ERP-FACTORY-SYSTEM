@@ -73,6 +73,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(navigationHandler(event));
   } else if (HASHED_ASSET_RE.test(url.pathname)) {
     event.respondWith(cacheFirstHashedAsset(request));
+  } else if (/^\/labels\/hmd-[a-z0-9-]+\.jpg$/i.test(url.pathname)) {
+    // Full-resolution banners are database-backed and can change. Never
+    // serve old bundled artwork from the service worker while online.
+    event.respondWith(networkFirstAsset(request));
   } else if (isVersionedLabelAsset(url)) {
     event.respondWith(cacheFirstVersionedAsset(request));
   } else if (

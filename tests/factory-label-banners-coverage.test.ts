@@ -222,10 +222,10 @@ describe("label banner images", () => {
       const pinned = await w.agent.get(`/labels/hmd-${slug}.jpg`).query({ t: uploaded.body.lastModified });
       expect(pinned.status).toBe(200);
       expect(pinned.headers["content-type"]).toBe("image/png");
-      expect(pinned.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+      expect(pinned.headers["cache-control"]).toBe("no-store");
       expect(Buffer.compare(pinned.body as Buffer, PNG)).toBe(0);
       const loose = await w.agent.get(`/labels/hmd-${slug}.jpg`);
-      expect(loose.headers["cache-control"]).toBe("public, max-age=600");
+      expect(loose.headers["cache-control"]).toBe("no-store");
 
       const reverted = await w.agent.delete(`${BANNERS}/${slug}`);
       expect(reverted.body).toEqual({ slot: slug, hasCustom: false, lastModified: null });

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { A4_DESIGN_OPTIONS, setBannerTimestamps } from "@/lib/labelHtml";
+import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
 
 export interface DesignColorOption {
   value: string;
@@ -28,6 +29,7 @@ interface LabelDesignColorRow {
 
 const STATIC_FALLBACK: DesignColorOption[] = A4_DESIGN_OPTIONS.map((o) => ({
   ...o,
+  previewUrl: getLabelBannerImageUrl(o.value),
   isDefault: true,
   hasCustom: false,
   lastModified: null,
@@ -38,9 +40,9 @@ function rowToOption(r: LabelDesignColorRow): DesignColorOption {
   // previewUrl is for screen/UI display only (small WebP thumbnail).
   // Custom images use the original URL (stable ?t= timestamp → browser caches correctly).
   // Print always uses getDesignBannerUrl() from labelHtml.ts which uses the full-res original.
-  const previewUrl = ts
-    ? `/labels/hmd-${r.slug}.jpg?t=${ts}` // custom image, stable cache key
-    : `/labels/previews/hmd-${r.slug}-preview.webp`; // default → small preview
+  const previewUrl = r.hasCustom
+    ? getLabelBannerImageUrl(r.slug, ts)
+    : `/labels/previews/hmd-${r.slug}-preview.webp`; // confirmed default → small preview
   return {
     id: r.id,
     slug: r.slug,
@@ -73,6 +75,7 @@ export function useLabelDesignColors() {
           return colors;
         }),
     staleTime: 30_000,
+    refetchOnMount: true,
   });
 
   return {
