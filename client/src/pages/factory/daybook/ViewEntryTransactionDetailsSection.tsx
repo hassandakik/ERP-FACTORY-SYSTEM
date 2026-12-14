@@ -1,10 +1,9 @@
 // Extracted from ./ViewEntryModal.tsx
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
+import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import type { DaybookEntry } from "./types";
 import { formatDaybookDescription, formatTxType } from "./daybookUtils";
-import { formatUsd } from "@/lib/moneyDisplay";
 import type { BaleMeta } from "@/pages/factory/daybook/types";
 import { activationProps } from "@/lib/keyboardActivation";
 
@@ -13,8 +12,6 @@ export function ViewEntryTransactionDetailsSection({
   badgeClass,
   entry,
   formatDisplayDate,
-  sym,
-  amt,
   isBaleRemoval,
   bales,
   hasBalesMeta,
@@ -25,8 +22,6 @@ export function ViewEntryTransactionDetailsSection({
   badgeClass: string | undefined;
   entry: DaybookEntry;
   formatDisplayDate: (d: string) => string;
-  sym: string;
-  amt: number;
   isBaleRemoval: boolean;
   bales: BaleMeta[];
   hasBalesMeta: boolean;
@@ -52,17 +47,8 @@ export function ViewEntryTransactionDetailsSection({
         <div className="rounded-md border px-4 py-3 flex items-center justify-between gap-4">
           <div>
             <p className="text-xs text-muted-foreground">Amount</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
           </div>
-          {entry.currencyCode !== "USD" && parseFloat(entry.fxRateToUsd) !== 1 && (
-            <div className="text-end">
-              <p className="text-xs text-muted-foreground">USD Equivalent</p>
-              <p className="text-sm font-mono">{formatUsd(parseFloat(entry.amountUsd || "0"), 0, 2)}</p>
-            </div>
-          )}
         </div>
         {isBaleRemoval && bales.length === 0 && (
           <div className="rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">

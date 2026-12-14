@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { accountsApi } from "@/api/accountsApi";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -34,8 +34,7 @@ export function useLegacyAccountGroupsState() {
       const url = selectedCompany?.id
         ? `/api/ledger-accounts?companyId=${selectedCompany.id}`
         : API.ledgerAccounts.list.path;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch accounts");
+      const res = await apiRequest("GET", url);
       return res.json();
     },
     enabled: !!selectedCompany,

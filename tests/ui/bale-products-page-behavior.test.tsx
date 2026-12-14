@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({

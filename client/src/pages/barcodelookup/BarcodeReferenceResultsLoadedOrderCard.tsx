@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BarcodeReferenceResults.tsx to keep that module under the source-size cap.
 import { Container, FileText, FlaskConical, Layers, Package, Ship, Truck, User2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -140,6 +141,7 @@ export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
 }
 
 export function MixBatchCard({ model }: { model: BarcodeLookupModel }) {
+  const displayAmount = useDisplayUsdFormatter();
   const batch = model.referenceResult?.mixBatch;
   if (!batch) return null;
   return (
@@ -154,7 +156,7 @@ export function MixBatchCard({ model }: { model: BarcodeLookupModel }) {
         {batch.name && <InfoRow label="Name" value={batch.name} />}
         {batch.batchDate && <InfoRow label="Batch Date" value={model.formatDateOnly(batch.batchDate)} />}
         <InfoRow label="Total Weight" value={`${model.smartNum(batch.totalWeightKg)} KG`} />
-        {model.isAdmin && <InfoRow label="Cost / KG" value={model.smartNum(batch.costPerKg)} />}
+        {model.isAdmin && <InfoRow label="Cost / KG" value={displayAmount(batch.costPerKg, 4)} />}
         <div>
           <p className="text-sm text-muted-foreground">Status</p>
           <Badge variant="outline" className="text-xs">

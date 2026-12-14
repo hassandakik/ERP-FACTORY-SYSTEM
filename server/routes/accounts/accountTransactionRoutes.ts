@@ -30,9 +30,8 @@ import {
   readAgentLedgerTransactionsStep1,
 } from "./accountTransactionRoutesCustomer";
 
-export function registerAccountTransactionRoutes(app: Express) {
-  // Get transactions for a specific ledger account with optional date filtering
-  const readAgentLedgerTransactions = async (req: Request, res: Response) => {
+// Get transactions for a specific ledger account with optional date filtering
+export const readAgentLedgerTransactions = async (req: Request, res: Response) => {
     try {
       const ledgerAccountId = parseInt(req.params.id);
 
@@ -122,6 +121,7 @@ export function registerAccountTransactionRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   };
+export function registerAccountTransactionRoutes(app: Express) {
   app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readAgentLedgerTransactions(req, res));
   app.get(
     "/api/factory/agents/ledger/:id/transactions",

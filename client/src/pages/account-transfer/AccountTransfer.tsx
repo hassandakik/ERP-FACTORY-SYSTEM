@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftRight, ArrowRight, Check } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsdText } from "@/components/ViewUsd";
 import { AccountCombobox } from "./AccountCombobox";
 import { useAccountTransferState } from "./useAccountTransferState";
 import { AccountTransferCard } from "./AccountTransferCard";
@@ -145,18 +145,7 @@ export default function AccountTransfer() {
                 <p className="text-sm font-semibold">
                   {selectedIds.size} {selectedIds.size === 1 ? "entry" : "entries"} selected
                 </p>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  {totalDebit > 0 && (
-                    <span>
-                      Debit: <span className="font-medium text-foreground">{formatUsd(totalDebit, 2, 3)}</span>
-                    </span>
-                  )}
-                  {totalCredit > 0 && (
-                    <span>
-                      Credit: <span className="font-medium text-foreground">{formatUsd(totalCredit, 2, 3)}</span>
-                    </span>
-                  )}
-                </div>
+                <TransferSelectionAmounts totalDebit={totalDebit} totalCredit={totalCredit} />
                 {fromAccount && toAccount && (
                   <div className="flex items-center gap-2 text-xs mt-1">
                     <span className="font-medium text-foreground">{fromAccount.name}</span>
@@ -191,6 +180,23 @@ export default function AccountTransfer() {
             </div>
           </CardContent>
         </Card>
+      )}
+    </div>
+  );
+}
+
+function TransferSelectionAmounts({ totalDebit, totalCredit }: { totalDebit: number; totalCredit: number }) {
+  return (
+    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+      {totalDebit > 0 && (
+        <span>
+          Debit: <ViewUsdText className="font-medium text-foreground" value={totalDebit} precision={[2, 3]} />
+        </span>
+      )}
+      {totalCredit > 0 && (
+        <span>
+          Credit: <ViewUsdText className="font-medium text-foreground" value={totalCredit} precision={[2, 3]} />
+        </span>
       )}
     </div>
   );

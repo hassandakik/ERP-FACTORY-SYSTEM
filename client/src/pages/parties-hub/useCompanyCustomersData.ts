@@ -24,7 +24,7 @@ export const formSchema = insertCustomerSchema.extend({
 export function useCompanyCustomersData() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount: formatHistoricalBaseAmount } = useCurrencyContext(); // Display-only conversion; ledger data remains USD.
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);

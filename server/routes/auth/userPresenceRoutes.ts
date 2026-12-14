@@ -115,13 +115,13 @@ export function registerUserPresenceRoutes(app: Express) {
         );
         const rows = await db
           .selectDistinctOn([userPresence.userId], {
-            // Prefer the name saved for the active company. If no name is set
-            // there, use the most recently updated nonblank profile for that user.
+            // Prefer the active company's real display name. Ignore blank names
+            // and the legacy "User" placeholder before falling back to another profile.
             name: sql<string | null>`(
               select nullif(btrim(${factoryUserProfiles.displayName}), '')
               from ${factoryUserProfiles}
               where ${factoryUserProfiles.userId} = ${userPresence.userId}
-                and nullif(btrim(${factoryUserProfiles.displayName}), '') is not null
+                and lower(btrim(${factoryUserProfiles.displayName})) not in ('', 'user')
               order by case when ${factoryUserProfiles.companyId} = ${userPresence.companyId} then 0 else 1 end,
                 ${factoryUserProfiles.updatedAt} desc, ${factoryUserProfiles.id} desc
               limit 1

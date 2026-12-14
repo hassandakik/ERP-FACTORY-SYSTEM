@@ -22,10 +22,6 @@ export type LabelData = {
   priorityNumber?: number | null;
 };
 
-export function isBrandUrl(src: string): boolean {
-  return src.startsWith("/labels/");
-}
-
 /**
  * Priority colors are historic server snapshots, not today's queue colors.
  * The queue UI stores #RRGGBB; a few legacy configs use names like "Red".

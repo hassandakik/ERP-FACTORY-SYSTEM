@@ -45,6 +45,19 @@ describe("reconcilePinnedOrder", () => {
     ]);
   });
 
+  it("inserts newly pinned Global Ledger directly after Agent Ledger without disturbing other saved links", () => {
+    for (const prefix of ["", "/properties"]) {
+      const agents = prefix + "/agents";
+      const global = prefix + "/global-ledger";
+      const daybook = prefix + "/daybook";
+      const vouchers = prefix + "/vouchers";
+      const urls = [agents, global, daybook, vouchers];
+      expect(reconcilePinnedOrder([vouchers, agents, daybook], urls)).toEqual([vouchers, agents, global, daybook]);
+      expect(reconcilePinnedOrder([global, daybook, agents, vouchers], urls)).toEqual([global, daybook, agents, vouchers]);
+      expect(reconcilePinnedOrder(null, urls)).toEqual(urls);
+    }
+  });
+
   it("uses default order for malformed stored values", () => {
     expect(reconcilePinnedOrder({ routes: defaults }, defaults)).toEqual(defaults);
     expect(reconcilePinnedOrder(null, defaults)).toEqual(defaults);

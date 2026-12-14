@@ -276,21 +276,36 @@ async function recordDraft(
   return { ...metadata, operationId: saved.id, replayed: false };
 }
 
+type InvoiceBatchMetadata = {
+  invoiceBatchId: string;
+  invoiceBatchFingerprint: string;
+  invoiceBatchIndex: number;
+  invoiceBatchSize: number;
+  invoiceBatchTotalCents: number;
+};
+
+export async function saveSackIntakeDraftTx(
+  tx: DbTransaction,
+  companyId: number,
+  userId: string,
+  input: DraftInput,
+  invoiceBatch?: InvoiceBatchMetadata
+) {
+  const fingerprint = fingerprintOf(input);
+  const scope = { tx, companyId };
+  const previous = await readDraftReplay(scope, input, fingerprint);
+  if (previous) return previous;
+  if (invoiceBatch && input.sourceType !== "external") throw Error("Only external invoices support batch intake");
+  const receipt: Receipt =
+    input.sourceType === "factory" ? await factoryDraftReceipt(scope, input) : await externalDraftReceipt(scope, input);
+  await verifyDraftParties(scope, receipt);
+  const reference = await verifyDraftReference(scope, input, receipt);
+  return recordDraft(scope, input, { ...receipt, ...invoiceBatch }, reference, { userId, fingerprint });
+}
+
 export async function saveSackIntakeDraft(companyId: number, userId: string, raw: unknown) {
   const input = sackIntakeDraftSchema.parse(raw);
-  const fingerprint = fingerprintOf(input);
-  return db.transaction(async (tx) => {
-    const scope = { tx, companyId };
-    const previous = await readDraftReplay(scope, input, fingerprint);
-    if (previous) return previous;
-    const receipt: Receipt =
-      input.sourceType === "factory"
-        ? await factoryDraftReceipt(scope, input)
-        : await externalDraftReceipt(scope, input);
-    await verifyDraftParties(scope, receipt);
-    const reference = await verifyDraftReference(scope, input, receipt);
-    return recordDraft(scope, input, receipt, reference, { userId, fingerprint });
-  });
+  return db.transaction((tx) => saveSackIntakeDraftTx(tx, companyId, userId, input));
 }
 
 export async function listSackIntakes(companyId: number, raw: unknown) {

@@ -170,7 +170,7 @@ describe("removed bales log column filters", () => {
     const picker = await screen.findByRole("dialog", { name: "Article column filter" });
     await user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await user.click(await within(picker).findByRole("checkbox", { name: "B2" }));
-    await user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     expect(screen.queryByTestId("row-removal-201")).toBeNull();
     expect(screen.getByTestId("row-removal-202")).toHaveTextContent("REF-B");

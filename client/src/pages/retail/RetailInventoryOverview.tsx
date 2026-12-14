@@ -3,10 +3,11 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
-import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
 import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
@@ -33,6 +34,7 @@ export function RetailInventoryOverview({
   canManageLocations?: boolean;
 }) {
   const { t } = useModuleTranslation(retailCatalog);
+  const formatDisplayUsd = useDisplayUsdFormatter();
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -79,7 +81,6 @@ export function RetailInventoryOverview({
       toast({ title: "Could not update location", description: error.message, variant: "destructive" });
     },
   });
-
   const metrics = [
     {
       label: "Stock units",
@@ -89,7 +90,7 @@ export function RetailInventoryOverview({
     },
     {
       label: "Inventory value (cost)",
-      value: overview && "$" + money(overview.inventoryValue),
+      value: overview && formatDisplayUsd(overview.inventoryValue, 2),
       icon: Coins,
       tone: "text-success-soft-foreground bg-success-soft",
     },
@@ -149,7 +150,7 @@ export function RetailInventoryOverview({
                     {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
                   </span>
                   <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
-                    {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
+                    {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}
                   </span>
                 </button>
                 {canManageLocations && location.id !== 0 && (

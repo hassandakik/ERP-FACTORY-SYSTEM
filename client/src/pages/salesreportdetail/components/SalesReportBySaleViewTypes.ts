@@ -1,5 +1,5 @@
 // Extracted from ./SalesReportBySaleView.tsx
-import type { VoucherGroup } from "../types";
+import type { SalesReportItem, VoucherGroup } from "../types";
 
 type ItemColumnId =
   | "qty"
@@ -13,6 +13,7 @@ type ItemColumnId =
 
 export interface SalesReportBySaleViewProps {
   voucherGroups: VoucherGroup[];
+  stockQueryHref: (item: SalesReportItem) => string | undefined;
   expandedVouchers: Set<number>;
   toggleVoucher: (id: number) => void;
   col: (id: ItemColumnId) => boolean;

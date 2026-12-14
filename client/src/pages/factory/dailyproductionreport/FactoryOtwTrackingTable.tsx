@@ -1,10 +1,11 @@
+import { OtwCostCells } from "./OtwCostCells";
 // Extracted from ./FactoryOtwTrackingTab.tsx
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Radio, Pencil, CheckCircle2, Clock, Copy, LayoutList, AlertTriangle, FileCheck2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { calcDelayDays, ccySym, containerCost, fmtAmt, isOverdue, num } from "../factoryotwtrackingtab/utils";
+import { calcDelayDays, isOverdue } from "../factoryotwtrackingtab/utils";
 import { EtaCell } from "../factoryotwtrackingtab/components/EtaCell";
 import { NotesCell } from "../factoryotwtrackingtab/components/NotesCell";
 import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
@@ -13,7 +14,7 @@ import { formatNumber } from "@/lib/format/numbers";
 
 async function copyContainerNumber(
   containerNumber: string | null | undefined,
-  toast: FactoryOtwTrackingTabModel["toast"],
+  toast: FactoryOtwTrackingTabModel["toast"]
 ) {
   if (!containerNumber) return;
   try {
@@ -105,10 +106,6 @@ export function FactoryOtwTrackingTable({
           </TableHeader>
           <TableBody>
             {m.filtered.map((c, idx) => {
-              const cost = containerCost(c);
-              const frSym = ccySym(c.freightCurrencyCode || c.currencyCode);
-              const commSym = ccySym(c.commissionCurrencyCode || "USD");
-              const dutySym = ccySym(c.currencyCode);
               const delayDays = calcDelayDays(c);
               const overdue = isOverdue(c);
               return (
@@ -123,12 +120,19 @@ export function FactoryOtwTrackingTable({
                   <TableCell className="py-3 text-muted-foreground">{idx + 1}</TableCell>
                   <TableCell className="py-3 font-mono font-semibold text-foreground">
                     {c.containerNumber ? (
-                      <button type="button" className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        title="Copy container number" aria-label={"Copy container number " + c.containerNumber}
-                        data-testid={"button-otw-copy-number-" + c.id} onClick={() => copyContainerNumber(c.containerNumber, m.toast)}>
+                      <button
+                        type="button"
+                        className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        title="Copy container number"
+                        aria-label={"Copy container number " + c.containerNumber}
+                        data-testid={"button-otw-copy-number-" + c.id}
+                        onClick={() => copyContainerNumber(c.containerNumber, m.toast)}
+                      >
                         {c.containerNumber}
                       </button>
-                    ) : "—"}
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell className="py-3 font-medium text-foreground/85">{c.supplierName || "—"}</TableCell>
                   <TableCell className="py-3" onClick={(e) => e.stopPropagation()}>
@@ -140,25 +144,7 @@ export function FactoryOtwTrackingTable({
                       readOnly={!m.recordChanges.allowed}
                     />
                   </TableCell>
-                  <TableCell className="py-3 text-end font-semibold tabular-nums">
-                    {cost.amount > 0 ? fmtAmt(cost.symbol, cost.amount) : "—"}
-                  </TableCell>
-                  <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                    {num(c.freight) > 0 ? fmtAmt(frSym, num(c.freight)) : "—"}
-                  </TableCell>
-                  {m.detailedView && (
-                    <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.commissionAmount) > 0 ? fmtAmt(commSym, num(c.commissionAmount)) : "—"}
-                    </TableCell>
-                  )}
-                  {m.detailedView && (
-                    <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.dutyAmount) > 0 ? fmtAmt(dutySym, num(c.dutyAmount)) : "—"}
-                    </TableCell>
-                  )}
-                  {m.detailedView && (
-                    <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
-                  )}
+                  <OtwCostCells container={c} detailedView={m.detailedView} />
                   <TableCell className="py-3 text-end tabular-nums text-foreground/80">
                     {c.totalKg ? formatNumber(Number(c.totalKg), { maximumFractionDigits: 0 }) : "—"}
                   </TableCell>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Decimal from "decimal.js";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -93,7 +94,7 @@ function PosItemForm({
   const rateValue = Number.parseFloat(rate);
   const validQuantity = Number.isFinite(quantityValue) && quantityValue > 0;
   const validRate = Number.isFinite(rateValue) && rateValue >= 0;
-  const total = validQuantity && validRate ? quantityValue * rateValue : 0;
+  const total = validQuantity && validRate ? new Decimal(quantityValue).times(rateValue).toNumber() : 0;
 
   const stepQuantity = (delta: number) => {
     const current = Number.isFinite(quantityValue) ? quantityValue : 0;

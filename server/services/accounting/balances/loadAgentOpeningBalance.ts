@@ -6,7 +6,7 @@ import { HttpError } from "../../../lib/httpError";
 import { getPartyBalance } from "./ledgerBalanceEngine";
 import { loadCustomerNotInLedger } from "./customerLedgerStatement";
 import { getCustomerByLedgerId } from "../../../lib/factoryCustomerLedger";
-import { projectCustomerStatementLines } from "../../../routes/factory/customers-core/heldUnfinalizedCustomerCharges";
+import { projectCustomerStatementLines } from "../../factory/heldUnfinalizedCustomerCharges";
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts, voucherEntries } from "@shared/schema";
 
 /** Shared opening calculation for both ordinary and snapshot statements. */

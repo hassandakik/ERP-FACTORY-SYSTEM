@@ -10,6 +10,8 @@ import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { SalesSectionPanelCardSection } from "./SalesSectionPanelCardSection";
 import { FactoryPosSalesCard, SalesByLocationCard } from "./SalesSectionPanelCards";
 import { EmptyState } from "@/components/ui/page-state";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatSalesDetailsAmount, formatSalesDetailsTotal } from "../salesDetailsAmounts";
 
 export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
   const {
@@ -51,6 +53,20 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
     transactions,
     transactionsLoading,
   } = useSalesSectionPanelState(props);
+  const currency = useCurrencyContext();
+
+  const openTransactionReport = (voucherDate: string) => {
+    const params = new URLSearchParams();
+    params.set("displayDate", formatDisplayDate(voucherDate));
+    params.set("grouping", "daily");
+    params.set("startDate", voucherDate);
+    params.set("endDate", voucherDate);
+    if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
+      params.set("locationId", String(selectedLocationForDetails));
+    }
+    setSelectedLocationForDetails(null);
+    window.open(`/sales-report/detail?${params.toString()}`, "_blank");
+  };
 
   return (
     <>
@@ -165,18 +181,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   <TableCell>
                                     <button
                                       className="text-start hover:underline text-primary cursor-pointer"
-                                      onClick={() => {
-                                        const params = new URLSearchParams();
-                                        params.set("displayDate", formatDisplayDate(transaction.voucherDate));
-                                        params.set("grouping", "daily");
-                                        params.set("startDate", transaction.voucherDate);
-                                        params.set("endDate", transaction.voucherDate);
-                                        if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
-                                          params.set("locationId", String(selectedLocationForDetails));
-                                        }
-                                        setSelectedLocationForDetails(null);
-                                        window.open(`/sales-report/detail?${params.toString()}`, "_blank");
-                                      }}
+                                      onClick={() => openTransactionReport(transaction.voucherDate)}
                                     >
                                       {formatDisplayDate(transaction.voucherDate)}
                                     </button>
@@ -190,7 +195,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   <TableCell className="text-end">{transaction.itemCount}</TableCell>
                                   <TableCell className="text-end">{transaction.totalQuantity}</TableCell>
                                   <TableCell className="text-end font-mono">
-                                    {formatAmount(transaction.totalAmount)}
+                                    {formatSalesDetailsAmount(transaction, currency)}
                                   </TableCell>
                                 </TableRow>
                               ))}
@@ -202,25 +207,16 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                             <Card
                               key={transaction.id}
                               className="hover-elevate cursor-pointer"
-                              onClick={() => {
-                                const params = new URLSearchParams();
-                                params.set("displayDate", formatDisplayDate(transaction.voucherDate));
-                                params.set("grouping", "daily");
-                                params.set("startDate", transaction.voucherDate);
-                                params.set("endDate", transaction.voucherDate);
-                                if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
-                                  params.set("locationId", String(selectedLocationForDetails));
-                                }
-                                setSelectedLocationForDetails(null);
-                                window.open(`/sales-report/detail?${params.toString()}`, "_blank");
-                              }}
+                              onClick={() => openTransactionReport(transaction.voucherDate)}
                             >
                               <CardContent className="p-3 space-y-1">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-sm font-medium text-primary">
                                     {formatDisplayDate(transaction.voucherDate)}
                                   </span>
-                                  <span className="font-mono font-medium">{formatAmount(transaction.totalAmount)}</span>
+                                  <span className="font-mono font-medium">
+                                    {formatSalesDetailsAmount(transaction, currency)}
+                                  </span>
                                 </div>
                                 <div className="text-sm text-muted-foreground">
                                   Customer: {transaction.customerName || "—"}
@@ -254,7 +250,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                         <div className="flex justify-between text-sm mt-2">
                           <span className="text-muted-foreground">Total Amount:</span>
                           <span className="font-mono font-medium">
-                            {formatAmount(transactions.reduce((sum, t) => sum + t.totalAmount, 0))}
+                            {formatSalesDetailsTotal(transactions, currency)}
                           </span>
                         </div>
                       </div>

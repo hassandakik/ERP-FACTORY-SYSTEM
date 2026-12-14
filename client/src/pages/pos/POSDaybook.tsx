@@ -9,7 +9,7 @@ import { usePOSDaybookState } from "./usePOSDaybookState";
 import { POSDaybookDaybookResultsSection } from "./POSDaybookDaybookResultsSection";
 import { POSDaybookDialogSection } from "./POSDaybookDialogSection";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { formatPostedSalesTotal } from "@/lib/postedSalesDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -57,7 +57,6 @@ export default function POSDaybook() {
     showHidden,
     showState,
     subtitle,
-    totalSales,
     transactionKind,
     transactionSearch,
     transfersOnly,
@@ -65,15 +64,7 @@ export default function POSDaybook() {
     voucherDetails,
     whatsappMutation,
   } = usePOSDaybookState();
-  const { selectedCurrency } = useCurrencyContext();
-  const totalNativeZmw =
-    selectedCurrency === "ZMW" &&
-    salesOnly.length > 0 &&
-    salesOnly.every((sale) => sale.currency === "ZMW" && sale.nativeZmwTotal != null)
-      ? salesOnly.reduce((sum, sale) => sum + Number(sale.nativeZmwTotal), 0)
-      : null;
-  const formatRevenue = (amount: number) =>
-    totalNativeZmw === null ? formatCashAmount(amount) : formatMoneyDisplay(amount, { currency: "ZMW" });
+  const currency = useCurrencyContext();
 
   return (
     <DaybookPage className="mx-auto w-full max-w-[1560px] pb-8" data-pos-daybook="modern">
@@ -99,14 +90,14 @@ export default function POSDaybook() {
           {
             id: "revenue",
             label: "Total Revenue",
-            value: kpiValue(formatRevenue(totalNativeZmw ?? totalSales)),
+            value: kpiValue(formatPostedSalesTotal(salesOnly, currency)),
             icon: DollarSign,
             tone: "value",
           },
           {
             id: "average",
             label: "Avg per Sale",
-            value: kpiValue(formatRevenue(salesOnly.length ? (totalNativeZmw ?? totalSales) / salesOnly.length : 0)),
+            value: kpiValue(formatPostedSalesTotal(salesOnly, currency, salesOnly.length || 1)),
             icon: ReceiptText,
             tone: "active",
           },

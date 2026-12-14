@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
@@ -24,6 +25,7 @@ const EXPENSE_TITLES: Record<string, string> = {
  * and the table's total. Other sections have no export here.
  */
 export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const projection = useUsdReportProjection();
   const { activeSection, expandedAccounts, periodFilter, periodExpenses } = analytics;
   let title: string | null = null;
   let rows: AnalyticsExportRow[] = [];
@@ -40,8 +42,9 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
     const report = selectExpensePeriodReport(periodExpenses, activeSection);
     title = EXPENSE_TITLES[activeSection];
     rows = netProfitAccountRows(report.accounts, expandedAccounts);
-    if (report.stockMixing) rows.push({ name: "Stock Mixing Adjustment", depth: 0, balance: report.stockMixing.netExpense });
-    rows.push(...report.managementAdjustments.map(row => ({ name: row.name, depth: 0, balance: row.amount })));
+    if (report.stockMixing)
+      rows.push({ name: "Stock Mixing Adjustment", depth: 0, balance: report.stockMixing.netExpense });
+    rows.push(...report.managementAdjustments.map((row) => ({ name: row.name, depth: 0, balance: row.amount })));
     total = report.total;
     amountHeader = "Net Expense";
   }
@@ -54,9 +57,10 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
       rows={rows}
       columns={[
         { header: "Account Name", value: (row) => `${"    ".repeat(row.depth)}${row.name}` },
-        { header: amountHeader, value: (row) => row.balance, type: "number" },
+        { header: amountHeader, value: (row) => projection.amount(row.balance), type: "money" },
       ]}
-      footer={["Total", total]}
+      footer={["Total", projection.amount(total)]}
+      currencyCode={projection.currencyCode}
       resource="erp.analytics"
       data-testid="button-export-analytics"
     />

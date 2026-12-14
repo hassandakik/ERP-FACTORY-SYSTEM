@@ -1,5 +1,5 @@
 import { AlertTriangle, Loader2, Package, Save, Upload } from "lucide-react";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -102,6 +102,7 @@ function ImportDialog({ model }: { model: ProfitModel }) {
 }
 
 function ImportPreview({ model }: { model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const preview = model.importPreview!;
   return (
     <div className="space-y-3">
@@ -143,15 +144,15 @@ function ImportPreview({ model }: { model: ProfitModel }) {
                       <td className="px-3 py-2 font-mono text-xs">{row.code}</td>
                       <td className="px-3 py-2 text-xs max-w-[200px] truncate">{row.name}</td>
                       <td className="px-3 py-2 text-end text-xs tabular-nums">
-                        {costPrice != null ? `$${costPrice.toFixed(2)}` : "—"}
+                        {costPrice != null ? formatDisplayUsd(costPrice, 2) : "—"}
                       </td>
                       <td className="px-3 py-2 text-end text-xs tabular-nums">
-                        {sellPrice != null ? `$${sellPrice.toFixed(2)}` : "—"}
+                        {sellPrice != null ? formatDisplayUsd(sellPrice, 2) : "—"}
                       </td>
                       <td
                         className={`px-3 py-2 text-end text-xs tabular-nums font-semibold ${profit != null && profit > 0 ? "text-success-soft-foreground" : profit != null && profit < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
                       >
-                        {profit != null ? `${profit < 0 ? "-" : ""}$${Math.abs(profit).toFixed(2)}` : "—"}
+                        {profit != null ? `${profit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(profit), 2)}` : "—"}
                       </td>
                       <td className="px-3 py-2 text-center">
                         <StatusBadge status={row.status} />
@@ -174,6 +175,7 @@ function ImportPreview({ model }: { model: ProfitModel }) {
 }
 
 function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const summary = model.summary;
   return (
     <Dialog open={model.showConfirmModal} onOpenChange={model.setShowConfirmModal}>
@@ -187,10 +189,10 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
           <div className="grid grid-cols-2 gap-2">
             <Summary label="Items Selected" value={summary.selectedCount} />
             <Summary label="Total Quantity" value={summary.totalQty.toLocaleString()} />
-            <Summary label="Total Landing Cost" value={formatUsd(summary.totalLandingCost, 2)} />
+            <Summary label="Total Landing Cost" value={formatDisplayUsd(summary.totalLandingCost, 2)} />
             <Summary
               label="Cost Profit"
-              value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatUsd(Math.abs(summary.totalCostProfit), 2)}`}
+              value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
               danger={summary.totalCostProfit < 0}
             />
             <Summary label="Losing Items" value={summary.losingCount} danger={summary.losingCount > 0} />
