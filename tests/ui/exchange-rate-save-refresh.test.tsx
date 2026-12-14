@@ -40,7 +40,15 @@ const TODAY = "2026-11-30";
 
 beforeEach(() => {
   window.localStorage.clear();
-  mocks.apiRequest.mockReset().mockResolvedValue({ ok: true, json: async () => ({ id: 1, fxRevaluation: null }) });
+  mocks.apiRequest.mockReset().mockImplementation(async (method: string, url: string) => {
+    // The daily popup's "has today's rate been set" probe now goes through the
+    // shared apiRequest layer (not a raw fetch), so answer that GET with the
+    // check-today shape and every other call with the saved-rate shape.
+    if (method === "GET" && typeof url === "string" && url.startsWith("/api/exchange-rates/check-today")) {
+      return { ok: true, json: async () => ({ hasRate: false, today: TODAY, latestRate: null }) };
+    }
+    return { ok: true, json: async () => ({ id: 1, fxRevaluation: null }) };
+  });
   mocks.refresh.mockClear();
   mocks.dropBodies.mockClear();
   vi.stubGlobal(

@@ -1991,7 +1991,6 @@
       "baseline": {
         "raw-fetch": {
           "client/src/components/BaleProductArabicEditBridge.tsx": 2,
-          "client/src/components/CountryActivityKPI.tsx": 1,
           "client/src/components/CountryActivityKPIContainerChargesDialog.tsx": 1,
           "client/src/components/FactoryBilingualDocumentActions.tsx": 1,
           "client/src/components/FactoryCatalogTranslationEditor.tsx": 3,
@@ -2005,12 +2004,10 @@
           "client/src/components/RemoteControllerSessionContext.tsx": 1,
           "client/src/components/chat-widget/chatResponseDrafts.ts": 1,
           "client/src/components/erprunpayroll/useERPRunPayrollWorkflowState.ts": 5,
-          "client/src/components/netposition/FxHistoryDialog.tsx": 1,
           "client/src/components/report-builder/reportBuilderTransport.ts": 1,
           "client/src/components/useAdvancedRestrictionsPanelState.ts": 1,
           "client/src/components/useChatWidgetComposerHandlers.ts": 3,
           "client/src/components/useCreateMixBatchDialogState.tsx": 3,
-          "client/src/components/useDailyRateModalState.ts": 1,
           "client/src/components/useEditMixBatchFormState.ts": 1,
           "client/src/components/useEditMixBatchMutations.ts": 2,
           "client/src/components/useExchangeRateSettingsData.ts": 3,
