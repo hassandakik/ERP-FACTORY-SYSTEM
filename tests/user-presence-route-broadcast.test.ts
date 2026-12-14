@@ -50,6 +50,62 @@ describe("user presence updates", () => {
       expect(logged).toEqual([{ route: "/vouchers" }]);
     }));
 
+  it("returns unique active usernames and latest company across companies only to system administrators", () =>
+    withFactoryWorld(async (world) => {
+      const otherName = `${world.tag}X`;
+      const otherCompany = await world.one(
+        `INSERT INTO companies (code, name, company_type, base_currency)
+         VALUES ($1::varchar, $1::text, 'erp', 'USD') RETURNING id`,
+        [otherName]
+      );
+      const prefix = world.tag.toLowerCase();
+      const seedUser = async (suffix: string, active = true) => {
+        const [user] = await world.q<{ id: string }>(
+          "INSERT INTO users (username, password, active) VALUES ($1, 'x', $2) RETURNING id",
+          [`${prefix}_${suffix}`, active]
+        );
+        return user.id;
+      };
+      const session = (id: string, suffix: string, companyId: number, age: number, role = "Normal User") =>
+        world.q(
+          `INSERT INTO user_presence (session_id, user_id, username, company_id, company_name, role, last_seen)
+           VALUES ($1, $2, 'cached username', $3, 'cached company', $4, now() - $5::int * interval '1 second')`,
+          [`${world.tag}-${suffix}`, id, companyId, role, age]
+        );
+
+      const duplicate = await seedUser("duplicate");
+      const local = await seedUser("local");
+      const stale = await seedUser("stale");
+      const disabled = await seedUser("disabled", false);
+      const developer = await seedUser("developer");
+      await world.q(
+        "INSERT INTO user_company_roles (user_id, company_id, role) VALUES ($1, $2, 'Developer')",
+        [developer, otherCompany]
+      );
+      await session(duplicate, "old", world.companyId, 60);
+      await session(duplicate, "latest", otherCompany, 10);
+      await session(local, "local", world.companyId, 15);
+      await session(stale, "stale", otherCompany, 600);
+      await session(disabled, "disabled", otherCompany, 5);
+      await session(developer, "developer", otherCompany, 5, "Developer");
+
+      const summary = await world.agent.get("/api/user-presence?view=global-summary");
+      expect(summary.status, summary.text).toBe(200);
+      expect(summary.headers["cache-control"]).toContain("no-store");
+      const fixtureRows = summary.body.filter((row: { username: string }) =>
+        row.username.startsWith(prefix + "_") && row.username !== world.username
+      );
+      expect(fixtureRows).toEqual([
+        { username: `${prefix}_duplicate`, companyName: otherName },
+        { username: `${prefix}_local`, companyName: world.tag },
+      ]);
+
+      const manager = await world.agentFor("Manager");
+      expect((await manager.get("/api/user-presence?view=global-summary")).status).toBe(403);
+      // The existing company-scoped Watch list remains accessible to managers.
+      expect((await manager.get("/api/user-presence")).status).toBe(200);
+    }));
+
   it("leaves stale-row pruning to maintenance: an update does not delete other sessions", () =>
     withFactoryWorld(async (world) => {
       await world.q(
