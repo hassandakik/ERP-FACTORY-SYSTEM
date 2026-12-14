@@ -1,3 +1,4 @@
+import { ViewUsd } from "@/components/ViewUsd";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { fmt, useSpReportsState } from "./useSpReportsState";
+import { useSpReportsState } from "./useSpReportsState";
 import { SpReportsTabsSection } from "./SpReportsTabsSection";
 
 export default function SpReports() {
@@ -106,7 +107,9 @@ export default function SpReports() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="text-sm">Original profit: {fmt(developerCorrection?.sourceNetProfit)}</div>
+              <div className="text-sm">
+                Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} />
+              </div>
               <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
                 Correct final profit (USD)
               </label>
@@ -146,26 +149,49 @@ export default function SpReports() {
                 </div>
               )}
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                disabled={
-                  saveProfitCorrection.isPending ||
-                  correctionReason.trim().length < 5 ||
-                  correctionConfirmation !== "ADJUST SP PROFIT" ||
-                  !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)
-                }
-                onClick={() => saveProfitCorrection.mutate()}
-                data-testid="button-sp-save-correct-profit"
-              >
-                {saveProfitCorrection.isPending ? "Saving..." : "Save Corrected Profit"}
-              </Button>
-            </DialogFooter>
+            <ProfitCorrectionFooter
+              {...{
+                setEditProfitOpen,
+                saveProfitCorrection,
+                correctionReason,
+                correctionConfirmation,
+                correctedProfit,
+              }}
+            />
           </DialogContent>
         </Dialog>
       )}
     </div>
+  );
+}
+
+function ProfitCorrectionFooter({
+  setEditProfitOpen,
+  saveProfitCorrection,
+  correctionReason,
+  correctionConfirmation,
+  correctedProfit,
+}: Pick<
+  ReturnType<typeof useSpReportsState>,
+  "setEditProfitOpen" | "saveProfitCorrection" | "correctionReason" | "correctionConfirmation" | "correctedProfit"
+>) {
+  return (
+    <DialogFooter>
+      <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
+        Cancel
+      </Button>
+      <Button
+        disabled={
+          saveProfitCorrection.isPending ||
+          correctionReason.trim().length < 5 ||
+          correctionConfirmation !== "ADJUST SP PROFIT" ||
+          !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)
+        }
+        onClick={() => saveProfitCorrection.mutate()}
+        data-testid="button-sp-save-correct-profit"
+      >
+        {saveProfitCorrection.isPending ? "Saving..." : "Save Corrected Profit"}
+      </Button>
+    </DialogFooter>
   );
 }

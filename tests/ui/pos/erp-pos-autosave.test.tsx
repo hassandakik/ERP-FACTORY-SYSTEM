@@ -35,7 +35,9 @@ describe("ERP POS draft autosave", () => {
       paymentAccountId: null,
       isCreditSale: false,
       notes: "",
-      items: [{ stockItemId: 1, quantity: "2", rate: "30", amount: "60" }],
+      currencyCode: "USD",
+      exchangeRate: null,
+      items: [{ stockItemId: 1, quantity: "2", rate: "30.000000", amount: "60.00" }],
     });
 
     // Nothing changed: the next tick does not save again.
@@ -46,7 +48,7 @@ describe("ERP POS draft autosave", () => {
     await vi.advanceTimersByTimeAsync(TICK);
     await waitFor(() => expect(page.sent("PATCH", "/api/pos/drafts/55")).toHaveLength(1));
     expect(page.sent("PATCH", "/api/pos/drafts/55")[0]).toMatchObject({
-      items: [{ stockItemId: 1, quantity: "3", rate: "30", amount: "90" }],
+      items: [{ stockItemId: 1, quantity: "3", rate: "30.000000", amount: "90.00" }],
     });
   });
 

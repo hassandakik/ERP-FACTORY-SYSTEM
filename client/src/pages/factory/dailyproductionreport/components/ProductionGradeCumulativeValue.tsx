@@ -2,11 +2,12 @@ import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
-import { formatUsd } from "@/lib/moneyDisplay";
-import { fmtKg, fmtMoney } from "../utils";
+import { fmtKg } from "../utils";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 /** Display-only comparison with the existing cumulative table rate, not posted profit. */
 export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
   const value = data.production.totalValue;
   const weightKg = data.production.totalWeightKg;
   const rate = data.balanceOnTable.costPerKg;
@@ -15,7 +16,7 @@ export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
   const valueLabel = data.valuationMode === "selling" ? "Selling Value" : "Cost Value";
   const valid = [value, weightKg, rate, materialValue, difference].every(Number.isFinite);
   // Show the rate's stored precision, rather than multiplying the rounded display rate.
-  const rateText = valid ? formatUsd(rate, 3, 10) + "/kg" : "—";
+  const rateText = valid ? fmtMoney(rate, 3, 10) + "/kg" : "—";
   const formula = valueLabel + " − (Bales Produced Weight × Overall Balance on Table Cumulative Rate)";
   const breakdown = valid
     ? fmtMoney(value) + " − (" + fmtKg(weightKg) + " × " + rateText + ") = " + fmtMoney(difference)

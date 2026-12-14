@@ -1,6 +1,6 @@
 // Extracted from ./PosMobileLayout.tsx: state, queries and handlers for PosMobileLayout.
 import type { InventoryItem } from "./posTypes";
-import { getFilteredInventory } from "../utils/posCalculations";
+import { getFilteredInventory, sumPosDisplayAmounts } from "../utils/posCalculations";
 import { useState } from "react";
 import type { PosLineEditing } from "../sale/posSaleContracts";
 import type { SaleRow } from "./posTypes";
@@ -24,7 +24,7 @@ export function usePosMobileLayoutModel({
   // cards by quantity > 0 unmounted the line (and its focused input) the moment
   // a cashier cleared "1" to type "3", leaving an invisible zero-quantity row.
   const cartRows = rows.filter((row) => row.stockItemId);
-  const total = validRows.reduce((sum, row) => sum + row.amount, 0);
+  const total = sumPosDisplayAmounts(validRows);
   const quantity = validRows.reduce((sum, row) => sum + row.quantity, 0);
   const resultsId = "pos-mobile-product-results";
   // Tapping a result opens the item sheet (quantity + price) instead of adding a line at once.

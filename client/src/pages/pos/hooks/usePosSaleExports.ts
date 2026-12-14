@@ -1,11 +1,20 @@
-import { columnsFromOperationalRows, exportOperationalWorkbook } from "@/lib/operationalExcelExport";
+import {
+  columnsFromOperationalRows,
+  exportOperationalWorkbook,
+  type OperationalExcelExportInput,
+} from "@/lib/operationalExcelExport";
 import type { SaleRow, APIInventoryItem, Location } from "../pos-components/posTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
+import { posDisplayProfit, posProfitCurrency } from "../utils/posCalculations";
 interface PosSaleExportsParams {
   rows: SaleRow[];
+  currencyCode?: string;
+  exchangeRate?: number | null;
   activeLocation: Location | null;
   apiInventory: APIInventoryItem[];
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
@@ -23,30 +32,12 @@ export function usePosSaleExports({
   apiInventory,
   toast,
   canSeeFinancials,
+  currencyCode = "USD",
+  exchangeRate = null,
 }: PosSaleExportsParams) {
   const { t } = useModuleTranslation(posCatalog);
 
-  // ISSUE 8: Export inventory as Excel
-  const handleExportInventory = async () => {
-    if (!activeLocation) {
-      toast({
-        title: t("pos.usePosInvoiceActions.noLocation"),
-        description: t("pos.usePosInvoiceActions.selectALocationFirst"),
-        variant: "destructive",
-      });
-      return;
-    }
-    try {
-      const fileName = await exportInventoryWorkbook(apiInventory, activeLocation, canSeeFinancials);
-      toast({ title: t("pos.usePosInvoiceActions.exportSuccessful"), description: "Downloaded " + fileName });
-    } catch {
-      toast({
-        title: t("pos.usePosInvoiceActions.exportFailed"),
-        description: t("pos.usePosInvoiceActions.couldNotExportInventory"),
-        variant: "destructive",
-      });
-    }
-  };
+  const handleExportInventory = usePosInventoryExport({ activeLocation, apiInventory, toast, canSeeFinancials });
 
   const handleSummaryExport = async () => {
     const validRows = rows.filter((r) => r.stockItemId && r.quantity > 0);
@@ -59,7 +50,7 @@ export function usePosSaleExports({
       return;
     }
     try {
-      await exportSummaryWorkbook(validRows);
+      await exportSummaryWorkbook(validRows, currencyCode);
       toast({ title: t("pos.usePosInvoiceActions.summaryExported") });
     } catch {
       toast({
@@ -81,7 +72,7 @@ export function usePosSaleExports({
       return;
     }
     try {
-      await exportDetailedWorkbook(validRows, canSeeFinancials);
+      await exportDetailedWorkbook(validRows, canSeeFinancials, currencyCode, exchangeRate);
       toast({ title: t("pos.usePosInvoiceActions.detailedExportDownloaded") });
     } catch {
       toast({
@@ -95,11 +86,14 @@ export function usePosSaleExports({
   return { onInventory: handleExportInventory, onSummary: handleSummaryExport, onDetailed: handleDetailedExport };
 }
 
-async function exportInventoryWorkbook(
+export function buildPosInventoryWorkbookSpec(
   apiInventory: APIInventoryItem[],
   activeLocation: Location,
-  canSeeFinancials: boolean
-) {
+  canSeeFinancials: boolean,
+  projection: UsdReportProjection
+): OperationalExcelExportInput {
+  const avg = `Avg Rate (${projection.currencyCode})`;
+  const total = `Total Value (${projection.currencyCode})`;
   const data = (Array.isArray(apiInventory) ? apiInventory : []).map((item) => ({
     Code: item.stockItemCode || "",
     "Item Name": item.stockItemName || "",
@@ -107,23 +101,17 @@ async function exportInventoryWorkbook(
     "Stock Qty": Number(item.quantity || 0),
     ...(canSeeFinancials
       ? {
-          "Avg Rate (USD)": Number(item.averageRate || 0),
-          "Total Value (USD)": Number(item.totalValue || 0),
+          [avg]: projection.amount(item.averageRate),
+          [total]: projection.amount(item.totalValue),
         }
       : {}),
     Group: item.stockGroupName || "",
   }));
-  const headers = [
-    "Code",
-    "Item Name",
-    "UOM",
-    "Stock Qty",
-    ...(canSeeFinancials ? ["Avg Rate (USD)", "Total Value (USD)"] : []),
-    "Group",
-  ];
+  const headers = ["Code", "Item Name", "UOM", "Stock Qty", ...(canSeeFinancials ? [avg, total] : []), "Group"];
   const fileName = "Inventory_" + activeLocation.name.replace(/\s+/g, "_") + "_" + toIsoLocalDate(new Date()) + ".xlsx";
-  await exportOperationalWorkbook({
+  return {
     title: "POS Inventory",
+    currencyCode: projection.currencyCode,
     fileName,
     filters: [{ label: "Location", value: activeLocation.name }],
     sheets: [
@@ -135,8 +123,8 @@ async function exportInventoryWorkbook(
             "Stock Qty": "decimal",
             ...(canSeeFinancials
               ? {
-                  "Avg Rate (USD)": "money" as const,
-                  "Total Value (USD)": "money" as const,
+                  [avg]: "money" as const,
+                  [total]: "money" as const,
                 }
               : {}),
           },
@@ -144,11 +132,21 @@ async function exportInventoryWorkbook(
         rows: data,
       },
     ],
-  });
-  return fileName;
+  };
 }
 
-function exportSummaryWorkbook(validRows: SaleRow[]) {
+export async function exportInventoryWorkbook(
+  apiInventory: APIInventoryItem[],
+  activeLocation: Location,
+  canSeeFinancials: boolean,
+  projection: UsdReportProjection
+) {
+  const spec = buildPosInventoryWorkbookSpec(apiInventory, activeLocation, canSeeFinancials, projection);
+  await exportOperationalWorkbook(spec);
+  return spec.fileName;
+}
+
+function exportSummaryWorkbook(validRows: SaleRow[], currencyCode: string) {
   const data = validRows.map((r, i) => ({
     "#": i + 1,
     Item: r.itemName,
@@ -158,6 +156,7 @@ function exportSummaryWorkbook(validRows: SaleRow[]) {
   }));
   return exportOperationalWorkbook({
     title: "POS Sale Summary",
+    currencyCode,
     fileName: "POS_Summary_" + toIsoLocalDate(new Date()) + ".xlsx",
     sheets: [
       {
@@ -172,27 +171,33 @@ function exportSummaryWorkbook(validRows: SaleRow[]) {
   });
 }
 
-function exportDetailedWorkbook(validRows: SaleRow[], canSeeFinancials: boolean) {
-  const data = validRows.map((r, i) => {
-    const cfgUSD = r.configuredPrice ?? 0;
-    const plBale = r.rateUSD - cfgUSD;
-    return {
-      "#": i + 1,
-      Code: r.stockItemCode || "",
-      Item: r.itemName,
-      Qty: r.quantity,
-      "Rate (USD)": r.rateUSD,
-      Amount: r.amount,
-      ...(canSeeFinancials
-        ? {
-            "P/L per unit": cfgUSD > 0 ? plBale : null,
-            "Total P/L": cfgUSD > 0 ? plBale * r.quantity : null,
-          }
-        : {}),
-    };
-  });
-  return exportOperationalWorkbook({
+export function buildPosDetailedWorkbookSpec(
+  validRows: SaleRow[],
+  canSeeFinancials: boolean,
+  currencyCode: string,
+  exchangeRate: number | null
+): OperationalExcelExportInput {
+  const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);
+  const rateHeader = `Rate (${currencyCode})`;
+  const profitUnit = `P/L per unit (${profitCurrency})`;
+  const profitTotal = `Total P/L (${profitCurrency})`;
+  const data = validRows.map((r, i) => ({
+    "#": i + 1,
+    Code: r.stockItemCode || "",
+    Item: r.itemName,
+    Qty: r.quantity,
+    [rateHeader]: r.rate,
+    Amount: r.amount,
+    ...(canSeeFinancials
+      ? {
+          [profitUnit]: posDisplayProfit(r.rateUSD, r.configuredPrice, 1, currencyCode, exchangeRate),
+          [profitTotal]: posDisplayProfit(r.rateUSD, r.configuredPrice, r.quantity, currencyCode, exchangeRate),
+        }
+      : {}),
+  }));
+  return {
     title: "POS Sale Details",
+    currencyCode,
     fileName: "POS_Detailed_" + toIsoLocalDate(new Date()) + ".xlsx",
     sheets: [
       {
@@ -203,20 +208,77 @@ function exportDetailedWorkbook(validRows: SaleRow[], canSeeFinancials: boolean)
             "Code",
             "Item",
             "Qty",
-            "Rate (USD)",
+            rateHeader,
             "Amount",
-            ...(canSeeFinancials ? ["P/L per unit", "Total P/L"] : []),
+            ...(canSeeFinancials ? [profitUnit, profitTotal] : []),
           ],
+          formats: {
+            [rateHeader]: { numberFormat: "unit-price", numberFormatOptions: { currencyCode } },
+            ...(canSeeFinancials
+              ? {
+                  [profitUnit]: { numberFormatOptions: { currencyCode: profitCurrency } },
+                  [profitTotal]: { numberFormatOptions: { currencyCode: profitCurrency } },
+                }
+              : {}),
+          },
           types: {
             "#": "integer",
             Qty: "decimal",
-            "Rate (USD)": "money",
+            [rateHeader]: "money",
             Amount: "money",
-            ...(canSeeFinancials ? { "P/L per unit": "money" as const, "Total P/L": "money" as const } : {}),
+            ...(canSeeFinancials ? { [profitUnit]: "money" as const, [profitTotal]: "money" as const } : {}),
           },
         }),
         rows: data,
       },
     ],
-  });
+  };
+}
+
+export function exportDetailedWorkbook(
+  validRows: SaleRow[],
+  canSeeFinancials: boolean,
+  currencyCode: string,
+  exchangeRate: number | null
+) {
+  return exportOperationalWorkbook(
+    buildPosDetailedWorkbookSpec(validRows, canSeeFinancials, currencyCode, exchangeRate)
+  );
+}
+
+function usePosInventoryExport({
+  activeLocation,
+  apiInventory,
+  toast,
+  canSeeFinancials,
+}: Pick<PosSaleExportsParams, "activeLocation" | "apiInventory" | "toast" | "canSeeFinancials">) {
+  const inventoryProjection = useUsdReportProjection();
+  const { t } = useModuleTranslation(posCatalog);
+  // ISSUE 8: Export inventory as Excel
+  const handleExportInventory = async () => {
+    if (!activeLocation) {
+      toast({
+        title: t("pos.usePosInvoiceActions.noLocation"),
+        description: t("pos.usePosInvoiceActions.selectALocationFirst"),
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const fileName = await exportInventoryWorkbook(
+        apiInventory,
+        activeLocation,
+        canSeeFinancials,
+        inventoryProjection
+      );
+      toast({ title: t("pos.usePosInvoiceActions.exportSuccessful"), description: "Downloaded " + fileName });
+    } catch {
+      toast({
+        title: t("pos.usePosInvoiceActions.exportFailed"),
+        description: t("pos.usePosInvoiceActions.couldNotExportInventory"),
+        variant: "destructive",
+      });
+    }
+  };
+  return handleExportInventory;
 }

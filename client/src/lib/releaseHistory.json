@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.2.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
+      "Move the banner download read into a shared client helper and show the active users list as a phone-friendly two-column table."
+    ]
+  },
+  {
     "version": "3.1.4",
     "date": "2026-12-14",
     "changes": [

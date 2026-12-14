@@ -79,7 +79,7 @@ describe("authorized global Daybook preview", () => {
       expect(res.status).toBe(200);
       expect(res.headers["cache-control"]).toBe("private, no-store");
       expect(res.body.voucher).toMatchObject({ id: voucherId, companyId: owner, voucherNumber: `${w.tag}JV` });
-      expect(res.body.entries.map((e: { id: number }) => e.id).sort()).toEqual([rentEntry, cashEntry].sort());
+      expect(res.body.entries.map((e: { id: number }) => e.id)).toEqual([rentEntry, cashEntry]);
       // Opening 200 Dr each: rent 200 + 300 = 500; cash 200 − 300 = −100.
       expect(res.body.cashAccountBalance).toBe("500.00");
       expect(res.body.entryBalances).toEqual({ [rentEntry]: "500.00", [cashEntry]: "-100.00" });

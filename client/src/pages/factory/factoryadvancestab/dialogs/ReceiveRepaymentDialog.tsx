@@ -5,10 +5,11 @@ import { FactoryWorkerRepaymentActions } from "../../factoryworkerdetail/Factory
 import { FactoryWorkerRepaymentFields } from "../../factoryworkerdetail/FactoryWorkerRepaymentFields";
 import { useWorkerAdvanceRepayment } from "../useWorkerAdvanceRepayment";
 import type { AdvanceRecord } from "../types";
-import { fmt } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 export function ReceiveRepaymentDialog({ advance, onClose }: { advance: AdvanceRecord; onClose: () => void }) {
+  const fmt = useDisplayUsdFormatter();
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(() => toIsoLocalDate(new Date()));
   const [accountId, setAccountId] = useState("");

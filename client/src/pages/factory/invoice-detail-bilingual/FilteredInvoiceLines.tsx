@@ -1,4 +1,5 @@
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatNumber } from "@/lib/format/numbers";
 import type { OrderLine } from "../factoryinvoicedetail/types";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
@@ -6,11 +7,56 @@ import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./Factor
 const number = (value: number, digits = 2) =>
   formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: digits });
 
-function lineRate(line: OrderLine): number {
+function invoiceLineRate(line: OrderLine): number {
   if (line.pricingMode !== "per_kg") return Number(line.pricePerBale || 0);
-  return Number(line.totalPrice) > 0 && Number(line.totalWeight) > 0
-    ? Number(line.totalPrice) / Number(line.totalWeight)
-    : Number(line.pricePerKg || 0);
+  const price = Number(line.totalPrice);
+  const weight = Number(line.totalWeight);
+  return price > 0 && weight > 0 ? price / weight : Number(line.pricePerKg || 0);
+}
+
+function invoiceColumns(
+  m: FactoryInvoiceDetailPageModel,
+  v: FactoryInvoiceView,
+  money: ReturnType<typeof useDisplayUsdFormatter>
+): DataTableColumnInput<OrderLine>[] {
+  return [
+    { id: "row", header: "#", value: (line) => v.sortedLines.indexOf(line) + 1, phone: "hidden" },
+    { id: "article", header: "Article Code", value: (line) => line.articleCode, className: "font-mono" },
+    {
+      id: "name",
+      header: "Bale Name",
+      phone: "title",
+      cell: (line) => (
+        <button
+          type="button"
+          className="text-start hover:underline font-medium"
+          onClick={() => m.setBaleRefArticle({ code: line.articleCode, name: line.baleName })}
+        >
+          {line.baleName}
+        </button>
+      ),
+    },
+    { id: "qty", header: "Qty", numeric: true, value: (line) => line.qty },
+    {
+      id: "weightPerBale",
+      header: "Weight/Bale",
+      numeric: true,
+      cell: (line) => number(Number(line.weightPerBale || 0)),
+    },
+    { id: "totalWeight", header: "Total Weight", numeric: true, cell: (line) => number(Number(line.totalWeight || 0)) },
+    m.isAdmin && {
+      id: "price",
+      header: v.sortedLines.some((line) => line.pricingMode === "per_kg") ? "Price/KG" : "Price/Bale",
+      numeric: true,
+      cell: (line) => money(invoiceLineRate(line), 2, 4),
+    },
+    m.isAdmin && {
+      id: "total",
+      header: "Total Price",
+      numeric: true,
+      cell: (line) => money(line.totalPrice, 2),
+    },
+  ];
 }
 
 /** Screen-only browsing view; the original signed/print rows are left intact. */
@@ -23,54 +69,7 @@ export function FilteredInvoiceLines({
   v: FactoryInvoiceView;
   rows: readonly OrderLine[];
 }) {
-  const priceHeader = v.sortedLines.some((l) => l.pricingMode === "per_kg") ? "Price/KG" : "Price/Bale";
-  const columns: ReadonlyArray<DataTableColumnInput<OrderLine>> = [
-    { id: "index", header: "#", cell: (line) => v.sortedLines.indexOf(line) + 1 },
-    { id: "articleCode", header: "Article Code", className: "font-mono", value: (line) => line.articleCode },
-    {
-      id: "baleName",
-      header: "Bale Name",
-      cell: (line) => (
-        <button
-          type="button"
-          className="text-start hover:underline font-medium"
-          onClick={() => m.setBaleRefArticle({ code: line.articleCode, name: line.baleName })}
-        >
-          {line.baleName}
-        </button>
-      ),
-    },
-    { id: "qty", header: "Qty", numeric: true, className: "font-mono", value: (line) => line.qty },
-    {
-      id: "weightPerBale",
-      header: "Weight/Bale",
-      numeric: true,
-      className: "font-mono",
-      cell: (line) => number(Number(line.weightPerBale || 0)),
-    },
-    {
-      id: "totalWeight",
-      header: "Total Weight",
-      numeric: true,
-      className: "font-mono",
-      cell: (line) => number(Number(line.totalWeight || 0)),
-    },
-    m.isAdmin && {
-      id: "rate",
-      header: priceHeader,
-      numeric: true,
-      className: "font-mono",
-      cell: (line) => number(lineRate(line), 4),
-    },
-    m.isAdmin && {
-      id: "totalPrice",
-      header: "Total Price",
-      numeric: true,
-      className: "font-mono",
-      cell: (line) => number(Number(line.totalPrice || 0)),
-    },
-  ];
-
+  const money = useDisplayUsdFormatter();
   return (
     <div className="print:hidden" data-testid="invoice-filtered-lines">
       {m.canChange && (
@@ -79,12 +78,12 @@ export function FilteredInvoiceLines({
         </p>
       )}
       <DataTable
-        columns={columns}
+        columns={invoiceColumns(m, v, money)}
         rows={rows}
         rowKey={(line, index) => line.articleCode + ":" + index}
         rowProps={(_line, index) => ({ "data-testid": "row-filtered-invoice-line-" + index })}
         emptyMessage="No invoice lines match the column filters."
-        mobileLayout="cards"
+        virtualize={false}
       />
     </div>
   );

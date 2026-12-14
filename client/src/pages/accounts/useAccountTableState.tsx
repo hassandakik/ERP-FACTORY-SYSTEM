@@ -47,45 +47,14 @@ export function useAccountTableState(
   filteredAccounts: AccountTableProps["filteredAccounts"],
   filterScope: string
 ) {
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount: formatDisplayAmount } = useCurrencyContext();
 
   function fmtBalance(amount: number, type: string): string {
     void type;
-    return formatHistoricalBaseAmount(amount);
+    return formatDisplayAmount(amount);
   }
   const [showZeroBalances, setShowZeroBalances] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
-  const moveButtons = (account: Account) => {
-    const key = layoutKey(account);
-    const target = moveTargets?.get(account);
-    if (!target || !key) return null;
-    const { previousKey, nextKey } = target;
-    return (
-      <StopRowActivation className="inline-flex items-center shrink-0" as="span">
-        <GripVertical className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7"
-          aria-label={`Move ${account.name} up`}
-          disabled={!previousKey || isSavingOrder}
-          onClick={() => previousKey && onSwap?.(key, previousKey)}
-        >
-          <ArrowUp className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7"
-          aria-label={`Move ${account.name} down`}
-          disabled={!nextKey || isSavingOrder}
-          onClick={() => nextKey && onSwap?.(key, nextKey)}
-        >
-          <ArrowDown className="h-3.5 w-3.5" />
-        </Button>
-      </StopRowActivation>
-    );
-  };
 
   // Display grouping is a pure projection: synthetic negative IDs are only used
   // for rendering, and no real account parentId / balance is ever mutated.
@@ -98,7 +67,9 @@ export function useAccountTableState(
     if (showZeroBalances) return orderedAccounts;
 
     const nonZeroAccounts = orderedAccounts.filter((account) => Math.abs(Number(account.balance) || 0) > 0.001);
-    const parentIdsWithVisibleChildren = new Set(nonZeroAccounts.map((account) => account.displayParentId ?? account.parentId).filter(Boolean));
+    const parentIdsWithVisibleChildren = new Set(
+      nonZeroAccounts.map((account) => account.displayParentId ?? account.parentId).filter(Boolean)
+    );
 
     return orderedAccounts.filter(
       (account) => Math.abs(Number(account.balance) || 0) > 0.001 || parentIdsWithVisibleChildren.has(account.accountId)
@@ -118,6 +89,7 @@ export function useAccountTableState(
     () => (arranging && canArrange ? indexMoveTargets(parents, childMap) : null),
     [arranging, canArrange, parents, childMap]
   );
+  const moveButtons = (account: Account) => renderMoveButtons(account, moveTargets, isSavingOrder, onSwap);
   return {
     fmtBalance,
     showZeroBalances,
@@ -130,4 +102,41 @@ export function useAccountTableState(
     childMap,
     headers,
   };
+}
+
+function renderMoveButtons(
+  account: Account,
+  moveTargets: ReturnType<typeof indexMoveTargets> | null,
+  isSavingOrder: boolean,
+  onSwap: AccountTableProps["onSwap"]
+) {
+  const key = layoutKey(account);
+  const target = moveTargets?.get(account);
+  if (!target || !key) return null;
+  const { previousKey, nextKey } = target;
+  return (
+    <StopRowActivation className="inline-flex items-center shrink-0" as="span">
+      <GripVertical className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
+      <Button
+        size="icon"
+        variant="ghost"
+        className="h-7 w-7"
+        aria-label={`Move ${account.name} up`}
+        disabled={!previousKey || isSavingOrder}
+        onClick={() => previousKey && onSwap?.(key, previousKey)}
+      >
+        <ArrowUp className="h-3.5 w-3.5" />
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="h-7 w-7"
+        aria-label={`Move ${account.name} down`}
+        disabled={!nextKey || isSavingOrder}
+        onClick={() => nextKey && onSwap?.(key, nextKey)}
+      >
+        <ArrowDown className="h-3.5 w-3.5" />
+      </Button>
+    </StopRowActivation>
+  );
 }

@@ -1,3 +1,5 @@
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportDetail.tsx: state, queries and handlers for StockInSalesReportDetail.
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { useMemo, useState } from "react";
@@ -32,7 +34,8 @@ export {
 
 export function useStockInSalesReportDetailModel() {
   const { selectedCompany } = useCompany();
-  const { formatAmount, selectedCurrency, convertToDisplay, displayCurrency } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
@@ -58,7 +61,14 @@ export function useStockInSalesReportDetailModel() {
     return `/api/reports/stock-in-sales/detail?${query.toString()}`;
   }, [baseParams]);
 
-  const { data: loaded, isLoading, isFetching, isError, error, refetch } = useQuery<DetailResponse, Error>({
+  const {
+    data: loaded,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery<DetailResponse, Error>({
     queryKey: [queryUrl, selectedCompany?.id, selectedCompany?.role, "complete-history"],
     queryFn: ({ signal }) => readStockFlowHistory(queryUrl, selectedCompany!.id, signal),
     enabled: !!selectedCompany?.id && !!startDate && !!endDate,
@@ -111,15 +121,14 @@ export function useStockInSalesReportDetailModel() {
   );
 
   const summary = data?.summary ?? EMPTY_METRICS;
-  const roundedMoney = (value: number) =>
-    value < 0 ? `-${formatAmount(Math.round(Math.abs(value)))}` : formatAmount(Math.round(value));
+  const roundedMoney = (value: number) => (value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value));
   const rate = (value: number) => {
-    const converted = convertToDisplay(value);
-    if (displayCurrency && selectedCurrency === displayCurrency && Number.isFinite(converted)) {
+    const converted = projection.amount(value);
+    if (projection.currencyCode !== "USD" && converted !== null) {
       // Preserve Mali's existing report-rate precision rather than changing
       // CFA presentation as a side effect of introducing ZMW.
-      if (displayCurrency === "CFA") return `CFA ${formatNumber(converted, 2)}`;
-      return formatMoneyDisplay(converted, { currency: displayCurrency });
+      if (projection.currencyCode === "CFA") return `CFA ${formatNumber(converted, 2)}`;
+      return formatMoneyDisplay(converted, { currency: projection.currencyCode });
     }
     return `$ ${formatNumber(value, 2)}`;
   };
@@ -139,30 +148,15 @@ export function useStockInSalesReportDetailModel() {
       const stockIn = groupStockInRows(exportData.stockIn.rows);
       const sales = groupSalesRows(exportData.stockOut.rows);
       const adjustments = exportData.adjustments?.rows || [];
-      const summaryRows: Array<{ metric: string; value: string | number }> = [
-        { metric: "Period", value: periodLabel },
-        { metric: "Opening Stock Qty", value: exportData.summary.openingStockQty },
-        { metric: "Opening Stock Value", value: exportData.summary.openingStockValue },
-        { metric: "Stock In Qty", value: exportData.summary.stockInQty },
-        { metric: "Stock In Value", value: exportData.summary.stockInValue },
-        { metric: "Stock Adjustments Net Qty", value: exportData.summary.stockAdjustmentQty },
-        { metric: "Total Available Qty", value: exportData.summary.totalAvailableQty },
-        { metric: "Stock Out Qty", value: exportData.summary.stockOutQty },
-        { metric: "Closing Stock Qty", value: exportData.summary.closingStockQty },
-        { metric: "Closing Stock Value", value: exportData.summary.closingStockValue },
-        { metric: "Total Sales", value: exportData.summary.totalSales },
-        { metric: "Cost of Sales", value: exportData.summary.costOfSales },
-        { metric: "Gross Profit", value: exportData.summary.costProfit },
-        { metric: "Average Profit / Bale", value: exportData.summary.avgProfitPerBale },
-      ];
+      const summaryRows = stockFlowSummaryRows(exportData.summary, periodLabel, projection);
       const stockInRows = stockIn.map((row) => ({
         Dates: row.dates.join(", "),
         Containers: row.containers.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
         Locations: row.locations.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
         Item: row.stockItemName,
         Qty: row.quantity,
-        "Avg Rate": row.avgRate,
-        Value: row.totalValue,
+        "Avg Rate": projection.amount(row.avgRate),
+        Value: projection.amount(row.totalValue),
       }));
       const adjustmentRows = adjustments.map((row) => ({
         Date: row.activityDate,
@@ -172,18 +166,18 @@ export function useStockInSalesReportDetailModel() {
         Location: row.locationName,
         Item: row.stockItemName,
         Qty: row.quantity,
-        Rate: row.unitRate,
-        Value: row.totalValue,
+        Rate: projection.amount(row.unitRate),
+        Value: projection.amount(row.totalValue),
       }));
       const salesRows = sales.map((row) => ({
         Date: row.activityDate,
         Locations: row.locations.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
         Item: row.stockItemName,
         Qty: row.quantity,
-        "Avg Rate": row.avgRate,
-        Value: row.totalValue,
-        "Profit / Bale": row.profitPerBale,
-        "Total Profit": row.totalProfit,
+        "Avg Rate": projection.amount(row.avgRate),
+        Value: projection.amount(row.totalValue),
+        "Profit / Bale": projection.amount(row.profitPerBale),
+        "Total Profit": projection.amount(row.totalProfit),
       }));
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       const money = {
@@ -198,10 +192,11 @@ export function useStockInSalesReportDetailModel() {
       await exportOperationalWorkbook({
         title: "Stock Flow Details",
         companyName: selectedCompany?.name,
-        currencyCode: "USD",
+        currencyCode: projection.currencyCode,
         fileName: "stock-flow-detail-" + (safeLabel || format(new Date(), "yyyy-MM-dd")) + ".xlsx",
         filters: [
           { label: "Period", value: periodLabel },
+          { label: "Monetary display currency", value: projection.currencyCode },
           { label: "Locations", value: locationIds || "All" },
           { label: "Stock groups", value: stockGroupIds || "All" },
           { label: "Search", value: search || "All" },
@@ -290,3 +285,27 @@ export function useStockInSalesReportDetailModel() {
 }
 
 export type StockInSalesReportDetailModel = ReturnType<typeof useStockInSalesReportDetailModel>;
+
+function stockFlowSummaryRows(
+  summary: DetailResponse["summary"],
+  periodLabel: string,
+  projection: UsdReportProjection
+): Array<{ metric: string; value: string | number }> {
+  const moneyRow = (metric: string, value: number) => ({ metric, value: projection.amount(value) ?? "" });
+  return [
+    { metric: "Period", value: periodLabel },
+    { metric: "Opening Stock Qty", value: summary.openingStockQty },
+    moneyRow("Opening Stock Value", summary.openingStockValue),
+    { metric: "Stock In Qty", value: summary.stockInQty },
+    moneyRow("Stock In Value", summary.stockInValue),
+    { metric: "Stock Adjustments Net Qty", value: summary.stockAdjustmentQty },
+    { metric: "Total Available Qty", value: summary.totalAvailableQty },
+    { metric: "Stock Out Qty", value: summary.stockOutQty },
+    { metric: "Closing Stock Qty", value: summary.closingStockQty },
+    moneyRow("Closing Stock Value", summary.closingStockValue),
+    moneyRow("Total Sales", summary.totalSales),
+    moneyRow("Cost of Sales", summary.costOfSales),
+    moneyRow("Gross Profit", summary.costProfit),
+    moneyRow("Average Profit / Bale", summary.avgProfitPerBale),
+  ];
+}

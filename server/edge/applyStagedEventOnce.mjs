@@ -18,6 +18,17 @@ import {
 } from "./ensureCloudEventSchema.mjs";
 import { RECEIPT_COLUMNS, receiptFromRow, recordConflict } from "./stageEvents.mjs";
 
+// Refuse unless this process holds the verified cloud writer fence. The staged
+// company has then been validated against operator approval and the fence:
+// keep tenant RLS enabled and bind the scope to this transaction only,
+// including authorization and read-after-apply proof.
+async function verifyWriterAndBindCompanyScope(queryable, approved, companyId) {
+  if (!(await hasVerifiedCloudWriterAuthority(queryable, approved))) {
+    throw new Phase9ApplyRefusal("PHASE9_CLOUD_WRITER_FENCE_UNVERIFIED");
+  }
+  await queryable.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
+}
+
 // A handler must report a cloud-applied/already-present outcome with a positive
 // cloud reference and an ISO business day; anything else is refused.
 function assertHandlerApplyResult(result) {
@@ -99,9 +110,7 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
     }
     if (prior.rows.length) throw new Phase9ApplyRefusal("PHASE9_CURSOR_RECEIPT_DIVERGED");
 
-    if (!(await hasVerifiedCloudWriterAuthority(queryable, approved))) {
-      throw new Phase9ApplyRefusal("PHASE9_CLOUD_WRITER_FENCE_UNVERIFIED");
-    }
+    await verifyWriterAndBindCompanyScope(queryable, approved, event.companyId);
 
     const decision = await queryable.query(
       `SELECT d.decision, c.operation_id::text AS operation_id, c.code, c.operation_kind
