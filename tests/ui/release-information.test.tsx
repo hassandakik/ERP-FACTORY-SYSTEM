@@ -8,14 +8,14 @@ describe("ERP release information", () => {
   beforeEach(() => setInterfaceLanguage("en"));
   afterEach(() => resetInterfaceLanguage());
 
-  it("displays the current Git-tracked version and opens its release history", () => {
+  it("displays the current Git-tracked version and opens its release history", async () => {
     const current = releaseHistory[0];
     render(<ReleaseInformation />);
     const trigger = screen.getByRole("button", { name: `Version ${current.version}, release history` });
     expect(trigger).toHaveTextContent(`v${current.version}`);
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: `Dakzo Systems · v${current.version}` });
-    expect(within(dialog).getByText(current.changes[0])).toBeVisible();
+    expect(await within(dialog).findByText(current.changes[0])).toBeVisible();
     expect(within(dialog).getByText("Git commit")).toBeVisible();
     expect(within(dialog).getByText("Build time (UTC)")).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Close dialog" }));

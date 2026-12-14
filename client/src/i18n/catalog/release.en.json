@@ -4,5 +4,6 @@
   "release.description": "Release history and build information for this installed version.",
   "release.commit": "Git commit",
   "release.buildTime": "Build time (UTC)",
-  "release.unavailable": "Unavailable"
+  "release.unavailable": "Unavailable",
+  "release.loading": "Loading release history…"
 }
