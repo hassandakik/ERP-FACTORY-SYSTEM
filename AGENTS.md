@@ -12,3 +12,9 @@ These instructions apply to every human or AI contributor, including ChatGPT, Co
 - If another PR is merged first, update your branch from current main, preserve its release entry, and choose the next unused version for your PR. Do not reuse or decrease a version. Use the highest required bump for the combined changes in the PR.
 - Run `RELEASE_BASE_SHA=$(git rev-parse origin/main) node --test tests/ci-release-version.node.test.mjs` before requesting review. The required PR checks include the same version guard. Report the proposed version and test results in the PR.
 - The sidebar automatically displays the version from the checked-out build. The release entry date and build time are not proof of a successful deployment. Keep build/cache-recovery identifiers independent.
+
+## HMD AI connector compatibility
+
+- Read `config/hmd-connector-compatibility.json` and the pinned connector audit before changing API contracts, permissions, navigation or applicable business operations.
+- Any applicable feature must update the matching connector operation/service contract, permission and tests, or document a reviewed non-tool exclusion. Refresh the pinned connector audit and update this repository's connector reference when contract evidence changes. Static evidence is not authorization; do not enable connector operations before their own security and rollout gates.
+- The HMD connector compatibility job is part of the aggregate PR check. Do not bypass it or alter the pin solely to silence drift. Keep the two repository changes coordinated and independently reviewable.
