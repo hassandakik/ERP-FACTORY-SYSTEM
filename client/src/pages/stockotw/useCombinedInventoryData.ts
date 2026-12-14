@@ -15,6 +15,7 @@ import type {
 import { API } from "@/lib/api/endpoints";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 
 export function useCombinedInventoryData() {
   const [search, setSearch] = useState("");
@@ -34,7 +35,7 @@ export function useCombinedInventoryData() {
   // Wait for the company session to be verified before requesting it.
   useQuery({
     queryKey: ["/api/offline-reports/combined-inventory", selectedCompany?.id],
-    enabled: scopeReady,
+    enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

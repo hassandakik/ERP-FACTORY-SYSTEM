@@ -147,9 +147,10 @@ describe("Wave H populated core-page behavior", () => {
   it("combines OTW and in-hand inventory, promotes legacy name matches, and drills into a stock group", async () => {
     renderWithProviders(<CombinedInventory />, {
       seedQueries: [
-        [["/api/containers"], [{ id: 7, status: "OTW" }]],
+        [["/api/my-erp-pages", 1], { hiddenErpCostFields: [] }],
+        [["/api/containers", 1, "Admin"], [{ id: 7, status: "OTW" }]],
         [
-          ["/api/containers/7"],
+          ["/api/containers/7", 1, "Admin"],
           {
             pos: [
               {
@@ -176,7 +177,7 @@ describe("Wave H populated core-page behavior", () => {
           },
         ],
         [
-          ["/api/inventory", 1],
+          ["/api/inventory", 1, "Admin", "combined-preview"],
           {
             data: [
               {
@@ -223,6 +224,9 @@ describe("Wave H populated core-page behavior", () => {
     fireEvent.change(screen.getByTestId("input-search-combined"), { target: { value: "Alpha" } });
     expect(screen.getAllByText("Alpha Bale").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Legacy Bale")).toHaveLength(0);
+    expect(
+      vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes("/api/offline-reports/combined-inventory"))
+    ).toBe(false);
   });
 
   it("renders supplier portfolio totals and opens a populated ledger with purchase orders", async () => {
