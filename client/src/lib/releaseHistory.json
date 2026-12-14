@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Hold the test suite to the same rules as the application: no type escapes, zero type errors and zero lint findings, with no baseline allowance."
+    ]
+  },
+  {
     "version": "3.2.0",
     "date": "2026-12-14",
     "changes": [
