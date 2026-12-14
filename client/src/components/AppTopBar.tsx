@@ -8,10 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CompanySelector } from "@/components/CompanySelector";
-import { GlobalActiveUsersCounter } from "@/components/GlobalActiveUsersCounter";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useApplicationDirection, useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 
+// Keep the optional admin presence UI out of every workspace's eager bundle.
+const GlobalActiveUsersCounter = lazy(() =>
+  import("@/components/GlobalActiveUsersCounter").then((module) => ({
+    default: module.GlobalActiveUsersCounter,
+  }))
+);
 const MobileWorkspaceControls = lazy(() => import("@/components/MobileWorkspaceControls"));
 const WorkspaceHeaderControls = lazy(() =>
   import("@/components/MobileWorkspaceControls").then((module) => ({
@@ -135,7 +140,9 @@ export function AppTopBar({
         )}
 
         {hasRolePermission(user.role, "system.admin") && (
-          <GlobalActiveUsersCounter viewer={user.username} role={user.role} />
+          <Suspense fallback={<span className="h-10 w-12 shrink-0 sm:h-8" aria-hidden="true" />}>
+            <GlobalActiveUsersCounter viewer={user.username} role={user.role} />
+          </Suspense>
         )}
 
         <Suspense fallback={<span className={workspaceControlsFallbackClassName} aria-hidden="true" />}>
