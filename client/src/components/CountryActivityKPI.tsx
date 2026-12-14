@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { apiRequest } from "@/lib/queryClient";
 import { EmptyState } from "@/components/ui/page-state";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
@@ -82,10 +83,7 @@ function useCountryActivity(startStr: string, endStr: string) {
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
     queryFn: async () => {
-      const res = await fetch(`/api/stats/country-activity?startDate=${startStr}&endDate=${endStr}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(`Failed (${res.status})`);
+      const res = await apiRequest("GET", `/api/stats/country-activity?startDate=${startStr}&endDate=${endStr}`);
       return (await res.json()) as ActivityResponse;
     },
     staleTime: 60_000,

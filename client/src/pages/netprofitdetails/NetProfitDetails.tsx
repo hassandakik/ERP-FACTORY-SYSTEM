@@ -58,7 +58,6 @@ export default function NetProfitDetails() {
     orderActions,
     period,
     refetch,
-    sendWhatsApp,
     setFxHistorySide,
     setPeriod,
     toDate,
@@ -96,7 +95,6 @@ export default function NetProfitDetails() {
         downloadExcel={downloadExcel}
         fromDate={fromDate}
         refetch={refreshReport}
-        sendWhatsApp={sendWhatsApp}
         toDate={toDate}
       />
 
@@ -118,7 +116,7 @@ export default function NetProfitDetails() {
   }
 
   const adjustments = getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
-  const { adjustment, gcAvailable, onUsTotal, netPos, netPositionLabel, rows } = adjustments;
+  const { gcAvailable, onUsTotal, netPos, netPositionLabel, rows } = adjustments;
   const { forUsTotal } = data;
   const isPositive = netPos >= 0;
   const adjustedReport = {
@@ -151,24 +149,6 @@ export default function NetProfitDetails() {
     toDate
   );
 
-  const stockAdjustmentTotal = beiraAllTimeEvidence.reduce(
-    (total, entry) => differencePositionMoney(total, -entry.value),
-    differencePositionMoney(adjustment, -historicalStockDifference)
-  );
-  const adjustmentMemo = (
-    <div
-      className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
-      data-testid="stock-adjustment-net-position"
-    >
-      <span>Stock Adjustment</span>
-      <span
-        className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
-      >
-        {formatAmount(Math.abs(stockAdjustmentTotal))}
-      </span>
-    </div>
-  );
-
   const assetsPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="assets"
@@ -182,16 +162,7 @@ export default function NetProfitDetails() {
       displayLayout={displayLayout}
       orderActions={orderActions}
       groupExpansion={expansion}
-      informationalGroup={
-        adjustment !== 0 || historicalStockDifference !== 0 ? (
-          <>
-            {adjustmentMemo}
-            {informationalGroup}
-          </>
-        ) : (
-          informationalGroup
-        )
-      }
+      informationalGroup={informationalGroup}
     />
   );
   const showGcMovement = gcMovement.visible;

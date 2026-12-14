@@ -10,5 +10,5 @@ export interface VoucherNoteItem {
 }
 
 export function showVoucherNoteItems(companyCode: string | undefined, voucherType: string) {
-  return companyCode === "JNAH" && (voucherType === "Credit Note" || voucherType === "Debit Note");
+  return voucherType === "Credit Note" || (companyCode === "JNAH" && voucherType === "Debit Note");
 }

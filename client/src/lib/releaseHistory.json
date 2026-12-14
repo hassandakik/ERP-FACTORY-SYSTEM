@@ -11,6 +11,85 @@
     ]
   },
   {
+    "version": "3.0.13",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a status audit for the layering/ratchet-debt and i18n/list-limit roadmap items: records that both previously-failing CI gates (raw-fetch layering and test-typecheck) are now green, and documents the remaining already-passing baseline cleanup and the safe patterns for it. Documentation only; no behavior changed."
+    ]
+  },
+  {
+    "version": "3.0.12",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the stock query, closing-stock detail and legacy account-groups reads through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change."
+    ]
+  },
+  {
+    "version": "3.0.11",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the country-activity KPI, the FX history report and the daily-rate check through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change — caching and error messaging are handled by the shared layer."
+    ]
+  },
+  {
+    "version": "3.0.10",
+    "date": "2026-12-14",
+    "changes": [
+      "Type the request/response fakes in the read-microcache test suite against the real Express types so it type-checks cleanly, clearing the last outstanding test-typecheck gate failure. Test-only change; no application behavior affected."
+    ]
+  },
+  {
+    "version": "3.0.9",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix type errors in the open-items rental-filter and container-loading scan-audit test suites so they type-check again, clearing two outstanding test-typecheck gate failures. Test-only change; no application behavior affected."
+    ]
+  },
+  {
+    "version": "3.0.8",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the global active-users counter and the property-rental overview KPIs through the shared request layer instead of raw fetch calls (no behavior change — caching is already enforced server-side), clearing two outstanding layering-debt gate failures."
+    ]
+  },
+  {
+    "version": "3.0.7",
+    "date": "2026-12-14",
+    "changes": [
+      "Load complete release history only when opened, keeping the initial application bundle within its existing size budget."
+    ]
+  },
+  {
+    "version": "3.0.6",
+    "date": "2026-12-14",
+    "changes": [
+      "Show recorded returned items and quantities in credit note previews across companies, including All Daybook.",
+      "Link Sales Report MHD item names to their stock query details in the active company.",
+      "Remove the Send to WhatsApp action from Net Position Details; keep export and refresh."
+    ]
+  },
+  {
+    "version": "3.0.5",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a read-only audit of customer-specific (per-company/contract/date) logic in core: records that currency and Golden Coast handling are already correctly data-driven, and documents the remaining hardcoded tenant literals with a safe/risky disposition for the area owner. Documentation only; no code or posting behavior changed."
+    ]
+  },
+  {
+    "version": "3.0.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove the redundant Stock Adjustment row from Net Position Details while preserving inventory, indirect expenses, reconciliation and all totals."
+    ]
+  },
+  {
+    "version": "3.0.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Route request-path error logging in the ticket reporting, intercompany daybook/voucher and factory bilingual-snapshot paths through the structured logger, so failures carry the request's trace context and pass through secret redaction instead of landing as raw console output."
+    ]
+  },
+  {
     "version": "3.0.2",
     "date": "2026-12-14",
     "changes": [

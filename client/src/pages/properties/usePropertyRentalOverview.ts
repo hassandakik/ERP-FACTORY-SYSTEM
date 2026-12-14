@@ -1,9 +1,8 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useQuery } from "@tanstack/react-query";
-import { getAppDate } from "@/lib/queryClient";
+import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { API } from "@/lib/api/endpoints";
-import { fetchNoStoreJson } from "@/lib/noStoreJson";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
@@ -47,11 +46,10 @@ export function usePropertyRentalOverview(
       "shop-rental-paid-kpi",
     ],
     queryFn: async () => {
-      const response = await fetch(
-        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`,
-        { credentials: "include" }
+      const response = await apiRequest(
+        "GET",
+        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`
       );
-      if (!response.ok) throw new Error("Failed to load posted rent expense");
       return response.json();
     },
     enabled: usesRentExpensePaidBasis,
@@ -84,11 +82,10 @@ export function usePropertyRentalOverview(
       { companyId: selectedCompany?.id, view: "warehouse-balance-summary" },
     ],
     enabled: showHistoricalPaid && !!selectedCompany?.id,
-    queryFn: ({ signal }) =>
-      fetchNoStoreJson(API.properties.rentalBalanceSummary.path, {
-        signal,
-        errorMessage: "Failed to load current rent and cash balances",
-      }),
+    queryFn: async () => {
+      const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);
+      return response.json();
+    },
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,

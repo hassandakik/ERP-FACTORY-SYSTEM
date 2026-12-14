@@ -6,6 +6,8 @@ import { API } from "@/lib/api/endpoints";
 export type Intake = SackContentsRecord & {
   operationId: number;
   sackReference: string;
+  baleType?: string;
+  articleCode?: string;
   sourceType?: "external" | "factory";
   status: string;
   supplierId: number;

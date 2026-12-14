@@ -48,7 +48,6 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       selectFrom: () => {},
       selectTo: () => {},
       selectedCompany: state.company,
-      sendWhatsApp: () => {},
       setFxHistorySide: () => {},
       toDate: state.toDate,
     };
@@ -98,28 +97,24 @@ const reconciliation = () => screen.queryByTestId("operating-reconciliation");
 const equity = () => screen.queryByText("Partner Capital / Equity");
 
 describe("Net Position details visibility", () => {
-  it.each([
-    [-8.97, "assets", "liabilities"],
-    [8.97, "assets", "liabilities"],
-  ] as const)("shows the %s stock adjustment on the %s side without changing liabilities", (amount, side, other) => {
+  it.each([-8.97, 8.97, 0])("hides the %s stock adjustment without changing either total", (amount) => {
     state.stockAdjustmentNet = amount;
     show({ id: 1, role: "Admin" }, { role: "Admin" });
-    const panel = within(screen.getByTestId(`card-${side}`));
-    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent("Stock Adjustment");
-    const memo = panel.getByTestId("stock-adjustment-net-position");
-    expect(memo).toHaveTextContent(String(Math.abs(amount)));
-    expect(memo).not.toHaveTextContent("-8.97");
-    expect(memo.querySelector(".tabular-nums")).toHaveClass(amount < 0 ? "text-destructive" : "text-success-soft-foreground");
-    expect(within(screen.getByTestId(`card-${other}`)).queryByTestId("stock-adjustment-net-position")).toBeNull();
+    expect(screen.queryByTestId("stock-adjustment-net-position")).toBeNull();
     expect(within(screen.getByTestId("card-assets")).getByText("Total Assets").parentElement).toHaveTextContent("100");
     expect(
       within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
     ).toHaveTextContent("40");
+    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("60");
   });
 
-  it("shows a single combined amount for the Beira stock adjustment", () => {
+  it("hides the Beira historical stock adjustment memo without changing either total", () => {
     show({ id: 7, companyType: "erp", role: "Admin" }, { role: "Admin" });
-    expect(screen.getByTestId("stock-adjustment-net-position").textContent).toBe("Stock Adjustment84.8");
+    expect(screen.queryByTestId("stock-adjustment-net-position")).toBeNull();
+    expect(within(screen.getByTestId("card-assets")).getByText("Total Assets").parentElement).toHaveTextContent("100");
+    expect(
+      within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
+    ).toHaveTextContent("40");
   });
 
   it("expands and collapses both sets of groups without changing totals or disabling individual toggles", () => {

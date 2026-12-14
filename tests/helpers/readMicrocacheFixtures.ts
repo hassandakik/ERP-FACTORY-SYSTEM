@@ -1,5 +1,19 @@
-/** Request/response doubles shared by the read microcache tests. */
-export function makeRequest(overrides: Record<string, unknown> = {}) {
+import type { Request, RequestHandler, Response } from "express";
+
+/**
+ * Request/response doubles shared by the read microcache tests. The handlers
+ * under test expect express Request/Response; these fakes carry only the
+ * fields the middleware reads plus the capture fields the assertions inspect,
+ * so they are cast through the real types.
+ */
+export type MockResponse = Response & {
+  sentBody: unknown;
+  jsonBody: unknown;
+  ended: boolean;
+  headers: Record<string, string>;
+};
+
+export function makeRequest(overrides: Record<string, unknown> = {}): Request {
   return {
     method: "GET",
     path: "/api/accounts/all",
@@ -16,12 +30,12 @@ export function makeRequest(overrides: Record<string, unknown> = {}) {
       currentPOSStation: 1,
     },
     ...overrides,
-  };
+  } as unknown as Request;
 }
 
 export function makeResponse(statusCode = 200) {
   const listeners = new Map<string, (() => void)[]>();
-  return {
+  const response = {
     statusCode,
     sentBody: undefined as unknown,
     jsonBody: undefined as unknown,
@@ -63,8 +77,9 @@ export function makeResponse(statusCode = 200) {
       return this;
     },
   };
+  return response as unknown as MockResponse;
 }
 
-export function storeJson(middleware: unknown, request: unknown, response: unknown, body: unknown) {
+export function storeJson(middleware: RequestHandler, request: Request, response: MockResponse, body: unknown) {
   middleware(request, response, () => response.json(body));
 }

@@ -7,7 +7,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import releaseHistory from "@/lib/releaseHistory.json";
+import { Suspense } from "react";
+import { lazyRetry } from "@/lib/lazyRetry";
 import { defineModuleCatalog, useModuleTranslation } from "@/i18n/moduleCatalog";
 import english from "@/i18n/catalog/release.en.json";
 
@@ -19,7 +20,9 @@ const releaseCatalog = defineModuleCatalog("release", english, {
 declare const __DAKZO_RELEASE_BUILD__: { commit: string; builtAt: string };
 
 const build = typeof __DAKZO_RELEASE_BUILD__ === "undefined" ? null : __DAKZO_RELEASE_BUILD__;
-const currentVersion = releaseHistory[0].version;
+declare const __DAKZO_RELEASE_VERSION__: string;
+const currentVersion = typeof __DAKZO_RELEASE_VERSION__ === "undefined" ? "—" : __DAKZO_RELEASE_VERSION__;
+const ReleaseHistoryList = lazyRetry(() => import("./ReleaseHistoryList"));
 
 export function ReleaseInformation() {
   const { t } = useModuleTranslation(releaseCatalog);
@@ -51,23 +54,9 @@ export function ReleaseInformation() {
               <dd className="font-mono">{build?.builtAt || t("release.unavailable")}</dd>
             </div>
           </dl>
-          <div className="space-y-3">
-            {releaseHistory.map((release) => (
-              <section key={release.version} className="space-y-1 border-b pb-3 last:border-b-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold">v{release.version}</h3>
-                  <time dateTime={release.date} className="text-xs text-muted-foreground">
-                    {release.date}
-                  </time>
-                </div>
-                <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
-                  {release.changes.map((change) => (
-                    <li key={change}>{change}</li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <Suspense fallback={<p role="status">{t("release.loading")}</p>}>
+            <ReleaseHistoryList />
+          </Suspense>
         </DialogBody>
       </DialogContent>
     </Dialog>
