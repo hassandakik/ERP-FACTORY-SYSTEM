@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove the redundant Stock Adjustment row from Net Position Details while preserving inventory, indirect expenses, reconciliation and all totals."
+    ]
+  },
+  {
     "version": "3.0.3",
     "date": "2026-12-14",
     "changes": [
