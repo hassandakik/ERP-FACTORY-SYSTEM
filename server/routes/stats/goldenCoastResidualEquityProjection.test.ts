@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountBalance } from "../../netPositionHelper";
 import { projectGoldenCoastResidualEquity } from "./goldenCoastResidualEquityProjection";
+import type { DisplayAccount, NetProfitResponse, NetProfitSection } from "./separateGoldenCoastSalesCash";
 
 const EXCEL_STOCK = 305158.3;
 const EXCEL_GC_SALES_CASH = 104328.5;
@@ -171,6 +172,23 @@ function baseBody(input: { tracker: number; cash?: number; stock?: number; hadiD
       netPosition: stock + cash + hadiDisplayed - input.tracker,
     },
   };
+}
+
+type ProjectedSection = NetProfitSection & {
+  total: number;
+  accounts: DisplayAccount[];
+  breakdown: Array<{ name: string; value: number }>;
+};
+
+type ProjectedResponse = NetProfitResponse & {
+  forUs: ProjectedSection;
+  onUs: ProjectedSection;
+  equity: Record<string, unknown> & { accounts: DisplayAccount[] };
+};
+
+/** The projection always fills both sections and the equity block for Golden Coast. */
+function project(input: Parameters<typeof projectGoldenCoastResidualEquity>[0]): ProjectedResponse {
+  return projectGoldenCoastResidualEquity(input) as ProjectedResponse;
 }
 
 describe("Golden Coast Excel-style Net Position projection", () => {
