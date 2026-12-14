@@ -64,3 +64,24 @@ export function globalLedgerAccountMatches(
   return searchAny(search, ...values) ||
     search.trim().split(/\s+/).every(word => searchAny(word, ...values));
 }
+
+/** Group headings are not selectable accounts in the Add Account popup.
+ * Explicit groups and legacy parents both count. IDs are company-local; call
+ * this for one company's catalog at a time. Never use it to discard saved pins.
+ */
+export function getGlobalLedgerCatalogGroupIds(accounts: readonly {
+  type: string;
+  accountId: number;
+  subType?: string | null;
+  parentId?: number | null;
+}[]): Set<number> {
+  const groups = new Set<number>();
+  for (const account of accounts) {
+    if (account.type !== "ledger") continue;
+    if (account.subType?.trim().toLowerCase() === "group") groups.add(account.accountId);
+    if (typeof account.parentId === "number" && Number.isSafeInteger(account.parentId) && account.parentId > 0) {
+      groups.add(account.parentId);
+    }
+  }
+  return groups;
+}

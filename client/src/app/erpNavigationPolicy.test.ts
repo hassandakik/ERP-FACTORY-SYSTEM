@@ -72,6 +72,13 @@ describe("ERP role and navigation policy", () => {
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "erp", path: "/agents" })).toBe(true);
   });
 
+  it("pins Global Ledger after Agent Ledger without showing it in Retail", () => {
+    const paths = ERP_PINNED_ITEMS.map(item => item.url);
+    expect(paths[paths.indexOf("/agents") + 1]).toBe("/global-ledger");
+    expect(ERP_NAV_SECTIONS.flatMap(section => section.items).some(item => item.url === "/global-ledger")).toBe(false);
+    expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/global-ledger" })).toBe(false);
+  });
+
   it("keeps retail menu exclusions and company feature grants", () => {
     expect(ERP_RETAIL_HIDDEN_ROUTES.has("/stock")).toBe(true);
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/stock" })).toBe(false);

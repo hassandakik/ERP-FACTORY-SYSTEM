@@ -135,12 +135,11 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   ) : null;
   const dialog = addOpen && ledger.canManage && pickerCompanyId > 0 ? (
     <Suspense fallback={null}>
-      <AddGlobalLedgerDialog companies={mutableCompanies} companyId={pickerCompanyId} groups={ledger.groups}
-        initialGroupId={effectiveGroupFilter !== "all" && effectiveGroupFilter !== "ungrouped" ? effectiveGroupFilter : null}
+      <AddGlobalLedgerDialog companies={mutableCompanies} companyId={pickerCompanyId}
         onCompanyChange={id => { setCompanyId(id); setAddSearch(""); }} loadError={ledger.pickerError}
         open={addOpen} onOpenChange={setAddOpen} search={addSearch} onSearchChange={setAddSearch}
         availableAccounts={ledger.available.filter(account => globalLedgerAccountMatches(addSearch, account, formatAmount(Math.abs(Number(account.balance)))))}
-        loading={ledger.pickerLoading} busy={busy} formatAmount={formatAmount} onAdd={(account, groupId) => changePin(account.id, true, groupId)} />
+        loading={ledger.pickerLoading} busy={busy} formatAmount={formatAmount} onAdd={account => changePin(account.id, true, effectiveGroupFilter !== "all" && effectiveGroupFilter !== "ungrouped" ? effectiveGroupFilter : null)} />
     </Suspense>
   ) : null;
   const groupsDialog = groupsOpen && ledger.canManage ? <GlobalLedgerGroupDialog open={groupsOpen} onOpenChange={setGroupsOpen} groups={ledger.groups} busy={busy} onChangeGroup={changeGroup} /> : null;
