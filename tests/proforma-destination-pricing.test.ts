@@ -15,6 +15,12 @@ import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/fact
 import { registerFactoryCustomerProformaBulkPricingRoutes } from "../server/routes/factory/customer-proformas/bulk-and-pricing";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";
 
+/** One row of GET /api/factory/customer-price-lists/:customerId, as these tests read it. */
+interface PriceListLine {
+  article_code: string;
+  price_per_bale: string | number | null;
+}
+
 const databaseDescribe = process.env.DATABASE_URL ? describe : describe.skip;
 
 databaseDescribe("destination-scoped proforma prices", () => {
@@ -39,12 +45,17 @@ databaseDescribe("destination-scoped proforma prices", () => {
     return Number(rows[0].price_per_bale);
   }
   async function agreedPrice(destination: string) {
-    const response = await call("GET", "/api/factory/customer-price-lists/:customerId", fixture.companyId, {
-      params: { customerId: String(fixture.customerId) },
-      query: { destination },
-    });
+    const response = await call<PriceListLine[]>(
+      "GET",
+      "/api/factory/customer-price-lists/:customerId",
+      fixture.companyId,
+      {
+        params: { customerId: String(fixture.customerId) },
+        query: { destination },
+      }
+    );
     expect(response.statusCode).toBe(200);
-    return response.body.find((line: { article_code: string }) => line.article_code === articleCode)?.price_per_bale;
+    return response.body.find((line) => line.article_code === articleCode)?.price_per_bale;
   }
 
   beforeAll(async () => {
@@ -162,10 +173,10 @@ databaseDescribe("destination-scoped proforma prices", () => {
     expect(deleted.statusCode).toBe(200);
     expect(await agreedPrice("MALI")).toBeUndefined();
     expect(Number(await agreedPrice("L'SHI"))).toBe(25);
-    const old = await call("GET", "/api/factory/customer-price-lists/:customerId", fixture.companyId, { params });
-    expect(
-      Number(old.body.find((row: { article_code: string }) => row.article_code === articleCode)?.price_per_bale)
-    ).toBe(99);
+    const old = await call<PriceListLine[]>("GET", "/api/factory/customer-price-lists/:customerId", fixture.companyId, {
+      params,
+    });
+    expect(Number(old.body.find((row) => row.article_code === articleCode)?.price_per_bale)).toBe(99);
     expect(await readLinePrice(secondLineId)).toBe(10);
 
     const restored = await call("PUT", "/api/factory/customer-price-lists/:customerId", fixture.companyId, {

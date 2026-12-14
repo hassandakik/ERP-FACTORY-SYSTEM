@@ -14,7 +14,10 @@ vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, n
 
 import { sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { getLoadingPlanKind, usesLiveMasterProforma } from "../server/routes/factory/customer-orders/shared/proformaPlan";
+import {
+  getLoadingPlanKind,
+  usesLiveMasterProforma,
+} from "../server/routes/factory/customer-orders/shared/proformaPlan";
 import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { registerOrderVerificationSummaryRoutes } from "../server/routes/factory/customer-orders/verify-recover/verification-summary";
 import { registerOrderCrudRoutes } from "../server/routes/factory/customer-orders/order-crud/orderCrudRoutes";
@@ -82,15 +85,17 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   };
 
   const listedRows = async () => {
-    const res = await call("GET", "/api/factory/customer-orders", fixture.companyId, {
+    const res = await call<
+      Array<{
+        id: number;
+        proformaExpectedBales: string | number;
+        continuationRemainingBales: string | null;
+      }>
+    >("GET", "/api/factory/customer-orders", fixture.companyId, {
       query: { proformaId: String(proformaId) },
     });
     expect(res.statusCode).toBe(200);
-    return res.body as Array<{
-      id: number;
-      proformaExpectedBales: string | number;
-      continuationRemainingBales: string | null;
-    }>;
+    return res.body;
   };
   const listedExpectedBales = async () =>
     Object.fromEntries((await listedRows()).map((row) => [row.id, Number(row.proformaExpectedBales)]));
@@ -260,8 +265,10 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     expect(res.body.status).toBe("VERIFIED");
     expect(await fixture.expectedPlan(orders.ordinary)).toEqual({ HMD10027: 3, HMD11026: 6 });
 
-    const nextId = Number(res.body.nextLoading.id);
-    expect(res.body.nextLoading.remainingBales).toBe(8);
+    const nextLoading = res.body.nextLoading;
+    if (!nextLoading) throw new Error("verify with createNextLoading answered without a next loading");
+    const nextId = Number(nextLoading.id);
+    expect(nextLoading.remainingBales).toBe(8);
     expect(await fixture.expectedPlan(nextId)).toEqual({ HMD10027: 2, HMD11026: 6 });
     expect(await getLoadingPlanKind(db, fixture.companyId, nextId)).toBe("continuation");
     // The next loading is a fresh, empty loading on the same reusable proforma.

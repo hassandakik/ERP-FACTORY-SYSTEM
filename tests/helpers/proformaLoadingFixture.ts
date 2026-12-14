@@ -29,7 +29,18 @@ interface ResponseDouble {
   set(name: string, value: string): ResponseDouble;
   setHeader(name: string, value: string): ResponseDouble;
 }
-export type RouteResponse = { statusCode: number; body: any };
+/** The JSON fields the proforma and loading routes answer with, as these tests read them. */
+export interface ProformaRouteBody {
+  message?: string;
+  status?: string;
+  proforma?: Record<string, unknown>;
+  comparison?: unknown;
+  nextLoading?: { id: number; remainingBales: number };
+  backfilled?: number;
+  containerNotes?: string | null;
+}
+/** A route's captured answer; pass `TBody` when the route answers with something other than an object of these fields. */
+export type RouteResponse<TBody = ProformaRouteBody> = { statusCode: number; body: TBody };
 
 /** Minimal Express stand-in that keeps the final handler of each route. */
 export function createRouteHarness(...registrars: Array<(app: Express) => void>) {
@@ -42,12 +53,12 @@ export function createRouteHarness(...registrars: Array<(app: Express) => void>)
   });
   for (const register of registrars) register(app);
 
-  return async function call(
+  return async function call<TBody = ProformaRouteBody>(
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     companyId: number,
     input: { params?: Record<string, string>; query?: Record<string, string>; body?: unknown } = {}
-  ): Promise<RouteResponse> {
+  ): Promise<RouteResponse<TBody>> {
     const chain = handlers.get(`${method} ${path}`);
     if (!chain) throw new Error(`No handler registered for ${method} ${path}`);
     const res: ResponseDouble = {
@@ -86,7 +97,7 @@ export function createRouteHarness(...registrars: Array<(app: Express) => void>)
       });
       if (!advanced) break;
     }
-    return res as RouteResponse;
+    return { statusCode: res.statusCode, body: res.body as TBody };
   };
 }
 
