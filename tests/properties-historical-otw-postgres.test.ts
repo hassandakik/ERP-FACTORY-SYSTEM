@@ -557,6 +557,8 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(finalBalance("supplier",w.partnerSupplierId)).toBe("-"+expectedCost);
         if(freightAccount!==null)expect(finalBalance("ledger",freightAccount)).toBe("-20.00");
         if(operation==="reverse-receive"){
+          // Match the production committed historical lifecycle authority: both companies must be authorized.
+          await tx.execute(sql`SELECT set_config('app.authorized_company_ids',${[properties,erp].sort((a,b)=>a-b).join(",")},true)`);
           const actor={userId:w.userId,reason:"Correct same-day omitted charges"};
           const day=receiptInput.postingDate;
           const hold={companyId:erp,receiptId:posted.receiptId,expectedPostingDate:day,businessDate:day,actor};
