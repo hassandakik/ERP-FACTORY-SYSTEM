@@ -9,6 +9,14 @@ import {
 import { retryAsync, isEmailConfigError, isWaConfigError, type RetryResult } from "../server/helpers/retryAsync";
 import type { DbTransaction } from "../server/db";
 
+/** The text of a drizzle `sql` query (its string chunks and parameter values), or the value itself. */
+function sqlText(query: unknown): string {
+  const chunks = (query as { queryChunks?: unknown[] } | null)?.queryChunks;
+  return chunks
+    ? chunks.map((c) => (typeof c === "string" ? c : ((c as { value?: unknown } | null)?.value ?? ""))).join(" ")
+    : String(query);
+}
+
 describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
   describe("Crash Before Commit vs Crash After Commit", () => {
     const payload = { recipientId: 44, amount: "500.00", currency: "USD" };
@@ -29,10 +37,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
         let uncommittedState: { state: string; resultBody: unknown; resultReference: string } | null = null;
 
         const fakeTx = {
-          execute: vi.fn(async (query: any) => {
-            const str = query?.queryChunks
-              ? query.queryChunks.map((c: any) => (typeof c === "string" ? c : (c?.value ?? ""))).join(" ")
-              : String(query);
+          execute: vi.fn(async (query: unknown) => {
+            const str = sqlText(query);
 
             if (str.includes("pg_advisory_xact_lock")) return { rows: [] };
 
@@ -108,10 +114,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
       const businessSideEffect = vi.fn();
 
       const fakeTx = {
-        execute: vi.fn(async (query: any) => {
-          const str = query?.queryChunks
-            ? query.queryChunks.map((c: any) => (typeof c === "string" ? c : (c?.value ?? ""))).join(" ")
-            : String(query);
+        execute: vi.fn(async (query: unknown) => {
+          const str = sqlText(query);
 
           if (str.includes("pg_advisory_xact_lock")) return { rows: [] };
           if (str.includes("INSERT INTO financial_operation_requests")) {
@@ -152,10 +156,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
       };
 
       const fakeTx = {
-        execute: vi.fn(async (query: any) => {
-          const str = query?.queryChunks
-            ? query.queryChunks.map((c: any) => (typeof c === "string" ? c : (c?.value ?? ""))).join(" ")
-            : String(query);
+        execute: vi.fn(async (query: unknown) => {
+          const str = sqlText(query);
 
           if (str.includes("pg_advisory_xact_lock")) return { rows: [] };
           if (str.includes("INSERT INTO financial_operation_requests")) {

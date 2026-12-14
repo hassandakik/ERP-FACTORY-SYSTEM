@@ -43,7 +43,7 @@ interface PressingResponseBody {
   canManage: boolean;
   canViewAll: boolean;
   machines: unknown;
-  assignment: { assignmentId: number; machineCode: string };
+  assignment: Assigned;
   previous: { operatorName: string };
   rows: PressingRow[];
   summary: { totalBales: number; byOperator: Array<{ userId: string; name: string }> };
@@ -154,7 +154,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
   async function activate(user: Actor) {
     return call("POST /api/factory/pressing-machines/activate", user);
   }
-  async function scan(user: Actor, key: string, requestId = randomUUID(), override?: Assigned) {
+  async function scan(user: Actor, key: string, requestId: string = randomUUID(), override?: Assigned) {
     const a = override || assignments[user.userId];
     return call("POST /api/factory/pressing-machines/confirm", user, {
       body: {
@@ -220,7 +220,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
       SET extra_settings=jsonb_set(extra_settings,'{nonBalePriorityProductIds}',jsonb_build_array(${priorityProductId}::integer))
       WHERE company_id=${companies.a}`);
     const [count] = await rows(sql`SELECT COUNT(*)::int AS total FROM vouchers`);
-    voucherCountBefore = count.total;
+    voucherCountBefore = Number(count.total);
   }, 60000);
 
   afterAll(async () => {
@@ -367,8 +367,8 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
     });
     expect(history.statusCode).toBe(200);
     const entry = history.body.rows.find((row) => row.operatorUserId === actors.opA1.userId);
-    expect(entry.operatorName).toBe("Updated Operator One");
-    expect(history.body.summary.byOperator.find((row) => row.userId === actors.opA1.userId).name).toBe(
+    expect(entry!.operatorName).toBe("Updated Operator One");
+    expect(history.body.summary.byOperator.find((row) => row.userId === actors.opA1.userId)!.name).toBe(
       "Updated Operator One"
     );
     const duplicate = await scan(actors.opA2, "one");
