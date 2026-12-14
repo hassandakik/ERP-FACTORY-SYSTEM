@@ -34,6 +34,7 @@ import {
   insertCreditSaleCustomerBalanceTx,
   sendCreditImportBackgroundReports,
 } from "./creditSalesImportCommitSteps";
+import { voidAsync } from "@shared/voidAsync";
 
 export function registerCreditSalesImportCommitRoutes(app: Express) {
   // Credit Sales Import - Import credit sales transactions
@@ -249,20 +250,22 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
           const _custName = customer.legalName ?? "";
           const _senderName = req.user?.username || "Import";
           const _dateStr = getClientDate(req);
-          setImmediate(async () => {
-            await sendCreditImportBackgroundReports(req, {
-              _companyId,
-              _chatId,
-              _locName,
-              _locId,
-              _saleDate,
-              _voucherDate,
-              _voucherId,
-              _custName,
-              _senderName,
-              _dateStr,
-            });
-          });
+          setImmediate(
+            voidAsync(async () => {
+              await sendCreditImportBackgroundReports(req, {
+                _companyId,
+                _chatId,
+                _locName,
+                _locId,
+                _saleDate,
+                _voucherDate,
+                _voucherId,
+                _custName,
+                _senderName,
+                _dateStr,
+              });
+            })
+          );
         }
       } catch (error: unknown) {
         if (sendBaleMirrorMovementRefusal(res, error)) return;

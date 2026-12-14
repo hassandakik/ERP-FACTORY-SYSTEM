@@ -34,6 +34,7 @@ import { registerStockTransferImportTemplateRoutes } from "./registerStockTransf
 import { registerStockTransferMultiSourceValidateRoutes } from "./registerStockTransferMultiSourceValidateRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
+import { voidAsync } from "@shared/voidAsync";
 
 export function registerStockTransferImportRoutes(app: Express) {
   registerStockTransferImportPreviewRoutes(app);
@@ -262,20 +263,22 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           const waDstNameMs = destLocation.name;
           const waDstIdMs = destinationLocationId;
           const waDateMs = transferDate || getClientDate(req);
-          setImmediate(async () => {
-            try {
-              await sendTransferWhatsApp({
-                destinationLocationId: waDstIdMs,
-                sourceLocationName: "Multiple Sources",
-                destLocationName: waDstNameMs,
-                items: waItemsMs,
-                voucherNumber: waVoucherMs,
-                voucherDate: waDateMs,
-              });
-            } catch (e: unknown) {
-              logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-            }
-          });
+          setImmediate(
+            voidAsync(async () => {
+              try {
+                await sendTransferWhatsApp({
+                  destinationLocationId: waDstIdMs,
+                  sourceLocationName: "Multiple Sources",
+                  destLocationName: waDstNameMs,
+                  items: waItemsMs,
+                  voucherNumber: waVoucherMs,
+                  voucherDate: waDateMs,
+                });
+              } catch (e: unknown) {
+                logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
+              }
+            })
+          );
         }
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;

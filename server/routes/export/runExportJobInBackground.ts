@@ -18,7 +18,7 @@ export function runExportJobInBackground({
   _t,
 }: Pick<Extract<ReturnType<typeof startExportJob>, { done: false }>, "mode" | "job" | "fromDate" | "toDate" | "_t">) {
   // Run async without blocking the response.
-  (async () => {
+  void (async () => {
     const runType = mode === "email" ? "manual_email" : "manual_download";
     const runId = await createExportRun(runType);
 

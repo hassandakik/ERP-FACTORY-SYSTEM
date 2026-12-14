@@ -157,9 +157,13 @@ const scopedPoolConnect = (async () => {
   }
 }) as typeof basePool.connect;
 
-const scopedPoolQuery = (async (...args: Parameters<typeof basePool.query>) => {
+type PoolQueryArgs = Parameters<typeof basePool.query>;
+
+// The explicit `unknown` result keeps Reflect.apply from resolving to pg's
+// callback overload (which returns void) while the promise overload runs.
+const scopedPoolQuery = (async (...args: PoolQueryArgs) => {
   const pinned = pinnedDbClient();
-  if (pinned) return Reflect.apply(pinned.query, pinned, args);
+  if (pinned) return Reflect.apply<typeof pinned, PoolQueryArgs, unknown>(pinned.query, pinned, args);
   const shouldRecordRequestQuery = isRequestPerformanceContextActive();
   const startedAt = performance.now();
   const client = await basePool.connect();
@@ -167,7 +171,7 @@ const scopedPoolQuery = (async (...args: Parameters<typeof basePool.query>) => {
   try {
     await ensureDatabaseClientScope(client);
     const timed = timeClientQueries(client, slowQueryThreshold);
-    return await Reflect.apply(timed.query, timed, args);
+    return await Reflect.apply<typeof timed, PoolQueryArgs, unknown>(timed.query, timed, args);
   } finally {
     client.release();
     const durationMillis = performance.now() - startedAt;

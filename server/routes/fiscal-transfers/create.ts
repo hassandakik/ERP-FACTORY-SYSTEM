@@ -24,6 +24,7 @@ import { readStockTransferCreateBody } from "./readStockTransferCreateBody";
 import { validateRequest } from "../../lib/validateRequest";
 import { createStockTransferInput } from "./createSchemas";
 import { executeStockTransferCreate, resolvePosTransferRecipientLocationId } from "./executeStockTransferCreate";
+import { voidAsync } from "@shared/voidAsync";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
@@ -173,41 +174,43 @@ export function registerStockTransferCreateRoutes(app: Express) {
       // Fire-and-forget: POS notifications go to the group configured for the
       // POS user's assigned location, not the transfer destination.
       if (hasRolePermission(req.user?.role, "pos.terminal"))
-        setImmediate(async () => {
-          try {
-            const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-            if (!recipientLocationId) {
-              logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-                userId: req.session.userId,
-                companyId: req.session.currentCompanyId,
+        setImmediate(
+          voidAsync(async () => {
+            try {
+              const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+              if (!recipientLocationId) {
+                logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+                  userId: req.session.userId,
+                  companyId: req.session.currentCompanyId,
+                });
+                return;
+              }
+              const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
+              let sourceName = "Multiple Sources";
+              if (uniqueSrcIds.length === 1) {
+                const [srcLoc] = await db
+                  .select({ name: locations.name })
+                  .from(locations)
+                  .where(eq(locations.id, uniqueSrcIds[0]));
+                if (srcLoc?.name) sourceName = srcLoc.name;
+              }
+              await sendTransferWhatsApp({
+                destinationLocationId,
+                recipientLocationId,
+                sourceLocationName: sourceName,
+                destLocationName: destLocation.name,
+                items: transfer.items.map((i) => ({
+                  stockItemId: i.stockItemId,
+                  quantity: toMoney(i.quantity).toNumber(),
+                })),
+                voucherNumber: voucher.voucherNumber,
+                voucherDate: voucher.voucherDate,
               });
-              return;
+            } catch (e: unknown) {
+              logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
             }
-            const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
-            let sourceName = "Multiple Sources";
-            if (uniqueSrcIds.length === 1) {
-              const [srcLoc] = await db
-                .select({ name: locations.name })
-                .from(locations)
-                .where(eq(locations.id, uniqueSrcIds[0]));
-              if (srcLoc?.name) sourceName = srcLoc.name;
-            }
-            await sendTransferWhatsApp({
-              destinationLocationId,
-              recipientLocationId,
-              sourceLocationName: sourceName,
-              destLocationName: destLocation.name,
-              items: transfer.items.map((i) => ({
-                stockItemId: i.stockItemId,
-                quantity: toMoney(i.quantity).toNumber(),
-              })),
-              voucherNumber: voucher.voucherNumber,
-              voucherDate: voucher.voucherDate,
-            });
-          } catch (e: unknown) {
-            logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
-          }
-        });
+          })
+        );
     } catch (error: unknown) {
       if (sendBaleMirrorMovementRefusal(res, error)) return;
       if (error instanceof StockTransferPolicyError) {

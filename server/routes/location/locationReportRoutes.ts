@@ -29,12 +29,12 @@ function requireCostReportAccess(req: Request, res: Response, next: NextFunction
     return;
   }
 
-  requireCostPriceAccess(req, res, (error?: unknown) => {
+  void requireCostPriceAccess(req, res, (error?: unknown) => {
     if (error) {
       next(error);
       return;
     }
-    requireTotalValueAccess(req, res, next);
+    void requireTotalValueAccess(req, res, next);
   });
 }
 

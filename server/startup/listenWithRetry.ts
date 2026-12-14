@@ -18,6 +18,7 @@ import { stopCompanyFxRateCacheRelay } from "../services/accounting/invalidateCo
 import { stopReadMicrocacheCoordinator } from "../routes/performance/readMicrocache";
 import { log } from "../vite";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
+import { voidAsync } from "@shared/voidAsync";
 
 export function listenWithRetry(server: Server, port: number, onListening: () => void): void {
   // Called only after migrations have completed (see startServer below).
@@ -125,6 +126,12 @@ export function registerGracefulShutdown(): void {
     await closeBackgroundWorkAndPool();
     process.exit(0);
   };
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
-  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on(
+    "SIGTERM",
+    voidAsync(() => shutdown("SIGTERM"))
+  );
+  process.on(
+    "SIGINT",
+    voidAsync(() => shutdown("SIGINT"))
+  );
 }

@@ -22,6 +22,7 @@ import { importStockTransferOnLan } from "../../services/inventory/stockTransfer
 import { provisionalRatesOf, sendStockTransferImportRefusal } from "./registerStockTransferImportPreviewRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { voidAsync } from "@shared/voidAsync";
 
 const numberLike = z.union([z.number(), z.string()]);
 
@@ -220,20 +221,22 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
         const waDstName = destLocation.name;
         const waDstId = destinationLocationId;
         const waDate = transferDate;
-        setImmediate(async () => {
-          try {
-            await sendTransferWhatsApp({
-              destinationLocationId: waDstId,
-              sourceLocationName: waSrcName,
-              destLocationName: waDstName,
-              items: waItems,
-              voucherNumber: waVoucher,
-              voucherDate: waDate,
-            });
-          } catch (e: unknown) {
-            logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-          }
-        });
+        setImmediate(
+          voidAsync(async () => {
+            try {
+              await sendTransferWhatsApp({
+                destinationLocationId: waDstId,
+                sourceLocationName: waSrcName,
+                destLocationName: waDstName,
+                items: waItems,
+                voucherNumber: waVoucher,
+                voucherDate: waDate,
+              });
+            } catch (e: unknown) {
+              logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
+            }
+          })
+        );
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });
