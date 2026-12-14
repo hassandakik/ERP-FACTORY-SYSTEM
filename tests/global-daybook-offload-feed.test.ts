@@ -4,6 +4,11 @@ vi.mock("../server/db", () => ({
   pool: { query: vi.fn() },
 }));
 
+vi.mock("../server/services/intercompany/linked-offload-read-model/linkedOffloadReadModel", () => ({
+  hasLinkedOffloadReadSchema: vi.fn(async () => true),
+}));
+
+import { hasLinkedOffloadReadSchema } from "../server/services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { pool } from "../server/db";
 import { getGlobalDaybookFeed } from "../server/routes/global/globalDaybookFeed";
 
@@ -11,6 +16,7 @@ const query = pool.query as unknown as Mock;
 
 beforeEach(() => {
   query.mockReset();
+  vi.mocked(hasLinkedOffloadReadSchema).mockResolvedValue(true);
   query.mockImplementation(async (statement: string) => {
     if (statement.includes("SELECT COUNT(*)::integer AS total")) {
       return { rows: [{ total: 3 }] };
@@ -82,6 +88,50 @@ describe("All Daybook cross-company offload feed", () => {
     expect(values[0]).toEqual([1, 2]);
     expect(values).toContain("%MRSU9403981%");
     expect(values.slice(-2)).toEqual([10, 10]);
+  });
+
+  it("includes linked offload receipts for the authorized destination, with effective dates and no duplicate legacy event", async () => {
+    await getGlobalDaybookFeed({
+      targetCompanyIds: [4, 5], voucherType: "Offload", optional: "active",
+      startDate: "2026-12-14", endDate: "2026-12-14", page: 1, limit: 50,
+    });
+    const statements = query.mock.calls.map(([statement]) => String(statement));
+    for (const sql of statements) {
+      expect(sql).toContain("FROM intercompany_destination_receipts r");
+      expect(sql).toContain("r.destination_company_id = ANY($1::integer[])");
+      expect(sql).toContain("public.ic_linked_receipt_is_active(r.id)");
+      expect(sql).toContain("NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = c.id)");
+      expect(sql).toContain("COALESCE(effective.posting_date, effective.held_posting_date) >= $2::date");
+      expect(sql).toContain("COALESCE(effective.posting_date, effective.held_posting_date) <= $3::date");
+      expect(sql).toContain("(-r.id)::double precision AS \"offloadId\"");
+      expect(sql).toContain("effective.state = 'active'");
+    }
+    expect(statements[2]).toContain("j.\"entryType\" = 'voucher'");
+  });
+
+  it("selects actual linked purchase vouchers for Import PO and searches by PO number", async () => {
+    await getGlobalDaybookFeed({
+      targetCompanyIds: [4], voucherType: "Import PO", search: "PO-123",
+      page: 1, limit: 50,
+    });
+    const [statement, values] = query.mock.calls[0];
+    const sql = String(statement);
+    expect(sql).toContain("po.voucher_id = v.id AND po.company_id = v.company_id AND po.container_id IS NOT NULL");
+    expect(sql).toContain("v.voucher_type IN ('Purchase', 'PurchaseOrder')");
+    expect(sql).toContain("po_search.po_number ILIKE");
+    expect(sql).toContain('AS "isImportedPo"');
+    expect(sql).not.toContain("FROM intercompany_destination_receipts r");
+    expect(sql).toContain("c.company_id = ANY($1::integer[]) AND FALSE");
+    expect(values).toContain("%PO-123%");
+    expect(values).not.toContain("Import PO");
+  });
+
+  it("falls back to legacy offloads if the linked receipt schema is unavailable", async () => {
+    vi.mocked(hasLinkedOffloadReadSchema).mockResolvedValue(false);
+    await getGlobalDaybookFeed({ targetCompanyIds: [1], voucherType: "Offload", page: 1, limit: 50 });
+    const sql = String(query.mock.calls[0][0]);
+    expect(sql).toContain("FROM container_offloads co");
+    expect(sql).not.toContain("FROM intercompany_destination_receipts r");
   });
 
   it("does not treat non-USD offloads as non-USD vouchers", async () => {

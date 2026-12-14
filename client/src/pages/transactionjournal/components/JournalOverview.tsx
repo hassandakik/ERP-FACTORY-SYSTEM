@@ -10,6 +10,7 @@ import type { TransactionJournalModel } from "../useTransactionJournalModel";
 const TYPE_CHIPS = [
   { label: "All", value: "all" },
   { label: "Offload", value: "Offload" },
+  { label: "Import PO", value: "Import PO" },
   { label: "Payment", value: "Payment" },
   { label: "Receipt", value: "Receipt" },
   { label: "Sales", value: "Sales" },

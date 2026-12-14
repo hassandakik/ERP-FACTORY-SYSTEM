@@ -198,6 +198,7 @@ export function useRetailInventoryState() {
   return {
     actionDialogs,
     companyKey,
+    canManageLocations: recordChanges.allowed && ["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? ""),
     catalogBaseParams: appendReceiptFilters(
       new URLSearchParams(catalogQueryString({ ...catalogPageValues, headerFilters: undefined })),
       receiptFilters

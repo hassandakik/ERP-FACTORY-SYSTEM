@@ -1,3 +1,4 @@
+import { reversePeriodicLinkedReceiptTx } from "../server/services/intercompany/reversePeriodicLinkedReceiptTx";
 import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
 import bcrypt from "bcryptjs";
 import supertest from "supertest";
@@ -41,7 +42,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
     ["direct-git","charge-receive"],["periodic-supplier","charge-receive"],["periodic-freight","charge-receive"],
     ["periodic-supplier","payment-reverse"],["periodic-supplier","identity-receive"],
-    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],["periodic-supplier","shortage-plan"],["periodic-supplier","old-hold-stock"],
+    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],["periodic-supplier","shortage-plan"],["periodic-supplier","old-hold-stock"],["periodic-supplier","reverse-receive"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
@@ -297,7 +298,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           return;
         }
         const shortageTest=operation==="shortage-plan"||operation==="old-hold-stock";
-        const withLocalCharges=operation==="local-receive"||shortageTest;
+        const withLocalCharges=operation==="local-receive"||operation==="reverse-receive"||shortageTest;
         const localCharge=withLocalCharges?"20.00":"0.00";
         const finalInventory=(Number(expectedCost)+Number(localCharge)).toFixed(2);
         // Subsidiary duties/transporter agents use Loans ledgers in production.
@@ -468,7 +469,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await assertOriginalVoucherEvidence(tx,baseline,ids);
           return;
         }
-        const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
+        const posted=await rehearseHistoricalLinkedReceiptTx(tx,operation==="reverse-receive"?{...receiptInput,allowStockVariance:true}:receiptInput,receiver,verifiedTrade);
         expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,localChargeTotal:localCharge,inventoryValue:finalInventory,replayed:false});
         await assertTransactionCompanyScope(tx,erp);
         const [receipt]=await tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.id,posted.receiptId));
@@ -555,6 +556,37 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(finalBalance("supplier",external)).toBe("0.00");
         expect(finalBalance("supplier",w.partnerSupplierId)).toBe("-"+expectedCost);
         if(freightAccount!==null)expect(finalBalance("ledger",freightAccount)).toBe("-20.00");
+        if(operation==="reverse-receive"){
+          // Match the production committed historical lifecycle authority: both companies must be authorized.
+          await tx.execute(sql`SELECT set_config('app.authorized_company_ids',${[properties,erp].sort((a,b)=>a-b).join(",")},true)`);
+          const actor={userId:w.userId,reason:"Correct same-day omitted charges"};
+          const day=receiptInput.postingDate;
+          const hold={companyId:erp,receiptId:posted.receiptId,expectedPostingDate:day,businessDate:day,actor};
+          await holdLinkedReceiptTx(tx,{...hold,expectedVersion:1,action:"suspend"});
+          await holdLinkedReceiptTx(tx,{...hold,expectedVersion:2,action:"restore"});
+          const reversal={companyId:erp,receiptId:posted.receiptId,expectedVersion:3,expectedPostingDate:day,businessDay:day,actor,confirmedErroneousCharges:true};
+          await expect(reversePeriodicLinkedReceiptTx(tx,{...reversal,confirmedErroneousCharges:false})).rejects.toThrow();
+          expect(await reversePeriodicLinkedReceiptTx(tx,reversal)).toMatchObject({state:"reversed",reversed:true});
+          await expect(holdLinkedReceiptTx(tx,{...hold,expectedVersion:4,action:"restore"})).rejects.toThrow();
+          const afterReverse=await tx.select().from(inventory).where(eq(inventory.id,receivedStock.id));
+          expect(afterReverse[0]).toMatchObject({quantity:"0.000",totalValue:"0.00"});
+          const reversedBooks=await collectCutoverCompanyControls(tx,erp,day);
+          expect(reversedBooks.ledger.find(l=>l.kind==="ledger"&&l.id===localAccount)?.historicalBaseClosing??"0.00").toBe("0.00");
+          const replacement=await rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,requestKey:w.tag+"-corrected-receipt",allowStockVariance:true,
+            localCharges:[...(receiptInput.localCharges??[]),{kind:"additional",description:"Missed handling",amount:"5.00",creditAccountId:localAccount!}]},receiver,verifiedTrade);
+          expect(replacement.receiptId).not.toBe(posted.receiptId);
+          expect(replacement).toMatchObject({localChargeTotal:"25.00",inventoryValue:(Number(expectedCost)+25).toFixed(2)});
+          await assertTransactionCompanyScope(tx,erp);
+          const updated=await tx.select().from(inventory).where(eq(inventory.id,receivedStock.id));
+          expect(updated[0]).toMatchObject({quantity:receivedStock.quantity,totalValue:(Number(expectedCost)+25).toFixed(2)});
+          const payments=await w.q<{optional:boolean;generation:string}>(`SELECT v.optional,c.receipt_generation AS generation
+            FROM intercompany_receipt_local_charge_vouchers c JOIN vouchers v ON v.id=c.voucher_id
+            WHERE c.trade_id=$1 ORDER BY c.receipt_generation,c.position`,[trade.tradeId]);
+          expect(payments).toEqual([{optional:true,generation:""},{optional:true,generation:""},
+            ...Array(3).fill({optional:false,generation:w.tag+"-corrected-receipt"})]);
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
         expect(await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade)).toMatchObject({receiptId:posted.receiptId,replayed:true});
         await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,reason:"Changed receipt reason"},receiver,verifiedTrade)).rejects.toThrow();
         if(localAccount!==null)await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,localCharges:[{kind:"duties",description:"Changed",amount:"21.00",creditAccountId:localAccount}]},receiver,verifiedTrade)).rejects.toThrow();

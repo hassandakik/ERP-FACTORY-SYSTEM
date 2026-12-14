@@ -56,7 +56,8 @@ export async function loadLinkedPostedAgentDuties(companyId: number) {
     .leftJoin(suppliers, eq(suppliers.id, containers.supplierId))
     .innerJoin(
       charge,
-      and(eq(charge.tradeId, t.id), eq(charge.destinationCompanyId, r.destinationCompanyId), eq(charge.kind, "duties"))
+      and(eq(charge.tradeId, t.id), eq(charge.destinationCompanyId, r.destinationCompanyId), eq(charge.kind, "duties"),
+        eq(charge.receiptGeneration, sql<string>`(SELECT c.receipt_generation FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=${r.localChargeVoucherId})`))
     )
     .innerJoin(vouchers, and(eq(vouchers.id, charge.voucherId), eq(vouchers.companyId, r.destinationCompanyId)))
     .innerJoin(
