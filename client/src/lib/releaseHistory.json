@@ -1,9 +1,25 @@
 [
   {
-    "version": "3.0.6",
+    "version": "3.0.8",
     "date": "2026-12-14",
     "changes": [
       "Route the global active-users counter and the property-rental overview KPIs through the shared request layer instead of raw fetch calls (no behavior change — caching is already enforced server-side), clearing two outstanding layering-debt gate failures."
+    ]
+  },
+  {
+    "version": "3.0.7",
+    "date": "2026-12-14",
+    "changes": [
+      "Load complete release history only when opened, keeping the initial application bundle within its existing size budget."
+    ]
+  },
+  {
+    "version": "3.0.6",
+    "date": "2026-12-14",
+    "changes": [
+      "Show recorded returned items and quantities in credit note previews across companies, including All Daybook.",
+      "Link Sales Report MHD item names to their stock query details in the active company.",
+      "Remove the Send to WhatsApp action from Net Position Details; keep export and refresh."
     ]
   },
   {
