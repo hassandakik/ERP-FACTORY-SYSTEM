@@ -222,6 +222,14 @@ function registerSackDraftRoutes(app: Express) {
     requireNonPOS,
     validateRequest(createInput),
     sackRoute(async (req, res, companyId) => {
+      if (req.body.sourceType === "external_invoice") {
+        if (!sackConfirmationEnabled()) {
+          return res.status(409).json({ message: "Financial sack confirmation is disabled" });
+        }
+        if (!(await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher"]))) {
+          return res.status(403).json({ message: "Voucher posting permission is required for invoice sack imports" });
+        }
+      }
       const result = req.body.sourceType === "external_invoice"
         ? await saveSackInvoiceBatch(companyId, String(req.user!.id), req.body)
         : await saveSackIntakeDraft(companyId, String(req.user!.id), req.body);
