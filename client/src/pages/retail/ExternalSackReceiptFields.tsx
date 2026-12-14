@@ -6,6 +6,7 @@ import type { SupplierOption } from "./retailSupplierImportTypes";
 import type { Location } from "./retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import type { SackCommercialInvoice } from "./retailSackCommercialInvoice";
 
 const initialFields = () => ({
   supplier: "",
@@ -27,7 +28,7 @@ function validAmount(value: string) {
 }
 
 function externalDraftReady(fields: DraftFields) {
-  const required = [fields.supplier, fields.location, fields.reference, fields.invoice, fields.date];
+  const required = [fields.supplier, fields.location, fields.reference, fields.invoice, fields.date, fields.baleType];
   if (!required.every((value) => value.trim()) || !validAmount(fields.cost)) return false;
   return fields.currency === "USD" || (validAmount(fields.rate) && /[1-9]/.test(fields.rate));
 }
@@ -63,7 +64,19 @@ export function useExternalSackDraft() {
       date: previous.date,
     }));
   }
-  return { fields, set, ready: externalDraftReady(fields), payload, saved };
+  function applyInvoice(invoice: SackCommercialInvoice) {
+    setFields((previous) => ({
+      ...previous,
+      invoice: invoice.reference,
+      date: invoice.date,
+      currency: "USD",
+      rate: "",
+      cost: invoice.total.toFixed(2),
+      baleType: previous.baleType || (invoice.lines.length === 1 ? invoice.lines[0].name.slice(0, 240) : ""),
+      articleCode: invoice.lines.length === 1 ? invoice.lines[0].articleCode.slice(0, 191) : "",
+    }));
+  }
+  return { fields, set, ready: externalDraftReady(fields), payload, saved, applyInvoice };
 }
 
 type Props = {
@@ -110,8 +123,8 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         </select>
       </label>
       <label className="text-sm">
-        {t("retail.externalSackReceiptFields.sackReference")}
-        <Input maxLength={100} {...bind("reference")} />
+        Sack barcode / reference
+        <Input maxLength={100} required placeholder="Scan or enter a unique physical sack barcode" {...bind("reference")} />
       </label>
       <label className="text-sm">
         {t("retail.externalSackReceiptFields.supplierInvoiceReference")}
@@ -122,8 +135,8 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         <Input type="date" {...bind("date")} />
       </label>
       <label className="text-sm">
-        {t("retail.externalSackReceiptFields.baleTypeOptional")}
-        <Input maxLength={240} {...bind("baleType")} />
+        Sack item name
+        <Input maxLength={240} required placeholder="Name of the sack or bale" {...bind("baleType")} />
       </label>
       <label className="text-sm">
         {t("retail.externalSackReceiptFields.articleCodeOptional")}

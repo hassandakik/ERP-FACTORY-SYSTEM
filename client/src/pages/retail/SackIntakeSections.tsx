@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { ExternalSackReceiptFields } from "./ExternalSackReceiptFields";
+import { SackCommercialInvoiceImport } from "./SackCommercialInvoiceImport";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 function FactoryReservationFields({ model }: { model: SackManagementModel }) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
@@ -89,6 +90,7 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
           {t("retail.sackIntakeSections.externalSupplier")}
         </Button>
       </div>
+      <SackCommercialInvoiceImport model={model} />
       {source === "factory" ? (
         <FactoryReservationFields model={model} />
       ) : (
@@ -101,7 +103,7 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
       )}
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
         <Plus className="me-2 h-4 w-4" />
-        {save.isPending ? "Saving…" : "Save intake draft"}
+        {save.isPending ? "Saving…" : "Import sack / save draft"}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -144,6 +146,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
                 </Button>
               ),
             },
+            { id: "name", header: "Sack name", cell: (row) => row.baleType || row.articleCode || "—" },
             { id: "status", header: "Status", className: "capitalize", cell: (row) => row.status.replaceAll("_", " ") },
             { id: "supplier", header: "Supplier", cell: (row) => supplierName(row.supplierId) },
             { id: "location", header: "Location", cell: (row) => locationName(row.locationId) },

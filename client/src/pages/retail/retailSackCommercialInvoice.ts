@@ -1,0 +1,117 @@
+export type SackInvoiceLine = {
+  articleCode: string;
+  name: string;
+  quantity: number;
+  unitCost: number;
+  total: number;
+};
+
+export type SackCommercialInvoice = {
+  reference: string;
+  date: string;
+  lines: SackInvoiceLine[];
+  quantity: number;
+  subtotal: number;
+  charges: number;
+  total: number;
+};
+
+const cellText = (value: unknown): string => {
+  if (value == null) return "";
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (typeof value === "object") {
+    if ("result" in value) return cellText(value.result);
+    if ("text" in value) return cellText(value.text);
+    if ("richText" in value && Array.isArray(value.richText))
+      return value.richText.map((part: { text?: string }) => part.text ?? "").join("");
+    return "";
+  }
+  return String(value).trim();
+};
+const normalized = (value: unknown) => cellText(value).toLowerCase().replace(/[\s_.-]+/g, "");
+function cents(value: unknown, label: string) {
+  const text = cellText(value);
+  if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error("Invalid " + label);
+  const amount = Math.round(Number(text) * 100);
+  if (!Number.isSafeInteger(amount) || Math.abs(amount) > 1e12) throw new Error("Invalid " + label);
+  return amount;
+}
+
+/** The commercial invoice is a cost source, not a list of individual retail pieces. */
+export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInvoice {
+  const header = rows.findIndex((row) => {
+    const keys = row.map(normalized);
+    return ["articlecode", "product", "qty", "price/bale", "total"].every((key) => keys.includes(key));
+  });
+  if (header < 0) throw new Error("Commercial invoice columns not found (Article Code, Product, Qty, Price/Bale, Total)");
+  const keys = rows[header].map(normalized);
+  const col = (key: string) => keys.indexOf(key);
+  const meta = (key: string) => {
+    const row = rows.slice(0, header).find((r) => r.some((cell) => normalized(cell) === key));
+    if (!row) return "";
+    const index = row.findIndex((cell) => normalized(cell) === key);
+    return row.slice(index + 1).map(cellText).filter((value) => value && normalized(value) !== key).at(-1) ?? "";
+  };
+  const reference = meta("invoiceno");
+  const date = meta("date");
+  const status = meta("status");
+  if (!reference || reference.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(date))
+    throw new Error("Invoice number and ISO invoice date are required");
+  if (status && status.toLowerCase() !== "finalized") throw new Error("Only finalized invoices can be used");
+  const lines: SackInvoiceLine[] = [];
+  let quantity = 0;
+  let goodsCents = 0;
+  let totalsIndex = -1;
+  for (let i = header + 1; i < rows.length; i++) {
+    const row = rows[i];
+    const name = cellText(row[col("product")]);
+    const label = normalized(name);
+    if (label === "totals" || label === "total") {
+      if (Number(cellText(row[col("qty")])) !== quantity || cents(row[col("total")], "goods total") !== goodsCents)
+        throw new Error("Invoice item totals do not reconcile");
+      totalsIndex = i;
+      break;
+    }
+    if (label.startsWith("subtotal")) continue;
+    if (row.every((value) => !cellText(value))) continue;
+    const articleCode = cellText(row[col("articlecode")]);
+    const qty = Number(cellText(row[col("qty")]));
+    const unit = cents(row[col("price/bale")], "price per bale on row " + (i + 1));
+    const total = cents(row[col("total")], "total on row " + (i + 1));
+    if (!articleCode || !name || !Number.isSafeInteger(qty) || qty < 1 || unit < 0 || total !== qty * unit)
+      throw new Error("Invalid bale line on row " + (i + 1));
+    quantity += qty;
+    goodsCents += total;
+    if (quantity > 50000 || lines.length >= 5000 || goodsCents > 1e12)
+      throw new Error("Commercial invoice exceeds import limits");
+    lines.push({ articleCode, name, quantity: qty, unitCost: unit / 100, total: total / 100 });
+  }
+  if (!lines.length || totalsIndex < 0) throw new Error("Invoice bale lines or reconciled Totals row missing");
+  let chargeCents = 0;
+  let subtotalSeen = false;
+  let grandTotal: number | null = null;
+  for (const row of rows.slice(totalsIndex + 1)) {
+    const label = normalized(row[col("price/bale")]);
+    if (label === "subtotal") {
+      if (subtotalSeen || cents(row[col("total")], "subtotal") !== goodsCents)
+        throw new Error("Invoice subtotal does not reconcile");
+      subtotalSeen = true;
+    } else if (label === "grandtotal") {
+      grandTotal = cents(row[col("total")], "grand total");
+      break;
+    } else if (subtotalSeen && label) {
+      chargeCents += cents(row[col("total")], "invoice charge");
+    }
+  }
+  if (!subtotalSeen || grandTotal === null || grandTotal !== goodsCents + chargeCents || grandTotal < 0 || grandTotal > 1e12)
+    throw new Error("Invoice grand total does not reconcile with goods and additional charges");
+  return {
+    reference,
+    date,
+    lines,
+    quantity,
+    subtotal: goodsCents / 100,
+    charges: chargeCents / 100,
+    total: grandTotal / 100,
+  };
+}
