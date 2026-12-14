@@ -8533,5 +8533,320 @@
     "en": "Historical USD amount unavailable",
     "ar": "المبلغ التاريخي بالدولار الأمريكي غير متاح",
     "fr": "Montant historique en USD indisponible"
+  },
+  {
+    "en": "Global Ledger",
+    "ar": "الدفتر العام الموحّد",
+    "fr": "Grand livre global"
+  },
+  {
+    "en": "Add Account to Global Ledger",
+    "ar": "إضافة حساب إلى الدفتر العام الموحّد",
+    "fr": "Ajouter un compte au grand livre global"
+  },
+  {
+    "en": "Choose a company and add individual accounts to the shared ledger.",
+    "ar": "اختر شركة وأضف الحسابات بشكل فردي إلى الدفتر المشترك.",
+    "fr": "Choisissez une société et ajoutez des comptes individuellement au grand livre partagé."
+  },
+  {
+    "en": "Search name, account code, type or amount…",
+    "ar": "ابحث بالاسم أو رمز الحساب أو النوع أو المبلغ…",
+    "fr": "Rechercher par nom, code de compte, type ou montant…"
+  },
+  {
+    "en": "Unable to add account.",
+    "ar": "تعذّرت إضافة الحساب.",
+    "fr": "Impossible d’ajouter le compte."
+  },
+  {
+    "en": "Global Ledger is unavailable in this workspace",
+    "ar": "الدفتر العام الموحّد غير متاح في مساحة العمل هذه",
+    "fr": "Le grand livre global n’est pas disponible dans cet espace de travail"
+  },
+  {
+    "en": "Unable to open Global Ledger",
+    "ar": "تعذّر فتح الدفتر العام الموحّد",
+    "fr": "Impossible d’ouvrir le grand livre global"
+  },
+  {
+    "en": "Opening Global Ledger…",
+    "ar": "جارٍ فتح الدفتر العام الموحّد…",
+    "fr": "Ouverture du grand livre global…"
+  },
+  {
+    "en": "Unable to load some accounts",
+    "ar": "تعذّر تحميل بعض الحسابات",
+    "fr": "Impossible de charger certains comptes"
+  },
+  {
+    "en": "Opening account statement…",
+    "ar": "جارٍ فتح كشف الحساب…",
+    "fr": "Ouverture du relevé de compte…"
+  },
+  {
+    "en": "Some saved accounts are unavailable or no longer permitted.",
+    "ar": "بعض الحسابات المحفوظة غير متاحة أو لم تعد مسموحًا بها.",
+    "fr": "Certains comptes enregistrés ne sont pas disponibles ou ne sont plus autorisés."
+  },
+  {
+    "en": "No account selected",
+    "ar": "لم يتم اختيار حساب",
+    "fr": "Aucun compte sélectionné"
+  },
+  {
+    "en": "Pick an account from the list to view its ledger statement.",
+    "ar": "اختر حسابًا من القائمة لعرض كشف حسابه.",
+    "fr": "Choisissez un compte dans la liste pour afficher son relevé."
+  },
+  {
+    "en": "Could not save selection",
+    "ar": "تعذّر حفظ الاختيار",
+    "fr": "Impossible d’enregistrer la sélection"
+  },
+  {
+    "en": "Shared account groups updated",
+    "ar": "تم تحديث مجموعات الحسابات المشتركة",
+    "fr": "Groupes de comptes partagés mis à jour"
+  },
+  {
+    "en": "Could not move account",
+    "ar": "تعذّر نقل الحساب",
+    "fr": "Impossible de déplacer le compte"
+  },
+  {
+    "en": "Previous selections shared",
+    "ar": "تمت مشاركة الاختيارات السابقة",
+    "fr": "Sélections précédentes partagées"
+  },
+  {
+    "en": "Remove account group",
+    "ar": "إزالة مجموعة الحسابات",
+    "fr": "Supprimer le groupe de comptes"
+  },
+  {
+    "en": "Remove group",
+    "ar": "إزالة المجموعة",
+    "fr": "Supprimer le groupe"
+  },
+  {
+    "en": "Global Ledger account groups",
+    "ar": "مجموعات حسابات الدفتر العام الموحّد",
+    "fr": "Groupes de comptes du grand livre global"
+  },
+  {
+    "en": "Groups are shared with other authorized users. Deleting a group does not remove its accounts from the ledger.",
+    "ar": "تتم مشاركة المجموعات مع المستخدمين المصرّح لهم الآخرين. حذف مجموعة لا يزيل حساباتها من الدفتر.",
+    "fr": "Les groupes sont partagés avec les autres utilisateurs autorisés. Supprimer un groupe ne retire pas ses comptes du grand livre."
+  },
+  {
+    "en": "No groups yet.",
+    "ar": "لا توجد مجموعات بعد.",
+    "fr": "Aucun groupe pour le moment."
+  },
+  {
+    "en": "e.g. Transport agents",
+    "ar": "مثال: وكلاء النقل",
+    "fr": "p. ex. Agents de transport"
+  },
+  {
+    "en": "Add group",
+    "ar": "إضافة مجموعة",
+    "fr": "Ajouter un groupe"
+  },
+  {
+    "en": "New group",
+    "ar": "مجموعة جديدة",
+    "fr": "Nouveau groupe"
+  },
+  {
+    "en": "New group name",
+    "ar": "اسم المجموعة الجديدة",
+    "fr": "Nom du nouveau groupe"
+  },
+  {
+    "en": "Rename group",
+    "ar": "إعادة تسمية المجموعة",
+    "fr": "Renommer le groupe"
+  },
+  {
+    "en": "Group name",
+    "ar": "اسم المجموعة",
+    "fr": "Nom du groupe"
+  },
+  {
+    "en": "Use 80 characters or fewer.",
+    "ar": "استخدم 80 حرفًا أو أقل.",
+    "fr": "Utilisez 80 caractères au maximum."
+  },
+  {
+    "en": "Select company",
+    "ar": "اختر الشركة",
+    "fr": "Sélectionner une société"
+  },
+  {
+    "en": "Account name ↑",
+    "ar": "اسم الحساب ↑",
+    "fr": "Nom du compte ↑"
+  },
+  {
+    "en": "No accounts found",
+    "ar": "لم يتم العثور على حسابات",
+    "fr": "Aucun compte trouvé"
+  },
+  {
+    "en": "Account actions",
+    "ar": "إجراءات الحساب",
+    "fr": "Actions du compte"
+  },
+  {
+    "en": "Remove from Global Ledger",
+    "ar": "إزالة من الدفتر العام الموحّد",
+    "fr": "Retirer du grand livre global"
+  },
+  {
+    "en": "Filter by account group",
+    "ar": "التصفية حسب مجموعة الحسابات",
+    "fr": "Filtrer par groupe de comptes"
+  },
+  {
+    "en": "Search name, group, amount, company…",
+    "ar": "ابحث بالاسم أو المجموعة أو المبلغ أو الشركة…",
+    "fr": "Rechercher par nom, groupe, montant, société…"
+  },
+  {
+    "en": "Share your previous account selections?",
+    "ar": "هل تريد مشاركة اختياراتك السابقة للحسابات؟",
+    "fr": "Partager vos sélections de comptes précédentes ?"
+  },
+  {
+    "en": "Add Account",
+    "ar": "إضافة حساب",
+    "fr": "Ajouter un compte"
+  },
+  {
+    "en": "Resize Global Ledger account list",
+    "ar": "تغيير حجم قائمة حسابات الدفتر العام الموحّد",
+    "fr": "Redimensionner la liste des comptes du grand livre global"
+  },
+  {
+    "en": "Drag to resize; double-click to reset",
+    "ar": "اسحب لتغيير الحجم؛ انقر نقرًا مزدوجًا لإعادة الضبط",
+    "fr": "Faites glisser pour redimensionner ; double-cliquez pour réinitialiser"
+  },
+  {
+    "en": "The shared selection was not confirmed by the server.",
+    "ar": "لم يؤكد الخادم الاختيار المشترك.",
+    "fr": "Le serveur n’a pas confirmé la sélection partagée."
+  },
+  {
+    "en": "Invalid account.",
+    "ar": "حساب غير صالح.",
+    "fr": "Compte non valide."
+  },
+  {
+    "en": "You cannot change shared selections.",
+    "ar": "لا يمكنك تغيير الاختيارات المشتركة.",
+    "fr": "Vous ne pouvez pas modifier les sélections partagées."
+  },
+  {
+    "en": "Invalid statement row",
+    "ar": "سطر كشف غير صالح",
+    "fr": "Ligne de relevé non valide"
+  },
+  {
+    "en": "Incomplete statement totals",
+    "ar": "إجماليات الكشف غير مكتملة",
+    "fr": "Totaux du relevé incomplets"
+  },
+  {
+    "en": "Global Ledger is not available for this company or your permissions.",
+    "ar": "الدفتر العام الموحّد غير متاح لهذه الشركة أو لصلاحياتك.",
+    "fr": "Le grand livre global n’est pas disponible pour cette société ou vos autorisations."
+  },
+  {
+    "en": "Unable to load Global Ledger. Please try again.",
+    "ar": "تعذّر تحميل الدفتر العام الموحّد. يرجى المحاولة مرة أخرى.",
+    "fr": "Impossible de charger le grand livre global. Veuillez réessayer."
+  },
+  {
+    "en": "This group no longer exists.",
+    "ar": "هذه المجموعة لم تعد موجودة.",
+    "fr": "Ce groupe n’existe plus."
+  },
+  {
+    "en": "Account is not available in this company.",
+    "ar": "الحساب غير متاح في هذه الشركة.",
+    "fr": "Le compte n’est pas disponible dans cette société."
+  },
+  {
+    "en": "Invalid company.",
+    "ar": "شركة غير صالحة.",
+    "fr": "Société non valide."
+  },
+  {
+    "en": "A complete source-company statement is required.",
+    "ar": "يلزم كشف كامل من الشركة المصدر.",
+    "fr": "Un relevé complet de la société source est requis."
+  },
+  {
+    "en": "Invalid Global Ledger account key",
+    "ar": "مفتاح حساب غير صالح في الدفتر العام الموحّد",
+    "fr": "Clé de compte du grand livre global non valide"
+  },
+  {
+    "en": "Clear invoice",
+    "ar": "مسح الفاتورة",
+    "fr": "Effacer la facture"
+  },
+  {
+    "en": "Enter a valid name and a unique barcode for each sack.",
+    "ar": "أدخل اسمًا صالحًا وباركودًا فريدًا لكل كيس.",
+    "fr": "Saisissez un nom valide et un code-barres unique pour chaque sac."
+  },
+  {
+    "en": "Sack invoice totals do not reconcile",
+    "ar": "إجماليات فاتورة الأكياس غير متطابقة",
+    "fr": "Les totaux de la facture des sacs ne concordent pas"
+  },
+  {
+    "en": "Every physical sack must have a different barcode",
+    "ar": "يجب أن يكون لكل كيس فعلي باركود مختلف",
+    "fr": "Chaque sac physique doit avoir un code-barres différent"
+  },
+  {
+    "en": "Sack invoice amounts do not reconcile",
+    "ar": "مبالغ فاتورة الأكياس غير متطابقة",
+    "fr": "Les montants de la facture des sacs ne concordent pas"
+  },
+  {
+    "en": "Request already used for a different sack invoice; reopen Sack Management",
+    "ar": "تم استخدام الطلب بالفعل لفاتورة أكياس مختلفة؛ أعد فتح إدارة الأكياس",
+    "fr": "Demande déjà utilisée pour une autre facture de sacs ; rouvrez la gestion des sacs"
+  },
+  {
+    "en": "Supplier invoice already has an intake or receipt; open the existing sacks",
+    "ar": "فاتورة المورّد لديها استلام أو إيصال بالفعل؛ افتح الأكياس الموجودة",
+    "fr": "La facture fournisseur a déjà une réception ou un reçu ; ouvrez les sacs existants"
+  },
+  {
+    "en": "Sack invoice draft identity already exists",
+    "ar": "هوية مسودة فاتورة الأكياس موجودة بالفعل",
+    "fr": "L’identité du brouillon de facture de sacs existe déjà"
+  },
+  {
+    "en": "Warehouse balance summary is unavailable.",
+    "ar": "ملخص رصيد المستودع غير متاح.",
+    "fr": "Le récapitulatif du solde de l’entrepôt n’est pas disponible."
+  },
+  {
+    "en": "Permanent transfers are disabled on this service.",
+    "ar": "التحويلات الدائمة معطّلة في هذه الخدمة.",
+    "fr": "Les transferts permanents sont désactivés sur ce service."
+  },
+  {
+    "en": "Guarantee amount must be a non-negative number with at most two decimals",
+    "ar": "يجب أن يكون مبلغ الضمان رقمًا غير سالب بخانتين عشريتين كحد أقصى",
+    "fr": "Le montant de la garantie doit être un nombre positif ou nul avec au plus deux décimales"
   }
 ]
