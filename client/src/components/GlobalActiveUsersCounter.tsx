@@ -62,7 +62,7 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           title={label}
           className="h-10 shrink-0 gap-1 px-1.5 sm:h-8 sm:px-2"
         >
-          <Users className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <Users className="h-4 w-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
           <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>
           <span className="hidden text-xs xl:inline">Active users</span>
         </Button>

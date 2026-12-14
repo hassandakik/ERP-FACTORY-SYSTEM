@@ -11,7 +11,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { rentalActionInput } from "./rentalWriteRouteSchemas";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { companies, ledgerAccounts, propertyContracts, propertyPayments, propertyUnits } from "@shared/schema";
-import { readPropertiesRentCashBalance } from "../../services/rental/propertiesRentCashBalance";
+import { readPropertiesRentCashBalance } from "../../services/accounting/balances/propertiesRentCashBalance";
 import { getClientDate } from "../../lib/dateUtils";
 import { isRentalAccountPickerTypeAllowed } from "../../services/rental/rentalCashboxPolicy";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
