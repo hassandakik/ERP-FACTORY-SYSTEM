@@ -2,26 +2,24 @@ import { useEffect, useMemo } from "react";
 import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import { createDaybookFilters, type DaybookFiltersState } from "./filterState";
 
-export function useDaybookFilterState(companyId: number | undefined, hideHistoricalTransfers = false) {
+export function useDaybookFilterState(companyId: number | undefined) {
   const state = usePaginatedFilterState<DaybookFiltersState>({
     createInitialFilters: createDaybookFilters,
     storageKey: `erp-daybook-filters-v1:${companyId ?? "none"}`,
   });
 
   const savedFilters = state.filters.filters;
-  // A saved Properties filter must not silently re-enable the retired control.
+  // Saved filters from older versions must not re-enable the retired control.
   const filters = useMemo(
-    () => hideHistoricalTransfers && savedFilters.showHistoricalOtw
-      ? { ...savedFilters, showHistoricalOtw: false }
-      : savedFilters,
-    [hideHistoricalTransfers, savedFilters]
+    () => (savedFilters.showHistoricalOtw ? { ...savedFilters, showHistoricalOtw: false } : savedFilters),
+    [savedFilters]
   );
   const setFilter = state.setFilter;
   useEffect(() => {
-    if (hideHistoricalTransfers && savedFilters.showHistoricalOtw) {
+    if (savedFilters.showHistoricalOtw) {
       setFilter("filters", (current) => ({ ...current, showHistoricalOtw: false }));
     }
-  }, [hideHistoricalTransfers, savedFilters.showHistoricalOtw, setFilter]);
+  }, [savedFilters.showHistoricalOtw, setFilter]);
 
   return {
     periodFilter: state.filters.periodFilter,

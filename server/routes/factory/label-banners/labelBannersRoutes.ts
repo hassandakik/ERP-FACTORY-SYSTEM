@@ -6,12 +6,9 @@ import type { Express, Request, Response, RequestHandler } from "express";
  *
  * Strategy:
  *  - Color metadata AND custom images live in label_design_colors table.
- *  - Default images in client/public/labels/hmd-{slug}.jpg are served by
- *    Vite/static. Custom replacements are stored in the image_data column.
- *  - GET /labels/hmd-:slug.jpg queries the DB; if imageData is set it
- *    decodes and streams the bytes; otherwise calls next() to fall through
- *    to Vite static serving.
- *  - labelHtml.ts never needs changing — it derives the URL from the slug.
+ *  - The image_data column is the sole source of banner artwork.
+ *  - GET /labels/hmd-:slug.jpg streams the uploaded image or returns 404.
+ *  - No bundled banner images or default image fallbacks are permitted.
  */
 
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -45,12 +42,13 @@ const updateColorInput = {
 const deleteSlugInput = { params: slugParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHandler) {
-  // ── Serve custom banner image from DB when present, else fall through ────────
+  // ── Serve only uploaded banner artwork ──────────────────────────────────────
   app.get(
     "/labels/hmd-:slug.jpg",
-    async (req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
+    async (req: Request, res: Response) => {
       const { slug } = req.params;
-      if (!/^[a-z0-9-]+$/.test(slug)) return next();
+      res.setHeader("Cache-Control", "no-store");
+      if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();
       try {
         const [row] = await db
           .select({ imageData: labelDesignColors.imageData })
@@ -62,22 +60,19 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
           if (match) {
             const mimeType = match[1];
             const buffer = Buffer.from(match[2], "base64");
-            // If the caller passed ?t=<imageUpdatedAt ms> the URL is content-addressed:
-            // serve as immutable so the browser caches it indefinitely.
-            // Without ?t= (rare / legacy) give a short 10-minute TTL.
-            const hasTimestamp = !!req.query.t;
-            res.setHeader(
-              "Cache-Control",
-              hasTimestamp ? "public, max-age=31536000, immutable" : "public, max-age=600"
-            );
+            // The slug is mutable even when a caller supplies an old timestamp.
+            // Never let an old bundled or replaced image persist in the HTTP cache.
+            res.setHeader("Cache-Control", "no-store");
             res.setHeader("Content-Type", mimeType);
             return res.send(buffer);
           }
         }
-      } catch {
-        /* fall through to static on DB error */
+      } catch (error) {
+        logger.warn("[LabelBanners] Unable to read banner image", { error });
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(503).end();
       }
-      next();
+      return res.status(404).end();
     }
   );
 
@@ -248,7 +243,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     }
   );
 
-  // ── DELETE /api/factory/label-banners/:slug — revert to default image ──────
+  // ── DELETE /api/factory/label-banners/:slug — clear uploaded image ──────
   app.delete(
     "/api/factory/label-banners/:slug",
     requireAuth,
@@ -261,7 +256,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
           .update(labelDesignColors)
           .set({ imageData: null, imageUpdatedAt: null })
           .where(eq(labelDesignColors.slug, slug));
-        logger.info(`[LabelBanners] "${slug}" reverted to default`);
+        logger.info(`[LabelBanners] "${slug}" image cleared`);
         res.json({ slot: slug, hasCustom: false, lastModified: null });
       } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
