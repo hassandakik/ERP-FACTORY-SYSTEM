@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CompanySelector } from "@/components/CompanySelector";
+import { GlobalActiveUsersCounter } from "@/components/GlobalActiveUsersCounter";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useApplicationDirection, useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 
 const MobileWorkspaceControls = lazy(() => import("@/components/MobileWorkspaceControls"));
@@ -130,6 +132,10 @@ export function AppTopBar({
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </Button>
+        )}
+
+        {hasRolePermission(user.role, "system.admin") && (
+          <GlobalActiveUsersCounter viewer={user.username} role={user.role} />
         )}
 
         <Suspense fallback={<span className={workspaceControlsFallbackClassName} aria-hidden="true" />}>
