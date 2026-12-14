@@ -3,13 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { db } from "../server/db";
 import { adjustInventory, reverseInventoryByExactValue } from "../server/inventoryHelper";
-import {
-  cleanupTestData,
-  closeTestServer,
-  getInventoryRecord,
-  seedTestData,
-  type TestContext,
-} from "./setup";
+import { cleanupTestData, closeTestServer, getInventoryRecord, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "invint";
 
@@ -79,27 +73,11 @@ beforeEach(async () => {
 
 describe("negative inventory layer integrity", () => {
   it("records only incremental shortage across repeated deductions", async () => {
-    await adjustInventory(
-      db,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      -150,
-      ctx.companyId,
-      undefined,
-      "TEST",
-    );
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId, undefined, "TEST");
 
     expect(await negativeLayerQuantity()).toBe(50);
 
-    await adjustInventory(
-      db,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      -10,
-      ctx.companyId,
-      undefined,
-      "TEST",
-    );
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
 
     const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     expect(Number(record!.quantity)).toBe(-60);
@@ -107,27 +85,11 @@ describe("negative inventory layer integrity", () => {
   });
 
   it("records only incremental shortage across repeated exact reversals", async () => {
-    await reverseInventoryByExactValue(
-      db,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      150,
-      1500,
-      ctx.companyId,
-      "TEST",
-    );
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 150, 1500, ctx.companyId, "TEST");
 
     expect(await negativeLayerQuantity()).toBe(50);
 
-    await reverseInventoryByExactValue(
-      db,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      10,
-      100,
-      ctx.companyId,
-      "TEST",
-    );
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 10, 100, ctx.companyId, "TEST");
 
     const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     expect(Number(record!.quantity)).toBe(-60);

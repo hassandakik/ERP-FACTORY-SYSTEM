@@ -45,12 +45,12 @@ describe("currency amount domain behavior", () => {
     expect(convertBaseToTransaction("9.25", "USD", "USD", null, RateConvention.IDENTITY)).toBe("9.250000");
     // An unrecognised convention arriving from untyped input (legacy rows, JSON).
     const unknownConvention: string = "BAD";
-    expect(() =>
-      convertTransactionToBase("1", "CFA", "USD", "2500", unknownConvention as RateConventionValue)
-    ).toThrow("Unknown rate convention");
-    expect(() =>
-      convertBaseToTransaction("1", "CFA", "USD", "2500", unknownConvention as RateConventionValue)
-    ).toThrow("Unknown rate convention");
+    expect(() => convertTransactionToBase("1", "CFA", "USD", "2500", unknownConvention as RateConventionValue)).toThrow(
+      "Unknown rate convention"
+    );
+    expect(() => convertBaseToTransaction("1", "CFA", "USD", "2500", unknownConvention as RateConventionValue)).toThrow(
+      "Unknown rate convention"
+    );
   });
 
   it("normalizes debit and credit entries while preserving historical base amounts", () => {

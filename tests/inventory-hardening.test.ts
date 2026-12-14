@@ -176,15 +176,7 @@ describe("Negative-stock costing invariants", () => {
   it("preserves cost memory when an exact reversal returns stock to zero", async () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 200, 5, 1000);
 
-    await reverseInventoryByExactValue(
-      db,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      200,
-      1000,
-      ctx.companyId,
-      "TEST"
-    );
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 200, 1000, ctx.companyId, "TEST");
 
     const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     expect(Number(record!.quantity)).toBe(0);
@@ -196,15 +188,7 @@ describe("Negative-stock costing invariants", () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 0, 0, 0);
 
     for (let cycle = 0; cycle < 3; cycle += 1) {
-      const receipt = await adjustInventory(
-        db,
-        ctx.locationId,
-        ctx.stockItemIds[0],
-        200,
-        ctx.companyId,
-        5,
-        "TEST"
-      );
+      const receipt = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 200, ctx.companyId, 5, "TEST");
 
       let record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
       expect(Number(record!.quantity)).toBe(200);

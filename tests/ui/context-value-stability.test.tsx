@@ -4,7 +4,7 @@
  * date format) re-renders whenever the provider's parent does, and `memo()`
  * below a provider can never bail out.
  */
-import { memo, useState, type ReactNode } from "react";
+import { memo, useState, type ReactElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { ThemeProvider, useTheme } from "@/components/ThemeProvider";
@@ -13,7 +13,7 @@ import { DateFormatProvider, useDateFormat } from "@/contexts/DateFormatContext"
 import { getQueryFn } from "@/lib/queryClient";
 import { installFakeApi } from "./fakeApi";
 
-function makeHarness(useConsumer: () => unknown, Provider: (props: { children: ReactNode }) => JSX.Element) {
+function makeHarness(useConsumer: () => unknown, Provider: (props: { children: ReactNode }) => ReactElement) {
   const renders = { count: 0 };
   const Consumer = memo(function Consumer() {
     useConsumer();

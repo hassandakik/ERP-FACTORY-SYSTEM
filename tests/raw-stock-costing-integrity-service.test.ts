@@ -37,29 +37,29 @@ function state(overrides: Partial<RawStockCostState> = {}): RawStockCostState {
 function adapter(current: RawStockCostState, existing: RawStockCostResult | null = null) {
   const calls: string[] = [];
   const impl: RawStockCostingAdapter = {
-      findExisting: async () => {
-        calls.push("findExisting");
-        return existing;
-      },
-      validateOwnership: async () => {
-        calls.push("validateOwnership");
-      },
-      lockCurrentState: async () => {
-        calls.push("lockCurrentState");
-        return current;
-      },
-      appendCostEvent: async () => {
-        calls.push("appendCostEvent");
-      },
-      persistState: async () => {
-        calls.push("persistState");
-      },
-      recordIdempotency: async () => {
-        calls.push("recordIdempotency");
-      },
-      recordAudit: async () => {
-        calls.push("recordAudit");
-      },
+    findExisting: async () => {
+      calls.push("findExisting");
+      return existing;
+    },
+    validateOwnership: async () => {
+      calls.push("validateOwnership");
+    },
+    lockCurrentState: async () => {
+      calls.push("lockCurrentState");
+      return current;
+    },
+    appendCostEvent: async () => {
+      calls.push("appendCostEvent");
+    },
+    persistState: async () => {
+      calls.push("persistState");
+    },
+    recordIdempotency: async () => {
+      calls.push("recordIdempotency");
+    },
+    recordAudit: async () => {
+      calls.push("recordAudit");
+    },
   };
   return { calls, impl };
 }
@@ -138,9 +138,9 @@ describe("factory raw-stock costing integrity", () => {
 
   it("rejects stale expected versions before writes", async () => {
     const fake = adapter(state());
-    await expect(
-      applyRawStockCostEventTx({}, baseRequest({ expectedVersion: 2 }), fake.impl)
-    ).rejects.toMatchObject({ code: "RAW_STOCK_VERSION_CONFLICT" });
+    await expect(applyRawStockCostEventTx({}, baseRequest({ expectedVersion: 2 }), fake.impl)).rejects.toMatchObject({
+      code: "RAW_STOCK_VERSION_CONFLICT",
+    });
     expect(fake.calls).toEqual(["findExisting", "validateOwnership", "lockCurrentState"]);
   });
 
@@ -164,7 +164,9 @@ describe("factory raw-stock costing integrity", () => {
     await expect(applyRawStockCostEventTx({}, baseRequest(), fake.impl)).rejects.toBeInstanceOf(
       RawStockCostingValidationError
     );
-    await expect(applyRawStockCostEventTx({}, baseRequest(), adapter(state({ currency: "EUR" })).impl)).rejects.toMatchObject({
+    await expect(
+      applyRawStockCostEventTx({}, baseRequest(), adapter(state({ currency: "EUR" })).impl)
+    ).rejects.toMatchObject({
       code: "RAW_STOCK_CURRENCY_MISMATCH",
     });
   });

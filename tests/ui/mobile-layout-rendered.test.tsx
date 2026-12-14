@@ -183,7 +183,6 @@ describe("ERP operations on phones", () => {
         <ActiveContainersTable
           containers={[container] as never}
           allContainers={[container] as never}
-          isLoading={false}
           hideContainerCosts={false}
           formatDisplayDate={String}
           formatAmount={String}

@@ -9,6 +9,7 @@
 import ExcelJS from "exceljs";
 import type express from "express";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 import { registerStatsNetPositionRoutes } from "../server/routes/stats/statsNetPositionRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -66,7 +67,7 @@ async function exportWorkbook(w: FactoryWorld, query = "") {
   expect(res.status).toBe(200);
   expect(res.headers["content-type"]).toBe(XLSX);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body as Buffer);
+  await workbook.xlsx.load(toArrayBuffer(res.body as Buffer));
   return workbook;
 }
 

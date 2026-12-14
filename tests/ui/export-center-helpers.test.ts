@@ -80,52 +80,52 @@ describe("ExportCenterHelpers behavioral formatting", () => {
     expect(
       scheduleLabel(
         schedule({
-        enabled: true,
-        autoSend: true,
-        frequency: "daily",
-        sendHour: 0,
+          enabled: true,
+          autoSend: true,
+          frequency: "daily",
+          sendHour: 0,
         })
       )
     ).toBe("Daily at 12:00 AM EST");
     expect(
       scheduleLabel(
         schedule({
-        enabled: true,
-        autoSend: true,
-        frequency: "monthly",
-        sendHour: 12,
+          enabled: true,
+          autoSend: true,
+          frequency: "monthly",
+          sendHour: 12,
         })
       )
     ).toBe("Monthly (1st) at 12:00 PM EST");
     expect(
       scheduleLabel(
         schedule({
-        enabled: true,
-        autoSend: true,
-        frequency: "weekly",
-        sendHour: 18,
-        sendDayOfWeek: 5,
+          enabled: true,
+          autoSend: true,
+          frequency: "weekly",
+          sendHour: 18,
+          sendDayOfWeek: 5,
         })
       )
     ).toBe("Every Friday at 6:00 PM EST");
     expect(
       scheduleLabel(
         schedule({
-        enabled: true,
-        autoSend: true,
-        frequency: "weekly",
-        sendHour: 18,
-        sendDayOfWeek: 99,
+          enabled: true,
+          autoSend: true,
+          frequency: "weekly",
+          sendHour: 18,
+          sendDayOfWeek: 99,
         })
       )
     ).toBe("Every Monday at 6:00 PM EST");
     expect(
       scheduleLabel(
         schedule({
-        enabled: true,
-        autoSend: true,
-        frequency: "yearly",
-        sendHour: 18,
+          enabled: true,
+          autoSend: true,
+          frequency: "yearly",
+          sendHour: 18,
         })
       )
     ).toBe("Auto-Send On");

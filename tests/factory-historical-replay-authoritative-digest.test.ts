@@ -14,7 +14,7 @@ describe("Historical Replay authoritative digest", () => {
   it("uses only the supplied executor and produces a deterministic digest", async () => {
     const calls: Array<{ sql: string; params?: unknown[] }> = [];
     const executor: ReplayQueryExecutor = {
-      query: async <T,>(sql: string, params?: unknown[]) => {
+      query: async <T>(sql: string, params?: unknown[]) => {
         calls.push({ sql, params });
         return { rows: [{ row_count: "1", row_digest: "abc123" }] as T[] };
       },

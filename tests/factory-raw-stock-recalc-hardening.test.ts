@@ -130,7 +130,10 @@ describe("Raw-stock recalc admin repair hardening", () => {
     expect(res.body.dryRun).toBe(true);
     expect(res.body.confirmationToken).toBeTruthy();
 
-    const [reloadedRs] = await db.select().from(schema.factoryRawStock).where(eq(schema.factoryRawStock.id, rawStock.id));
+    const [reloadedRs] = await db
+      .select()
+      .from(schema.factoryRawStock)
+      .where(eq(schema.factoryRawStock.id, rawStock.id));
     expect(parseFloat(reloadedRs.costPerKg)).toBeCloseTo(2.0, 6); // unchanged — dry run only
   });
 
@@ -148,7 +151,10 @@ describe("Raw-stock recalc admin repair hardening", () => {
     expect(apply.body.dryRun).toBe(false);
     expect(apply.body.results[0].applied).toBe(true);
 
-    const [reloadedRs] = await db.select().from(schema.factoryRawStock).where(eq(schema.factoryRawStock.id, rawStock.id));
+    const [reloadedRs] = await db
+      .select()
+      .from(schema.factoryRawStock)
+      .where(eq(schema.factoryRawStock.id, rawStock.id));
     // 1000kg * 2.5 USD/kg = 2500 total / 1000kg = 2.5/kg corrected
     expect(parseFloat(reloadedRs.costPerKg)).toBeCloseTo(2.5, 4);
 
@@ -178,7 +184,10 @@ describe("Raw-stock recalc admin repair hardening", () => {
     expect(apply.body.results[0].applied).toBe(false);
     expect(apply.body.results[0].skippedReason).toMatch(/CLOSED/);
 
-    const [reloadedRs] = await db.select().from(schema.factoryRawStock).where(eq(schema.factoryRawStock.id, rawStock.id));
+    const [reloadedRs] = await db
+      .select()
+      .from(schema.factoryRawStock)
+      .where(eq(schema.factoryRawStock.id, rawStock.id));
     expect(parseFloat(reloadedRs.costPerKg)).toBeCloseTo(2.0, 6); // untouched
   });
 

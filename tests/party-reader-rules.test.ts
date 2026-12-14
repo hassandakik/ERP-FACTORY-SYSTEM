@@ -420,7 +420,12 @@ describe("customer ledger readers", () => {
       companyId: erpCompanyId,
       pagination: { page: 1, limit: 50, offset: 0 },
       // The customer statement reader does not use businessDate (no future-dated flagging here).
-      dates: { rawStart: "2026-09-05", effectiveEndDate: "2026-09-30", asOfDate: "2026-09-30", businessDate: "2026-09-30" },
+      dates: {
+        rawStart: "2026-09-05",
+        effectiveEndDate: "2026-09-30",
+        asOfDate: "2026-09-30",
+        businessDate: "2026-09-30",
+      },
     });
     expect(page.transactions).toHaveLength(1);
     expect(page.transactions[0]).toMatchObject({ creditAmount: "30.00" });

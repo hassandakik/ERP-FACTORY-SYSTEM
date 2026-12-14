@@ -138,7 +138,9 @@ describe("Accounts page", () => {
 describe("JournalForm", () => {
   it("renders the journal date input", async () => {
     const { JournalForm } = await import("@/pages/vouchers/JournalForm");
-    renderWithProviders(<JournalForm />);
+    // Mounted bare, as the route does before a voucher or POS mode is chosen.
+    const props = {} as React.ComponentProps<typeof JournalForm>;
+    renderWithProviders(<JournalForm {...props} />);
     expect(await screen.findByTestId("input-journal-date")).toBeInTheDocument();
   });
 });

@@ -46,7 +46,9 @@ describe("generic voucher validation coverage", () => {
     );
     expect(() =>
       buildGenericVoucherPostingRequest(request({ clientRequestId: "bad request id" }) as never)
-    ).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_INVALID" }));
+    ).toThrowError(
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_INVALID" })
+    );
   });
 
   it("rejects invalid currency and target identifiers", () => {

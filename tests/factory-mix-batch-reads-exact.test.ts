@@ -34,7 +34,7 @@ describe("factory mix-batch list", () => {
     registerFactoryMixBatchReadRoutes({
       get: (path: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(path, h),
     } as never);
-    let body: any;
+    let body: unknown;
     const res = {
       set: () => res,
       status: () => res,
@@ -45,7 +45,7 @@ describe("factory mix-batch list", () => {
     };
     await handlers.get("/api/factory/mix-batches")!({ query: {}, session: { currentCompanyId: 7 } }, res);
 
-    expect(body[0]).toMatchObject({
+    expect((body as unknown[])[0]).toMatchObject({
       remainingKg: "0.200",
       displayTotalCost: "2.000003",
       displayCostPerKg: "6.666675",

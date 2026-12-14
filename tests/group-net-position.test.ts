@@ -426,11 +426,15 @@ describe("Group Net Position", () => {
   it("treats Properties as eligible while Supplier Partner and Factory remain ineligible", () => {
     expect(isGroupNetPositionCompany({ active: true, companyType: "erp" } as GroupCompanyFixture)).toBe(true);
     expect(isGroupNetPositionCompany({ active: true, companyType: "retail" } as GroupCompanyFixture)).toBe(true);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "supplier_partner" } as GroupCompanyFixture)).toBe(false);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "supplier_partner" } as GroupCompanyFixture)).toBe(
+      false
+    );
     expect(isGroupNetPositionCompany({ active: true, companyType: "factory" } as GroupCompanyFixture)).toBe(false);
     expect(isGroupNetPositionCompany({ active: true, companyType: "factory_v2" } as GroupCompanyFixture)).toBe(false);
     expect(isGroupNetPositionCompany({ active: true, companyType: "properties" } as GroupCompanyFixture)).toBe(true);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "erp", code: "JNAH" } as GroupCompanyFixture)).toBe(false);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "erp", code: "JNAH" } as GroupCompanyFixture)).toBe(
+      false
+    );
     expect(isGroupNetPositionCompany({ active: false, companyType: "erp" } as GroupCompanyFixture)).toBe(false);
   });
 });

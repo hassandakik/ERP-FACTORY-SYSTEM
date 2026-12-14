@@ -22,7 +22,7 @@ describe("Historical Replay receipt-adjustment chronology", () => {
   it("queries receipt and adjustment timestamps through the supplied executor", async () => {
     let sql = "";
     const executor: ReplayQueryExecutor = {
-      query: async <T,>(query: string, params?: unknown[]) => {
+      query: async <T>(query: string, params?: unknown[]) => {
         sql = query;
         expect(params).toEqual([7]);
         return { rows: [{ supplier_id: 4 }, { supplier_id: 2 }, { supplier_id: 4 }] as T[] };

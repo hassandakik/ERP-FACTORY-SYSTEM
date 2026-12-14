@@ -79,7 +79,9 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("exceljs", () => ({ default: { Workbook: harness.FakeWorkbook } }));
 vi.mock("pdfkit", () => ({ default: class FakePdf {} }));

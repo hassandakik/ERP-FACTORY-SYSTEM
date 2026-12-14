@@ -41,6 +41,7 @@ function renderTable(overrides: Partial<React.ComponentProps<typeof DaybookTable
     handleDelete: () => {},
     canEdit: () => true,
     canDelete: () => true,
+    linkedVoucherIds: new Set<number>(),
     daybookRowLimit: 200,
     setDaybookRowLimit: () => {},
     DAYBOOK_PAGE_SIZE: 200,

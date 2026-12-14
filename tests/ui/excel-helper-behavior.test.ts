@@ -23,7 +23,7 @@ it("cancels the download if the company changes while the workbook is encoded", 
   }
 });
 
-async function xlsxBytes(build: (workbook: ExcelJS.Workbook) => void): Promise<Uint8Array> {
+async function xlsxBytes(build: (workbook: ExcelJS.Workbook) => void): Promise<Uint8Array<ArrayBuffer>> {
   const workbook = utils.book_new();
   build(workbook);
   return new Uint8Array(await workbook.xlsx.writeBuffer());

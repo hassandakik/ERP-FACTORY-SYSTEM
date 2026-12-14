@@ -237,7 +237,7 @@ registerLocationImportRoutes(
 
 async function direct(route: string, locationId: string, session: Record<string, unknown>, body: unknown) {
   let status = 200;
-  let payload: any;
+  let payload: unknown;
   const res = {
     status(code: number) {
       status = code;

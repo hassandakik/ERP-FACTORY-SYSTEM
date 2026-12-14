@@ -111,29 +111,29 @@ describe("Factory dispatch → Normal ERP PO import compatibility", () => {
     const mixedSupplier = preview();
     mixedSupplier.items[1].supplierCode = "DIFFERENT";
     expect(
-      (await validateFactoryDispatchPoImport(71, mixedSupplier, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some(
-        (x) => x.includes("Supplier_Code differs")
-      )
+      (
+        await validateFactoryDispatchPoImport(71, mixedSupplier, supplier(fakeSupplier), stockItems([fakeStock]))
+      ).errors.some((x) => x.includes("Supplier_Code differs"))
     ).toBe(true);
     const dup = preview();
     dup.items[1].barcode = "A100";
     expect(
-      (await validateFactoryDispatchPoImport(71, dup, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some((x) =>
-        x.includes("repeated article")
+      (await validateFactoryDispatchPoImport(71, dup, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some(
+        (x) => x.includes("repeated article")
       )
     ).toBe(true);
     const prices = preview();
     prices.items[0].rate = 60;
     expect(
-      (await validateFactoryDispatchPoImport(71, prices, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some((x) =>
-        x.includes("matching line total")
+      (await validateFactoryDispatchPoImport(71, prices, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some(
+        (x) => x.includes("matching line total")
       )
     ).toBe(true);
     const zero = preview();
     zero.items[0].quantity = -2;
     expect(
-      (await validateFactoryDispatchPoImport(71, zero, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some((x) =>
-        x.includes("positive whole number")
+      (await validateFactoryDispatchPoImport(71, zero, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some(
+        (x) => x.includes("positive whole number")
       )
     ).toBe(true);
   });

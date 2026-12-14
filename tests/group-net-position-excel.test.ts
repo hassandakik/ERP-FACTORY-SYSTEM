@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateGroupNetPositionExcel } from "../server/helpers/generateGroupNetPositionExcel";
 import type { GroupNetPositionSnapshot } from "../server/helpers/groupNetPosition";
 
@@ -61,7 +62,7 @@ describe("Group Net Position Excel", () => {
 
     const buffer = await generateGroupNetPositionExcel(snapshot);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
 
     expect(workbook.getWorksheet("Group Summary")).toBeTruthy();
     expect(workbook.getWorksheet("What We Have")).toBeTruthy();

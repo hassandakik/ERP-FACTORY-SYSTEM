@@ -40,7 +40,7 @@ afterEach(async () => {
 
 describe("apiRequest while known to be offline", () => {
   it("hands writes to the offline capture with the signed-in user, and sends nothing", async () => {
-    const network = vi.fn(async () => json({ ok: true }));
+    const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
     window.fetch = network as unknown as typeof fetch;
     const { apiRequest, queryClient } = await import("@/lib/queryClient");
     (await import("@/lib/offline/connectivityState")).setKnownOffline(true);

@@ -350,12 +350,18 @@ export function captureRouteHandlers(register: (app: never) => void) {
   );
   register(app as never);
 
-  async function call(route: string, req: Record<string, any> = {}): Promise<CapturedResult> {
+  interface CapturedResponse {
+    status(code: number): CapturedResponse;
+    json(value: unknown): CapturedResponse;
+    send(value: unknown): CapturedResponse;
+  }
+
+  async function call(route: string, req: Record<string, unknown> = {}): Promise<CapturedResult> {
     const handlers = routes.get(route);
     if (!handlers) throw new Error(`route not registered: ${route}`);
     let status = 200;
-    let body: any;
-    const res: Record<string, any> = {
+    let body: unknown;
+    const res: CapturedResponse = {
       status(code: number) {
         status = code;
         return res;
@@ -374,7 +380,11 @@ export function captureRouteHandlers(register: (app: never) => void) {
       query: {},
       body: {},
       ...req,
-      session: { userId: "spmig-dev", username: "spmig-dev", ...(req.session ?? {}) },
+      session: {
+        userId: "spmig-dev",
+        username: "spmig-dev",
+        ...((req.session as Record<string, unknown> | undefined) ?? {}),
+      },
     };
     await handlers[handlers.length - 1](request, res);
     return { status, body };

@@ -18,6 +18,7 @@ import type { FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item } from "./helpers/voucherReadFixture";
 import { denySalesReport, erpWorld, secondCompany } from "./helpers/itemMarketFixture";
 import { registerItemMarketAnalysisRoutes } from "../server/routes/stats/registerItemMarketAnalysisRoutes";
+import { stubAs } from "./helpers/typed-stub-g1";
 
 type Handler = (req: Request, res: Response) => Promise<unknown>;
 const handlers = new Map<string, Handler>();
@@ -33,7 +34,7 @@ async function invoke(
   input: { query?: Record<string, unknown>; body?: unknown; role?: string; companyId?: number | null }
 ) {
   let status = 200;
-  let payload: any;
+  let payload: unknown;
   const res = {
     status(code: number) {
       status = code;
@@ -51,10 +52,10 @@ async function invoke(
     currentRole: input.role ?? "Admin",
   };
   await handlers.get(route)!(
-    { query: input.query ?? {}, body: input.body ?? {}, session } as unknown as Request,
-    res as unknown as Response
+    stubAs<Request>({ query: input.query ?? {}, body: input.body ?? {}, session }),
+    stubAs<Response>(res)
   );
-  return { status, body: payload };
+  return { status, body: payload as { message?: string; code?: string } };
 }
 
 const PRICES = "GET /api/reports/item-market-analysis/sale-prices";

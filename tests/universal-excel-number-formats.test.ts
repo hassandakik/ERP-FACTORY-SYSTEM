@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { excelNumberFormat, type ExcelNumberFormatKind } from "../shared/universal-excel/numberFormats";
 
 describe("shared Excel number formats: Phase 1", () => {
@@ -82,7 +83,7 @@ describe("shared Excel number formats: Phase 1", () => {
     });
     const saved = Buffer.from(await workbook.xlsx.writeBuffer());
     const reloaded = new ExcelJS.Workbook();
-    await reloaded.xlsx.load(saved);
+    await reloaded.xlsx.load(toArrayBuffer(saved));
     const cells = reloaded.getWorksheet("Formats")!.getRow(1);
     expect(cells.getCell(1).value).toBe("001278");
     expect(cells.getCell(1).type).toBe(ExcelJS.ValueType.String);

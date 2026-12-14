@@ -72,7 +72,7 @@ describe("Supplier Partner Phase 2 inventory integrity guard", () => {
       vi
         .fn()
         .mockResolvedValueOnce({ rows: [{ id: 12 }] })
-        .mockResolvedValueOnce({ rows: [{ id: 3 }] }),
+        .mockResolvedValueOnce({ rows: [{ id: 3 }] })
     );
 
     await expect(
@@ -92,7 +92,7 @@ describe("Supplier Partner Phase 2 inventory integrity guard", () => {
         .fn()
         .mockResolvedValueOnce({ rows: [{ id: 12 }] })
         .mockResolvedValueOnce({ rows: [{ id: 3 }] })
-        .mockRejectedValueOnce(new Error("inventory write unavailable")),
+        .mockRejectedValueOnce(new Error("inventory write unavailable"))
     );
 
     await expect(

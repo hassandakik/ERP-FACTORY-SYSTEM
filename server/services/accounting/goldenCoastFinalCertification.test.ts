@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildGoldenCoastPhase3CutoverPlan, type GoldenCoastPhase3CutoverInput } from "./golden-coast-cutover/goldenCoastCutover";
+import {
+  buildGoldenCoastPhase3CutoverPlan,
+  type GoldenCoastPhase3CutoverInput,
+} from "./golden-coast-cutover/goldenCoastCutover";
 import {
   buildGoldenCoastPhase5SalePostings,
   goldenCoastPhase5SaleDigest,

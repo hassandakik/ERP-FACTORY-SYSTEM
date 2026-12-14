@@ -32,6 +32,7 @@ import FactoryEmployees from "@/pages/factory/employees/FactoryEmployees";
 import FactoryEmployeeDetail from "@/pages/factory/employee-detail/FactoryEmployeeDetail";
 import { renderPage, respond, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
 import { buildSession } from "../../pageHarnessSession";
+import type { FakeApi } from "../../fakeApi";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 
 const COMPANY = 77;
@@ -117,7 +118,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 afterEach(() => cleanup());
 
 describe("Employee attendance is isolated to the selected company", () => {
-  const attendanceApi = (page: { get: (path: string, body: unknown) => unknown }) => {
+  const attendanceApi = (page: FakeApi) => {
     page.get("/api/factory/employee-attendance", { employees: [AMINA, KOFI], attendance: [] });
     page.get("/api/factory/employees", [AMINA, KOFI]);
     page.get("/api/factory/employee-attendance/employee/:id", []);

@@ -25,7 +25,9 @@ vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
 }));
-vi.mock("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail", () => ({ default: () => <div data-testid="invoice-detail" /> }));
+vi.mock("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail", () => ({
+  default: () => <div data-testid="invoice-detail" />,
+}));
 vi.mock("@/components/export/ReportExportMenu", () => ({
   ReportExportMenu: ({ options }: { options: Array<{ id: string; label: string; onSelect: () => void }> }) => (
     <div>

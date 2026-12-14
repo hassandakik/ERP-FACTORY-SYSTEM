@@ -54,12 +54,18 @@ function withFactoryWorld(work: (w: FactoryWorld) => Promise<void>) {
   });
 }
 
+interface ExportJobBody {
+  status: string;
+  error?: string;
+  steps?: Array<{ message: string }>;
+}
+
 const missingZip = () => path.join(os.tmpdir(), `erp-export-never-created-${process.pid}-${Date.now()}.zip`);
 
 async function finishedJob(w: FactoryWorld, body: Record<string, unknown>) {
   const start = await w.agent.post("/api/export/start").send(body);
   expect(start.status).toBe(200);
-  let job = { status: "running" } as Record<string, any>;
+  let job: ExportJobBody = { status: "running" };
   await vi.waitFor(
     async () => {
       job = (await w.agent.get(`/api/export/job/${start.body.jobId}`)).body;

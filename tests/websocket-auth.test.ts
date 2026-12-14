@@ -133,13 +133,10 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
   });
 
   it("marks an authenticated socket ready only after session company/user scope resolves", async () => {
-    setupWS(
-      {} as Server,
-      ((req, _res, next) => {
-        req.session = { userId: "user-7", currentCompanyId: 7, factoryCompanyId: 11 } as Request["session"];
-        next();
-      }) satisfies RequestHandler
-    );
+    setupWS({} as Server, ((req, _res, next) => {
+      req.session = { userId: "user-7", currentCompanyId: 7, factoryCompanyId: 11 } as Request["session"];
+      next();
+    }) satisfies RequestHandler);
 
     const socket = newSocket();
     connect(socket);
@@ -153,13 +150,10 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
   });
 
   it("fails closed for scoped broadcasts when a socket has no authenticated session context", async () => {
-    setupWS(
-      {} as Server,
-      ((req, _res, next) => {
-        req.session = {} as Request["session"];
-        next();
-      }) satisfies RequestHandler
-    );
+    setupWS({} as Server, ((req, _res, next) => {
+      req.session = {} as Request["session"];
+      next();
+    }) satisfies RequestHandler);
 
     const socket = newSocket();
     connect(socket);
@@ -172,12 +166,9 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
   });
 
   it("closes sockets when session resolution fails instead of leaving them permanently unscoped", async () => {
-    setupWS(
-      {} as Server,
-      ((_req, _res, next) => {
-        next(new Error("session store unavailable"));
-      }) satisfies RequestHandler
-    );
+    setupWS({} as Server, ((_req, _res, next) => {
+      next(new Error("session store unavailable"));
+    }) satisfies RequestHandler);
 
     const socket = newSocket();
     connect(socket);

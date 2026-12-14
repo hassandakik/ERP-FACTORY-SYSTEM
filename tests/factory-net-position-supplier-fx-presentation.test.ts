@@ -18,12 +18,13 @@ const adjustment = (
   balance: string,
   rate: string,
   containers: Parameters<typeof supplierOpenPayableFxBasisAdjustment>[0]["containers"] = [source("1.18")]
-) => supplierOpenPayableFxBasisAdjustment({
-  pools: [{ currencyCode: "EUR", balance }],
-  containers,
-  getConfigFx: () => Number(rate),
-  round2,
-});
+) =>
+  supplierOpenPayableFxBasisAdjustment({
+    pools: [{ currencyCode: "EUR", balance }],
+    containers,
+    getConfigFx: () => Number(rate),
+    round2,
+  });
 
 describe("Factory Net Position supplier FX Gain/Loss presentation", () => {
   it("separates an outstanding 1.18 EUR purchase into a positive gain at 1.12", () => {

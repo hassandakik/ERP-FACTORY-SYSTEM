@@ -12,7 +12,11 @@ vi.mock("./pressing-scanner/cameraDecoder", () => ({
   createCameraDecoder: async () => camera.decoder,
 }));
 
-import { ContinuousPressingScanner, type PressingScanCapture, type PressingScanOutcome } from "./bale-stock-entry/ContinuousPressingScanner";
+import {
+  ContinuousPressingScanner,
+  type PressingScanCapture,
+  type PressingScanOutcome,
+} from "./bale-stock-entry/ContinuousPressingScanner";
 
 const assignment = {
   assignmentId: 4,
@@ -172,7 +176,10 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
   });
 
   it("opens straight into the camera for workers, without scanner settings or manual entry", async () => {
-    const onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({ kind: "confirmed", message: "ok" }));
+    const onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
+      kind: "confirmed",
+      message: "ok",
+    }));
     render(<ContinuousPressingScanner assignment={assignment} active simpleControls onBarcode={onBarcode} />);
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
     for (const name of [/start scanner/i, /stop scanner/i, /light on/i, /scanner sound/i, /scanner vibration/i]) {

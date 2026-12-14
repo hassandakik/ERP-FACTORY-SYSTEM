@@ -17,6 +17,7 @@ import {
   generateEmptyPdf,
   generateExcel,
   generatePdf,
+  type SupplierUsageBaleRow,
   type SupplierUsageSummaryRow,
 } from "../server/routes/factory-reports/_helpers";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
@@ -84,7 +85,7 @@ const baleBreakdown = [
     weightKg: 100,
     date: "2026-02-10",
   },
-];
+] as SupplierUsageBaleRow[];
 
 async function excelFrom(res: ReturnType<typeof collectingResponse>): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();

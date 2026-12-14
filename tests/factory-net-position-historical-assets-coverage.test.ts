@@ -11,7 +11,7 @@ import { computeHistoricalFactoryAssetLiabilityOperations } from "../server/serv
 import { FACTORY_ROW_HISTORY_VERSION } from "../server/services/audit/factoryRowHistory";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
-type Q = <T = Record<string, any>>(text: string, params?: unknown[]) => Promise<T[]>;
+type Q = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 let seq = 0;
 
 const scope = (asOf: string, isHistorical = true): FactoryNetPositionAsOf => ({

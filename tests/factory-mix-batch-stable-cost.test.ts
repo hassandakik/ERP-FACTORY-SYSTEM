@@ -386,7 +386,8 @@ describe("Adjustments, tamper resistance and explicit corrections", () => {
 
 describe("Landed-cost correction", () => {
   it("does not reintroduce already-consumed kilograms", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
+    const { cascadeContainerCostChange } =
+      await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
     const [supplier] = await db
       .insert(schema.factorySuppliers)
       .values({ companyId: ctx.companyId, name: `${TEST_PREFIX}_SupplierD` })
@@ -409,7 +410,8 @@ describe("Landed-cost correction", () => {
   });
 
   it("updates an open container-direct source but preserves supplier-owned historical sources", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
+    const { cascadeContainerCostChange } =
+      await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
     const [supplier] = await db
       .insert(schema.factorySuppliers)
       .values({ companyId: ctx.companyId, name: `${TEST_PREFIX}_SupplierE` })

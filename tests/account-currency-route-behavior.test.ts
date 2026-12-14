@@ -80,7 +80,10 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.poolQuery },
 }));
 
-import { normalizeAccountOpeningBalance, registerAccountCurrencyRoutes } from "../server/routes/ledger/accountCurrencyRoutes";
+import {
+  normalizeAccountOpeningBalance,
+  registerAccountCurrencyRoutes,
+} from "../server/routes/ledger/accountCurrencyRoutes";
 
 function resHarness(): ResponseDouble {
   const res: ResponseDouble = { status: vi.fn(), json: vi.fn() };

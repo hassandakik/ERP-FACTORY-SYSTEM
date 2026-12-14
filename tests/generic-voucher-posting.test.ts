@@ -28,31 +28,36 @@ describe("supportsCentralGenericVoucher", () => {
   });
 
   it("keeps optional, non-USD, dual-currency, and high-precision payloads on legacy", () => {
-    expect(supportsCentralGenericVoucher({
-      ...payload(),
-      voucher: { ...payload().voucher, optional: true },
-    })).toBe(false);
+    expect(
+      supportsCentralGenericVoucher({
+        ...payload(),
+        voucher: { ...payload().voucher, optional: true },
+      })
+    ).toBe(false);
 
-    expect(supportsCentralGenericVoucher({
-      ...payload(),
-      voucher: { ...payload().voucher, currency: "CFA" },
-    })).toBe(false);
+    expect(
+      supportsCentralGenericVoucher({
+        ...payload(),
+        voucher: { ...payload().voucher, currency: "CFA" },
+      })
+    ).toBe(false);
 
-    expect(supportsCentralGenericVoucher({
-      ...payload(),
-      entries: [
-        { ...payload().entries[0], transactionCurrency: "USD" },
-        payload().entries[1],
-      ],
-    })).toBe(false);
+    expect(
+      supportsCentralGenericVoucher({
+        ...payload(),
+        entries: [{ ...payload().entries[0], transactionCurrency: "USD" }, payload().entries[1]],
+      })
+    ).toBe(false);
 
-    expect(supportsCentralGenericVoucher({
-      ...payload(),
-      entries: [
-        { ...payload().entries[0], debitAmount: "25.001" },
-        { ...payload().entries[1], creditAmount: "25.001" },
-      ],
-    })).toBe(false);
+    expect(
+      supportsCentralGenericVoucher({
+        ...payload(),
+        entries: [
+          { ...payload().entries[0], debitAmount: "25.001" },
+          { ...payload().entries[1], creditAmount: "25.001" },
+        ],
+      })
+    ).toBe(false);
   });
 });
 
@@ -125,26 +130,32 @@ describe("buildGenericVoucherPostingRequest", () => {
   });
 
   it("rejects unbalanced or invalid-side entries before writes", () => {
-    expect(() => buildGenericVoucherPostingRequest({
-      companyId: 1,
-      clientRequestId: "bad-1",
-      voucher: payload().voucher,
-      entries: [
-        { ledgerAccountId: 10, debitAmount: "25", creditAmount: "0" },
-        { ledgerAccountId: 20, debitAmount: "0", creditAmount: "24" },
-      ],
-      exchangeRate: null,
-    })).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_UNBALANCED" }));
+    expect(() =>
+      buildGenericVoucherPostingRequest({
+        companyId: 1,
+        clientRequestId: "bad-1",
+        voucher: payload().voucher,
+        entries: [
+          { ledgerAccountId: 10, debitAmount: "25", creditAmount: "0" },
+          { ledgerAccountId: 20, debitAmount: "0", creditAmount: "24" },
+        ],
+        exchangeRate: null,
+      })
+    ).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_UNBALANCED" }));
 
-    expect(() => buildGenericVoucherPostingRequest({
-      companyId: 1,
-      clientRequestId: "bad-2",
-      voucher: payload().voucher,
-      entries: [
-        { ledgerAccountId: 10, debitAmount: "25", creditAmount: "1" },
-        { ledgerAccountId: 20, debitAmount: "0", creditAmount: "24" },
-      ],
-      exchangeRate: null,
-    })).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_ENTRY_SIDE_INVALID" }));
+    expect(() =>
+      buildGenericVoucherPostingRequest({
+        companyId: 1,
+        clientRequestId: "bad-2",
+        voucher: payload().voucher,
+        entries: [
+          { ledgerAccountId: 10, debitAmount: "25", creditAmount: "1" },
+          { ledgerAccountId: 20, debitAmount: "0", creditAmount: "24" },
+        ],
+        exchangeRate: null,
+      })
+    ).toThrowError(
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_ENTRY_SIDE_INVALID" })
+    );
   });
 });

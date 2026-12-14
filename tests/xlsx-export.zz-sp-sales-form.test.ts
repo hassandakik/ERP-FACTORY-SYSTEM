@@ -22,6 +22,7 @@
  * blocking location cleanup and causing a new company to be created).
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import request from "supertest";
 import ExcelJS from "exceljs";
 import { db, pool } from "../server/db";
@@ -42,7 +43,7 @@ let seededBaleId: number | null = null;
 
 async function loadWorkbook(body: Buffer): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(body);
+  await wb.xlsx.load(toArrayBuffer(body));
   return wb;
 }
 

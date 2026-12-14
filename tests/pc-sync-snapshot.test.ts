@@ -22,7 +22,7 @@ let agent: ReturnType<typeof request.agent>;
 let otherCompanyId: number;
 let voucherSeq = 0;
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
 
 async function insertVoucher(companyId: number): Promise<number> {
   voucherSeq += 1;
@@ -107,7 +107,7 @@ describe("PC sync full copy: installed", () => {
     try {
       const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
       expect(problems).toEqual([]);
-      const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+      const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)!]));
       await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
     } finally {
       client.release();

@@ -43,7 +43,9 @@ vi.mock("../server/services/pos/postSaleAccounting", () => ({
   buildSaleAccountingLines: harness.buildSaleAccountingLines,
 }));
 // Phase 22 (B): the sale voucher posts through the central engine.
-vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({ postErpVoucherTx: harness.postErpVoucherTx }));
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
+  postErpVoucherTx: harness.postErpVoucherTx,
+}));
 vi.mock("../server/services/pos/deductSaleInventory", () => ({
   lockAndDeductInventoryForSaleItem: harness.lockAndDeductInventoryForSaleItem,
 }));
@@ -125,10 +127,9 @@ describe("POS create sale service validation and replay guards", () => {
     });
 
     await expect(
-      createPosSale(
-        saleParams({ locationId: 2, items: [{ stockItemId: 7, quantity: "1", rate: "3" }] }),
-        { isSpCompany: false }
-      )
+      createPosSale(saleParams({ locationId: 2, items: [{ stockItemId: 7, quantity: "1", rate: "3" }] }), {
+        isSpCompany: false,
+      })
     ).resolves.toEqual({ status: 403, body: { message: "Cash account is not assigned" } });
     expect(harness.resolvePaymentAccount).not.toHaveBeenCalled();
   });
@@ -138,9 +139,9 @@ describe("POS create sale service validation and replay guards", () => {
     const committed = { status: 200, body: { voucher: { id: 90 }, _idempotent: true } };
     harness.checkIdempotentSale.mockResolvedValue(committed);
 
-    await expect(
-      createPosSale(saleParams({ clientSaleId: "offline-123" }), { isSpCompany: false })
-    ).resolves.toBe(committed);
+    await expect(createPosSale(saleParams({ clientSaleId: "offline-123" }), { isSpCompany: false })).resolves.toBe(
+      committed
+    );
     expect(harness.checkIdempotentSale).toHaveBeenCalledWith(4, "offline-123");
   });
 

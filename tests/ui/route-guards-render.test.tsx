@@ -21,7 +21,7 @@ import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 /** Props of the stand-in components below that only render their children. */
 type ChildrenProps = { children?: ReactNode };
 /** The fields of the selected company the route gate reads. */
-type CompanyStub = { id: number; name: string; companyType: string };
+type CompanyStub = { id: number; name?: string; companyType: string; role?: string };
 import React, { Suspense } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

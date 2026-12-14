@@ -738,14 +738,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     const offloadQty = 200;
 
     // The reversal takes back what the receipt moved into the sub-ledger.
-    const received = await adjustInventory(
-      db,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      offloadQty,
-      ctx.companyId,
-      1.0
-    );
+    const received = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, 1.0);
 
     let record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     assertInvariants(record, "after offload");

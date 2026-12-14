@@ -30,14 +30,21 @@ import { buildCompanyTransferPostingRequest } from "../server/services/accountin
 import { buildContainerSalePostingRequest } from "../server/services/accounting/containerSalePosting";
 import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { createDatabaseVoucherReversalLoader } from "../server/services/accounting/databaseVoucherReversalLoader";
-import { pairLines, postErpVoucherTx, postManualVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  pairLines,
+  postErpVoucherTx,
+  postManualVoucherTx,
+} from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { buildGenericVoucherPostingRequest } from "../server/services/accounting/genericVoucherPosting";
 import { postJournalVoucherTx } from "../server/services/accounting/journalVoucherPosting";
 import { buildManualJournalPostingRequest } from "../server/services/accounting/manualJournalPosting";
 import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { reverseVoucherExactlyTx } from "../server/services/accounting/voucherReversal";
 import type { PostedVoucher } from "../server/services/accounting/account/accountingTypes";
-import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryPartyLineVoucherTx,
+  postFactoryVoucherTx,
+} from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { postRetailJournalTx } from "../server/services/retail/retail-sack-custody/retailLedgerPosting";
 
 const DATE = "2026-03-10";

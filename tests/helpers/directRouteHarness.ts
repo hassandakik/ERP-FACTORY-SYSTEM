@@ -233,12 +233,7 @@ function responseDouble(): ResponseDouble {
   return res;
 }
 
-function requestDouble(
-  route: Registration,
-  ctx: TestContext,
-  sequence: number,
-  variant: ProbeVariant
-): RequestDouble {
+function requestDouble(route: Registration, ctx: TestContext, sequence: number, variant: ProbeVariant): RequestDouble {
   const alternate = variant % 2 === 1;
   const params = paramsFor(route.routePath, ctx, alternate);
   const session = {
@@ -388,11 +383,7 @@ async function invokeWithBudget(
   if (timer) clearTimeout(timer);
 }
 
-async function invokeRegistration(
-  route: Registration,
-  req: RequestDouble,
-  res: ResponseDouble
-): Promise<number> {
+async function invokeRegistration(route: Registration, req: RequestDouble, res: ResponseDouble): Promise<number> {
   let invoked = 0;
   const lastHandler = route.handlers[route.handlers.length - 1];
   await invokeWithBudget(lastHandler, req, res);

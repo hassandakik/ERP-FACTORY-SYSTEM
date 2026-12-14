@@ -36,7 +36,7 @@ describe("order reconciliation: remove unshipped bales", () => {
       const before = await snapshot(w, orderId);
       expect(before.ready).toBe(false);
       expect(before.canApprove).toBe(false);
-      expect(before.missingBales.map((b: any) => b.baleId)).toEqual([unshipped.baleId]);
+      expect(before.missingBales.map((b: { baleId: number }) => b.baleId)).toEqual([unshipped.baleId]);
 
       const res = await remove(w, orderId, {
         confirm: true,

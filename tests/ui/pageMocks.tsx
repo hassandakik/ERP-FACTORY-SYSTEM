@@ -48,7 +48,7 @@ export const wouterMock = {
       {children}
     </a>
   ),
-  Route: ({ component: C, children }: { component?: ComponentType; children?: ReactNode }) => (C ? <C /> : typeof children === "function" ? children({}) : children),
+  Route: ({ component: C, children }: { component?: ComponentType; children?: ReactNode | ((params: Record<string, string>) => ReactNode) }) => (C ? <C /> : typeof children === "function" ? children({}) : children),
   Switch: ({ children }: ChildrenProps) => <>{children}</>,
   Redirect: () => null,
   Router: ({ children }: ChildrenProps) => <>{children}</>,

@@ -103,7 +103,7 @@ vi.mock("@/pages/settings/datatoolstab/components/MergeStockItemsLauncher", () =
   MergeStockItemsLauncher: () => <div>Merge stock items</div>,
 }));
 
-const SelectContext = createContext<((value: string) => void) | null>(null);
+const SelectContext = createContext<((value: string) => void) | null | undefined>(null);
 vi.mock("@/components/ui/select", () => ({
   Select: ({ children, onValueChange }: { children?: ReactNode; onValueChange?: (value: string) => void }) => (
     <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
@@ -111,7 +111,7 @@ vi.mock("@/components/ui/select", () => ({
   SelectTrigger: ({ children, ...props }: ComponentProps<"div">) => <div {...props}>{children}</div>,
   SelectValue: ({ placeholder }: { placeholder?: ReactNode }) => <span>{placeholder}</span>,
   SelectContent: ({ children }: ChildrenProps) => <div>{children}</div>,
-  SelectItem: ({ children, value }: { children?: ReactNode; value?: string }) => {
+  SelectItem: ({ children, value }: { children?: ReactNode; value: string }) => {
     const onValueChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onValueChange?.(value)}>

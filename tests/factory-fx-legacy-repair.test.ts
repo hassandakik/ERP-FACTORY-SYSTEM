@@ -31,7 +31,9 @@ const voucherIds: Record<string, number> = {};
 
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("factory-fx-test", work);
 
-async function maintenance(work: (q: (text: string, values?: unknown[]) => Promise<{ rows: QueryResultRow[] }>) => Promise<void>) {
+async function maintenance(
+  work: (q: (text: string, values?: unknown[]) => Promise<{ rows: QueryResultRow[] }>) => Promise<void>
+) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

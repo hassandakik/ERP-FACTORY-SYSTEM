@@ -10,7 +10,19 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const pdf = vi.hoisted(() => ({ saved: [] as string[], texts: [] as string[], tables: [] as any[] }));
+/** The jspdf-autotable options this suite reads back. */
+interface AutoTableOptionsDouble {
+  head?: unknown[][];
+  body: unknown[][];
+  didDrawPage?: () => void;
+  didParseCell?: (data: Record<string, unknown>) => void;
+}
+
+const pdf = vi.hoisted(() => ({
+  saved: [] as string[],
+  texts: [] as string[],
+  tables: [] as AutoTableOptionsDouble[],
+}));
 
 vi.mock("jspdf", () => ({
   jsPDF: class {
@@ -29,7 +41,7 @@ vi.mock("jspdf", () => ({
   },
 }));
 vi.mock("jspdf-autotable", () => ({
-  default: (_doc: unknown, options: any) => {
+  default: (_doc: unknown, options: AutoTableOptionsDouble) => {
     pdf.tables.push(options);
     options.didDrawPage?.();
     options.didParseCell?.({
@@ -73,12 +85,12 @@ beforeEach(() => {
   pdf.tables = [];
   nativePrint.mockReset();
   window.print = nativePrint;
-  globalThis.fetch = vi.fn(async (url: any) => {
+  globalThis.fetch = vi.fn(async (url: RequestInfo | URL, _init?: RequestInit) => {
     if (String(url) === "/api/containers/12/export") {
       return new Response(JSON.stringify(exportPayload), { status: 200 });
     }
     return new Response("{}", { status: 404 });
-  }) as any;
+  });
 });
 
 afterEach(() => {
@@ -157,9 +169,9 @@ describe("Container Items Excel export", () => {
   });
 
   it("still rebuilds the sheet with fallback headings when the export data request fails", async () => {
-    globalThis.fetch = vi.fn(async () => {
+    globalThis.fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit): Promise<Response> => {
       throw new Error("offline");
-    }) as any;
+    });
     await loadOn("/containers/12");
     const { ExcelJS } = await import("@/lib/excelHelper");
     await vi.waitFor(() => expect(ExcelJS.Workbook.name).toBe("ContainerExportWorkbook"));

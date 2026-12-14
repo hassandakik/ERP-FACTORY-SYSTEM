@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const harness = vi.hoisted(() => ({
   select: vi.fn(),
@@ -46,7 +47,7 @@ beforeEach(() => {
 
 async function readWorkbook(buffer: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  await workbook.xlsx.load(toArrayBuffer(buffer));
   return workbook;
 }
 
