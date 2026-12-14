@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
-import { MessageSquare, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -12,11 +12,10 @@ export function NetProfitDetailsPageHeaderSection({
   downloadExcel,
   fromDate,
   refetch,
-  sendWhatsApp,
   toDate,
 }: Pick<
   ReturnType<typeof useNetProfitDetailsState>,
-  "downloadExcel" | "fromDate" | "refetch" | "sendWhatsApp" | "toDate"
+  "downloadExcel" | "fromDate" | "refetch" | "toDate"
 >) {
   return (
     <PageHeader
@@ -75,15 +74,6 @@ export function NetProfitDetailsPageHeaderSection({
           },
         ]}
       />
-      <Button
-        variant="outline"
-        data-testid="button-send-whatsapp"
-        disabled={sendWhatsApp.isPending}
-        onClick={() => sendWhatsApp.mutate()}
-      >
-        <MessageSquare className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
-        {sendWhatsApp.isPending ? "Sending…" : "Send to WhatsApp"}
-      </Button>
       <Button variant="outline" data-testid="button-refresh" onClick={() => void refetch()}>
         <RefreshCw className="h-4 w-4" aria-hidden="true" />
         Refresh
