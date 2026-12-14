@@ -309,7 +309,9 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
       INNER JOIN companies comp ON comp.id = c.company_id
       LEFT JOIN locations l ON l.id = co.location_id
       WHERE ${offloadWhere.join(" AND ")}
-      ${includeLinkedOffloads ? `
+      ${
+        includeLinkedOffloads
+          ? `
       UNION ALL
       SELECT
         (-2147483648::double precision - r.id::double precision) AS id,
@@ -340,7 +342,9 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
         FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
       ) totals ON totals.bales > 0
       WHERE ${linkedWhere.join(" AND ")}
-      ` : ""}
+      `
+          : ""
+      }
     )`;
 
   return runJournalQueries(cte, values, bind, input);
