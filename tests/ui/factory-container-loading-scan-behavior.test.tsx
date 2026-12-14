@@ -126,6 +126,17 @@ vi.mock("@tanstack/react-query", () => ({
     }
     return { data: [] };
   },
+  // The removed-bales log column filter menus read their options lazily.
+  useInfiniteQuery: () => ({
+    data: { pages: [] },
+    isPending: false,
+    isFetching: false,
+    isFetchingNextPage: false,
+    isError: false,
+    hasNextPage: false,
+    fetchNextPage: vi.fn(),
+    refetch: vi.fn(),
+  }),
   useMutation: (config: any) => ({
     isPending: false,
     mutate: vi.fn(async (value: any) => {

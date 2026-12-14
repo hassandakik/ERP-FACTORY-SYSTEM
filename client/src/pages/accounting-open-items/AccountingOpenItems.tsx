@@ -10,9 +10,74 @@ import type { Domain, RentalView, Result } from "./accountingOpenItemsTypes";
 import { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
 import { AccountingOpenItemsMatchingPanel } from "./AccountingOpenItemsMatchingPanel";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { rentalDueMonth, rentalScheduleColumns } from "./rentalScheduleColumns";
 
 function isRental(view: Result): view is RentalView {
   return "totals" in view;
+}
+
+/** Rental due schedule of one contract; column rules never touch its totals. */
+function RentalScheduleCard({ rent, rentalModule, scope }: { rent: RentalView; rentalModule: string; scope: string }) {
+  const rentRules = useToolbarColumnRules(
+    rent.items,
+    rentalScheduleColumns,
+    scope,
+    "open-items-rental",
+    "Rental schedule column filters"
+  );
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          Rental {rentalModule} · {rent.currency}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          {Object.entries(rent.totals).map(([key, value]) => (
+            <div key={key}>
+              <p className="text-muted-foreground">{key.replace(/([A-Z])/g, " $1")}</p>
+              <p className="font-semibold tabular-nums">
+                {value} {rent.currency}
+              </p>
+            </div>
+          ))}
+        </div>
+        {rentRules.controls}
+        <div className="overflow-x-auto">
+          <MobileCardsTable className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-start">
+                <th className="p-2">Due month</th>
+                <th className="p-2">Due date</th>
+                <th className="p-2 text-end">Expected</th>
+                <th className="p-2 text-end">Paid</th>
+                <th className="p-2 text-end">Unpaid</th>
+                <th className="p-2">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rentRules.filteredRows.map((row) => (
+                <tr
+                  key={row.year + "-" + row.month}
+                  className="border-b"
+                  data-testid={`row-rent-due-${rentalDueMonth(row)}`}
+                >
+                  <td className="p-2">{rentalDueMonth(row)}</td>
+                  <td className="p-2">{row.dueDate}</td>
+                  <td className="p-2 text-end tabular-nums">{row.expectedAmount}</td>
+                  <td className="p-2 text-end tabular-nums">{row.paidAmount}</td>
+                  <td className="p-2 text-end tabular-nums">{row.outstandingAmount}</td>
+                  <td className="p-2">{row.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </MobileCardsTable>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function AccountingOpenItems() {
@@ -135,53 +200,11 @@ export default function AccountingOpenItems() {
         </p>
       )}
       {rent && (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Rental {rentalModule} · {rent.currency}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              {Object.entries(rent.totals).map(([key, value]) => (
-                <div key={key}>
-                  <p className="text-muted-foreground">{key.replace(/([A-Z])/g, " $1")}</p>
-                  <p className="font-semibold tabular-nums">
-                    {value} {rent.currency}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div className="overflow-x-auto">
-              <MobileCardsTable className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-start">
-                    <th className="p-2">Due month</th>
-                    <th className="p-2">Due date</th>
-                    <th className="p-2 text-end">Expected</th>
-                    <th className="p-2 text-end">Paid</th>
-                    <th className="p-2 text-end">Unpaid</th>
-                    <th className="p-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rent.items.map((row) => (
-                    <tr key={row.year + "-" + row.month} className="border-b">
-                      <td className="p-2">
-                        {row.year}-{String(row.month).padStart(2, "0")}
-                      </td>
-                      <td className="p-2">{row.dueDate}</td>
-                      <td className="p-2 text-end tabular-nums">{row.expectedAmount}</td>
-                      <td className="p-2 text-end tabular-nums">{row.paidAmount}</td>
-                      <td className="p-2 text-end tabular-nums">{row.outstandingAmount}</td>
-                      <td className="p-2">{row.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MobileCardsTable>
-            </div>
-          </CardContent>
-        </Card>
+        <RentalScheduleCard
+          rent={rent}
+          rentalModule={rentalModule}
+          scope={JSON.stringify(["open-items-rental", rentalModule, partyId, asOfDate])}
+        />
       )}
       {party && (
         <AccountingOpenItemsMatchingPanel
