@@ -5,6 +5,7 @@
  * under a row lock (tests/pos-sale-stock-lock.test.ts) and /api/auth/me is reset on
  * a company switch (tests/ui/company-query-scope.test.ts).
  */
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { usePosRowCalculations } from "@/pages/pos/hooks/usePosRowCalculations";
 
@@ -15,7 +16,8 @@ function sellable(
 ) {
   const setZeroStockItem = vi.fn();
   const setZeroStockAlert = vi.fn();
-  const { ensureItemSellable } = usePosRowCalculations({
+  const { result } = renderHook(() =>
+    usePosRowCalculations({
     rows: [],
     activeRow: 0,
     setRows: vi.fn(),
@@ -28,8 +30,9 @@ function sellable(
     authUser,
     posUser,
     focusCell: vi.fn(),
-  } as never);
-  const allowed = ensureItemSellable({ name: "Last bale", stock: String(stock) } as never);
+  } as never)
+  );
+  const allowed = result.current.ensureItemSellable({ name: "Last bale", stock: String(stock) } as never);
   return { allowed, alerted: setZeroStockAlert.mock.calls.length > 0, item: setZeroStockItem.mock.calls[0]?.[0] };
 }
 

@@ -131,7 +131,6 @@ describe("PeriodFilter interactions", () => {
   });
 
   it("does not expose custom-range controls when they are disabled", async () => {
-    const user = userEvent.setup();
     renderFilter(undefined, vi.fn(), true);
 
     fireEvent.pointerDown(screen.getByTestId("period-filter-dropdown"), { button: 0, ctrlKey: false });

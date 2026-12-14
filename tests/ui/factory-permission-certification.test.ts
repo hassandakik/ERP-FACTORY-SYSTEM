@@ -87,7 +87,7 @@ describe("Wave 5 Factory permission registry certification", () => {
     // Every page and tab key the server enforces, wherever its rules live.
     const backend = readTree("server");
     const pageKeys = new Set(
-      [...backend.matchAll(/requirement\("(factory\/[a-z0-9_\/-]+)"/g)].map((match) => match[1])
+      [...backend.matchAll(/requirement\("(factory\/[a-z0-9_/-]+)"/g)].map((match) => match[1])
     );
     const tabKeys = new Set(
       [...backend.matchAll(/["']((?:hide_tab_[a-z0-9_]+)|(?:hide_invoicing_[a-z0-9_]+_tab))["']/g)].map(

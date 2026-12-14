@@ -1,17 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { BLOB_DOWNLOAD_GRACE_MS, downloadBlob } from "@/lib/downloadBlob";
 import { downloadFromUrl } from "@/lib/exportFile";
 
-let click: ReturnType<typeof vi.spyOn>;
+let click: MockInstance<(this: HTMLAnchorElement) => void>;
+
+/** The anchor the last download clicked: the spy records the `this` of every call. */
+function lastClickedAnchor(): HTMLAnchorElement | undefined {
+  return click.mock.contexts.at(-1);
+}
 let create: ReturnType<typeof vi.fn>;
 let revoke: ReturnType<typeof vi.fn>;
-let clickedAnchor: HTMLAnchorElement | null;
 let originalCreate: PropertyDescriptor | undefined;
 let originalRevoke: PropertyDescriptor | undefined;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  clickedAnchor = null;
   originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
   originalRevoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
   create = vi.fn(() => "blob:test-export");
@@ -19,7 +22,6 @@ beforeEach(() => {
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: create });
   Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revoke });
   click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-    clickedAnchor = this;
     expect(document.body.contains(this)).toBe(true);
   });
 });
@@ -41,10 +43,10 @@ describe("iOS Safari file-download lifecycle", () => {
     downloadBlob(blob, "factory-production.csv");
     expect(create).toHaveBeenCalledWith(blob);
     expect(click).toHaveBeenCalledTimes(1);
-    expect(clickedAnchor?.download).toBe("factory-production.csv");
-    expect(clickedAnchor?.href).toBe("blob:test-export");
-    expect(clickedAnchor?.rel).toBe("noopener");
-    expect(document.body.contains(clickedAnchor)).toBe(false);
+    expect(lastClickedAnchor()?.download).toBe("factory-production.csv");
+    expect(lastClickedAnchor()?.href).toBe("blob:test-export");
+    expect(lastClickedAnchor()?.rel).toBe("noopener");
+    expect(document.body.contains(lastClickedAnchor() ?? null)).toBe(false);
   });
 
   it("downloads PDF exports as binary files without changing their bytes or filename", async () => {
@@ -70,8 +72,8 @@ describe("iOS Safari file-download lifecycle", () => {
       const attachment = create.mock.calls[0][0] as Blob;
       expect(attachment.type).toBe("application/octet-stream");
       expect(new Uint8Array(await attachment.arrayBuffer())).toEqual(bytes);
-      expect(clickedAnchor?.download).toBe("Beira_Godown_with_cost.pdf");
-      expect(clickedAnchor?.target).toBe("");
+      expect(lastClickedAnchor()?.download).toBe("Beira_Godown_with_cost.pdf");
+      expect(lastClickedAnchor()?.target).toBe("");
       expect(open).not.toHaveBeenCalled();
     } finally {
       open.mockRestore();
@@ -138,6 +140,6 @@ describe("Excel export download validation", () => {
       })
     ).resolves.toBe("KOLWEZI_CASH_Statement.xlsx");
     expect(create).toHaveBeenCalledTimes(1);
-    expect(clickedAnchor?.download).toBe("KOLWEZI_CASH_Statement.xlsx");
+    expect(lastClickedAnchor()?.download).toBe("KOLWEZI_CASH_Statement.xlsx");
   });
 });

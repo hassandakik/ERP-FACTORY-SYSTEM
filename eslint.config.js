@@ -402,10 +402,10 @@ export default tseslint.config(
     },
   },
   {
-    // Repository scripts (gates, migrations, repairs) are plain Node ESM. They
-    // get the same rules as the application, plus no-undef: without a type
-    // checker behind them, an undefined name is only caught here.
-    files: ["scripts/**/*.mjs"],
+    // Repository scripts (gates, migrations, repairs) and the tests' plain Node
+    // ESM helpers get the same rules as the application, plus no-undef: without
+    // a type checker behind them, an undefined name is only caught here.
+    files: ["scripts/**/*.mjs", "tests/**/*.mjs"],
     languageOptions: { globals: nodeGlobals },
     rules: {
       "no-undef": "error",

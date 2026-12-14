@@ -2,12 +2,13 @@
 /**
  * audit-type-escapes.mjs
  *
- * Type escapes are forbidden outright in server/, client/src and shared/:
+ * Type escapes are forbidden outright in server/, client/src, shared/, tests/
+ * and scripts/ (tests are held to the same rule as the code they exercise):
  * no `any` in a type position (`: any`, `as any`, `any[]`, `Promise<any>`, ...)
  * and no `@ts-ignore` / `@ts-expect-error`. ESLint enforces the same rule at
  * error level (@typescript-eslint/no-explicit-any, @typescript-eslint/ban-ts-comment);
  * this audit is the independent AST count that also covers files ESLint
- * ignores (server/vite.ts) and directives inside strings or comments.
+ * ignores (server/vite.ts and the TypeScript under scripts/) and directives inside strings or comments.
  *
  * It replaced the per-file type-escape ratchet once that baseline reached zero:
  * there is no baseline and no ceiling, so a single escape fails.
@@ -34,8 +35,8 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 
 /** Where escapes are forbidden. Declaration files are vendored shims and are skipped. */
 export const TYPE_ESCAPE_SCAN = {
-  roots: ["server", "client/src", "shared"],
-  extensions: [".ts", ".tsx"],
+  roots: ["server", "client/src", "shared", "tests", "scripts"],
+  extensions: [".ts", ".tsx", ".mts", ".cts"],
   excludeDirectories: ["node_modules", "dist", "build"],
 };
 
@@ -63,7 +64,7 @@ function collectSourceFiles(root, scanConfig, output) {
     if (!scanConfig.extensions.includes(path.extname(entry.name))) continue;
     // Tests are held to the same rule as source, but declaration files are
     // often vendored shims where `any` is the accurate description.
-    if (relativePath.endsWith(".d.ts")) continue;
+    if (/\.d\.[cm]?ts$/.test(relativePath)) continue;
     output.push(relativePath);
   }
 }

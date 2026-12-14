@@ -8,7 +8,7 @@ const HASH = createHash("sha256").update(BYTES).digest("hex");
 
 function fakeQueryable(expectedFileSize = BYTES.byteLength) {
   return {
-    query: vi.fn(async (sql: string, args: unknown[]) => {
+    query: vi.fn(async (sql: string, _args: unknown[]) => {
       if (sql.includes("SELECT")) return { rows: [{ file_size: expectedFileSize }] };
       return { rows: [], rowCount: 1 };
     }),

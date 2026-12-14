@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { auditTypeEscapes, countFileEscapes } from "../scripts/audit-type-escapes.mjs";
+import { TYPE_ESCAPE_SCAN, auditTypeEscapes, countFileEscapes } from "../scripts/audit-type-escapes.mjs";
 
 describe("no type escapes", () => {
   // The audit parses every source file in the repository, so it is run once and
@@ -12,7 +12,13 @@ describe("no type escapes", () => {
     report = auditTypeEscapes();
   }, 180_000);
 
-  it("finds no type escape in server/, client/src or shared/", () => {
+  it("scans the tests and scripts as well as the application", () => {
+    // Tests are held to the same rule as the code they exercise: an `any` in a
+    // mock hides exactly the type drift the test exists to catch.
+    expect(TYPE_ESCAPE_SCAN.roots).toEqual(expect.arrayContaining(["server", "client/src", "shared", "tests", "scripts"]));
+  });
+
+  it("finds no type escape in server/, client/src, shared/, tests/ or scripts/", () => {
     // Forbidden outright: no baseline, no ceiling. ESLint enforces the same rule
     // (no-explicit-any, ban-ts-comment); this AST count also covers files ESLint
     // ignores and directives it would not see.

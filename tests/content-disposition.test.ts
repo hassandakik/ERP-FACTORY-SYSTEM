@@ -10,7 +10,7 @@ import {
   contentDisposition,
 } from "../server/lib/contentDisposition";
 
-const isAscii = (s: string) => /^[\x00-\x7F]*$/.test(s);
+const isAscii = (s: string) => Array.from(s).every((ch) => (ch.codePointAt(0) ?? 0) <= 0x7f);
 
 describe("sanitiseFilename", () => {
   it("replaces spaces with underscores", () => {

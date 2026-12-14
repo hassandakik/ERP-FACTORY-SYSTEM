@@ -250,7 +250,7 @@ function loadShapes(): ShapeBaseline {
 
 async function sweepAll(): Promise<void> {
   for (const routePath of sweptPaths) {
-    let status = 0;
+    let status: number;
     let detail = "";
 
     try {

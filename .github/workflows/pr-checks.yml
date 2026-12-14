@@ -175,6 +175,9 @@ jobs:
       - name: No type escapes
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:type-escapes
+      - name: Tests type-check with zero errors
+        if: always() && steps.install.outcome == 'success'
+        run: npm run check:tests
       - name: Cleaned maintenance scripts type gate
         if: always() && steps.install.outcome == 'success'
         run: npm run verify:clean-maintenance-types

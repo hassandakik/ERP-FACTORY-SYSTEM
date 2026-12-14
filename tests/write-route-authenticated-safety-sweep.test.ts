@@ -75,7 +75,7 @@ function modeForPath(path: string): CompanyMode {
 }
 
 function hasPathParams(path: string): boolean {
-  return /(^|\/)\:[^/]+/.test(path);
+  return /(^|\/):[^/]+/.test(path);
 }
 
 function materializePath(path: string): string {

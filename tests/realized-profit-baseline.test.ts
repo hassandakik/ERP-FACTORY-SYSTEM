@@ -11,7 +11,7 @@ const TEST_PREFIX = "spbaseline";
 
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
-let voucherIds: number[] = [];
+const voucherIds: number[] = [];
 
 async function loginAsAdmin(): Promise<void> {
   agent = request.agent(ctx.app);

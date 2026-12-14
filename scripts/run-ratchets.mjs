@@ -87,9 +87,6 @@ export const RATCHET_CHECKS = {
   "theme-token-ratchet": {
     commands: [[node, "scripts/audit-theme-tokens.mjs"], vitest("tests/theme-token-ratchet.test.ts")],
   },
-  "test-typecheck-ratchet": {
-    commands: [[node, "scripts/audit-test-typecheck-ratchet.mjs"], vitest("tests/test-typecheck-ratchet.test.ts")],
-  },
   "unbounded-list-endpoints": {
     commands: [[node, "scripts/audit-unbounded-list-endpoints.mjs"], vitest("tests/unbounded-list-endpoints-ratchet.test.ts")],
   },
@@ -106,6 +103,9 @@ export const RATCHET_CHECKS = {
 export const ZERO_RULE_CHECKS = {
   "zero: float money": { commands: [vitest("tests/no-float-money.test.ts")] },
   "zero: type escapes": { commands: [[node, "scripts/audit-type-escapes.mjs"]] },
+  "zero: test type errors": {
+    commands: [[node, "scripts/verify-test-typecheck.mjs"], vitest("tests/test-typecheck-zero.test.ts")],
+  },
   "zero: untested sensitive write routes": { commands: [[node, "scripts/audit-write-route-coverage.mjs"]] },
   "zero: orphaned scripts": { commands: [[node, "scripts/audit-script-inventory.mjs"]] },
   "zero: conflicting translations": {

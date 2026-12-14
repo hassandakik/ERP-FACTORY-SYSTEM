@@ -120,10 +120,17 @@ function editEvent(ref: Phase9PaymentVoucherRef, localVoucherId: number, beforeS
   );
 }
 
-async function replay(
+/** The authorize/apply/verify contract the edge replay runner calls on every apply handler. */
+interface ApplyHandler<Event, Result> {
+  authorize(client: PoolClient, event: Event): Promise<unknown>;
+  apply(client: PoolClient, event: Event, options: { overrideConflicts: string[]; siteId: string }): Promise<Result>;
+  verify(client: PoolClient, event: Event, result: Result): Promise<boolean>;
+}
+
+async function replay<Event, Result>(
   client: PoolClient,
-  handler: { authorize: Function; apply: Function; verify: Function },
-  event: unknown,
+  handler: ApplyHandler<Event, Result>,
+  event: Event,
   overrideConflicts: string[] = []
 ) {
   await handler.authorize(client, event);

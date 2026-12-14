@@ -21,7 +21,7 @@ import request from "supertest";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { and, eq, inArray, isNull, like } from "drizzle-orm";
 
-import { db, pool } from "../server/db";
+import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import {
   recalculateIntercompanyForDate,
