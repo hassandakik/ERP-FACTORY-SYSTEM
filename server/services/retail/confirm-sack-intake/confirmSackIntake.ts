@@ -52,6 +52,7 @@ const metaSchema = z
     currency: z.string().length(3),
     exchangeRate: z.string(),
     totalCost: z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/),
+    invoiceBatchId: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     reservationId: id.optional(),
     factoryCompanyId: id.optional(),
   })
@@ -214,14 +215,16 @@ async function readInvoiceReference(
   return meta.invoiceReference;
 }
 
-async function assertReceiptUnclaimed({ tx, companyId, meta }: SackIntakeForConfirmation, invoiceReference: string) {
+async function assertReceiptUnclaimed({ tx, companyId, meta, operationId }: SackIntakeForConfirmation, invoiceReference: string) {
   const [duplicate] = await tx
     .select({ id: retailStockOperations.id })
     .from(retailStockOperations)
     .where(
       and(
         eq(retailStockOperations.companyId, companyId),
-        inArray(retailStockOperations.operationType, ["pending_sack", "supplier_purchase"]),
+        inArray(retailStockOperations.operationType, ["pending_sack", "supplier_purchase", "sack_intake_draft"]),
+        sql`${retailStockOperations.id} <> ${operationId}`,
+        sql`(${retailStockOperations.operationType} <> 'sack_intake_draft' OR (${retailStockOperations.metadata}->>'status' = 'draft' AND ${retailStockOperations.metadata}->>'invoiceBatchId' IS NOT NULL))`,
         retiredFactorySackExclusion(
           companyId,
           meta.sourceType === "factory"
@@ -235,7 +238,11 @@ async function assertReceiptUnclaimed({ tx, companyId, meta }: SackIntakeForConf
         ),
         sql`(lower(trim(${retailStockOperations.metadata}->>'sackReference'))=lower(${meta.sackReference})
         OR (${retailStockOperations.metadata}->>'supplierId'=${String(meta.supplierId)}
-        AND lower(trim(${retailStockOperations.referenceId}))=lower(${invoiceReference})))`
+        AND (lower(trim(${retailStockOperations.referenceId}))=lower(${invoiceReference})
+          OR (${retailStockOperations.operationType} = 'sack_intake_draft' AND lower(trim(${retailStockOperations.metadata}->>'invoiceReference'))=lower(${invoiceReference})))
+        AND (${meta.sourceType === "external" && meta.invoiceBatchId ? meta.invoiceBatchId : ""} = ''
+          OR ${retailStockOperations.operationType} = 'supplier_purchase'
+          OR COALESCE(${retailStockOperations.metadata}->>'invoiceBatchId', '') <> ${meta.invoiceBatchId ?? ""})))`
       )
     )
     .limit(1);

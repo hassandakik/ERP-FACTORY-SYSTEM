@@ -180,10 +180,12 @@ async function reserveExternalReceipt({ tx, companyId, input, actor }: ReceiptSc
     .where(
       and(
         eq(retailStockOperations.companyId, companyId),
-        inArray(retailStockOperations.operationType, [operationType, "supplier_purchase"]),
+        inArray(retailStockOperations.operationType, [operationType, "supplier_purchase", "sack_intake_draft"]),
+        sql`(${retailStockOperations.operationType} <> 'sack_intake_draft' OR (${retailStockOperations.metadata}->>'status' = 'draft' AND ${retailStockOperations.metadata}->>'invoiceBatchId' IS NOT NULL))`,
         sql`(lower(trim(${retailStockOperations.metadata}->>'sackReference')) = lower(${input.sackReference})
         OR (${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}
-        AND lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})))`
+        AND (lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})
+          OR (${retailStockOperations.operationType} = 'sack_intake_draft' AND lower(trim(${retailStockOperations.metadata}->>'invoiceReference')) = lower(${input.invoiceReference})))))`
       )
     )
     .limit(1);

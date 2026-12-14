@@ -6,7 +6,6 @@ import type { SupplierOption } from "./retailSupplierImportTypes";
 import type { Location } from "./retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
-import type { SackCommercialInvoice } from "./retailSackCommercialInvoice";
 
 const initialFields = () => ({
   supplier: "",
@@ -64,30 +63,19 @@ export function useExternalSackDraft() {
       date: previous.date,
     }));
   }
-  function applyInvoice(invoice: SackCommercialInvoice) {
-    setFields((previous) => ({
-      ...previous,
-      invoice: invoice.reference,
-      date: invoice.date,
-      currency: "USD",
-      rate: "",
-      cost: invoice.total.toFixed(2),
-      baleType: previous.baleType || (invoice.lines.length === 1 ? invoice.lines[0].name.slice(0, 240) : ""),
-      articleCode: invoice.lines.length === 1 ? invoice.lines[0].articleCode.slice(0, 191) : "",
-    }));
-  }
-  return { fields, set, ready: externalDraftReady(fields), payload, saved, applyInvoice };
+  return { fields, set, ready: externalDraftReady(fields), payload, saved };
 }
 
 type Props = {
   form: ReturnType<typeof useExternalSackDraft>;
   disabled: boolean;
+  invoiceMode?: boolean;
   suppliers: SupplierOption[];
   locations: Location[];
 };
 
 const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
-export function ExternalSackReceiptFields({ form, disabled, suppliers, locations }: Props) {
+export function ExternalSackReceiptFields({ form, disabled, suppliers, locations, invoiceMode }: Props) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   const { fields, set } = form;
@@ -122,6 +110,7 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
             ))}
         </select>
       </label>
+      {!invoiceMode && (<>
       <label className="text-sm">
         Sack barcode / reference
         <Input maxLength={100} required placeholder="Scan or enter a unique physical sack barcode" {...bind("reference")} />
@@ -162,6 +151,7 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
           <Input inputMode="decimal" {...bind("rate")} />
         </label>
       )}
+      </>)}
     </div>
   );
 }

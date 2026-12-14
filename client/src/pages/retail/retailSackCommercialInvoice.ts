@@ -1,3 +1,5 @@
+import { allocateSackInvoiceCents, MAX_INVOICE_SACKS } from "@shared/retailSackInvoiceAllocation";
+
 export type SackInvoiceLine = {
   articleCode: string;
   name: string;
@@ -114,4 +116,46 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     charges: chargeCents / 100,
     total: grandTotal / 100,
   };
+}
+
+export type InvoicePhysicalSack = {
+  sackReference: string;
+  name: string;
+  articleCode: string;
+  goodsCostCents: number;
+  allocatedCents: number;
+};
+export type SackInvoiceBatch = { invoice: SackCommercialInvoice; sacks: InvoicePhysicalSack[] };
+
+export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoiceBatch {
+  if (invoice.quantity > MAX_INVOICE_SACKS)
+    throw Error("Maximum " + MAX_INVOICE_SACKS + " physical sacks per invoice");
+  const sacks = invoice.lines.flatMap((line) =>
+    Array.from({ length: line.quantity }, () => ({
+      name: line.name,
+      articleCode: line.articleCode,
+      goodsCostCents: Math.round(line.unitCost * 100),
+    }))
+  );
+  const costs = allocateSackInvoiceCents(sacks.map((sack) => sack.goodsCostCents), Math.round(invoice.charges * 100));
+  if (sacks.length !== invoice.quantity || costs.reduce((sum, value) => sum + value, 0) !== Math.round(invoice.total * 100))
+    throw Error("Sack invoice totals do not reconcile");
+  return {
+    invoice,
+    sacks: sacks.map((sack, index) => ({
+      ...sack,
+      sackReference: invoice.reference.slice(0, 96) + "-" + String(index + 1).padStart(3, "0"),
+      allocatedCents: costs[index],
+    })),
+  };
+}
+
+export function validSackInvoiceBatch(batch: SackInvoiceBatch) {
+  const refs = batch.sacks.map((sack) => sack.sackReference.trim().toLowerCase());
+  return batch.sacks.length > 0 && new Set(refs).size === refs.length &&
+    batch.sacks.every((sack) =>
+      Boolean(sack.sackReference.trim()) && sack.sackReference.trim().length <= 100 &&
+      !/^SACK-ID-/i.test(sack.sackReference.trim()) && Boolean(sack.name.trim()) &&
+      sack.name.trim().length <= 240 && Boolean(sack.articleCode.trim()) && sack.articleCode.trim().length <= 191
+    );
 }
