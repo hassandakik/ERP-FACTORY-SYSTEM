@@ -294,7 +294,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
         {detail ?? (
           <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
             <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <BookOpen className="h-8 w-8" />
               </div>
               <div>

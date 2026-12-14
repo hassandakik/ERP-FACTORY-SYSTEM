@@ -47,18 +47,18 @@ function AccountRow({ account, selected, groups, busy, formatAmount, onSelect, o
   const avatarTone = !hasBalanceSide
     ? "bg-muted text-muted-foreground"
     : isCr
-      ? "bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-200"
-      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200";
+      ? "bg-destructive-soft text-destructive-soft-foreground"
+      : "bg-success-soft text-success-soft-foreground";
   const [removeOpen, setRemoveOpen] = useState(false);
   return (
     <div className={"group rounded-lg border px-2 py-1.5 transition-colors " + (selected
-      ? "border-blue-400/70 bg-blue-100 shadow-sm ring-1 ring-blue-500/30 dark:border-blue-500/80 dark:bg-primary"
-      : "border-transparent hover:border-blue-200 hover:bg-blue-50/60 dark:hover:border-blue-400/20 dark:hover:bg-blue-400/10")}
+      ? "border-primary/70 bg-primary/10 shadow-sm ring-1 ring-primary/30"
+      : "border-transparent hover:border-primary/30 hover:bg-primary/5")}
       data-testid={"agent-row-" + account.id}>
       <div className="flex min-w-0 items-center gap-1">
-        <button type="button" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        <button type="button" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => onSelect(account)} data-testid={"button-select-agent-" + account.id}>
-          <div className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold shadow-sm " + avatarTone + (selected ? " ring-2 ring-blue-500/40" : "")}>
+          <div className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold shadow-sm " + avatarTone + (selected ? " ring-2 ring-primary/40" : "")}>
             {initials || "—"}
           </div>
           <div className="min-w-0 flex-1">
