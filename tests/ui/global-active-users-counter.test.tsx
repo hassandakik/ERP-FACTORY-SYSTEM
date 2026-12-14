@@ -10,11 +10,11 @@ afterEach(() => {
 });
 
 describe("global active users counter", () => {
-  it("shows the unique user count and opens a simple username/company list", async () => {
+  it("shows the unique user count and opens a simple name/company list", async () => {
     const fetchSummary = vi.fn(async () =>
       Response.json([
-        { username: "sam", companyName: "Beirut" },
-        { username: "noor", companyName: "Kinshasa" },
+        { name: "Sam Haddad", companyName: "Beirut" },
+        { name: null, companyName: "Kinshasa" },
       ])
     );
     vi.stubGlobal("fetch", fetchSummary);
@@ -32,10 +32,12 @@ describe("global active users counter", () => {
     );
     await userEvent.setup().click(button);
     const list = await screen.findByTestId("global-active-users-list");
-    expect(within(list).getByText("sam")).toBeInTheDocument();
+    expect(within(list).getByText("Sam Haddad")).toBeInTheDocument();
     expect(within(list).getByText("Beirut")).toBeInTheDocument();
-    expect(within(list).getByText("noor")).toBeInTheDocument();
+    expect(within(list).getByText("Name not set")).toBeInTheDocument();
     expect(within(list).getByText("Kinshasa")).toBeInTheDocument();
+    expect(within(list).getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
+    expect(within(list).queryByText("Username")).not.toBeInTheDocument();
     expect(within(list).queryByText("Current Page")).not.toBeInTheDocument();
   });
 });
