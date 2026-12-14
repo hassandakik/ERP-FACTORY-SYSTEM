@@ -50,7 +50,7 @@ describe("user presence updates", () => {
       expect(logged).toEqual([{ route: "/vouchers" }]);
     }));
 
-  it("returns unique active usernames and latest company across companies only to system administrators", () =>
+  it("returns unique active display names and latest company across companies only to system administrators", () =>
     withFactoryWorld(async (world) => {
       const otherName = `${world.tag}X`;
       const otherCompany = await world.one(
@@ -75,6 +75,8 @@ describe("user presence updates", () => {
 
       const duplicate = await seedUser("duplicate");
       const local = await seedUser("local");
+      const unnamed = await seedUser("unnamed");
+      const sameName = await seedUser("same_name");
       const stale = await seedUser("stale");
       const disabled = await seedUser("disabled", false);
       const developer = await seedUser("developer");
@@ -82,9 +84,23 @@ describe("user presence updates", () => {
         "INSERT INTO user_company_roles (user_id, company_id, role) VALUES ($1, $2, 'Developer')",
         [developer, otherCompany]
       );
+      const profile = (id: string, companyId: number, name: string) =>
+        world.q(
+          "INSERT INTO factory_user_profiles (user_id, company_id, display_name) VALUES ($1, $2, $3)",
+          [id, companyId, name]
+        );
+      await profile(world.userId, world.companyId, "Self");
+      await profile(duplicate, world.companyId, "Old Name");
+      await profile(duplicate, otherCompany, "Actual Name");
+      // A user with no name in the active company can use a saved name in another company.
+      await profile(local, otherCompany, "Fallback Name");
+      await profile(unnamed, otherCompany, "   ");
+      await profile(sameName, otherCompany, "Actual Name");
       await session(duplicate, "old", world.companyId, 60);
       await session(duplicate, "latest", otherCompany, 10);
       await session(local, "local", world.companyId, 15);
+      await session(unnamed, "unnamed", otherCompany, 10);
+      await session(sameName, "same-name", otherCompany, 10);
       await session(stale, "stale", otherCompany, 600);
       await session(disabled, "disabled", otherCompany, 5);
       await session(developer, "developer", otherCompany, 5, "Developer");
@@ -92,12 +108,15 @@ describe("user presence updates", () => {
       const summary = await world.agent.get("/api/user-presence?view=global-summary");
       expect(summary.status, summary.text).toBe(200);
       expect(summary.headers["cache-control"]).toContain("no-store");
-      const fixtureRows = summary.body.filter((row: { username: string }) =>
-        row.username.startsWith(prefix + "_") && row.username !== world.username
+      const fixtureRows = summary.body.filter(
+        (row: { name: string | null; companyName: string }) =>
+          [world.tag, otherName].includes(row.companyName) && row.name !== "Self"
       );
       expect(fixtureRows).toEqual([
-        { username: `${prefix}_duplicate`, companyName: otherName },
-        { username: `${prefix}_local`, companyName: world.tag },
+        { name: null, companyName: otherName },
+        { name: "Actual Name", companyName: otherName },
+        { name: "Actual Name", companyName: otherName },
+        { name: "Fallback Name", companyName: world.tag },
       ]);
 
       const manager = await world.agentFor("Manager");
