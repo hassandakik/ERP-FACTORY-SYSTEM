@@ -94,14 +94,15 @@ it("rejects stale or directly invoked export actions before a read and after a p
   const page = showPage({ hiddenErpCostFields: [] });
   await screen.findByTestId(`button-toggle-condensed-${date}-PAYMENT`);
   let allowed = false;
-  const actions = factoryDaybookExportActions({
+  // No workbook is written here, so the USD export projection is left out.
+  const context: Omit<Parameters<typeof factoryDaybookExportActions>[0], "exportProjection"> = {
     canExportAmounts: () => allowed,
     queryParams: new URLSearchParams(),
     formatDisplayDate: String,
     setIsExportingDetailed: vi.fn(),
     toast: vi.fn(),
-    // No workbook is written here, so the USD export projection is left out.
-  } as Parameters<typeof factoryDaybookExportActions>[0]);
+  };
+  const actions = factoryDaybookExportActions(context as Parameters<typeof factoryDaybookExportActions>[0]);
   const before = page.api.callsTo("GET", "/api/factory/daybook").length;
   await actions.handleExportToExcel();
   await actions.handleExportDetailedToExcel();

@@ -161,8 +161,8 @@ function validationHandler() {
 
 /** A validation upload request: the session company, the validator and any uploaded files. */
 interface ValidationRequest {
-  session: { currentCompanyId: number };
-  body: { validationType: string };
+  session: { currentCompanyId?: number };
+  body: { validationType?: string };
   files?: Record<string, Array<{ originalname: string; buffer: Buffer }>>;
 }
 
@@ -364,7 +364,7 @@ describe("Phase 33G — compact operational responses", () => {
     const originalJson = response.res.json;
     const next = vi.fn();
     operationalBandwidthCompactResponse(
-      { method: "POST", path: "/api/factory/customer-proformas", header: () => "v1" } as Request,
+      { method: "POST", path: "/api/factory/customer-proformas", header: (_name: string): string | undefined => "v1" } as Request,
       response.res,
       next
     );
@@ -580,7 +580,11 @@ describe("Phase 33G — bandwidth diagnostics", () => {
   it("does nothing when diagnostics are disabled and safely clears non-ranked paths", () => {
     const response = responseHarness();
     const next = vi.fn();
-    bandwidthDebugMiddleware({ method: "GET", path: "/health", get: () => undefined } as Request, response.res, next);
+    bandwidthDebugMiddleware(
+      { method: "GET", path: "/health", get: (_name: string): string | undefined => undefined } as Request,
+      response.res,
+      next
+    );
     expect(next).toHaveBeenCalledOnce();
     expect(response.res.write).toBe(response.res.write);
     __bandwidthDebugTesting.emitRanking();
