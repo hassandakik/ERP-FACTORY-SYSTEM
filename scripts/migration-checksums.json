@@ -316,6 +316,10 @@
     {
       "id": "0079_portable_management_guard_scope",
       "checksum": "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
+    },
+    {
+      "id": "0080_linked_periodic_offload_reversal",
+      "checksum": "c53b77083600849fd7dde9bc48384c9bc5f8a19f8c3b2d88d02c64308f881cbe"
     }
   ]
 }
