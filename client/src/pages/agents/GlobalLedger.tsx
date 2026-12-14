@@ -1,31 +1,21 @@
 import { useState, Suspense, lazy } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
-import {
-  globalLedgerAccountMatches,
-  isGlobalLedgerCompanyType,
-  type GlobalLedgerGroupAction,
-} from "@shared/globalLedgerPolicy";
+import { globalLedgerAccountMatches, isGlobalLedgerCompanyType } from "@shared/globalLedgerPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useToast } from "@/hooks/use-toast";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
-import {
-  computeClosingBalance,
-  computeOpeningBalance,
-  computePeriodTotals,
-  computeRunningBalances,
-  groupTransactions,
-} from "./agentStatementMath";
+
 import { fetchGlobalLedger, useGlobalLedger, type GlobalLedgerAccess, type GlobalAccount } from "./useGlobalLedger";
 import { GlobalLedgerListPanel } from "./GlobalLedgerListPanel";
+import { buildGlobalLedgerStatement, useGlobalLedgerActions } from "./useGlobalLedgerActions";
 import { GlobalLedgerSplitPane } from "./GlobalLedgerSplitPane";
 import { GlobalLedgerGroupDialog } from "./GlobalLedgerGroupDialog";
 const AgentStatementPanel = lazy(() =>
@@ -71,16 +61,13 @@ export default function GlobalLedger() {
 function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: number; access: GlobalLedgerAccess }) {
   const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
   const { formatDisplayDate } = useDateFormat();
-  const { toast } = useToast();
   const phone = useErpPhoneLayout();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [period, setPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("today"));
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
-  const [addSearch, setAddSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("all");
   const [groupsOpen, setGroupsOpen] = useState(false);
-  const [importing, setImporting] = useState(false);
   const mutableCompanies = access.companies.filter((company) => company.canManage);
   const [companyId, setCompanyId] = useState(
     mutableCompanies.some((c) => c.id === activeCompanyId) ? activeCompanyId : (mutableCompanies[0]?.id ?? 0)
@@ -89,100 +76,17 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   useDateJump((date) => setPeriod({ fromDate: date, toDate: date, preset: "custom" }));
   useEscapeBack(selectedId ? () => setSelectedId(null) : null, { priority: "layer" });
   const ledger = useGlobalLedger(activeCompanyId, access, pickerCompanyId, addOpen, selectedId, period);
-  const effectiveGroupFilter =
-    groupFilter === "all" || groupFilter === "ungrouped" || ledger.groups.some((group) => group.id === groupFilter)
-      ? groupFilter
-      : "all";
-  const busy = importing || ledger.saving;
+  const effectiveGroupFilter = effectiveGroupFilterFor(groupFilter, ledger.groups);
   const selected = ledger.selected;
   const query = ledger.statement;
   const statement =
-    selected && query.data && !query.isError
-      ? (() => {
-          const openingBalance = computeOpeningBalance(selected, true, query.data.opening);
-          const vouchersWithBalance = computeRunningBalances(
-            groupTransactions(query.data.transactions),
-            openingBalance,
-            selected.type
-          );
-          return {
-            vouchersWithBalance,
-            openingBalance,
-            closingBalance: computeClosingBalance(vouchersWithBalance, openingBalance),
-            ...computePeriodTotals(vouchersWithBalance),
-          };
-        })()
-      : undefined;
-  async function changePin(id: string, add: boolean, groupId: string | null = null) {
-    try {
-      await ledger.updatePin(id, add, groupId);
-      if (!add && selectedId === id) setSelectedId(null);
-      toast({ title: add ? "Account added to Global Ledger" : "Account removed from Global Ledger" });
-    } catch (error) {
-      toast({
-        title: "Could not save selection",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-      throw error;
-    }
-  }
-  async function changeGroup(change: GlobalLedgerGroupAction) {
-    await ledger.changeGroup(change);
-    toast({ title: "Shared account groups updated" });
-  }
-  async function moveAccount(id: string, groupId: string | null) {
-    try {
-      await ledger.movePin(id, groupId);
-    } catch (error) {
-      toast({
-        title: "Could not move account",
-        description: error instanceof Error ? error.message : undefined,
-        variant: "destructive",
-      });
-      throw error;
-    }
-  }
-  async function importPreviousSelections() {
-    setImporting(true);
-    try {
-      await ledger.importPreviousSelections();
-      toast({ title: "Previous selections shared" });
-    } finally {
-      setImporting(false);
-    }
-  }
-  async function exportExcel() {
-    if (!selected || !statement || query.isError) return;
-    try {
-      const { buildAgentStatementExcelRows, exportAgentStatementExcel } = await import("./agentStatementExcel");
-      const account = { ...selected, name: selected.sourceCompanyName + " - " + selected.name };
-      const rows = buildAgentStatementExcelRows({
-        account,
-        vouchersWithBalance: statement.vouchersWithBalance,
-        openingBalance: statement.openingBalance,
-        projectAmount: (value) => value,
-        fxNote: null,
-      });
-      await exportAgentStatementExcel(account, rows, "USD");
-      toast({ title: "Exported successfully" });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : undefined,
-        variant: "destructive",
-      });
-    }
-  }
+    selected && query.data && !query.isError ? buildGlobalLedgerStatement(selected, query.data) : undefined;
+  const actions = useGlobalLedgerActions({ ledger, selectedId, clearSelection: () => setSelectedId(null), statement });
+  const busy = actions.busy;
   const list = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <GlobalLedgerListPanel
-        agentAccounts={ledger.pinned.filter(
-          (account) =>
-            (effectiveGroupFilter === "all" ||
-              (effectiveGroupFilter === "ungrouped" ? !account.groupId : account.groupId === effectiveGroupFilter)) &&
-            globalLedgerAccountMatches(search, account, formatAmount(Math.abs(Number(account.balance))))
-        )}
+        agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
         hasAnyAgents={ledger.pins.length > 0}
         loading={ledger.loading}
         loadError={
@@ -194,8 +98,8 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
         onSearchChange={setSearch}
         selectedAccountId={selected?.id ?? null}
         onSelect={(account: GlobalAccount) => setSelectedId(account.id)}
-        onRemove={(id) => changePin(id, false)}
-        onMove={moveAccount}
+        onRemove={(id) => actions.changePin(id, false)}
+        onMove={actions.moveAccount}
         groups={ledger.groups}
         groupFilter={effectiveGroupFilter}
         onGroupFilterChange={setGroupFilter}
@@ -204,12 +108,9 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
         busy={busy}
         onManageGroups={() => setGroupsOpen(true)}
         legacyCount={ledger.legacyCount}
-        onImport={importPreviousSelections}
+        onImport={actions.importPreviousSelections}
         formatAmount={formatAmount}
-        onOpenAddDialog={() => {
-          setAddSearch("");
-          setAddOpen(true);
-        }}
+        onOpenAddDialog={() => setAddOpen(true)}
         phone={phone}
       />
       {!ledger.loading && ledger.unavailableCount > 0 && (
@@ -231,7 +132,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
         statementError={query.isError ? query.error.message : undefined}
         retryStatement={() => void query.refetch()}
         retryingStatement={query.isFetching}
-        onExportExcel={() => void exportExcel()}
+        onExportExcel={actions.exportExcel}
         onClearAccount={() => setSelectedId(null)}
         formatAmount={formatAmount}
         formatDisplayDate={formatDisplayDate}
@@ -241,34 +142,13 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   ) : null;
   const dialog =
     addOpen && ledger.canManage && pickerCompanyId > 0 ? (
-      <Suspense fallback={null}>
-        <AddGlobalLedgerDialog
-          companies={mutableCompanies}
-          companyId={pickerCompanyId}
-          onCompanyChange={(id) => {
-            setCompanyId(id);
-            setAddSearch("");
-          }}
-          loadError={ledger.pickerError}
-          open={addOpen}
-          onOpenChange={setAddOpen}
-          search={addSearch}
-          onSearchChange={setAddSearch}
-          availableAccounts={ledger.available.filter((account) =>
-            globalLedgerAccountMatches(addSearch, account, formatAmount(Math.abs(Number(account.balance))))
-          )}
-          loading={ledger.pickerLoading}
-          busy={busy}
-          formatAmount={formatAmount}
-          onAdd={(account) =>
-            changePin(
-              account.id,
-              true,
-              effectiveGroupFilter !== "all" && effectiveGroupFilter !== "ungrouped" ? effectiveGroupFilter : null
-            )
-          }
-        />
-      </Suspense>
+      <GlobalLedgerAddDialog
+        {...{ ledger, busy, formatAmount, onOpenChange: setAddOpen }}
+        companies={mutableCompanies}
+        companyId={pickerCompanyId}
+        onCompanyChange={setCompanyId}
+        onAdd={(account) => actions.changePin(account.id, true, addTargetGroup(effectiveGroupFilter))}
+      />
     ) : null;
   const groupsDialog =
     groupsOpen && ledger.canManage ? (
@@ -277,7 +157,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
         onOpenChange={setGroupsOpen}
         groups={ledger.groups}
         busy={busy}
-        onChangeGroup={changeGroup}
+        onChangeGroup={actions.changeGroup}
       />
     ) : null;
   if (phone)
@@ -291,24 +171,97 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   return (
     <>
       <GlobalLedgerSplitPane userId={access.userId} list={list}>
-        {detail ?? (
-          <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
-            <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <BookOpen className="h-8 w-8" />
-              </div>
-              <div>
-                <p className="text-base font-semibold">No account selected</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Pick an account from the list to view its ledger statement.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        {detail ?? <GlobalLedgerEmptyDetail />}
       </GlobalLedgerSplitPane>
       {dialog}
       {groupsDialog}
     </>
+  );
+}
+
+function effectiveGroupFilterFor(groupFilter: string, groups: readonly { id: string }[]) {
+  if (groupFilter === "all" || groupFilter === "ungrouped") return groupFilter;
+  return groups.some((group) => group.id === groupFilter) ? groupFilter : "all";
+}
+
+/** A new account joins the group being viewed; All and Ungrouped add it without a group. */
+function addTargetGroup(groupFilter: string): string | null {
+  return groupFilter !== "all" && groupFilter !== "ungrouped" ? groupFilter : null;
+}
+
+function inGroup(account: GlobalAccount, groupFilter: string) {
+  if (groupFilter === "all") return true;
+  return groupFilter === "ungrouped" ? !account.groupId : account.groupId === groupFilter;
+}
+
+function visibleGlobalAccounts(
+  accounts: GlobalAccount[],
+  groupFilter: string,
+  search: string,
+  formatAmount: (value: number) => string
+) {
+  return accounts.filter(
+    (account) =>
+      inGroup(account, groupFilter) &&
+      globalLedgerAccountMatches(search, account, formatAmount(Math.abs(Number(account.balance))))
+  );
+}
+
+function GlobalLedgerEmptyDetail() {
+  return (
+    <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
+      <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <BookOpen className="h-8 w-8" />
+        </div>
+        <div>
+          <p className="text-base font-semibold">No account selected</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Pick an account from the list to view its ledger statement.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The picker owns its search, so it starts empty each time it opens and on every company change. */
+function GlobalLedgerAddDialog({
+  ledger,
+  companies,
+  companyId,
+  onCompanyChange,
+  onOpenChange,
+  busy,
+  formatAmount,
+  onAdd,
+}: {
+  ledger: ReturnType<typeof useGlobalLedger>;
+  companies: GlobalLedgerAccess["companies"];
+  companyId: number;
+  onCompanyChange: (id: number) => void;
+  onOpenChange: (open: boolean) => void;
+  busy: boolean;
+  formatAmount: (value: number) => string;
+  onAdd: (account: GlobalAccount) => Promise<void>;
+}) {
+  const [search, setSearch] = useState("");
+  return (
+    <Suspense fallback={null}>
+      <AddGlobalLedgerDialog
+        {...{ companies, companyId, busy, formatAmount, onAdd, onOpenChange, search }}
+        onCompanyChange={(id) => {
+          onCompanyChange(id);
+          setSearch("");
+        }}
+        loadError={ledger.pickerError}
+        open
+        onSearchChange={setSearch}
+        availableAccounts={ledger.available.filter((account) =>
+          globalLedgerAccountMatches(search, account, formatAmount(Math.abs(Number(account.balance))))
+        )}
+        loading={ledger.pickerLoading}
+      />
+    </Suspense>
   );
 }
