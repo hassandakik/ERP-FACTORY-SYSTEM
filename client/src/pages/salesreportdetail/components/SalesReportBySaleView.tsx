@@ -7,7 +7,6 @@
  */
 
 import { Fragment } from "react";
-import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -116,9 +115,9 @@ export function SalesReportBySaleView({
                             <TableCell className="py-1 w-6"></TableCell>
                             <TableCell className="py-1 ps-6 text-muted-foreground">
                               {href ? (
-                                <Link href={href} className="text-primary underline-offset-4 hover:underline">
+                                <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
                                   {item.stockItemName}
-                                </Link>
+                                </a>
                               ) : (
                                 item.stockItemName
                               )}
@@ -265,9 +264,9 @@ export function SalesReportBySaleView({
                         <div key={item.id} className="text-xs p-1 border-b last:border-b-0">
                           <div className="font-medium">
                             {href ? (
-                              <Link href={href} className="text-primary underline-offset-4 hover:underline">
+                              <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
                                 {item.stockItemName}
-                              </Link>
+                              </a>
                             ) : (
                               item.stockItemName
                             )}
