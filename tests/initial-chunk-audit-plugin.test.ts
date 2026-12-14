@@ -107,6 +107,21 @@ describe("initial chunk audit plugin", () => {
     }
   );
 
+  it("keeps the complete release history off the authenticated startup graph", () => {
+    const chunks = {
+      "index.js": { name: "index", isEntry: true, modules: ["/repo/client/src/main.tsx"] },
+      "shell.js": { name: "PropertiesShell", modules: ["/repo/client/src/app/PropertiesShell.tsx"] },
+      "history.js": {
+        name: "ReleaseHistoryList",
+        modules: ["/repo/client/src/components/sidebar/ReleaseHistoryList.tsx", "/repo/client/src/lib/releaseHistory.json"],
+      },
+    };
+    expect(run(chunks).error).not.toHaveBeenCalled();
+    const leaked = run({ ...chunks, "shell.js": { ...chunks["shell.js"], imports: ["history.js"] } });
+    expect(leaked.error).toHaveBeenCalledTimes(1);
+    expect(leaked.error.mock.calls[0][0]).toContain("releaseHistory.json");
+  });
+
   it("passes, and reports the static graph size, when heavy code is only dynamically imported", () => {
     const result = run({
       "index.js": { name: "index", isEntry: true, imports: ["shared.js"], modules: ["/repo/client/src/main.tsx"] },
