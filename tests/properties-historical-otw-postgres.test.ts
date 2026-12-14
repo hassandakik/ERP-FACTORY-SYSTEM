@@ -572,8 +572,16 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           expect(afterReverse[0]).toMatchObject({quantity:"0.000",totalValue:"0.00"});
           const reversedBooks=await collectCutoverCompanyControls(tx,erp,day);
           expect(reversedBooks.ledger.find(l=>l.kind==="ledger"&&l.id===localAccount)?.historicalBaseClosing??"0.00").toBe("0.00");
+          // The receipt-sum guards are DEFERRABLE INITIALLY DEFERRED and only balance once a
+          // receipt and all its items are present; production satisfies them at commit. The
+          // earlier SET CONSTRAINTS ... IMMEDIATE forces every later write to check per row, so
+          // the corrected receipt (row first, items next) would trip the guard mid-insert. Defer
+          // across the replacement as a commit would, then re-assert IMMEDIATE to prove the final
+          // receipt+items still reconcile exactly.
+          await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum DEFERRED");
           const replacement=await rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,requestKey:w.tag+"-corrected-receipt",allowStockVariance:true,
             localCharges:[...(receiptInput.localCharges??[]),{kind:"additional",description:"Missed handling",amount:"5.00",creditAccountId:localAccount!}]},receiver,verifiedTrade);
+          await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
           expect(replacement.receiptId).not.toBe(posted.receiptId);
           expect(replacement).toMatchObject({localChargeTotal:"25.00",inventoryValue:(Number(expectedCost)+25).toFixed(2)});
           await assertTransactionCompanyScope(tx,erp);

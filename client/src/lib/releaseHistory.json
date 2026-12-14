@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix the same-day linked periodic offload reversal and corrected-receipt check so it reconciles the replacement receipt the way production does (at commit), instead of failing on an internal timing detail of the test harness. No change to app behaviour; the underlying posting logic was already correct."
+    ]
+  },
+  {
     "version": "3.2.3",
     "date": "2026-12-14",
     "changes": [
