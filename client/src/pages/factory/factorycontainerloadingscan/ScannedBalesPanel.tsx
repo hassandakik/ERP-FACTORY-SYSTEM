@@ -70,7 +70,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
               {rules.noMatches && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
-                    No removed bales match these filters.
+                    {model.tr("noRemovedBalesMatch")}
                   </TableCell>
                 </TableRow>
               )}

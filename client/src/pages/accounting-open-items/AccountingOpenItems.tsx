@@ -175,13 +175,6 @@ export default function AccountingOpenItems() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rentRules.noMatches && (
-                    <tr>
-                      <td colSpan={6} className="p-2 text-center text-muted-foreground">
-                        No due months match these filters.
-                      </td>
-                    </tr>
-                  )}
                   {rentRules.filteredRows.map((row) => (
                     <tr
                       key={row.year + "-" + row.month}
