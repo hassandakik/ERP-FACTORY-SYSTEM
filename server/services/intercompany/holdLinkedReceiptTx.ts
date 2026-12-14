@@ -9,7 +9,7 @@ type Current = {
   tradeId:number; relationshipId:number; sourceCompanyId:number; containerId:number;
   originalPostingDate:string; locationId:number; basis:string; state:"active"|"suspended"; version:number; hold:boolean;
   postingDate:string|null; heldPostingDate:string|null;
-  localChargeVoucherId:number|null; chargedExcelReceipt:boolean; heldOptionalVoucherIds:unknown; stockHold:{stockApplied?:boolean;stockDay?:string;stock?:PeriodicHoldStock[]}|null;
+  localChargeVoucherId:number|null; chargeGeneration:string|null; chargedExcelReceipt:boolean; heldOptionalVoucherIds:unknown; stockHold:{stockApplied?:boolean;stockDay?:string;stock?:PeriodicHoldStock[]}|null;
 };
 
 function rowsOf<T>(result:unknown):T[] {
@@ -38,6 +38,7 @@ export async function loadLinkedReceiptHoldStateTx(
         WHERE a.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':'||effective.version::text
           AND a.event_type='intercompany-linked-receipt-lifecycle') AS "heldOptionalVoucherIds",
       r.local_charge_voucher_id AS "localChargeVoucherId",
+      (SELECT c.receipt_generation FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=r.local_charge_voucher_id) AS "chargeGeneration",
       (r.accounting_basis='git' AND r.local_charge_total>0 AND EXISTS (
         SELECT 1 FROM public.intercompany_import_batch_containers bc
         JOIN public.intercompany_import_batches b ON b.id=bc.batch_id
@@ -48,6 +49,7 @@ export async function loadLinkedReceiptHoldStateTx(
       AND t.relationship_id=r.relationship_id AND t.state='active'
     CROSS JOIN LATERAL (${sql.raw(linkedReceiptEffectiveSql)}) effective
     WHERE r.id=${input.receiptId} AND r.destination_company_id=${companyId}
+      AND public.ic_linked_receipt_is_active(r.id)
     FOR UPDATE OF t,r
   `));
   if(found.length!==1) throw new Error("Linked receipt not found in the active company");
@@ -124,7 +126,7 @@ export async function holdLinkedReceiptTx(
       WHERE v.company_id=${input.companyId} AND v.deleted_at IS NULL AND v.optional=false
         AND (v.id=${current.localChargeVoucherId} OR v.id IN (
           SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
-          WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId}))
+          WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId} AND c.receipt_generation=${current.chargeGeneration}))
       ORDER BY v.id FOR UPDATE`)).map(row=>Number(row.id)):[];
     await flip(ids,true);
     transition={...base,action:"suspend",state:"suspended",postingDate:null,heldPostingDate:held,
@@ -146,11 +148,11 @@ export async function holdLinkedReceiptTx(
       SELECT v.id FROM public.vouchers v WHERE v.company_id=${input.companyId} AND v.deleted_at IS NULL AND v.optional=true
         AND (v.id=${current.localChargeVoucherId} OR v.id IN (
           SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
-          WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId}))
+          WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId} AND c.receipt_generation=${current.chargeGeneration}))
         AND (v.id IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)})
           OR (${current.localChargeVoucherId ?? 0}::int IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)})
             AND v.id IN (SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
-              WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId})))
+              WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId} AND c.receipt_generation=${current.chargeGeneration})))
       ORDER BY v.id FOR UPDATE`)).map(row=>Number(row.id)):[];
     await flip(ids,false);
     transition={...base,action:"restore",state:"active",postingDate:current.heldPostingDate,restoredVoucherIds:ids,
