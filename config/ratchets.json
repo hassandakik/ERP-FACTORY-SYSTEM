@@ -24320,7 +24320,7 @@
     },
     "unbounded-list-endpoints": {
       "description": "GET handlers under server/routes that return an array read with select() and no LIMIT (system audit BP-05). The list may only shrink: answer a list through sendBoundedList (server/lib/sqlListPage.ts), then npm run audit:unbounded-lists -- --update.",
-      "total": 132,
+      "total": 128,
       "endpoints": {
         "/api/accounts/payables  server/routes/accounts/payables.ts": 1,
         "/api/freight-accounts  server/routes/admin/import-export/accounts.ts": 1,
@@ -24438,12 +24438,8 @@
         "${urlPrefix}/payments  server/routes/rental/registerRentalPaymentLogRoutes.ts": 1,
         "${base}/:docId/file  server/routes/rental/registerRentalUnitDocumentRoutes.ts": 1,
         "${urlPrefix}/auto-transfer-config  server/routes/rental/rentalAccrualConfigRoutes.ts": 1,
-        "/api/sp/containers  server/routes/sp/container/registerSpContainerListRoutes.ts": 1,
-        "/api/sp/sales  server/routes/sp/registerSpSalesListRoutes.ts": 1,
         "/api/sp/report/stock  server/routes/sp/report/registerSpStockAndProfitSplitRoutes.ts": 1,
         "/api/sp/profit-splits  server/routes/sp/report/registerSpStockAndProfitSplitRoutes.ts": 1,
-        "/api/sp/stock  server/routes/sp/registerSpStockRoutes.ts": 1,
-        "/api/sp/stock/all  server/routes/sp/registerSpStockRoutes.ts": 1,
         "/api/sp/prepaid  server/routes/sp/container/spContainerRoutes.ts": 1,
         "/api/sp/sales-form/export  server/routes/sp/spExportRoutes.ts": 1,
         "/api/sp/sales-form/export-v2  server/routes/sp/spExportRoutes.ts": 1,
