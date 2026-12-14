@@ -488,6 +488,55 @@ describe("Phase 7C read microcache", () => {
     });
   });
 
+  it.each([
+    ["POST", "/api/locations"],
+    ["PATCH", "/api/locations/3"],
+    ["DELETE", "/api/locations/3"],
+  ])("evicts the company location list after %s %s", (method, path) => {
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
+    const locationsRequest = makeRequest({
+      path: "/api/locations",
+      originalUrl: "/api/locations",
+    });
+    const otherCompanyRequest = makeRequest({
+      path: "/api/locations",
+      originalUrl: "/api/locations",
+      session: { userId: 7, currentCompanyId: 8, currentRole: "Admin" },
+    });
+    storeJson(middleware, locationsRequest, makeResponse(), [{ id: 3, name: "Old name" }]);
+    storeJson(middleware, otherCompanyRequest, makeResponse(), [{ id: 8, name: "Other location" }]);
+
+    const writeResponse = makeResponse(200);
+    middleware(makeRequest({ method, path, originalUrl: path }), writeResponse, vi.fn());
+    writeResponse.emit("finish");
+
+    const next = vi.fn();
+    middleware(locationsRequest, makeResponse(), next);
+    expect(next).toHaveBeenCalledOnce();
+
+    const otherNext = vi.fn();
+    middleware(otherCompanyRequest, makeResponse(), otherNext);
+    expect(otherNext).not.toHaveBeenCalled();
+  });
+
+  it("keeps the location reference list warm after routine inventory changes", () => {
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
+    const locationsRequest = makeRequest({
+      path: "/api/locations",
+      originalUrl: "/api/locations",
+    });
+    storeJson(middleware, locationsRequest, makeResponse(), [{ id: 3, name: "Main" }]);
+
+    const path = "/api/locations/3/inventory/adjust";
+    const writeResponse = makeResponse(200);
+    middleware(makeRequest({ method: "POST", path, originalUrl: path }), writeResponse, vi.fn());
+    writeResponse.emit("finish");
+
+    const next = vi.fn();
+    middleware(locationsRequest, makeResponse(), next);
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it("evicts inventory reads after voucher writes", () => {
     const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
     const inventoryRequest = makeRequest({

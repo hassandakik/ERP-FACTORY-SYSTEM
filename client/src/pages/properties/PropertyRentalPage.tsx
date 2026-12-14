@@ -156,12 +156,13 @@ export default function PropertyRentalPage(props: Props) {
         )}
         {hasRolePermission(currentRole, "system.developer") && showHistoricalPaid && reconciledAccountTotalsReady && (
           <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
-            Combined account balances:{" "}
+            Historical reconciliation balances:{" "}
             <span className="font-semibold tabular-nums">
               {ledgerUsdMoney(historyReconciliation!.accountSum! / 100)}
             </span>{" "}
             (historical rent withdrawal through 26 Oct 2026; current ALI cash, Properties cashbox if present, and tenant
-            deposits). These are account balances, not unique rent receipts.
+            deposits). The live Rent + Cash Balances card also includes subsequent withdrawals and posted rental
+            receipts in other accounts, net of direct transfers. These are not unique rent receipts.
             {historyReconciliation!.guaranteeCashOverlap != null && historyReconciliation!.guaranteeCashOverlap > 0 && (
               <>
                 {" "}

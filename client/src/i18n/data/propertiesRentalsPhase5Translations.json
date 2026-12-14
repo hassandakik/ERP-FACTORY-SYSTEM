@@ -1108,5 +1108,25 @@
     "en": "Rename location group ${group}",
     "ar": "إعادة تسمية مجموعة الموقع {0}",
     "fr": "Renommer le groupe d’emplacement {0}"
+  },
+  {
+    "en": "Received into (Properties account)",
+    "ar": "المبلغ المستلم في (حساب العقارات)",
+    "fr": "Encaissé dans (compte immobilier)"
+  },
+  {
+    "en": "Select a Properties account. This receipt stays in Properties.",
+    "ar": "اختر حسابًا للعقارات. سيبقى هذا المقبوض ضمن العقارات.",
+    "fr": "Sélectionnez un compte immobilier. Cet encaissement reste dans les propriétés."
+  },
+  {
+    "en": "Choose a Properties account before receiving rent.",
+    "ar": "اختر حسابًا للعقارات قبل استلام الإيجار.",
+    "fr": "Choisissez un compte immobilier avant d'encaisser le loyer."
+  },
+  {
+    "en": "Choose an active account belonging to the current Properties company.",
+    "ar": "اختر حسابًا نشطًا تابعًا لشركة العقارات الحالية.",
+    "fr": "Choisissez un compte actif appartenant à la société immobilière actuelle."
   }
 ]

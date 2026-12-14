@@ -85,6 +85,10 @@ function GuaranteeForm({
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+    queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+    if (apiBase === "/api/properties/rental") {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+    }
   };
 
   const resetGuarantee = useMutation({

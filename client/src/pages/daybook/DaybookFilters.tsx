@@ -5,7 +5,6 @@ import { readCostCenterApi, type CostCenterCatalog } from "@/api/costCentersApi"
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { DaybookFilterBar, type DaybookFilterChip } from "@/components/daybook/DaybookFilterBar";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import type { DaybookFiltersState } from "./filterState";
@@ -37,7 +36,6 @@ export function DaybookFilters({
   onNextDay,
 }: DaybookFiltersProps) {
   const { selectedCompany } = useCompany();
-  const canShowHistoricalTransfers = selectedCompany?.companyType === "erp";
   // The cost-center filter reveals allocations, so it follows the same ERP
   // Accounts grant the server enforces on /api/cost-centers and ?costCenterId.
   const { data: erpAccess } = useQuery<ErpFeatureAccess>({
@@ -61,7 +59,6 @@ export function DaybookFilters({
     !!filters.minAmount ||
     !!filters.maxAmount ||
     filters.statusFilter !== "all" ||
-    (canShowHistoricalTransfers && !!filters.showHistoricalOtw) ||
     (filters.costCenterId || "all") !== "all";
 
   const costCenterId = filters.costCenterId || "all";
@@ -71,18 +68,8 @@ export function DaybookFilters({
     filters.costCenterId !== "all",
     !!filters.minAmount,
     !!filters.maxAmount,
-    canShowHistoricalTransfers && !!filters.showHistoricalOtw,
   ].filter(Boolean).length;
   const chips: DaybookFilterChip[] = [
-    ...(canShowHistoricalTransfers && filters.showHistoricalOtw
-      ? [
-          {
-            id: "historical-otw",
-            label: "Historical transfers shown",
-            onRemove: () => setFilters({ ...filters, showHistoricalOtw: false }),
-          },
-        ]
-      : []),
     ...(filters.voucherType !== "all"
       ? [
           {
@@ -199,18 +186,6 @@ export function DaybookFilters({
           <SelectItem value="optional">Only optional</SelectItem>
         </SelectContent>
       </Select>
-
-      {canShowHistoricalTransfers && (
-        <label htmlFor="show-historical-otw" className="flex min-h-9 items-center gap-2 text-sm">
-          <Switch
-            id="show-historical-otw"
-            checked={!!filters.showHistoricalOtw}
-            onCheckedChange={(checked) => setFilters({ ...filters, showHistoricalOtw: checked })}
-            data-testid="daybook-show-historical-otw"
-          />
-          Show historical transfers
-        </label>
-      )}
 
       {canFilterByCostCenter && (
         <Select value={costCenterId} onValueChange={(value) => setFilters({ ...filters, costCenterId: value })}>

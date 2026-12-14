@@ -1,6 +1,7 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useQuery } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
+import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
@@ -76,7 +77,27 @@ export function usePropertyRentalOverview(
   const scopedSnapshot = showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id
     ? historyReconciliation
     : null;
-  const rentAndCashReady = scopedSnapshot?.rentAndCashBalance != null;
+  const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
+    queryKey: ["/api/properties/rental/payments", { companyId: selectedCompany?.id, view: "warehouse-balance-summary" }],
+    enabled: showHistoricalPaid && !!selectedCompany?.id,
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/api/properties/rental/payments?view=warehouse-balance-summary", {
+        credentials: "include",
+        cache: "no-store",
+        signal,
+      });
+      if (!response.ok) throw new Error("Failed to load current rent and cash balances");
+      return response.json();
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: visibleTabInterval(30_000),
+    refetchIntervalInBackground: false,
+  });
+  const currentRentAndCashBalance = currentBalance.isError ? null : currentBalance.data?.rentAndCashBalance ?? null;
+  const rentAndCashReady = currentRentAndCashBalance !== null;
   const guaranteeReady = scopedSnapshot?.depositBalance != null;
   const reconciledAccountTotalsReady =
     showHistoricalPaid &&
@@ -88,12 +109,11 @@ export function usePropertyRentalOverview(
     historyReconciliation.rentAndCashBalance !== null &&
     historyReconciliation.depositBalance !== null &&
     historyReconciliation.accountSum !== null;
-  // For HASSAN PROPERTIES, the Payments Log uses an account-balance total:
-  // withdrawal through 26 Oct + ALI cash + optional Properties cashbox + tenant deposits.
-  // Cash accounts may include guarantee deposits, so this is NOT rent-only.
+  // The live warehouse KPI is separate from the fixed historical reconciliation.
+  // Dedicated ledger movements plus other posted rental receipts, net of transfers.
   const summaryPaid = showHistoricalPaid
     ? rentAndCashReady
-      ? historyReconciliation!.rentAndCashBalance! / 100
+      ? currentRentAndCashBalance! / 100
       : 0
     : usesRentExpensePaidBasis
       ? (postedRentExpensePaid ?? 0)

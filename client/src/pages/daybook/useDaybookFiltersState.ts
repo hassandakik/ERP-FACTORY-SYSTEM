@@ -58,7 +58,7 @@ export function useDaybookFiltersState(
     setFilters,
     resetFilters: resetDaybookFilters,
     hasActiveFilters: hasActiveDaybookFilters,
-  } = useDaybookFilterState(selectedCompany?.id, selectedCompany?.companyType === "properties");
+  } = useDaybookFilterState(selectedCompany?.id);
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const shiftDay = useCallback(
     (delta: number) => {

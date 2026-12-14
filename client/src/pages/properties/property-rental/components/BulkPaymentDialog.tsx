@@ -19,6 +19,7 @@ import type { CashAccount, Unit } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
+import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type BulkPaymentResponse = {
@@ -36,7 +37,7 @@ export // ───────────────────────�
 // ──────────────────────────────────────────────────────────
 function BulkPaymentDialog({
   units,
-  cashAccounts,
+  cashAccounts: fallbackAccounts,
   testIdPrefix,
   onClose,
   onSuccess,
@@ -48,6 +49,7 @@ function BulkPaymentDialog({
   onSuccess: () => void;
 }) {
   const apiBase = useApiBase();
+  const cashAccounts = useRentalPaymentAccounts(apiBase, fallbackAccounts);
   const { toast } = useToast();
 
   const today = new Date().toISOString().slice(0, 10);
@@ -101,7 +103,7 @@ function BulkPaymentDialog({
       });
       return (await response.json()) as BulkPaymentResponse;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       bulkRequest.current = null;
       const confirmed = data.results.filter((row) => !row.error && !!row.paymentGroupId);
       const failed = data.results.filter((row) => !!row.error);
@@ -110,6 +112,7 @@ function BulkPaymentDialog({
 
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
 
       if (failed.length > 0 || incomplete) {
         // A bulk call may partially succeed. Never resend already-posted
@@ -163,12 +166,12 @@ function BulkPaymentDialog({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
-            <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties cashbox)" : "Account"}</Label>
+            <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties account)" : "Account"}</Label>
             <AccountSearchSelect
               accounts={cashAccounts}
               value={cashAccountId}
               onChange={setCashAccountId}
-              placeholder="Choose cash/bank account…"
+              placeholder={apiBase === "/api/properties/rental" ? "Select account…" : "Choose cash/bank account…"}
               testId={`select-${testIdPrefix}-bulk-cash`}
             />
           </div>
