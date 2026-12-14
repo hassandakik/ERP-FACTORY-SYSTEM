@@ -102,7 +102,8 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
             <SelectItem value="Offload">Offload</SelectItem>
-            {(model.voucherTypes || []).map((t) => (
+            <SelectItem value="Import PO">Import PO</SelectItem>
+            {(model.voucherTypes || []).filter((t) => t !== "Offload" && t !== "Import PO").map((t) => (
               <SelectItem key={t} value={t}>
                 {t}
               </SelectItem>

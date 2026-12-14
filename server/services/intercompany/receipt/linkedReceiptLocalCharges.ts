@@ -97,7 +97,7 @@ export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,i
       actor:{userId:actor.actorUserId,reason:"Confirmed local offload charges"},lines});
     if(posted.replayed)throw new Error("Local charge payment exists without matching completed receipt; reconcile before retry");
     await tx.insert(intercompanyReceiptLocalChargeVouchers).values({tradeId:data.trade.id,destinationCompanyId:companyId,
-      position,kind:c.kind,amount:c.amount,voucherId:posted.voucher.id});
+      receiptGeneration:sourceRevision??"",position,kind:c.kind,amount:c.amount,voucherId:posted.voucher.id});
     vouchers.push({position,kind:c.kind,amount:c.amount,voucherId:posted.voucher.id});
   }
   const total=sumMoney(charges.map(c=>c.amount)).toFixed(2);

@@ -6,6 +6,9 @@ type Plan = Parameters<typeof verifyLinkedReceiptCorrectionJournals>[0];
 type Candidate = NonNullable<Plan["receipt"]>;
 type Receipt = Pick<Plan,"companyId"|"date"|"basis"|"landedCost"|"inventoryAccountId"|"gitAccountId"|"receiptVoucherId"|"localVoucherId"|"localChargeTotal"> & {
   tradeId: number;
+  chargeGeneration: string | null;
+  requestKey: string;
+  replacement: boolean;
   charges: unknown;
 };
 type JournalHeader = Omit<Candidate,"lines"> & { description: string | null };
@@ -26,7 +29,9 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
       r.posting_date::text AS date, r.accounting_basis AS basis, r.landed_cost::text AS "landedCost",
       r.inventory_account_id AS "inventoryAccountId", r.git_account_id AS "gitAccountId",
       r.receipt_voucher_id AS "receiptVoucherId", r.local_charge_voucher_id AS "localVoucherId",
-      r.local_charge_total::text AS "localChargeTotal", a.payload->'localCharges' AS charges
+      r.local_charge_total::text AS "localChargeTotal", a.payload->'localCharges' AS charges,
+      r.request_key AS "requestKey", EXISTS (SELECT 1 FROM public.intercompany_destination_receipts prior WHERE prior.trade_id=r.trade_id AND prior.id<r.id) AS replacement,
+      (SELECT c.receipt_generation FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=r.local_charge_voucher_id) AS "chargeGeneration"
     FROM public.intercompany_destination_receipts r
     JOIN public.intercompany_trades t ON t.id=r.trade_id AND t.state='active'
       AND t.destination_company_id=r.destination_company_id AND t.relationship_id=r.relationship_id
@@ -102,16 +107,17 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
   const split = records<{ position: number; voucherId: number }>(await tx.execute(sql`
     SELECT c.position, c.voucher_id AS "voucherId" FROM public.intercompany_receipt_local_charge_vouchers c
     WHERE c.trade_id=${receipt.tradeId} AND c.destination_company_id=${companyId}
+      AND c.receipt_generation=${receipt.chargeGeneration}
     ORDER BY c.position
   `)).map(row=>({position:Number(row.position),voucherId:Number(row.voucherId)}));
   const localSteps = split.length
     ? split.map(row=>({ key:"local" as const, position:row.position, id:row.voucherId as number|null,
-        source:"ic-linked-local-offload-charge", sourceId:`${receipt.tradeId}:${row.position}` }))
+        source:"ic-linked-local-offload-charge", sourceId:`${receipt.tradeId}:${row.position}${receipt.chargeGeneration ? ":" + receipt.chargeGeneration : ""}` }))
     : receipt.localVoucherId === null ? [] : [{ key:"local" as const, position:0, id:receipt.localVoucherId as number|null,
         source:"ic-linked-local-offload-charges", sourceId:String(receipt.tradeId) }];
   // Lock linked vouchers in id order to avoid inconsistent lock ordering.
   const steps = [
-    { key:"receipt" as const, position:0, id:receipt.receiptVoucherId, source:"ic-phase5-destination-receipt", sourceId:String(receipt.tradeId) },
+    { key:"receipt" as const, position:0, id:receipt.receiptVoucherId, source:"ic-phase5-destination-receipt", sourceId:String(receipt.tradeId)+(receipt.replacement ? ":"+receipt.requestKey : "") },
     ...localSteps,
   ].sort((a,b)=>(a.id??0)-(b.id??0));
   let receiptDoc: Awaited<ReturnType<typeof journal>> = null;

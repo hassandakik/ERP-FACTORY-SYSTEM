@@ -4,7 +4,11 @@ import { resolvePostedZmwUnitPrices, resolveZmwUnitPrice } from "../shared/posZm
 import { resolvePostedCfaUnitPrices } from "../shared/posCfaMoney";
 import { normalizeOpeningBalanceCurrency } from "../server/services/accounting/openingBalanceCurrency";
 import { projectExportCurrencyRow, summarizeExportCurrencyRows } from "../server/services/accounting/exportCurrency";
-import { payrollPaymentLines, payrollPaymentMeta, payrollPaymentRate } from "../server/services/payroll/payrollPaymentCurrency";
+import {
+  payrollPaymentLines,
+  payrollPaymentMeta,
+  payrollPaymentRate,
+} from "../server/services/payroll/payrollPaymentCurrency";
 
 describe("currency release: unposted POS draft evidence", () => {
   it("rejects an unsupported denomination instead of inventing one", () => {
@@ -30,9 +34,7 @@ describe("currency release: posted price reconstruction", () => {
     expect(resolvePostedZmwUnitPrices([{ quantity: 1, sellingPrice: "96.15" }], 20.8, "2000")[0].toFixed(2)).toBe(
       "2000.00"
     );
-    expect(resolvePostedZmwUnitPrices([{ quantity: 1, rate: "96.15" }], 20.8, "1900")[0].toFixed(2)).toBe(
-      "1999.92"
-    );
+    expect(resolvePostedZmwUnitPrices([{ quantity: 1, rate: "96.15" }], 20.8, "1900")[0].toFixed(2)).toBe("1999.92");
     expect(resolvePostedZmwUnitPrices([{ quantity: 1, rate: "0.01" }], 20, "1")[0].toFixed(2)).toBe("0.20");
     expect(resolvePostedZmwUnitPrices([{ quantity: 1, rate: "2.34" }], 2, "5")[0].toFixed(2)).toBe("4.68");
     expect(() => resolveZmwUnitPrice({ quantity: 1, rate: null }, 20, true)).toThrow();
@@ -159,7 +161,11 @@ describe("currency release: payroll payment safeguards", () => {
       "A payroll payment requires positive debits and one funding credit."
     );
     expect(() =>
-      payrollPaymentLines([{ employeeId: 1, debit: "100" }, funding, { ledgerAccountId: 3, credit: "1" }], "21.5", "native")
+      payrollPaymentLines(
+        [{ employeeId: 1, debit: "100" }, funding, { ledgerAccountId: 3, credit: "1" }],
+        "21.5",
+        "native"
+      )
     ).toThrow("A payroll payment requires positive debits and one funding credit.");
   });
 });

@@ -318,7 +318,11 @@
       "checksum": "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
     },
     {
-      "id": "0080_pos_draft_currency",
+      "id": "0080_linked_periodic_offload_reversal",
+      "checksum": "bf4912c3cb99e053e0d3fd35724b3c9aa492657d6e4a58b9aacb3e9e85f8088d"
+    },
+    {
+      "id": "0081_pos_draft_currency",
       "checksum": "a946991348729eb5af44639efb1060b619cb3402a3c25ace37815ac78b0c88d4"
     }
   ]

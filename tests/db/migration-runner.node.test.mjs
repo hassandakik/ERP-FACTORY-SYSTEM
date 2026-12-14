@@ -318,10 +318,10 @@ describe("upgrade from 0077 as a restricted database owner", { skip: pgSkip }, (
   });
 });
 
-describe("POS draft currency upgrade 0080", { skip: pgSkip }, () => {
+describe("POS draft currency upgrade 0081", { skip: pgSkip }, () => {
   it("preserves legacy draft denomination as unknown, widens rates, and records new quotes exactly", async () => {
     const db = await createDatabase("draftcurrency");
-    const prefix = loadMigrations().filter((m) => m.number <= 79);
+    const prefix = loadMigrations().filter((m) => m.number <= 80);
     const oldRegistry = fixtureRegistry(Object.fromEntries(prefix.map((m) => [m.file, m.sql])));
     const installed = runner(["apply"], { db, env: { ...APPLY, ERP_MIGRATIONS_DIR: oldRegistry } });
     assert.equal(installed.status, 0, installed.out);
