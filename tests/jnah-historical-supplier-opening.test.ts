@@ -1,9 +1,10 @@
 import { PgDialect } from "drizzle-orm/pg-core";
-import type { SQL } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { db } from "../server/db";
 import { readJnahHistoricalSupplierOpening } from "../server/services/accounting/balances/readJnahHistoricalSupplierOpening";
 
-const execute = vi.fn<(query: SQL) => Promise<readonly { amount: string }[]>>();
+// The reader's only database call is db.execute; the spy answers it and records the query.
+let execute: MockInstance;
 
 describe("JNAH historical supplier opening", () => {
   beforeEach(() => {
@@ -12,8 +13,8 @@ describe("JNAH historical supplier opening", () => {
   afterEach(() => execute.mockRestore());
 
   it("restores the audited opening only before the dated replacement vouchers", async () => {
-    execute.mockResolvedValue([{ amount: "43155.00" }]);
-    expect(await readJnahHistoricalSupplierOpening(17, "2026-11-30", execute)).toBe(43155);
+    execute.mockResolvedValue({ rows: [{ amount: "43155.00" }] });
+    expect(await readJnahHistoricalSupplierOpening(17, "2026-11-30")).toBe(43155);
     const { sql, params } = new PgDialect().sqlToQuery(execute.mock.calls[0][0]);
     expect(params).toEqual([17]);
     expect(sql).toContain("JNAH-17-SETTLEMENT-20261201");
@@ -24,15 +25,15 @@ describe("JNAH historical supplier opening", () => {
       [17, null],
       [18, "2026-11-30"],
     ] as const) {
-      expect(await readJnahHistoricalSupplierOpening(company, day, execute)).toBe(0);
+      expect(await readJnahHistoricalSupplierOpening(company, day)).toBe(0);
     }
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
   it("uses the current master when audited replacement evidence is absent or ambiguous", async () => {
-    execute.mockResolvedValueOnce([]);
-    execute.mockResolvedValueOnce([{ amount: "43155.00" }, { amount: "43155.00" }]);
-    expect(await readJnahHistoricalSupplierOpening(17, "2026-11-30", execute)).toBe(0);
-    expect(await readJnahHistoricalSupplierOpening(17, "2026-11-30", execute)).toBe(0);
+    execute.mockResolvedValueOnce({ rows: [] });
+    execute.mockResolvedValueOnce({ rows: [{ amount: "43155.00" }, { amount: "43155.00" }] });
+    expect(await readJnahHistoricalSupplierOpening(17, "2026-11-30")).toBe(0);
+    expect(await readJnahHistoricalSupplierOpening(17, "2026-11-30")).toBe(0);
   });
 });

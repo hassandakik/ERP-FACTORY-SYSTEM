@@ -1,18 +1,14 @@
-import { sql, type SQL } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { roundCents } from "../../../lib/money";
 
 /** The Dec 1 repair moved an existing payable from the master opening into
  * posted vouchers. Prior snapshots must retain the audited opening until the
  * replacement postings enter the date range. */
-export async function readJnahHistoricalSupplierOpening(
-  companyId: number,
-  asOf: string | null,
-  readRows?: (query: SQL) => Promise<readonly { amount: string }[]>
-): Promise<number> {
+export async function readJnahHistoricalSupplierOpening(companyId: number, asOf: string | null): Promise<number> {
   if (companyId !== 17 || !asOf || asOf >= "2026-12-01") return 0;
 
-  const query = sql`
+  const result = await db.execute<{ amount: string }>(sql`
     SELECT (purchase.total_amount + settlement.total_amount)::text AS amount
     FROM audit_log repair
     JOIN suppliers s ON s.company_id=repair.company_id AND s.id=repair.record_id
@@ -38,7 +34,6 @@ export async function readJnahHistoricalSupplierOpening(
         WHERE newer.company_id=repair.company_id AND newer.table_name='suppliers'
           AND newer.record_id=s.id AND newer.id>repair.id AND newer.changes ? 'openingBalance'
       )
-  `;
-  const rows = readRows ? await readRows(query) : (await db.execute<{ amount: string }>(query)).rows;
-  return rows.length === 1 ? roundCents(rows[0].amount) : 0;
+  `);
+  return result.rows.length === 1 ? roundCents(result.rows[0].amount) : 0;
 }
