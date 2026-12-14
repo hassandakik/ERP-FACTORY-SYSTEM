@@ -75,9 +75,41 @@ describe("archiveCompanyLocation", () => {
         message: "This location still has stock. Move or remove all stock before deleting the location.",
         inventoryRows: 1,
         inStockBales: 0,
+        retailInventoryRows: 0,
       },
     });
     await pool.query("DELETE FROM inventory WHERE location_id=$1", [location.id]);
+  });
+
+  it("refuses nonzero retail stock even when positive and negative variant quantities offset", async () => {
+    const location = await newLocation("Retail Stocked Depot");
+    const product = await pool.query(
+      "INSERT INTO retail_products (company_id, code, name) VALUES ($1, 'LOCSVC-RETAIL', 'Retail test') RETURNING id",
+      [ctx.companyId]
+    );
+    const productId = product.rows[0].id;
+    try {
+      const variants = await pool.query(
+        `INSERT INTO retail_product_variants (company_id, product_id, size, barcode)
+         VALUES ($1, $2, 'S', 'LOCSVC-RETAIL-S'), ($1, $2, 'M', 'LOCSVC-RETAIL-M') RETURNING id`,
+        [ctx.companyId, productId]
+      );
+      await pool.query(
+        `INSERT INTO retail_variant_inventory (company_id, location_id, variant_id, quantity)
+         VALUES ($1, $2, $3, 2), ($1, $2, $4, -2)`,
+        [ctx.companyId, location.id, variants.rows[0].id, variants.rows[1].id]
+      );
+      expect(await refusal(archive(ctx.companyId, String(location.id)))).toMatchObject({
+        status: 409,
+        body: { retailInventoryRows: 2 },
+      });
+      const current = await pool.query("SELECT active, deleted_at FROM locations WHERE id=$1", [location.id]);
+      expect(current.rows[0]).toEqual({ active: true, deleted_at: null });
+      await pool.query("UPDATE retail_variant_inventory SET quantity=0 WHERE location_id=$1", [location.id]);
+      expect(await archive(ctx.companyId, String(location.id))).toMatchObject({ id: location.id });
+    } finally {
+      await pool.query("DELETE FROM retail_products WHERE id=$1", [productId]);
+    }
   });
 
   it("archives an empty location with its audit row, then treats it as gone", async () => {
