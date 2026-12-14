@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { ImportPreviewRow } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 type ImportDialogProps = {
   applyImport: () => void;
@@ -76,7 +77,7 @@ export function ImportDialog({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={downloadImportTemplate}
+                  onClick={voidAsync(downloadImportTemplate)}
                   data-testid="button-download-template"
                 >
                   <FileDown className="h-4 w-4 me-1" />
@@ -90,7 +91,7 @@ export function ImportDialog({
                 onDrop={(event) => {
                   event.preventDefault();
                   const file = event.dataTransfer.files[0];
-                  if (file) handleImportFile(file);
+                  if (file) void handleImportFile(file);
                 }}
               >
                 <input
@@ -101,7 +102,7 @@ export function ImportDialog({
                   data-testid="input-import-file"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
-                    if (file) handleImportFile(file);
+                    if (file) void handleImportFile(file);
                     event.target.value = "";
                   }}
                 />
@@ -125,7 +126,7 @@ export function ImportDialog({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={exportPreviewExcel}
+                    onClick={voidAsync(exportPreviewExcel)}
                     data-testid="button-export-preview-excel"
                   >
                     <FileDown className="h-3 w-3 me-1" />
@@ -134,7 +135,7 @@ export function ImportDialog({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={exportPreviewPDF}
+                    onClick={voidAsync(exportPreviewPDF)}
                     data-testid="button-export-preview-pdf"
                   >
                     <FileDown className="h-3 w-3 me-1" />

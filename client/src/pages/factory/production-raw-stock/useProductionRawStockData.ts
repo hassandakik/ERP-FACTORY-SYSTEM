@@ -130,8 +130,8 @@ export function useProductionRawStockData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/available-containers"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/available-containers"] });
       setOffloadDialogOpen(false);
       toast({ title: "Offloaded", description: "Container offloaded successfully." });
     },
@@ -152,7 +152,7 @@ export function useProductionRawStockData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       setAdjustDialogOpen(false);
       toast({ title: "Saved", description: "Stock adjustment recorded." });
     },
@@ -165,7 +165,7 @@ export function useProductionRawStockData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       setDeductDialogOpen(false);
       toast({ title: "Deducted", description: "Stock deducted successfully." });
     },
@@ -180,8 +180,8 @@ export function useProductionRawStockData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       setAddToBatchOpen(false);
       toast({ title: "Added", description: "Added to batch successfully." });
     },
@@ -194,8 +194,8 @@ export function useProductionRawStockData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       toast({ title: "Deleted", description: "Mix batch deleted." });
     },
     onError: (err: ClientErrorLike) => {

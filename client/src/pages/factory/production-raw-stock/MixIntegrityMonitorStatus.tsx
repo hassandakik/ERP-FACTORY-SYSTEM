@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { MixPhase7MonitorStatus } from "@/pages/factory/production-raw-stock/useMixIntegrityAuditState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function MixIntegrityMonitorStatus({
   handleRefreshMonitor,
@@ -25,7 +26,7 @@ export function MixIntegrityMonitorStatus({
           type="button"
           variant="outline"
           size="sm"
-          onClick={handleRefreshMonitor}
+          onClick={voidAsync(handleRefreshMonitor)}
           disabled={isRefreshingMonitor}
           data-testid="button-refresh-mix-integrity-status"
         >

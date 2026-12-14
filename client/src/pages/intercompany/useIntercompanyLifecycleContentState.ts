@@ -87,13 +87,14 @@ export function useIntercompanyLifecycleContentState({
     setSelectedTradeId(matching?.tradeId ?? null);
   }, [physicalContainerId, query.data]);
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
-    queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
-    if (physicalContainerId) queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
+    void queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+    if (physicalContainerId)
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
     });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
     });
   };
@@ -181,8 +182,8 @@ export function useIntercompanyLifecycleContentState({
       });
       setProfitNettingConfirmed(false);
       refresh();
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
     },
     onError: (error: Error) =>
       toast({ title: "Accounting normalization refused", description: error.message, variant: "destructive" }),
@@ -208,9 +209,9 @@ export function useIntercompanyLifecycleContentState({
       setSelectedTradeId(null);
       setDeleteBothConfirmed(false);
       refresh();
-      queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
     },
     onError: (error: Error) =>
       toast({ title: "Linked deletion refused", description: error.message, variant: "destructive" }),

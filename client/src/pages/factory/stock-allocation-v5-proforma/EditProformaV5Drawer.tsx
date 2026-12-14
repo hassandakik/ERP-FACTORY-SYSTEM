@@ -13,6 +13,7 @@ import { EditProformaV5LinesTable } from "./EditProformaV5LinesTable";
 import { EditProformaV5StockToolbar } from "./EditProformaV5StockToolbar";
 import { CATALOG_TRIGGER, V5_EDIT_ACTIVE_SWITCH } from "../shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function EditProformaV5Drawer(props: Props) {
   const m = useEditProformaV5DrawerModel(props);
@@ -72,7 +73,7 @@ export default function EditProformaV5Drawer(props: Props) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 text-center" role="alert">
           <AlertTriangle className="h-6 w-6 text-destructive" />
           <p className="text-sm text-destructive">Could not load this proforma: {m.proformaQuery.error.message}</p>
-          <Button variant="outline" onClick={() => m.proformaQuery.refetch()}>
+          <Button variant="outline" onClick={voidAsync(() => m.proformaQuery.refetch())}>
             Retry
           </Button>
         </div>

@@ -10,6 +10,7 @@ import { localISODate } from "./retailSupplierImportSpreadsheet";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Account = { id: number; name: string; type: "bank" | "cash" };
 type Payment = {
@@ -207,7 +208,7 @@ function PaymentHistoryLine({ view, p }: { view: PaymentView; p: Payment }) {
         </p>
       ) : (
         canPay && (
-          <Button size="sm" variant="outline" disabled={locked} onClick={() => reversePayment(view, p)}>
+          <Button size="sm" variant="outline" disabled={locked} onClick={voidAsync(() => reversePayment(view, p))}>
             {t("retail.retailSackPayments.reversePayment")}
           </Button>
         )
@@ -296,7 +297,7 @@ function NewPayment({ view }: { view: PaymentView }) {
         disabled={
           locked || !valid || !date || !factory || !retail || reference.trim().length < 5 || evidence.trim().length < 8
         }
-        onClick={() => recordPayment(view)}
+        onClick={voidAsync(() => recordPayment(view))}
       >
         {tNode("retail.retailSackPayments.recordUsd", { total })}
       </Button>

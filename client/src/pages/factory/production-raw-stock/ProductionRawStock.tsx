@@ -189,8 +189,8 @@ export default function ProductionRawStock() {
         open={createMixBatchOpen}
         onOpenChange={setCreateMixBatchOpen}
         onCreated={() => {
-          queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-          queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+          void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+          void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
         }}
       />
 

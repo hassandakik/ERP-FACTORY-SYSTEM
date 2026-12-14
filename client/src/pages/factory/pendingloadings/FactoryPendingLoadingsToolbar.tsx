@@ -10,6 +10,7 @@ import type { SetStateAction } from "react";
 import type { QueryClient } from "@tanstack/query-core";
 import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryPendingLoadingsToolbar({
   searchTerm,
@@ -85,7 +86,9 @@ export function FactoryPendingLoadingsToolbar({
         className="h-10 w-10 shrink-0 rounded-xl"
         title="Refresh pending loadings"
         aria-label="Refresh pending loadings"
-        onClick={() => queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) })}
+        onClick={voidAsync(() =>
+          queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) })
+        )}
         data-testid="button-refresh-pending-loadings"
       >
         <RefreshCw className="h-4 w-4" />

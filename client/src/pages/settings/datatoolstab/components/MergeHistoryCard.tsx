@@ -25,6 +25,7 @@ import type { MergeLogEntry } from "../types";
 import { MergeHistoryTable } from "./MergeHistoryTable";
 import { RestoreMergedItemDialog } from "./RestoreMergedItemDialog";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -59,9 +60,9 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       if (!res.ok) throw new Error(data.message || "Unmerge failed");
       toast({ title: "Unmerge complete", description: data.message });
       setUnmergeTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
       toast({ title: "Unmerge failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -81,9 +82,9 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       if (!res.ok) throw new Error(data.message || "Restore failed");
       toast({ title: "Item restored", description: data.message });
       setHistoricalRestoreTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
       toast({ title: "Restore failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -139,7 +140,11 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
               <AlertDialogCancel disabled={isUnmerging} data-testid="button-unmerge-cancel">
                 Cancel
               </AlertDialogCancel>
-              <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
+              <AlertDialogAction
+                onClick={voidAsync(handleUnmerge)}
+                disabled={isUnmerging}
+                data-testid="button-unmerge-confirm"
+              >
                 {isUnmerging ? (
                   <>
                     <Loader2 className="h-4 w-4 me-2 animate-spin" />
@@ -207,7 +212,11 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
             <AlertDialogCancel disabled={isUnmerging} data-testid="button-unmerge-cancel">
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
+            <AlertDialogAction
+              onClick={voidAsync(handleUnmerge)}
+              disabled={isUnmerging}
+              data-testid="button-unmerge-confirm"
+            >
               {isUnmerging ? (
                 <>
                   <Loader2 className="h-4 w-4 me-2 animate-spin" />
@@ -259,7 +268,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleHistoricalRestore}
+              onClick={voidAsync(handleHistoricalRestore)}
               disabled={isHistoricalRestoring}
               data-testid="button-hist-restore-confirm"
             >

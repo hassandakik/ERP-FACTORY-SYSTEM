@@ -217,7 +217,7 @@ export function useERPRunPayrollStateModel() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
       toast({ title: "Draft saved", description: "Payroll saved as draft. Go to History to pay it." });
       setStep(1);
       setSelectedWorkers(new Set());

@@ -19,6 +19,7 @@ import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { voidAsync } from "@/lib/voidAsync";
 export function useGITContainersState({ embedded = false }: { embedded?: boolean } = {}) {
   const formatDisplayUsd = useDisplayUsdFormatter();
   const { data: user, isLoading: userLoading } = useQuery(authenticatedUserQueryOptions());
@@ -96,7 +97,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
 
   const { importMutation, undoImportMutation } = useGITContainersData({
     isSupplierPartner: selectedCompany?.companyType === "supplier_partner",
-    refetch,
+    refetch: voidAsync(refetch),
     toast,
     setImportResult,
   });

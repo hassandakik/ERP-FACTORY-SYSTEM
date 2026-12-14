@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
 import { useMergeBaleProductsState } from "./useMergeBaleProductsState";
 import { labelled } from "../shared/factoryA11yProps";
+import { voidAsync } from "@/lib/voidAsync";
 
 const BACK_BUTTON = labelled("Back", "button-back");
 
@@ -174,7 +175,7 @@ export default function MergeBaleProducts() {
           ) : isError ? (
             <div className="rounded-md border p-6 text-center space-y-2">
               <p className="text-sm text-muted-foreground">{(error as Error)?.message || "Failed to load products"}</p>
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
                 Try Again
               </Button>
             </div>

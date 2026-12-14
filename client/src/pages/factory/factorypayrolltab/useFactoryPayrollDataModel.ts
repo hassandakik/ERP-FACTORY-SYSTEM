@@ -178,10 +178,10 @@ export function useFactoryPayrollDataModel() {
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Payroll generated", description: `${data.created} records created` });
       setRunOpen(false);
       setPreviewOpen(false);

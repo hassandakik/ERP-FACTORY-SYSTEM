@@ -68,7 +68,7 @@ export function useDeductionsViewState() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
       toast({ title: "Deduction recorded" });
       setAddOpen(false);
       setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
@@ -93,7 +93,7 @@ export function useDeductionsViewState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
       toast({ title: "Deduction deleted" });
       setDeleteTarget(null);
     },

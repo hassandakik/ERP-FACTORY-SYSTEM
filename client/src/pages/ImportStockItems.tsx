@@ -12,6 +12,7 @@ import { UpdateCategoriesTab } from "./import-stock-items/UpdateCategoriesTab";
 import { NewItemsTab } from "./ImportStockItemsNewItemsTab";
 import { useBarcodesTabState } from "./ImportStockItemsUseBarcodesTabState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 const STOCK_IMPORT_TABS = ["items", "barcodes", "categories"] as const;
 type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
@@ -62,7 +63,11 @@ function BarcodesTab() {
             </p>
           </div>
 
-          <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-barcode-template">
+          <Button
+            variant="outline"
+            onClick={voidAsync(downloadTemplate)}
+            data-testid="button-download-barcode-template"
+          >
             <Download className="h-4 w-4 me-2" />
             Download Template
           </Button>
@@ -74,7 +79,7 @@ function BarcodesTab() {
               ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls"
-              onChange={handleFileChange}
+              onChange={voidAsync(handleFileChange)}
               disabled={isProcessing}
               data-testid="input-barcode-file-upload"
             />
@@ -170,7 +175,7 @@ function BarcodesTab() {
 
             <div className="flex gap-4 mt-4">
               <Button
-                onClick={handleImport}
+                onClick={voidAsync(handleImport)}
                 disabled={isProcessing || validCount === 0 || !!result}
                 data-testid="button-import-barcodes"
               >

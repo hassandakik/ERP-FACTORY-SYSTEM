@@ -10,6 +10,7 @@ import { fmtNum } from "./utils";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
 import { labelled } from "../shared/factoryA11yProps";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 export { FactoryPendingInvoiceContainerForm } from "./FactoryPendingInvoiceContainerForm";
 
 export function FactoryPendingInvoiceVerifyCardSection({
@@ -78,9 +79,9 @@ export function FactoryPendingInvoiceVerifyCardSection({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={async () => {
+                      onClick={voidAsync(async () => {
                         if (await confirmDestructive("Delete")) removeChargeMutation.mutate(charge.id);
-                      }}
+                      })}
                       disabled={removeChargeMutation.isPending || !canChange}
                       title={recordChanges.reason ?? undefined}
                       {...labelled("Delete", `button-remove-charge-${charge.id}`)}

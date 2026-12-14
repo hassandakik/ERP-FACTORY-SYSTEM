@@ -10,6 +10,7 @@ import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { RevisionHistoryLines } from "./RevisionHistoryLines";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 type RevisionHistoryPanelProps = {
   editVoucherId: number | null;
@@ -80,17 +81,17 @@ export function RevisionHistoryPanel({
                       <Switch
                         aria-label="Reference Only"
                         checked={revision.optional}
-                        onCheckedChange={async (checked) => {
+                        onCheckedChange={voidAsync(async (checked) => {
                           try {
                             await apiRequest("PATCH", `/api/stock-transfer-revisions/${revision.id}/optional`, {
                               optional: checked,
                             });
                           } finally {
-                            queryClient.invalidateQueries({
+                            void queryClient.invalidateQueries({
                               queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
                             });
                           }
-                        }}
+                        })}
                         data-testid={`switch-revision-optional-${revision.id}`}
                       />
                     </div>
@@ -99,7 +100,7 @@ export function RevisionHistoryPanel({
                       variant="ghost"
                       className="text-destructive hover:text-destructive"
                       aria-label="Delete"
-                      onClick={async () => {
+                      onClick={voidAsync(async () => {
                         if (
                           !(await confirmAction({
                             title: `Delete Rev ${revision.revisionNumber}? This cannot be undone.`,
@@ -108,10 +109,10 @@ export function RevisionHistoryPanel({
                         )
                           return;
                         await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
-                        queryClient.invalidateQueries({
+                        void queryClient.invalidateQueries({
                           queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
                         });
-                      }}
+                      })}
                       data-testid={`button-delete-revision-${revision.id}`}
                     >
                       <Trash2 className="h-4 w-4" />

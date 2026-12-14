@@ -125,7 +125,7 @@ function printAttendanceSheet(
     );
     openPrintWindow(html);
   } else if (printDialog === "excel-blank") {
-    exportWeeklyExcel({
+    void exportWeeklyExcel({
       workers: data?.workers ?? [],
       weekDays,
       shift,
@@ -136,7 +136,7 @@ function printAttendanceSheet(
       selectedDate,
     });
   } else if (printDialog === "excel-results") {
-    exportWeeklyExcel({
+    void exportWeeklyExcel({
       workers: data?.workers ?? [],
       weekDays,
       shift,

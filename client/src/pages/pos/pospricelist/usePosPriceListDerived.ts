@@ -209,9 +209,9 @@ export function usePosPriceListDerived(
     },
     onSuccess: () => {
       if (isAllMode) {
-        queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
       } else {
-        queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", selectedLocationId] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", selectedLocationId] });
       }
       toast({ title: t("pos.usePosPriceListDerived.priceUpdated") });
       const current = editingItemRef.current;

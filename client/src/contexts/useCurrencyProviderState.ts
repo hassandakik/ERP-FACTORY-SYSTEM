@@ -42,7 +42,7 @@ export function useCurrencyProviderState() {
       await apiRequest("PUT", "/api/user-preferences", { preferredCurrency: currency });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
+      void queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
     },
   });
 

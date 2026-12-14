@@ -15,6 +15,7 @@ import { exportFileName } from "@/lib/exportFile";
 import { PeriodFilter, type PeriodPreset } from "@/components/ui/period-filter";
 import { EmptyState } from "@/components/ui/page-state";
 import { money, read, type Dashboard, type Line } from "./UnifiedAccountingDashboardTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function Details({ title, rows }: { title: string; rows: Line[] }) {
   return (
@@ -193,7 +194,7 @@ export function UnifiedAccountingDashboardCardSection({
               setAsOfDate(value.toDate);
             }}
           />
-          <Button variant="outline" disabled={data.isFetching} onClick={() => data.refetch()}>
+          <Button variant="outline" disabled={data.isFetching} onClick={voidAsync(() => data.refetch())}>
             Refresh
           </Button>
           <ExportButton kind="csv" disabled={!x || data.isError} onClick={csv} />

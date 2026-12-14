@@ -45,10 +45,10 @@ export function useRawStockPartialOffloadScan({
         toast({ title: "Nothing to fix", description: "All partial-offload containers already have correct costs." });
         return;
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/partial-offload-scan"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/partial-offload-scan"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       toast({
         title: "Partial-offload costs corrected",
         description: `Fixed ${data.applied} container(s). ${data.skipped} skipped.`,

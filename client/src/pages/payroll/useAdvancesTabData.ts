@@ -136,8 +136,8 @@ export function useAdvancesTabData() {
     },
     onSuccess: () => {
       toast({ title: "Created", description: "Salary advance created successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       setAdvanceDialogOpen(false);
       advanceForm.reset();
     },

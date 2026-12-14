@@ -92,7 +92,7 @@ export function usePerEmployeeViewState() {
     onSuccess: () => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey(
           "/api/factory/employee-attendance/employee",
           selectedCompany?.id,

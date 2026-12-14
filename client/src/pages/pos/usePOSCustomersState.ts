@@ -117,7 +117,7 @@ export function usePOSCustomersState() {
         title: mt("pos.usePOSCustomersState.created"),
         description: mt("pos.usePOSCustomersState.customerCreatedSuccessfully"),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] });
       setIsCreateOpen(false);
       form.reset({ legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" });
     },

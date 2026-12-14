@@ -12,6 +12,7 @@ import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
 import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -95,7 +96,12 @@ export function OfflinePrepPanelContent() {
                 {t("offlineVault.lock")}
               </Button>
             ) : (
-              <Button size="sm" variant="outline" disabled={vaultPassphrase.length < 12} onClick={handleUnlock}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={vaultPassphrase.length < 12}
+                onClick={voidAsync(handleUnlock)}
+              >
                 {t("offlineVault.unlock")}
               </Button>
             )}
@@ -105,7 +111,7 @@ export function OfflinePrepPanelContent() {
 
       {/* Action button */}
       <Button
-        onClick={handlePrepare}
+        onClick={voidAsync(handlePrepare)}
         disabled={running || !isOnline}
         className="w-full sm:w-auto"
         data-testid="button-prepare-offline"

@@ -40,10 +40,17 @@ beforeEach(() => {
     dispose: camera.dispose,
   };
   stopTrack = vi.fn();
-  const track = { stop: stopTrack, getCapabilities: () => ({ torch: true }), applyConstraints: vi.fn(async () => {}) };
+  const track = {
+    stop: stopTrack,
+    getCapabilities: () => ({ torch: true }),
+    applyConstraints: vi.fn(async () => undefined),
+  };
   getUserMedia = vi.fn(async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
-  Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: vi.fn(async () => {}) });
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    value: vi.fn(async () => undefined),
+  });
   Object.defineProperty(HTMLMediaElement.prototype, "readyState", { configurable: true, get: () => 2 });
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
 });
@@ -157,7 +164,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     const track = {
       stop: stopTrack,
       getCapabilities: () => ({ torch: true }),
-      applyConstraints: vi.fn(async () => {}),
+      applyConstraints: vi.fn(async () => undefined),
       addEventListener: vi.fn((name: string, handler: () => void) => {
         if (name === "ended") ended = handler;
       }),
@@ -207,7 +214,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
   });
 
   it("turns the camera light on through the video track", async () => {
-    const applyConstraints = vi.fn(async () => {});
+    const applyConstraints = vi.fn(async () => undefined);
     const track = { stop: stopTrack, getCapabilities: () => ({ torch: true }), applyConstraints };
     getUserMedia.mockImplementation(async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
     await startScanner();

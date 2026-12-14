@@ -3,6 +3,7 @@ import {useMutation,useQuery} from "@tanstack/react-query";
 import {Button} from "@/components/ui/button";
 import {apiRequest,getAppDate} from "@/lib/queryClient";
 import {API} from "./PropertiesIntercompanyPOImportTypes";
+import { voidAsync } from "@/lib/voidAsync";
 type Row={companyId:number;name:string;originalChildAccountId:number;propertiesReceivableId:number;formerReceivableId:number};
 type Preview={digest:string;data:{asOf:string;plan:{held:boolean;signedTransferTotal:string;rows:{companyId:number;carryBalance:string;heldReasons:string[]}[]};mappings:Row[]}};
 type Status={committed:boolean;preview?:Preview;result?:{id:number;payload:{signedTransferTotal:string;rows:Row[]}}};
@@ -19,7 +20,7 @@ export function PropertiesCreditHandoverPanel({erpCompanyId}:{erpCompanyId:numbe
  return <section className="rounded border p-3 space-y-3 text-sm">
   <h3 className="font-semibold">Restore original child credit accounts</h3>
   <p>Keep the existing child ledger IDs and balances. Carry the original parent receivables into Properties using balanced, dated journals. Original statements and the completed OTW migration remain intact.</p>
-  <Button variant="outline" disabled={status.isFetching||commit.isPending} onClick={async()=>{setReviewed("");const r=await status.refetch();if(r.isSuccess)setNeedsStatus(false)}}>{status.isFetching?"Reviewing accounts…":"Preview / check credit handover"}</Button>
+  <Button variant="outline" disabled={status.isFetching||commit.isPending} onClick={voidAsync(async()=>{setReviewed("");const r=await status.refetch();if(r.isSuccess)setNeedsStatus(false)})}>{status.isFetching?"Reviewing accounts…":"Preview / check credit handover"}</Button>
   {status.error&&<p role="alert" className="text-destructive">{status.error.message}</p>}
   {result?<p>Committed credit handover #{result.id}: USD {result.payload.signedTransferTotal}; {result.payload.rows.length} original child accounts retained.</p>:p&&<>
    <p className="font-medium">Total receivables to carry: USD {p.data.plan.signedTransferTotal}</p>

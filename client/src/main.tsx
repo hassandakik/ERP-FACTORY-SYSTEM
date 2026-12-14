@@ -255,7 +255,7 @@ if ("serviceWorker" in navigator) {
         })
       );
     } else if (event?.data?.type === "TRIGGER_SYNC") {
-      import("./lib/featureFlags").then(({ OFFLINE_MODE_ENABLED }) => {
+      void import("./lib/featureFlags").then(({ OFFLINE_MODE_ENABLED }) => {
         if (OFFLINE_MODE_ENABLED) {
           import("./lib/syncEngine")
             .then(({ runSync }) => runSync())

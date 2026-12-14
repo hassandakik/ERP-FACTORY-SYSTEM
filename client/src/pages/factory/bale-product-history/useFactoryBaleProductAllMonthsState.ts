@@ -100,7 +100,7 @@ export function useFactoryBaleProductAllMonthsState() {
   };
 
   const handleWeightSuccess = () => {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey(
         "/api/factory/bale-product-history",
         selectedCompany?.id,
@@ -110,7 +110,7 @@ export function useFactoryBaleProductAllMonthsState() {
         "all"
       ),
     });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey("/api/factory/bale-product-history", selectedCompany?.id, productId, locationId, year),
     });
   };

@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdvancesTabState } from "./useAdvancesTabState";
+import { voidAsync } from "@/lib/voidAsync";
 export { AdvancesTabTabsContentSection } from "./AdvancesTabTabsContentSection";
 
 export function AdvancesTabTabsContentSection2({
@@ -95,7 +96,10 @@ export function AdvancesTabDialogSection({
           <DialogDescription>Record a cash advance given to a worker.</DialogDescription>
         </DialogHeader>
         <Form {...advanceForm}>
-          <form onSubmit={advanceForm.handleSubmit((data) => advanceMutation.mutate(data))} className="space-y-4">
+          <form
+            onSubmit={voidAsync(advanceForm.handleSubmit((data) => advanceMutation.mutate(data)))}
+            className="space-y-4"
+          >
             <FormField
               control={advanceForm.control}
               name="employeeId"

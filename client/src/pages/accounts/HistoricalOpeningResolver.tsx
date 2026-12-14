@@ -69,11 +69,11 @@ export function HistoricalOpeningResolver() {
         delete next[key];
         return next;
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/unresolved-openings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/readiness"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/cash-bank-revaluation"] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/unresolved-openings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/readiness"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/cash-bank-revaluation"] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
     },
     onError: (error: ClientErrorLike) => {
       toast({

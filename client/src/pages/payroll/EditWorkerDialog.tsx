@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import type { WorkerRecordsController } from "./useWorkerRecords";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function EditWorkerDialog({
   recordChanges,
@@ -37,11 +38,13 @@ export function EditWorkerDialog({
         <Form {...editWorkerForm}>
           <form
             noValidate
-            onSubmit={editWorkerForm.handleSubmit((data) => {
-              if (selectedWorkerForEdit) {
-                updateWorkerMutation.mutate(data);
-              }
-            })}
+            onSubmit={voidAsync(
+              editWorkerForm.handleSubmit((data) => {
+                if (selectedWorkerForEdit) {
+                  updateWorkerMutation.mutate(data);
+                }
+              })
+            )}
             className="space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

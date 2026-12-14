@@ -21,6 +21,7 @@ import { todayStr } from "../factory/factorynetposition/utils";
 import { EditAccountOpeningBalanceFields } from "./EditAccountOpeningBalanceFields";
 import { EditAccountParentGroupField } from "./EditAccountParentGroupField";
 import { EditAccountDialogActions } from "./EditAccountDialogActions";
+import { voidAsync } from "@/lib/voidAsync";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -87,25 +88,27 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
           {alterSelectedAccount && (
             <Form {...editForm}>
               <form
-                onSubmit={editForm.handleSubmit((data) => {
-                  // The directory may contain normalized display metadata or a legacy
-                  // group assignment. A name edit must not resubmit any of that.
-                  const changed: Partial<typeof data> = Object.fromEntries(
-                    Object.entries(data).filter(([key]) => dirtyFields[key as keyof typeof data])
-                  );
-                  if ("openingBalance" in changed || "openingBalanceSide" in changed) {
-                    changed.openingBalance = data.openingBalance;
-                    changed.openingBalanceSide = data.openingBalanceSide;
-                  }
-                  if (Object.keys(changed).length === 0) {
-                    model.closeEditAccountDialog();
-                    return;
-                  }
-                  updateLedgerMutation.mutate(
-                    { id: alterSelectedAccount.accountId, ...changed },
-                    { onSuccess: () => model.closeEditAccountDialog() }
-                  );
-                })}
+                onSubmit={voidAsync(
+                  editForm.handleSubmit((data) => {
+                    // The directory may contain normalized display metadata or a legacy
+                    // group assignment. A name edit must not resubmit any of that.
+                    const changed: Partial<typeof data> = Object.fromEntries(
+                      Object.entries(data).filter(([key]) => dirtyFields[key as keyof typeof data])
+                    );
+                    if ("openingBalance" in changed || "openingBalanceSide" in changed) {
+                      changed.openingBalance = data.openingBalance;
+                      changed.openingBalanceSide = data.openingBalanceSide;
+                    }
+                    if (Object.keys(changed).length === 0) {
+                      model.closeEditAccountDialog();
+                      return;
+                    }
+                    updateLedgerMutation.mutate(
+                      { id: alterSelectedAccount.accountId, ...changed },
+                      { onSuccess: () => model.closeEditAccountDialog() }
+                    );
+                  })
+                )}
                 className="space-y-4 mt-1"
                 noValidate
               >

@@ -20,6 +20,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
+import { voidAsync } from "@/lib/voidAsync";
 
 const EMPTY_DRAFT: LoadedItemDraft = {
   barcode: "",
@@ -174,7 +175,7 @@ export function LoadedItemsCard({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
-                      <Button aria-label="Save" size="icon" variant="ghost" onClick={submitNew}>
+                      <Button aria-label="Save" size="icon" variant="ghost" onClick={voidAsync(submitNew)}>
                         <Save className="h-3 w-3" />
                       </Button>
                       <Button aria-label="Cancel" size="icon" variant="ghost" onClick={() => setAddingItem(false)}>
@@ -227,7 +228,12 @@ export function LoadedItemsCard({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button aria-label="Save" size="icon" variant="ghost" onClick={() => submitEdit(item.id)}>
+                          <Button
+                            aria-label="Save"
+                            size="icon"
+                            variant="ghost"
+                            onClick={voidAsync(() => submitEdit(item.id))}
+                          >
                             <Save className="h-3 w-3" />
                           </Button>
                           <Button

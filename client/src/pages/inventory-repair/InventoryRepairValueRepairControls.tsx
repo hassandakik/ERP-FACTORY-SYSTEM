@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Loader2, Search, Wrench, ShieldAlert } from "lucide-react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface ValueRepairRow {
   id: number;
@@ -53,7 +54,7 @@ export function InventoryRepairValueRepairControls({
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
         <Button
-          onClick={previewValueRepair}
+          onClick={voidAsync(previewValueRepair)}
           disabled={valueRepairState === "previewing" || valueRepairState === "finalizing"}
           variant="outline"
           data-testid="button-preview-value-repair"
@@ -91,7 +92,7 @@ export function InventoryRepairValueRepairControls({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel data-testid="button-cancel-value-repair">Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={finalizeValueRepair} data-testid="button-confirm-value-repair">
+              <AlertDialogAction onClick={voidAsync(finalizeValueRepair)} data-testid="button-confirm-value-repair">
                 Yes, Finalize Repair
               </AlertDialogAction>
             </AlertDialogFooter>

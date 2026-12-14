@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ENTRY_TYPE_BADGE } from "./VoucherEntriesTableTypes";
 import { VoucherAmountInputCell, VoucherNarrationInputCell, VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
 import { useVoucherEntriesTableState } from "./useVoucherEntriesTableState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function VoucherEntriesTableSection({
   activeRow,
@@ -106,7 +107,7 @@ export function VoucherEntriesTableSection({
                               setSidebarSearchValue(event.target.value);
                             }}
                             onFocus={() => onRowFocus(index, "account")}
-                            onKeyDown={(event) => handleAccountKeyDown(event, index)}
+                            onKeyDown={voidAsync((event) => handleAccountKeyDown(event, index))}
                             onBlur={() => setTimeout(() => onRowBlur(), 200)}
                           />
                         </FormControl>

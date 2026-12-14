@@ -13,6 +13,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 import { StockInSalesReportStockInTable } from "./StockInSalesReportStockInTable";
 import { StockInSalesReportSalesTable } from "./StockInSalesReportSalesTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 const ADJUSTMENT_COLUMNS: StockReportColumn<StockAdjustmentRow>[] = [
   { id: "date", label: "Date", kind: "date", value: (r) => r.activityDate?.slice(0, 10) || null },
@@ -148,7 +149,7 @@ export default function StockInSalesReportDetail() {
           <TrendingDown className="mx-auto h-6 w-6 text-destructive" />
           <p className="mt-3 text-sm font-medium">Unable to load details</p>
           <p className="mt-1 text-xs text-muted-foreground">{m.error?.message}</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={() => m.refetch()}>
+          <Button variant="outline" size="sm" className="mt-4" onClick={voidAsync(() => m.refetch())}>
             Retry
           </Button>
         </div>

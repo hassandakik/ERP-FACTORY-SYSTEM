@@ -4,6 +4,7 @@ import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { getVerifiedOfflineReadScope } from "@/lib/offline/offlineReadCache";
 import { listOfflineOperations } from "@/lib/offline/durableOutbox";
 import { PHASE9_STATE_LABELS, visiblePhase9Status, type Phase9VisibleState } from "@/lib/offline/voucherSyncStatus";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface StatusRow {
   id: string;
@@ -74,14 +75,14 @@ export function OfflineWriteStatusPanel() {
       }
     };
     void load();
-    window.addEventListener("erp:sync", load);
-    window.addEventListener("erp:offline-read-scope-verified", load);
-    window.addEventListener("focus", load);
+    window.addEventListener("erp:sync", voidAsync(load));
+    window.addEventListener("erp:offline-read-scope-verified", voidAsync(load));
+    window.addEventListener("focus", voidAsync(load));
     return () => {
       active = false;
-      window.removeEventListener("erp:sync", load);
-      window.removeEventListener("erp:offline-read-scope-verified", load);
-      window.removeEventListener("focus", load);
+      window.removeEventListener("erp:sync", voidAsync(load));
+      window.removeEventListener("erp:offline-read-scope-verified", voidAsync(load));
+      window.removeEventListener("focus", voidAsync(load));
     };
   }, []);
 

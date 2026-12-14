@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function MixBatchesHeader({
   handleExportReport,
@@ -33,7 +34,7 @@ export function MixBatchesHeader({
         />
       </div>
       <div className="flex items-center gap-2">
-        <ExportButton onClick={handleExportReport} data-testid="button-report" />
+        <ExportButton onClick={voidAsync(handleExportReport)} data-testid="button-report" />
         {recordChanges.allowed && (
           <Button
             variant="outline"

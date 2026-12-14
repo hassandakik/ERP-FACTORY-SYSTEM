@@ -29,6 +29,7 @@ import {
 export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 import { loadOfflineQueueCounts } from "./offlineQueueCounts";
 import { loadInitialSyncState, logConnectivityChange } from "./connectivitySyncState";
+import { voidAsync } from "@/lib/voidAsync";
 
 const ConnectivityContext = createContext<ConnectivityContextValue>({
   status: "online",
@@ -221,10 +222,10 @@ function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshC
   window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
   // Records saved on, or delivered from, this laptop change the counters.
   const browserChanged = () => void refreshCounts();
-  window.addEventListener("erp:sync", handler);
+  window.addEventListener("erp:sync", voidAsync(handler));
   window.addEventListener("erp:browser-sync-changed", browserChanged);
   return () => {
-    window.removeEventListener("erp:sync", handler);
+    window.removeEventListener("erp:sync", voidAsync(handler));
     window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
     window.removeEventListener("erp:browser-sync-changed", browserChanged);
   };

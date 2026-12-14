@@ -39,8 +39,8 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
       await apiRequest("POST", `/api/containers/${id}/reverse-offload`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
       d.toast({
         title: "Offload Reversed",
         description: "Container status restored to IN_TRANSIT",
@@ -87,10 +87,10 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/container-sales", d.selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/sold", d.selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/container-sales", d.selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold", d.selectedCompany?.id] });
       d.toast({
         title: "Container Sold",
         description: "Container sale has been recorded successfully",

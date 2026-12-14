@@ -88,8 +88,8 @@ export function useFactoryWorkersHandlers() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       r.toast({
         title: "Contract ended",
         description: payNow ? `Paid ${data.balance}` : "Balance recorded as pending",

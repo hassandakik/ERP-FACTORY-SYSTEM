@@ -29,6 +29,7 @@ import {
 import { CompanyRow } from "./CompanyRow";
 import { useTransferWhatsAppState } from "./useTransferWhatsAppState";
 import { renderTransferLocationRow } from "./renderTransferLocationRow";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function TransferWhatsAppSection() {
   const sectionState = useTransferWhatsAppState();
@@ -165,8 +166,8 @@ export function TransferWhatsAppSection() {
                     chats={chats}
                     chatsLoading={chatsLoading}
                     hasCredentials={settings?.hasCredentials ?? false}
-                    onLoadChats={loadChats}
-                    onSave={saveCompany}
+                    onLoadChats={voidAsync(loadChats)}
+                    onSave={voidAsync(saveCompany)}
                     isSaving={savingCompany === company.companyId}
                   />
                 ))}
@@ -216,7 +217,7 @@ export function TransferWhatsAppSection() {
               variant="ghost"
               onClick={() => {
                 setChats([]);
-                loadChats();
+                void loadChats();
               }}
               disabled={chatsLoading}
               data-testid="button-refresh-loc-transfer-chats"

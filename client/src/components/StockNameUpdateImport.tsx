@@ -9,6 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { CheckCircle2, Download, Upload } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 type StockItemLite = {
   code: string;
@@ -87,8 +88,8 @@ export function StockNameUpdateImport() {
     },
     onSuccess: (data) => {
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({ title: "Names updated", description: data.message });
     },
     onError: (error: Error) => {
@@ -199,7 +200,7 @@ export function StockNameUpdateImport() {
           <Input
             type="file"
             accept=".xlsx,.xls,.csv"
-            onChange={handleFileChange}
+            onChange={voidAsync(handleFileChange)}
             disabled={itemsLoading || isReading || mutation.isPending}
             data-testid="input-update-stock-names-file"
           />
@@ -210,7 +211,7 @@ export function StockNameUpdateImport() {
         <Button
           type="button"
           variant="outline"
-          onClick={downloadTemplate}
+          onClick={voidAsync(downloadTemplate)}
           className="gap-2"
           data-testid="button-download-stock-name-template"
         >

@@ -18,6 +18,7 @@ import { AdjustmentMobileRows } from "./AdjustmentMobileRows";
 import { AdjustmentSpreadsheet } from "./AdjustmentSpreadsheet";
 import { AdjustmentItemSidebar } from "./AdjustmentItemSidebar";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormModel }) {
   const {
@@ -45,7 +46,11 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
             <span className="text-sm font-semibold">Production / Consumption Voucher</span>
           </div>
           <Form {...stockAdjustmentForm}>
-            <form noValidate onSubmit={stockAdjustmentForm.handleSubmit(onStockAdjustmentSubmit)} className="space-y-6">
+            <form
+              noValidate
+              onSubmit={voidAsync(stockAdjustmentForm.handleSubmit(onStockAdjustmentSubmit))}
+              className="space-y-6"
+            >
               {/* Header Row */}
               <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
                 <FormField
@@ -227,13 +232,13 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
-                        onClick={() => handleExportProductionConsumptionVoucher(false)}
+                        onClick={voidAsync(() => handleExportProductionConsumptionVoucher(false))}
                         data-testid="export-prod-cons-summary"
                       >
                         Summary Export
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        onClick={() => handleExportProductionConsumptionVoucher(true)}
+                        onClick={voidAsync(() => handleExportProductionConsumptionVoucher(true))}
                         data-testid="export-prod-cons-detailed"
                       >
                         Detailed Export

@@ -123,7 +123,7 @@ export function useAgentLedger(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
+      void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
       toast({ title: "Account added to Agent Ledger" });
     },
     onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
@@ -139,7 +139,7 @@ export function useAgentLedger(
       return res.json();
     },
     onSuccess: (_, accountId) => {
-      queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
+      void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
       if (selectedAccount?.id === accountId) setSelectedAccount(null);
       toast({ title: "Account removed from Agent Ledger" });
     },

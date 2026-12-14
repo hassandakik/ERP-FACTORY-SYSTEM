@@ -100,7 +100,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
     onSuccess: () => {
       toast({ title: "Monthly ledger updated" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     },
   });
 
@@ -133,9 +133,9 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
         description: `Rows accrued: ${result.accrued}; scheduled payments posted: ${result.scheduledPaymentsPosted}; failed: ${result.scheduledPaymentsFailed}; skipped (closed period): ${result.skipped.length}`,
         variant: hasFailures ? "destructive" : "default",
       });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
     },
     onError: (e: ClientErrorLike) => {
       toast({ title: "Could not post due accruals", description: e.message, variant: "destructive" });
@@ -146,7 +146,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     mutationFn: (id: number) => apiRequest("DELETE", `${apiBase}/units/${id}`),
     onSuccess: () => {
       toast({ title: "Unit deleted" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setConfirmDeleteUnitId(null);
     },
     onError: (e: ClientErrorLike) => {
@@ -160,7 +160,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       apiRequest("PATCH", `${apiBase}/units/${unitId}`, { renameGroup: true, locationGroup }),
     onSuccess: () => {
       toast({ title: "Location group renamed" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setRenameGroup(null);
     },
     onError: (e: ClientErrorLike) =>

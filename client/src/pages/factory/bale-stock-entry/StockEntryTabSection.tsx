@@ -8,6 +8,7 @@ import { StockEntryScanner } from "./StockEntryScanner";
 import { StockEntryProductionPositions } from "./StockEntryProductionPositions";
 import { capCartToItemLimit, type CartItem } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockEntryTabSection({
   allCustomers,
@@ -170,9 +171,9 @@ export function StockEntryTabSection({
                     if (draftData?.entryDate) setEntryDate(draftData.entryDate);
                     if (draftData?.selectedCustomerId) setSelectedCustomerId(draftData.selectedCustomerId);
                     if (draftData && "selectedLogoId" in draftData) setSelectedLogoId(draftData.selectedLogoId ?? null);
-                    discardCartDraft();
+                    void discardCartDraft();
                   }}
-                  onDiscard={discardCartDraft}
+                  onDiscard={voidAsync(discardCartDraft)}
                 />
               )}
             </div>

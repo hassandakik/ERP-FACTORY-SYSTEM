@@ -56,7 +56,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
       toast({ title: "Charge removed" });
     },
     onError: (error: Error) => {
@@ -70,8 +70,8 @@ export function useFactoryPendingInvoiceVerifyMutations({
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/finalize`, { txDate });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       toast({ title: "Invoice finalized", description: "Invoice has been created successfully" });
       navigate(`/factory/sales/invoices/${orderId}`);
     },
@@ -87,8 +87,8 @@ export function useFactoryPendingInvoiceVerifyMutations({
     },
     onSuccess: () => {
       toast({ title: "Bales fixed", description: "Bale statuses have been set to SOLD" });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId, "verification"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId, "verification"] });
       setShowFixBalesDialog(false);
     },
     onError: (error: Error) => {
@@ -112,7 +112,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
             ? `Not found: ${data.notFound.slice(0, 5).join(", ")}${data.notFound.length > 5 ? ` (+${data.notFound.length - 5} more)` : ""}`
             : data.message,
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setShowRecoverDialog(false);
       setRecoverInput("");
     },
@@ -136,7 +136,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
         title: `${data.linked} bale(s) auto-linked`,
         description: data.summary.map((s) => `${s.articleCode}: ${s.linked}/${s.needed}`).join(", "),
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setShowRecoverDialog(false);
     },
     onError: (error: Error) => {
@@ -161,7 +161,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
           (saved && data?.unmatched ? `; ${data.unmatched} bale(s) without a saved price left unchanged` : "") +
           (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },
@@ -183,7 +183,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
         description: `${updated} bale(s) updated` +
           (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -203,7 +203,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
         description: `${updated} bale(s) updated` +
           (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -232,7 +232,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       if (data.errors.length > 0) {
         toast({ title: "Repair errors", description: data.errors.join("; "), variant: "destructive" });
       }
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;

@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TabsContent } from "@/components/ui/tabs";
 import { useERPRunPayrollViewState } from "./ERPRunPayrollViewSection";
 import { EmptyState } from "@/components/ui/page-state";
+import { voidAsync } from "@/lib/voidAsync";
 export { ERPRunPayrollViewDialogSection } from "./ERPRunPayrollViewDialogSection";
 
 export function ERPRunPayrollViewTabsContentSection({
@@ -103,7 +104,7 @@ export function ERPRunPayrollViewTabsContentSection({
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => exportRunExcel(run)}
+                          onClick={voidAsync(() => exportRunExcel(run))}
                           title="Export Excel"
                           data-testid={`button-excel-run-${run.id}`}
                         >

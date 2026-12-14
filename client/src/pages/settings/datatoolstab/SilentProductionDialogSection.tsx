@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { DataToolsStockItem, LocationInventoryRow, SilentProdItemRow, SilentProdType } from "./types";
 import { SilentProductionDialogSectionContent } from "./SilentProductionDialogSectionContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Manual-entry mode of the silent production dialog; the dialog owns the state. */
 export interface SilentProductionManualEntryProps {
@@ -81,7 +82,7 @@ export function SilentProductionDialogSection({
           disabled={
             !silentProdLocId || silentProdItems.every((row) => !row.stockItemId || !row.quantity) || silentProdApplying
           }
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             const validItems = silentProdItems.filter((row) => row.stockItemId && row.quantity);
             if (!silentProdLocId || validItems.length === 0) return;
             setSilentProdApplying(true);
@@ -102,7 +103,7 @@ export function SilentProductionDialogSection({
             } finally {
               setSilentProdApplying(false);
             }
-          }}
+          })}
           data-testid="button-silent-prod-apply"
         >
           {silentProdApplying ? (

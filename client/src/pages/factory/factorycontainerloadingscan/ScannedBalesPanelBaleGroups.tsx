@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroupCard, type BaleScanAudit } from "./BaleGroupCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
@@ -69,7 +70,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => model.downloadTemplate("ref")}
+            onClick={voidAsync(() => model.downloadTemplate("ref"))}
             className="px-2"
             data-testid="button-template-ref"
             title={model.tr("downloadRefTemplate")}

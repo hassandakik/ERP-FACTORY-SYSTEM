@@ -249,7 +249,7 @@ export default function FactoryStockBaleList() {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
+          void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
           setWeightEditBale(null);
         }}
       />

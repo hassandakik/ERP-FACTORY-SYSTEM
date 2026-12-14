@@ -14,6 +14,7 @@ import { FactoryInvoiceAddChargeSection } from "./FactoryInvoiceAddChargeSection
 import { labelled } from "../shared/factoryA11yProps";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Posting accounts for linking charges; Escape also closes an open charge-amount editor instead of only blurring it. */
 function useChargesCardData(m: FactoryInvoiceDetailPageModel) {
@@ -144,7 +145,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                               aria-label={`Delete charge: ${charge.name}`}
                               title="Delete charge"
                               disabled={m.deleteChargeMutation.isPending}
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 if (
                                   await confirmAction({
                                     title: "Delete charge?",
@@ -159,7 +160,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                                   })
                                 )
                                   m.deleteChargeMutation.mutate(charge.id);
-                              }}
+                              })}
                               data-testid={`button-delete-charge-${charge.id}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />

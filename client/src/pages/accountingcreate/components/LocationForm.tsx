@@ -9,6 +9,7 @@ import { MapPin } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { FormButtons } from "./FormButtons";
+import { voidAsync } from "@/lib/voidAsync";
 
 export // Location Form Component
 function LocationForm({
@@ -26,7 +27,7 @@ function LocationForm({
   return (
     <CreateFormShell icon={MapPin} title="New location" description="Add a warehouse, shop, or storage location to your current company.">
       <Form {...form}>
-        <form noValidate onSubmit={form.handleSubmit((data) => onSubmit(data))} className="space-y-6">
+        <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => onSubmit(data)))} className="space-y-6">
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
             <FormField
               control={form.control}

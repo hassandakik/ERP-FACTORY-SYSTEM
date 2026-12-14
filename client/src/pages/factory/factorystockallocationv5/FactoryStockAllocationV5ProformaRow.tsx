@@ -11,6 +11,7 @@ import type { useFactoryStockAllocationV5Model } from "./useFactoryStockAllocati
 import type { ProformaDetail } from "@/pages/factory/factorystockallocationv5/types";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ContainerDetail } from "@/pages/factory/factorystockallocationv5/types";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryStockAllocationV5ProformaRow({
   isFirstFocused,
@@ -109,7 +110,7 @@ export function FactoryStockAllocationV5ProformaRow({
                     variant="outline"
                     className="h-5 px-2 text-[11px]"
                     data-testid={`button-v5-edit-draft-${proforma.proformaId}`}
-                    onClick={() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows)}
+                    onClick={voidAsync(() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows))}
                   >
                     <Pencil className="h-2.5 w-2.5 me-1" />
                     Edit Draft Qty

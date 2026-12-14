@@ -11,6 +11,7 @@ import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Candidate = {
   factoryCompanyId: number;
@@ -334,7 +335,7 @@ function ReservationForm({
       </div>
       <Button
         disabled={locked || !supplier || !location}
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           if (
             (await confirmAction({
               title: "Reserve this dispatched bale?",
@@ -345,7 +346,7 @@ function ReservationForm({
             reviewed()
           )
             link.mutate();
-        }}
+        })}
       >
         {link.isPending ? "Reserving…" : "Reserve for Retail"}
       </Button>

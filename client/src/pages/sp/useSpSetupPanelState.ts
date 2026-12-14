@@ -31,8 +31,8 @@ export function useSpSetupPanelState() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
 
       const messages: string[] = [];
       if (data.created?.length > 0) messages.push(`Created: ${data.created.join(", ")}.`);
@@ -58,12 +58,12 @@ export function useSpSetupPanelState() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/golden-coast/status"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/golden-coast/status"] });
       if (scopedGoldenCoastStatusUrl) {
-        queryClient.invalidateQueries({ queryKey: [scopedGoldenCoastStatusUrl] });
+        void queryClient.invalidateQueries({ queryKey: [scopedGoldenCoastStatusUrl] });
       }
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
 
       const messages: string[] = [];
       if (data.created?.length > 0) messages.push(`Created ${data.created.length} balance-sheet account(s).`);

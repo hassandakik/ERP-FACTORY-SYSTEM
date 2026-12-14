@@ -122,10 +122,10 @@ export function useLinkedTradesEditorContentState({
         title: "Both companies synchronized",
         description: "The price adjustment and accounting vouchers were posted together.",
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
     },
     onError: (e: Error) => toast({ title: "Edit refused", description: e.message, variant: "destructive" }),
   });
@@ -174,8 +174,8 @@ export function useLinkedTradesEditorContentState({
       setLookupId(data.invoiceId);
       setProposal(null);
       toast({ title: "Shared invoice confirmed", description: "Every affected linked PO was updated atomically." });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
     },
     onError: (e: Error) => toast({ title: "Confirmation refused", description: e.message, variant: "destructive" }),
   });
@@ -198,9 +198,11 @@ export function useLinkedTradesEditorContentState({
     },
     onSuccess: () => {
       toast({ title: "Confirmed allocation updated", description: "Original invoice amount was preserved." });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/shared-charges/" + lookupId, companyId) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(BASE + "/shared-charges/" + lookupId, companyId),
+      });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
     },
     onError: (e: Error) => toast({ title: "Redistribution refused", description: e.message, variant: "destructive" }),
   });

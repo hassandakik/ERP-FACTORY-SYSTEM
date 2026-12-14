@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface BulkPaymentDialogProps {
   open: boolean;
@@ -84,7 +85,7 @@ export function BulkPaymentDialog({
         </div>
 
         <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit((data) => { if (!fx.blocked && !missingSalaryRate) mutation.mutate({ ...data, ...fx.payload }); })} className="space-y-4">
+          <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => { if (!fx.blocked && !missingSalaryRate) mutation.mutate({ ...data, ...fx.payload }); }))} className="space-y-4">
             <PayrollCurrencyControl fx={fx} amount={displayTotal} input={nativeInput ? "native" : "usd"} />
             {missingSalaryRate && <p className="text-sm text-destructive">An approved exchange rate is required for the native salaries on this payment date.</p>}
             <FormField

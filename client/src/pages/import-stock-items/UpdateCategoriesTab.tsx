@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Update Categories tab
@@ -106,8 +107,8 @@ export function UpdateCategoriesTab() {
       });
       const data = await res.json();
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Update Complete",
         description: `${data.updated} items updated${data.notFound ? `, ${data.notFound} item codes not found` : ""}${data.categoryNotFound ? `, ${data.categoryNotFound} category names not found` : ""}`,
@@ -147,7 +148,11 @@ export function UpdateCategoriesTab() {
             </p>
           </div>
 
-          <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-categories-template">
+          <Button
+            variant="outline"
+            onClick={voidAsync(downloadTemplate)}
+            data-testid="button-download-categories-template"
+          >
             <Download className="h-4 w-4 me-2" /> Download template
           </Button>
 
@@ -158,7 +163,7 @@ export function UpdateCategoriesTab() {
               ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls"
-              onChange={handleFileChange}
+              onChange={voidAsync(handleFileChange)}
               disabled={isProcessing}
               data-testid="input-categories-file-upload"
             />
@@ -258,7 +263,7 @@ export function UpdateCategoriesTab() {
 
             <div className="flex gap-4 mt-4">
               <Button
-                onClick={handleImport}
+                onClick={voidAsync(handleImport)}
                 disabled={isProcessing || validCount === 0 || !!result}
                 data-testid="button-update-categories"
               >

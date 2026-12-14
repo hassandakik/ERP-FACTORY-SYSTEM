@@ -6,6 +6,7 @@ import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { JobStatus } from "./ExportCenterTypes";
 import { StepIcon } from "./ExportCenterComponents";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ExportProgressDialog({
   jobId,
@@ -36,8 +37,8 @@ export function ExportProgressDialog({
         /* ignore */
       }
     };
-    poll();
-    intervalRef.current = setInterval(poll, 600);
+    void poll();
+    intervalRef.current = setInterval(voidAsync(poll), 600);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };

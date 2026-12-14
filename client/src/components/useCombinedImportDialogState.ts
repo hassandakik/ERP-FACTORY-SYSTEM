@@ -44,9 +44,9 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
         description: result.message,
         variant: noneUpdated ? "destructive" : "default",
       });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-item-location-prices"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-item-location-prices"] });
       setPricesFile(null);
       setIsProcessing(false);
     },
@@ -73,9 +73,9 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
         title: "Imported",
         description: result.message || "Opening balances imported successfully",
       });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
       setOpeningFile(null);
       setIsProcessingOpening(false);
       onOpenChange(false);

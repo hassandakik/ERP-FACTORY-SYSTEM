@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "../utils";
 import { openAllocationContainers, openAllocationQuantities } from "../openAllocationDetails";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 type Row = Model["rows"][number];
@@ -132,7 +133,7 @@ function V5MobileProformaActions({
           size="sm"
           variant="outline"
           data-testid={`button-v5-mobile-edit-draft-${proforma.proformaId}`}
-          onClick={() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows)}
+          onClick={voidAsync(() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows))}
         >
           <Pencil className="h-3.5 w-3.5 me-1" />
           Edit Draft Qty

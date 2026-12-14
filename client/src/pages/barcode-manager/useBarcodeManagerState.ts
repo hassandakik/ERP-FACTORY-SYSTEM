@@ -133,7 +133,7 @@ export function useBarcodeManagerState() {
     },
     onSuccess: async (res) => {
       const data = (await res.json()) as { count: number };
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: `Imported ${data.count} barcodes` });
     },
     onError: (error: ClientErrorLike) => {
@@ -147,7 +147,7 @@ export function useBarcodeManagerState() {
       return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: "Barcode added" });
       setManualBarcode("");
     },
@@ -162,7 +162,7 @@ export function useBarcodeManagerState() {
       return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: "Barcode deleted" });
     },
   });
@@ -172,7 +172,7 @@ export function useBarcodeManagerState() {
       return await apiRequest("PATCH", "/api/pending-barcodes/mark-printed", { ids });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       setSelectedIds([]);
       toast({ title: "Marked as printed" });
     },

@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/com
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -222,7 +223,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => removeFromOrder(index)}
+                        onClick={voidAsync(() => removeFromOrder(index))}
                         aria-label="Remove"
                         data-testid={`button-remove-order-item-${index}`}
                       >

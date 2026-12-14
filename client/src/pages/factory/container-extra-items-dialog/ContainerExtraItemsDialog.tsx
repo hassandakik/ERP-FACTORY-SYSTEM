@@ -28,6 +28,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "./ContainerExtraItemsArticleSearch";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -101,9 +102,9 @@ export function ContainerExtraItemsDialog({
   }, [products, search]);
 
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: [endpoint] });
-    queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
+    void queryClient.invalidateQueries({ queryKey: [endpoint] });
+    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
   };
   const save = useMutation({
     mutationFn: async () => {
@@ -262,9 +263,9 @@ export function ContainerExtraItemsDialog({
                 size="icon"
                 aria-label={`Remove ${item.articleCode}`}
                 disabled={remove.isPending}
-                onClick={async () => {
+                onClick={voidAsync(async () => {
                   if (await confirmDestructive("Remove")) remove.mutate(item.articleCode);
-                }}
+                })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

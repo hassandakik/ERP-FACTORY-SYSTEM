@@ -190,10 +190,10 @@ export function usePurchaseOrderEditData() {
       return apiRequest("PATCH",`/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,{...payload,requestKey:linkedSaveKey.current.key},false,180000);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      if (po?.containerId) queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+      if (po?.containerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
       if(po?.linkedEdit){
         void queryClient.invalidateQueries({predicate:q=>typeof q.queryKey[0]==="string"&&(/^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(q.queryKey[0]))});
@@ -218,12 +218,12 @@ export function usePurchaseOrderEditData() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       if (po?.containerId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
-        queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}/sync-voucher`] });
+        void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
+        void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}/sync-voucher`] });
       }
       toast({
         title: data?.found ? "Parent JV Synced" : "No Parent JV Found",

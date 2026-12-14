@@ -171,9 +171,9 @@ export function useContainerFormDialogState({
       return container;
     },
     onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({
         title: "Container saved",
         description: parseFloat(vars.data.commissionAmount || "0") > 0 ? "Commission linked." : "Container updated.",

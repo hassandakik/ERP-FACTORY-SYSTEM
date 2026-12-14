@@ -78,7 +78,9 @@ export function useFactoryWasteState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to),
+      });
       setDialogOpen(false);
       resetForm();
     },
@@ -90,7 +92,9 @@ export function useFactoryWasteState() {
       await factoryApiRequest("DELETE", `/api/factory/waste/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to),
+      });
       setPendingDeleteId(null);
     },
   });

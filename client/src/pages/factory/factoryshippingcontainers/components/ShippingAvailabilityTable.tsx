@@ -13,6 +13,7 @@ import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "luc
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 const deleteArchivedButton = (id: number) => ({
   "aria-label": "Delete",
@@ -207,9 +208,9 @@ export function ShippingAvailabilityTable() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
-                              }}
+                              })}
                               disabled={deleteMutation.isPending}
                               {...deleteArchivedButton(row.id)}
                             >

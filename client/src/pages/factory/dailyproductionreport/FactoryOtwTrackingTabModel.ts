@@ -84,7 +84,7 @@ function useOtwContainerEdits(
     try {
       await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { otwNote: val || null });
       patchCacheContainer(id, { otwNote: val || null });
-      tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
+      void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     } catch (err) {
       toast({
         title: "Failed to save note",
@@ -98,7 +98,7 @@ function useOtwContainerEdits(
     try {
       await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { otwDocsReceived: checked });
       patchCacheContainer(id, { otwDocsReceived: checked });
-      tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
+      void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     } catch (err) {
       toast({
         title: "Failed to update docs",
@@ -121,7 +121,7 @@ function useOtwContainerEdits(
     },
     onSuccess: (_data, variables) => {
       patchCacheContainer(variables.id, { arrivalDate: variables.arrivalDate });
-      tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
+      void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Failed to update ETA", description: err?.message, variant: "destructive" });

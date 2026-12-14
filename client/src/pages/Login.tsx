@@ -4,6 +4,7 @@ import { BTN_BG, BTN_SHADOW, GOLD_LIGHT } from "./LoginIsPasskeySnoozed";
 import { useLoginState } from "./LoginUseLoginState";
 import { LoginSection } from "./LoginLoginSection";
 import { LoginContent } from "./LoginContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 export { clearBiometricCredentials, saveBiometricCredentials };
 
@@ -112,7 +113,7 @@ export default function Login() {
             </div>
             <div className="flex flex-col gap-2">
               <button
-                onClick={handleRegisterPasskey}
+                onClick={voidAsync(handleRegisterPasskey)}
                 disabled={passkeyRegPending}
                 data-testid="button-save-passkey"
                 className="w-full h-11 rounded-xl font-bold text-sm text-black disabled:opacity-60"
@@ -151,7 +152,7 @@ export default function Login() {
           >
             <button
               className="absolute top-4 end-4 text-muted-foreground opacity-60 hover:opacity-100 transition-opacity"
-              onClick={handleDeclineBiometrics}
+              onClick={voidAsync(handleDeclineBiometrics)}
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -174,7 +175,7 @@ export default function Login() {
             </div>
             <div className="flex flex-col gap-2">
               <button
-                onClick={handleEnableBiometrics}
+                onClick={voidAsync(handleEnableBiometrics)}
                 data-testid="button-enable-biometrics"
                 className="w-full h-11 rounded-xl font-bold text-sm text-black"
                 style={{ background: BTN_BG, boxShadow: BTN_SHADOW }}
@@ -182,7 +183,7 @@ export default function Login() {
                 Enable {biometricLabel}
               </button>
               <button
-                onClick={handleDeclineBiometrics}
+                onClick={voidAsync(handleDeclineBiometrics)}
                 data-testid="button-decline-biometrics"
                 className="w-full h-10 rounded-xl font-semibold text-xs"
                 style={{ color: "rgba(212,175,55,0.48)", background: "transparent" }}

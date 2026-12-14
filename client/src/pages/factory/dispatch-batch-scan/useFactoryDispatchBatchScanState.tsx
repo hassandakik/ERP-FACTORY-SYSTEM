@@ -110,8 +110,8 @@ export function useFactoryDispatchBatchScanState() {
     },
     onSuccess: (data) => {
       setScanInput("");
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       if (data.overageWarning) {
         flashFeedback("warn", `⚠ ${data.message}`);
       } else {
@@ -136,8 +136,8 @@ export function useFactoryDispatchBatchScanState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       toast({ title: "Bale removed", description: "Bale returned to IN_STOCK." });
       setRemoveScanId(null);
       setTimeout(() => scanRef.current?.focus(), 40);
@@ -155,8 +155,8 @@ export function useFactoryDispatchBatchScanState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
       toast({ title: "Truck dispatched", description: "Ride is now marked as DISPATCHED." });
       setDispatchOpen(false);
       navigate(`/factory/dispatch-batches/${batchId}`);

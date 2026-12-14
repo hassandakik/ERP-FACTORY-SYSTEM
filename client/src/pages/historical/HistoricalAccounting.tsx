@@ -61,8 +61,8 @@ export default function HistoricalAccounting() {
                 className="w-full"
                 disabled={report.isFetching}
                 onClick={() => {
-                  report.refetch();
-                  if (section === "stock" && asOf) stock.refetch();
+                  void report.refetch();
+                  if (section === "stock" && asOf) void stock.refetch();
                 }}
               >
                 Refresh historical evidence

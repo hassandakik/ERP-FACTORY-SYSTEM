@@ -11,6 +11,7 @@ import { toFactoryProformaAllocationArticles, FACTORY_V5_EDIT_SNAPSHOT } from "@
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { invoicingProformaReturnPath } from "@/lib/factoryProformaEditRoutes";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Full-page V5 proforma editor, using the complete unfiltered allocation snapshot. */
 export default function FactoryStockAllocationV5EditProforma() {
@@ -78,7 +79,7 @@ export default function FactoryStockAllocationV5EditProforma() {
           {validId ? query.error?.message : "Invalid proforma ID."}
         </p>
         {validId && (
-          <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching} className="w-fit">
+          <Button variant="outline" onClick={voidAsync(() => query.refetch())} disabled={query.isFetching} className="w-fit">
             <RefreshCw className="me-2 h-4 w-4" /> Retry
           </Button>
         )}

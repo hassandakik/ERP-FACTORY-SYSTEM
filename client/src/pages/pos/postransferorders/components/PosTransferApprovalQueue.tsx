@@ -69,13 +69,13 @@ const { t, tNode } = useModuleTranslation(posCatalog);
         description: result.message,
         variant: fullyApproved && result.sent ? "default" : "destructive",
       });
-      queryClient.invalidateQueries({ queryKey: key });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      void queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
     },
     onError: (error: Error) => {
       if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
       toast({ title: t("pos.posTransferApprovalQueue.couldNotApprove"), description: error.message, variant: "destructive" });
-      queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
   if (!queue.data?.enabled) return null;

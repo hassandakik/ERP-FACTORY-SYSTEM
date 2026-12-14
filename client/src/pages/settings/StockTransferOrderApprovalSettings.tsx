@@ -59,7 +59,7 @@ function DestinationRecipient({ destination, groups, canConfigure }: {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [endpoint] });
+      void queryClient.invalidateQueries({ queryKey: [endpoint] });
       toast({ title: destination.name + " recipient saved" });
     },
     onError: error => toast({
@@ -132,7 +132,7 @@ export function StockTransferOrderApprovalSettings() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [endpoint] });
+      void queryClient.invalidateQueries({ queryKey: [endpoint] });
       toast({ title: "Stock Transfer Order approval settings saved" });
     },
     onError: error => toast({

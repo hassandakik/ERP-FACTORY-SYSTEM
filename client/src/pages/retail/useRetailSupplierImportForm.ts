@@ -157,14 +157,14 @@ const { t } = useModuleTranslation(retailCatalog);
         variant: "destructive",
       });
     }
-    queryClient.invalidateQueries({ queryKey: ["retail-products"] });
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
-    queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] });
-    queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
-    queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-    queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail-products"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
+    void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
     void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
     void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
     toast({

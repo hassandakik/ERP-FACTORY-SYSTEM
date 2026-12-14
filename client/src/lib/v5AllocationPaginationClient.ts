@@ -71,7 +71,7 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
   }
 
   function refetchAllocation(): void {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       predicate: (query) => Array.isArray(query.queryKey) && query.queryKey[0] === ENDPOINT,
       refetchType: "active",
     });

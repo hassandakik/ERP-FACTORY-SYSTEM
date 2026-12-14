@@ -142,8 +142,12 @@ export function useFactoryContainersState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id),
+      });
       setImportResult(data);
       toast({
         title: "Import Complete",

@@ -16,6 +16,7 @@ import { apiRequest, invalidateContainerLandedCostQueries } from "@/lib/queryCli
 import { Loader2, Wrench } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ChargeDrift {
   offloadId: number;
@@ -149,7 +150,7 @@ export function OffloadChargeRepairCard() {
           <Button
             variant="outline"
             className="flex-1"
-            onClick={handlePreview}
+            onClick={voidAsync(handlePreview)}
             disabled={loading || applying}
             data-testid="button-preview-offload-charge-repair"
           >
@@ -158,7 +159,7 @@ export function OffloadChargeRepairCard() {
           </Button>
           <Button
             className="flex-1"
-            onClick={handleApply}
+            onClick={voidAsync(handleApply)}
             disabled={applying || !drift || drift.length === 0}
             data-testid="button-apply-offload-charge-repair"
           >

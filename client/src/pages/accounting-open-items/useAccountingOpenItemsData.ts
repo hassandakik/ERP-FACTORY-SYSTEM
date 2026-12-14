@@ -77,7 +77,7 @@ export function useAccountingOpenItemsData() {
     onSuccess: () => {
       requestRef.current = null;
       toast({ title: "Entries matched" });
-      client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
+      void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
     onError: (error: Error) => toast({ title: "Matching refused", description: error.message, variant: "destructive" }),
   });
@@ -90,7 +90,7 @@ export function useAccountingOpenItemsData() {
     },
     onSuccess: () => {
       toast({ title: "Match cancelled; original vouchers unchanged" });
-      client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
+      void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
     onError: (error: Error) =>
       toast({ title: "Cancellation refused", description: error.message, variant: "destructive" }),

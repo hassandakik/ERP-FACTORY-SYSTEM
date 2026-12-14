@@ -11,6 +11,7 @@ import { SummaryCards } from "./SummaryCards";
 import type { LoadedItemDraft } from "./types";
 import { useContainerVerificationData } from "./useContainerVerificationData";
 import { useContainerVerificationComparison } from "./useContainerVerificationComparison";
+import { voidAsync } from "@/lib/voidAsync";
 
 function useContainerVerificationState() {
   const {
@@ -241,7 +242,7 @@ export default function ContainerVerification() {
             </div>
             <div className="flex items-center gap-2">
               <Button
-                onClick={() => generateComparison()}
+                onClick={voidAsync(() => generateComparison())}
                 disabled={!selectedSupplierId || !selectedProformaId || autoPopulateMutation.isPending}
                 className="flex-1"
                 data-testid="button-generate-comparison"

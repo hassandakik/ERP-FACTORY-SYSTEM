@@ -6,6 +6,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ContainerBulkActions } from "./ContainerBulkActions";
 import { GITContainersPopoverSection } from "./GITContainersSection";
 import type { useGITContainersState } from "./useGITContainersState";
+import { voidAsync } from "@/lib/voidAsync";
 
 type GITContainersState = ReturnType<typeof useGITContainersState>;
 
@@ -94,7 +95,7 @@ export function GITContainersToolbar({
         className="max-sm:col-span-2 max-sm:*:flex-1"
         waSending={waSending}
         onImportClick={() => fileInputRef.current?.click()}
-        onSendWhatsApp={sendToWhatsApp}
+        onSendWhatsApp={voidAsync(sendToWhatsApp)}
         onPrint={() => window.print()}
       />
     </div>

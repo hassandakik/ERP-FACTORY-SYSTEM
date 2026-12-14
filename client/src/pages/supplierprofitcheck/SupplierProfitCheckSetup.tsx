@@ -22,6 +22,7 @@ import {
   ProfitSummary,
   type ProfitModel,
 } from "./SupplierProfitCheckSetupOtwContainerPicker";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
   const saveStatus = model.autosaveStatus !== "idle" && (
@@ -92,7 +93,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           <Button
             variant="outline"
             size="sm"
-            onClick={model.handleExportSupplier}
+            onClick={voidAsync(model.handleExportSupplier)}
             data-testid="button-export-supplier-bar"
           >
             <Download className="w-4 h-4 me-1.5" /> Supplier Excel
@@ -100,7 +101,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           <Button
             variant="outline"
             size="sm"
-            onClick={model.handleExportInternal}
+            onClick={voidAsync(model.handleExportInternal)}
             data-testid="button-export-internal-bar"
           >
             <FileText className="w-4 h-4 me-1.5" /> Analysis Excel
@@ -135,7 +136,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) {
-            model.handleExcelFile(file);
+            void model.handleExcelFile(file);
             event.target.value = "";
           }
         }}
@@ -297,10 +298,10 @@ function SavedProformaBanner({ model }: { model: ProfitModel }) {
         </span>
       </div>
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={model.handleExportSupplier} data-testid="button-export-supplier">
+        <Button size="sm" variant="outline" onClick={voidAsync(model.handleExportSupplier)} data-testid="button-export-supplier">
           <Download className="w-3.5 h-3.5 me-1.5" /> Supplier Excel
         </Button>
-        <Button size="sm" variant="outline" onClick={model.handleExportInternal} data-testid="button-export-internal">
+        <Button size="sm" variant="outline" onClick={voidAsync(model.handleExportInternal)} data-testid="button-export-internal">
           <FileText className="w-3.5 h-3.5 me-1.5" /> Analysis Excel
         </Button>
       </div>

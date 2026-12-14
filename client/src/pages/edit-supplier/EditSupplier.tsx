@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { useEditSupplierState } from "./useEditSupplierState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function EditSupplier() {
   const { navigate, handleBack, isLoading, supplier, stockGroups, form, updateMutation, onSubmit } =
@@ -44,7 +45,7 @@ export default function EditSupplier() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
+            <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-6" noValidate>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}

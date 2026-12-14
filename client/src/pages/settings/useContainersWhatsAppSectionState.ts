@@ -37,7 +37,7 @@ export function useContainersWhatsAppSectionState() {
         scheduleHour,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/git/containers-wa-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/git/containers-wa-settings"] });
       toast({ title: "Containers WhatsApp settings saved." });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),

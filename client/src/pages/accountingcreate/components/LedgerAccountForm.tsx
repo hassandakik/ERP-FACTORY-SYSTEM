@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { FormButtons } from "./FormButtons";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export // Ledger Account Form Component
 function LedgerAccountForm({
@@ -75,7 +76,7 @@ function LedgerAccountForm({
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">

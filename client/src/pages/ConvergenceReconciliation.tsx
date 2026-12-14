@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ConvergenceDiscrepancy {
   domain: "accounting" | "inventory";
@@ -70,7 +71,12 @@ export default function ConvergenceReconciliation() {
   return (
     <div className="space-y-4 sm:p-4" data-testid="page-convergence-reconciliation">
       <PageHeader title="Convergence Reconciliation" subtitle="Check documents against the evidence behind them">
-        <Button variant="outline" onClick={() => refetch()} disabled={isFetching} data-testid="button-refresh">
+        <Button
+          variant="outline"
+          onClick={voidAsync(() => refetch())}
+          disabled={isFetching}
+          data-testid="button-refresh"
+        >
           <RefreshCw className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>

@@ -5,6 +5,7 @@ import SmartTransferGeneratorDialog from "@/components/stock-transfer/SmartTrans
 import type { SmartPreviewOrderItem } from "@/components/stock-transfer/smartTransferPreviewUi";
 import BaseStockTransferOrder from "./StockTransferOrder.tsx";
 import { confirmAction } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 const SOURCE_STORAGE_KEY = "stockTransferOrder_selectedLocations";
 const DRAFT_KEY = "stockTransferOrder_autosave_draft";
@@ -112,7 +113,11 @@ export default function SmartStockTransferOrderPage() {
             <Sparkles className="me-1.5 h-3.5 w-3.5" />
             Smart Generate
           </Button>
-          <SmartTransferGeneratorDialog open={generatorOpen} onOpenChange={setGeneratorOpen} onImport={importPreview} />
+          <SmartTransferGeneratorDialog
+            open={generatorOpen}
+            onOpenChange={setGeneratorOpen}
+            onImport={voidAsync(importPreview)}
+          />
         </>
       )}
     </>

@@ -283,20 +283,20 @@ export function useOffloadDialogModel({
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/otw-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/lifecycle"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/otw-items"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/lifecycle"] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({
         predicate: (query) => {
           const key = query.queryKey[0];
           return typeof key === "string" && key.startsWith("/api/stock-items/");
         },
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       toast({
         title: correcting?"Linked offload corrected":"Container offloaded successfully",
         description: correcting?(correctionAction==="reverse"?"Original receipt compensated; container returned to OTW.":"Original receipt compensated and replacement posted."):`Container ${containerNumber} has been offloaded to the selected location.`,

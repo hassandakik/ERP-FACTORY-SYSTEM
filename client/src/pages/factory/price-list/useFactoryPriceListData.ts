@@ -99,7 +99,7 @@ export function useFactoryPriceListData() {
       return res.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       // Do not interrupt a different cell selected while the request was in flight.
       setEditingCell((current) => {
         if (!current || current.productId !== variables.id || current.field !== variables.field) return current;

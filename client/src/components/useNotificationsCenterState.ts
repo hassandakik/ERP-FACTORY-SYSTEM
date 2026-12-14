@@ -163,8 +163,8 @@ export function useNotificationsCenterState() {
 
   // ── Mutations ─────────────────────────────────────────────────────────────────
   const invalidateNotifs = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/notifications"], refetchType: "active" });
-    queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"], refetchType: "active" });
+    void queryClient.invalidateQueries({ queryKey: ["/api/notifications"], refetchType: "active" });
+    void queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"], refetchType: "active" });
   };
 
   const markReadMutation = useMutation({
@@ -181,8 +181,11 @@ export function useNotificationsCenterState() {
   });
 
   const invalidateIC = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"], refetchType: "active" });
-    queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"], refetchType: "active" });
+    void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"], refetchType: "active" });
+    void queryClient.invalidateQueries({
+      queryKey: ["/api/intercompany-requests/pending-count"],
+      refetchType: "active",
+    });
   };
 
   const approveMutation = useMutation({

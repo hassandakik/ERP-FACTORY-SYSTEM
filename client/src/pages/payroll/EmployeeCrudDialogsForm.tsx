@@ -11,6 +11,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { MoneyInput } from "@/components/ui/decimal-input";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Employee create/delete dialogs and the employee group dialogs. */
 export interface EmployeeCrudDialogsProps {
@@ -32,7 +33,7 @@ export function EmployeeCrudDialogsForm({
     <Form {...createEmployeeForm}>
       <form
         noValidate
-        onSubmit={createEmployeeForm.handleSubmit((data) => createEmployeeMutation.mutate(data))}
+        onSubmit={voidAsync(createEmployeeForm.handleSubmit((data) => createEmployeeMutation.mutate(data)))}
         className="space-y-4"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

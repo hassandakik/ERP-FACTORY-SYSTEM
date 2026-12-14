@@ -7,6 +7,7 @@ import { downloadExcelTemplate } from "./utils";
 import { useFactoryBaleRelabelingState2 } from "./useFactoryBaleRelabelingState2";
 import { RELABEL_FILE_INPUT } from "./relabelingA11y";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryBaleRelabelingCardSection({
   fileName,
@@ -30,7 +31,7 @@ export function FactoryBaleRelabelingCardSection({
           <Button
             variant="outline"
             size="sm"
-            onClick={downloadExcelTemplate}
+            onClick={voidAsync(downloadExcelTemplate)}
             className="w-full sm:w-auto"
             data-testid="button-download-template"
           >
@@ -64,7 +65,13 @@ export function FactoryBaleRelabelingCardSection({
           <p className="break-all text-sm font-medium">{fileName || "Click to select a file"}</p>
           {fileName && <p className="text-xs text-muted-foreground mt-1">{parsedRows.length} row(s) parsed</p>}
         </div>
-        <input ref={fileRef} type="file" className="hidden" onChange={handleFileSelect} {...RELABEL_FILE_INPUT} />
+        <input
+          ref={fileRef}
+          type="file"
+          className="hidden"
+          onChange={voidAsync(handleFileSelect)}
+          {...RELABEL_FILE_INPUT}
+        />
 
         {parseError && (
           <div className="flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">

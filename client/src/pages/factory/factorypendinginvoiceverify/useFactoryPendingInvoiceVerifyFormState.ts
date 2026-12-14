@@ -267,7 +267,7 @@ export function useFactoryPendingInvoiceVerifyAddCharge({
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
       setChargeName("");
       setChargeLedgerAccountId("");
       setChargeAmount("");

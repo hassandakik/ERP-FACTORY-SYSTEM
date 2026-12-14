@@ -31,6 +31,7 @@ import { TransferWhatsAppSection } from "./TransferWhatsAppSection";
 import { StockTransferExportWhatsAppSection } from "./StockTransferExportWhatsAppSection";
 import { AgentDutyWhatsAppSection } from "./AgentDutyWhatsAppSection";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
@@ -130,7 +131,7 @@ export function ExportCenter() {
     },
     onSuccess: (data) => {
       toast({ title: "WhatsApp export started", description: data.message });
-      [5, 20, 45, 75, 120].forEach((s) => setTimeout(() => refetchBackup(), s * 1000));
+      [5, 20, 45, 75, 120].forEach((s) => setTimeout(voidAsync(() => refetchBackup()), s * 1000));
     },
     onError: (e: ClientErrorLike) => {
       toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
@@ -148,7 +149,7 @@ export function ExportCenter() {
       if (gmailUser) body.gmailUser = gmailUser;
       if (gmailPassword) body.gmailAppPassword = gmailPassword;
       await apiRequest("PUT", "/api/export/settings", body);
-      qc.invalidateQueries({ queryKey: ["/api/export/settings"] });
+      void qc.invalidateQueries({ queryKey: ["/api/export/settings"] });
       setGmailUser("");
       setGmailPassword("");
       toast({ title: "Settings saved" });
@@ -195,13 +196,13 @@ export function ExportCenter() {
           <DailyExportTab
             backupStatus={backupStatus}
             backupFetching={backupFetching}
-            refetchBackup={refetchBackup}
+            refetchBackup={voidAsync(refetchBackup)}
             companies={companies}
             fromDate={fromDate}
             setFromDate={setFromDate}
             toDate={toDate}
             setToDate={setToDate}
-            startExport={startExport}
+            startExport={voidAsync(startExport)}
             recipients={emailRecipients}
             settings={exportSettings}
             waReady={waReady}
@@ -239,7 +240,7 @@ export function ExportCenter() {
               showPassword={showPassword}
               setShowPassword={setShowPassword}
               savingGmail={savingGmail}
-              saveGmailSettings={saveGmailSettings}
+              saveGmailSettings={voidAsync(saveGmailSettings)}
             />
           </section>
             </>
@@ -269,7 +270,7 @@ export function ExportCenter() {
           onClose={() => {
             setProgressOpen(false);
             setActiveJobId("");
-            refetchBackup();
+            void refetchBackup();
           }}
         />
       )}

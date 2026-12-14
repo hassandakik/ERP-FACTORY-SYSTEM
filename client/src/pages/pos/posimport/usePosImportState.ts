@@ -225,7 +225,7 @@ export function usePosImportState() {
           totalSales: String(data.totalSales),
         }),
       });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const itemsForPrint =

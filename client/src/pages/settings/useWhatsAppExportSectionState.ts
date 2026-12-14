@@ -59,7 +59,7 @@ export function useWhatsAppExportSectionState() {
         enabled: settings?.enabled ?? false,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] });
       toast({ title: "WhatsApp credentials saved" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
@@ -79,7 +79,7 @@ export function useWhatsAppExportSectionState() {
   const addRecipient = useMutation({
     mutationFn: () => apiRequest("POST", "/api/whatsapp/recipients", { chatId: newChatId, name: newName }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
       setNewChatId("");
       setNewName("");
       toast({ title: "Recipient added" });
@@ -91,7 +91,7 @@ export function useWhatsAppExportSectionState() {
     mutationFn: (chat: GreenChat) =>
       apiRequest("POST", "/api/whatsapp/recipients", { chatId: chat.id, name: chat.name }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
       toast({ title: "Added from group list" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
@@ -107,7 +107,7 @@ export function useWhatsAppExportSectionState() {
   const deleteRecipient = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/whatsapp/recipients/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
       toast({ title: "Recipient removed" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),

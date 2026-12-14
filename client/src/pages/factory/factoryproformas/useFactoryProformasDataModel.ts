@@ -133,7 +133,7 @@ export function useFactoryProformasDataModel() {
         title: "Pending Loading Created",
         description: `Loading #${data.order.id} created — ${balesAdded} bale${balesAdded !== 1 ? "s" : ""} added from stock`,
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setCreateLoadingProforma(null);
       setCreateLoadingLocationId("");
       navigate("/factory/sales/loadings");
@@ -150,7 +150,7 @@ export function useFactoryProformasDataModel() {
     },
     onSuccess: () => {
       toast({ title: "Created", description: "Proforma created successfully" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       setIsCreateOpen(false);
       setNewProformaName("");
       setNewDestination("");

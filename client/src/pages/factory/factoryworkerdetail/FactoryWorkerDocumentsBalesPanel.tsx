@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { fmt } from "./utils";
 import type { useFactoryWorkerDetailModel } from "./useFactoryWorkerDetailModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface FactoryWorkerDetailModelProps {
   model: ReturnType<typeof useFactoryWorkerDetailModel>;
@@ -71,7 +72,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                   type="file"
                   className="hidden"
                   accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls"
-                  onChange={handleDocUpload}
+                  onChange={voidAsync(handleDocUpload)}
                   data-testid="input-doc-upload"
                 />
                 <Button

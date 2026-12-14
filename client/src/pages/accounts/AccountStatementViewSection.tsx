@@ -17,6 +17,7 @@ import { PropertiesWhatsAppStatement } from "./PropertiesWhatsAppStatement";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AccountStatementViewSection({
   appMode,
@@ -185,7 +186,7 @@ export function AccountStatementViewSection({
             title={isEurTab ? "Download EUR PDF Statement" : "Download PDF Statement"}
             aria-label={isEurTab ? "Export PDF (EUR)" : "Export PDF"}
             data-testid="button-pdf-download"
-            onClick={() => openPdf(pdfLang)}
+            onClick={voidAsync(() => openPdf(pdfLang))}
           >
             <FileDown className="h-4 w-4" />
           </Button>

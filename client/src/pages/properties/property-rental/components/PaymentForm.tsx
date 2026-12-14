@@ -87,9 +87,9 @@ export function PaymentForm({
       } else {
         toast({ title: "Payment recorded" });
       }
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
       await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
       setForm((f) => ({ ...f, amount: "", notes: "" }));
     },

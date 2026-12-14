@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { StockTransferOrderApprovalSettings } from "./StockTransferOrderApprovalSettings";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 type WaGroup = { id: number; name: string; chatId: string };
 type GroupSettings = { groups: WaGroup[]; connected: boolean };
@@ -45,7 +46,7 @@ export function StockTransferExportWhatsAppSection() {
       return r.json();
     },
     onSuccess: () => {
-      invalidate();
+      void invalidate();
       setChatId("");
       setGroupName("");
       toast({ title: "WhatsApp group saved" });
@@ -56,7 +57,7 @@ export function StockTransferExportWhatsAppSection() {
   const removeGroup = useMutation({
     mutationFn: (groupId: number) => apiRequest("DELETE", endpoint + "/" + groupId),
     onSuccess: () => {
-      invalidate();
+      void invalidate();
       toast({ title: "WhatsApp group removed" });
     },
     onError: (error) =>
@@ -114,9 +115,9 @@ export function StockTransferExportWhatsAppSection() {
                     variant="ghost"
                     title={"Remove " + group.name}
                     disabled={removeGroup.isPending}
-                    onClick={async () => {
+                    onClick={voidAsync(async () => {
                       if (await confirmDestructive("Remove")) removeGroup.mutate(group.id);
-                    }}
+                    })}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -131,7 +132,7 @@ export function StockTransferExportWhatsAppSection() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => chatQuery.refetch()}
+              onClick={voidAsync(() => chatQuery.refetch())}
               disabled={chatQuery.isFetching || !groupQuery.data?.connected}
               data-testid="transfer-export-load-wa-groups"
             >

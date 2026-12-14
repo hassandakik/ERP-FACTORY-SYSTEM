@@ -5,6 +5,7 @@ import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { PropertiesTestCutoverPanel, reviewedTestLandedTotal, type TestOtwReview, type TestParentReview } from "./PropertiesTestCutoverPanel";
 import { downloadJson } from "@/lib/downloadBlob";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Props={companyId:number;erpCompanyId:number};
 type Company={id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null};
@@ -176,7 +177,7 @@ export function PropertiesQuickCutoverReview(props:Props){
       <Button type="button" disabled={busy||!asOf} onClick={()=>capture.mutate()}>{capture.isPending?"Capturing full evidence…":"1. Capture fresh review"}</Button>
       <Button type="button" variant="outline" disabled={busy} onClick={()=>saveJson("properties-review-draft.json",draft)}>Save draft file</Button>
       <label className="text-sm">Load draft file<input aria-label="Load saved cutover draft" type="file" accept=".json,application/json" className="block max-w-64 text-xs" disabled={busy}
-        onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;try{if(file.size>1000000)throw new Error("Saved draft is too large");const restored=parseQuickCutoverDraft(JSON.parse(await file.text()),props);invalidate();setDraft(restored);}catch(err){setError(err instanceof Error?err.message:"Invalid draft");}}}/></label>
+        onChange={voidAsync(async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;try{if(file.size>1000000)throw new Error("Saved draft is too large");const restored=parseQuickCutoverDraft(JSON.parse(await file.text()),props);invalidate();setDraft(restored);}catch(err){setError(err instanceof Error?err.message:"Invalid draft");}})}/></label>
       <Button type="button" variant="ghost" disabled={busy} onClick={()=>{invalidate();setDraft(fresh(props));setExtra([]);}}>Clear draft</Button>
     </div>
     <p className="text-xs text-muted-foreground">{saveWarning?"Browser draft storage is unavailable; use Save draft file.":"Draft inputs are saved in this browser tab. A reload requires a fresh capture and approval, but not retyping."}</p>

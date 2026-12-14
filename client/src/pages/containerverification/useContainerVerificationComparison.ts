@@ -160,7 +160,7 @@ export function useContainerVerificationComparison({
     )
       return;
     setAutoCompareTriggered(true);
-    generateComparison(selectedSupplierId, selectedProformaId, false);
+    void generateComparison(selectedSupplierId, selectedProformaId, false);
   }, [
     autoCompare,
     selectedSupplierId,

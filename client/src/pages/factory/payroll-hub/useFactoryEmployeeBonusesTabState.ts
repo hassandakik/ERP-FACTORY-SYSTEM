@@ -171,10 +171,12 @@ export function useFactoryEmployeeBonusesTabState() {
       toast({ title: "Bonus credited to employee account" });
       setAddOpen(false);
       setAddForm({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-bonuses", selectedCompany?.id),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -191,10 +193,12 @@ export function useFactoryEmployeeBonusesTabState() {
     onSuccess: () => {
       toast({ title: "Bonus reversed and deleted" });
       setDeleteConfirm(null);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-bonuses", selectedCompany?.id),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });

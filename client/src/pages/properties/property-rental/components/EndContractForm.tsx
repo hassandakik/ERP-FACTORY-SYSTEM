@@ -78,11 +78,11 @@ function EndContractForm({
           ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} posted.`
           : "Unit is now vacant.",
       });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
       if (apiBase === "/api/properties/rental") {
-        queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
       }
       onClose();
     },

@@ -228,8 +228,8 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       });
       setImportDialogOpen(false);
       setImportPreview([]);
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", pd.selectedLocationId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", pd.selectedLocationId] });
     } catch (err) {
       pd.toast({
         title: t("pos.usePosPriceListEditing.uploadFailed"),

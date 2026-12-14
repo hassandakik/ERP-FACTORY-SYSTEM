@@ -10,6 +10,7 @@ import { fetchAllV5AllocationData, type V5AllocationData } from "@/lib/v5Allocat
 import { toFactoryProformaAllocationArticles, FACTORY_V5_CREATE_SNAPSHOT } from "@/lib/factoryAllocationReadModel";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
+import { voidAsync } from "@/lib/voidAsync";
 
 /**
  * Full-page proforma creation reuses the exact V5 stock allocation figures,
@@ -74,7 +75,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
           <AlertTriangle className="h-4 w-4" />
           {query.error.message}
         </p>
-        <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching} className="w-fit">
+        <Button variant="outline" onClick={voidAsync(() => query.refetch())} disabled={query.isFetching} className="w-fit">
           <RefreshCw className="me-2 h-4 w-4" /> Retry
         </Button>
       </div>

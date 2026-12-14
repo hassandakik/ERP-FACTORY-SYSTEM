@@ -10,6 +10,7 @@ import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { labelled } from "../shared/factoryA11yProps";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryInvoiceCreateSectionCard({
   addChargeMutation,
@@ -123,9 +124,9 @@ export function FactoryInvoiceCreateSectionCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={async () => {
+                  onClick={voidAsync(async () => {
                     if (await confirmDestructive("Delete")) removeChargeMutation.mutate(charge.id);
-                  }}
+                  })}
                   disabled={removeChargeMutation.isPending}
                   {...labelled("Delete", `button-remove-charge-${charge.id}`)}
                 >

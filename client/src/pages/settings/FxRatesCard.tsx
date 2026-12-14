@@ -14,14 +14,15 @@ import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts
 import { canEditExchangeRates } from "@/lib/exchangeRateEditors";
 import { confirmAction } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** A saved or removed rate can post or replace wallet revaluation journals. */
 function invalidateFxRateDependents() {
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-  queryClient.invalidateQueries({
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+  void queryClient.invalidateQueries({
     predicate: ({ queryKey }) => {
       const path = queryKey[0];
       return (
@@ -78,7 +79,7 @@ export function FxRatesCard() {
     },
     onSuccess: (data) => {
       toast({ title: data.created ? "Market rate saved" : "A market rate is already saved for today" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Failed to save market rate", description: err.message, variant: "destructive" }),
@@ -151,7 +152,7 @@ export function FxRatesCard() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        onClick={async () => {
+                        onClick={voidAsync(async () => {
                           const confirmed = await confirmAction({
                             title: "Remove this exchange rate?",
                             details: [
@@ -165,7 +166,7 @@ export function FxRatesCard() {
                             tone: "destructive",
                           });
                           if (confirmed) deleteMutation.mutate(r.id);
-                        }}
+                        })}
                         disabled={deleteMutation.isPending}
                         aria-label={`Remove ${r.currencyCode} rate dated ${r.effectiveDate}`}
                         data-testid={`button-delete-fxrate-${r.id}`}

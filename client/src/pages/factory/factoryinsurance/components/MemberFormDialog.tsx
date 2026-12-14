@@ -73,7 +73,7 @@ export function MemberFormDialog({
       return apiRequest("POST", "/api/insurance/members", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({ title: existing ? "Member updated" : "Member added" });
       onClose();
     },

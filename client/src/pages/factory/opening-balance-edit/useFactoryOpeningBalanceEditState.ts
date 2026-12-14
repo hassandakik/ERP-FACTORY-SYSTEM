@@ -104,9 +104,9 @@ export function useFactoryOpeningBalanceEditState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/opening-balance", id] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/opening-balance", id] });
       toast({ title: "Saved", description: "Opening balance updated successfully." });
     },
     onError: (err: Error) => {
@@ -125,8 +125,8 @@ export function useFactoryOpeningBalanceEditState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
       toast({ title: "Deleted", description: "Opening balance removed. Bales remain intact." });
       navigate("/factory/raw-materials");
     },

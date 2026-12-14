@@ -101,7 +101,7 @@ export function usePerWorkerViewState() {
     onSuccess: () => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/factory/attendance/worker", workerIdNum, startDate, endDate],
       });
       toast({ title: "Attendance saved", description: `${dates.length} days saved for this worker.` });

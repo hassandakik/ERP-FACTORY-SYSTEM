@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Palette } from "lucide-react";
 import { useCreateBaleProductDialogState, type CreateBaleProductDialogProps } from "./useCreateBaleProductDialogState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: CreateBaleProductDialogProps) {
   const { colors, canCreateProduct, categories, sources, form, createMutation } = useCreateBaleProductDialogState({
@@ -27,9 +28,9 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((data) => {
+            onSubmit={voidAsync(form.handleSubmit((data) => {
               if (canCreateProduct) createMutation.mutate(data);
-            })}
+            }))}
             className="space-y-4"
             noValidate
           >

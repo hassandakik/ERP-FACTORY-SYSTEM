@@ -9,6 +9,7 @@ import { useTabTruckLocationModel } from "./TabTruckLocationModel";
 import { TabTruckLocationPrintReport } from "./TabTruckLocationPrintReport";
 import { TruckLocationCards } from "./TruckLocationCards";
 import { TruckLocationTable } from "./TruckLocationTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function TabTruckLocation() {
   const m = useTabTruckLocationModel();
@@ -115,7 +116,7 @@ export function TabTruckLocation() {
         {!m.restrictedViewer && (
           <Button
             size="sm"
-            onClick={m.sendToWhatsApp}
+            onClick={voidAsync(m.sendToWhatsApp)}
             disabled={m.waSending || !m.hasData || m.withTruck.length === 0}
             data-testid="button-send-wa-truck-location"
             className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"

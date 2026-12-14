@@ -25,6 +25,7 @@ import {
   normalizeColorKey,
   type PriorityScanLoadingControlProps,
 } from "./usePriorityScanLoadingControlState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlProps) {
   const {
@@ -205,14 +206,14 @@ export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlP
                   type="button"
                   variant="ghost"
                   className="text-destructive hover:text-destructive"
-                  onClick={async () => {
+                  onClick={voidAsync(async () => {
                     const confirmed = await confirmAction({
                       title: tr("removePriority") + "?",
                       confirmText: tr("removePriority"),
                       tone: "destructive",
                     });
                     if (confirmed) removeMutation.mutate();
-                  }}
+                  })}
                   disabled={busy}
                   data-testid={`button-remove-priority-${load.id}`}
                 >

@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ContainerErpHeader({
   m,
@@ -151,15 +152,15 @@ export function ContainerErpHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem onClick={m.handleExportContainer} data-testid="button-export-excel">
+          <DropdownMenuItem onClick={voidAsync(m.handleExportContainer)} data-testid="button-export-excel">
             <Download className="w-4 h-4 me-2" />
             Full Export
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={m.handleExportContainerNoCost} data-testid="button-export-no-cost">
+          <DropdownMenuItem onClick={voidAsync(m.handleExportContainerNoCost)} data-testid="button-export-no-cost">
             <Download className="w-4 h-4 me-2" />
             No Cost / Freight Export
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={m.handlePrint} data-testid="button-export-pdf">
+          <DropdownMenuItem onClick={voidAsync(m.handlePrint)} data-testid="button-export-pdf">
             <Printer className="w-4 h-4 me-2" />
             Export PDF
           </DropdownMenuItem>
@@ -183,7 +184,7 @@ export function ContainerErpHeader({
       {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
         <Button
           variant="destructive"
-          onClick={m.handleDeleteContainer}
+          onClick={voidAsync(m.handleDeleteContainer)}
           disabled={m.deleteContainerMutation.isPending}
           className="gap-2"
           data-testid="button-delete-container"

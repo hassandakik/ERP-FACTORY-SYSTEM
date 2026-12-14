@@ -12,6 +12,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { MetricCard, type ProfitDirectionFilter } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { ItemMarketAnalysisTable } from "./ItemMarketAnalysisTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function ItemMarketAnalysis() {
   const m = useItemMarketAnalysisModel();
@@ -51,7 +52,7 @@ export default function ItemMarketAnalysis() {
         <ErpPendingButton
           variant="outline"
           size="sm"
-          onClick={m.handleExportExcel}
+          onClick={voidAsync(m.handleExportExcel)}
           disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
           pending={m.isExporting}
           pendingLabel="Exporting..."
@@ -60,7 +61,7 @@ export default function ItemMarketAnalysis() {
           {!m.isExporting && <Download className="me-2 h-4 w-4" />}
           Export Excel
         </ErpPendingButton>
-        <Button variant="outline" size="sm" onClick={() => m.refetch()} disabled={m.isFetching}>
+        <Button variant="outline" size="sm" onClick={voidAsync(() => m.refetch())} disabled={m.isFetching}>
           <RefreshCw className={`me-2 h-4 w-4 ${m.isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
@@ -282,7 +283,7 @@ export default function ItemMarketAnalysis() {
             variant="outline"
             size="sm"
             className="ms-auto shrink-0 lg:ms-0"
-            onClick={m.handleExportExcel}
+            onClick={voidAsync(m.handleExportExcel)}
             disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
             pending={m.isExporting}
             pendingLabel="Exporting..."

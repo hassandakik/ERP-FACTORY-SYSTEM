@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
+import { voidAsync } from "@/lib/voidAsync";
 
 export // Supplier Form Component
 function SupplierForm({
@@ -29,7 +30,7 @@ function SupplierForm({
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">

@@ -47,7 +47,7 @@ export function useFactoryProformasPricingImport({
     },
     onSuccess: () => {
       toast({ title: "Proforma created", description: "Excel data imported successfully" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       setIsExcelImportOpen(false);
       setExcelImportName("");
       setExcelImportDestination("");
@@ -170,8 +170,8 @@ export function useFactoryProformasPricingImport({
       return res.json();
     },
     onSuccess: (result) => {
-      invalidateCustomerProformas();
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-price-lists") });
+      void invalidateCustomerProformas();
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-price-lists") });
       toast({
         title: "Agreed prices saved",
         description: `${result.saved} price${result.saved !== 1 ? "s" : ""} saved for destination ${result.destination}. Existing proformas were not changed.`,
@@ -195,7 +195,7 @@ export function useFactoryProformasPricingImport({
       }>;
     },
     onSuccess: (result) => {
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       const matched = result.updated + result.unchanged;
       toast({
         title:
@@ -223,7 +223,7 @@ export function useFactoryProformasPricingImport({
       return res.json();
     },
     onSuccess: (result) => {
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       const msg =
         result.skipped > 0
           ? `${result.updated} line(s) updated, ${result.skipped} skipped (no selling price)`
@@ -246,7 +246,7 @@ export function useFactoryProformasPricingImport({
       return res.json();
     },
     onSuccess: (result) => {
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       const msg =
         result.skipped > 0
           ? `${result.updated} line(s) updated, ${result.skipped} skipped (no production price)`

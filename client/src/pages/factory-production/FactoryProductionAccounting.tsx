@@ -14,6 +14,7 @@ import {
   type Audit,
 } from "./FactoryProductionStockCostCard";
 import { FactoryProductionSourceReviewCard, severityLabel } from "./FactoryProductionSourceReviewCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 async function load(url: string): Promise<Audit> {
   const r = await fetch(url, { credentials: "include" });
@@ -116,7 +117,7 @@ export default function FactoryProductionAccounting() {
             <Label htmlFor="factory-accounting-date">As-of source date</Label>
             <Input id="factory-accounting-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
+          <Button variant="outline" onClick={voidAsync(() => query.refetch())} disabled={query.isFetching}>
             {query.isFetching ? "Loading…" : "Refresh accounting audit"}
           </Button>
           <a className="rounded-md border px-3 py-2 text-sm" href={target}>

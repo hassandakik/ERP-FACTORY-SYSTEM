@@ -83,7 +83,7 @@ export function useFactorySuppliersMutations({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       setFxConversionOpen(false);
       toast({ title: "FX Transfer recorded" });
     },
@@ -108,7 +108,7 @@ export function useFactorySuppliersMutations({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       setPaymentDialogSupplier(null);
       toast({ title: "Payment recorded" });
     },
@@ -140,7 +140,7 @@ export function useFactorySuppliersMutations({
     onSuccess: () => {
       setCreateOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: "Supplier created" });
     },
     onError: (error: Error) =>
@@ -153,9 +153,9 @@ export function useFactorySuppliersMutations({
     },
     onSuccess: () => {
       setEditingSupplier(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
     },
     onError: (error: Error) =>
       toast({ title: "Failed to update supplier", description: error.message, variant: "destructive" }),
@@ -169,7 +169,7 @@ export function useFactorySuppliersMutations({
     },
     onSuccess: () => {
       setObEditSupplier(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
     },
   });
   const deactivateMutation = useMutation({
@@ -201,8 +201,8 @@ export function useFactorySuppliersMutations({
       return factoryApiRequest("PATCH", `/api/factory/suppliers/${id}`, { name });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path, statementSupplierId, "statement"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path, statementSupplierId, "statement"] });
     },
   });
   const makeBrokerMutation = useMutation({
@@ -213,7 +213,7 @@ export function useFactorySuppliersMutations({
       return response.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: variables.isBroker ? "Supplier marked as Broker" : "Broker flag removed" });
     },
     onError: (error: Error) => toast({ title: "Failed", description: error.message, variant: "destructive" }),

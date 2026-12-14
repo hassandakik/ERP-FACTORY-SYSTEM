@@ -63,7 +63,7 @@ export function useFactoryInsuranceState() {
       return apiRequest("PATCH", `/api/insurance/members/${member.id}/toggle`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({ title: "Status updated" });
     },
     onError: (e: ClientErrorLike) => {
@@ -77,7 +77,7 @@ export function useFactoryInsuranceState() {
       return apiRequest("DELETE", `/api/insurance/members/${id}`, undefined);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({ title: "Member deleted" });
       setDeleteMember(null);
     },

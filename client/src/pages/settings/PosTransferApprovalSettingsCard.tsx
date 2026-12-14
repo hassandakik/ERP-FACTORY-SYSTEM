@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
+import { voidAsync } from "@/lib/voidAsync";
 
 type ApprovalSettings = {
   userId: string | null;
@@ -78,7 +79,7 @@ export function PosTransferApprovalSettingsCard() {
       setHealth(null);
       setUserChoice(null);
       setGroupChoice(null);
-      queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: key });
       toast({ title: "POS approval delegate saved", description: "Only the selected POS user can approve and automatically send transfer revisions." });
     },
     onError: (error: Error) => {
@@ -126,7 +127,7 @@ export function PosTransferApprovalSettingsCard() {
         Add WhatsApp groups first in Settings → Export Center. The delegate cannot approve until a group is selected and WhatsApp is connected. This does not grant access to other ERP administration screens.
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="outline" onClick={checkDelivery} disabled={checkingHealth || settings.isLoading || save.isPending} data-testid="check-pos-transfer-whatsapp-health">
+        <Button variant="outline" onClick={voidAsync(checkDelivery)} disabled={checkingHealth || settings.isLoading || save.isPending} data-testid="check-pos-transfer-whatsapp-health">
           <Activity className="me-2 h-4 w-4" />
           {checkingHealth ? "Checking connection…" : "Check WhatsApp connection"}
         </Button>

@@ -9,6 +9,7 @@ import {
   type FactoryLocationInventoryModel,
 } from "./createFactoryLocationProductRowRenderer";
 import { DELETE_BUTTON, labelledCheck, PRICE_INPUT, QTY_INPUT, REPRINT_BUTTON } from "../shared/proformaA11y";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function createFactoryLocationProductRenderers(
   inventory: FactoryLocationInventoryModel,
@@ -76,7 +77,7 @@ export function createFactoryLocationProductRenderers(
                   size="icon"
                   variant="ghost"
                   {...REPRINT_BUTTON}
-                  onClick={() => handleReprintProduct(prod)}
+                  onClick={voidAsync(() => handleReprintProduct(prod))}
                   data-testid={`button-reprint-mobile${testIdSuffix}-${prod.productId}`}
                 >
                   <Tag className="h-3.5 w-3.5" />

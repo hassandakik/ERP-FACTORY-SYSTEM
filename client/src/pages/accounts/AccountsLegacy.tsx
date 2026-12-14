@@ -24,6 +24,7 @@ import { AccountsConfirmDialogs } from "../accountslegacy/AccountsConfirmDialogs
 import { useAccountsState } from "./useAccountsState";
 import { AccountsTabs } from "./AccountsTabs";
 import { FactoryHubAccessState } from "../factory/FactoryHubAccessState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function Accounts() {
   const {
@@ -177,7 +178,7 @@ export default function Accounts() {
           saveWaRuleMutation={model.saveWaRuleMutation}
           waChatsLoading={model.waChatsLoading}
           waChatsError={model.waChatsError}
-          refetchWaChats={model.refetchWaChats}
+          refetchWaChats={voidAsync(model.refetchWaChats)}
         />
       )}
 

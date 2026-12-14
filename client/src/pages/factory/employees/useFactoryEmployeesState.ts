@@ -98,7 +98,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Employee created" });
       setCreateOpen(false);
       setFormData({ ...emptyForm });
@@ -120,8 +120,8 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (emp: Employee) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
       });
       toast({ title: "Employee updated" });
@@ -144,7 +144,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Contract ended", description: "Employee has been deactivated" });
       setEndingContractEmployee(null);
     },
@@ -165,7 +165,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Employee reactivated" });
     },
     onError: (e: ClientErrorLike) => {
@@ -185,7 +185,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       setRecalcConfirmOpen(false);
       setRecalcResult(data);
       setRecalcResultOpen(true);

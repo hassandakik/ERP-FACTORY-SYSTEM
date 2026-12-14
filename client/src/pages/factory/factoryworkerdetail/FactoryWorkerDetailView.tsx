@@ -19,6 +19,7 @@ import {
   FactoryWorkerDeleteDocumentDialog,
   type FactoryWorkerDetailModelProps,
 } from "./FactoryWorkerDeleteDocumentDialog";
+import { voidAsync } from "@/lib/voidAsync";
 export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDeleteDocumentDialog";
 
 export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps) {
@@ -152,7 +153,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     accept="image/*"
                     ref={model.fileInputRef}
                     className="hidden"
-                    onChange={model.handlePhotoUpload}
+                    onChange={voidAsync(model.handlePhotoUpload)}
                     data-testid="input-photo-upload"
                   />
                   <Button

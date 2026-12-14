@@ -7,20 +7,20 @@ import {queryClient} from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 
 export function invalidateChargeQueries(containerId: number) {
-  queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-  queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
-  queryClient.invalidateQueries({
+  void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
+  void queryClient.invalidateQueries({
     predicate: (query) => {
       const key = query.queryKey[0];
       return typeof key === "string" && key.startsWith("/api/factory/raw-stock/history/");
     },
   });
-  queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-  queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-  queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-  queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
-  queryClient.invalidateQueries({ queryKey: [`/api/factory/containers/${containerId}/post-offload-charges`] });
-  queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
+  void queryClient.invalidateQueries({ queryKey: [`/api/factory/containers/${containerId}/post-offload-charges`] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
 }

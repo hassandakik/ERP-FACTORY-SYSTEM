@@ -7,6 +7,7 @@ import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AccountStatementViewAccountStatementPhoneHeader({
   appMode,
@@ -126,19 +127,19 @@ export function AccountStatementViewAccountStatementPhoneHeader({
               {
                 label: isEurTab ? "Export PDF (EUR)" : "Export PDF (English)",
                 icon: FileDown,
-                onSelect: () => openPdf("en"),
+                onSelect: () => void openPdf("en"),
                 testId: "button-pdf-en",
               },
               !isEurTab && {
                 label: "Export PDF (Français)",
                 icon: FileDown,
-                onSelect: () => openPdf("fr"),
+                onSelect: () => void openPdf("fr"),
                 testId: "button-pdf-fr",
               },
               !isEurTab && {
                 label: "Export PDF (العربية)",
                 icon: FileDown,
-                onSelect: () => openPdf("ar"),
+                onSelect: () => void openPdf("ar"),
                 testId: "button-pdf-ar",
               },
               !isEurTab && {
@@ -182,7 +183,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
             type="button"
             variant="outline"
             className={showWhatsApp && waRule?.enabled && !isEurTab ? undefined : "col-span-2"}
-            onClick={() => openPdf(phonePdfLanguage)}
+            onClick={voidAsync(() => openPdf(phonePdfLanguage))}
             data-testid="button-pdf-phone"
           >
             <FileDown className="me-2 h-4 w-4" aria-hidden="true" />

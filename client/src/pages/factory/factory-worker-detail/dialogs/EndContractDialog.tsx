@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { fmtNum } from "../../factoryworkerdetail/utils";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function EndContractDialog({
   cashAccounts,
@@ -100,7 +101,7 @@ export function EndContractDialog({
               </div>
             </div>
             <Button
-              onClick={handleCalculate}
+              onClick={voidAsync(handleCalculate)}
               disabled={endCalculating || !endStart || !endEnd}
               className="w-full"
               data-testid="button-calculate"
@@ -118,7 +119,7 @@ export function EndContractDialog({
             </div>
             <Button
               variant="outline"
-              onClick={handleSkipAndEnd}
+              onClick={voidAsync(handleSkipAndEnd)}
               disabled={endSubmitting}
               className="w-full text-muted-foreground"
               data-testid="button-skip-end-contract"
@@ -192,7 +193,7 @@ export function EndContractDialog({
                 <>
                   <Button
                     className="flex-1"
-                    onClick={() => handleEndContract(true)}
+                    onClick={voidAsync(() => handleEndContract(true))}
                     disabled={endSubmitting || !endCashAccountId}
                     data-testid="button-pay-now"
                   >
@@ -201,7 +202,7 @@ export function EndContractDialog({
                   <Button
                     variant="outline"
                     className="flex-1"
-                    onClick={() => handleEndContract(false)}
+                    onClick={voidAsync(() => handleEndContract(false))}
                     disabled={endSubmitting}
                     data-testid="button-pay-later"
                   >
@@ -211,7 +212,7 @@ export function EndContractDialog({
               ) : (
                 <Button
                   className="flex-1"
-                  onClick={() => handleEndContract(false)}
+                  onClick={voidAsync(() => handleEndContract(false))}
                   disabled={endSubmitting}
                   data-testid="button-end-confirm"
                 >

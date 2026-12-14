@@ -144,7 +144,7 @@ export function useDaybookVoucherDetails({
     const displayEntries = selectBalanceDisplayEntries(vt, viewVoucherEntries);
 
     const results: Record<number, string> = {};
-    Promise.all(
+    void Promise.all(
       displayEntries.map(async (entry) => {
         const url = entryBalanceUrl(entry);
         if (!url) return;

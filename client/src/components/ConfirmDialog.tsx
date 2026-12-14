@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type ConfirmDialogTone = "default" | "destructive" | "warning";
 
@@ -238,7 +239,7 @@ export function ConfirmDialog({
             {cancelText}
           </AlertDialogCancel>
           <AlertDialogAction
-            onClick={handlePrimary}
+            onClick={voidAsync(handlePrimary)}
             disabled={isLoading || !phraseMatches || !!confirmDisabled}
             data-testid={confirmButtonTestId}
             className={cn("w-full sm:w-auto", primaryClassName)}

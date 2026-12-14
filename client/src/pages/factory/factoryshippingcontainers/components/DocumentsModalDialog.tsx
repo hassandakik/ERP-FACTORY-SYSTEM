@@ -18,6 +18,7 @@ import type { RefObject } from "react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 const FILE_INPUT = { "aria-label": "Choose File", "data-testid": "input-file-upload" } as const;
 const removeDocButton = (id: number) => ({ "aria-label": "Remove", "data-testid": `button-remove-doc-${id}` });
@@ -121,9 +122,9 @@ export function DocumentsModalDialog({
                               size="icon"
                               variant="ghost"
                               disabled={deleteMutation.isPending}
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 if (await confirmDestructive("Delete")) deleteMutation.mutate(doc.id);
-                              }}
+                              })}
                               {...removeDocButton(doc.id)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -153,7 +154,7 @@ export function DocumentsModalDialog({
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => handleViewDoc(doc)}
+                              onClick={voidAsync(() => handleViewDoc(doc))}
                               aria-label="View document"
                               title="View document"
                               data-testid={`button-view-doc-${doc.id}`}
@@ -175,9 +176,9 @@ export function DocumentsModalDialog({
                                 size="icon"
                                 variant="ghost"
                                 disabled={deleteMutation.isPending}
-                                onClick={async () => {
+                                onClick={voidAsync(async () => {
                                   if (await confirmDestructive("Delete")) deleteMutation.mutate(doc.id);
-                                }}
+                                })}
                                 {...removeDocButton(doc.id)}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground" />

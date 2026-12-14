@@ -110,8 +110,8 @@ function BulkPaymentDialog({
       const incomplete =
         confirmed.length + failed.length !== data.results.length || data.processed !== data.results.length;
 
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
       await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
 
       if (failed.length > 0 || incomplete) {

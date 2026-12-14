@@ -27,7 +27,7 @@ export function logConnectivityChange(alive: boolean, source: string, triggerSyn
 
 /** Restore the last sync time and, when online, warm the reference pool. */
 export function loadInitialSyncState(isMountedRef: MutableRefObject<boolean>, setLastSyncedAt: (at: number) => void) {
-  import("@/lib/db").then(({ getGlobalSyncState }) =>
+  void import("@/lib/db").then(({ getGlobalSyncState }) =>
     getGlobalSyncState()
       .then((state) => {
         if (isMountedRef.current && state?.lastSyncedAt) {

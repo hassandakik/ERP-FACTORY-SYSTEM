@@ -79,11 +79,11 @@ function useSaveProductMutation({
   return useMutation({
     mutationFn: () => saveProduct({ draft, brands, hideInitialStock, product }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["retail-products"] });
-      queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
-      queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
-      queryClient.invalidateQueries({ queryKey: ["retail-product"] });
-      queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
+      void queryClient.invalidateQueries({ queryKey: ["retail-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
+      void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
+      void queryClient.invalidateQueries({ queryKey: ["retail-product"] });
+      void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
       toast({ title: product ? "Product updated" : "Product created" });
       onOpenChange(false);
     },

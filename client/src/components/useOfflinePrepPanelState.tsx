@@ -16,6 +16,7 @@ import {
   unlockVerifiedOfflineReadVault,
 } from "@/lib/offline/offlineReadCache";
 import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
@@ -56,8 +57,8 @@ export function useOfflinePrepPanelState() {
 
   useEffect(() => {
     void loadReadiness();
-    window.addEventListener("erp:offline-read-scope-verified", loadReadiness);
-    return () => window.removeEventListener("erp:offline-read-scope-verified", loadReadiness);
+    window.addEventListener("erp:offline-read-scope-verified", voidAsync(loadReadiness));
+    return () => window.removeEventListener("erp:offline-read-scope-verified", voidAsync(loadReadiness));
   }, [loadReadiness]);
 
   const handlePrepare = async () => {

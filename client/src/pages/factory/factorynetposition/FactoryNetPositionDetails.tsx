@@ -9,6 +9,7 @@ import { CollapsibleSection } from "./FactoryNetPositionDetailsCollapsibleSectio
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { FactoryNetPositionDetailsContent } from "./FactoryNetPositionDetailsContent";
 import { RefSacNetPositionDisclosureCard } from "./RefSacNetPositionDisclosureCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryNetPositionDetails() {
   const {
@@ -68,7 +69,7 @@ export default function FactoryNetPositionDetails() {
               <span>{friendlyMessage}</span>
             </div>
             {!isEndpointBusy && (
-              <button className="mt-3 text-sm underline text-muted-foreground" onClick={() => refetch()}>
+              <button className="mt-3 text-sm underline text-muted-foreground" onClick={voidAsync(() => refetch())}>
                 Try again
               </button>
             )}

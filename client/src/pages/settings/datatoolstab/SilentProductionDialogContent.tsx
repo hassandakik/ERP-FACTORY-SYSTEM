@@ -5,6 +5,7 @@ import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { SilentImportRow } from "./types";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
 export interface SilentImportPreviewProps {
@@ -47,11 +48,21 @@ export function SilentProductionDialogContent({
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportSilentExcel} data-testid="button-export-silent-excel">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={voidAsync(exportSilentExcel)}
+            data-testid="button-export-silent-excel"
+          >
             <FileDown className="h-3 w-3 me-1" />
             Excel
           </Button>
-          <Button variant="outline" size="sm" onClick={exportSilentPDF} data-testid="button-export-silent-pdf">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={voidAsync(exportSilentPDF)}
+            data-testid="button-export-silent-pdf"
+          >
             <FileDown className="h-3 w-3 me-1" />
             PDF
           </Button>
@@ -115,7 +126,7 @@ export function SilentProductionDialogContent({
           Cancel
         </Button>
         <Button
-          onClick={applySilentImport}
+          onClick={voidAsync(applySilentImport)}
           disabled={
             silentProdApplying || silentImportPreview.every((row) => row.status === "not_found") || !silentProdLocId
           }

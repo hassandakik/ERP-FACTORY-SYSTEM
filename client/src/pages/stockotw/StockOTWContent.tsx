@@ -8,6 +8,7 @@ import CombinedInventory from "@/pages/stockotw/CombinedInventory";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { StockOTWContentSection } from "./StockOTWContentSection";
 import { StockOTWContentContent } from "./StockOTWContentContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockOTWContent(props: { showCombined: boolean; onToggleCombined: () => void }) {
   const {
@@ -77,7 +78,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
       <PageHeader title="Stock On The Way" subtitle="All stock items from containers currently in transit">
         <ExportButton
           size="sm"
-          onClick={exportToExcel}
+          onClick={voidAsync(exportToExcel)}
           busy={isExporting}
           disabled={!columnFiltersReady || filteredItems.length === 0}
           data-testid="button-export-excel"

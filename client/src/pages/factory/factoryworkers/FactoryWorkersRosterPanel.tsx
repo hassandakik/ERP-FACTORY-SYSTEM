@@ -20,6 +20,7 @@ import {
 } from "./FactoryWorkersRosterPanelTableBodySection";
 import { FactoryWorkersRosterPanelSection } from "./FactoryWorkersRosterPanelSection";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
   const {
@@ -127,7 +128,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
             activeCount={activeFilterCount}
             onClear={clearAllFilters}
           />
-          <input ref={fileInputRef} type="file" accept=".xlsx,.csv" hidden onChange={handleImportFile} />
+          <input ref={fileInputRef} type="file" accept=".xlsx,.csv" hidden onChange={voidAsync(handleImportFile)} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-10" data-testid="button-actions-menu">
@@ -142,7 +143,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
-                onClick={async () => {
+                onClick={voidAsync(async () => {
                   try {
                     await downloadFromUrl("/api/factory/workers/template.xlsx", { fileName: "workers-template.xlsx" });
                   } catch (error) {
@@ -152,7 +153,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
                       variant: "destructive",
                     });
                   }
-                }}
+                })}
                 data-testid="button-download-template"
               >
                 <Download className="h-4 w-4" />

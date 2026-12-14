@@ -62,8 +62,8 @@ export function useRentalPaymentsLogState({
       return apiRequest("DELETE", `${apiBase}/payments/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       toast({ title: "Payment deleted", description: "The payment and its accounting entry have been removed." });
       setDeleteTarget(null);
     },

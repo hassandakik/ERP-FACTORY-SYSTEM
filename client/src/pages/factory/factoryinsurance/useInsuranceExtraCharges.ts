@@ -172,9 +172,9 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
     },
     onSuccess: () => {
       extraChargeRequestRef.current = null;
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       setShowExtraCharges(false);
       dispatch({ type: "reset" });
       toast({ title: "Extra charge posted", description: "Voucher created and visible in Daybook & Accounts." });

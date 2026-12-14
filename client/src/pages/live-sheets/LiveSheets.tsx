@@ -31,6 +31,7 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { LiveSheetsSheetList, type LiveSpreadsheet } from "./LiveSheetsSheetList";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -72,7 +73,7 @@ function SheetFormDialog({
       return apiRequest("POST", "/api/live-spreadsheets", values);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/live-spreadsheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/live-spreadsheets"] });
       toast({ title: isEdit ? "Updated" : "Added", description: isEdit ? "Sheet link updated." : "Sheet link added." });
       onClose();
     },
@@ -91,7 +92,7 @@ function SheetFormDialog({
           <DialogTitle>{isEdit ? "Edit Sheet Link" : "Add Sheet Link"}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
             <FormField
               control={form.control}
               name="name"
@@ -196,7 +197,7 @@ export default function LiveSheets() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/live-spreadsheets/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/live-spreadsheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/live-spreadsheets"] });
       toast({ title: "Deleted", description: "Sheet link removed." });
       setDeleteTarget(null);
     },

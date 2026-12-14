@@ -251,9 +251,9 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       await Promise.all(ops);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
-      qc.invalidateQueries({ queryKey: ["/api/factory/customer-proformas", proformaId] });
-      qc.invalidateQueries({
+      void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
+      void qc.invalidateQueries({ queryKey: ["/api/factory/customer-proformas", proformaId] });
+      void qc.invalidateQueries({
         predicate: (q) => {
           const k = q.queryKey[0];
           return typeof k === "string" && k.startsWith("/api/factory/customer-proformas");

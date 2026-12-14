@@ -294,7 +294,7 @@ const globalQueryCache = new QueryCache({
     const observerCount = query.getObserversCount();
     setTimeout(() => {
       if (observerCount > 0 && query.state.status === "error") {
-        query.fetch();
+        void query.fetch();
       }
     }, 50);
   },

@@ -52,8 +52,8 @@ export function RenameLocationDialog({
     },
     onSuccess: (result) => {
       toast({ title: "Location deleted", description: `"${result.name}" was archived safely.` });
-      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
       setDeleteMode(false);
       setDeleteConfirm("");
       setRenameDialogOpen(false);

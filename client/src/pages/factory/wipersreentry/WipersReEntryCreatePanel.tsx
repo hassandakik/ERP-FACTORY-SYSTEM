@@ -15,6 +15,7 @@ import type { SetStateAction } from "react";
 import type { CartItem } from "@/pages/factory/wipersreentry/types";
 import type { RefObject } from "react";
 import type { CreatedBale } from "@/pages/factory/wipersreentry/types";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function WipersReEntryCreatePanel({
   activeLocations,
@@ -212,23 +213,32 @@ export function WipersReEntryCreatePanel({
             {/* Print buttons */}
             <LabelPrintSettings />
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => handlePrint("A4")} variant="outline" data-testid="button-print-a4">
+              <Button onClick={voidAsync(() => handlePrint("A4"))} variant="outline" data-testid="button-print-a4">
                 <Printer className="h-4 w-4 me-2" />
                 Print A4
               </Button>
-              <Button onClick={() => handlePrint("sticker")} variant="outline" data-testid="button-print-sticker">
+              <Button
+                onClick={voidAsync(() => handlePrint("sticker"))}
+                variant="outline"
+                data-testid="button-print-sticker"
+              >
                 <Printer className="h-4 w-4 me-2" />
                 Print Sticker
               </Button>
-              <Button onClick={() => handlePrint("A5")} variant="outline" data-testid="button-print-a5">
+              <Button onClick={voidAsync(() => handlePrint("A5"))} variant="outline" data-testid="button-print-a5">
                 <Printer className="h-4 w-4 me-2" />
                 Print A5
               </Button>
-              <Button onClick={handlePrintAll} data-testid="button-print-all">
+              <Button onClick={voidAsync(handlePrintAll)} data-testid="button-print-all">
                 <Printer className="h-4 w-4 me-2" />
                 Print All Formats
               </Button>
-              <ExportButton kind="excel" variant="outline" onClick={exportCsv} data-testid="button-export-csv" />
+              <ExportButton
+                kind="excel"
+                variant="outline"
+                onClick={voidAsync(exportCsv)}
+                data-testid="button-export-csv"
+              />
             </div>
 
             {/* Preview of first few labels */}

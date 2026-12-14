@@ -185,8 +185,8 @@ export function useFactoryContainerCreateState() {
       return container;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       const hasCommission = parseFloat(formData.commissionAmount || "0") > 0;
       toast({
         title: "Container created",

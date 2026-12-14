@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ProductTranslation {
   id: number;
@@ -191,8 +192,8 @@ export function BaleProductArabicEditBridge() {
         savingRef.current = false;
       }
     };
-    document.addEventListener("click", captureSave, true);
-    return () => document.removeEventListener("click", captureSave, true);
+    document.addEventListener("click", voidAsync(captureSave), true);
+    return () => document.removeEventListener("click", voidAsync(captureSave), true);
   }, [dialog, toast, canChangeExistingRecords]);
 
   if (!mountNode || !canChangeExistingRecords) return null;

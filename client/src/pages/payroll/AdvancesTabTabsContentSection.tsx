@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useAdvancesTabState } from "./useAdvancesTabState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AdvancesTabTabsContentSection({
   deductionsLoading,
@@ -95,7 +96,7 @@ export function AdvancesTabTabsContentSection({
                           variant="ghost"
                           className="text-destructive"
                           disabled={deleteWorkerDeductionMutation.isPending}
-                          onClick={async () => {
+                          onClick={voidAsync(async () => {
                             if (
                               await confirmAction({
                                 title: `Delete this deduction of ${formatAmount(parseFloat(d.amount || "0"))} for ${d.workerName || "this worker"}?`,
@@ -104,7 +105,7 @@ export function AdvancesTabTabsContentSection({
                             ) {
                               deleteWorkerDeductionMutation.mutate({ workerId: d.workerId, deductionId: d.id });
                             }
-                          }}
+                          })}
                           data-testid={`button-delete-deduction-${d.id}`}
                         >
                           <Trash2 className="h-4 w-4" />

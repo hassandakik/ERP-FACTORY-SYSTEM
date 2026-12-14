@@ -95,8 +95,8 @@ export function useChatConversationData() {
     onSuccess: () => {
       // The direct WebSocket event normally patches the conversation first. A
       // focused invalidation remains as recovery if the socket was reconnecting.
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedUserId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedUserId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
       setMessageText("");
       setPendingFile(null);
       stopLocalTyping();
@@ -118,8 +118,8 @@ export function useChatConversationData() {
       return await modeApiRequest("POST", `/api/chat/mark-read/${userId}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"] });
     },
   });
 
@@ -134,7 +134,7 @@ export function useChatConversationData() {
     },
     onSuccess: () => {
       queryClient.setQueryData<DirectMessage[]>(["/api/chat/conversations", selectedUserId], []);
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
       setClearConfirmOpen(false);
       toast({ title: "Conversation cleared" });
     },

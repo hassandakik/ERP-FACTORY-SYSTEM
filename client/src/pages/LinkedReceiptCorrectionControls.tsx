@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { OffloadDetailData } from "./offload-detail/OffloadDetailChargeRow";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Action = "suspend" | "restore" | "correct-date" | "reverse";
 
@@ -72,14 +73,14 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
     </> : <>
       {canHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>submit("suspend","Suspended from offload page")}>Suspend</Button>}
       {canReverse && <Button variant="destructive" disabled={mutation.isPending} data-testid="button-reverse-linked-offload"
-        onClick={async()=>{
+        onClick={voidAsync(async()=>{
           if(await confirmAction({
             title:"Reverse offload and return to OTW?",
             description:"This removes the original bales and landed cost from inventory and reverses the recorded local liability charges. Confirm only if the original postings were mistaken, not actual cash payments. The original purchase and supplier balance remain intact. You can offload again with corrected charges.",
             confirmText:"Reverse Offload",tone:"destructive",
             details:[{label:"Container",value:offload.containerNumber},{label:"Bales",value:offload.totalBales}],
           })) submit("reverse","Reverse mistaken offload to enter corrected charges");
-        }}>Reverse Offload</Button>}
+        })}>Reverse Offload</Button>}
       {canEditDate && <Button variant="outline" disabled={mutation.isPending} onClick={openDate}>Edit Offload Date</Button>}
     </>}
     <FormDialog open={dateOpen} onOpenChange={setDateOpen} form={form} title="Edit Offload Date"

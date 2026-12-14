@@ -17,6 +17,7 @@ import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
+import { voidAsync } from "@/lib/voidAsync";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -89,7 +90,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
             posImportEnabled={posImportEnabled}
             chatUnread={chatUnread}
             handleGoBack={handleGoBack}
-            handleLogout={handleLogout}
+            handleLogout={voidAsync(handleLogout)}
             leaveConfirmDialog={leaveConfirmDialog}
           />
         </Suspense>
@@ -106,7 +107,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
             key={companySessionKey}
             user={user}
             currentLocation={currentLocation}
-            handleLogout={handleLogout}
+            handleLogout={voidAsync(handleLogout)}
             leaveConfirmDialog={leaveConfirmDialog}
           />
         </Suspense>
@@ -124,7 +125,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
             user={user}
             myAccess={access.myAccess}
             factoryDefaultPage={routeState.factoryDefaultPage}
-            handleLogout={handleLogout}
+            handleLogout={voidAsync(handleLogout)}
             leaveConfirmDialog={leaveConfirmDialog}
           />
         </Suspense>
@@ -140,7 +141,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
           key={companySessionKey}
           user={user}
           hasErpAccess={routeState.hasErpAccess}
-          handleLogout={handleLogout}
+          handleLogout={voidAsync(handleLogout)}
           leaveConfirmDialog={leaveConfirmDialog}
         />
       </Suspense>

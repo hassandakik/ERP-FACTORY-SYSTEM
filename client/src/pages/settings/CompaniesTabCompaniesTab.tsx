@@ -14,6 +14,7 @@ import { CompanyTypeField } from "./CompanyTypeField";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
 import { renderCompanyCards } from "./renderCompanyCards";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function CompaniesTab() {
   const tabModel = useCompaniesTabModel();
@@ -112,7 +113,11 @@ export function CompaniesTab() {
               <DialogTitle>{editingCompany ? "Edit Company" : "Create New Company"}</DialogTitle>
             </DialogHeader>
             <Form {...companyForm}>
-              <form onSubmit={companyForm.handleSubmit(handleSubmitCompany)} className="space-y-4" noValidate>
+              <form
+                onSubmit={voidAsync(companyForm.handleSubmit(handleSubmitCompany))}
+                className="space-y-4"
+                noValidate
+              >
                 <FormField
                   control={companyForm.control}
                   name="name"

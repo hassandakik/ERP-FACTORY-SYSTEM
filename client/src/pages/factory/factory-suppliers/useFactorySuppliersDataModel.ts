@@ -148,7 +148,7 @@ export function useFactorySuppliersDataModel() {
     onSuccess: () => {
       setBulkFxOpen(false);
       setBulkFxPreview(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: "Bulk FX Settlement recorded" });
     },
     onError: (error: Error) =>

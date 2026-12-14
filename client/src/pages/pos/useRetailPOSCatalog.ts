@@ -11,6 +11,7 @@ import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import { API } from "@/lib/api/endpoints";
 import { posText } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
 
 /**
  * Keep this company and location's previous results on screen while the next
@@ -163,7 +164,7 @@ export function useRetailPOSCatalog({
     [selectedLocation?.id, addCartItem, focusScan, toast, setScanText, setLastScan]
   );
 
-  useRetailBarcodeScanner(scanBarcode);
+  useRetailBarcodeScanner(voidAsync(scanBarcode));
   return {
     itemsQuery,
     checkoutItems,

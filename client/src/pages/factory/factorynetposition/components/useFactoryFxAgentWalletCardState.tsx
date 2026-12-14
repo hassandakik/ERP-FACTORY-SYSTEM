@@ -11,6 +11,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
 
 type Wallet = {
@@ -216,7 +217,7 @@ export function FactoryFxAgentWalletCardSection({
         disabled={write.isPending || !(scopeAccountId || Number(accountId))}
         variant="secondary"
         size="sm"
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           if (
             await confirmAction({
               title: "Activate FX wallet?",
@@ -231,7 +232,7 @@ export function FactoryFxAgentWalletCardSection({
               body: { ledgerAccountId: scopeAccountId ?? Number(accountId), confirmUsdSource: true },
             });
           }
-        }}
+        })}
       >
         Activate FX wallet
       </Button>

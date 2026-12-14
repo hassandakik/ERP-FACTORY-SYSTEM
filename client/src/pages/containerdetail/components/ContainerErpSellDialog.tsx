@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
   return (
@@ -19,7 +20,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
           </DialogDescription>
         </DialogHeader>
         <Form {...m.form}>
-          <form noValidate onSubmit={m.form.handleSubmit(m.handleSellSubmit)} className="space-y-4">
+          <form noValidate onSubmit={voidAsync(m.form.handleSubmit(m.handleSellSubmit))} className="space-y-4">
             <FormField
               control={m.form.control}
               name="customerId"

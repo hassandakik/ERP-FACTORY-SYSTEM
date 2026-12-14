@@ -13,6 +13,7 @@ import { VariantImages } from "./ProductVariantImages";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type EditorState = ReturnType<typeof useProductEditorState>;
 
@@ -54,7 +55,7 @@ function VariantBarcodeField({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               if (
                 await confirmAction({
                   title: "Printed labels with the old barcode will stop scanning. Change this barcode?",
@@ -62,7 +63,7 @@ function VariantBarcodeField({
               ) {
                 setUnlockedBarcodes((current) => new Set(current).add(variantIndex));
               }
-            }}
+            })}
           >
             {t("retail.productVariantCard.change")}
           </Button>

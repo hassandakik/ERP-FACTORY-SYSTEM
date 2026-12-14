@@ -13,6 +13,7 @@ import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 function bankAccountActions(d: ReturnType<typeof useAccountsLegacyDialogsModel>) {
   const onBankSubmit: SubmitHandler<Omit<InsertBankAccount, "companyId">> = (data) => {
@@ -118,7 +119,7 @@ export function useAccountsLegacyStatementSharing() {
     onSuccess: () => {
       d.toast({ title: "WhatsApp rule saved" });
       setWaRuleDialogOpen(false);
-      queryClient.invalidateQueries({ queryKey: waRuleKey });
+      void queryClient.invalidateQueries({ queryKey: waRuleKey });
     },
     onError: (err: ClientErrorLike) => {
       d.toast({ title: "Save failed", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -164,9 +165,9 @@ export function useAccountsLegacyStatementSharing() {
         setStatementReceipt(null);
         return;
       }
-      timer = setTimeout(check, 20_000);
+      timer = setTimeout(voidAsync(check), 20_000);
     };
-    timer = setTimeout(check, 5_000);
+    timer = setTimeout(voidAsync(check), 5_000);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [statementReceipt, waTargetKey, toast]);
 

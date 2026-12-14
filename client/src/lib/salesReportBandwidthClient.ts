@@ -63,7 +63,7 @@ export async function fetchSalesReportRows(url: string): Promise<SalesReportItem
  * invalidation of only `/api/sales-report` would leave compact summaries stale.
  */
 export function invalidateSalesReportQueries(): void {
-  queryClient.invalidateQueries({
+  void queryClient.invalidateQueries({
     predicate: (query) => {
       const key = query.queryKey[0];
       if (typeof key !== "string") return false;

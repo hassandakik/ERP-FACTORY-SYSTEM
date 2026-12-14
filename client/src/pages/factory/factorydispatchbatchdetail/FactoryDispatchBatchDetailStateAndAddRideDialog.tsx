@@ -114,7 +114,7 @@ export function useFactoryDispatchBatchDetailState() {
       return res.json();
     },
     onSuccess: (d) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       toast({ title: "Truck ride added", description: `Ride #${d.rideNumber} added.` });
       setAddRideOpen(false);
       setRideForm({ truckPlate: "", driverName: "", destination: "", notes: "" });
@@ -131,8 +131,8 @@ export function useFactoryDispatchBatchDetailState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       toast({ title: "Batch cancelled", description: "All bales have been returned to stock." });
       setCancelOpen(false);
     },
@@ -149,15 +149,15 @@ export function useFactoryDispatchBatchDetailState() {
       return res.json();
     },
     onSuccess: (d) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
       toast({
         title: "Invoice generated!",
         description: `Invoice ${d.invoiceNumber} — ${d.totalBales} bales — ${data?.batch.currency} ${fmt(d.grandTotal)}`,
       });
       setGenerateOpen(false);
       setPreviewOpen(false);
-      refetch();
+      void refetch();
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Generation failed", description: err.message, variant: "destructive" }),
@@ -170,7 +170,7 @@ export function useFactoryDispatchBatchDetailState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       toast({ title: "Ride reopened", description: "The truck ride is now back to LOADING status." });
       setReopenRideId(null);
       setReopenReason("");

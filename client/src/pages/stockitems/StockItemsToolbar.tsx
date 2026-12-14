@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { StockItemsExports, StockItemsToolbarActions } from "./stockItemsFeatureTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockItemsToolbar({
   selectedCount,
@@ -108,11 +109,15 @@ export function StockItemsToolbar({
             <Edit className="h-4 w-4 me-2" />
             Adjust Stock
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={exports.exportStockItems} disabled={exports.exporting} data-testid="menu-export">
+          <DropdownMenuItem
+            onClick={voidAsync(exports.exportStockItems)}
+            disabled={exports.exporting}
+            data-testid="menu-export"
+          >
             <Download className="h-4 w-4 me-2" />
             {exports.exporting ? "Exporting all matching items..." : "Export Stock Items"}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={exports.exportSalesHistory} data-testid="menu-export-sales-history">
+          <DropdownMenuItem onClick={voidAsync(exports.exportSalesHistory)} data-testid="menu-export-sales-history">
             <Download className="h-4 w-4 me-2" />
             Export Sales History
           </DropdownMenuItem>

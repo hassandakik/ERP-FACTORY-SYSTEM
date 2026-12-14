@@ -11,6 +11,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useExportAccountsSectionState } from "./useExportAccountsSectionState";
 import { formatNumber } from "@/lib/format/numbers";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ExportAccountsSection() {
   const {
@@ -156,7 +157,7 @@ export function ExportAccountsSection() {
                 kind="excel"
                 busy={exporting}
                 className="w-full"
-                onClick={handleExport}
+                onClick={voidAsync(handleExport)}
                 disabled={exporting || selectedIds.size === 0}
                 data-testid="button-export-accounts"
               />

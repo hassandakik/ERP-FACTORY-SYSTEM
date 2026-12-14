@@ -81,10 +81,10 @@ export function useFactoryInvoicesGrouping({
         title: "Loading deleted",
         description: "Eligible bales returned to available stock. The loading can be found in Deleted Items.",
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/stock") });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.bales.path) });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/locations") });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/stock") });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.bales.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/locations") });
       invalidateCustomerBalances();
     },
     onError: (error: ClientErrorLike) => {
@@ -107,7 +107,7 @@ export function useFactoryInvoicesGrouping({
         title: "Invoice reverted successfully",
         description: "The original workflow stage has been restored.",
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
     onError: (error: ClientErrorLike) => {

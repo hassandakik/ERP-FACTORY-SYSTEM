@@ -57,7 +57,7 @@ export function useShippingAvailabilityTableState() {
         details: newRow.details.trim() || null,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
       setAdding(false);
       toast({ title: "Row added" });
@@ -75,7 +75,7 @@ export function useShippingAvailabilityTableState() {
         details: row.details.trim() || null,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       setEditing(null);
       toast({ title: "Row saved" });
     },
@@ -86,7 +86,7 @@ export function useShippingAvailabilityTableState() {
     mutationFn: ({ id, archived }: { id: number; archived: boolean }) =>
       apiRequest("PATCH", `${AVAIL_KEY}/${id}`, { isArchived: archived }),
     onSuccess: (_response, variables) => {
-      queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       if (variables.archived) {
         setEditing(null);
         toast({ title: "Availability row archived" });
@@ -101,7 +101,7 @@ export function useShippingAvailabilityTableState() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${AVAIL_KEY}/${id}`, undefined),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       toast({ title: "Row deleted" });
     },
     onError: (e: ClientErrorLike) =>

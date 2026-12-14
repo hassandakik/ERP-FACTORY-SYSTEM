@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Kind = "approval_group" | "destination";
 type Delivery = {
@@ -64,8 +65,8 @@ function DeliveryReviewRow({ batchId, delivery, other, onCompleted }: {
         acknowledgeDuplicateRisk: action === "authorize_retry" && acknowledged,
       })).json(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
-      queryClient.invalidateQueries({ queryKey: [base + "/requests/" + batchId + "/deliveries"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/requests/" + batchId + "/deliveries"] });
       toast({ title: action === "verify_delivered" ? "Delivery manually verified" : "One controlled retry queued",
         description: action === "authorize_retry"
           ? "The original approved Excel and recipient are preserved."
@@ -169,14 +170,14 @@ function DeliveryReviewRow({ batchId, delivery, other, onCompleted }: {
           <Button size="sm" disabled={mutation.isPending || !checkedChat || !checkedProvider ||
             !checkedResult || reason.trim().length < 20 || reason.trim().length > 500 ||
             (action==="authorize_retry" && (!acknowledged || !canRetry))}
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               if(await confirmAction({
                 title: action==="verify_delivered"
                   ? "Mark this exact approved Excel as manually verified?"
                   : "Authorize a possible duplicate WhatsApp upload after review?",
                 tone: action==="authorize_retry" ? "destructive" : "default",
               })) mutation.mutate();
-            }}
+            })}
             data-testid="sto-wa-confirm-reconciliation">
             {mutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin"/>}
             {action==="verify_delivered" ? "Record manual verification" : "Authorize one retry"}

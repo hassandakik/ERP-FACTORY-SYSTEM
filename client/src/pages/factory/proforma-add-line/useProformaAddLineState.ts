@@ -168,7 +168,7 @@ export function useProformaAddLineState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [`/api/factory/customer-proformas?customerId=${customerId}`, customerId],
       });
       setAddedCodes((prev) => new Set([...prev, selectedItem!.code]));

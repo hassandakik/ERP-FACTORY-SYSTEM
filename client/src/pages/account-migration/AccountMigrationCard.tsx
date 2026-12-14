@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountMultiSelect, CompanyBadge } from "./AccountMultiSelect";
 import { useAccountMigrationState } from "./useAccountMigrationState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AccountMigrationCard({
   companies,
@@ -58,7 +59,13 @@ export function AccountMigrationCard({
           ) : companiesError ? (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
               <p className="font-medium text-destructive">Companies could not be loaded.</p>
-              <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => refetchCompanies()}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={voidAsync(() => refetchCompanies())}
+              >
                 Retry
               </Button>
             </div>
@@ -105,7 +112,13 @@ export function AccountMigrationCard({
                     ? srcAccountsQueryError.message
                     : "The source company accounts request failed."}
                 </p>
-                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => refetchSrcAccounts()}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={voidAsync(() => refetchSrcAccounts())}
+                >
                   Retry
                 </Button>
               </div>

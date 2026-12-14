@@ -7,6 +7,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFinalizedSaleReturnImportState } from "./useFinalizedSaleReturnImportState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FinalizedSaleReturnImport() {
   const {
@@ -93,10 +94,10 @@ export default function FinalizedSaleReturnImport() {
             type="file"
             accept=".xlsx,.csv"
             disabled={reading || posting || !customerId}
-            onChange={onFile}
+            onChange={voidAsync(onFile)}
           />
         </div>
-        <Button type="button" variant="outline" disabled={reading || posting} onClick={downloadTemplate}>
+        <Button type="button" variant="outline" disabled={reading || posting} onClick={voidAsync(downloadTemplate)}>
           {copy.importTemplate}
         </Button>
       </div>
@@ -116,7 +117,7 @@ export default function FinalizedSaleReturnImport() {
               kind="excel"
               variant="outline"
               label={exporting ? copy.importExporting : copy.importExportPreview}
-              onClick={downloadPreview}
+              onClick={voidAsync(downloadPreview)}
               disabled={exporting || posting}
             />
           </div>
@@ -212,7 +213,7 @@ export default function FinalizedSaleReturnImport() {
             />
             {copy.importConfirm}
           </label>
-          <Button type="button" onClick={applyAll} disabled={!canPost}>
+          <Button type="button" onClick={voidAsync(applyAll)} disabled={!canPost}>
             {posting ? copy.importPosting : copy.importApply + " (" + totalSelected + " " + copy.bales + ")"}
           </Button>
         </div>

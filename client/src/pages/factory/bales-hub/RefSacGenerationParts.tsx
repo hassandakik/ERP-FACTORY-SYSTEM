@@ -17,6 +17,7 @@ import {
   type RefSacDraft,
   type RefSacGenerate,
 } from "@shared/factoryRefSacContracts";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type Draft = RefSacDraft & { key: number };
 
@@ -208,11 +209,11 @@ export function RefSacBatchActions({
           type="button"
           variant="outline"
           className="min-h-11"
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             const title =
               "Check the current sack list first. Starting a new batch will not undo any previous successful generation. Continue?";
             if (await confirmAction({ title })) onStartNew();
-          }}
+          })}
         >
           Discard draft / start new
         </Button>

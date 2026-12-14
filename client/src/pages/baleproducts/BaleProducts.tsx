@@ -31,6 +31,7 @@ import { BaleProductsDialog2 } from "./components/BaleProductsDialog2";
 import { BaleProductsView1 } from "./components/BaleProductsView1";
 import { BaleProductsCategoryManager } from "./BaleProductsCategoryManager";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Standalone route entry. Route components receive router props, so the hub uses `BaleProductsContent` directly. */
 export default function BaleProducts() {
@@ -110,28 +111,28 @@ export function BaleProductsContent({ embedded = false, catalogView }: { embedde
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Make Your Order</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => handleExportExcel("selling")} data-testid="menu-export-selling-price">
+            <DropdownMenuItem onClick={voidAsync(() => handleExportExcel("selling"))} data-testid="menu-export-selling-price">
               <FileSpreadsheet className="h-4 w-4 me-2" />
               Selling Price
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => handleExportExcel("production")}
+              onClick={voidAsync(() => handleExportExcel("production"))}
               data-testid="menu-export-production-price"
             >
               <FileSpreadsheet className="h-4 w-4 me-2" />
               Production Price
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleExportNoPrices} data-testid="menu-export-no-prices">
+            <DropdownMenuItem onClick={voidAsync(handleExportNoPrices)} data-testid="menu-export-no-prices">
               <FileSpreadsheet className="h-4 w-4 me-2" />
               No Prices
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Import / Template</DropdownMenuLabel>
-            <DropdownMenuItem onClick={handleExportSources} data-testid="menu-export-product-sources">
+            <DropdownMenuItem onClick={voidAsync(handleExportSources)} data-testid="menu-export-product-sources">
               <FileSpreadsheet className="h-4 w-4 me-2" />
               Export Product Sources
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleDownloadTemplate} data-testid="menu-download-template">
+            <DropdownMenuItem onClick={voidAsync(handleDownloadTemplate)} data-testid="menu-download-template">
               <Download className="h-4 w-4 me-2" />
               Download Template
             </DropdownMenuItem>
@@ -170,7 +171,7 @@ export function BaleProductsContent({ embedded = false, catalogView }: { embedde
         type="file"
         accept=".xlsx,.csv"
         className="hidden"
-        onChange={handleFileSelect}
+        onChange={voidAsync(handleFileSelect)}
         data-testid="input-import-file"
       />
 

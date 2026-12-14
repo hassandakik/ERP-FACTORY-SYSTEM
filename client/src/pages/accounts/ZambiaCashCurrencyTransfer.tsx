@@ -147,12 +147,12 @@ export function ZambiaCashCurrencyTransfer() {
       });
       requestId.current = null;
       setAmount("");
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
     onError: (error: Error) => {
       toast({ title: "Transfer not posted", description: error.message, variant: "destructive" });

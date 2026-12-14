@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -84,7 +85,10 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
                   <Fragment key={group.id}>
                     <tr
                       className="border-b transition-colors cursor-pointer hover-elevate bg-muted/50"
-                      {...activationProps(() => toggleGroup(group.id), { role: null })}
+                      {...activationProps(
+                        voidAsync(() => toggleGroup(group.id)),
+                        { role: null }
+                      )}
                       data-testid={`group-row-${group.id}`}
                     >
                       <td className="p-4 align-middle font-medium sticky start-0 bg-muted/50 z-20 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
@@ -143,7 +147,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
                                     disabled={!hasStock}
                                     onClick={() => {
                                       setFocusedCell({ row: flatRowIndex, col: colIndex });
-                                      handleCellClick(item, location.id, location.name, quantity);
+                                      void handleCellClick(item, location.id, location.name, quantity);
                                     }}
                                     data-testid={`cell-item-${item.id}-loc-${location.id}`}
                                   >

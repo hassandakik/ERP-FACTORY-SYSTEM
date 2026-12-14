@@ -20,6 +20,7 @@ import "./factoryAttendanceRegister.css";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { FactoryAttendanceCardSection } from "./FactoryAttendanceCardSection";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryAttendance() {
   const {
@@ -287,7 +288,7 @@ export default function FactoryAttendance() {
           testId="dialog-range-language"
           buttonTestIdPrefix="button-range"
           isExport={rangePrintDialog === "excel"}
-          onChoose={(lang) => handleRangeExport(lang, rangePrintDialog!)}
+          onChoose={voidAsync((lang) => handleRangeExport(lang, rangePrintDialog!))}
         />
       </div>
     </div>

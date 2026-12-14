@@ -13,6 +13,7 @@ import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
 import { useJournalEntriesEditorState, type Model } from "./useJournalEntriesEditorState";
 import { JournalEntriesEditorSection } from "./JournalEntriesEditorSection";
 import { JournalEntriesMobileCards } from "./JournalEntriesMobileCards";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function JournalEntriesEditor(props: { model: Model }) {
   const {
@@ -193,10 +194,16 @@ export function JournalEntriesEditor(props: { model: Model }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleExportJournalVoucher(false)} data-testid="export-journal-summary">
+              <DropdownMenuItem
+                onClick={voidAsync(() => handleExportJournalVoucher(false))}
+                data-testid="export-journal-summary"
+              >
                 Summary Export
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExportJournalVoucher(true)} data-testid="export-journal-detailed">
+              <DropdownMenuItem
+                onClick={voidAsync(() => handleExportJournalVoucher(true))}
+                data-testid="export-journal-detailed"
+              >
                 Detailed Export
               </DropdownMenuItem>
             </DropdownMenuContent>

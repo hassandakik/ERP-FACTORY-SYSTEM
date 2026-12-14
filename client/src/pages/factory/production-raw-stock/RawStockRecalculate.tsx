@@ -90,9 +90,9 @@ export default function RawStockRecalculate() {
           variant="outline"
           size="sm"
           onClick={() => {
-            refetch();
-            refetchAudit();
-            refetchSources();
+            void refetch();
+            void refetchAudit();
+            void refetchSources();
           }}
           className="gap-2"
         >

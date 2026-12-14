@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface WithdrawalDialogProps {
   open: boolean;
@@ -47,7 +48,7 @@ export function WithdrawalDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit((data) => { if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload }); })} className="space-y-4">
+          <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => { if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload }); }))} className="space-y-4">
             <PayrollCurrencyControl fx={fx} amount={form.watch("amount")} input="native" />
             <FormField
               control={form.control}

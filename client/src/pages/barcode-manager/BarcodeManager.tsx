@@ -10,6 +10,7 @@ import { Printer, Trash2, Barcode, Check, FileSpreadsheet } from "lucide-react";
 import { useBarcodeManagerState } from "./useBarcodeManagerState";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { StockReportColumnControls } from "../stock-ledger/stockReportColumnMenus";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function BarcodeManager() {
   const {
@@ -90,11 +91,11 @@ export default function BarcodeManager() {
             <Button
               variant="destructive"
               size="sm"
-              onClick={async () => {
+              onClick={voidAsync(async () => {
                 if (!(await confirmDestructive("Delete"))) return;
                 selectedIds.forEach((id) => deleteBarcode.mutate(id));
                 setSelectedIds([]);
-              }}
+              })}
               disabled={deleteBarcode.isPending}
               data-testid="button-delete-selected"
             >
@@ -163,9 +164,9 @@ export default function BarcodeManager() {
                           aria-label="Delete"
                           variant="ghost"
                           size="icon"
-                          onClick={async () => {
+                          onClick={voidAsync(async () => {
                             if (await confirmDestructive("Delete")) deleteBarcode.mutate(barcode.id);
-                          }}
+                          })}
                           disabled={deleteBarcode.isPending}
                           data-testid={`button-delete-${barcode.id}`}
                         >
@@ -202,9 +203,9 @@ export default function BarcodeManager() {
                           aria-label="Delete"
                           variant="ghost"
                           size="icon"
-                          onClick={async () => {
+                          onClick={voidAsync(async () => {
                             if (await confirmDestructive("Delete")) deleteBarcode.mutate(barcode.id);
-                          }}
+                          })}
                           disabled={deleteBarcode.isPending}
                         >
                           <Trash2 className="h-4 w-4" />

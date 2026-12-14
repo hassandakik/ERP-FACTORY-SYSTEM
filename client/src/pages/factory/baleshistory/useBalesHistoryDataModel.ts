@@ -88,11 +88,13 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("DELETE", `/api/factory/bales/${id}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({
+        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       toast({ title: "Bale deleted" });
       setDeleteConfirm(null);
     },
@@ -109,9 +111,11 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/status`, { status });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({
+        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
       toast({ title: "Status updated" });
     },
     onError: (error: ClientErrorLike) => {
@@ -126,9 +130,11 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", "/api/factory/bales/bulk-status", { ids, status });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({
+        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
       setSelectedIds(new Set());
       setBulkStatus("");
       toast({ title: "Bulk status updated" });
@@ -145,8 +151,8 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/product-name`, { name });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingNameId(null);
       toast({ title: "Product name updated" });
     },

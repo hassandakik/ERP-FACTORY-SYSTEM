@@ -8,6 +8,7 @@ import type { FactoryBaleProduct } from "./types";
 import { catColor } from "./utils";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { labelledCheck, PRICE_INPUT, QTY_INPUT } from "../shared/proformaA11y";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -156,7 +157,7 @@ export function createFactoryLocationProductRowRenderer(
                   variant="ghost"
                   className="h-7 w-7"
                   title="Print barcodes"
-                  onClick={() => handleReprintProduct(prod)}
+                  onClick={voidAsync(() => handleReprintProduct(prod))}
                   data-testid={`button-print-barcodes${testIdSuffix}-${prod.productId}`}
                 >
                   <Tag className="h-3.5 w-3.5" />

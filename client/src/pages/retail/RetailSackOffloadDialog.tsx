@@ -7,6 +7,7 @@ import { SackOffloadSelection } from "./RetailSackOffloadQuantities";
 import { OffloadHistory } from "./RetailSackOffloadHistory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function RetailSackOffloadDialog(props: OffloadProps) {
@@ -134,7 +135,7 @@ function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
           !data.offloadAvailable ||
           !data.destinations.some((l) => String(l.id) === selectedDestination)
         }
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           const payload: Payload = {
             companyId,
             idempotencyKey: crypto.randomUUID(),
@@ -151,7 +152,7 @@ function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
             (await reviewIsCurrent())
           )
             perform(payload);
-        }}
+        })}
       >
         {tNode("retail.retailSackOffloadDialog.offloadPieces", { total: total.toLocaleString() })}
       </Button>
@@ -176,14 +177,14 @@ function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
           <Button
             variant="outline"
             disabled={busy}
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               const refreshed = await preview.refetch();
               if (refreshed.isSuccess) {
                 setChoices({});
                 setRetryPayload(null);
                 setError("");
               } else setError("Could not reload current stock. Retry the original request or refresh again.");
-            }}
+            })}
           >
             {t("retail.retailSackOffloadDialog.reloadAndReviewStock")}
           </Button>

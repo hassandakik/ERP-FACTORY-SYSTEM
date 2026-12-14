@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format/numbers";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 type CostCenterMode = "erp" | "factory" | "properties";
 type Center = BudgetSummary["centers"][number];
@@ -116,7 +117,7 @@ export function UnifiedAccountingBudgetBridge({
               <Button variant="outline" onClick={onOpenCostCenters}>
                 Open Cost Centers & budgets
               </Button>
-              <Button variant="outline" onClick={() => refetch()} disabled={isLoading}>
+              <Button variant="outline" onClick={voidAsync(() => refetch())} disabled={isLoading}>
                 Refresh analytical report
               </Button>
             </div>

@@ -174,7 +174,7 @@ export function useFactoryInvoicesData() {
       setChangingCustomerOrderId(null);
       setNewCustomerId("");
       setCustomerFilter("all");
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
     onError: (error: Error) =>
@@ -210,7 +210,7 @@ export function useFactoryInvoicesData() {
         "/api/factory/invoice-container-tracking",
         "/api/factory/invoices",
       ]) {
-        queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
+        void queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
       }
       toast({ title: "Container details updated", description: "Changes saved to the linked loading." });
     },
@@ -226,7 +226,7 @@ export function useFactoryInvoicesData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

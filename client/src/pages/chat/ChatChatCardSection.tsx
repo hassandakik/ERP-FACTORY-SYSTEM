@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useChatState } from "./ChatUseChatState";
 import { EmptyState } from "@/components/ui/page-state";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ChatCardSection({
   fileInputRef,
@@ -252,7 +253,7 @@ export function ChatCardSection({
               <Button
                 aria-label="Send"
                 size="icon"
-                onClick={handleSend}
+                onClick={voidAsync(handleSend)}
                 disabled={(!messageText.trim() && !pendingFile) || isSending}
                 data-testid="button-send-message"
               >

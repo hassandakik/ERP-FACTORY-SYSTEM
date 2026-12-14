@@ -8,6 +8,7 @@ import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryFxAgentWalletForms({
   usdAmount,
@@ -157,7 +158,7 @@ export function FactoryFxAgentWalletForms({
             Number(eurAmount) > Number(active.state.eur) ||
             !(Number(settleRate) > 0)
           }
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (
               await confirmAction({
                 title: "Pay the selected USD beneficiary?",
@@ -178,7 +179,7 @@ export function FactoryFxAgentWalletForms({
                 },
               });
             }
-          }}
+          })}
         >
           Post USD payment
         </Button>

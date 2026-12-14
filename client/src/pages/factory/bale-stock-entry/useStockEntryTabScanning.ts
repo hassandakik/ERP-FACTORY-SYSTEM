@@ -117,7 +117,7 @@ export function useStockEntryTabScanning({
       return await response.json();
     },
     onSuccess: (newProduct: FactoryBaleProduct) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
       toast({
         title: "Product Created",
         description: `"${newProduct.name}" created with article code ${newProduct.articleCode}`,

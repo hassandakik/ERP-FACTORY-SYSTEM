@@ -93,8 +93,8 @@ export function useFactoryLocationInventoryCreateCustomer({
     },
     onSuccess: (newCustomer: Response) => {
       toast({ title: "Customer created" });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       const newCustomerId = "id" in newCustomer ? newCustomer.id : undefined;
       setSelectedCustomerId(String(newCustomerId));
       setShowCreateCustomer(false);

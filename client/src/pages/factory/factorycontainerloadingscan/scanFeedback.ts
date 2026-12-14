@@ -27,11 +27,11 @@ export function playScanBeep(frequency: number, durationMs: number): void {
     const osc = ctx.createOscillator();
     osc.connect(ctx.destination);
     osc.frequency.value = frequency;
-    ctx.resume().then(() => {
+    void ctx.resume().then(() => {
       osc.start();
       setTimeout(() => {
         osc.stop();
-        ctx.close();
+        void ctx.close();
       }, durationMs);
     });
   } catch {
@@ -47,13 +47,13 @@ export function playScanErrorSweep(): void {
     const osc = ctx.createOscillator();
     osc.type = "sawtooth";
     osc.connect(ctx.destination);
-    ctx.resume().then(() => {
+    void ctx.resume().then(() => {
       osc.frequency.setValueAtTime(700, ctx.currentTime);
       osc.frequency.linearRampToValueAtTime(200, ctx.currentTime + 0.18);
       osc.start();
       setTimeout(() => {
         osc.stop();
-        ctx.close();
+        void ctx.close();
       }, 220);
     });
   } catch {

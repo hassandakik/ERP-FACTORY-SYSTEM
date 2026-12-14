@@ -11,6 +11,7 @@ import {
 } from "./useFactoryLoadingDispatchFinanceState";
 import { FactoryLoadingDispatchFinanceDispatchTripChargeForm } from "./FactoryLoadingDispatchFinanceDispatchTripChargeForm";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 const money = (value: string | undefined) => {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed)
@@ -177,14 +178,14 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
                               variant="ghost"
                               aria-label={"Remove " + c.name}
                               disabled={busy}
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 const confirmed = await confirmAction({
                                   title: "Remove this draft charge?",
                                   confirmText: "Remove",
                                   tone: "destructive",
                                 });
                                 if (confirmed) remove.mutate(c.id);
-                              }}
+                              })}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>

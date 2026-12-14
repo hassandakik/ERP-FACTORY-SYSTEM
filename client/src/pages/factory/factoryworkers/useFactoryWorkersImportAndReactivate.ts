@@ -46,7 +46,7 @@ export function useFactoryWorkersImportAndReactivate({
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.message || "Import failed");
-      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       const parts: string[] = [];
       if (result.created) parts.push(`${result.created} created`);
       if (result.updated) parts.push(`${result.updated} updated`);

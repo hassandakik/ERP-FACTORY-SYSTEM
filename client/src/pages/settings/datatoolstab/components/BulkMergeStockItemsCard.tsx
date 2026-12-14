@@ -15,6 +15,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } from "lucide-react";
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -73,8 +74,8 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Bulk merge failed");
       setResults(data.results ?? []);
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       const succeeded = (data.results as BulkMergeResult[]).filter((r) => r.status === "success").length;
       toast({ title: `Bulk merge done — ${succeeded} of ${data.results.length} merged` });
     } catch (err) {
@@ -99,7 +100,12 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const bulkContent = (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={downloadTemplate} data-testid="button-bulk-merge-template">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={voidAsync(downloadTemplate)}
+          data-testid="button-bulk-merge-template"
+        >
           <FileDown className="h-4 w-4 me-2" />
           Download Template
         </Button>
@@ -117,7 +123,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           type="file"
           accept=".xlsx,.xls"
           className="hidden"
-          onChange={handleFileChange}
+          onChange={voidAsync(handleFileChange)}
           data-testid="input-bulk-merge-file"
         />
       </div>
@@ -164,7 +170,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
             </Table>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleRun} disabled={isRunning} data-testid="button-bulk-merge-run">
+            <Button onClick={voidAsync(handleRun)} disabled={isRunning} data-testid="button-bulk-merge-run">
               {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
               {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
             </Button>

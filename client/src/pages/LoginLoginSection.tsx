@@ -5,6 +5,7 @@ import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { BTN_BG, BTN_SHADOW, GOLD, GOLD_DARK, GOLD_LIGHT } from "./LoginIsPasskeySnoozed";
 import { useLoginState } from "./LoginUseLoginState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function LoginSection({
   BiometricIcon,
@@ -137,7 +138,7 @@ export function LoginSection({
           {showBiometricButton && (
             <button
               type="button"
-              onClick={() => triggerBiometric()}
+              onClick={voidAsync(() => triggerBiometric())}
               disabled={biometryPending || loginMutation.isPending}
               data-testid="button-biometric-login"
               className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 transition-opacity"
@@ -257,7 +258,7 @@ export function LoginSection({
             {hasSavedPasskey && passkeySupported && (
               <button
                 type="button"
-                onClick={handlePasskeyLogin}
+                onClick={voidAsync(handlePasskeyLogin)}
                 disabled={passKeyPending || loginMutation.isPending}
                 data-testid="button-passkey-login"
                 className="w-full flex items-center justify-center gap-2 text-xs font-medium py-2 rounded-xl disabled:opacity-50 transition-opacity"

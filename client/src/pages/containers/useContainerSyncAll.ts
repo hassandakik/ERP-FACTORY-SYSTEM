@@ -19,15 +19,15 @@ export function useContainerSyncAll() {
       return res.json() as Promise<ContainerSyncAllResponse>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
-      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
+      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       const parts: string[] = [data?.message ?? "All POs and parent JVs have been checked."];
       if ((data?.updatedFreightVouchers ?? 0) > 0)
         parts.push(`Freight vouchers fixed: ${data.updatedFreightVouchers}.`);

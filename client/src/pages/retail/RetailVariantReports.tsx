@@ -22,6 +22,7 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
 export function RetailVariantReports({
@@ -203,7 +204,7 @@ export function RetailVariantReports({
               />
             </>
           )}
-          <ExportButton kind="csv" busy={exporting} onClick={exportCsv} />
+          <ExportButton kind="csv" busy={exporting} onClick={voidAsync(exportCsv)} />
         </div>
       </CardHeader>
       <VariantReportRows
