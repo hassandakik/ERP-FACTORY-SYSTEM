@@ -3,6 +3,7 @@
  * Authored per request; DO NOT RUN tests/CI until the owner approves later.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import type { StockItem, Supplier } from "@shared/schema";
 import type { PoImportPreviewContainer } from "../server/routes/import/po-import-preview";
 
 const { getStockItemByCodeOrAlias } = vi.hoisted(() => ({
@@ -15,6 +16,17 @@ import {
   parseFactoryTripPoIdentity,
   validateFactoryDispatchPoImport,
 } from "../server/routes/import/factoryDispatchPoImportGuard";
+
+// The guard reads only these columns; the remaining row fields are irrelevant here.
+function stockItem(fields: Partial<StockItem>): StockItem {
+  return fields as StockItem;
+}
+function supplier(fields: Partial<Supplier>): Supplier {
+  return fields as Supplier;
+}
+function stockItems(rows: Partial<StockItem>[]): StockItem[] {
+  return rows.map(stockItem);
+}
 
 const fakeStock = { id: 33, code: "A100", name: "T-Shirts", deletedAt: null };
 const fakeSupplier = { id: 7, code: "SUP-01", active: true, deletedAt: null };
@@ -74,7 +86,7 @@ describe("Factory dispatch → Normal ERP PO import compatibility", () => {
           : undefined
     );
     const items = [fakeStock, { id: 34, code: "B200", name: "Jeans", deletedAt: null }];
-    const ok = await validateFactoryDispatchPoImport(71, preview(), fakeSupplier as any, items as any);
+    const ok = await validateFactoryDispatchPoImport(71, preview(), supplier(fakeSupplier), stockItems(items));
     expect(ok.errors).toEqual([]);
     expect(ok.supplierTotal).toBe("25.00");
     expect(ok.resolvedItems).toEqual([
@@ -82,7 +94,7 @@ describe("Factory dispatch → Normal ERP PO import compatibility", () => {
       { index: 1, stockItemId: 34, itemName: "Jeans" },
     ]);
     getStockItemByCodeOrAlias.mockImplementation(async (code: string) => (code === "A100" ? fakeStock : undefined));
-    const missing = await validateFactoryDispatchPoImport(71, preview(), fakeSupplier as any, items as any);
+    const missing = await validateFactoryDispatchPoImport(71, preview(), supplier(fakeSupplier), stockItems(items));
     expect(missing.errors.some((x) => x.includes("B200") && x.includes("fallback is disabled"))).toBe(true);
   });
 
@@ -92,35 +104,35 @@ describe("Factory dispatch → Normal ERP PO import compatibility", () => {
     const badSupplier = await validateFactoryDispatchPoImport(
       71,
       src,
-      { ...fakeSupplier, code: "OTHER" } as any,
-      [fakeStock] as any
+      supplier({ ...fakeSupplier, code: "OTHER" }),
+      stockItems([fakeStock])
     );
     expect(badSupplier.errors.some((x) => x.includes("Supplier_Code"))).toBe(true);
     const mixedSupplier = preview();
     mixedSupplier.items[1].supplierCode = "DIFFERENT";
     expect(
-      (await validateFactoryDispatchPoImport(71, mixedSupplier, fakeSupplier as any, [fakeStock] as any)).errors.some(
+      (await validateFactoryDispatchPoImport(71, mixedSupplier, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some(
         (x) => x.includes("Supplier_Code differs")
       )
     ).toBe(true);
     const dup = preview();
     dup.items[1].barcode = "A100";
     expect(
-      (await validateFactoryDispatchPoImport(71, dup, fakeSupplier as any, [fakeStock] as any)).errors.some((x) =>
+      (await validateFactoryDispatchPoImport(71, dup, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some((x) =>
         x.includes("repeated article")
       )
     ).toBe(true);
     const prices = preview();
     prices.items[0].rate = 60;
     expect(
-      (await validateFactoryDispatchPoImport(71, prices, fakeSupplier as any, [fakeStock] as any)).errors.some((x) =>
+      (await validateFactoryDispatchPoImport(71, prices, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some((x) =>
         x.includes("matching line total")
       )
     ).toBe(true);
     const zero = preview();
     zero.items[0].quantity = -2;
     expect(
-      (await validateFactoryDispatchPoImport(71, zero, fakeSupplier as any, [fakeStock] as any)).errors.some((x) =>
+      (await validateFactoryDispatchPoImport(71, zero, supplier(fakeSupplier), stockItems([fakeStock]))).errors.some((x) =>
         x.includes("positive whole number")
       )
     ).toBe(true);
@@ -144,8 +156,8 @@ describe("Factory dispatch → Normal ERP PO import compatibility", () => {
     const ok = await validateFactoryDispatchPoImport(
       71,
       src,
-      fakeSupplier as any,
-      [fakeStock, { id: 34, code: "B200", name: "Jeans", deletedAt: null }] as any
+      supplier(fakeSupplier),
+      stockItems([fakeStock, { id: 34, code: "B200", name: "Jeans", deletedAt: null }])
     );
     expect(ok.errors).toEqual([]);
     expect(ok.supplierTotal).toBe("0.80");

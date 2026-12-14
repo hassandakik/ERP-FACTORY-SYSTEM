@@ -1,11 +1,41 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+
+type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+interface ReadBuilder {
+  from: Mock<() => ReadBuilder>;
+  where: Mock<() => ReadBuilder>;
+  orderBy: Mock<() => ReadBuilder>;
+  limit: Mock<() => ReadBuilder>;
+  for: Mock<() => ReadBuilder>;
+  execute: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface WriteBuilder {
+  where: Mock<() => WriteBuilder>;
+  returning: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface DeleteBuilder {
+  where: Mock<() => DeleteBuilder>;
+  returning: Mock<() => Promise<unknown[]>>;
+}
+interface DbDouble {
+  transaction: Mock<(work: (tx: unknown) => unknown) => Promise<unknown>>;
+  insert: Mock<() => { values: Mock<(value: unknown) => WriteBuilder> }>;
+  update: Mock<() => { set: Mock<(value: unknown) => WriteBuilder> }>;
+  select: Mock<() => ReadBuilder>;
+  execute: Mock<() => Promise<unknown>>;
+  delete: Mock<() => DeleteBuilder>;
+}
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
   const executeResults: unknown[] = [];
   const returningResults: unknown[][] = [];
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    const builder: ReadBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       orderBy: vi.fn(() => builder),
@@ -22,7 +52,7 @@ const harness = vi.hoisted(() => {
   const writeBuilder = (store: unknown[]) => (value: unknown) => {
     store.push(value);
     const result = returningResults.shift() ?? [];
-    const builder: any = {
+    const builder: WriteBuilder = {
       where: vi.fn(() => builder),
       returning: vi.fn(async () => result),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
@@ -30,7 +60,7 @@ const harness = vi.hoisted(() => {
     };
     return builder;
   };
-  const db: any = {
+  const db: DbDouble = {
     // Wave 16 (B): bank and fixed-asset writes run in one transaction with their audit.
     transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(db)),
     insert: vi.fn(() => ({ values: vi.fn(writeBuilder(insertedValues)) })),
@@ -39,7 +69,7 @@ const harness = vi.hoisted(() => {
     execute: vi.fn(async () => executeResults.shift() ?? { rows: [] }),
     delete: vi.fn(() => {
       const result = returningResults.shift() ?? [];
-      const builder: any = { where: vi.fn(() => builder), returning: vi.fn(async () => result) };
+      const builder: DeleteBuilder = { where: vi.fn(() => builder), returning: vi.fn(async () => result) };
       return builder;
     }),
   };
@@ -63,9 +93,9 @@ const harness = vi.hoisted(() => {
       getFixedAssetByCode: vi.fn(),
       createFixedAsset: vi.fn(),
     },
-    bankParse: vi.fn((value: any) => value),
-    bankPartialParse: vi.fn((value: any) => value),
-    assetParse: vi.fn((value: any) => value),
+    bankParse: vi.fn((value: unknown) => value),
+    bankPartialParse: vi.fn((value: unknown) => value),
+    assetParse: vi.fn((value: unknown) => value),
     logAudit: vi.fn(),
   };
 });
@@ -73,14 +103,13 @@ const harness = vi.hoisted(() => {
 vi.mock("../server/db", () => ({ db: harness.db, pool: harness.pool }));
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
 vi.mock("../server/auth", () => ({
-  requireAuth: (_req: any, _res: any, next: any) => next(),
-  requireNonPOS: (_req: any, _res: any, next: any) => next(),
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
+  requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
   // Wave 18 (B): bank PUT and DELETE are Admin/Owner (route-level requireRole).
-  requireRole: () => (_req: any, _res: any, next: any) => next(),
+  requireRole: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../server/routes/helpers/_helpers", () => ({
-  upload: { single: () => (_req: any, _res: any, next: any) => next() },
-  spreadsheetUpload: { single: () => (_req: any, _res: any, next: any) => next() },
+  upload: { single: () => (_req: unknown, _res: unknown, next: () => void) => next() },
   logAudit: harness.logAudit,
   spreadsheetUpload: {
     single: () => (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -89,7 +118,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
 }));
 vi.mock("../server/excelHelper", () => ({ readExcel: vi.fn(), sheetToJson: vi.fn() }));
 vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: any) => error?.message || String(error),
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
   errorStatus: (_error: unknown, fallback = 500) => fallback,
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
@@ -138,17 +167,10 @@ vi.mock("@shared/schema", () => ({
 
 import { registerBankAssetRoutes } from "../server/routes/bank-asset/bankAssetRoutes";
 
-type Handler = (req: any, res: any) => unknown;
-
 function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = { get: register("GET"), post: register("POST"), put: register("PUT"), delete: register("DELETE") };
+  const { app, routes: chains } = createRouteRecorderApp();
   registerBankAssetRoutes(app);
-  return routes;
+  return new Map([...chains].map(([key, handlers]) => [key, handlers.at(-1)]));
 }
 
 function req(overrides: Record<string, unknown> = {}) {
@@ -157,13 +179,12 @@ function req(overrides: Record<string, unknown> = {}) {
     params: {},
     body: {},
     ...overrides,
-  } as any;
+  } as Request;
 }
 
 function resHarness() {
-  const res: any = {
-    statusCode: 200,
-    body: undefined,
+  const res = withResponseExtras({ statusCode: 200 }, { body: undefined as unknown });
+  Object.assign(res, {
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -176,7 +197,7 @@ function resHarness() {
       res.body = body;
       return res;
     }),
-  };
+  });
   return res;
 }
 
@@ -190,9 +211,9 @@ describe("bank and fixed-asset route behavior", () => {
     harness.returningResults.splice(0);
     harness.insertedValues.splice(0);
     harness.updatedValues.splice(0);
-    harness.bankParse.mockImplementation((value: any) => value);
-    harness.bankPartialParse.mockImplementation((value: any) => value);
-    harness.assetParse.mockImplementation((value: any) => value);
+    harness.bankParse.mockImplementation((value: unknown) => value);
+    harness.bankPartialParse.mockImplementation((value: unknown) => value);
+    harness.assetParse.mockImplementation((value: unknown) => value);
     harness.pool.query.mockResolvedValue({ rows: [] });
   });
 
@@ -307,7 +328,7 @@ describe("bank and fixed-asset route behavior", () => {
       res
     );
     expect(res.statusCode).toBe(400);
-    expect(res.body.message).toContain("Useful life");
+    expect((res.body as { message: string }).message).toContain("Useful life");
   });
 
   it("creates a fixed asset in the active company, ignoring a companyId in the body", async () => {
@@ -333,7 +354,7 @@ describe("bank and fixed-asset route behavior", () => {
     const res = resHarness();
     await routes.get("DELETE /api/fixed-assets/:id")!(req({ params: { id: "3" } }), res);
     expect(res.statusCode).toBe(409);
-    expect(res.body.code).toBe("FIXED_ASSET_HAS_ENTRIES");
+    expect((res.body as { code: string }).code).toBe("FIXED_ASSET_HAS_ENTRIES");
     expect(harness.db.delete).not.toHaveBeenCalled();
     expect(harness.updatedValues).toEqual([]);
   });

@@ -48,7 +48,7 @@ const servedBy = (underlying: Underlying) => underlying.mock.calls.map(([input])
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__bandwidthPhase1HotspotGuardInstalled;
+  Reflect.deleteProperty(window, "__bandwidthPhase1HotspotGuardInstalled");
   visibility = "visible";
   now = 1_000_000;
   vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -57,7 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  delete (window as any).__bandwidthPhase1HotspotGuardInstalled;
+  Reflect.deleteProperty(window, "__bandwidthPhase1HotspotGuardInstalled");
   vi.restoreAllMocks();
 });
 

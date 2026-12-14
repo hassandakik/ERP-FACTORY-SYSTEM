@@ -5,7 +5,17 @@ const harness = vi.hoisted(() => {
 
   const select = vi.fn(() => {
     const result = state.selectResults.shift() ?? [];
-    const builder: any = {
+    interface SelectBuilder {
+      from: () => SelectBuilder;
+      leftJoin: () => SelectBuilder;
+      innerJoin: () => SelectBuilder;
+      where: () => SelectBuilder;
+      limit: () => SelectBuilder;
+      groupBy: () => SelectBuilder;
+      orderBy: () => SelectBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),

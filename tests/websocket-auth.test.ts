@@ -1,11 +1,40 @@
-import express from "express";
+import express, { type Request, type RequestHandler } from "express";
+import type { Server } from "http";
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+type MockHandler = (...args: unknown[]) => void;
+
+interface MockSocket {
+  readyState: number;
+  send: Mock<(data: unknown) => void>;
+  ping: Mock<() => void>;
+  close: Mock<(code?: number, reason?: string) => void>;
+}
+
+interface MockServer {
+  connect(socket: MockSocket, request?: unknown): void;
+}
+
+interface HarnessOptions {
+  verifyClient(info: { origin: string | undefined; req: { headers: { host: string } }; secure: boolean }): boolean;
+}
 
 const harness = vi.hoisted(() => ({
-  server: null as any,
-  options: null as any,
+  server: null as MockServer | null,
+  options: null as HarnessOptions | null,
+  SocketClass: null as (new () => MockSocket) | null,
 }));
+
+function newSocket(): MockSocket {
+  if (!harness.SocketClass) throw new Error("ws mock not initialised");
+  return new harness.SocketClass();
+}
+
+function connect(socket: MockSocket): void {
+  if (!harness.server) throw new Error("websocket server not created");
+  harness.server.connect(socket, {});
+}
 
 vi.mock("../server/lib/observabilityBootstrap", () => ({}));
 vi.mock("../server/lib/traceContext", () => ({
@@ -20,48 +49,49 @@ vi.mock("ws", () => {
     static OPEN = 1;
     static CLOSED = 3;
     readyState = MockWebSocket.OPEN;
-    send = vi.fn();
-    ping = vi.fn();
+    send = vi.fn<(data: unknown) => void>();
+    ping = vi.fn<() => void>();
     close = vi.fn((code?: number, reason?: string) => {
       this.readyState = MockWebSocket.CLOSED;
       this.emit("close", code, reason);
     });
-    private handlers = new Map<string, Array<(...args: any[]) => void>>();
+    private handlers = new Map<string, MockHandler[]>();
 
-    on(event: string, handler: (...args: any[]) => void) {
+    on(event: string, handler: MockHandler) {
       const list = this.handlers.get(event) ?? [];
       list.push(handler);
       this.handlers.set(event, list);
       return this;
     }
 
-    emit(event: string, ...args: any[]) {
+    emit(event: string, ...args: unknown[]) {
       for (const handler of this.handlers.get(event) ?? []) handler(...args);
     }
   }
 
   class MockWebSocketServer {
-    clients = new Set<any>();
-    private handlers = new Map<string, Array<(...args: any[]) => void>>();
+    clients = new Set<MockSocket>();
+    private handlers = new Map<string, MockHandler[]>();
 
     constructor(options: unknown) {
       harness.server = this;
-      harness.options = options;
+      harness.options = options as HarnessOptions;
     }
 
-    on(event: string, handler: (...args: any[]) => void) {
+    on(event: string, handler: MockHandler) {
       const list = this.handlers.get(event) ?? [];
       list.push(handler);
       this.handlers.set(event, list);
       return this;
     }
 
-    connect(socket: any, request: any = {}) {
+    connect(socket: MockSocket, request: unknown = {}) {
       this.clients.add(socket);
       for (const handler of this.handlers.get("connection") ?? []) handler(socket, request);
     }
   }
 
+  harness.SocketClass = MockWebSocket;
   return { WebSocket: MockWebSocket, WebSocketServer: MockWebSocketServer };
 });
 
@@ -92,9 +122,9 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
   });
 
   it("refuses upgrades from another site's origin and allows the app's own origins", () => {
-    setupWS({} as any);
+    setupWS({} as Server);
     const verify = (origin: string | undefined, host = "erp.example.com") =>
-      harness.options.verifyClient({ origin, req: { headers: { host } }, secure: true });
+      harness.options!.verifyClient({ origin, req: { headers: { host } }, secure: true });
     expect(verify("https://attacker.example")).toBe(false);
     expect(verify("null")).toBe(false);
     expect(verify("https://erp.example.com")).toBe(true);
@@ -104,15 +134,15 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
 
   it("marks an authenticated socket ready only after session company/user scope resolves", async () => {
     setupWS(
-      {} as any,
-      ((req: any, _res: any, next: (error?: unknown) => void) => {
-        req.session = { userId: "user-7", currentCompanyId: 7, factoryCompanyId: 11 };
+      {} as Server,
+      ((req, _res, next) => {
+        req.session = { userId: "user-7", currentCompanyId: 7, factoryCompanyId: 11 } as Request["session"];
         next();
-      }) as any
+      }) satisfies RequestHandler
     );
 
-    const socket = new (WebSocket as any)();
-    harness.server.connect(socket, {});
+    const socket = newSocket();
+    connect(socket);
     await flush();
 
     expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: "realtime:ready" }));
@@ -124,15 +154,15 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
 
   it("fails closed for scoped broadcasts when a socket has no authenticated session context", async () => {
     setupWS(
-      {} as any,
-      ((req: any, _res: any, next: (error?: unknown) => void) => {
-        req.session = {};
+      {} as Server,
+      ((req, _res, next) => {
+        req.session = {} as Request["session"];
         next();
-      }) as any
+      }) satisfies RequestHandler
     );
 
-    const socket = new (WebSocket as any)();
-    harness.server.connect(socket, {});
+    const socket = newSocket();
+    connect(socket);
     await flush();
 
     expect(socket.send).not.toHaveBeenCalled();
@@ -143,26 +173,26 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
 
   it("closes sockets when session resolution fails instead of leaving them permanently unscoped", async () => {
     setupWS(
-      {} as any,
-      ((_req: any, _res: any, next: (error?: unknown) => void) => {
+      {} as Server,
+      ((_req, _res, next) => {
         next(new Error("session store unavailable"));
-      }) as any
+      }) satisfies RequestHandler
     );
 
-    const socket = new (WebSocket as any)();
-    harness.server.connect(socket, {});
+    const socket = newSocket();
+    connect(socket);
     await flush();
 
     expect(socket.close).toHaveBeenCalledWith(1013, "Session context unavailable");
   });
 
   it("supports intentionally unscoped deployments while still filtering non-open sockets", async () => {
-    setupWS({} as any);
-    const openSocket = new (WebSocket as any)();
-    const closedSocket = new (WebSocket as any)();
-    closedSocket.readyState = (WebSocket as any).CLOSED;
-    harness.server.connect(openSocket, {});
-    harness.server.connect(closedSocket, {});
+    setupWS({} as Server);
+    const openSocket = newSocket();
+    const closedSocket = newSocket();
+    closedSocket.readyState = WebSocket.CLOSED;
+    connect(openSocket);
+    connect(closedSocket);
     await flush();
 
     expect(openSocket.send).toHaveBeenCalledWith(JSON.stringify({ type: "realtime:ready" }));

@@ -3,7 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    interface QueryBuilder {
+      from: () => QueryBuilder;
+      leftJoin: () => QueryBuilder;
+      innerJoin: () => QueryBuilder;
+      where: () => QueryBuilder;
+      limit: () => QueryBuilder;
+      orderBy: () => QueryBuilder;
+      groupBy: () => QueryBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
@@ -31,7 +41,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/helpers/exportVisibility", () => ({
   getExportPriceVisibility: harness.getExportPriceVisibility,
 }));
@@ -42,23 +52,36 @@ vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () 
   buildCanonicalInvoicePdf: harness.buildCanonicalInvoicePdf,
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
 
 import { buildOrderExcelBuffer } from "../server/routes/factory/customer-orders/shared/orderHelpers";
 import { registerFactoryBilingualDocumentRoutes } from "../server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes";
+import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
 
-type Handler = (req: any, res: any, next?: any) => unknown;
+type Handler = (req: Record<string, unknown>, res: ResHarness, next?: () => void) => unknown;
+
+interface ResHarness {
+  statusCode: number;
+  body: unknown;
+  ended: unknown;
+  headersSent: boolean;
+  status: (code: number) => ResHarness;
+  json: (body: unknown) => ResHarness;
+  setHeader: (name: string, value: unknown) => ResHarness;
+  end: (body: unknown) => ResHarness;
+  headers: Map<string, unknown>;
+}
 
 function buildRoutes() {
   const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: Handler[]) => routes.set(`GET ${path}`, handlers.at(-1)!),
-  };
+  const app = recordingExpressApp<Handler>((method, path, handlers) => {
+    if (method === "GET") routes.set(`GET ${path}`, handlers.at(-1)!);
+  });
   registerFactoryBilingualDocumentRoutes(app);
   return routes;
 }
 
-function req(overrides: Record<string, unknown> = {}) {
+function req(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     method: "GET",
     path: "/api/factory/customer-orders/12/export/excel",
@@ -66,12 +89,12 @@ function req(overrides: Record<string, unknown> = {}) {
     params: { id: "12" },
     query: { lang: "en" },
     ...overrides,
-  } as any;
+  };
 }
 
 function resHarness() {
   const headers = new Map<string, unknown>();
-  const res: any = {
+  const res: ResHarness = {
     statusCode: 200,
     body: undefined,
     ended: undefined,

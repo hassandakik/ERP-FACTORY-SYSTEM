@@ -30,6 +30,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import ExcelJS from "exceljs";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateSpSalesFormExcelV2 } from "../server/services/spSalesFormExportV2";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 
@@ -105,7 +106,7 @@ function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
 
 /** Extract numeric result from plain number or formula-object cell. */
 function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v === null || v === undefined) return null;
   if (typeof v === "number") return v;
   if (typeof v === "object" && "result" in v) {
@@ -118,7 +119,7 @@ function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null
 
 /** Extract the formula string from a cell (or null if not a formula). */
 function cellFormula(ws: ExcelJS.Worksheet, row: number, col: number): string | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v && typeof v === "object" && "formula" in v) return String(v.formula ?? "");
   return null;
 }
@@ -130,8 +131,9 @@ function scanSheetForErrors(ws: ExcelJS.Worksheet): string[] {
   const hits: string[] = [];
   ws.eachRow((row) => {
     row.eachCell((cell) => {
-      const v = cell.value as any;
-      const strVal = v?.result !== undefined ? String(v.result) : String(v ?? "");
+      const v = cell.value;
+      const result = v && typeof v === "object" && "result" in v ? v.result : undefined;
+      const strVal = result !== undefined ? String(result) : String(v ?? "");
       if (ERROR_PAT.test(strVal)) hits.push(`${ws.name}!${cell.address}: ${strVal}`);
     });
   });
@@ -240,7 +242,7 @@ beforeAll(async () => {
   });
 
   const tmpWb = new ExcelJS.Workbook();
-  await tmpWb.xlsx.load(buf);
+  await tmpWb.xlsx.load(toArrayBuffer(buf));
   wb = tmpWb;
 }, 120000);
 
@@ -296,14 +298,14 @@ describe("V2 Export — Sheet visibility", () => {
 
   HIDDEN_SHEETS.forEach((name) => {
     it(`"${name}" is hidden`, () => {
-      const ws = wb.getWorksheet(name) as any;
+      const ws = wb.getWorksheet(name);
       expect(ws?.state).toBe("hidden");
     });
   });
 
   VISIBLE_SHEETS.forEach((name) => {
     it(`"${name}" is visible (not hidden)`, () => {
-      const ws = wb.getWorksheet(name) as any;
+      const ws = wb.getWorksheet(name);
       expect(ws?.state).not.toBe("hidden");
       expect(ws?.state).not.toBe("veryHidden");
     });
@@ -410,11 +412,11 @@ describe("V2 Export — Profit/Bag formula cells", () => {
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
     const profitCol = E_DATE_START + 0 * COLS_PER_DAY + 2; // day 0 (Jul 1) — no sale
-    const v = ws.getRow(row!).getCell(profitCol).value as any;
+    const v = ws.getRow(row!).getCell(profitCol).value;
     // Must be a formula (not a raw error string)
     expect(v && typeof v === "object" && "formula" in v).toBe(true);
     // Result must not be an Excel error value — ExcelJS may serialize "" as 0 on readback
-    const result = String(v?.result ?? "");
+    const result = String((v && typeof v === "object" && "result" in v ? v.result : undefined) ?? "");
     expect(result).not.toMatch(/#REF!|#DIV\/0!|#VALUE!|#NAME\?|#N\/A/);
   });
 });

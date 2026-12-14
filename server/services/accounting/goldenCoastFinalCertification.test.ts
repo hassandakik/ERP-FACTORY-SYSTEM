@@ -50,8 +50,8 @@ import {
 interface PostingEntryLike {
   ledgerAccountId?: number | null;
   bankAccountId?: number | null;
-  debitAmount: string;
-  creditAmount: string;
+  debitAmount?: string;
+  creditAmount?: string;
 }
 
 const COMPANY_ID = 7;

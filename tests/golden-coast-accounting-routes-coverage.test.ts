@@ -106,7 +106,7 @@ const record =
 registerGoldenCoastAccountingRoutes({ get: record("GET"), post: record("POST") } as never);
 
 function invoke(route: string, companyId: unknown) {
-  return new Promise<{ status: number; body: any }>((resolve) => {
+  return new Promise<{ status: number; body: { message?: string } }>((resolve) => {
     let status = 200;
     const res = {
       status(code: number) {
@@ -114,7 +114,7 @@ function invoke(route: string, companyId: unknown) {
         return res;
       },
       json(payload: unknown) {
-        resolve({ status, body: payload });
+        resolve({ status, body: payload as { message?: string } });
         return res;
       },
     };

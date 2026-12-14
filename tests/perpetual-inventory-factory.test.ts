@@ -38,7 +38,7 @@ let orderId: number;
 let containerId: number;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("perpetual-factory-test", work);
 
-type Q = (text: string, values?: unknown[]) => Promise<{ rows: any[] }>;
+type Q = (text: string, values?: unknown[]) => Promise<{ rows: Array<{ id: number }> }>;
 async function maintenance(work: (q: Q) => Promise<void>) {
   const client = await pool.connect();
   try {

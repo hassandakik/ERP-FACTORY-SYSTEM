@@ -1,23 +1,54 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface FakeRequest {
+  headers?: Record<string, string>;
+  params?: Record<string, string>;
+  query?: Record<string, unknown>;
+  body?: unknown;
+  session?: Record<string, unknown>;
+  get?: (name: string) => string | undefined;
+  protocol?: string;
+  method?: string;
+  [key: string]: unknown;
+}
+
+interface ResponseDouble {
+  statusCode: number;
+  body: unknown;
+  headersSent: boolean;
+  status: (statusCode: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  send: (body?: unknown) => ResponseDouble;
+  end: (body?: unknown) => ResponseDouble;
+  setHeader: (name: string, value: unknown) => ResponseDouble;
+  getHeader: (name: string) => unknown;
+  set: () => ResponseDouble;
+  header: () => ResponseDouble;
+  type: () => ResponseDouble;
+  attachment: () => ResponseDouble;
+}
+
+type RouteHandler = (req: FakeRequest, res: ResponseDouble, next: () => unknown) => unknown;
+
 const harness = vi.hoisted(() => ({
   registrations: [] as Array<{
     method: string;
     path: string;
-    handlers: Array<(...args: any[]) => any>;
+    handlers: RouteHandler[];
   }>,
 }));
 
 vi.mock("multer", () => {
   const multerMock = Object.assign(
     () => ({
-      single: () => (req: any, res: any, callback: (error?: any) => unknown) => callback(),
+      single: () => (_req: unknown, _res: unknown, callback: (error?: unknown) => unknown) => callback(),
     }),
     { memoryStorage: () => ({}) }
   );
   return { default: multerMock };
 });
 
+import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
 import { registerFactoryCompanyImportRoutes } from "../server/routes/factory/docs-users/companyImportRoutes";
 import { registerGitImportRoutes } from "../server/routes/git/gitImportRoutes";
 import { registerStockItemImportRoutes } from "../server/routes/stock/transfer-adj/imports";
@@ -29,56 +60,50 @@ import { registerWhatsAppFastSendRoutes } from "../server/routes/whatsapp-fast-s
 import { registerWhatsAppRoutes } from "../server/routes/whatsapp/whatsappRoutes";
 
 function fakeApp() {
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: Array<(...args: any[]) => any>) => {
-      harness.registrations.push({ method, path, handlers });
-    };
-  return {
-    get: register("GET"),
-    head: register("HEAD"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    put: register("PUT"),
-    delete: register("DELETE"),
-  } as any;
+  return recordingExpressApp<RouteHandler>((method, path, handlers) => {
+    harness.registrations.push({ method, path, handlers });
+  });
 }
 
 function responseDouble() {
   const headers = new Map<string, unknown>();
-  const res: any = { statusCode: 200, body: undefined, headersSent: false };
-  res.status = vi.fn((statusCode: number) => {
-    res.statusCode = statusCode;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    res.headersSent = true;
-    return res;
-  });
-  res.send = vi.fn((body?: unknown) => {
-    res.body = body;
-    res.headersSent = true;
-    return res;
-  });
-  res.end = vi.fn((body?: unknown) => {
-    res.body = body;
-    res.headersSent = true;
-    return res;
-  });
-  res.setHeader = vi.fn((name: string, value: unknown) => {
-    headers.set(name.toLowerCase(), value);
-    return res;
-  });
-  res.getHeader = vi.fn((name: string) => headers.get(name.toLowerCase()));
-  res.set = vi.fn(() => res);
-  res.header = vi.fn(() => res);
-  res.type = vi.fn(() => res);
-  res.attachment = vi.fn(() => res);
+  const res: ResponseDouble = {
+    statusCode: 200,
+    body: undefined,
+    headersSent: false,
+    status: vi.fn((statusCode: number) => {
+      res.statusCode = statusCode;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body;
+      res.headersSent = true;
+      return res;
+    }),
+    send: vi.fn((body?: unknown) => {
+      res.body = body;
+      res.headersSent = true;
+      return res;
+    }),
+    end: vi.fn((body?: unknown) => {
+      res.body = body;
+      res.headersSent = true;
+      return res;
+    }),
+    setHeader: vi.fn((name: string, value: unknown) => {
+      headers.set(name.toLowerCase(), value);
+      return res;
+    }),
+    getHeader: vi.fn((name: string) => headers.get(name.toLowerCase())),
+    set: vi.fn(() => res),
+    header: vi.fn(() => res),
+    type: vi.fn(() => res),
+    attachment: vi.fn(() => res),
+  };
   return res;
 }
 
-async function invoke(method: string, path: string, req: any) {
+async function invoke(method: string, path: string, req: FakeRequest) {
   const route = harness.registrations.find((entry) => entry.method === method && entry.path === path);
   expect(route, `${method} ${path} must be registered`).toBeTruthy();
   const res = responseDouble();
@@ -123,7 +148,7 @@ describe("Phase 33F auth, import, export and integration route guards", () => {
       file: { buffer: Buffer.from(JSON.stringify({ sourceCompanyId: 7, tables: {} })) },
     });
     expect(res.statusCode).toBe(400);
-    expect(String(res.body?.message)).toContain("Cannot import into the same company");
+    expect(String((res.body as { message?: unknown } | undefined)?.message)).toContain("Cannot import into the same company");
   });
 
   it("requires a file and active company for GIT container imports", async () => {

@@ -5,6 +5,7 @@
  * shown from the audit trail on request, and every refused date range, wallet
  * or inconsistent history.
  */
+import type { Stream } from "node:stream";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
@@ -94,7 +95,7 @@ describe("FX agent EUR statement JSON", () => {
         totalEurOut: "60.000000",
         closingEur: "90.000000",
       });
-      expect(res.body.rows.map((r: any) => r.description)).toEqual([
+      expect(res.body.rows.map((r: { description: string }) => r.description)).toEqual([
         "USD converted to EUR",
         "EUR payment to Freight Payable",
         "EUR payment to Lyon Rags",
@@ -142,7 +143,7 @@ describe("FX agent EUR statement JSON", () => {
       expect(hidden.body.rows).toHaveLength(1);
       const shown = await w.agent.get(url(x.walletId)).query({ ...query, showDeleted: "true" });
       expect(shown.body.closingEur).toBe("40.000000");
-      expect(shown.body.rows.map((r: any) => [r.id, r.deleted])).toEqual([
+      expect(shown.body.rows.map((r: { id: number; deleted: boolean }) => [r.id, r.deleted])).toEqual([
         [expect.any(Number), false],
         [9001, true],
         [9002, true],
@@ -177,7 +178,7 @@ describe("FX agent EUR statement JSON", () => {
   });
 });
 
-const binary = (res: any, callback: (error: Error | null, body: Buffer) => void) => {
+const binary = (res: Stream, callback: (error: Error | null, body: Buffer) => void) => {
   const chunks: Buffer[] = [];
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
   res.on("end", () => callback(null, Buffer.concat(chunks)));

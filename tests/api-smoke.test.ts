@@ -141,7 +141,7 @@ describe("Smoke — Stock Items", () => {
   it("GET /api/stock-items includes seeded item for this company", async () => {
     const res = await agent.get("/api/stock-items");
     expect(res.status).toBe(200);
-    const ids = (res.body as any[]).map((i) => i.id);
+    const ids = (res.body as Array<{ id: number }>).map((i) => i.id);
     expect(ids).toContain(ctx.stockItemIds[0]);
   });
 });

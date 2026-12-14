@@ -7,7 +7,13 @@ const harness = vi.hoisted(() => {
   const execute = vi.fn(async () => executeResults.shift() ?? { rows: [] });
   const select = vi.fn(() => {
     const result = selectResults.shift() ?? [];
-    const builder: any = {
+    interface SelectBuilder {
+      from: () => SelectBuilder;
+      where: () => SelectBuilder;
+      limit: () => SelectBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       limit: vi.fn(() => builder),
@@ -17,11 +23,11 @@ const harness = vi.hoisted(() => {
     return builder;
   });
 
-  const tx: any = { execute, select };
-  const db: any = {
+  const tx = { execute, select };
+  const db = {
     execute,
     select,
-    transaction: vi.fn(async (callback: (transaction: any) => unknown) => callback(tx)),
+    transaction: vi.fn(async (callback: (transaction: typeof tx) => unknown) => callback(tx)),
   };
 
   const tables = {
@@ -82,6 +88,8 @@ import {
   rejectImmutableStockTransferRevision,
   resolveTransferIdByVoucher,
 } from "../server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
+import type { DbTransaction } from "../server/db";
+import { standIn } from "./helpers/typed-route-capture-g4";
 
 function lockedRevision(status: string, companyId = 4) {
   return {
@@ -160,7 +168,7 @@ describe("immutable stock transfer revision review lifecycle", () => {
     harness.executeResults.push({ rows: [lockedRevision("approved")] });
     harness.selectResults.push([{ quantity: "3", rate: "7.25" }]);
 
-    const result = await approveImmutableStockTransferRevision(4, 41, "reviewer-1", undefined, harness.tx);
+    const result = await approveImmutableStockTransferRevision(4, 41, "reviewer-1", undefined, standIn<DbTransaction>(harness.tx));
 
     expect(result.transition).toBe("no-op");
     expect(result.totalAmount).toBe("21.75");

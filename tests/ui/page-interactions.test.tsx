@@ -31,7 +31,7 @@ const MAX_BUTTONS = 30;
 
 const PAGES: Array<{
   name: string;
-  load: () => Promise<any>;
+  load: () => Promise<Record<string, unknown>>;
   factory?: boolean;
   /** Payloads for endpoints whose rows nest the record (see stubSeededFetch). */
   seedRoutes?: Record<string, () => unknown>;
@@ -244,8 +244,8 @@ describe("wave 4 page interaction sweep", () => {
   };
 
   beforeAll(() => {
-    (URL as any).createObjectURL = () => "blob:sweep";
-    (URL as any).revokeObjectURL = () => {};
+    URL.createObjectURL = () => "blob:sweep";
+    URL.revokeObjectURL = () => {};
     window.print = () => {};
     window.open = (() => null) as typeof window.open;
     HTMLAnchorElement.prototype.click = function () {};
@@ -253,8 +253,8 @@ describe("wave 4 page interaction sweep", () => {
   });
 
   afterAll(() => {
-    (URL as any).createObjectURL = originalCreateObjectURL;
-    (URL as any).revokeObjectURL = originalRevokeObjectURL;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
     window.print = originalPrint;
     window.open = originalOpen;
     HTMLAnchorElement.prototype.click = originalAnchorClick;

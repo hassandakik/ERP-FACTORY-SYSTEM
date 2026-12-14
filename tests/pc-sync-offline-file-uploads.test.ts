@@ -64,7 +64,7 @@ function operation(envelope: { localFileId: number }, operationId: string) {
   };
 }
 
-function sendBytes(bytes: Buffer, declared: string, deviceId = DEVICE) {
+function sendBytes(bytes: Buffer, declared: string, deviceId: string = DEVICE) {
   return agent
     .post("/api/offline/pc-sync/files")
     .set("content-type", "application/octet-stream")
@@ -172,7 +172,7 @@ describe("PC offline file uploads: on the PC", () => {
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
   }, 120_000);
 
   afterAll(async () => {

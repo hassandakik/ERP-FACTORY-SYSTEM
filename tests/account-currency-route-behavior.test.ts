@@ -1,7 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { asRequest, asResponse, createRouteCaptureApp, type RequestFixture } from "./helpers/typed-route-capture-g0";
+
+interface ResponseDouble {
+  status: Mock;
+  json: Mock;
+}
+
+type RouteHandlerDouble = (req: RequestFixture, res: ResponseDouble) => unknown;
+
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  limit: () => Promise<unknown[]>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: any[]) => unknown>(),
+  handlers: new Map<string, RouteHandlerDouble>(),
   selectResults: [] as unknown[][],
   poolQuery: vi.fn(),
   normalizeOpeningBalanceCurrency: vi.fn(),
@@ -52,7 +67,7 @@ vi.mock("../server/db", () => ({
   db: {
     select: vi.fn(() => {
       const result = harness.selectResults.shift() ?? [];
-      const builder: any = {
+      const builder: SelectBuilder = {
         from: vi.fn(() => builder),
         where: vi.fn(() => builder),
         limit: vi.fn(async () => result),
@@ -67,8 +82,8 @@ vi.mock("../server/db", () => ({
 
 import { normalizeAccountOpeningBalance, registerAccountCurrencyRoutes } from "../server/routes/ledger/accountCurrencyRoutes";
 
-function resHarness() {
-  const res = { status: vi.fn(), json: vi.fn() };
+function resHarness(): ResponseDouble {
+  const res: ResponseDouble = { status: vi.fn(), json: vi.fn() };
   res.status.mockReturnValue(res);
   return res;
 }
@@ -83,16 +98,17 @@ describe("account currency and historical opening behavior", () => {
     harness.getCashLedgerAccountSummary.mockReset();
     harness.getPartyBalance.mockReset();
     harness.normalizeOpeningBalanceCurrency.mockReset();
-    registerAccountCurrencyRoutes({
-      get: (path: string, ...callbacks: any[]) => harness.handlers.set(path, callbacks.at(-1)!),
-      // The Zambia USD/ZMW cash conversion route registers alongside the reads.
-      post: (path: string, ...callbacks: any[]) => harness.handlers.set(path, callbacks.at(-1)!),
-    } as never);
+    // The Zambia USD/ZMW cash conversion route registers (POST) alongside the reads.
+    const { app, routes } = createRouteCaptureApp();
+    registerAccountCurrencyRoutes(app);
+    for (const [key, callbacks] of routes) {
+      harness.handlers.set(key.slice(key.indexOf(" ") + 1), callbacks.at(-1) as RouteHandlerDouble);
+    }
   });
 
   it("keeps a non-zero legacy opening explicitly unresolved when currency is not supplied", async () => {
     harness.selectResults.push([{ baseCurrency: "USD" }]);
-    const req: any = {
+    const req: RequestFixture = {
       method: "POST",
       path: "/api/ledger-accounts",
       session: { currentCompanyId: 4 },
@@ -101,7 +117,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(asRequest(req), asResponse(res), next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(req.body).toMatchObject({
@@ -122,7 +138,7 @@ describe("account currency and historical opening behavior", () => {
       openingBalanceHistoricalRate: "1.2",
       openingBalanceBaseAmount: "120",
     });
-    const req: any = {
+    const req: RequestFixture = {
       method: "POST",
       path: "/api/bank-accounts",
       session: { currentCompanyId: 4 },
@@ -135,7 +151,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(asRequest(req), asResponse(res), next);
 
     expect(harness.normalizeOpeningBalanceCurrency).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -169,7 +185,7 @@ describe("account currency and historical opening behavior", () => {
         },
       ]
     );
-    const req: any = {
+    const req: RequestFixture = {
       method: "PATCH",
       path: "/api/ledger-accounts/7",
       session: { currentCompanyId: 4 },
@@ -178,7 +194,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(asRequest(req), asResponse(res), next);
 
     expect(req.body).toMatchObject({
       openingBalance: "120",
@@ -205,7 +221,7 @@ describe("account currency and historical opening behavior", () => {
         },
       ]
     );
-    const req: any = {
+    const req: RequestFixture = {
       method: "PATCH",
       path: "/api/ledger-accounts/7",
       session: { currentCompanyId: 4 },
@@ -214,7 +230,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(asRequest(req), asResponse(res), next);
     expect(req.body).toMatchObject({
       openingBalance: "130",
       openingBalanceNativeAmount: null,
@@ -226,14 +242,14 @@ describe("account currency and historical opening behavior", () => {
 
   it("does not allow account editing through another company scope", async () => {
     harness.selectResults.push([{ baseCurrency: "USD" }], []);
-    const req: any = {
+    const req: RequestFixture = {
       method: "PATCH",
       path: "/api/ledger-accounts/77",
       session: { currentCompanyId: 4 },
       body: { openingBalance: "10" },
     };
     const res = resHarness();
-    await normalizeAccountOpeningBalance(req, res as any, vi.fn());
+    await normalizeAccountOpeningBalance(asRequest(req), asResponse(res), vi.fn());
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ message: "Account not found" });
   });

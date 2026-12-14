@@ -20,13 +20,13 @@ function json(body: unknown, status = 200): Response {
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__csrfFetchPatched;
+  Reflect.deleteProperty(window, "__csrfFetchPatched");
   window.history.replaceState({}, "", "/dashboard");
 });
 
 afterEach(() => {
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  Reflect.deleteProperty(window, "__csrfFetchPatched");
   window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
 });

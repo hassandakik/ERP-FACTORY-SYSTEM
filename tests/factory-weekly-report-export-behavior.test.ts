@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { capturedHandler, createRouteCaptureApp } from "./helpers/typed-route-capture-g0";
+
+interface QueryBuilder {
+  from: Mock<() => QueryBuilder>;
+  innerJoin: Mock<() => QueryBuilder>;
+  leftJoin: Mock<() => QueryBuilder>;
+  where: Mock<() => QueryBuilder>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
@@ -22,7 +31,7 @@ const harness = vi.hoisted(() => {
   }
   class FakeWorksheet {
     rows = new Map<number, FakeRow>();
-    columns = new Map<number, any>();
+    columns = new Map<number, Record<string, unknown>>();
     merges: unknown[] = [];
     getRow(index: number) {
       if (!this.rows.has(index)) this.rows.set(index, new FakeRow());
@@ -53,7 +62,7 @@ const harness = vi.hoisted(() => {
   }
 
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
@@ -63,14 +72,14 @@ const harness = vi.hoisted(() => {
     };
     return builder;
   };
-  const db: any = { select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])) };
+  const db = { select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])) };
 
   return { db, selectResults, worksheets, FakeWorkbook };
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error) }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("exceljs", () => ({ default: { Workbook: harness.FakeWorkbook } }));
 vi.mock("pdfkit", () => ({ default: class FakePdf {} }));
@@ -111,18 +120,32 @@ vi.mock("@shared/schema", () => ({
 
 import { registerFactoryWeeklyReportExportRoutes } from "../server/routes/factory/bale-exports/weekly-report";
 
-type Handler = (req: any, res: any) => unknown;
+interface RequestDouble {
+  session: { currentCompanyId?: number; factoryCompanyId?: number };
+  query: Record<string, string>;
+}
+
+interface ResponseDouble {
+  statusCode: number;
+  body: unknown;
+  headers: Map<string, unknown>;
+  status: Mock<(code: number) => ResponseDouble>;
+  json: Mock<(body: unknown) => ResponseDouble>;
+  setHeader: Mock<(name: string, value: unknown) => Map<string, unknown>>;
+  end: Mock<(body?: unknown) => ResponseDouble>;
+}
+
+type Handler = (req: RequestDouble, res: ResponseDouble) => unknown;
 
 function handler() {
-  let route: Handler | undefined;
-  const app: any = { get: (_path: string, ...handlers: any[]) => (route = handlers.at(-1)) };
+  const { app, routes } = createRouteCaptureApp();
   registerFactoryWeeklyReportExportRoutes(app);
-  return route!;
+  return capturedHandler<Handler>(routes, "GET /api/factory/weekly-report/export");
 }
 
 function responseHarness() {
   const headers = new Map<string, unknown>();
-  const res: any = {
+  const res: ResponseDouble = {
     statusCode: 200,
     body: undefined,
     headers,

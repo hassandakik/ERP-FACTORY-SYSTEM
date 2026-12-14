@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRouteCaptureApp, type CapturedRegistration } from "./helpers/typed-route-capture-g0";
 
 const harness = vi.hoisted(() => ({
-  registrations: [] as Array<{
-    method: string;
-    path: string;
-    handlers: Array<(...args: any[]) => any>;
-  }>,
+  registrations: [] as CapturedRegistration[],
 }));
+
+interface ResponseDouble {
+  statusCode: number;
+  body: unknown;
+  [method: string]: unknown;
+}
+
+type RouteHandler = (req: Record<string, unknown>, res: ResponseDouble, next: () => void) => unknown;
 
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -29,22 +34,13 @@ import { registerContainerCostingRoutes } from "../server/routes/containers/acco
 import { registerFactoryLocationInventoryRoutes } from "../server/routes/factory/stock/locationInventoryRoutes";
 
 function fakeApp() {
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: Array<(...args: any[]) => any>) => {
-      harness.registrations.push({ method, path, handlers });
-    };
-  return {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    put: register("PUT"),
-    delete: register("DELETE"),
-  } as any;
+  const { app, registrations } = createRouteCaptureApp();
+  harness.registrations = registrations;
+  return app;
 }
 
 function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined };
+  const res: ResponseDouble = { statusCode: 200, body: undefined };
   res.status = vi.fn((statusCode: number) => {
     res.statusCode = statusCode;
     return res;
@@ -59,11 +55,11 @@ function responseDouble() {
   return res;
 }
 
-async function invoke(method: string, path: string, req: any) {
+async function invoke(method: string, path: string, req: Record<string, unknown>) {
   const route = harness.registrations.find((entry) => entry.method === method && entry.path === path);
   expect(route, `${method} ${path} must be registered`).toBeTruthy();
   const res = responseDouble();
-  await route!.handlers.at(-1)!(req, res, () => undefined);
+  await (route!.handlers.at(-1) as RouteHandler)(req, res, () => undefined);
   await Promise.resolve();
   await Promise.resolve();
   return res;

@@ -52,6 +52,40 @@ import {
   seedMonetaryFxValuationFixture,
 } from "./helpers/monetaryFxValuationFixture";
 
+type FxAccountRow = { name: string; value: number; currentTranslatedBaseBalance?: unknown } & Record<string, unknown>;
+type NetPositionBody = {
+  message?: string;
+  currency: { currentCashBankTranslationApplied?: boolean };
+  currencyRevaluation: {
+    valuationMode?: string;
+    currentCfaPerUsd?: string;
+    skippedAccountKeys: Array<{ key: string }>;
+  };
+  forUs: { accounts: FxAccountRow[] };
+  onUs: { accounts: FxAccountRow[] };
+  notInLedger: { total: number };
+  forUsTotal: number;
+  onUsTotal: number;
+  netPosition: number;
+  ledgerAssets: number;
+  ledgerLiabilities: number;
+  netPositionLabel: string;
+};
+type CustomerBalanceRow = { id: number; nativeBalancesByCurrency?: unknown } & Record<string, unknown>;
+type BalanceSheetLine = { kind: string; id: number; code: string } & Record<string, unknown>;
+type BalanceSheetBody = {
+  assets: { lines: BalanceSheetLine[] };
+  liabilities: { lines: BalanceSheetLine[] };
+  equity: { lines: BalanceSheetLine[] };
+  difference: unknown;
+  balanced: unknown;
+  currencyRevaluation: unknown;
+};
+type AccountListRow = { type: string; accountId: number; balance: string; balanceSide: string } & Record<
+  string,
+  unknown
+>;
+
 /**
  * Since the Net Position FX gain/loss work (#3163) a revalued monetary row keeps its booked
  * USD in `value` and reports the current-rate amount in `currentTranslatedBaseBalance`, with
@@ -316,10 +350,10 @@ databaseDescribe("FX monetary valuation (database)", () => {
   });
 
   describe("ERP Net Position (/api/stats/net-profit)", () => {
-    const byName = (accounts: Array<{ name: string }>, name: string) => accounts.filter((a) => a.name === name);
+    const byName = <T extends { name: string }>(accounts: T[], name: string) => accounts.filter((a) => a.name === name);
 
     it("shows cash, bank, customers and loans at the current rate, each once, with correct sides", async () => {
-      const { statusCode, body } = await call("GET /api/stats/net-profit", {
+      const { statusCode, body } = await call<NetPositionBody>("GET /api/stats/net-profit", {
         session: { currentCompanyId: mali },
         query: {},
       });
@@ -378,11 +412,11 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("does not translate twice on repeated reads and keeps a dated snapshot at booked USD", async () => {
-      const a = await call("GET /api/stats/net-profit", { session: { currentCompanyId: mali }, query: {} });
-      const b = await call("GET /api/stats/net-profit", { session: { currentCompanyId: mali }, query: {} });
+      const a = await call<NetPositionBody>("GET /api/stats/net-profit", { session: { currentCompanyId: mali }, query: {} });
+      const b = await call<NetPositionBody>("GET /api/stats/net-profit", { session: { currentCompanyId: mali }, query: {} });
       expect(b.body.forUsTotal).toBe(a.body.forUsTotal);
       expect(b.body.netPosition).toBe(a.body.netPosition);
-      const dated = await call("GET /api/stats/net-profit", {
+      const dated = await call<NetPositionBody>("GET /api/stats/net-profit", {
         session: { currentCompanyId: mali },
         query: { toDate: "2026-10-24" },
       });
@@ -397,14 +431,14 @@ databaseDescribe("FX monetary valuation (database)", () => {
 
   describe("Accounts list, Customers and Factory customers", () => {
     async function accountsList(companyId: number, query: Record<string, string> = {}) {
-      let body: any;
+      let body: unknown;
       const res = { json: (value: unknown) => (body = value), status: () => res, setHeader: () => res } as never;
       await serveAccountListForCompany(
         { query, headers: { "x-client-date": TODAY }, session: { currentCompanyId: companyId } } as never,
         res,
         companyId
       );
-      return body as { accounts: any[] };
+      return body as { accounts: AccountListRow[] };
     }
 
     it("lists current USD for eligible accounts, with the linked customer ledger under its customer", async () => {
@@ -457,8 +491,8 @@ databaseDescribe("FX monetary valuation (database)", () => {
 
       expect(liveCash).toMatchObject({ balance: "217.60", currencyRevalued: true });
       expect(bookCash).toBeDefined();
-      expect(bookCash.balance).toBe(new Decimal(party.parties[0].closing).abs().toFixed(2));
-      expect(bookCash.balanceSide).toBe(new Decimal(party.parties[0].closing).isNegative() ? "Cr" : "Dr");
+      expect(bookCash?.balance).toBe(new Decimal(party.parties[0].closing).abs().toFixed(2));
+      expect(bookCash?.balanceSide).toBe(new Decimal(party.parties[0].closing).isNegative() ? "Cr" : "Dr");
       expect(bookCash).not.toHaveProperty("currencyRevalued");
     });
 
@@ -470,7 +504,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("shows revalued customer balances on ERP Customers stats, both signs", async () => {
-      const { statusCode, body } = await call("GET /api/customers/stats", {
+      const { statusCode, body } = await call<CustomerBalanceRow[]>("GET /api/customers/stats", {
         session: { currentCompanyId: mali },
         query: {},
       });
@@ -482,7 +516,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
         currencyRevalued: true,
         historicalBalanceUsd: "101.160000",
       });
-      expect(c1.nativeBalancesByCurrency).toEqual({ CFA: "61200.000000" });
+      expect(c1?.nativeBalancesByCurrency).toEqual({ CFA: "61200.000000" });
       const c2 = body.find((c: { id: number }) => c.id === ids.c2);
       expect(c2).toMatchObject({ balance: 19.77, balanceSide: "Cr", currencyRevalued: true });
       // The customer master row itself is untouched.
@@ -491,7 +525,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("shows revalued Factory customer ledger balances with no operational memo", async () => {
-      const { statusCode, body } = await call("GET /api/factory/customers", {
+      const { statusCode, body } = await call<CustomerBalanceRow[]>("GET /api/factory/customers", {
         session: { factoryCompanyId: mali, currentCompanyId: mali },
         query: {},
       });
@@ -516,7 +550,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("shows revalued balances on ERP Customers stats for a customer that also has a memo", async () => {
-      const { body } = await call("GET /api/customers/stats", { session: { currentCompanyId: mali }, query: {} });
+      const { body } = await call<CustomerBalanceRow[]>("GET /api/customers/stats", { session: { currentCompanyId: mali }, query: {} });
       expect(body.find((c: { id: number }) => c.id === ids.c3)).toMatchObject({
         balance: 100,
         balanceSide: "Dr",
@@ -532,10 +566,10 @@ databaseDescribe("FX monetary valuation (database)", () => {
   });
 
   describe("Factory Net Position (/api/factory/net-position)", () => {
-    const byName = (accounts: Array<{ name: string }>, name: string) => accounts.filter((a) => a.name === name);
+    const byName = <T extends { name: string }>(accounts: T[], name: string) => accounts.filter((a) => a.name === name);
 
     it("revalues today's cash, customer and loan rows and keeps a dated report at booked USD", async () => {
-      const { statusCode, body } = await call("GET /api/factory/net-position", {
+      const { statusCode, body } = await call<NetPositionBody>("GET /api/factory/net-position", {
         session: { factoryCompanyId: factory, currentCompanyId: factory },
         query: {},
       });
@@ -557,7 +591,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
       expect(body.ledgerLiabilities).toBe(101.16);
       expect(body.netPositionLabel).toMatch(/we have more|we owe more/i);
 
-      const dated = await call("GET /api/factory/net-position", {
+      const dated = await call<NetPositionBody>("GET /api/factory/net-position", {
         session: { factoryCompanyId: factory, currentCompanyId: factory },
         query: { asOf: "2026-10-24" },
       });
@@ -570,7 +604,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("does not borrow the ERP session's rate for a pinned secondary company", async () => {
-      const { body } = await call("GET /api/factory/net-position", {
+      const { body } = await call<NetPositionBody>("GET /api/factory/net-position", {
         session: { factoryCompanyId: factory, currentCompanyId: mali },
         query: {},
       });
@@ -597,7 +631,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
 
   describe("Balance Sheet (/api/reports/balance-sheet)", () => {
     it("shows current USD for monetary lines, balanced by a reporting-only equity line", async () => {
-      const { statusCode, body, headers } = await call("GET /api/reports/balance-sheet", {
+      const { statusCode, body, headers } = await call<BalanceSheetBody>("GET /api/reports/balance-sheet", {
         session: { currentCompanyId: mali },
         query: {},
       });
@@ -624,7 +658,7 @@ databaseDescribe("FX monetary valuation (database)", () => {
       expect(fx).toMatchObject({ journalPosted: false });
       // The statement still foots: assets − liabilities − equity − unclassified is the
       // trial balance's own difference, unchanged by the translation.
-      const book = await call("GET /api/reports/balance-sheet", {
+      const book = await call<BalanceSheetBody>("GET /api/reports/balance-sheet", {
         session: { currentCompanyId: mali },
         query: { asOfDate: TODAY },
       });

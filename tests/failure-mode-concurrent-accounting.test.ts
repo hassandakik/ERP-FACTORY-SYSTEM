@@ -8,12 +8,13 @@ import {
   type CentralPostingRequest,
 } from "../server/services/accounting/centralPostingEngine";
 import type { DbTransaction } from "../server/db";
+import type { PostedVoucher, PostedVoucherEntry } from "../server/services/accounting/account/accountingTypes";
 
 function createMockPostingTx(voucherId: number = 999) {
   return {
     execute: vi.fn(async () => ({ rows: [] })),
-    insert: vi.fn((_table: any) => ({
-      values: vi.fn((values: any) => ({
+    insert: vi.fn((_table: unknown) => ({
+      values: vi.fn((values: Record<string, unknown> | Array<Record<string, unknown>>) => ({
         returning: vi.fn(async () => {
           if (Array.isArray(values)) {
             return values.map((v, i) => ({ id: i + 1, voucherId, ...v }));
@@ -71,7 +72,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
 
       // Shared mock database state simulating PostgreSQL table & advisory lock
       let activeLockHolder: number | null = null;
-      let committedVoucher: { id: number; voucherNumber: string } | null = null;
+      let committedVoucher: { id: number; voucherNumber: string | undefined } | null = null;
       let insertCount = 0;
 
       // Simulated advisory lock with queue
@@ -99,10 +100,10 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
             findExisting: vi.fn(async () => {
               if (committedVoucher) {
                 return {
-                  voucher: { id: committedVoucher.id, ...request.voucher, deletedAt: null } as any,
+                  voucher: { id: committedVoucher.id, ...request.voucher, deletedAt: null } as PostedVoucher,
                   entries: [
-                    { id: 1, voucherId: committedVoucher.id, ...request.entries[0] } as any,
-                    { id: 2, voucherId: committedVoucher.id, ...request.entries[1] } as any,
+                    { id: 1, voucherId: committedVoucher.id, ...request.entries[0] } as PostedVoucherEntry,
+                    { id: 2, voucherId: committedVoucher.id, ...request.entries[1] } as PostedVoucherEntry,
                   ],
                 };
               }
@@ -220,7 +221,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
                   );
                 }
                 return {
-                  voucher: { id: committedVoucherId!, ...req.voucher, deletedAt: null } as any,
+                  voucher: { id: committedVoucherId!, ...req.voucher, deletedAt: null } as PostedVoucher,
                   entries: [],
                 };
               }

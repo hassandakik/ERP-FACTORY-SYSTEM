@@ -16,12 +16,17 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { chat } from "../server/chatService";
 import { chatAccessFor } from "../server/chat/chatAccess";
+import type { StockTransferChatDraft } from "../server/chat/stockTransferDraftsTypes";
 
 // chat() reads no ERP data unless the caller's access allows it; these
 // requests come from an Admin with full ERP data access.
 const ADMIN_ACCESS = chatAccessFor({ role: "Admin", hasCostPermission: true, hiddenErpCostFields: [] });
 const chatAsAdmin = (message: string, company: number) =>
   chat(message, company, [], undefined, undefined, undefined, ADMIN_ACCESS);
+
+type ChatResult = Awaited<ReturnType<typeof chatAsAdmin>>;
+const draftsOf = (result: ChatResult) =>
+  (result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || []) as StockTransferChatDraft[];
 
 const PREFIX = "cmst";
 
@@ -153,7 +158,7 @@ describe("chat() — deterministic multi-source stock transfer", () => {
 
   it("resolves the destination to Kolwezi, never Kolwezi 2", async () => {
     const result = await chatAsAdmin(MESSAGE, companyId);
-    const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
+    const drafts = draftsOf(result);
     expect(drafts.length).toBeGreaterThan(0);
     for (const d of drafts) {
       expect(d.destinationLocationName).toBe("Kolwezi");
@@ -165,19 +170,19 @@ describe("chat() — deterministic multi-source stock transfer", () => {
 
   it("uses Hadi 1, Hadi 2, Hadi 3, and Hadi 4 as sources where eligible stock exists", async () => {
     const result = await chatAsAdmin(MESSAGE, companyId);
-    const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
-    const sourceNames = drafts.map((d: any) => d.sourceLocationName);
+    const drafts = draftsOf(result);
+    const sourceNames = drafts.map((d) => d.sourceLocationName);
     expect(new Set(sourceNames)).toEqual(new Set(["Hadi 1", "Hadi 2", "Hadi 3", "Hadi 4"]));
-    const sourceIds = drafts.map((d: any) => d.sourceLocationId);
+    const sourceIds = drafts.map((d) => d.sourceLocationId);
     expect(sourceIds).not.toContain(kolwezi2);
     expect(sourceIds).not.toContain(kolwezi);
   });
 
   it("only includes items whose stock group is already carried at the destination", async () => {
     const result = await chatAsAdmin(MESSAGE, companyId);
-    const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
+    const drafts = draftsOf(result);
     for (const d of drafts) {
-      for (const item of d.items) {
+      for (const item of d.items!) {
         expect(item.stockItemName).not.toMatch(/Ineligible/i);
         expect(item.stockItemCode).toMatch(/-EL$/);
       }
@@ -186,7 +191,7 @@ describe("chat() — deterministic multi-source stock transfer", () => {
 
   it("keeps optional: true on the draft(s) when the user says 'optional'", async () => {
     const result = await chatAsAdmin(MESSAGE, companyId);
-    const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
+    const drafts = draftsOf(result);
     for (const d of drafts) {
       expect(d.optional).toBe(true);
     }
@@ -231,7 +236,7 @@ describe("chat() — ambiguous destination name", () => {
   it("asks for clarification instead of picking one of the ambiguous Kolwezi locations", async () => {
     const result = await chatAsAdmin(AMBIGUOUS_MESSAGE, dupCompanyId);
     // Must not silently resolve to either duplicate location's id.
-    const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
+    const drafts = draftsOf(result);
     for (const d of drafts) {
       expect(d.destinationLocationId).not.toBe(dupKolweziA);
       expect(d.destinationLocationId).not.toBe(dupKolweziB);

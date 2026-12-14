@@ -154,7 +154,7 @@ describe("Negative-stock costing invariants", () => {
   // zero value, which dropped the shortage's cost from the sub-ledger.
   it("relieves the shortage at the non-negative cost memory below zero", async () => {
     const result = await adjustInventory(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       -150,
@@ -177,7 +177,7 @@ describe("Negative-stock costing invariants", () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 200, 5, 1000);
 
     await reverseInventoryByExactValue(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       200,
@@ -197,7 +197,7 @@ describe("Negative-stock costing invariants", () => {
 
     for (let cycle = 0; cycle < 3; cycle += 1) {
       const receipt = await adjustInventory(
-        db as any,
+        db,
         ctx.locationId,
         ctx.stockItemIds[0],
         200,
@@ -212,7 +212,7 @@ describe("Negative-stock costing invariants", () => {
       expect(Number(record!.averageRate)).toBe(5);
 
       await reverseInventoryByExactValue(
-        db as any,
+        db,
         ctx.locationId,
         ctx.stockItemIds[0],
         200,
@@ -231,7 +231,7 @@ describe("Negative-stock costing invariants", () => {
   it("maintains the positive-stock value equation after a partial deduction", async () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 200, 5, 1000);
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -40, ctx.companyId);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -40, ctx.companyId);
 
     expect(result.newQuantity).toBe(160);
     expect(result.newTotalValue).toBe(800);
@@ -247,7 +247,7 @@ describe("Negative-stock costing invariants", () => {
 
 describe("Inventory row isolation", () => {
   it("does not alter a different item at the same location", async () => {
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId);
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId);
 
     const untouched = await db
       .select()

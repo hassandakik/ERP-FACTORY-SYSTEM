@@ -3,6 +3,7 @@ import request from "supertest";
 import ExcelJS from "exceljs";
 import { and, desc, eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import * as schema from "../shared/schema";
 import { ARABIC_TRANSLATION_TEMPLATE_HEADERS } from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
@@ -190,7 +191,7 @@ describe("Factory Arabic translation import routes", () => {
 
     const responseBuffer = response.body as Buffer;
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(responseBuffer);
+    await workbook.xlsx.load(toArrayBuffer(responseBuffer));
     const sheet = workbook.worksheets[0];
     const productRowNumber = Array.from({ length: sheet.rowCount }, (_, index) => index + 1).find(
       (rowNumber) => sheet.getRow(rowNumber).getCell(1).value === "000-AR-001"
@@ -286,7 +287,7 @@ describe("Factory Arabic translation import routes", () => {
       userId: ctx.userId,
       recordIdentifier: "translations.xlsx",
     });
-    expect((audit.changes as any)?.arabicTranslationImport?.new).toMatchObject({
+    expect((audit.changes as { arabicTranslationImport?: { new?: unknown } } | null)?.arabicTranslationImport?.new).toMatchObject({
       mode: "replace-existing",
       changedProductIds: [productId],
       changedCategoryIds: [categoryId],

@@ -2,6 +2,13 @@ import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+type Kids = { children?: React.ReactNode };
+interface MutationConfigStub {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => unknown;
+  onError?: (error: unknown, value: unknown) => void;
+}
+
 const harness = vi.hoisted(() => ({
   modeApiRequest: vi.fn(),
   toast: vi.fn(),
@@ -13,7 +20,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/bank-accounts") return { data: [], isFetched: true };
     if (root === "/api/ledger-accounts?profile=voucher-picker") {
@@ -40,9 +47,9 @@ vi.mock("@tanstack/react-query", () => ({
     if (root === "/api/factory/suppliers") return { data: [] };
     return { data: undefined, isFetched: true };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfigStub) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         await config.onSuccess?.(result, value);
@@ -101,17 +108,17 @@ vi.mock("@/lib/excelHelper", () => ({
 
 const SelectContext = createContext<((value: string) => void) | null>(null);
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
-    <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
+  Select: ({ children, onValueChange }: Kids & { onValueChange?: (value: string) => void }) => (
+    <SelectContext.Provider value={onValueChange ?? null}>{children}</SelectContext.Provider>
   ),
-  SelectTrigger: ({ children, ...props }: any) => (
+  SelectTrigger: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button type="button" {...props}>
       {children}
     </button>
   ),
-  SelectValue: ({ placeholder }: any) => <span>{placeholder ?? "selected"}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => {
+  SelectValue: ({ placeholder }: { placeholder?: React.ReactNode }) => <span>{placeholder ?? "selected"}</span>,
+  SelectContent: ({ children }: Kids) => <div>{children}</div>,
+  SelectItem: ({ children, value }: Kids & { value: string }) => {
     const onChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onChange?.(value)}>
@@ -121,24 +128,26 @@ vi.mock("@/components/ui/select", () => ({
   },
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: any) => <>{children}</>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick, ...props }: any) => (
+  DropdownMenu: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: Kids) => <>{children}</>,
+  DropdownMenuContent: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button type="button" onClick={onClick} {...props}>
       {children}
     </button>
   ),
 }));
 vi.mock("@/components/ui/alert-dialog", () => ({
-  AlertDialog: ({ children }: any) => <div>{children}</div>,
-  AlertDialogAction: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  AlertDialogCancel: ({ children }: any) => <button>{children}</button>,
-  AlertDialogContent: ({ children }: any) => <div>{children}</div>,
-  AlertDialogDescription: ({ children }: any) => <p>{children}</p>,
-  AlertDialogFooter: ({ children }: any) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: any) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  AlertDialog: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogAction: ({ children, onClick }: Kids & { onClick?: () => void }) => (
+    <button onClick={onClick}>{children}</button>
+  ),
+  AlertDialogCancel: ({ children }: Kids) => <button>{children}</button>,
+  AlertDialogContent: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogDescription: ({ children }: Kids) => <p>{children}</p>,
+  AlertDialogFooter: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogHeader: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: Kids) => <h2>{children}</h2>,
 }));
 
 import { JournalForm } from "@/pages/vouchers/JournalForm";
@@ -158,7 +167,7 @@ describe("journal voucher form behavior", () => {
   });
 
   it("starts balanced at zero and adds journal rows from the spreadsheet footer", () => {
-    render(<JournalForm />);
+    render(<JournalForm voucherIdToEdit={null} isPOS={false} />);
     expect(screen.getByText("Balanced")).toBeInTheDocument();
     expect(screen.getByTestId("input-journal-amount-0")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("button-journal-add-row"));
@@ -166,7 +175,7 @@ describe("journal voucher form behavior", () => {
   });
 
   it("auto-fills a newly switched credit row with the remaining debit balance", () => {
-    render(<JournalForm />);
+    render(<JournalForm voucherIdToEdit={null} isPOS={false} />);
     chooseAccount(0, "Cash");
     fireEvent.change(screen.getByTestId("input-journal-amount-0"), { target: { value: "125" } });
     fireEvent.click(screen.getByTestId("button-journal-add-row"));
@@ -181,7 +190,7 @@ describe("journal voucher form behavior", () => {
   });
 
   it("posts a balanced journal with exact account, currency, notes, and effective-date metadata", async () => {
-    render(<JournalForm />);
+    render(<JournalForm voucherIdToEdit={null} isPOS={false} />);
     chooseAccount(0, "Cash");
     fireEvent.change(screen.getByTestId("input-journal-amount-0"), { target: { value: "100" } });
     fireEvent.change(screen.getByTestId("input-journal-effective-date"), { target: { value: "2026-08-10" } });
@@ -229,7 +238,7 @@ describe("journal voucher form behavior", () => {
   });
 
   it("does not render the journal form for POS-only users", () => {
-    const { container } = render(<JournalForm isPOS />);
+    const { container } = render(<JournalForm voucherIdToEdit={null} isPOS />);
     expect(container).toBeEmptyDOMElement();
   });
 });

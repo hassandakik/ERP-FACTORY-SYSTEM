@@ -104,7 +104,7 @@ describe("workbook assembly", () => {
 
   it("applies requested column widths", () => {
     const workbook = utils.book_new();
-    const sheet = utils.aoa_to_sheet([["a", "b"]]) as Record<string, unknown>;
+    const sheet = utils.aoa_to_sheet([["a", "b"]]);
     sheet["!cols"] = [{ wch: 30 }, {}];
     utils.book_append_sheet(workbook, sheet, "Widths");
 

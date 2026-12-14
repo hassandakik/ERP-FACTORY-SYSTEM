@@ -18,6 +18,8 @@ import {
   generateExcel,
   generatePdf,
 } from "../server/routes/factory-reports/_helpers";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { responseStandIn } from "./helpers/typed-route-harness-g2";
 
 /** A response that keeps what was written to it instead of sending it anywhere. */
 function collectingResponse() {
@@ -84,7 +86,7 @@ const baleBreakdown = [
 
 async function excelFrom(res: ReturnType<typeof collectingResponse>): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body() as unknown as ArrayBuffer);
+  await workbook.xlsx.load(toArrayBuffer(res.body()));
   return workbook;
 }
 
@@ -97,7 +99,7 @@ function sheetText(sheet: ExcelJS.Worksheet): string {
 describe("supplier usage report — empty period", () => {
   it("sends a PDF that says so rather than an empty file", async () => {
     const res = collectingResponse();
-    generateEmptyPdf(res, "Test Company", "2026-01-01", "2026-01-31");
+    generateEmptyPdf(responseStandIn(res), "Test Company", "2026-01-01", "2026-01-31");
     await res.done;
 
     expect(String(res.headers.get("Content-Type"))).toBe("application/pdf");
@@ -107,7 +109,7 @@ describe("supplier usage report — empty period", () => {
 
   it("sends a workbook with a no-data notice", async () => {
     const res = collectingResponse();
-    await generateEmptyExcel(res, "Test Company", "2026-01-01", "2026-01-31");
+    await generateEmptyExcel(responseStandIn(res), "Test Company", "2026-01-01", "2026-01-31");
 
     const workbook = await excelFrom(res);
     const summary = workbook.getWorksheet("Summary")!;
@@ -119,7 +121,7 @@ describe("supplier usage report — empty period", () => {
 describe("supplier usage report — PDF", () => {
   it("streams a PDF that carries the period in its filename", async () => {
     const res = collectingResponse();
-    await generatePdf(res, "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, baleBreakdown, false);
+    await generatePdf(responseStandIn(res), "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, baleBreakdown, false);
     await res.done;
 
     expect(String(res.headers.get("Content-Disposition"))).toContain("supplier_usage_report_2026-02-01_2026-02-28");
@@ -129,7 +131,7 @@ describe("supplier usage report — PDF", () => {
 
   it("still produces a document when there is nothing to break down", async () => {
     const res = collectingResponse();
-    await generatePdf(res, "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, [], true);
+    await generatePdf(responseStandIn(res), "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, [], true);
     await res.done;
 
     expect(res.body().subarray(0, 4).toString()).toBe("%PDF");
@@ -147,7 +149,7 @@ describe("supplier usage report — Excel", () => {
   it("includes the cost columns when costs are shown", async () => {
     const res = collectingResponse();
     await generateExcel(
-      res,
+      responseStandIn(res),
       "Test Company",
       "2026-02-01",
       "2026-02-28",
@@ -167,7 +169,7 @@ describe("supplier usage report — Excel", () => {
   it("omits every cost column when costs are hidden", async () => {
     const res = collectingResponse();
     await generateExcel(
-      res,
+      responseStandIn(res),
       "Test Company",
       "2026-02-01",
       "2026-02-28",
@@ -194,7 +196,7 @@ describe("supplier usage report — Excel", () => {
   it("names the workbook after the requested period", async () => {
     const res = collectingResponse();
     await generateExcel(
-      res,
+      responseStandIn(res),
       "Test Company",
       "2026-03-01",
       "2026-03-31",

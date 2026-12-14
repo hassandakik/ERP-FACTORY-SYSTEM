@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+
+type AuditInsertValues = {
+  action: string;
+  companyId: number;
+  changes: { metadata?: unknown; reasonCode?: string };
+};
 
 const { auditValues, auditInsert } = vi.hoisted(() => {
-  const values = vi.fn(async () => undefined);
+  const values = vi.fn(async (_values: AuditInsertValues) => undefined);
   return {
     auditValues: values,
     auditInsert: vi.fn(() => ({ values })),
@@ -20,6 +27,17 @@ import {
 } from "../server/services/security/unsafeInputEnforcementAdapter";
 import { requirePrivilegedOperation } from "../server/services/security/privilegedOperationEnforcementAdapter";
 import { detectSecurityAnomalies } from "../server/services/security/securityAuditPolicy";
+import { standIn } from "./helpers/typed-route-capture-g4";
+
+type RequestDouble = {
+  body: Record<string, unknown>;
+  session: Record<string, unknown>;
+  method: string;
+  path: string;
+  ip: string;
+  get: (header: string) => string | undefined;
+  [key: string]: unknown;
+};
 
 function responseDouble() {
   return {
@@ -36,7 +54,7 @@ function responseDouble() {
   };
 }
 
-function requestDouble(overrides: Record<string, unknown> = {}) {
+function requestDouble(overrides: Record<string, unknown> = {}): RequestDouble {
   return {
     body: {
       dryRun: false,
@@ -58,7 +76,7 @@ function requestDouble(overrides: Record<string, unknown> = {}) {
     ip: "127.0.0.1",
     get: (header: string) => (header.toLowerCase() === "user-agent" ? "vitest" : undefined),
     ...overrides,
-  } as any;
+  } as RequestDouble;
 }
 
 const validation = requireValidatedUnsafeInput({
@@ -76,8 +94,10 @@ const privileged = requirePrivilegedOperation({
   allowDryRun: true,
 });
 
-async function executeChain(req: any) {
+async function executeChain(requestFixture: RequestDouble) {
+  const req = standIn<Request>(requestFixture);
   const res = responseDouble();
+  const response = standIn<Response>(res);
   let routeReached = false;
   let forwardedError: unknown;
 
@@ -91,14 +111,14 @@ async function executeChain(req: any) {
     };
 
     Promise.resolve(
-      validation(req, res as any, (validationError?: unknown) => {
+      validation(req, response, (validationError?: unknown) => {
         if (validationError) {
           forwardedError = validationError;
           finish();
           return;
         }
         Promise.resolve(
-          privileged(req, res as any, (privilegedError?: unknown) => {
+          privileged(req, response, (privilegedError?: unknown) => {
             forwardedError = privilegedError;
             if (!privilegedError) routeReached = true;
           }),

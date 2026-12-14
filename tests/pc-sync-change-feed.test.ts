@@ -28,8 +28,8 @@ type Change = {
   txid: string;
   table: string;
   op: string;
-  key: Record<string, any>;
-  row: Record<string, any> | null;
+  key: Record<string, unknown>;
+  row: Record<string, unknown> | null;
 };
 
 async function insertVoucher(companyId: number, client: { query: typeof pool.query } = pool): Promise<number> {
@@ -119,7 +119,7 @@ describe("PC sync change feed: installed", () => {
     try {
       const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
       expect(problems).toEqual([]);
-      const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+      const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)!]));
       await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
     } finally {
       client.release();

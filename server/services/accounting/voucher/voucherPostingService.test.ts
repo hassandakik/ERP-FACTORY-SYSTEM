@@ -125,7 +125,7 @@ describe("voucherPostingService", () => {
   it.each([undefined, { id: 0 }])("rejects an invalid persisted voucher result", async (voucher) => {
     const tx = {
       insert: vi.fn(() => ({
-        values: vi.fn(() => ({ returning: vi.fn(async () => [voucher]) })),
+        values: vi.fn(() => ({ returning: vi.fn().mockResolvedValue([voucher]) })),
       })),
     };
 

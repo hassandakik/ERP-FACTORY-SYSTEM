@@ -66,13 +66,28 @@ let expenseAccountId: number;
 let supplierId: number;
 let requestSeq = 0;
 
-async function call(route: string, req: Record<string, any>) {
+type CallRequest = {
+  body?: Record<string, unknown>;
+  params?: Record<string, string>;
+  query?: Record<string, unknown>;
+  session?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+type CallResponse = {
+  status(code: number): CallResponse;
+  json(value: unknown): CallResponse;
+  set: () => CallResponse;
+  setHeader: () => CallResponse;
+};
+type CallBody = { id: number; message?: string; code?: string };
+
+async function call(route: string, req: CallRequest) {
   const handlers = routes.get(route);
   if (!handlers) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
-  let body: any;
-  const res: Record<string, any> = {
+  let body: unknown;
+  const res: CallResponse = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -109,11 +124,11 @@ async function call(route: string, req: Record<string, any>) {
     });
     if (index < handlers.length - 1 && !next) break;
   }
-  return { statusCode, body };
+  return { statusCode, body: body as CallBody };
 }
 
-const one = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T,>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
+const all = async <T,>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
 
 interface Line {
   code: string | null;

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { createRouteCaptureApp } from "./helpers/typed-route-capture-g0";
 
 const harness = vi.hoisted(() => ({
   storage: {
@@ -22,20 +23,20 @@ const harness = vi.hoisted(() => ({
     updateBaleProduct: vi.fn(),
     deleteBaleProduct: vi.fn(),
   },
-  pendingParse: vi.fn((value: any) => value),
-  categoryParse: vi.fn((value: any) => value),
-  productParse: vi.fn((value: any) => value),
-  productPartialParse: vi.fn((value: any) => value),
+  pendingParse: vi.fn((value: unknown) => value),
+  categoryParse: vi.fn((value: unknown) => value),
+  productParse: vi.fn((value: unknown) => value),
+  productPartialParse: vi.fn((value: unknown) => value),
 }));
 
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
 vi.mock("../server/db", () => ({ db: { transaction: vi.fn() } }));
 vi.mock("../server/auth", () => ({
-  requireAuth: (_req: any, _res: any, next: any) => next(),
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
   requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../server/routes/helpers/_helpers", () => ({
-  upload: { single: () => (_req: any, _res: any, next: any) => next() },
+  upload: { single: () => (_req: unknown, _res: unknown, next: () => void) => next() },
   spreadsheetUpload: {
     single: () => (_req: unknown, _res: unknown, next: () => void) => next(),
     fields: () => (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -43,7 +44,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
 }));
 vi.mock("../server/excelHelper", () => ({ readExcel: vi.fn(), sheetToJson: vi.fn() }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error) }));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ column, value }),
   and: (...conditions: unknown[]) => ({ conditions }),
@@ -62,30 +63,37 @@ vi.mock("@shared/schema", () => ({
 
 import { registerBaleProductRoutes } from "../server/routes/bale/baleProductRoutes";
 
-type Handler = (req: any, res: any) => unknown;
+interface RequestDouble {
+  session: { currentCompanyId: number };
+  params: Record<string, unknown>;
+  body: unknown;
+  query: Record<string, unknown>;
+}
+
+interface ResponseDouble {
+  statusCode: number;
+  body: unknown;
+  status: Mock<(code: number) => ResponseDouble>;
+  json: Mock<(body: unknown) => ResponseDouble>;
+  send: Mock<(body?: unknown) => ResponseDouble>;
+}
+
+type Handler = (req: RequestDouble, res: ResponseDouble) => unknown;
 
 function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    delete: register("DELETE"),
-  };
+  const { app, routes: captured } = createRouteCaptureApp();
   registerBaleProductRoutes(app);
+  const routes = new Map<string, Handler>();
+  for (const [key, chain] of captured) routes.set(key, chain.at(-1) as Handler);
   return routes;
 }
 
-function request(overrides: Record<string, unknown> = {}) {
-  return { session: { currentCompanyId: 4 }, params: {}, body: {}, query: {}, ...overrides } as any;
+function request(overrides: Record<string, unknown> = {}): RequestDouble {
+  return { session: { currentCompanyId: 4 }, params: {}, body: {}, query: {}, ...overrides };
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: ResponseDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -109,10 +117,10 @@ describe("bale product catalog route behavior", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    harness.pendingParse.mockImplementation((value: any) => value);
-    harness.categoryParse.mockImplementation((value: any) => value);
-    harness.productParse.mockImplementation((value: any) => value);
-    harness.productPartialParse.mockImplementation((value: any) => value);
+    harness.pendingParse.mockImplementation((value: unknown) => value);
+    harness.categoryParse.mockImplementation((value: unknown) => value);
+    harness.productParse.mockImplementation((value: unknown) => value);
+    harness.productPartialParse.mockImplementation((value: unknown) => value);
   });
 
   it("lists and looks up pending barcodes inside the active company", async () => {
@@ -133,7 +141,7 @@ describe("bale product catalog route behavior", () => {
   it("creates pending barcodes with the session company and imports mixed barcode shapes", async () => {
     harness.storage.createPendingBarcode.mockImplementation(async (value) => ({ id: 2, ...value }));
     harness.storage.bulkCreatePendingBarcodes.mockImplementation(async (values) =>
-      values.map((value: any, i: number) => ({ id: i + 1, ...value }))
+      values.map((value: Record<string, unknown>, i: number) => ({ id: i + 1, ...value }))
     );
 
     const created = responseHarness();

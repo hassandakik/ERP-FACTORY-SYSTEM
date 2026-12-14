@@ -51,8 +51,8 @@ describe("normalizeCurrencyCode", () => {
   });
 
   it("throws for null/undefined", () => {
-    expect(() => normalizeCurrencyCode(null as any)).toThrow();
-    expect(() => normalizeCurrencyCode(undefined as any)).toThrow();
+    expect(() => normalizeCurrencyCode(null)).toThrow();
+    expect(() => normalizeCurrencyCode(undefined)).toThrow();
     expect(() => normalizeCurrencyCode("")).toThrow();
   });
 });

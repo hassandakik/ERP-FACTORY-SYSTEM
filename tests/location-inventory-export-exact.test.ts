@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ d: null as any }));
+const h = vi.hoisted(() => ({ d: null as { products: unknown[]; bales: unknown[] } | null }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/helpers/exportVisibility", () => ({ getExportPriceVisibility: async () => ({ hideCost: false }) }));
 // REF SAC sheets (#3516) have their own tests; this one pins ordinary bale rounding only.
@@ -15,13 +15,14 @@ vi.mock("../server/routes/factory/stock/appendIndependentInventoryExport", () =>
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: () => unknown) => {
-    const q: any = {};
+    const q: Record<string, unknown> = {};
     for (const step of ["where", "limit", "innerJoin", "orderBy"]) q[step] = () => q;
-    q.then = (ok: any, bad: any) => Promise.resolve().then(value).then(ok, bad);
+    q.then = (ok: (value: unknown) => unknown, bad: (reason: unknown) => unknown) =>
+      Promise.resolve().then(value).then(ok, bad);
     return q;
   };
   const rows = (name: string) => {
-    const d = h.d;
+    const d = h.d!;
     if (name === "factory_settings") return [{ hideAvgCost: false }];
     if (name === "factory_bales") return d.bales;
     if (name === "customer_order_bales") return [];
@@ -38,9 +39,10 @@ vi.mock("../server/db", async () => {
       ];
     return [];
   };
-  return { db: { select: () => ({ from: (t: any) => chain(() => rows(getTableName(t))) }) } };
+  return { db: { select: () => ({ from: (t: import("drizzle-orm").Table) => chain(() => rows(getTableName(t))) }) } };
 });
 
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerFactoryLocationInventoryExportRoutes } from "../server/routes/factory/stock/locationInventoryExportRoutes";
 
 describe("location inventory export", () => {
@@ -82,7 +84,7 @@ describe("location inventory export", () => {
     };
     await handler({ session: { currentCompanyId: 7 }, query: {}, headers: {} }, res);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer!);
+    await workbook.xlsx.load(toArrayBuffer(buffer!));
     const summary = workbook.getWorksheet("Stock Summary")!;
     expect(summary.getRow(2).getCell(7).value).toBe(163.83);
     expect(summary.getRow(2).getCell(6).value).toBe(163.83);

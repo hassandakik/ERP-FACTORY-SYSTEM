@@ -12,6 +12,7 @@ import request from "supertest";
 import ExcelJS from "exceljs";
 
 import { pool } from "../server/db";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
@@ -42,7 +43,7 @@ function expectXlsx(buffer: Buffer) {
 
 async function loadWorkbook(buffer: Buffer): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  await workbook.xlsx.load(toArrayBuffer(buffer));
   return workbook;
 }
 

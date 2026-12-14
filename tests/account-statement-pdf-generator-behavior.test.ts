@@ -3,16 +3,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => {
   const state = {
     selectResults: [] as unknown[][],
-    bankEntries: [] as any[],
-    supplierEntries: [] as any[],
-    customerStatement: [] as any[],
-    company: { id: 4, name: "GC Lshi", baseCurrency: "USD", companyType: "erp" } as any,
-    settings: { logoUrl: null } as any,
+    bankEntries: [] as Record<string, unknown>[],
+    supplierEntries: [] as Record<string, unknown>[],
+    customerStatement: [] as Record<string, unknown>[],
+    company: { id: 4, name: "GC Lshi", baseCurrency: "USD", companyType: "erp" } as Record<string, unknown>,
+    settings: { logoUrl: null } as Record<string, unknown>,
   };
 
   const select = vi.fn(() => {
     const result = state.selectResults.shift() ?? [];
-    const builder: any = {
+    interface SelectBuilder {
+      from: () => SelectBuilder;
+      leftJoin: () => SelectBuilder;
+      where: () => SelectBuilder;
+      limit: () => SelectBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),
@@ -260,7 +267,7 @@ describe("account statement PDF generator behavior", () => {
     const PDFDocument = (await import("pdfkit")).default;
     const printed: string[] = [];
     const original = PDFDocument.prototype.text;
-    const spy = vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (this: any, ...args: any[]) {
+    const spy = vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (this: PDFKit.PDFDocument, ...args: unknown[]) {
       if (typeof args[0] === "string") printed.push(args[0]);
       return original.apply(this, args as never);
     });

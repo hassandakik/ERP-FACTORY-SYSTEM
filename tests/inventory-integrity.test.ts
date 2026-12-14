@@ -49,7 +49,8 @@ async function negativeLayerQuantity(): Promise<number> {
       AND location_id = ${ctx.locationId}
       AND stock_item_id = ${ctx.stockItemIds[0]}
   `);
-  const row = (result as any).rows?.[0] ?? (result as any)[0];
+  const raw: unknown = result;
+  const row = (result.rows?.[0] ?? (Array.isArray(raw) ? raw[0] : undefined)) as { qty?: unknown } | undefined;
   return Number(row?.qty ?? 0);
 }
 
@@ -79,7 +80,7 @@ beforeEach(async () => {
 describe("negative inventory layer integrity", () => {
   it("records only incremental shortage across repeated deductions", async () => {
     await adjustInventory(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       -150,
@@ -91,7 +92,7 @@ describe("negative inventory layer integrity", () => {
     expect(await negativeLayerQuantity()).toBe(50);
 
     await adjustInventory(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       -10,
@@ -107,7 +108,7 @@ describe("negative inventory layer integrity", () => {
 
   it("records only incremental shortage across repeated exact reversals", async () => {
     await reverseInventoryByExactValue(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       150,
@@ -119,7 +120,7 @@ describe("negative inventory layer integrity", () => {
     expect(await negativeLayerQuantity()).toBe(50);
 
     await reverseInventoryByExactValue(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       10,
@@ -134,10 +135,10 @@ describe("negative inventory layer integrity", () => {
   });
 
   it("fully settles repeated shortage layers without phantom remainder", async () => {
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId, undefined, "TEST");
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId, undefined, "TEST");
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
 
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], 60, ctx.companyId, 12, "TEST");
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 60, ctx.companyId, 12, "TEST");
 
     const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     expect(Number(record!.quantity)).toBe(0);

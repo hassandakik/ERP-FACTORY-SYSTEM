@@ -11,12 +11,12 @@ describe("shared in-flight request abort isolation", () => {
 
   beforeEach(() => {
     vi.resetModules();
-    delete (window as any).__requestStormGuardInstalled;
+    delete (window as Window & { __requestStormGuardInstalled?: boolean }).__requestStormGuardInstalled;
   });
 
   afterEach(() => {
     globalThis.fetch = realFetch;
-    delete (window as any).__requestStormGuardInstalled;
+    delete (window as Window & { __requestStormGuardInstalled?: boolean }).__requestStormGuardInstalled;
     vi.restoreAllMocks();
   });
 
@@ -34,10 +34,10 @@ describe("shared in-flight request abort isolation", () => {
       release = resolve;
     });
 
-    const guardedFetch = await installGuard(((_input: any, init?: RequestInit) => {
+    const guardedFetch = await installGuard(((_input: RequestInfo | URL, init?: RequestInit) => {
       observedSignal = init?.signal ?? undefined;
       return pending;
-    }) as unknown as typeof fetch);
+    }));
 
     const firstController = new AbortController();
     const first = guardedFetch("/api/git/containers?page=1", { signal: firstController.signal });
@@ -60,12 +60,12 @@ describe("shared in-flight request abort isolation", () => {
     // before the caller could read it. Every deduplicated GET — /api/auth/me
     // included — then failed to parse, which logged the user straight back out.
     let observedSignal: AbortSignal | undefined;
-    const guardedFetch = await installGuard(((_input: any, init?: RequestInit) => {
+    const guardedFetch = await installGuard(((_input: RequestInfo | URL, init?: RequestInit) => {
       observedSignal = init?.signal ?? undefined;
       return Promise.resolve(
         new Response(JSON.stringify({ id: "user-1" }), { headers: { "Content-Type": "application/json" } })
       );
-    }) as unknown as typeof fetch);
+    }));
 
     const controller = new AbortController();
     const response = await guardedFetch("/api/auth/me", { signal: controller.signal });
@@ -86,10 +86,10 @@ describe("shared in-flight request abort isolation", () => {
         releaseSecond = resolve;
       }),
     ];
-    const guardedFetch = await installGuard(((_input: any, init?: RequestInit) => {
+    const guardedFetch = await installGuard(((_input: RequestInfo | URL, init?: RequestInit) => {
       if (init?.signal) seen.push(init.signal);
       return responses.shift() ?? Promise.resolve(new Response("{}"));
-    }) as unknown as typeof fetch);
+    }));
 
     const controller = new AbortController();
     const abandoned = guardedFetch("/api/vouchers?page=1", { signal: controller.signal });
@@ -120,7 +120,7 @@ describe("shared in-flight request abort isolation", () => {
       return Promise.resolve(
         new Response(JSON.stringify({ data: [] }), { headers: { "Content-Type": "application/json" } })
       );
-    }) as unknown as typeof fetch);
+    }));
 
     const response = await guardedFetch("/api/vouchers?page=3", { signal: new AbortController().signal });
 
@@ -134,7 +134,7 @@ describe("shared in-flight request abort isolation", () => {
     vi.spyOn(Date, "now").mockImplementation(() => now);
     const headersSeen: Headers[] = [];
     let calls = 0;
-    const guardedFetch = await installGuard(((_input: any, init?: RequestInit) => {
+    const guardedFetch = await installGuard(((_input: RequestInfo | URL, init?: RequestInit) => {
       calls += 1;
       headersSeen.push(new Headers(init?.headers));
       if (calls === 1) {
@@ -145,7 +145,7 @@ describe("shared in-flight request abort isolation", () => {
         );
       }
       return Promise.resolve(new Response(null, { status: 304, headers: { ETag: 'W/"locations-v1"' } }));
-    }) as unknown as typeof fetch);
+    }));
 
     const first = await guardedFetch("/api/locations", {});
     await expect(first.json()).resolves.toEqual([{ id: 1, name: "Lubumbashi" }]);
@@ -161,7 +161,7 @@ describe("shared in-flight request abort isolation", () => {
     let now = 5_000;
     vi.spyOn(Date, "now").mockImplementation(() => now);
     let calls = 0;
-    const guardedFetch = await installGuard(((_input: any, init?: RequestInit) => {
+    const guardedFetch = await installGuard(((_input: RequestInfo | URL, init?: RequestInit) => {
       calls += 1;
       if (calls === 1) {
         return Promise.resolve(
@@ -176,7 +176,7 @@ describe("shared in-flight request abort isolation", () => {
           headers: { "Content-Type": "application/json", ETag: 'W/"locations-v2"' },
         })
       );
-    }) as unknown as typeof fetch);
+    }));
 
     await (await guardedFetch("/api/locations", {})).json();
     now += 31 * 60_000;
@@ -185,10 +185,10 @@ describe("shared in-flight request abort isolation", () => {
 
   it("aborts the underlying request once every caller has let go", async () => {
     let observedSignal: AbortSignal | undefined;
-    const guardedFetch = await installGuard(((_input: any, init?: RequestInit) => {
+    const guardedFetch = await installGuard(((_input: RequestInfo | URL, init?: RequestInit) => {
       observedSignal = init?.signal ?? undefined;
       return new Promise<Response>(() => {});
-    }) as unknown as typeof fetch);
+    }));
 
     const controller = new AbortController();
     const only = guardedFetch("/api/git/containers?page=2", { signal: controller.signal });

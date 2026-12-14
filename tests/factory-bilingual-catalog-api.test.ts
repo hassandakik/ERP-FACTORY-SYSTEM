@@ -159,12 +159,12 @@ describe("Factory bilingual catalog API", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(2);
-    expect(response.body.map((row: any) => row.id)).toEqual(
+    expect(response.body.map((row: { id: number }) => row.id)).toEqual(
       expect.arrayContaining([bilingualProductId, englishOnlyProductId])
     );
-    expect(response.body.some((row: any) => row.id === otherProductId)).toBe(false);
+    expect(response.body.some((row: { id: number }) => row.id === otherProductId)).toBe(false);
 
-    const product = response.body.find((row: any) => row.id === bilingualProductId);
+    const product = response.body.find((row: { id: number }) => row.id === bilingualProductId);
     expect(product).toMatchObject({
       articleCode: "HMD10014",
       name: "MEN BAG CREME 20KG",
@@ -238,7 +238,7 @@ describe("Factory bilingual catalog API", () => {
       .query({ legacy: "1" });
 
     expect(response.status).toBe(200);
-    const product = response.body.find((row: any) => row.id === bilingualProductId);
+    const product = response.body.find((row: { id: number }) => row.id === bilingualProductId);
     expect(product).toBeDefined();
     expect(product.name).toBe("MEN BAG CREME 20KG");
     expect(product.displayName).toBeUndefined();

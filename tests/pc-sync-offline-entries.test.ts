@@ -42,9 +42,11 @@ let admin: Client;
 let local: Client;
 
 type Cloud = {
-  get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: any }>;
-  post(path: string, body?: unknown): Promise<{ status: number; body: any }>;
+  get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: unknown }>;
+  post(path: string, body?: unknown): Promise<{ status: number; body: unknown }>;
 };
+type NegativeStockFlag = { id: number; operationId: string } & Record<string, unknown>;
+const flagsOf = (response: { body: unknown }) => (response.body as { flags: NegativeStockFlag[] }).flags;
 const cloud: Cloud = {
   async get(path, query) {
     const res = await agent.get(path).query(query ?? {});
@@ -94,7 +96,7 @@ beforeAll(async () => {
   try {
     const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
     expect(problems).toEqual([]);
-    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)!]));
     await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
   } finally {
     client.release();
@@ -108,7 +110,7 @@ beforeAll(async () => {
   applyMigrations(localUrl);
   local = new Client({ connectionString: localUrl, ssl: false });
   await local.connect();
-  await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+  await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
   expect((await syncOnce(local, cloud)).upToDate).toBe(true);
 }, 120_000);
 
@@ -227,7 +229,7 @@ describe("PC offline entries: delivery to the cloud", () => {
 
     const open = await cloud.get("/api/offline/pc-sync/negative-stock-flags");
     expect(open.status).toBe(200);
-    const flag = open.body.flags.find((f: any) => f.operationId === delivered.rows[0].operation_id);
+    const flag = flagsOf(open).find((f) => f.operationId === delivered.rows[0].operation_id)!;
     expect(flag).toMatchObject({ kind: "stock.quick-adjust.v1", conflictCode: expect.stringContaining("NEGATIVE") });
 
     // Only an Admin/Developer of the company sees or closes flags.
@@ -251,9 +253,9 @@ describe("PC offline entries: delivery to the cloud", () => {
       (await cloud.post(`/api/offline/pc-sync/negative-stock-flags/${flag.id}/resolve`, { note: "again" })).status
     ).toBe(404);
     const stillOpen = await cloud.get("/api/offline/pc-sync/negative-stock-flags");
-    expect(stillOpen.body.flags.map((f: any) => f.id)).not.toContain(flag.id);
+    expect(flagsOf(stillOpen).map((f) => f.id)).not.toContain(flag.id);
     const all = await cloud.get("/api/offline/pc-sync/negative-stock-flags", { status: "all" });
-    expect(all.body.flags.find((f: any) => f.id === flag.id)).toMatchObject({
+    expect(flagsOf(all).find((f) => f.id === flag.id)).toMatchObject({
       resolvedBy: ctx.userId,
       resolutionNote: "counted the shelf; stock corrected",
     });
@@ -338,7 +340,7 @@ describe("PC offline entries: robustness", () => {
 
   it("installs write capture on a copy made before entries existed", async () => {
     await local.query("DROP TRIGGER IF EXISTS pc_local_capture ON public.vouchers");
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
     const { rows } = await local.query(
       "SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'pc_local_capture' AND tgrelid = 'public.vouchers'::regclass"
     );

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { Request, Response } from "express";
 import type { ActiveCompanyPermissionContext } from "../server/services/security/activeCompanyPermissionContext";
 import { serveCompleteHistory, assertHistoryCapacity } from "../server/lib/completeHistorySnapshot";
-import { validateCompleteHistoryPage, appendUniqueHistoryRows } from "../client/src/lib/completeHistoryPageValidation";
+import { validateCompleteHistoryPage, appendUniqueHistoryRows, type CompleteHistoryPage } from "../client/src/lib/completeHistoryPageValidation";
 
 const ctx = { userId: "history-regression", companyId: 17, role: "Admin", assignedLocationId: null, posViewOnly: false } as unknown as ActiveCompanyPermissionContext;
 async function page(query: Record<string, string>, source: () => Promise<{ items: { id: number }[]; metadata?: unknown }>, identity = { report: "test" }, context = ctx) {
   const req = { path: "/test/history", query: { history: "complete", historyCompanyId: "17", historyLimit: "1000", ...query } } as unknown as Request;
-  const result: { status: number; body?: any } = { status: 200 };
-  const res = { locals: {}, setHeader() { return this; }, status(code: number) { result.status = code; return this; }, json(body: unknown) { result.body = body; return this; } } as unknown as Response;
+  const result: { status: number; body?: Partial<CompleteHistoryPage<{ id: number }>> } = { status: 200 };
+  const res = { locals: {}, setHeader() { return this; }, status(code: number) { result.status = code; return this; }, json(body: unknown) { result.body = body as Partial<CompleteHistoryPage<{ id: number }>>; return this; } } as unknown as Response;
   await serveCompleteHistory(req, res, context, identity, source);
   return result;
 }
@@ -20,10 +20,10 @@ describe("complete history snapshots", () => {
     const source = async () => { reads++; return { items: rows, metadata: { opening: 99 } }; };
     const first = await page({}, source);
     expect(first.status).toBe(200);
-    expect(first.body.metadata).toEqual({ opening: 99 });
+    expect(first.body!.metadata).toEqual({ opening: 99 });
     const items: { id: number }[] = [];
     const seen = new Set<string>();
-    const token = first.body.snapshotToken;
+    const token = first.body!.snapshotToken;
     let body = first.body;
     let offset = 0;
     rows = [{ id: 99999 }];
@@ -72,7 +72,7 @@ describe("complete history snapshots", () => {
       await Promise.all([first, second]);
     }
     await expect(page({}, async () => { throw new Error("injected read failure"); })).rejects.toThrow("injected read failure");
-    expect((await page({}, async () => ({ items: [{id: 2}] }))).body.items).toEqual([{id: 2}]);
+    expect((await page({}, async () => ({ items: [{id: 2}] }))).body!.items).toEqual([{id: 2}]);
   });
 
 });

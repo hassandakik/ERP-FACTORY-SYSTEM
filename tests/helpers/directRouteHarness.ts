@@ -8,7 +8,23 @@ const EXCLUDED_MODULES = /(?:trackTrace|whatsapp|screenFeed|remoteControl|webhoo
 const EXCLUDED_ROUTES =
   /(?:\/track|\/trace|whatsapp|webhook|screen-feed|remote-control|\/send(?:\/|$)|\/email(?:\/|$))/i;
 
-type Handler = (req: Record<string, any>, res: Record<string, any>, next: (error?: unknown) => void) => unknown;
+type RequestDouble = {
+  params: Record<string, string>;
+  query: Record<string, string>;
+  body: Record<string, unknown>;
+  session: Record<string, unknown>;
+  user: Record<string, unknown>;
+  [key: string]: unknown;
+};
+
+type ResponseDouble = {
+  statusCode: number;
+  headersSent: boolean;
+  body: unknown;
+  [key: string]: unknown;
+};
+
+type Handler = (req: RequestDouble, res: ResponseDouble, next: (error?: unknown) => void) => unknown;
 
 type Registration = {
   method: string;
@@ -171,8 +187,8 @@ function bodyFor(ctx: TestContext, sequence: number, alternate: boolean): Record
   };
 }
 
-function responseDouble(): Record<string, any> {
-  const res: Record<string, any> = {
+function responseDouble(): ResponseDouble {
+  const res: ResponseDouble = {
     statusCode: 200,
     headersSent: false,
     locals: {},
@@ -222,7 +238,7 @@ function requestDouble(
   ctx: TestContext,
   sequence: number,
   variant: ProbeVariant
-): Record<string, any> {
+): RequestDouble {
   const alternate = variant % 2 === 1;
   const params = paramsFor(route.routePath, ctx, alternate);
   const session = {
@@ -236,7 +252,7 @@ function requestDouble(
     destroy: (callback?: (error?: unknown) => void) => callback?.(),
   };
 
-  const req: Record<string, any> = {
+  const req: RequestDouble = {
     method: route.method,
     path: route.routePath,
     url: route.routePath,
@@ -356,8 +372,8 @@ function requestDouble(
 
 async function invokeWithBudget(
   handler: Handler,
-  req: Record<string, any>,
-  res: Record<string, any>,
+  req: RequestDouble,
+  res: ResponseDouble,
   budgetMs = 175
 ): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
@@ -374,8 +390,8 @@ async function invokeWithBudget(
 
 async function invokeRegistration(
   route: Registration,
-  req: Record<string, any>,
-  res: Record<string, any>
+  req: RequestDouble,
+  res: ResponseDouble
 ): Promise<number> {
   let invoked = 0;
   const lastHandler = route.handlers[route.handlers.length - 1];

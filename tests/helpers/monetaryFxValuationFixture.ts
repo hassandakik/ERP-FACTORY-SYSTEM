@@ -44,14 +44,22 @@ export const fakeApp = new Proxy(
  * Calls a route through the registered app-level middleware (the live monetary translation),
  * inside the tenant database scope the app's request middleware sets for the session's company.
  */
-export async function call(route: string, req: Record<string, unknown>) {
+type FixtureResponse = {
+  locals: Record<string, unknown>;
+  status(code: number): FixtureResponse;
+  json(value: unknown): FixtureResponse;
+  set: () => FixtureResponse;
+  setHeader: (key: string, value: string) => FixtureResponse;
+};
+
+export async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
-  let body: any;
+  let body: unknown;
   const headers: Record<string, string> = {};
-  const res: Record<string, any> = {
+  const res: FixtureResponse = {
     // Express always provides res.locals; list routes flag SQL pagination on it.
     locals: {},
     status(code: number) {
@@ -81,7 +89,7 @@ export async function call(route: string, req: Record<string, unknown>) {
   const companyId = (request as { session?: { currentCompanyId?: number } }).session?.currentCompanyId;
   if (companyId) await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () => dispatch(0));
   else await dispatch(0);
-  return { statusCode, body, headers };
+  return { statusCode, body: body as TBody, headers };
 }
 
 export async function insertId(query: string, params: unknown[]): Promise<number> {

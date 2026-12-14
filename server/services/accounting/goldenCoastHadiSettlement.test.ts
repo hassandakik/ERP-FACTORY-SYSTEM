@@ -11,9 +11,10 @@ import {
   planGoldenCoastFreshStartHadiPayment,
   type GoldenCoastFreshStartHadiPaymentAccounts,
 } from "./golden-coast/goldenCoastFreshStartHadiPayment";
+import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 
 function netDebit(
-  entries: ReadonlyArray<{ ledgerAccountId?: number | null; debitAmount: string; creditAmount: string }>,
+  entries: ReadonlyArray<Pick<VoucherEntryInsertFields, "ledgerAccountId" | "debitAmount" | "creditAmount">>,
   accountId: number
 ): number {
   return entries

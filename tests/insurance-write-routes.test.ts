@@ -26,6 +26,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import ExcelJS from "exceljs";
 
 import { pool } from "../server/db";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "inswr";
@@ -325,8 +326,8 @@ describe("Insurance multi-sheet Excel import", () => {
       .buffer(true)
       .parse((_res, callback) => {
         const chunks: Buffer[] = [];
-        (_res as any).on("data", (chunk: Buffer) => chunks.push(chunk));
-        (_res as any).on("end", () => callback(null, Buffer.concat(chunks)));
+        _res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        _res.on("end", () => callback(null, Buffer.concat(chunks)));
       });
 
     expect(response.status).toBe(200);
@@ -334,7 +335,7 @@ describe("Insurance multi-sheet Excel import", () => {
     expect(response.headers["content-disposition"]).toContain("Insurance_Import_Template.xlsx");
 
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(response.body as Buffer);
+    await workbook.xlsx.load(toArrayBuffer(response.body as Buffer));
     expect(workbook.worksheets.map((worksheet) => worksheet.name)).toEqual([
       "January",
       "February",
@@ -351,7 +352,7 @@ describe("Insurance multi-sheet Excel import", () => {
     ]);
 
     for (const worksheet of workbook.worksheets) {
-      expect(worksheet.getRow(1).values.slice(1)).toEqual([
+      expect((worksheet.getRow(1).values as ExcelJS.CellValue[]).slice(1)).toEqual([
         "Name",
         "Monthly Amount",
         "Start Date",

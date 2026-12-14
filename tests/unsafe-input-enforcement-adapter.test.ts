@@ -3,12 +3,14 @@ import {
   inventoryRebuildInputSchema,
   requireValidatedUnsafeInput,
 } from "../server/services/security/unsafeInputEnforcementAdapter";
+import type { Request, Response } from "express";
+import { standIn } from "./helpers/typed-route-capture-g4";
 
 function run(body: unknown) {
-  const req: any = { body };
+  const req = standIn<Request>({ body });
   const json = vi.fn();
   const status = vi.fn(() => ({ json }));
-  const res: any = { status };
+  const res = standIn<Response>({ status });
   const next = vi.fn();
 
   requireValidatedUnsafeInput({

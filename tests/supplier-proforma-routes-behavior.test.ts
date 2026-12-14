@@ -1,4 +1,33 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
+
+type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  then: Settle;
+}
+interface InsertBuilder {
+  values: (values: unknown) => InsertBuilder;
+  returning: () => Promise<unknown[]>;
+}
+interface UpdateBuilder {
+  set: (values: unknown) => UpdateBuilder;
+  where: () => UpdateBuilder;
+  returning: () => Promise<unknown[]>;
+  then: Settle;
+}
+interface DeleteBuilder {
+  where: () => DeleteBuilder;
+  then: Settle;
+}
+interface ResDouble {
+  statusCode: number;
+  body: unknown;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
+  send: (body?: unknown) => ResDouble;
+}
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
@@ -15,7 +44,7 @@ const harness = vi.hoisted(() => {
 
   const select = vi.fn(() => {
     const result = selectResults.shift() ?? [];
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
@@ -26,7 +55,7 @@ const harness = vi.hoisted(() => {
 
   const insert = vi.fn((table: unknown) => {
     const result = insertResults.shift() ?? [];
-    const builder: any = {
+    const builder: InsertBuilder = {
       values: vi.fn((values: unknown) => {
         insertedValues.push({ table, values });
         return builder;
@@ -38,7 +67,7 @@ const harness = vi.hoisted(() => {
 
   const update = vi.fn((table: unknown) => {
     const result = updateResults.shift() ?? [];
-    const builder: any = {
+    const builder: UpdateBuilder = {
       set: vi.fn((values: unknown) => {
         updatedValues.push({ table, values });
         return builder;
@@ -53,7 +82,7 @@ const harness = vi.hoisted(() => {
 
   const del = vi.fn((table: unknown) => {
     deletedTables.push(table);
-    const builder: any = {
+    const builder: DeleteBuilder = {
       where: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve([]).then(resolve, reject),
@@ -63,7 +92,7 @@ const harness = vi.hoisted(() => {
 
   const execute = vi.fn(async () => ({ rows: executeResults.shift() ?? [] }));
 
-  const db: any = {
+  const db = {
     select,
     insert,
     update,
@@ -71,9 +100,9 @@ const harness = vi.hoisted(() => {
     delete: del,
     // Phase 21 (B): the proforma header, its lines, the delete and the audit
     // share one transaction; header inserts and deletes keep their recorders.
-    transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+    transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
       callback({
-        insert: vi.fn((table: any) =>
+        insert: vi.fn((table: { supplierId?: unknown } | null | undefined) =>
           table?.supplierId
             ? insert(table)
             : {
@@ -111,7 +140,9 @@ vi.mock("../server/lib/parseId", () => ({
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   },
 }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("../server/routes/helpers/proformaBarcodeHelpers", () => ({
@@ -143,22 +174,16 @@ vi.mock("@shared/schema", () => ({
 
 import { registerSupplierProformaRoutes } from "../server/routes/supplier-proforma/supplierProformaRoutes";
 
-type Handler = (req: any, res: any) => unknown;
+type Handler = (req: unknown, res: ResDouble) => unknown;
 
 function routesHarness() {
   const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    delete: register("DELETE"),
-    put: register("PUT"),
-  };
-  registerSupplierProformaRoutes(app, (_req: any, _res: any, next: any) => next());
+  const app = createRouteCaptureApp((method, path, handlers) => {
+    if (["get", "post", "patch", "delete", "put"].includes(method)) {
+      routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1) as Handler);
+    }
+  });
+  registerSupplierProformaRoutes(app, (_req: unknown, _res: unknown, next: () => void) => next());
   return routes;
 }
 
@@ -169,11 +194,11 @@ function req(overrides: Record<string, unknown> = {}) {
     body: {},
     query: {},
     ...overrides,
-  } as any;
+  };
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {

@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildExactVoucherReversal,
   reverseVoucherExactlyTx,
+  type LockedVoucherForReversal,
   type VoucherReversalLoader,
 } from "../server/services/accounting/voucherReversal";
+import type { PostedVoucher } from "../server/services/accounting/account/accountingTypes";
 import {
   buildExactStockMovementReversal,
   postExactStockMovementReversalTx,
@@ -16,8 +18,8 @@ import type { DbTransaction } from "../server/db";
 function createMockPostingTx(voucherId: number = 888) {
   return {
     execute: vi.fn(async () => ({ rows: [] })),
-    insert: vi.fn((_table: any) => ({
-      values: vi.fn((values: any) => ({
+    insert: vi.fn((_table: unknown) => ({
+      values: vi.fn((values: Record<string, unknown> | Record<string, unknown>[]) => ({
         returning: vi.fn(async () => {
           if (Array.isArray(values)) {
             return values.map((v, i) => ({ id: i + 1, voucherId, ...v }));
@@ -30,7 +32,7 @@ function createMockPostingTx(voucherId: number = 888) {
 }
 
 describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () => {
-  const originalPosSale = {
+  const originalPosSale: LockedVoucherForReversal = {
     voucher: {
       id: 501,
       companyId: 1,
@@ -84,7 +86,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
       let reversalCreatedCount = 0;
 
       const loader: VoucherReversalLoader = {
-        loadOriginalForUpdate: vi.fn(async () => originalPosSale as any),
+        loadOriginalForUpdate: vi.fn(async () => originalPosSale),
       };
 
       const executeReversalRequest = async () => {
@@ -100,7 +102,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
                     id: committedReversalVoucherId,
                     voucherNumber: "REV-POS-501",
                     totalAmount: "85.50",
-                  } as any,
+                  } as PostedVoucher,
                   entries: [],
                 };
               }
@@ -140,8 +142,8 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
       const [first, second] = await Promise.all([executeReversalRequest(), executeReversalRequest()]);
 
       // Both returned the same reversal voucher ID
-      expect(first.voucher.id).toBe(888);
-      expect(second.voucher.id).toBe(888);
+      expect((first.voucher as PostedVoucher).id).toBe(888);
+      expect((second.voucher as PostedVoucher).id).toBe(888);
 
       // Exactly 1 posted and 1 replayed
       const creations = [first, second].filter((r) => !r.replayed);
@@ -158,7 +160,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
         buildExactVoucherReversal({
           companyId: 1,
           originalVoucherId: 501,
-          original: { ...originalPosSale, isReversal: true } as any,
+          original: { ...originalPosSale, isReversal: true },
           reversalVoucherNumber: "REV-REV-501",
           reversalDate: "2026-09-02",
         })
@@ -170,7 +172,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
         buildExactVoucherReversal({
           companyId: 99, // Mismatched company!
           originalVoucherId: 501,
-          original: originalPosSale as any,
+          original: originalPosSale,
           reversalVoucherNumber: "REV-POS-501",
           reversalDate: "2026-09-02",
         })
@@ -201,7 +203,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
 
     it("generates exact inverse stock movement delta", () => {
       const reversalRequest = buildExactStockMovementReversal({
-        original: originalMovement as any,
+        original: originalMovement,
         occurredAt: "2026-09-02",
         source: sourceIdentity,
       });
@@ -221,7 +223,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
     it("rejects zero quantity movements", () => {
       expect(() =>
         buildExactStockMovementReversal({
-          original: { ...originalMovement, quantityDelta: "0" } as any,
+          original: { ...originalMovement, quantityDelta: "0" },
           occurredAt: "2026-09-02",
           source: sourceIdentity,
         })
@@ -237,9 +239,9 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
         buildExactStockMovementReversal({
           original: {
             ...originalMovement,
-            movementKind: "reversal" as any,
+            movementKind: "reversal" as const,
             reversalOfMovementId: 200,
-          } as any,
+          },
           occurredAt: "2026-09-02",
           source: sourceIdentity,
         })
@@ -254,11 +256,11 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
       const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
 
       const mockAdapter: ExactStockMovementReversalAdapter = {
-        lockOriginalMovement: vi.fn(async () => originalMovement as any),
+        lockOriginalMovement: vi.fn(async () => originalMovement),
         findExisting: vi.fn(async () => null),
         validateOwnership: vi.fn(async () => {}),
         lockBalances: vi.fn(async () => ({ 2: "100" })),
-        appendMovements: vi.fn(async ({ request, rows }) =>
+        appendMovements: vi.fn<ExactStockMovementReversalAdapter["appendMovements"]>(async ({ request, rows }) =>
           rows.map((row, index) => ({
             id: 401 + index,
             companyId: request.companyId,

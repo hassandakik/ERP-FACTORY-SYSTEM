@@ -1,6 +1,25 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { EmployeesTab as EmployeesTabComponent } from "@/pages/payroll/EmployeesTab";
+import type { WorkersTab as WorkersTabComponent } from "@/pages/payroll/WorkersTab";
+import type { AdvancesTab as AdvancesTabComponent } from "@/pages/payroll/AdvancesTab";
+import type { DepositDialog as DepositDialogComponent } from "@/pages/payroll/DepositDialog";
+import type { WithdrawalDialog as WithdrawalDialogComponent } from "@/pages/payroll/WithdrawalDialog";
+import type { BonusDialog as BonusDialogComponent } from "@/pages/payroll/BonusDialog";
+import type { EmployeeStatementDialog as EmployeeStatementDialogComponent } from "@/pages/payroll/EmployeeStatementDialog";
+import type { EditEmployeeDialog as EditEmployeeDialogComponent } from "@/pages/payroll/EditEmployeeDialog";
+import type { WorkerDeductionDialog as WorkerDeductionDialogComponent } from "@/pages/payroll/PayrollDialogs";
+import type { BulkDialogs as BulkDialogsComponent } from "@/pages/payroll/BulkDialogs";
+import type { BulkPaymentDialog as BulkPaymentDialogComponent } from "@/pages/payroll/BulkPaymentDialog";
+
+type Kids = { children?: React.ReactNode };
+type PropsOf<C extends (props: never) => unknown> = Parameters<C>[0];
+interface MutationConfigStub {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown) => void;
+  onError?: (error: unknown) => void;
+}
 
 const harness = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -10,7 +29,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/employees") {
       return {
@@ -46,10 +65,12 @@ vi.mock("@tanstack/react-query", () => ({
       return { data: [{ id: 40, accountType: "Cash", accountName: "Till" }] };
     }
     if (root === "/api/ledger-accounts") {
-      return { data: [
-        { id: 40, accountType: "Cash", accountName: "Till" },
-        { id: 41, accountType: "Cash", accountName: "Cash group", subType: "Group" },
-      ] };
+      return {
+        data: [
+          { id: 40, accountType: "Cash", accountName: "Till" },
+          { id: 41, accountType: "Cash", accountName: "Cash group", subType: "Group" },
+        ],
+      };
     }
     if (root === "/api/payroll/worker-payments-summary") return { data: { totalPaid: "50" } };
     if (root === "/api/worker-groups/with-members") return { data: [{ id: 8, name: "Pressing", members: [] }] };
@@ -58,9 +79,9 @@ vi.mock("@tanstack/react-query", () => ({
     if (root === "/api/accounts/employee") return { data: [], isLoading: false };
     return { data: [] };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfigStub) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result);
@@ -99,7 +120,7 @@ vi.mock("react-hook-form", () => ({
     harness.formResets.push(reset);
     return {
       reset,
-      handleSubmit: (fn: any) => fn,
+      handleSubmit: <T,>(fn: T) => fn,
       register: vi.fn(),
       watch: vi.fn(),
       setValue: vi.fn(),
@@ -107,17 +128,19 @@ vi.mock("react-hook-form", () => ({
     };
   },
 }));
-vi.mock("@/components/PageHeader", () => ({ PageHeader: ({ title }: any) => <h1>{title}</h1> }));
+vi.mock("@/components/PageHeader", () => ({
+  PageHeader: ({ title }: { title?: React.ReactNode }) => <h1>{title}</h1>,
+}));
 vi.mock("@/components/ui/tabs", () => ({
-  Tabs: ({ children }: any) => <div>{children}</div>,
-  TabsList: ({ children }: any) => <div>{children}</div>,
-  TabsTrigger: ({ children, value }: any) => <button data-tab={value}>{children}</button>,
-  TabsContent: ({ children, value }: any) => <section data-content={value}>{children}</section>,
+  Tabs: ({ children }: Kids) => <div>{children}</div>,
+  TabsList: ({ children }: Kids) => <div>{children}</div>,
+  TabsTrigger: ({ children, value }: Kids & { value?: string }) => <button data-tab={value}>{children}</button>,
+  TabsContent: ({ children, value }: Kids & { value?: string }) => <section data-content={value}>{children}</section>,
 }));
 vi.mock("@/components/ERPRunPayroll", () => ({ default: () => <div>Run payroll model</div> }));
 
 vi.mock("@/pages/payroll/EmployeesTab", () => ({
-  EmployeesTab: (props: any) => (
+  EmployeesTab: (props: PropsOf<typeof EmployeesTabComponent>) => (
     <div>
       <div data-testid="employee-count">{props.filter.filteredEmployeeStaff.length}</div>
       <button onClick={() => props.actions.openDeposit(props.employeeStaff[0])}>Deposit Alice</button>
@@ -131,7 +154,7 @@ vi.mock("@/pages/payroll/EmployeesTab", () => ({
   ),
 }));
 vi.mock("@/pages/payroll/WorkersTab", () => ({
-  WorkersTab: (props: any) => (
+  WorkersTab: (props: PropsOf<typeof WorkersTabComponent>) => (
     <div>
       <div data-testid="worker-count">{props.workerStaff.length}</div>
       <button onClick={() => props.rowActions.toggleWorker(2)}>Select worker</button>
@@ -141,11 +164,13 @@ vi.mock("@/pages/payroll/WorkersTab", () => ({
   ),
 }));
 vi.mock("@/pages/payroll/AdvancesTab", () => ({
-  AdvancesTab: ({ cashAccounts }: any) => <div>Advances cash {cashAccounts.length}</div>,
+  AdvancesTab: ({ cashAccounts }: PropsOf<typeof AdvancesTabComponent>) => (
+    <div>Advances cash {cashAccounts?.length}</div>
+  ),
 }));
 
 vi.mock("@/pages/payroll/DepositDialog", () => ({
-  DepositDialog: ({ open, selectedEmployee, mutation }: any) =>
+  DepositDialog: ({ open, selectedEmployee, mutation }: PropsOf<typeof DepositDialogComponent>) =>
     open ? (
       <div data-testid="deposit-dialog">
         <span>{selectedEmployee?.firstName}</span>
@@ -156,7 +181,7 @@ vi.mock("@/pages/payroll/DepositDialog", () => ({
     ) : null,
 }));
 vi.mock("@/pages/payroll/WithdrawalDialog", () => ({
-  WithdrawalDialog: ({ open, selectedEmployee, mutation }: any) =>
+  WithdrawalDialog: ({ open, selectedEmployee, mutation }: PropsOf<typeof WithdrawalDialogComponent>) =>
     open ? (
       <div data-testid="withdrawal-dialog">
         <span>{selectedEmployee?.firstName}</span>
@@ -177,7 +202,12 @@ vi.mock("@/pages/payroll/WithdrawalDialog", () => ({
     ) : null,
 }));
 vi.mock("@/pages/payroll/BonusDialog", () => ({
-  BonusDialog: ({ open, selectedEmployee, bonusSalesCustomPct, bonusSalesLocationId }: any) =>
+  BonusDialog: ({
+    open,
+    selectedEmployee,
+    bonusSalesCustomPct,
+    bonusSalesLocationId,
+  }: PropsOf<typeof BonusDialogComponent>) =>
     open ? (
       <div data-testid="bonus-dialog">
         {selectedEmployee?.firstName}:{bonusSalesCustomPct}:{bonusSalesLocationId}
@@ -185,7 +215,7 @@ vi.mock("@/pages/payroll/BonusDialog", () => ({
     ) : null,
 }));
 vi.mock("@/pages/payroll/EmployeeStatementDialog", () => ({
-  EmployeeStatementDialog: ({ statementEmployee, cleanTxnDesc }: any) =>
+  EmployeeStatementDialog: ({ statementEmployee, cleanTxnDesc }: PropsOf<typeof EmployeeStatementDialogComponent>) =>
     statementEmployee ? (
       <div data-testid="statement-dialog">
         {statementEmployee.firstName}:{cleanTxnDesc("SAL-DEP-ABC Salary payment")}
@@ -193,10 +223,16 @@ vi.mock("@/pages/payroll/EmployeeStatementDialog", () => ({
     ) : null,
 }));
 vi.mock("@/pages/payroll/EditEmployeeDialog", () => ({
-  EditEmployeeDialog: ({ open }: any) => (open ? <div data-testid="edit-dialog">editing</div> : null),
+  EditEmployeeDialog: ({ open }: PropsOf<typeof EditEmployeeDialogComponent>) =>
+    open ? <div data-testid="edit-dialog">editing</div> : null,
 }));
 vi.mock("@/pages/payroll/PayrollDialogs", () => ({
-  WorkerDeductionDialog: ({ target, setAmount, setReason, mutation }: any) =>
+  WorkerDeductionDialog: ({
+    target,
+    setAmount,
+    setReason,
+    mutation,
+  }: PropsOf<typeof WorkerDeductionDialogComponent>) =>
     target ? (
       <div data-testid="deduction-dialog">
         <button
@@ -212,7 +248,7 @@ vi.mock("@/pages/payroll/PayrollDialogs", () => ({
     ) : null,
 }));
 vi.mock("@/pages/payroll/BulkDialogs", () => ({
-  BulkDialogs: ({ deposit, bonus }: any) => (
+  BulkDialogs: ({ deposit, bonus }: PropsOf<typeof BulkDialogsComponent>) => (
     <div>
       <span data-testid="bulk-total">{deposit.bulkDepositTotal}</span>
       <button onClick={() => deposit.handleSelectAllEmployees(true)}>Select all salaries</button>
@@ -221,7 +257,7 @@ vi.mock("@/pages/payroll/BulkDialogs", () => ({
   ),
 }));
 vi.mock("@/pages/payroll/BulkPaymentDialog", () => ({
-  BulkPaymentDialog: ({ selectedPayments, totalAmount }: any) => (
+  BulkPaymentDialog: ({ selectedPayments, totalAmount }: PropsOf<typeof BulkPaymentDialogComponent>) => (
     <div data-testid="worker-payment-summary">
       {selectedPayments.length}:{totalAmount}
     </div>

@@ -6,7 +6,7 @@
  * scheduled retry can proceed, and ENABLE_SCHEDULERS=false prevents cron
  * registration even when the scheduler module is called directly.
  */
-import cron from "node-cron";
+import cron, { type ScheduledTask } from "node-cron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logger } from "../server/lib/logger";
@@ -106,7 +106,8 @@ describe("Phase 28 scheduler lifecycle", () => {
 
   it("registers daily-export retries independently from the hourly jobs", () => {
     process.env.ENABLE_SCHEDULERS = "true";
-    const scheduleSpy = vi.spyOn(cron, "schedule").mockImplementation((() => ({ stop: vi.fn() })) as any);
+    const fakeTask: Pick<ScheduledTask, "stop"> = { stop: vi.fn() };
+    const scheduleSpy = vi.spyOn(cron, "schedule").mockImplementation(() => fakeTask as ScheduledTask);
 
     startScheduler();
 

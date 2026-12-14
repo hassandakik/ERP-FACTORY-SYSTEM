@@ -77,7 +77,7 @@ async function prepared(world: FactoryWorld, seeded: StaleReplayWorld) {
   const res = await world.agent.post(APPLY).send({ supplierIds: [seeded.supplierId] });
   expect(res.status).toBe(200);
   expect(typeof res.body.confirmationToken).toBe("string");
-  return { body: res.body, payload: verifyRepairToken<Record<string, any>>(res.body.confirmationToken) };
+  return { body: res.body, payload: verifyRepairToken<{ scope: Record<string, unknown> } & Record<string, unknown>>(res.body.confirmationToken) };
 }
 
 async function withStaleSupplier(work: (world: FactoryWorld, seeded: StaleReplayWorld) => Promise<void>) {

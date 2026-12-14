@@ -46,7 +46,7 @@ describe("translation values", () => {
     const preview = previewArabicTranslationImport(
       [row({ productNameAr: "شنطة" })],
       [product({ nameAr: "حقيبة" })],
-      "overwrite"
+      "replace-existing"
     );
 
     // The counterpart rule — fill-missing leaving the existing value alone — is
@@ -59,7 +59,7 @@ describe("translation values", () => {
     const preview = previewArabicTranslationImport(
       [row({ productNameAr: "ا".repeat(2001) })],
       [product()],
-      "overwrite"
+      "replace-existing"
     );
 
     expect(preview.rows[0].status).toBe("invalid");
@@ -71,7 +71,7 @@ describe("translation values", () => {
     const preview = previewArabicTranslationImport(
       [row({ productNameAr: "ا".repeat(2000) })],
       [product()],
-      "overwrite"
+      "replace-existing"
     );
 
     expect(preview.rows[0].status).toBe("update");
@@ -81,7 +81,7 @@ describe("translation values", () => {
     const preview = previewArabicTranslationImport(
       [row({ productNameAr: `حقيبة${String.fromCharCode(7)}` })],
       [product()],
-      "overwrite"
+      "replace-existing"
     );
 
     // Excel refuses to open a workbook containing them, so a translation that
@@ -95,7 +95,7 @@ describe("translation values", () => {
     const preview = previewArabicTranslationImport(
       [row({ productNameAr: "", categoryNameAr: "ا".repeat(2001), descriptionAr: `وصف${String.fromCharCode(1)}` })],
       [product()],
-      "overwrite"
+      "replace-existing"
     );
 
     const reasons = preview.rows[0].reasons.join(" ");

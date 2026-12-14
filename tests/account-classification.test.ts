@@ -309,7 +309,8 @@ describe("ledger reports", () => {
       fmt: (value: number) => value.toFixed(2),
       fmtDec: (value: number) => value.toFixed(2),
     } as unknown as Parameters<typeof phase5ReportShard.run>[0]);
-    const rows = result.table?.rows ?? [];
+    const table = result?.table as { rows?: unknown[][] } | undefined;
+    const rows = table?.rows ?? [];
     const probe = rows.find((row) => row[1] === `${TEST_PREFIX} TBA`);
     const liability = rows.find((row) => row[1] === `${TEST_PREFIX} TBL`);
     expect(probe?.slice(3, 5)).toEqual(["7.00", "0.00"]);

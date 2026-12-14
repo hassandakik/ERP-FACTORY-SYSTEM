@@ -34,7 +34,7 @@ describe("customer linked-ledger validation", () => {
         1
       )
     ).toThrowError(
-      expect.objectContaining<PostingValidationError>({
+      expect.objectContaining<Pick<PostingValidationError, "code">>({
         code: "POSTING_LINKED_LEDGER_MISMATCH",
       })
     );
@@ -48,7 +48,7 @@ describe("customer linked-ledger validation", () => {
         2
       )
     ).toThrowError(
-      expect.objectContaining<PostingValidationError>({
+      expect.objectContaining<Pick<PostingValidationError, "code">>({
         code: "POSTING_TARGET_NOT_OWNED",
       })
     );

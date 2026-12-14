@@ -12,6 +12,8 @@ import {
   FactoryMobileWorkflowGrid,
 } from "@/components/ui/factory-mobile";
 import { StockEntryScanner } from "@/pages/factory/bale-stock-entry/StockEntryScanner";
+import type { FactoryBaleProduct } from "@shared/schema";
+import { standIn } from "../helpers/typed-route-capture-g4";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 
@@ -122,10 +124,10 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
   it("makes the scanner an accessible combobox with a keyboard-driven listbox", () => {
     const onSelectProduct = vi.fn();
     const onScanKeyDown = vi.fn();
-    const products = [
+    const products: Pick<FactoryBaleProduct, "id" | "articleCode" | "name">[] = [
       { id: 1, articleCode: "A1", name: "Alpha" },
       { id: 2, articleCode: "B2", name: "Beta" },
-    ] as any[];
+    ];
     render(
       <StockEntryScanner
         scanRef={createRef<HTMLInputElement>()}
@@ -134,7 +136,8 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
         onScanKeyDown={onScanKeyDown}
         scanError="No product matches that code"
         showDropdown
-        filteredProducts={products}
+        onCameraScan={vi.fn()}
+        filteredProducts={products as FactoryBaleProduct[]}
         onSelectProduct={onSelectProduct}
       />
     );
@@ -209,7 +212,7 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
     const onConfirm = vi.fn();
     const sidebar = (totalQty: number) => (
       <StockEntrySidebar
-        {...({
+        {...standIn<React.ComponentProps<typeof StockEntrySidebar>>({
           selectedLocationId: "3",
           onLocationChange: vi.fn(),
           activeLocations: [{ id: 3, name: "Yard" }],
@@ -225,7 +228,7 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
           totalKg: totalQty * 40,
           isPending: false,
           onConfirm,
-        } as never)}
+        })}
       />
     );
     const { rerender } = renderWithProviders(sidebar(0));

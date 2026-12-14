@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { normalizeReplayWriteScope, replayWriteScopesEqual } from "../server/services/factory/historicalCostReplay";
+import {
+  normalizeReplayWriteScope,
+  replayWriteScopesEqual,
+  type ReplayWriteScope,
+} from "../server/services/factory/historicalCostReplay";
 
 describe("Historical Replay signed scope", () => {
   it("normalizes exact IDs and blocked reasons deterministically", () => {
-    const scope: any = {
+    const scope: ReplayWriteScope = {
       supplierIds: [2, 1, 1],
       containerIdsToUpdate: [11, 10],
       rawStockIdsToUpdate: [20],
@@ -21,7 +25,7 @@ describe("Historical Replay signed scope", () => {
   });
 
   it("detects any exact ID change", () => {
-    const left: any = {
+    const left: ReplayWriteScope = {
       supplierIds: [1],
       containerIdsToUpdate: [10],
       rawStockIdsToUpdate: [],

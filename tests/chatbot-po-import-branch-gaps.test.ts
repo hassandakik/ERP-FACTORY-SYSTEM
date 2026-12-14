@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 const harness = vi.hoisted(() => ({
   requireAIActionPermission: vi.fn(),
@@ -68,8 +68,20 @@ vi.mock("../server/lib/logger", () => ({
 }));
 
 import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
+import { createCapturingApp } from "./helpers/typed-route-capture-g4";
 
-type Handler = (req: any, res: any) => Promise<unknown> | unknown;
+type ParseBody = {
+  lines: Array<Record<string, unknown>>;
+  unresolvedItems: unknown;
+  message: unknown;
+};
+type ResponseHarness = {
+  statusCode?: number;
+  body?: ParseBody;
+  status: Mock<(code: number) => ResponseHarness>;
+  json: Mock<(body: unknown) => ResponseHarness>;
+};
+type Handler = (req: unknown, res: ResponseHarness) => Promise<unknown> | unknown;
 
 const suppliers = [
   { id: 10, code: "SUP-A", legalName: "Alpha Supplier" },
@@ -82,25 +94,24 @@ const stockItems = [
 
 function captureRoutes() {
   const routes = new Map<string, Handler>();
-  const app = {
-    post: vi.fn((path: string, ...handlers: Handler[]) => {
-      routes.set(path, handlers.at(-1)!);
-    }),
-  };
-  registerChatbotPoImportRoutes(app as any);
+  const app = createCapturingApp((method, path, handlers) => {
+    if (method === "post") routes.set(path, handlers.at(-1) as Handler);
+  });
+  registerChatbotPoImportRoutes(app);
   return routes;
 }
 
 function responseHarness() {
-  const res: any = {};
-  res.status = vi.fn((code: number) => {
-    res.statusCode = code;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    return res;
-  });
+  const res: ResponseHarness = {
+    status: vi.fn((code: number) => {
+      res.statusCode = code;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body as ParseBody;
+      return res;
+    }),
+  };
   return res;
 }
 
@@ -114,7 +125,7 @@ function parseRequest(overrides: Record<string, unknown> = {}) {
     body: {},
     query: {},
     ...overrides,
-  } as any;
+  };
 }
 
 beforeEach(() => {
@@ -188,8 +199,8 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       unresolvedSupplier: false,
       unresolvedItems: [],
     });
-    expect(res.body.lines).toHaveLength(1);
-    expect(res.body.lines[0]).toMatchObject({ stockItemId: 20, qty: "2", rate: "3.50", lineTotal: "7.00" });
+    expect(res.body?.lines).toHaveLength(1);
+    expect(res.body?.lines[0]).toMatchObject({ stockItemId: 20, qty: "2", rate: "3.50", lineTotal: "7.00" });
   });
 
   it("matches supplier by partial name and stock item by in-memory name after code lookup misses", async () => {
@@ -206,7 +217,7 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       itemsTotal: "12.00",
       grandTotal: "12.00",
     });
-    expect(res.body.lines[0]).toMatchObject({ stockItemId: 20, stockItemName: "Widget" });
+    expect(res.body?.lines[0]).toMatchObject({ stockItemId: 20, stockItemName: "Widget" });
   });
 
   it("keeps unresolved supplier/items explicit instead of guessing", async () => {
@@ -222,7 +233,7 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       supplierRaw: "Mystery Co",
       unresolvedSupplier: true,
     });
-    expect(res.body.unresolvedItems).toEqual([{ index: 0, rawName: "Unknown Bale", rawCode: "NOPE" }]);
+    expect(res.body?.unresolvedItems).toEqual([{ index: 0, rawName: "Unknown Bale", rawCode: "NOPE" }]);
   });
 
   it("rejects a CSV with headers but no data rows", async () => {
@@ -274,8 +285,8 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       grandTotal: "23.00",
       unresolvedSupplier: false,
     });
-    expect(res.body.lines).toHaveLength(2);
-    expect(res.body.unresolvedItems).toEqual([{ index: 1, rawName: "Unresolved", rawCode: "BAD" }]);
+    expect(res.body?.lines).toHaveLength(2);
+    expect(res.body?.unresolvedItems).toEqual([{ index: 1, rawName: "Unresolved", rawCode: "BAD" }]);
   });
 
   it("rejects AI fallback data when no purchase-order items can be extracted", async () => {
@@ -290,7 +301,7 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
     expect(res.statusCode).toBe(400);
     expect(res.body).toMatchObject({ rowCount: 1 });
-    expect(String(res.body.message)).toContain("Could not find item rows");
+    expect(String(res.body?.message)).toContain("Could not find item rows");
   });
 
   it("returns a controlled error when Excel parsing throws", async () => {
@@ -349,7 +360,7 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       itemsTotal: "14.50",
       grandTotal: "14.50",
     });
-    expect(res.body.lines[0]).toMatchObject({ stockItemId: 21, rawName: "Loose Bale" });
+    expect(res.body?.lines[0]).toMatchObject({ stockItemId: 21, rawName: "Loose Bale" });
   });
 
   it("converts an unexpected parser failure into a controlled 500 response", async () => {

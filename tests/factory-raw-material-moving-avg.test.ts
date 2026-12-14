@@ -426,15 +426,14 @@ describe("finalized bale classification", () => {
     let queryText = "";
     const result = await classifyReplayBalesForBatches(
       {
-        query: async (query: string, params?: any[]) => {
+        query: async <T,>(query: string, params?: unknown[]) => {
           queryText = query;
           expect(params).toEqual([7, [40]]);
-          return {
-            rows: [
-              { id: 50, mix_batch_id: 40, is_finalized: false },
-              { id: 51, mix_batch_id: 40, is_finalized: true },
-            ],
-          };
+          const rows: unknown[] = [
+            { id: 50, mix_batch_id: 40, is_finalized: false },
+            { id: 51, mix_batch_id: 40, is_finalized: true },
+          ];
+          return { rows: rows as T[] };
         },
       },
       7,

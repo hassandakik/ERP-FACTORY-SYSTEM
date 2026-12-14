@@ -404,7 +404,7 @@ describe("adjustInventory Helper Tests", () => {
   it("should handle insert-or-update correctly", async () => {
     const { adjustInventory } = await import("../server/inventoryHelper");
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], 10, ctx.companyId, 12.0);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 10, ctx.companyId, 12.0);
 
     expect(result.previousQuantity).toBe(100);
     expect(result.newQuantity).toBe(110);
@@ -426,7 +426,7 @@ describe("adjustInventory Helper Tests", () => {
       })
       .returning();
 
-    const result = await adjustInventory(db as any, ctx.locationId, newItem.id, 25, ctx.companyId, 8.0);
+    const result = await adjustInventory(db, ctx.locationId, newItem.id, 25, ctx.companyId, 8.0);
 
     expect(result.previousQuantity).toBe(0);
     expect(result.newQuantity).toBe(25);
@@ -440,7 +440,7 @@ describe("adjustInventory Helper Tests", () => {
   it("should allow negative inventory", async () => {
     const { adjustInventory } = await import("../server/inventoryHelper");
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId);
 
     expect(result.newQuantity).toBe(-50);
     expect(result.created).toBe(false);
@@ -460,7 +460,7 @@ describe("adjustInventory Helper Tests", () => {
         and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, ctx.stockItemIds[0]))
       );
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], 200, ctx.companyId, 1.0);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 200, ctx.companyId, 1.0);
 
     expect(result.newQuantity).toBe(100);
     expect(result.averageRate).toBeGreaterThanOrEqual(0);
@@ -481,7 +481,7 @@ describe("adjustInventory Helper Tests", () => {
         and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, ctx.stockItemIds[0]))
       );
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -200, ctx.companyId);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -200, ctx.companyId);
 
     expect(result.newQuantity).toBe(-100);
     expect(result.newTotalValue).toBe(0);
@@ -507,7 +507,7 @@ describe("adjustInventory Helper Tests", () => {
     };
     const layersBefore = await layerQty();
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId);
 
     expect(result.newQuantity).toBe(-50);
     expect(result.newTotalValue).toBe(-500);
@@ -537,7 +537,7 @@ describe("adjustInventory Helper Tests", () => {
         and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, ctx.stockItemIds[0]))
       );
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -190, ctx.companyId);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -190, ctx.companyId);
 
     expect(result.newQuantity).toBe(10);
     expect(result.newTotalValue).toBeGreaterThanOrEqual(0);
@@ -572,7 +572,7 @@ describe("reverseInventoryByExactValue Tests", () => {
         and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, ctx.stockItemIds[0]))
       );
 
-    await reverseInventoryByExactValue(db as any, ctx.locationId, ctx.stockItemIds[0], 200, 500);
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 200, 500);
 
     const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     const qty = parseFloat(record!.quantity);
@@ -587,7 +587,7 @@ describe("reverseInventoryByExactValue Tests", () => {
   it("should subtract the exact value while stock stays positive", async () => {
     const { reverseInventoryByExactValue } = await import("../server/inventoryHelper");
 
-    await reverseInventoryByExactValue(db as any, ctx.locationId, ctx.stockItemIds[0], 40, 520);
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 40, 520);
 
     const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     // 100 @ 10 = 1000; reversing 40 units worth 520 leaves 60 units worth 480.
@@ -614,7 +614,7 @@ describe("reverseInventoryByExactValue Tests", () => {
         and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, ctx.stockItemIds[0]))
       );
 
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
 
     const afterFirstOffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     const firstQty = parseFloat(afterFirstOffload!.quantity);
@@ -622,7 +622,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     const firstRate = parseFloat(afterFirstOffload!.averageRate);
 
     for (let cycle = 0; cycle < 3; cycle++) {
-      await reverseInventoryByExactValue(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, offloadValue);
+      await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, offloadValue);
 
       const afterReverse = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
       expect(parseFloat(afterReverse!.quantity)).toBeCloseTo(0, 1);
@@ -630,7 +630,7 @@ describe("reverseInventoryByExactValue Tests", () => {
       // Cost memory survives the reversal, so the re-offload lands on the same rate.
       expect(parseFloat(afterReverse!.averageRate)).toBeCloseTo(offloadRate, 4);
 
-      await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
+      await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
 
       const afterReoffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
       expect(parseFloat(afterReoffload!.quantity)).toBeCloseTo(firstQty, 1);
@@ -662,7 +662,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     // sub-ledger receives 190.00, which is what the offload records as moved and
     // what its reversal takes back (offloadValue is the document value, 200.00).
     const received = await adjustInventory(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       offloadQty,
@@ -678,7 +678,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     expect(parseFloat(afterOffload!.averageRate)).toBeGreaterThanOrEqual(0);
     expect(parseFloat(afterOffload!.totalValue!)).toBeGreaterThanOrEqual(0);
 
-    await reverseInventoryByExactValue(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, received.valueDelta);
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, received.valueDelta);
 
     const afterReverse = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     const reverseQty = parseFloat(afterReverse!.quantity);
@@ -689,7 +689,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     expect(reverseValue).toBe(0);
     expect(reverseRate).toBeCloseTo(parseFloat(afterOffload!.averageRate), 4);
 
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
 
     const afterReoffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     expect(parseFloat(afterReoffload!.quantity)).toBeCloseTo(190, 1);
@@ -704,7 +704,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     // Wave 11 invariants: a short row holds at most zero value (its
     // provisional shortage value, negative), a row with stock never a negative
     // value. (The first one used to be "a short row holds exactly zero".)
-    function assertInvariants(record: any, label: string) {
+    function assertInvariants(record: typeof schema.inventory.$inferSelect, label: string) {
       const qty = parseFloat(record.quantity);
       const value = parseFloat(record.totalValue || "0");
       const rate = parseFloat(record.averageRate);
@@ -739,7 +739,7 @@ describe("reverseInventoryByExactValue Tests", () => {
 
     // The reversal takes back what the receipt moved into the sub-ledger.
     const received = await adjustInventory(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       offloadQty,
@@ -750,12 +750,12 @@ describe("reverseInventoryByExactValue Tests", () => {
     let record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     assertInvariants(record, "after offload");
 
-    await reverseInventoryByExactValue(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, received.valueDelta);
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, received.valueDelta);
 
     record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     assertInvariants(record, "after reverse");
 
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, 1.0);
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, 1.0);
 
     record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
     assertInvariants(record, "after re-offload");

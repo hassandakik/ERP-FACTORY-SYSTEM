@@ -28,7 +28,7 @@ import { resetPerformanceDashboardForTests } from "../lib/performanceDashboard";
 import { getRequestMetricsSnapshot, requestLogger, resetRequestMetricsForTests } from "./requestLogger";
 
 interface FakeResponse extends Response {
-  destroy(error?: Error): FakeResponse;
+  destroy(error?: Error): this;
   emit(eventName: string | symbol, ...args: unknown[]): boolean;
   writableFinished: boolean;
 }

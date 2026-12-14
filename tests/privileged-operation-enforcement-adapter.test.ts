@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 import { requirePrivilegedOperation } from "../server/services/security/privilegedOperationEnforcementAdapter";
+import { standIn } from "./helpers/typed-route-capture-g4";
 
 function harness(body: Record<string, unknown>, session: Record<string, unknown> = {}) {
-  const req: any = {
+  const req = standIn<Request>({
     body,
     ip: "127.0.0.1",
     method: "POST",
@@ -17,10 +19,10 @@ function harness(body: Record<string, unknown>, session: Record<string, unknown>
       securityPermissionsCompanyId: 10,
       ...session,
     },
-  };
+  });
   const status = vi.fn();
   const json = vi.fn();
-  const res: any = { status: status.mockReturnValue({ json }) };
+  const res = standIn<Response>({ status: status.mockReturnValue({ json }) });
   const next = vi.fn();
   return { req, res, next, status, json };
 }

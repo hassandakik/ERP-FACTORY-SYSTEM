@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const { auditValues, auditInsert } = vi.hoisted(() => {
-  const values = vi.fn(async () => undefined);
+  const values = vi.fn(async (_values: { changes: { targetId?: string } }) => undefined);
   return {
     auditValues: values,
     auditInsert: vi.fn(() => ({ values })),
@@ -13,10 +14,18 @@ vi.mock("../server/db", () => ({
 }));
 
 import { requireRawStockSensitiveInput } from "../server/services/security/rawStockSensitiveInputGuard";
+import { standIn } from "./helpers/typed-route-capture-g4";
+
+type ResponseDouble = {
+  statusCode: number;
+  payload: unknown;
+  status(code: number): ResponseDouble;
+  json(payload: unknown): ResponseDouble;
+};
 
 async function run(path: string, body: unknown, options: { mountedPath?: string } = {}) {
   const originalUrl = options.mountedPath ?? path;
-  const req: any = {
+  const req = {
     method: "POST",
     path,
     url: path,
@@ -31,7 +40,7 @@ async function run(path: string, body: unknown, options: { mountedPath?: string 
     },
     get: (header: string) => (header.toLowerCase() === "user-agent" ? "vitest" : undefined),
   };
-  const response: any = {
+  const response: ResponseDouble = {
     statusCode: 200,
     payload: undefined,
     status(code: number) {
@@ -44,7 +53,7 @@ async function run(path: string, body: unknown, options: { mountedPath?: string 
     },
   };
   const next = vi.fn();
-  await requireRawStockSensitiveInput(req, response, next);
+  await requireRawStockSensitiveInput(standIn<Request>(req), standIn<Response>(response), next);
   return { req, response, next };
 }
 

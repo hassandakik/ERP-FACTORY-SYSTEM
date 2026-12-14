@@ -72,11 +72,15 @@ describe("broker visual statement", () => {
         handler = h;
       },
     } as never);
-    let body: any;
+    let body: {
+      containers: Array<{ goodsAmount: number }>;
+      creditByCurrency: Record<string, number>;
+      paidByCurrency: Record<string, number>;
+    } = { containers: [], creditByCurrency: {}, paidByCurrency: {} };
     const res = {
       status: () => res,
       json: (value: unknown) => {
-        body = value;
+        body = value as typeof body;
         return res;
       },
     };

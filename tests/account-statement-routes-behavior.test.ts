@@ -3,7 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    interface QueryBuilder {
+      from: () => QueryBuilder;
+      innerJoin: () => QueryBuilder;
+      leftJoin: () => QueryBuilder;
+      where: () => QueryBuilder;
+      orderBy: () => QueryBuilder;
+      limit: () => QueryBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
@@ -15,7 +24,7 @@ const harness = vi.hoisted(() => {
     };
     return builder;
   };
-  const db: any = {
+  const db = {
     select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])),
     selectDistinct: vi.fn(() => makeBuilder(selectResults.shift() ?? [])),
   };
@@ -34,7 +43,7 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/storage", () => ({ storage: { getCompanyById: harness.getCompanyById } }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
   isParentCompanyContext: harness.isParentCompanyContext,
 }));
@@ -55,7 +64,7 @@ vi.mock("../server/services/accounting/balances/customerLedgerStatement", () => 
 vi.mock("../server/services/factory/heldUnfinalizedCustomerCharges", () => ({
   projectCustomerStatementLines: harness.projectCustomerStatementLines,
 }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/lib/bufferCompatibility", () => ({ toArrayBuffer: (value: unknown) => value }));
 vi.mock("fs", () => ({ default: { existsSync: () => false } }));
@@ -133,28 +142,39 @@ vi.mock("@shared/schema", () => ({
   },
 }));
 
+import type { Request } from "express";
 import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
+import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
 
-type Handler = (req: any, res: any) => unknown;
+type Handler = (req: Request, res: ResponseHarness) => unknown;
 
 function buildRoutes() {
   const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = { get: register("GET"), post: register("POST") };
+  const app = recordingExpressApp<Handler>((method, path, handlers) => {
+    const handler = handlers.at(-1);
+    if (handler) routes.set(`${method} ${path}`, handler);
+  });
   registerAccountStatementRoutes(app);
   return routes;
 }
 
 function request(overrides: Record<string, unknown> = {}) {
-  return { session: { currentCompanyId: 4 }, params: {}, query: {}, body: {}, ...overrides } as any;
+  return { session: { currentCompanyId: 4 }, params: {}, query: {}, body: {}, ...overrides } as Request;
+}
+
+interface ResponseHarness {
+  statusCode: number;
+  body: unknown;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
+  setHeader: (name: string, value: unknown) => unknown;
+  end: (body?: unknown) => ResponseHarness;
+  headers: Map<string, unknown>;
 }
 
 function responseHarness() {
   const headers = new Map<string, unknown>();
-  const res: any = {
+  const res: ResponseHarness = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {

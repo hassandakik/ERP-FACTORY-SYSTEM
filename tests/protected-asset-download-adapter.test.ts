@@ -3,7 +3,10 @@ import {
   attachmentContentDisposition,
   authorizeContainerDocumentDownload,
 } from "../server/services/security/protectedAssetDownloadAdapter";
-import { ProtectedAssetAccessError } from "../server/services/security/protectedAssetAccessPolicy";
+import {
+  ProtectedAssetAccessError,
+  type ProtectedAssetRecord,
+} from "../server/services/security/protectedAssetAccessPolicy";
 import type { AuthorizationActor } from "../server/services/security/authorizationPolicy";
 
 const actor: AuthorizationActor = {
@@ -13,7 +16,7 @@ const actor: AuthorizationActor = {
   permissions: [],
 };
 
-function lookupFor(overrides: Partial<any> = {}) {
+function lookupFor(overrides: Partial<ProtectedAssetRecord> = {}) {
   return {
     async loadAsset() {
       return {

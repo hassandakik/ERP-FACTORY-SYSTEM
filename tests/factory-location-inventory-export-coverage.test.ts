@@ -4,6 +4,7 @@
  * by product into main and wiper/garbage sheets, with cost and selling price
  * columns hidden by query, company settings or the user's export visibility.
  */
+import type { Stream } from "node:stream";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
@@ -11,7 +12,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 
 const url = (locationId: number | string) => `/api/factory/location-inventory/${locationId}/export/excel`;
 
-const binary = (res: any, callback: (error: Error | null, body: Buffer) => void) => {
+const binary = (res: Stream, callback: (error: Error | null, body: Buffer) => void) => {
   const chunks: Buffer[] = [];
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
   res.on("end", () => callback(null, Buffer.concat(chunks)));

@@ -27,6 +27,7 @@ vi.mock("../server/routes/factory/suppliers/broker/_helpers", () => ({
 }));
 
 import { registerSupplierBrokerStatementRoutes } from "../server/routes/factory/suppliers/broker/statement";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 describe("broker statement export", () => {
   it("rounds ledger amounts half up", async () => {
@@ -56,7 +57,7 @@ describe("broker statement export", () => {
       res
     );
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer!);
+    await workbook.xlsx.load(toArrayBuffer(buffer!));
     const values: unknown[] = [];
     workbook.getWorksheet("USD")!.eachRow((row) => {
       if (row.getCell(3).value === "C1") values.push(row.getCell(4).value, row.getCell(7).value);

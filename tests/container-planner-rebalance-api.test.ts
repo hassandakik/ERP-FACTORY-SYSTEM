@@ -28,11 +28,28 @@ async function addBales(articleCode: string, quantity: number): Promise<void> {
   }
 }
 
-function productTotal(plan: any, articleCode: string): number {
+interface PlanLine {
+  articleCode: string;
+  plannedQty: number;
+}
+
+interface PlanContainer {
+  id: number;
+  totalBales: number;
+  capacityBales: number;
+  isLocked: boolean;
+  lines: PlanLine[];
+}
+
+interface ContainerPlan {
+  containers: PlanContainer[];
+}
+
+function productTotal(plan: ContainerPlan, articleCode: string): number {
   return plan.containers
-    .flatMap((container: any) => container.lines)
-    .filter((line: any) => line.articleCode === articleCode)
-    .reduce((sum: number, line: any) => sum + Number(line.plannedQty || 0), 0);
+    .flatMap((container) => container.lines)
+    .filter((line) => line.articleCode === articleCode)
+    .reduce((sum: number, line) => sum + Number(line.plannedQty || 0), 0);
 }
 
 beforeAll(async () => {
@@ -121,7 +138,7 @@ describe("Factory container planner phase 2 API", () => {
     expect(created.body.plan.totalPlanned).toBe(17);
     expect(created.body.plan.sourceCommittedTotal).toBe(3);
     expect(created.body.plan.containers).toHaveLength(3);
-    expect(created.body.plan.containers.every((container: any) => container.totalBales <= 6)).toBe(true);
+    expect(created.body.plan.containers.every((container: PlanContainer) => container.totalBales <= 6)).toBe(true);
     expect(productTotal(created.body.plan, ARTICLE_A)).toBe(7);
     expect(productTotal(created.body.plan, ARTICLE_B)).toBe(10);
 
@@ -150,11 +167,11 @@ describe("Factory container planner phase 2 API", () => {
     const before = await agent.get(`/api/factory/v5/container-plans/${planId}`);
     expect(before.status).toBe(200);
 
-    const source = before.body.plan.containers.find((container: any) =>
-      container.lines.some((line: any) => line.articleCode === ARTICLE_A && line.plannedQty > 0)
+    const source = before.body.plan.containers.find((container: PlanContainer) =>
+      container.lines.some((line: PlanLine) => line.articleCode === ARTICLE_A && line.plannedQty > 0)
     );
     const destination = before.body.plan.containers.find(
-      (container: any) => container.id !== source.id && container.totalBales < container.capacityBales
+      (container: PlanContainer) => container.id !== source.id && container.totalBales < container.capacityBales
     );
     expect(source).toBeTruthy();
     expect(destination).toBeTruthy();
@@ -169,8 +186,8 @@ describe("Factory container planner phase 2 API", () => {
     expect(productTotal(moved.body.plan, ARTICLE_A)).toBe(7);
     expect(productTotal(moved.body.plan, ARTICLE_B)).toBe(10);
 
-    const sourceAfter = moved.body.plan.containers.find((container: any) => container.id === source.id);
-    const destinationAfter = moved.body.plan.containers.find((container: any) => container.id === destination.id);
+    const sourceAfter = moved.body.plan.containers.find((container: PlanContainer) => container.id === source.id);
+    const destinationAfter = moved.body.plan.containers.find((container: PlanContainer) => container.id === destination.id);
     expect(sourceAfter.totalBales).toBe(source.totalBales - 1);
     expect(destinationAfter.totalBales).toBe(destination.totalBales + 1);
     expect(destinationAfter.totalBales).toBeLessThanOrEqual(destinationAfter.capacityBales);
@@ -183,30 +200,30 @@ describe("Factory container planner phase 2 API", () => {
     expect(current.status).toBe(200);
     const lockedBefore = current.body.plan.containers[0];
     const lockedLinesBefore = lockedBefore.lines
-      .map((line: any) => [line.articleCode, line.plannedQty])
-      .sort((a: any[], b: any[]) => String(a[0]).localeCompare(String(b[0])));
+      .map((line: PlanLine) => [line.articleCode, line.plannedQty])
+      .sort((a: unknown[], b: unknown[]) => String(a[0]).localeCompare(String(b[0])));
 
     const locked = await agent
       .patch(`/api/factory/v5/container-plans/${planId}/containers/${lockedBefore.id}/lock`)
       .send({ isLocked: true });
     expect(locked.status).toBe(200);
-    expect(locked.body.plan.containers.find((container: any) => container.id === lockedBefore.id).isLocked).toBe(true);
+    expect(locked.body.plan.containers.find((container: PlanContainer) => container.id === lockedBefore.id).isLocked).toBe(true);
 
     const rebalanced = await agent.post(`/api/factory/v5/container-plans/${planId}/rebalance`).send({});
     expect(rebalanced.status).toBe(200);
 
-    const lockedAfter = rebalanced.body.plan.containers.find((container: any) => container.id === lockedBefore.id);
+    const lockedAfter = rebalanced.body.plan.containers.find((container: PlanContainer) => container.id === lockedBefore.id);
     const lockedLinesAfter = lockedAfter.lines
-      .map((line: any) => [line.articleCode, line.plannedQty])
-      .sort((a: any[], b: any[]) => String(a[0]).localeCompare(String(b[0])));
+      .map((line: PlanLine) => [line.articleCode, line.plannedQty])
+      .sort((a: unknown[], b: unknown[]) => String(a[0]).localeCompare(String(b[0])));
 
     expect(lockedLinesAfter).toEqual(lockedLinesBefore);
     expect(productTotal(rebalanced.body.plan, ARTICLE_A)).toBe(7);
     expect(productTotal(rebalanced.body.plan, ARTICLE_B)).toBe(10);
 
     const unlockedTotals = rebalanced.body.plan.containers
-      .filter((container: any) => !container.isLocked)
-      .map((container: any) => Number(container.totalBales));
+      .filter((container: PlanContainer) => !container.isLocked)
+      .map((container: PlanContainer) => Number(container.totalBales));
     expect(Math.max(...unlockedTotals) - Math.min(...unlockedTotals)).toBeLessThanOrEqual(1);
   }, 60_000);
 

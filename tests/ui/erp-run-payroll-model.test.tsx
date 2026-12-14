@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  mutationConfigs: [] as Array<Record<string, (...args: any[]) => any>>,
+  mutationConfigs: [] as Array<Record<string, (...args: unknown[]) => unknown>>,
   toast: vi.fn(),
   invalidateQueries: vi.fn(),
   apiRequest: vi.fn(),
@@ -70,7 +70,7 @@ vi.mock("@tanstack/react-query", () => ({
     if (key === "/api/payroll/runs") return { data: [], isLoading: false };
     return { data: [] };
   },
-  useMutation: (config: Record<string, (...args: any[]) => any>) => {
+  useMutation: (config: Record<string, (...args: unknown[]) => unknown>) => {
     harness.mutationConfigs.push(config);
     return { mutate: vi.fn(), isPending: false };
   },
