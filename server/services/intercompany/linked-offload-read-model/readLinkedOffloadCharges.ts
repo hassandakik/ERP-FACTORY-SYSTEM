@@ -203,6 +203,7 @@ async function readLiveLocalCharges(input: {
       and(
         eq(intercompanyReceiptLocalChargeVouchers.tradeId, tradeId),
         eq(intercompanyReceiptLocalChargeVouchers.destinationCompanyId, companyId),
+        eq(intercompanyReceiptLocalChargeVouchers.receiptGeneration, sql<string>`(SELECT c.receipt_generation FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=${voucherId})`),
       ),
     )
     .orderBy(intercompanyReceiptLocalChargeVouchers.position);
