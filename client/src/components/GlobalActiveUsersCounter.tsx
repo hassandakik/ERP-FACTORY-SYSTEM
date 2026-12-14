@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { apiRequest } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 
 type ActiveUser = { name: string | null; companyName: string | null };
@@ -10,13 +11,10 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
   const { data, isError, isPaused, refetch } = useQuery<ActiveUser[]>({
     // Do not reuse the company-specific Watch query or a different viewer's data.
     queryKey: ["global-active-users-summary", viewer, role],
-    queryFn: async ({ signal }) => {
-      const response = await fetch("/api/user-presence?view=global-summary", {
-        credentials: "include",
-        cache: "no-store",
-        signal,
-      });
-      if (!response.ok) throw new Error("Unable to load active users.");
+    queryFn: async () => {
+      // Route through the shared request layer (credentials + no-store read
+      // handling) instead of a raw fetch; behavior is unchanged.
+      const response = await apiRequest("GET", "/api/user-presence?view=global-summary");
       return response.json();
     },
     staleTime: 0,

@@ -26,9 +26,12 @@ describe("global active users counter", () => {
     );
 
     const button = await screen.findByRole("button", { name: "2 active users" });
+    // The counter loads through the shared apiRequest layer, which sends
+    // credentials; no-store caching is enforced by the server (apiNoCache
+    // middleware) rather than a client fetch option.
     expect(fetchSummary).toHaveBeenCalledWith(
       "/api/user-presence?view=global-summary",
-      expect.objectContaining({ credentials: "include", cache: "no-store" })
+      expect.objectContaining({ credentials: "include" })
     );
     await userEvent.setup().click(button);
     const list = await screen.findByTestId("global-active-users-list");

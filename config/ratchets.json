@@ -2251,7 +2251,6 @@
           "client/src/pages/properties/property-rental/components/RentalUnitDocuments.tsx": 1,
           "client/src/pages/properties/property-rental/components/StartContractForm.tsx": 1,
           "client/src/pages/properties/property-rental/components/UnitActionDialog.tsx": 1,
-          "client/src/pages/properties/usePropertyRentalOverview.ts": 1,
           "client/src/pages/retail/RetailDashboardRankingTable.tsx": 1,
           "client/src/pages/retail/productEditorSave.ts": 1,
           "client/src/pages/retail/retailInventoryTypes.ts": 1,

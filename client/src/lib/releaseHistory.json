@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.6",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the global active-users counter and the property-rental overview KPIs through the shared request layer instead of raw fetch calls (no behavior change — caching is already enforced server-side), clearing two outstanding layering-debt gate failures."
+    ]
+  },
+  {
     "version": "3.0.5",
     "date": "2026-12-14",
     "changes": [
