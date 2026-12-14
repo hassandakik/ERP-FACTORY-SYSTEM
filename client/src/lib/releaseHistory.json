@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Route request-path error logging in the ticket reporting, intercompany daybook/voucher and factory bilingual-snapshot paths through the structured logger, so failures carry the request's trace context and pass through secret redaction instead of landing as raw console output."
+    ]
+  },
+  {
     "version": "3.0.2",
     "date": "2026-12-14",
     "changes": [

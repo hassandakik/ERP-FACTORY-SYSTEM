@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
+import { logger } from "../../../lib/logger";
 import {
   isCompanyVoucherItem,
   projectLegacyImportVouchers,
@@ -45,7 +46,7 @@ export async function withLegacyImportConsolidation(items: unknown[], companyId:
   `);
   } catch (error) {
     // Display-only: never fail the daybook because the projection lookup failed.
-    console.warn("[daybook] legacy import consolidation skipped:", error instanceof Error ? error.message : error);
+    logger.warn("Legacy import consolidation skipped", { module: "daybook", error });
     return items;
   }
   const rows = resultRows<Record<string, unknown>>(result);

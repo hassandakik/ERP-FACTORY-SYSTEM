@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
+import { logger } from "../../lib/logger";
 import {
   snapshotTargetScopeGuard,
   positiveScopeId,
@@ -84,7 +85,8 @@ async function targetExists(item: FactoryBilingualSnapshotTarget, executor: type
     if (!availability.get(item.table)?.has(item.arabicColumn)) return false;
     return referencedTables(item).every((relation) => availability.has(relation));
   } catch (error) {
-    console.error("Factory bilingual schema check failed", {
+    logger.error("Factory bilingual schema check failed", {
+      module: "factory-bilingual-snapshot",
       table: item.table,
       arabicColumn: item.arabicColumn,
       dependencies: referencedTables(item),
