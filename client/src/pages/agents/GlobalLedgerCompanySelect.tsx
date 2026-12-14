@@ -6,15 +6,17 @@ export function GlobalLedgerCompanySelect({
   companies,
   companyId,
   onCompanyChange,
+  disabled = false,
 }: {
   companies: LedgerCompany[];
   companyId: number;
   onCompanyChange: (companyId: number) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="space-y-1 text-sm font-medium">
       <span id="global-ledger-company-label">Company</span>
-      <Select value={String(companyId)} onValueChange={(value) => onCompanyChange(Number(value))}>
+      <Select value={String(companyId)} disabled={disabled} onValueChange={(value) => onCompanyChange(Number(value))}>
         <SelectTrigger aria-labelledby="global-ledger-company-label" data-testid="select-global-ledger-company">
           <SelectValue />
         </SelectTrigger>

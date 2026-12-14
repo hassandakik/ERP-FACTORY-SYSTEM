@@ -123,6 +123,8 @@ export const API = {
     /** Prefix of the per-company account catalog and statement reads. */
     root: resource("/api/global-ledger"),
     companies: resource("/api/global-ledger/companies"),
+    pins: resource("/api/global-ledger/pins"),
+    groups: resource("/api/global-ledger/groups"),
   },
   userPresence: {
     globalSummary: resource("/api/user-presence?view=global-summary"),
