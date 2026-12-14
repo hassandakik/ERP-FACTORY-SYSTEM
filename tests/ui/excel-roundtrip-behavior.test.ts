@@ -13,7 +13,10 @@
  */
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
+import type { CellMatrix, Sheet as FortuneSheet } from "@fortune-sheet/core";
 import { excelToFortune } from "@/lib/excelImport";
+import type { FortuneCondition } from "@/lib/excelImportHelpers";
+import type { SyncedFortuneCell } from "@/lib/excelSyncHelpers";
 import { arrayBufferToBase64, base64ToArrayBuffer, isExcelMode, syncFortuneToXlsx } from "@/lib/excelSync";
 
 async function buildWorkbook(): Promise<ArrayBuffer> {
@@ -49,6 +52,15 @@ async function buildWorkbook(): Promise<ArrayBuffer> {
   ws.getRow(2).height = 30;
   ws.getRow(6).hidden = true;
   ws.autoFilter = "A1:B4";
+  // ExcelJS types top10 rules with `bottom` only; the fixture keeps its original `top` flag.
+  const top10Rule: Partial<ExcelJS.Top10RuleType> & { top: boolean } = {
+    type: "top10",
+    rank: 1,
+    top: true,
+    percent: false,
+    priority: 2,
+    style: { font: { italic: true } },
+  };
   ws.addConditionalFormatting({
     ref: "B2:B3",
     rules: [
@@ -61,23 +73,24 @@ async function buildWorkbook(): Promise<ArrayBuffer> {
           fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } },
           font: { bold: true, color: { argb: "FF112233" } },
         },
-      } as any,
-      { type: "top10", rank: 1, top: true, percent: false, priority: 2, style: { font: { italic: true } } } as any,
-      { type: "expression", formulae: ["B2>0"], priority: 3 } as any,
+      } as ExcelJS.ConditionalFormattingRule,
+      top10Rule as ExcelJS.Top10RuleType,
+      { type: "expression", formulae: ["B2>0"], priority: 3 } as ExcelJS.ConditionalFormattingRule,
     ],
   });
 
   wb.addWorksheet("Notes").getCell("A1").value = "second sheet";
 
   const buf = await wb.xlsx.writeBuffer();
-  return (buf as Buffer).buffer.slice(
-    (buf as Buffer).byteOffset,
-    (buf as Buffer).byteOffset + (buf as Buffer).byteLength
-  );
+  // At runtime ExcelJS hands back a Node Buffer; copying its bytes into a fresh
+  // Uint8Array yields a standalone ArrayBuffer holding exactly the workbook.
+  return new Uint8Array(buf).buffer;
 }
 
-function cellAt(sheet: any, r: number, c: number) {
-  return sheet.celldata.find((cell: any) => cell.r === r && cell.c === c)?.v;
+type ImportedSheet = FortuneSheet & { conditions?: FortuneCondition[] };
+
+function cellAt(sheet: FortuneSheet | undefined, r: number, c: number) {
+  return sheet!.celldata!.find((cell) => cell.r === r && cell.c === c)?.v as SyncedFortuneCell;
 }
 
 describe("excelToFortune", () => {
@@ -87,9 +100,9 @@ describe("excelToFortune", () => {
     expect(cellAt(stock, 0, 0).v).toBe("Item");
     expect(cellAt(stock, 1, 1)).toMatchObject({ v: 12, ct: { fa: "0.00", t: "n" } });
     expect(cellAt(stock, 3, 1)).toMatchObject({ f: "SUM(B2:B3)", v: 20, m: "20" });
-    expect(cellAt(stock, 4, 0).ct.t).toBe("d");
+    expect(cellAt(stock, 4, 0).ct?.t).toBe("d");
     expect(cellAt(stock, 4, 0).v).toBe(Date.UTC(2026, 8, 1));
-    expect(cellAt(stock, 5, 0).ct.t).toBe("b");
+    expect(cellAt(stock, 5, 0).ct?.t).toBe("b");
   });
 
   it("maps font, fill, alignment and borders to Fortune codes", async () => {
@@ -109,19 +122,20 @@ describe("excelToFortune", () => {
       vt: 1,
       tb: 2,
     });
-    expect(a1.b.l).toEqual({ style: 1, color: "#0000FF" });
-    expect(a1.b.b).toEqual({ style: 7, color: "#000000" });
+    expect(a1.b?.l).toEqual({ style: 1, color: "#0000FF" });
+    expect(a1.b?.b).toEqual({ style: 7, color: "#000000" });
   });
 
   it("maps merges, widths, hidden columns, row heights, hidden rows and sheet order", async () => {
     const sheets = await excelToFortune(await buildWorkbook());
     const [stock, notes] = sheets;
+    const config = stock!.config!;
 
-    expect(stock.config.merge["0_2"]).toEqual({ r: 0, c: 2, rs: 2, cs: 2 });
-    expect(stock.config.columnlen).toMatchObject({ 0: 140, 1: 70 });
-    expect(stock.config.colhidden).toEqual({ 2: 0 });
-    expect(stock.config.rowlen[1]).toBe(Math.round(30 * 1.333));
-    expect(stock.config.rowhidden).toEqual({ 5: 0 });
+    expect(config.merge!["0_2"]).toEqual({ r: 0, c: 2, rs: 2, cs: 2 });
+    expect(config.columnlen).toMatchObject({ 0: 140, 1: 70 });
+    expect(config.colhidden).toEqual({ 2: 0 });
+    expect(config.rowlen![1]).toBe(Math.round(30 * 1.333));
+    expect(config.rowhidden).toEqual({ 5: 0 });
     expect(stock.status).toBe(1);
     expect(notes).toMatchObject({ name: "Notes", order: 1, status: 0 });
     expect(stock.row).toBeGreaterThanOrEqual(50);
@@ -129,13 +143,14 @@ describe("excelToFortune", () => {
   });
 
   it("carries the auto filter range and supported conditional formats", async () => {
-    const [stock] = await excelToFortune(await buildWorkbook());
+    const [imported] = await excelToFortune(await buildWorkbook());
+    const stock = imported as ImportedSheet;
 
     expect(stock.filter_select).toEqual({ row: [0, 3], column: [0, 1] });
-    const types = (stock.conditions ?? []).map((c: any) => c.type);
+    const types = (stock.conditions ?? []).map((c) => c.type);
     expect(types).toContain("cellIs");
     expect(types).toContain("top10");
-    const cellIs = stock.conditions!.find((c: any) => c.type === "cellIs") as any;
+    const cellIs = stock.conditions!.find((c) => c.type === "cellIs")!;
     expect(cellIs.format).toEqual({ bg: "#FFFF00", fc: "#112233", bl: 1 });
     expect(cellIs.operator).toBe("greaterThan");
   });
@@ -146,7 +161,8 @@ describe("syncFortuneToXlsx", () => {
     const original = await buildWorkbook();
     const raw = arrayBufferToBase64(original);
     const sheets = await excelToFortune(original);
-    const stock: any = sheets[0];
+    const stock = sheets[0]!;
+    const config = stock.config!;
 
     // Edit: change a quantity, restyle it, clear a label, add a new merge and sizes.
     cellAt(stock, 1, 1).v = 99;
@@ -160,12 +176,12 @@ describe("syncFortuneToXlsx", () => {
       b: { t: { style: 8, color: "#FF0000" }, r: { style: 99 } },
       ct: { fa: "#,##0", t: "n" },
     });
-    stock.celldata = stock.celldata.filter((c: any) => !(c.r === 2 && c.c === 0));
-    stock.config.merge = { "6_0": { r: 6, c: 0, rs: 1, cs: 3 } };
-    stock.config.rowlen = { 0: 40 };
-    stock.config.rowhidden = { 3: 0 };
-    stock.config.columnlen = { 1: 140 };
-    stock.config.colhidden = { 0: 0 };
+    stock.celldata = stock.celldata!.filter((c) => !(c.r === 2 && c.c === 0));
+    config.merge = { "6_0": { r: 6, c: 0, rs: 1, cs: 3 } };
+    config.rowlen = { 0: 40 };
+    config.rowhidden = { 3: 0 };
+    config.columnlen = { 1: 140 };
+    config.colhidden = { 0: 0 };
 
     const out = await syncFortuneToXlsx(raw, sheets);
     const wb = new ExcelJS.Workbook();
@@ -174,7 +190,7 @@ describe("syncFortuneToXlsx", () => {
 
     expect(ws.getCell("B2").value).toBe(99);
     expect(ws.getCell("B2").font).toMatchObject({ bold: true, color: { argb: "FF123456" } });
-    expect((ws.getCell("B2").fill as any).fgColor.argb).toBe("FFABCDEF");
+    expect((ws.getCell("B2").fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFABCDEF");
     expect(ws.getCell("B2").alignment).toMatchObject({ horizontal: "right", vertical: "bottom", wrapText: true });
     expect(ws.getCell("B2").border.top).toMatchObject({ style: "medium", color: { argb: "FFFF0000" } });
     expect(ws.getCell("B2").border.right).toBeUndefined();
@@ -195,8 +211,8 @@ describe("syncFortuneToXlsx", () => {
 
   it("matches sheets by index when a sheet was renamed in the editor, and skips unknown sheets", async () => {
     const original = await buildWorkbook();
-    const sheets: any[] = await excelToFortune(original);
-    sheets[1].name = "Renamed";
+    const sheets = await excelToFortune(original);
+    sheets[1]!.name = "Renamed";
     cellAt(sheets[1], 0, 0).v = "edited";
     sheets.push({ name: "Ghost", celldata: [{ r: 0, c: 0, v: { v: "x" } }], config: {} });
 
@@ -210,10 +226,12 @@ describe("syncFortuneToXlsx", () => {
 
   it("accepts dense `data` sheets and text-only cells", async () => {
     const original = await buildWorkbook();
-    const dense: any = {
+    // A null row and a null value are what an editor can persist; the sync must tolerate them.
+    const denseRows: unknown[] = [[{ m: "from m" }, { v: 5, f: "2+3" }], null, [null, { v: null, m: "" }]];
+    const dense: FortuneSheet = {
       name: "Stock",
       config: {},
-      data: [[{ m: "from m" }, { v: 5, f: "2+3" }], null, [null, { v: null, m: "" }]],
+      data: denseRows as CellMatrix,
     };
     const out = await syncFortuneToXlsx(arrayBufferToBase64(original), [dense]);
     const wb = new ExcelJS.Workbook();

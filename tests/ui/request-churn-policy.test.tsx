@@ -50,7 +50,8 @@ describe("request churn", () => {
       expect(found).toBeDefined();
       return found!;
     });
-    const interval = () => ((query.options as QueryObserverOptions).refetchInterval as (q: typeof query) => number | false)(query);
+    const interval = () =>
+      ((query.options as QueryObserverOptions).refetchInterval as (q: typeof query) => number | false)(query);
 
     for (const [status, expected] of [
       ["running", 2_000],

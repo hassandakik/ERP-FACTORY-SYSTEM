@@ -35,7 +35,10 @@ import type { Query } from "@tanstack/react-query";
 import { stubAs } from "./helpers/typed-stub-g1";
 import { resolveFactoryOffloadValuationKg } from "../shared/factoryOffloadValuation";
 import { computeContainerLandedCost } from "../server/services/factory/costing-engine/containerLandedCost";
-import { calculateMovingAverageRate, formatFactoryLockedRate } from "../server/services/factory/costing-engine/factoryCostingEngine";
+import {
+  calculateMovingAverageRate,
+  formatFactoryLockedRate,
+} from "../server/services/factory/costing-engine/factoryCostingEngine";
 import { computeEstimatedAvgCostKg } from "../client/src/pages/factory/production-raw-stock/offloadFormCalculations";
 import { invalidateChargeQueries } from "../client/src/pages/factory/factory-containers/postoffloaddialog/utils";
 import { writeFirstReceiptStockTx } from "../server/services/factory/rawStockOffload/offloadStockTx";

@@ -2,6 +2,7 @@ import React from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { usePosEditVoucherHydration } from "@/pages/pos/usePosEditVoucherHydration";
+import type { AuthMe } from "@shared/apiTypes";
 
 function editorProps() {
   const originalLocation = {
@@ -37,7 +38,7 @@ function editorProps() {
       entries: [],
     },
     editVoucherViewEntries: [],
-    posUser: { role: "POS" } as any,
+    posUser: { role: "POS" } as AuthMe,
     posAssignedLocations: [otherLocation, originalLocation],
     posSelectedLocation: otherLocation,
     setPosSelectedLocation: vi.fn(),

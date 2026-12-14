@@ -62,7 +62,7 @@ const db = stubAs<Database>({
       return chain(() => [{ id: 1, ...rest }]);
     },
   }),
-  delete: (t: any) => ({
+  delete: (t: Table) => ({
     where: () => {
       h.writes.push(["delete", getTableName(t)]);
       return Promise.resolve();

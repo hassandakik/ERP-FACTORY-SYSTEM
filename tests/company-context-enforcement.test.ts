@@ -63,7 +63,9 @@ describe("explicit company context enforcement", () => {
 
 describe("route-aware company context enforcement", () => {
   it("uses the pinned company for Factory raw-stock routes", () => {
-    expect(decideRouteCompanyContext(session({ currentCompanyId: 7, factoryCompanyId: 8 }), "/api/factory/raw-stock")).toEqual({
+    expect(
+      decideRouteCompanyContext(session({ currentCompanyId: 7, factoryCompanyId: 8 }), "/api/factory/raw-stock")
+    ).toEqual({
       allowed: true,
       companyId: 8,
       code: "COMPANY_CONTEXT_OK",
@@ -71,7 +73,9 @@ describe("route-aware company context enforcement", () => {
   });
 
   it("keeps ERP administration routes on currentCompanyId across tabs", () => {
-    expect(decideRouteCompanyContext(session({ currentCompanyId: 7, factoryCompanyId: 8 }), "/api/admin/users")).toEqual({
+    expect(
+      decideRouteCompanyContext(session({ currentCompanyId: 7, factoryCompanyId: 8 }), "/api/admin/users")
+    ).toEqual({
       allowed: true,
       companyId: 7,
       code: "COMPANY_CONTEXT_OK",

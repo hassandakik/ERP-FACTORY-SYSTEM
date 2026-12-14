@@ -55,27 +55,29 @@ describe("Golden Coast POS Phase 6 frontend contract", () => {
   });
 
   it("adapts the revenue posting and replay response for the existing receipt", () => {
-    const normalized = normalizeGoldenCoastPhase6Sale(
-      {
-        replayed: true,
-        revenueUsd: null,
-        cogsUsd: null,
-        grossProfitUsd: null,
-        specialLocationDeductionUsd: "10.00",
-        lines: null,
-        postings: [
-          {
-            role: "revenue",
-            voucher: {
-              id: 9001,
-              voucherNumber: "GC-POS-9001",
-              description: "Golden Coast Phase 6 POS sale",
-            },
-            entries: [],
+    // The server's replay payload: null lines and per-posting entries the client type does not model.
+    const replayResponse: unknown = {
+      replayed: true,
+      revenueUsd: null,
+      cogsUsd: null,
+      grossProfitUsd: null,
+      specialLocationDeductionUsd: "10.00",
+      lines: null,
+      postings: [
+        {
+          role: "revenue",
+          voucher: {
+            id: 9001,
+            voucherNumber: "GC-POS-9001",
+            description: "Golden Coast Phase 6 POS sale",
           },
-          { role: "cogs", voucher: { id: 9002 }, entries: [] },
-        ],
-      },
+          entries: [],
+        },
+        { role: "cogs", voucher: { id: 9002 }, entries: [] },
+      ],
+    };
+    const normalized = normalizeGoldenCoastPhase6Sale(
+      replayResponse as Parameters<typeof normalizeGoldenCoastPhase6Sale>[0],
       saleData,
       { id: 27, name: "Main", code: "MAIN", city: null, state: null, country: null }
     );

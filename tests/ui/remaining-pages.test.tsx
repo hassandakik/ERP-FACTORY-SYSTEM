@@ -30,7 +30,7 @@ vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks"))
 
 interface PageCase {
   name: string;
-  load: () => Promise<any>;
+  load: () => Promise<Record<string, unknown>>;
   landmark: string;
   factory?: boolean;
   showsRows?: boolean;
@@ -349,8 +349,8 @@ describe("remaining pages — button sweep", () => {
   };
 
   beforeAll(() => {
-    (URL as any).createObjectURL = () => "blob:sweep";
-    (URL as any).revokeObjectURL = () => {};
+    URL.createObjectURL = () => "blob:sweep";
+    URL.revokeObjectURL = () => {};
     window.print = () => {};
     window.open = (() => null) as typeof window.open;
     HTMLAnchorElement.prototype.click = function () {};
@@ -358,8 +358,8 @@ describe("remaining pages — button sweep", () => {
   });
 
   afterAll(() => {
-    (URL as any).createObjectURL = originals.createObjectURL;
-    (URL as any).revokeObjectURL = originals.revokeObjectURL;
+    URL.createObjectURL = originals.createObjectURL;
+    URL.revokeObjectURL = originals.revokeObjectURL;
     window.print = originals.print;
     window.open = originals.open;
     HTMLAnchorElement.prototype.click = originals.anchorClick;

@@ -8,14 +8,18 @@
 import React from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Account } from "@/components/AccountSidebar";
 import { useAccountBalance } from "@/pages/vouchers/useAccountBalance";
+import type { BankAccount } from "@/pages/vouchers/voucherTypes";
 
 function respond(routes: Record<string, unknown>) {
   const calls: string[] = [];
-  (global as any).fetch = vi.fn(async (url: string) => {
+  Object.assign(globalThis, {
+    fetch: vi.fn(async (url: string) => {
     calls.push(url);
     const body = routes[url];
     return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
+    }),
   });
   return calls;
 }
@@ -32,7 +36,7 @@ function run(props: Partial<Parameters<typeof useAccountBalance>[0]>) {
         paymentAccountId: 1,
         bankAccounts: [],
         ...props,
-      } as any),
+      }),
     { wrapper }
   );
   return { ...hook, client };
@@ -49,7 +53,7 @@ describe("useAccountBalance", () => {
     const { result } = run({
       paymentAccountType: "ledger",
       paymentAccountId: 5,
-      sidebarAccounts: [{ id: 5, type: "ledger", balance: 812.5 } as any],
+      sidebarAccounts: [{ id: 5, type: "ledger", balance: 812.5 } as Account],
     });
     expect(result.current.accountBalance).toBe(812.5);
     expect(result.current.sidebarAccount).not.toBeNull();
@@ -62,7 +66,7 @@ describe("useAccountBalance", () => {
     const { result } = run({
       paymentAccountType: "bank",
       paymentAccountId: 2,
-      bankAccounts: [{ id: 2, balance: "44.5" } as any],
+      bankAccounts: [{ id: 2, balance: "44.5" } as BankAccount],
     });
     await waitFor(() => expect(result.current.accountBalance).toBe(44.5));
   });

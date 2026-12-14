@@ -1,7 +1,16 @@
+import type { Express, Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { withResponseExtras } from "./helpers/typed-http-g3";
+
+type RouteHandler = (req: Request, res: Response, next: () => void) => unknown;
+
+interface SelectBuilder extends PromiseLike<unknown[]> {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+}
 
 const harness = vi.hoisted(() => {
-  const registrations: Array<{ path: string; handlers: Array<(...args: any[]) => any> }> = [];
+  const registrations: Array<{ path: string; handlers: RouteHandler[] }> = [];
   const selectResults: unknown[][] = [];
   const executeResults: unknown[] = [];
   const poolResults: unknown[] = [];
@@ -10,11 +19,13 @@ const harness = vi.hoisted(() => {
     execute: vi.fn(async () => executeResults.shift() ?? { rows: [] }),
     select: vi.fn(() => {
       const result = selectResults.shift() ?? [];
-      const builder: any = {
+      const builder: SelectBuilder = {
         from: vi.fn(() => builder),
         where: vi.fn(() => builder),
-        then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
-          Promise.resolve(result).then(resolve, reject),
+        then: <TResult1 = unknown[], TResult2 = never>(
+          resolve?: ((value: unknown[]) => TResult1 | PromiseLike<TResult1>) | null,
+          reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+        ) => Promise.resolve(result).then(resolve, reject),
       };
       return builder;
     }),
@@ -32,35 +43,43 @@ import { registerV5StockAllocationRoutes } from "../server/routes/factory/stock-
 
 function register() {
   harness.registrations.splice(0);
-  const app = {
-    get: (path: string, ...handlers: Array<(...args: any[]) => any>) => {
+  const app: Partial<Express> = {};
+  Object.assign(app, {
+    get: (path: string, ...handlers: RouteHandler[]) => {
       harness.registrations.push({ path, handlers });
+      return app;
     },
-  } as any;
-  registerV5StockAllocationRoutes(app);
+  });
+  registerV5StockAllocationRoutes(app as Express);
 }
 
 function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined, headers: {} };
-  res.status = vi.fn((code: number) => {
-    res.statusCode = code;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    return res;
-  });
-  res.set = vi.fn((key: string, value: string) => {
-    res.headers[key] = value;
-    return res;
+  const res = withResponseExtras(
+    { statusCode: 200 },
+    { body: undefined as unknown, headers: {} as Record<string, string> },
+  );
+  Object.assign(res, {
+    status: vi.fn((code: number) => {
+      res.statusCode = code;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body;
+      return res;
+    }),
+    set: vi.fn((key: string, value: string) => {
+      res.headers[key] = value;
+      return res;
+    }),
   });
   return res;
 }
 
-async function invoke(path: string, req: any) {
+async function invoke(path: string, req: Record<string, unknown>) {
   const route = harness.registrations.find((entry) => entry.path === path)!;
   const res = responseDouble();
-  await route.handlers.at(-1)!(req, res, () => undefined);
+  const request: Partial<Request> = Object.assign({}, req);
+  await route.handlers.at(-1)!(request as Request, res, () => undefined);
   return res;
 }
 

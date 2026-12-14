@@ -28,7 +28,7 @@ function adapter(balance = "10"): StockMovementAdapter {
     findExisting: vi.fn().mockResolvedValue(null),
     validateOwnership: vi.fn().mockResolvedValue(undefined),
     lockBalances: vi.fn().mockResolvedValue({ 100: balance, 200: "0" }),
-    appendMovements: vi.fn(async ({ request, rows }) =>
+    appendMovements: vi.fn<StockMovementAdapter["appendMovements"]>(async ({ request, rows }) =>
       rows.map((row, index) => ({
         id: index + 1,
         companyId: request.companyId,

@@ -178,7 +178,7 @@ describe("Mobile responsiveness Phase 8 POS", () => {
       },
     });
     const { default: PosTransferOrders } = await import("@/pages/pos/PosTransferOrders");
-    renderWithProviders(<PosTransferOrders />);
+    renderWithProviders(<PosTransferOrders posUser={{ id: 1 }} />);
 
     expect(await screen.findByTestId("input-date-filter")).toBeInTheDocument();
     const filters = screen.getByRole("search", { name: "Transfer order filters" });

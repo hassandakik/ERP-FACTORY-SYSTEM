@@ -5,10 +5,7 @@
  * wrong physical bale or hit a finalized order, so these must be detected and
  * purged from the legacy offline queue.
  */
-import {
-  isUnsafeFactoryLoadingScanRequest,
-  purgeUnsafeFactoryLoadingScans,
-} from "@/lib/factoryOfflineQueueSafety";
+import { isUnsafeFactoryLoadingScanRequest, purgeUnsafeFactoryLoadingScans } from "@/lib/factoryOfflineQueueSafety";
 
 const QUEUE_KEY = "erp_offline_queue";
 
@@ -61,7 +58,11 @@ describe("purgeUnsafeFactoryLoadingScans", () => {
     expect(removed).toBe(2);
     const remaining = JSON.parse(window.localStorage.getItem(QUEUE_KEY) as string);
     expect(remaining).toHaveLength(2);
-    expect(remaining.every((i: { url: string; method: string }) => i.url !== "/api/factory/customer-orders/5/bales" || i.method === "GET")).toBe(true);
+    expect(
+      remaining.every(
+        (i: { url: string; method: string }) => i.url !== "/api/factory/customer-orders/5/bales" || i.method === "GET"
+      )
+    ).toBe(true);
   });
 
   it("dispatches a prune event when something was removed", () => {
@@ -69,7 +70,7 @@ describe("purgeUnsafeFactoryLoadingScans", () => {
     window.addEventListener("erp:offline-queue-pruned", spy);
     window.localStorage.setItem(
       QUEUE_KEY,
-      JSON.stringify([{ method: "POST", url: "/api/factory/customer-orders/1/bales" }]),
+      JSON.stringify([{ method: "POST", url: "/api/factory/customer-orders/1/bales" }])
     );
 
     const removed = purgeUnsafeFactoryLoadingScans();

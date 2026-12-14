@@ -17,7 +17,8 @@ describe("screen-feed unsupported CSS colors", () => {
     document.body.appendChild(element);
 
     const seen: string[] = [];
-    HTMLCanvasElement.prototype.getContext = function () {
+    Object.assign(HTMLCanvasElement.prototype, {
+      getContext() {
       return {
         clearRect: () => undefined,
         fillRect: () => undefined,
@@ -25,8 +26,9 @@ describe("screen-feed unsupported CSS colors", () => {
         set fillStyle(color: string) {
           seen.push(color);
         },
-      } as unknown as CanvasRenderingContext2D;
-    } as HTMLCanvasElement["getContext"];
+      };
+      },
+    });
 
     window.getComputedStyle = vi.fn((target: Element) => {
       if (target !== element) return originalComputedStyle.call(window, target);
@@ -55,7 +57,8 @@ describe("screen-feed unsupported CSS colors", () => {
     const element = document.createElement("div");
     element.setAttribute("data-test-capture-color", "true");
     document.body.appendChild(element);
-    HTMLCanvasElement.prototype.getContext = function () {
+    Object.assign(HTMLCanvasElement.prototype, {
+      getContext() {
       return {
         clearRect: () => undefined,
         fillRect: () => undefined,
@@ -63,8 +66,9 @@ describe("screen-feed unsupported CSS colors", () => {
         set fillStyle(_color: string) {
           throw new Error("should not convert a normal color");
         },
-      } as unknown as CanvasRenderingContext2D;
-    } as HTMLCanvasElement["getContext"];
+      };
+      },
+    });
     element.style.color = "rgb(1, 2, 3)";
     normalizeUnsupportedScreenFeedColors(document);
     expect(element.style.getPropertyValue("color")).toBe("rgb(1, 2, 3)");

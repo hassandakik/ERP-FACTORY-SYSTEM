@@ -10,6 +10,7 @@ import FactoryContainerTracking from "@/pages/factory/production-intel-hub/Facto
 import { FinalizedContainerReferenceDialog } from "@/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog";
 import type { OrderDetail } from "@/pages/factory/factoryinvoicedetail/types";
 import { renderPage, respond, type RenderedPage } from "../../pageHarness";
+import type { FakeHandler } from "../../fakeApi";
 
 const TRACKING = "/api/factory/invoice-container-tracking";
 const ROWS = [
@@ -114,7 +115,7 @@ const ORDER = {
 
 const APPLY = "/api/factory/finalized-sale-returns/apply";
 
-async function openRefs(reply: unknown): Promise<{ page: RenderedPage; dialog: HTMLElement }> {
+async function openRefs(reply: FakeHandler): Promise<{ page: RenderedPage; dialog: HTMLElement }> {
   const page = renderPage(<FinalizedContainerReferenceDialog order={ORDER} />, {
     appMode: "factory",
     api: (api) => api.post(APPLY, reply),

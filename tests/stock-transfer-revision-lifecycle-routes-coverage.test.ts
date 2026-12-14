@@ -219,7 +219,7 @@ registerImmutableStockTransferRevisionRoutes(
 
 async function direct(route: string, params: Record<string, string>, session: Record<string, unknown>, body = {}) {
   let status = 200;
-  let payload: any;
+  let payload: unknown;
   const res = {
     status(code: number) {
       status = code;
@@ -240,7 +240,7 @@ async function direct(route: string, params: Record<string, string>, session: Re
     });
   }
   if (validated) await handlers.get(route)!(req, res);
-  return { status, body: payload };
+  return { status, body: payload as { message?: string } };
 }
 
 describe("revision handlers' own guards", () => {

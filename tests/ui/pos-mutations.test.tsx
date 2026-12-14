@@ -53,7 +53,7 @@ vi.mock("@/api/posApi", () => ({
 import { usePosSaleSubmission } from "@/pages/pos/hooks/usePosSaleSubmission";
 import { usePosDraftMutations } from "@/pages/pos/hooks/usePosDraftMutations";
 
-const LOCATION = { id: 12, name: "Lusaka Shop", whatsappGroupChatId: null } as never;
+const LOCATION = { id: 12, name: "Lusaka Shop", whatsappGroupChatId: null } as NonNullable<Options["activeLocation"]>;
 const ROWS = [
   { stockItemId: 5, itemName: "Shirt", stockItemCode: "SH5", configuredPrice: 9, quantity: 2, rate: 10, amount: 20 },
   { stockItemId: 6, itemName: "Jeans", stockItemCode: "JN6", configuredPrice: 20, quantity: 1, rate: 25, amount: 25 },

@@ -27,7 +27,7 @@ describe("React Query company response fence", () => {
 
     const query = getQueryFn<{ name: string }>({ on401: "throw" });
     const pending = Promise.resolve(query({
-      queryKey: ["/api/customers"],
+      queryKey: ["/api/customers"] as readonly unknown[],
       signal: new AbortController().signal,
     } as Parameters<typeof query>[0]));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -51,7 +51,7 @@ describe("React Query company response fence", () => {
 
     const query = getQueryFn<{ companyId: number }>({ on401: "throw" });
     const context = (url: string) => ({
-      queryKey: [url],
+      queryKey: [url] as readonly unknown[],
       signal: new AbortController().signal,
     } as Parameters<typeof query>[0]);
 

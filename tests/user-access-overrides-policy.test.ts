@@ -18,7 +18,7 @@ import {
   userOverrideRefusalMessage,
 } from "@shared/userAccessOverrides";
 
-function decide(role: string, key: string, roleRows: Array<{ featureKey: string; enabled: boolean }>, overrides = []) {
+function decide(role: string, key: string, roleRows: Array<{ featureKey: string; enabled: boolean }>, overrides: Parameters<typeof applyUserFeatureOverrides>[2] = []) {
   const roleMap = buildPermissionMap(
     roleRows.map((row) => ({ ...row, role })),
     role

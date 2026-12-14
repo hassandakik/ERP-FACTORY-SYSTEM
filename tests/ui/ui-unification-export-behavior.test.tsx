@@ -26,7 +26,7 @@ vi.mock("@/contexts/CurrencyContext", () => ({
 }));
 
 const fetchExport = vi.fn();
-const recordChanges = { allowed: false, isCreateOnly: false, reason: null };
+const recordChanges = { allowed: false, isCreateOnly: false, reason: null, canCreate: () => false };
 
 function renderSavedProforma() {
   type Props = Parameters<typeof useFactoryLocationInventoryProformaActions>[0];
