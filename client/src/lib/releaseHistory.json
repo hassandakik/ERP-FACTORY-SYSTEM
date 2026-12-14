@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.12",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the stock query, closing-stock detail and legacy account-groups reads through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change."
+    ]
+  },
+  {
     "version": "3.0.11",
     "date": "2026-12-14",
     "changes": [
