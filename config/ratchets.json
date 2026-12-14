@@ -22215,7 +22215,7 @@
         "tests/ui/stock-transfer-form-revision-behavior.test.tsx": 3,
         "tests/ui/tracking-header-export-scope.test.tsx": 2,
         "tests/ui/trilingual-surfaces-behavior.test.tsx": 2,
-        "tests/ui/ui-unification-export-behavior.test.tsx": 2,
+        "tests/ui/ui-unification-export-behavior.test.tsx": 1,
         "tests/ui/universal-excel-operational.test.ts": 1,
         "tests/ui/v5-allocation-pagination-client.test.ts": 1,
         "tests/ui/voucher-account-group-picker.test.ts": 1,

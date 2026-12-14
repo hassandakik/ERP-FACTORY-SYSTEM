@@ -31,6 +31,9 @@ async function voucher(companyId: number, number: string, type: string, date: st
 
 const feed = (extra: Partial<Parameters<typeof getGlobalDaybookFeed>[0]> = {}) =>
   getGlobalDaybookFeed({ targetCompanyIds: [companyA, companyB], optional: "all", page: 1, limit: 50, ...extra });
+/** A journal page (no facet), typed as one. */
+const journal = (extra: Omit<Partial<Parameters<typeof getGlobalDaybookFeed>[0]>, "facet"> = {}) =>
+  getGlobalDaybookFeed({ targetCompanyIds: [companyA, companyB], optional: "all", page: 1, limit: 50, ...extra });
 
 describe.skipIf(!hasDatabase)("All Daybook header rules on PostgreSQL", () => {
   beforeAll(async () => {
@@ -48,7 +51,7 @@ describe.skipIf(!hasDatabase)("All Daybook header rules on PostgreSQL", () => {
   });
 
   it("filters before the count and page, and keeps the summary on the toolbar scope", async () => {
-    const all = await feed();
+    const all = await journal();
     expect(all.total).toBe(4);
     const result = await feed({
       headers: {

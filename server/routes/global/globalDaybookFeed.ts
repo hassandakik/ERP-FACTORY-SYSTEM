@@ -133,7 +133,15 @@ async function runJournalQueries(
   };
 }
 
-export async function getGlobalDaybookFeed(input: JournalInput) {
+type JournalFeedResult = Awaited<ReturnType<typeof runJournalQueries>>;
+type JournalPage = Extract<JournalFeedResult, { vouchers: unknown }>;
+
+/** Without a facet the feed returns one journal page; with one, a page of values. */
+export async function getGlobalDaybookFeed(
+  input: Omit<JournalInput, "facet"> & { facet?: undefined }
+): Promise<JournalPage>;
+export async function getGlobalDaybookFeed(input: JournalInput): Promise<JournalFeedResult>;
+export async function getGlobalDaybookFeed(input: JournalInput): Promise<JournalFeedResult> {
   const { targetCompanyIds, startDate, endDate, voucherType, currency, optional, search } = input;
 
   const values: unknown[] = [targetCompanyIds];
