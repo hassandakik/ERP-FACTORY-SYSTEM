@@ -17,7 +17,7 @@ export function FactorySettingsLabelBannersCard({
           Label Banner Images
         </CardTitle>
         <CardDescription>
-          Replace the colored HMD header banners printed on A4 bale labels. Upload your own image for each of the 5
+          Manage the uploaded header banners printed on A4 bale labels. Upload your own image for each of the 5
           design colors (purple, green, gold, white, red).
         </CardDescription>
       </CardHeader>

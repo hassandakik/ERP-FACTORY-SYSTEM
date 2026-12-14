@@ -51,7 +51,11 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
                 }
               }}
             >
-              <img src={opt.previewUrl} className="w-full h-16 rounded-md object-cover" alt={opt.label} />
+              {opt.previewUrl ? (
+                <img src={opt.previewUrl} className="w-full h-16 rounded-md object-cover" alt={opt.label} />
+              ) : (
+                <span className="w-full h-16 rounded-md bg-muted flex items-center justify-center text-xs text-muted-foreground">No image uploaded</span>
+              )}
               <span className="text-sm font-medium">{opt.label}</span>
             </button>
           ))}

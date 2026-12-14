@@ -73,7 +73,7 @@ export function useLabelBannersSettingsData() {
     onSettled: () => setUploadingSlot(null),
   });
 
-  // ── Revert to default ───────────────────────────────────────────────────────
+  // ── Remove uploaded image ───────────────────────────────────────────────────────
   const revertMutation = useMutation({
     mutationFn: async (slug: string) => {
       setRevertingSlot(slug);
@@ -81,14 +81,14 @@ export function useLabelBannersSettingsData() {
         method: "DELETE",
         credentials: "include",
       });
-      if (!res.ok) throw new Error((await res.json()).message ?? "Revert failed");
+      if (!res.ok) throw new Error((await res.json()).message ?? "Remove image failed");
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Banner reverted to default" });
+      toast({ title: "Banner image removed" });
       invalidate();
     },
-    onError: (e: Error) => toast({ title: "Revert failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "Remove image failed", description: e.message, variant: "destructive" }),
     onSettled: () => setRevertingSlot(null),
   });
 
