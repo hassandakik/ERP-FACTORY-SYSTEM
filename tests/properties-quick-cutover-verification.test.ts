@@ -23,12 +23,12 @@ const fixtures = (original: string, reordered = false) => {
 const request = (digest: string, fullGroup = true) =>
   ({
     role: "Developer",
-    userId: 9,
+    userId: "9",
     propertiesCompanyId: 10,
     erpCompanyId: 11,
     asOf: "2026-12-08",
     reviewEvidence: "Synthetic original journals reviewed",
-    otw: { baselineDigest: digest, containerIds: [42], mappings: [], fullGroup },
+    otw: { baselineDigest: digest, containerIds: [42], mappings: [] as Input["otw"]["mappings"], fullGroup },
     parent: { baselineDigest: digest },
   }) as Input;
 

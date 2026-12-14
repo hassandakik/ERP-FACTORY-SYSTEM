@@ -176,7 +176,7 @@ function removeReviewedOccurrences(
   expectedEntries: string[],
   reviewedEntries: Set<string>
 ): string[] {
-  const remainingReviewed = new Map([...reviewedEntries].map((entry) => [entry, 1] as const));
+  const remainingReviewed = new Map<string, number>([...reviewedEntries].map((entry) => [entry, 1] as const));
   const normalized: string[] = [];
   let expectedIndex = 0;
   for (const rawEntry of entries) {

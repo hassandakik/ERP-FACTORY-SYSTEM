@@ -1,4 +1,7 @@
+import type { Express } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+type Handler = (req: unknown, res: unknown) => unknown;
 
 const harness = vi.hoisted(() => {
   const tables = {
@@ -8,7 +11,7 @@ const harness = vi.hoisted(() => {
     vouchers: { name: "vouchers" },
     locations: { name: "locations", id: "locations.id" },
   };
-  const handlers = new Map<string, (...args: any[]) => unknown>();
+  const handlers = new Map<string, Handler>();
   const valuesByTable = new Map<unknown, unknown[]>();
   const txInsertValues: Array<{ table: unknown; values: unknown }> = [];
   const sourceInventory = [{ averageRate: "12.50", quantity: "20" }];
@@ -167,12 +170,14 @@ describe("stock transfer route POS notification behavior", () => {
     harness.sendTransferWhatsApp.mockResolvedValue(undefined);
     harness.postStockMovementTx.mockResolvedValue({ movements: [], quantity: "3", value: "37.5", idempotent: false });
 
-    registerStockTransferCreateRoutes({
+    const app: Partial<Express> = {};
+    Object.assign(app, {
       // One handler may be registered for several paths: app.post(["/a", "/b"], …).
-      post: (path: string | string[], ...callbacks: Array<(...args: any[]) => unknown>) => {
+      post: (path: string | string[], ...callbacks: Handler[]) => {
         for (const routePath of Array.isArray(path) ? path : [path]) harness.handlers.set(routePath, callbacks.at(-1)!);
       },
-    } as any);
+    });
+    registerStockTransferCreateRoutes(app as Express);
   });
 
   it("resolves the POS assignment and sends to it without changing the inventory destination", async () => {

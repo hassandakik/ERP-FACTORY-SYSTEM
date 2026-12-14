@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { IncomingMessage } from "node:http";
+import type { Response as SuperagentResponse } from "superagent";
 import ExcelJS from "exceljs";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { retailSackPosFixture } from "./helpers/retailSackPosFixture";
 import type { SackProfitReport } from "../shared/retailSackProfitability";
 
 const path = "/api/retail/sack-profitability";
-function asBinary(stream: IncomingMessage, done: (error: Error | null, data?: Buffer) => void) {
+function asBinary(stream: SuperagentResponse, done: (error: Error | null, data?: Buffer) => void) {
   const chunks: Buffer[] = [];
   stream.on("data", (part: Buffer) => chunks.push(Buffer.from(part)));
   stream.on("end", () => done(null, Buffer.concat(chunks)));

@@ -51,7 +51,7 @@ function input(overrides: Partial<EffectivePermissionInput> & { role: string | n
 }
 
 function every(
-  role: string,
+  role: string | null,
   check: (resource: AccessControlResource, action: AccessControlAction, allowed: boolean) => void,
   extra: Partial<EffectivePermissionInput> = {}
 ) {

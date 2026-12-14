@@ -180,7 +180,7 @@ describe("Report Accuracy — Balance-sheet", () => {
       })
       .returning();
 
-    let res: any;
+    let res: request.Response;
     try {
       res = await agent.get("/api/reports/balance-sheet");
     } finally {
@@ -234,7 +234,7 @@ describe("Report Accuracy — Profit and loss", () => {
       })
       .returning();
 
-    let res: any;
+    let res: request.Response;
     try {
       res = await agent.get(
         `/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`,
@@ -355,8 +355,8 @@ describe("Report Accuracy — Sales totals appear in P&L after posting", () => {
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.incomeItems)).toBe(true);
 
-    const salesItem = (res.body.incomeItems as any[]).find(
-      (i: any) => i.id === ctx.salesAccountId,
+    const salesItem = (res.body.incomeItems as Array<{ id: number; balance: number }>).find(
+      (i) => i.id === ctx.salesAccountId,
     );
     expect(salesItem).toBeDefined();
     expect(salesItem!.balance).toBeCloseTo(KNOWN_AMOUNT, 0);

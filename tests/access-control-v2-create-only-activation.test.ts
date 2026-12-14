@@ -53,7 +53,7 @@ const writes = manifest.routes
   .map((row) => /^([A-Z-]+) (\/\S+) \[/.exec(row))
   .filter((match): match is RegExpExecArray => match !== null)
   .filter((match) => !["GET", "HEAD", "OPTIONS"].includes(match[1]) && match[2].startsWith("/api/"));
-const verifiedSignatures = Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat();
+const verifiedSignatures: readonly string[] = Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat();
 
 function response() {
   return { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };

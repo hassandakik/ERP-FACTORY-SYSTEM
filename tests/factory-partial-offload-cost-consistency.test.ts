@@ -31,6 +31,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { queryClient } from "@/lib/queryClient";
+import type { Query } from "@tanstack/react-query";
+import { stubAs } from "./helpers/typed-stub-g1";
 import { resolveFactoryOffloadValuationKg } from "../shared/factoryOffloadValuation";
 import { computeContainerLandedCost } from "../server/services/factory/costing-engine/containerLandedCost";
 import { calculateMovingAverageRate, formatFactoryLockedRate } from "../server/services/factory/costing-engine/factoryCostingEngine";
@@ -272,8 +274,8 @@ describe("partial offload cost consistency", () => {
 
     const predicates = invalidateQueries.mock.calls
       .map(([filters]) => filters?.predicate)
-      .filter((predicate): predicate is (query: { queryKey: unknown[] }) => boolean => Boolean(predicate));
-    const matches = (key: unknown) => predicates.some((predicate) => predicate({ queryKey: [key] }));
+      .filter((predicate): predicate is NonNullable<typeof predicate> => Boolean(predicate));
+    const matches = (key: unknown) => predicates.some((predicate) => predicate(stubAs<Query>({ queryKey: [key] })));
 
     expect(matches("/api/factory/raw-stock/history/7")).toBe(true);
     expect(matches("/api/factory/raw-stock/history/42")).toBe(true);

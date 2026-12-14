@@ -205,7 +205,7 @@ describe("Historical group OTW rollback-only rehearsal", () => {
         expect(result.supplierResults.results).toHaveLength(1);
         expect(result.supplierResults.signedTransferTotal).toBe("-160.00");
         await assertOriginalVoucherEvidence(tx,baseline,ids);
-        const after=[];
+        const after: Awaited<ReturnType<typeof collectCutoverCompanyControls>>[]=[];
         for(const companyId of ids)after.push(await collectCutoverCompanyControls(tx,companyId,asOf));
         const get=(companyId:number,kind:string,id:number)=>after.find(c=>c.companyId===companyId)?.ledger.find(r=>r.kind===kind&&r.id===id)?.historicalBaseClosing;
         expect(get(erp,"supplier",creditor)).toBe("0.00");

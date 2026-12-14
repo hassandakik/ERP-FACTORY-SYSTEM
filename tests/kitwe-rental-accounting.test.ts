@@ -38,7 +38,7 @@ describe("Kitwe scoped rent accounting", () => {
       { currency: "ZMW", rate: "22", amount: expect.anything() },
       { currency: "ZMW", rate: "22", amount: expect.anything() },
     ]);
-    expect(result.lines.map((line) => line.transaction?.amount.toString())).toEqual(["13000", "13000"]);
+    expect(result.lines.map((line) => line.transaction?.amount?.toString())).toEqual(["13000", "13000"]);
   });
 
   it("fails closed for another company, mismatched currency, or missing activation", async () => {
