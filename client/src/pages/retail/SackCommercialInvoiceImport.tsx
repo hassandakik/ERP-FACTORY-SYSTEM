@@ -140,8 +140,8 @@ export function SackCommercialInvoiceImport({ model }: { model: SackManagementMo
               )}
               <p className="text-sm text-muted-foreground">
                 Edit the generated barcodes to match your physical sacks if needed. Additional charges are allocated by
-                goods value. Choose the supplier and receiving location below, then import all sacks together. Each
-                draft can be confirmed separately.
+                goods value. Importing posts the supplier payable and pending inventory immediately. No products are
+                added until you enter and submit the actual contents.
               </p>
             </>
           )}

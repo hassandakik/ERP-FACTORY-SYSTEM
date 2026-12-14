@@ -64,6 +64,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     color: NAV_COLOR.accounting,
     items: [
       { title: "Accounts", url: "/accounts", icon: Wallet },
+      { title: "Global Ledger", url: "/global-ledger", icon: UserRound },
       { title: "Cost Centers", url: "/cost-centers", icon: ListTree },
       { title: "Parties", url: "/parties", icon: Handshake },
       { title: "Payroll", url: "/payroll", icon: UserCheck },
@@ -132,6 +133,7 @@ export const ERP_MOBILE_PRIMARY_PATHS: Record<ErpPrimaryGroup, readonly string[]
     "/transaction-journal",
     "/vouchers",
     "/agents",
+    "/global-ledger",
     "/financial-overview",
     "/payroll",
   ],

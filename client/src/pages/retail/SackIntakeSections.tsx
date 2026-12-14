@@ -103,6 +103,9 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
           locations={locations.data ?? []}
         />
       )}
+      {invoiceMode && !model.access.postReceipt && (
+        <p role="alert">Voucher posting permission is required to save this supplier invoice.</p>
+      )}
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
         <Plus className="me-2 h-4 w-4" />
         {save.isPending ? "Saving…" : invoiceMode ? `Import ${invoiceBatch.sacks.length} separate sacks` : "Import sack / save draft"}

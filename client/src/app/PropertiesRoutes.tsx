@@ -1,4 +1,5 @@
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
+const GlobalLedger = lazy(() => import("@/pages/agents/GlobalLedger"));
 import { Switch, Route, Redirect } from "wouter";
 const PropertiesRentalsHub = lazy(() => import("@/pages/properties/PropertiesRentalsHub"));
 // Keep the Properties PO route isolated from the large shared ERP/SPA import bundle.
@@ -103,6 +104,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/create" component={PropertiesCreate} />
       <Route path="/properties/analytics" component={PropertiesAnalytics} />
       <Route path="/properties/agents" component={Agents} />
+      <Route path="/properties/global-ledger" component={GlobalLedger} />
       <Route path="/properties/daybook">{() => <PropertiesDaybook user={user} />}</Route>
 
       {/* Phase 1: expose existing company-scoped logistics and supplier screens in Properties. */}

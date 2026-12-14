@@ -11,6 +11,13 @@
     ]
   },
   {
+    "version": "3.0.14",
+    "date": "2026-12-14",
+    "changes": [
+      "External retail sack invoice imports now post the supplier payable and pending inventory when saved, without adding any sellable products."
+    ]
+  },
+  {
     "version": "3.0.13",
     "date": "2026-12-14",
     "changes": [
