@@ -7,6 +7,7 @@
  */
 
 import { Fragment } from "react";
+import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -18,6 +19,7 @@ import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
 
 export function SalesReportBySaleView({
   voucherGroups,
+  stockQueryHref,
   expandedVouchers,
   toggleVoucher,
   col,
@@ -108,10 +110,19 @@ export function SalesReportBySaleView({
                         const itemCostProfit = parseFloat(item.costProfit) || 0;
                         const itemCostProfitBale = qty > 0 ? itemCostProfit / qty : 0;
                         const itemHassanProfitBale = qty > 0 ? item.configuredProfit / qty : 0;
+                        const href = stockQueryHref(item);
                         return (
                           <TableRow key={item.id} data-testid={`row-vitem-${item.id}`} className="text-xs bg-muted/10">
                             <TableCell className="py-1 w-6"></TableCell>
-                            <TableCell className="py-1 ps-6 text-muted-foreground">{item.stockItemName}</TableCell>
+                            <TableCell className="py-1 ps-6 text-muted-foreground">
+                              {href ? (
+                                <Link href={href} className="text-primary underline-offset-4 hover:underline">
+                                  {item.stockItemName}
+                                </Link>
+                              ) : (
+                                item.stockItemName
+                              )}
+                            </TableCell>
                             {col("qty") && (
                               <TableCell className="text-end font-mono py-1">
                                 {formatNumericValue(item.quantity)}
@@ -249,9 +260,18 @@ export function SalesReportBySaleView({
                       const qty = parseFloat(item.quantity) || 0;
                       const sales = parseFloat(String(item.totalSales)) || 0;
                       const ppb = qty > 0 ? sales / qty : 0;
+                      const href = stockQueryHref(item);
                       return (
                         <div key={item.id} className="text-xs p-1 border-b last:border-b-0">
-                          <div className="font-medium">{item.stockItemName}</div>
+                          <div className="font-medium">
+                            {href ? (
+                              <Link href={href} className="text-primary underline-offset-4 hover:underline">
+                                {item.stockItemName}
+                              </Link>
+                            ) : (
+                              item.stockItemName
+                            )}
+                          </div>
                           <div className="grid grid-cols-2 gap-1 mt-1">
                             <div>
                               <span className="text-muted-foreground">Qty: </span>

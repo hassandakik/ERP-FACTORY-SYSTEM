@@ -58,7 +58,6 @@ export default function NetProfitDetails() {
     orderActions,
     period,
     refetch,
-    sendWhatsApp,
     setFxHistorySide,
     setPeriod,
     toDate,
@@ -96,7 +95,6 @@ export default function NetProfitDetails() {
         downloadExcel={downloadExcel}
         fromDate={fromDate}
         refetch={refreshReport}
-        sendWhatsApp={sendWhatsApp}
         toDate={toDate}
       />
 
