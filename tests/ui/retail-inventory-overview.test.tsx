@@ -1,6 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { RetailInventoryOverview } from "@/pages/retail/RetailInventoryOverview";
 
 describe("retail inventory overview", () => {
@@ -20,7 +22,12 @@ describe("retail inventory overview", () => {
         onLocation={onLocation}
         loading={false}
         failed={false}
-      />
+      />,
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+        ),
+      }
     );
     expect(screen.queryByText("Active products")).toBeNull();
     expect(screen.queryByText("Active variants")).toBeNull();
