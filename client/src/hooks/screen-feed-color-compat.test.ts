@@ -19,14 +19,14 @@ describe("screen-feed unsupported CSS colors", () => {
     const seen: string[] = [];
     Object.assign(HTMLCanvasElement.prototype, {
       getContext() {
-      return {
-        clearRect: () => undefined,
-        fillRect: () => undefined,
-        getImageData: () => ({ data: new Uint8ClampedArray([14, 100, 192, 255]) }),
-        set fillStyle(color: string) {
-          seen.push(color);
-        },
-      };
+        return {
+          clearRect: () => undefined,
+          fillRect: () => undefined,
+          getImageData: () => ({ data: new Uint8ClampedArray([14, 100, 192, 255]) }),
+          set fillStyle(color: string) {
+            seen.push(color);
+          },
+        };
       },
     });
 
@@ -59,14 +59,14 @@ describe("screen-feed unsupported CSS colors", () => {
     document.body.appendChild(element);
     Object.assign(HTMLCanvasElement.prototype, {
       getContext() {
-      return {
-        clearRect: () => undefined,
-        fillRect: () => undefined,
-        getImageData: () => ({ data: new Uint8ClampedArray([10, 20, 30, 255]) }),
-        set fillStyle(_color: string) {
-          throw new Error("should not convert a normal color");
-        },
-      };
+        return {
+          clearRect: () => undefined,
+          fillRect: () => undefined,
+          getImageData: () => ({ data: new Uint8ClampedArray([10, 20, 30, 255]) }),
+          set fillStyle(_color: string) {
+            throw new Error("should not convert a normal color");
+          },
+        };
       },
     });
     element.style.color = "rgb(1, 2, 3)";

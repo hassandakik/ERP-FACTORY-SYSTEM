@@ -24,6 +24,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import request from "supertest";
+import type { Stream } from "node:stream";
 import ExcelJS from "exceljs";
 import { db, pool } from "../server/db";
 import { eq, sql } from "drizzle-orm";
@@ -51,12 +52,17 @@ function isValidXlsxMagic(buf: Buffer): boolean {
   return buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
 }
 
-function getBinary(agentOrApp: any, url: string): request.Test {
-  const req =
-    typeof agentOrApp.get === "function"
-      ? (agentOrApp as ReturnType<typeof request.agent>).get(url)
-      : request(agentOrApp).get(url);
-  return req.buffer(true).parse((_res: any, fn: any) => {
+type TestAgent = ReturnType<typeof request.agent>;
+type TestApp = Parameters<typeof request>[0];
+
+function isTestAgent(candidate: TestAgent | TestApp): candidate is TestAgent {
+  const raw: unknown = candidate;
+  return typeof (raw as { get?: unknown }).get === "function";
+}
+
+function getBinary(agentOrApp: TestAgent | TestApp, url: string): request.Test {
+  const req = isTestAgent(agentOrApp) ? agentOrApp.get(url) : request(agentOrApp).get(url);
+  return req.buffer(true).parse((_res: Stream, fn: (error: Error | null, body: Buffer) => void) => {
     const chunks: Buffer[] = [];
     _res.on("data", (c: Buffer) => chunks.push(c));
     _res.on("end", () => fn(null, Buffer.concat(chunks)));
@@ -280,8 +286,10 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
       if (!ws) continue;
       ws.eachRow({ includeEmpty: false }, (row) => {
         row.eachCell({ includeEmpty: false }, (cell) => {
-          const v = cell.value as any;
-          const result = v?.result ?? (typeof v === "string" ? v : null);
+          const v = cell.value;
+          const result =
+            (v !== null && typeof v === "object" && "result" in v ? v.result : undefined) ??
+            (typeof v === "string" ? v : null);
           if (typeof result === "string" && result.includes("#DIV/0!")) errors.push(`${name}!${cell.address}`);
         });
       });
@@ -319,7 +327,7 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
       for (const d of [0, 1, 3, 4, 5]) {
         // days with no sales
         const c = S_DATE_START + d;
-        const raw = row.getCell(c).value as any;
+        const raw = row.getCell(c).value;
         // Skip formula cells — the export code intentionally leaves template
         // formulas intact (isFormula guard in spSalesFormExport).  Those cells
         // are not plain sale quantities and won't be picked up by SUMIFS.
