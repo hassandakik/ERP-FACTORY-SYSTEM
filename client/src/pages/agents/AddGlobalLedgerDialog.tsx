@@ -92,21 +92,8 @@ function AvailableAccountsTable({
   );
 }
 
-export function AddGlobalLedgerDialog({
-  companies,
-  companyId,
-  onCompanyChange,
-  loadError,
-  open,
-  onOpenChange,
-  search,
-  onSearchChange,
-  availableAccounts,
-  loading,
-  busy,
-  formatAmount,
-  onAdd,
-}: Props) {
+/** Adds one account at a time and keeps the error of the last failed add. */
+function useAddAccount(busy: boolean, onAdd: (account: Account) => Promise<void>) {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const saving = busy || savingId !== null;
@@ -123,6 +110,25 @@ export function AddGlobalLedgerDialog({
       setSavingId(null);
     }
   }
+  return { savingId, saving, error, add };
+}
+
+export function AddGlobalLedgerDialog({
+  companies,
+  companyId,
+  onCompanyChange,
+  loadError,
+  open,
+  onOpenChange,
+  search,
+  onSearchChange,
+  availableAccounts,
+  loading,
+  busy,
+  formatAmount,
+  onAdd,
+}: Props) {
+  const { savingId, saving, error, add } = useAddAccount(busy, onAdd);
   return (
     <Dialog
       open={open}
