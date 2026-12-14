@@ -1,9 +1,11 @@
 import { Boxes, Coins, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
@@ -13,6 +15,9 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
 const units = (value: number) => value.toLocaleString();
+
+// The submit button is gated per mode through submitDisabled, so neither field needs a schema rule.
+const manageSchema = z.object({ name: z.string(), confirmation: z.string() });
 
 export function RetailInventoryOverview({
   overview,
@@ -38,13 +43,13 @@ export function RetailInventoryOverview({
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [editing, setEditing] = useState<Location | null>(null);
-  const [name, setName] = useState("");
   const [deleteMode, setDeleteMode] = useState(false);
-  const [confirmation, setConfirmation] = useState("");
+  const form = useFormDialogForm(manageSchema, { name: "", confirmation: "" });
+  const name = form.watch("name");
+  const confirmation = form.watch("confirmation");
   const close = () => {
     setEditing(null);
     setDeleteMode(false);
-    setConfirmation("");
   };
   const mutation = useMutation({
     mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
@@ -85,22 +90,38 @@ export function RetailInventoryOverview({
   });
   const startEditing = (location: Location) => {
     setEditing(location);
-    setName(location.name);
     setDeleteMode(false);
-    setConfirmation("");
   };
 
   const metrics = [
-    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-warning-soft-foreground bg-warning-soft" },
-    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
+    {
+      label: "Stock units",
+      value: overview && units(overview.stockUnits),
+      icon: Boxes,
+      tone: "text-warning-soft-foreground bg-warning-soft",
+    },
+    {
+      label: "Inventory value (cost)",
+      value: overview && "$" + money(overview.inventoryValue),
+      icon: Coins,
+      tone: "text-success-soft-foreground bg-success-soft",
+    },
   ];
   return (
     <section className="space-y-3" aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("retail.retailInventoryOverview.companyOverview")}</span>
-        <span className="text-xs text-muted-foreground">{t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("retail.retailInventoryOverview.companyOverview")}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}
+        </span>
       </div>
-      {failed && <p role="alert" className="text-sm text-destructive">{t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}</p>}
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {metrics.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
@@ -125,86 +146,118 @@ export function RetailInventoryOverview({
             const isActive = locationId === id;
             return (
               <div key={location.id} className="relative min-w-0">
-              <button
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => onLocation(id)}
-                className={cn(
-                  "w-full min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  canManageLocations && location.id !== 0 && "pe-12",
-                  isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
-                )}
-              >
-                <span className="block truncate text-sm font-semibold">{location.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
-                <span className="mt-2 block text-sm font-semibold tabular-nums">
-                  {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
-                </span>
-                <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
-                  {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
-                </span>
-              </button>
-              {canManageLocations && location.id !== 0 && (
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute end-1 top-1 h-8 w-8"
-                  aria-label={`Manage location ${location.name} (${location.code})`}
-                  title="Rename or delete location"
-                  data-testid={`manage-retail-location-${location.id}`}
-                  onClick={() => startEditing(location)}
+                  aria-pressed={isActive}
+                  onClick={() => onLocation(id)}
+                  className={cn(
+                    "w-full min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    canManageLocations && location.id !== 0 && "pe-12",
+                    isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
+                  )}
                 >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              )}
+                  <span className="block truncate text-sm font-semibold">{location.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
+                  <span className="mt-2 block text-sm font-semibold tabular-nums">
+                    {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
+                  </span>
+                  <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
+                    {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
+                  </span>
+                </button>
+                {canManageLocations && location.id !== 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute end-1 top-1 h-8 w-8"
+                    aria-label={`Manage location ${location.name} (${location.code})`}
+                    title="Rename or delete location"
+                    data-testid={`manage-retail-location-${location.id}`}
+                    onClick={() => startEditing(location)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             );
           })}
         </div>
       </div>
-      <Dialog open={!!editing && canManageLocations} onOpenChange={(open) => {
-        if (!open && !mutation.isPending) close();
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{deleteMode ? "Delete location" : "Manage location"}</DialogTitle>
-            <DialogDescription>
-              {editing?.name} ({editing?.code}). {deleteMode
-                ? "Only empty locations can be deleted. Historical transactions are retained."
-                : "Change the display name without changing the location code or stock."}
-            </DialogDescription>
-          </DialogHeader>
-          {deleteMode ? (
-            <div className="space-y-2">
-              <label htmlFor="retail-location-delete-confirm" className="text-sm font-medium">Type DELETE to confirm</label>
-              <Input id="retail-location-delete-confirm" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={mutation.isPending} />
-            </div>
+      <FormDialog
+        open={!!editing && canManageLocations}
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) close();
+        }}
+        form={form}
+        title={deleteMode ? "Delete location" : "Manage location"}
+        description={
+          editing
+            ? `${editing.name} (${editing.code}). ${
+                deleteMode
+                  ? "Only empty locations can be deleted. Historical transactions are retained."
+                  : "Change the display name without changing the location code or stock."
+              }`
+            : undefined
+        }
+        resetValues={{ name: editing?.name ?? "", confirmation: "" }}
+        onSubmit={async () => {
+          if (!editing) return;
+          if (deleteMode) await mutation.mutateAsync({ location: editing, remove: true });
+          else await mutation.mutateAsync({ location: editing, name: name.trim() });
+        }}
+        pending={mutation.isPending}
+        confirmDiscard={false}
+        otherErrors="caller"
+        submitVariant={deleteMode ? "destructive" : undefined}
+        submitLabel={deleteMode ? "Delete location" : "Save name"}
+        submitDisabled={
+          deleteMode ? confirmation !== "DELETE" : !editing || name.trim() === "" || name.trim() === editing.name
+        }
+        extraActions={
+          deleteMode ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={mutation.isPending}
+              onClick={() => {
+                setDeleteMode(false);
+                form.setValue("confirmation", "");
+              }}
+            >
+              Back
+            </Button>
           ) : (
-            <div className="space-y-2">
-              <label htmlFor="retail-location-name" className="text-sm font-medium">Location name</label>
-              <Input id="retail-location-name" value={name} onChange={(event) => setName(event.target.value)} disabled={mutation.isPending} />
-            </div>
-          )}
-          <DialogFooter className="gap-2 sm:justify-between">
-            {deleteMode ? (
-              <>
-                <Button variant="outline" onClick={() => { setDeleteMode(false); setConfirmation(""); }} disabled={mutation.isPending}>Back</Button>
-                <Button variant="destructive" disabled={!editing || confirmation !== "DELETE" || mutation.isPending} onClick={() => {
-                  if (editing && confirmation === "DELETE") mutation.mutate({ location: editing, remove: true });
-                }}>Delete location</Button>
-              </>
-            ) : (
-              <>
-                <Button variant="destructive" disabled={mutation.isPending} onClick={() => setDeleteMode(true)}>Delete location</Button>
-                <Button disabled={!editing || !name.trim() || name.trim() === editing.name || mutation.isPending} onClick={() => {
-                  if (editing && name.trim()) mutation.mutate({ location: editing, name: name.trim() });
-                }}>Save name</Button>
-              </>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={mutation.isPending}
+              onClick={() => setDeleteMode(true)}
+            >
+              Delete location
+            </Button>
+          )
+        }
+      >
+        {deleteMode ? (
+          <FormTextField
+            key="confirmation"
+            control={form.control}
+            name="confirmation"
+            label="Type DELETE to confirm"
+            testId="input-retail-location-delete-confirm"
+          />
+        ) : (
+          <FormTextField
+            key="name"
+            control={form.control}
+            name="name"
+            label="Location name"
+            testId="input-retail-location-name"
+            inputProps={{ maxLength: 120 }}
+          />
+        )}
+      </FormDialog>
     </section>
   );
 }
