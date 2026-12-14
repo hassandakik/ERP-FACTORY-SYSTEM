@@ -1,3 +1,4 @@
+import type { Request, RequestHandler, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildReadMicrocacheKey,
@@ -7,7 +8,17 @@ import {
   READ_MICROCACHE_TTL_MS,
 } from "./readMicrocache";
 
-function makeRequest(overrides: Record<string, unknown> = {}) {
+// The handlers under test expect express Request/Response. These lightweight
+// fakes carry only the fields the middleware reads, plus the extra capture
+// fields the assertions inspect, so we cast through the real types.
+type MockResponse = Response & {
+  sentBody: unknown;
+  jsonBody: unknown;
+  ended: boolean;
+  headers: Record<string, string>;
+};
+
+function makeRequest(overrides: Record<string, unknown> = {}): Request {
   return {
     method: "GET",
     path: "/api/accounts/all",
@@ -24,12 +35,12 @@ function makeRequest(overrides: Record<string, unknown> = {}) {
       currentPOSStation: 1,
     },
     ...overrides,
-  };
+  } as unknown as Request;
 }
 
 function makeResponse(statusCode = 200) {
   const listeners = new Map<string, (() => void)[]>();
-  return {
+  const response = {
     statusCode,
     sentBody: undefined as unknown,
     jsonBody: undefined as unknown,
@@ -71,9 +82,10 @@ function makeResponse(statusCode = 200) {
       return this;
     },
   };
+  return response as unknown as MockResponse;
 }
 
-function storeJson(middleware: unknown, request: unknown, response: unknown, body: unknown) {
+function storeJson(middleware: RequestHandler, request: Request, response: MockResponse, body: unknown) {
   middleware(request, response, () => response.json(body));
 }
 
