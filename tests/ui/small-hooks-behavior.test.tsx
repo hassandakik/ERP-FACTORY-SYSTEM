@@ -178,7 +178,7 @@ describe("LocationProvider", () => {
   });
 
   it("refuses to run outside the provider", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => renderHook(() => useLocation())).toThrow(/within a LocationProvider/);
     vi.restoreAllMocks();
   });

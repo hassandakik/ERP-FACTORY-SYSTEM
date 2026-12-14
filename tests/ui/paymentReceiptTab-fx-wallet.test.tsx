@@ -23,13 +23,13 @@ vi.mock("@/contexts/CurrencyContext", () => ({
   useCurrencyContext: () => ({
     selectedCurrency: "USD",
     convertToUSD: (v: number) => v,
-    formatAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
   }),
 }));
 
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
-    formatDisplayDate: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
   }),
 }));
 

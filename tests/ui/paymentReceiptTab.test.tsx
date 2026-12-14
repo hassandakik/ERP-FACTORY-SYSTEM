@@ -38,7 +38,7 @@ vi.mock("@/contexts/DateFormatContext", () => ({
 
 type HarnessProps = {
   paymentAccountId?: number;
-  entries?: { accountType: string; accountId: number; accountName: string; amount: string }[];
+  entries?: React.ComponentProps<typeof PaymentReceiptTab>["entries"];
   /** Any further PaymentReceiptTab props (receipt tab, edit mode, FX payment). */
   extra?: Record<string, unknown>;
   /** Feed the source-account props back from the form, as the voucher page does. */

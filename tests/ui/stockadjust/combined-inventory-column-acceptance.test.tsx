@@ -16,7 +16,7 @@ beforeEach(() => {
     return "blob:combined-inventory-test";
   });
   URL.revokeObjectURL = vi.fn();
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 });
 afterEach(() => {
   URL.createObjectURL = originalCreateObjectURL;

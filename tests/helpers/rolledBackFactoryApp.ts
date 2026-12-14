@@ -39,7 +39,7 @@ export interface FactoryWorld {
   /** Run one statement and return its first row's `id`. */
   one: (text: string, params?: unknown[]) => Promise<number>;
   /** Run one statement and return its rows. */
-  q: <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+  q: <T = Record<string, any>>(text: string, params?: unknown[]) => Promise<T[]>;
   /** Change the logged-in user's role in this company (takes effect next request). */
   setRole: (role: string) => Promise<void>;
   /** Log in a fresh agent for another user of this company with the given role. */
@@ -96,7 +96,7 @@ async function seedAndRun<T>(
   work: (world: FactoryWorld) => Promise<T>
 ): Promise<T> {
   const tag = `RB${process.pid}${Date.now().toString(36)}${++worldSeq}`.toUpperCase().slice(0, 18);
-  const q = async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
+  const q = async <R = Record<string, any>>(text: string, params: unknown[] = []) =>
     (await client.query(text, params)).rows as R[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
   const companyId = await one(

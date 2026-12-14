@@ -79,7 +79,7 @@ await page.setRequestInterception(true);
 page.on("request", (request) => {
   const path = new URL(request.url()).pathname;
   if (!path.startsWith("/api/")) {
-    void request.continue().catch(() => {});
+    void request.continue().catch(() => undefined);
     return;
   }
   let result = [];
@@ -121,7 +121,9 @@ page.on("request", (request) => {
   } else if (path.endsWith("unread-count") || path.includes("count") || path.includes("summary")) {
     result = { count: 0 };
   }
-  void request.respond({ status: 200, contentType: "application/json", body: JSON.stringify(result) }).catch(() => {});
+  void request
+    .respond({ status: 200, contentType: "application/json", body: JSON.stringify(result) })
+    .catch(() => undefined);
 });
 
 const routes = [

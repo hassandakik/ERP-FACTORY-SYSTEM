@@ -49,7 +49,9 @@ function loadPosLocationAssignments(editingRole: UserCompanyRole, setters: RoleF
         setLocationCashAccounts(record);
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      // Mappings are optional; on failure the editor starts with none selected.
+    });
 }
 
 export function applyEditingRole(editingRole: UserCompanyRole, setters: RoleFormSetters) {

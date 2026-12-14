@@ -27,7 +27,7 @@ vi.mock("@/lib/excelHelper", () => {
     views: [],
     autoFilter: undefined,
   };
-  return { utils: { book_new: () => ({ addWorksheet: () => sheet }) }, writeFile: vi.fn(async () => {}) };
+  return { utils: { book_new: () => ({ addWorksheet: () => sheet }) }, writeFile: vi.fn(async () => undefined) };
 });
 
 const detailed: PressingDetailRow = {

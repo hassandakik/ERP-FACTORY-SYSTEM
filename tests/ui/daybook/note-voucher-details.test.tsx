@@ -125,8 +125,8 @@ describe("Credit notes and JNAH debit notes in Voucher Details", () => {
       <CrossCompanyVoucherPreview
         target={{ companyId: 17, id: 91 }}
         activeCompanyId={1}
-        onClose={() => {}}
-        onOpenOwnerDaybook={() => {}}
+        onClose={() => undefined}
+        onOpenOwnerDaybook={() => undefined}
       />,
       {
         api: (api) =>

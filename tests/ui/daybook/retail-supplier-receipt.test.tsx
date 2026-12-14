@@ -129,7 +129,7 @@ describe("Retail supplier receipt in Daybook", () => {
   });
 
   it("refuses a zero-value receipt that now carries a cost", async () => {
-    mount(<RetailSupplierReceiptDialog companyId={1} receiptId={21} onClose={() => {}} />, (api) =>
+    mount(<RetailSupplierReceiptDialog companyId={1} receiptId={21} onClose={() => undefined} />, (api) =>
       api.get(URL, receipt({ voucherId: null }))
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the linked receipt.");

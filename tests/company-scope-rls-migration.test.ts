@@ -149,17 +149,17 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await probe?.end().catch(() => {});
-  await admin?.end().catch(() => {});
+  await probe?.end().catch(() => undefined);
+  await admin?.end().catch(() => undefined);
   if (!process.env.DATABASE_URL) return;
 
   const server = await connect(process.env.DATABASE_URL).catch(() => null);
   if (!server) return;
   try {
-    await server.query(`DROP DATABASE IF EXISTS ${SCRATCH_DATABASE}`).catch(() => {});
-    await server.query(`DROP ROLE IF EXISTS ${PROBE_ROLE}`).catch(() => {});
+    await server.query(`DROP DATABASE IF EXISTS ${SCRATCH_DATABASE}`).catch(() => undefined);
+    await server.query(`DROP ROLE IF EXISTS ${PROBE_ROLE}`).catch(() => undefined);
   } finally {
-    await server.end().catch(() => {});
+    await server.end().catch(() => undefined);
   }
 }, 60_000);
 

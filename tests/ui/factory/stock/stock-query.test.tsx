@@ -20,10 +20,10 @@ beforeEach(() => {
     matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
     media: query,
     onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
 });

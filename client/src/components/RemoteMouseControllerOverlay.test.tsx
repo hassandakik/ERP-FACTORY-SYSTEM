@@ -63,8 +63,8 @@ vi.mock("@/lib/remote-control-session-transport", () => ({
 }));
 
 class FakeEventSource {
-  close() {}
-  addEventListener() {}
+  close = vi.fn();
+  addEventListener = vi.fn();
 }
 
 interface WheelInit {

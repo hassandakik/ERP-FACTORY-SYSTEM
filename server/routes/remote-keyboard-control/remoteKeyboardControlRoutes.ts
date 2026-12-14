@@ -134,7 +134,9 @@ export function registerRemoteKeyboardControlRoutes(app: Express): void {
     if (!sessionId || !tabId) {
       return res.status(400).json({ message: "A support session and browser tab are required." });
     }
-    let unsubscribe = () => {};
+    let unsubscribe = () => {
+      // Placeholder until the subscription below is created.
+    };
     try {
       unsubscribe = subscribeRemoteKeyboardCommands({
         sessionId,
@@ -237,7 +239,9 @@ export function registerRemoteKeyboardControlRoutes(app: Express): void {
     keyboardPermission,
     (req, res) => {
       if (!requireController(req, res)) return;
-      let unsubscribe = () => {};
+      let unsubscribe = () => {
+        // Placeholder until the subscription below is created.
+      };
       try {
         unsubscribe = subscribeRemoteKeyboardResults({
           sessionId: req.params.sessionId,

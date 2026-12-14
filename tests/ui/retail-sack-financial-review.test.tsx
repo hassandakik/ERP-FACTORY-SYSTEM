@@ -198,7 +198,7 @@ describe("Sack accounting operator reviews", () => {
         companyId={7}
         sackId={8}
         disabled={false}
-        onChanged={async () => {}}
+        onChanged={async () => undefined}
       />,
       ["act_create_voucher"]
     );
@@ -214,7 +214,7 @@ describe("Sack accounting operator reviews", () => {
         companyId={7}
         sackId={8}
         disabled={false}
-        onChanged={async () => {}}
+        onChanged={async () => undefined}
       />
     );
     expect(screen.getByText(/Paired payments USD/)).toBeTruthy();

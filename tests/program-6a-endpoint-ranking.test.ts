@@ -8,6 +8,8 @@ import { __bandwidthDebugTesting } from "../server/middleware/bandwidthDebug";
 
 const MB = 1024 * 1024;
 
+type EndpointAggregate = Parameters<typeof __bandwidthDebugTesting.calculateRankScore>[0];
+
 function aggregate(overrides: Partial<{
   method: string;
   path: string;
@@ -21,7 +23,8 @@ function aggregate(overrides: Partial<{
   maxHeapDeltaBytes: number;
   dbQueryCount: number;
   dbDurationMs: number;
-}> = {}) {
+}> = {}): EndpointAggregate {
+  // Only the traffic counters the ranking reads; the status and context tallies stay unset.
   return {
     method: "GET",
     path: "/api/test",
@@ -36,7 +39,7 @@ function aggregate(overrides: Partial<{
     dbQueryCount: 0,
     dbDurationMs: 0,
     ...overrides,
-  };
+  } as EndpointAggregate;
 }
 
 describe("Program 6A endpoint ranking", () => {

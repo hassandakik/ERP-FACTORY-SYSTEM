@@ -22,8 +22,8 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
     state.reportOptions(...options);
     return {
-      accountOrder: { canArrange: false, arranging: false, setArranging: () => {}, isSaving: false },
-      clearDates: () => {},
+      accountOrder: { canArrange: false, arranging: false, setArranging: () => undefined, isSaving: false },
+      clearDates: () => undefined,
       data: {
         income: { total: 0, accounts: [] },
         forUsTotal: 100,
@@ -35,7 +35,7 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
-      downloadExcel: () => {},
+      downloadExcel: () => undefined,
       error: null,
       formatAmount: (value: number) => String(value),
       fromDate: state.fromDate,
@@ -44,11 +44,11 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       isLoading: false,
       orderActions: undefined,
       parseLocalDate: () => undefined,
-      refetch: () => {},
-      selectFrom: () => {},
-      selectTo: () => {},
+      refetch: () => undefined,
+      selectFrom: () => undefined,
+      selectTo: () => undefined,
       selectedCompany: state.company,
-      setFxHistorySide: () => {},
+      setFxHistorySide: () => undefined,
       toDate: state.toDate,
     };
   },

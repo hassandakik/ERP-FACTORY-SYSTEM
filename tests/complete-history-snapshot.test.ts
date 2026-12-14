@@ -7,8 +7,8 @@ import { validateCompleteHistoryPage, appendUniqueHistoryRows, type CompleteHist
 const ctx = { userId: "history-regression", companyId: 17, role: "Admin", assignedLocationId: null, posViewOnly: false } as unknown as ActiveCompanyPermissionContext;
 async function page(query: Record<string, string>, source: () => Promise<{ items: { id: number }[]; metadata?: unknown }>, identity = { report: "test" }, context = ctx) {
   const req = { path: "/test/history", query: { history: "complete", historyCompanyId: "17", historyLimit: "1000", ...query } } as unknown as Request;
-  const result: { status: number; body?: Partial<CompleteHistoryPage<{ id: number }>> } = { status: 200 };
-  const res = { locals: {}, setHeader() { return this; }, status(code: number) { result.status = code; return this; }, json(body: unknown) { result.body = body as Partial<CompleteHistoryPage<{ id: number }>>; return this; } } as unknown as Response;
+  const result: { status: number; body?: CompleteHistoryPage<{ id: number }> } = { status: 200 };
+  const res = { locals: {}, setHeader() { return this; }, status(code: number) { result.status = code; return this; }, json(body: unknown) { result.body = body as CompleteHistoryPage<{ id: number }>; return this; } } as unknown as Response;
   await serveCompleteHistory(req, res, context, identity, source);
   return result;
 }

@@ -8,6 +8,7 @@ import {
   replaceVoucherTx,
   reverseVoucherTx,
   VoucherLifecycleError,
+  type LifecycleResult,
   type LifecycleVoucherSnapshot,
   type VoucherLifecycleAdapter,
 } from "../server/services/accounting/voucher-lifecycle/voucherLifecycleService";
@@ -154,14 +155,15 @@ describe("reverseVoucherTx", () => {
   });
 
   it("rejects recorded replay evidence for a different voucher or operation", async () => {
-    const existing = { originalVoucherId: 10, reversalVoucherId: 11, state: "REVERSED", idempotent: false };
-    for (const over of [
+    const existing: LifecycleResult = { originalVoucherId: 10, reversalVoucherId: 11, state: "REVERSED", idempotent: false };
+    const overrides: Partial<LifecycleResult>[] = [
       { originalVoucherId: 99 },
       { reversalVoucherId: 10 },
       { reversalVoucherId: 0 },
       { state: "REPLACED", replacementVoucherId: 12 },
       { replacementVoucherId: 12 },
-    ]) {
+    ];
+    for (const over of overrides) {
       adapter.findOperation.mockResolvedValueOnce({ ...existing, ...over });
       expect((await lifecycleError(reverseVoucherTx(adapter, request()))).code).toBe(
         "VOUCHER_LIFECYCLE_REPLAY_MISMATCH"

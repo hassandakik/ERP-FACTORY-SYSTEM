@@ -120,13 +120,13 @@ describe("useScrollOverflowProbe", () => {
     const { rerender, getByTestId } = render(<Later show={false} />);
 
     rerender(<Later show />);
-    await act(async () => {});
+    await act(async () => undefined);
     const late = getByTestId("late");
     expect(late.getAttribute("data-scroll-overflow")).toBe("none");
     expect(observed.has(late)).toBe(true);
 
     rerender(<Later show={false} />);
-    await act(async () => {});
+    await act(async () => undefined);
     expect(observed.has(late)).toBe(false);
   });
 
@@ -149,7 +149,7 @@ describe("useScrollOverflowProbe", () => {
         </div>
       </Probe>
     );
-    await act(async () => {});
+    await act(async () => undefined);
 
     expect(scan).not.toHaveBeenCalled();
     expect(observed.has(getByTestId("nested-tabs"))).toBe(true);

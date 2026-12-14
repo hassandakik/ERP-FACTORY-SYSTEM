@@ -154,7 +154,7 @@ function prepare(def = definition(), data = sources()) {
     new Map(def.bindings.map((b) => [b.key, b])),
     data,
     day,
-    () => {}
+    () => undefined
   );
 }
 function snapshot(def: TemplateDefinition, data = sources()): ReportSnapshot {

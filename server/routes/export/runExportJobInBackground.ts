@@ -170,7 +170,9 @@ export function runExportJobInBackground({
       await finishExportRun(runId, {
         status: "failed",
         skippedReason: getErrorMessage(err) || "Unexpected error",
-      }).catch(() => {});
+      }).catch(() => {
+        // The job is already marked failed; a missing run-history row must not mask that.
+      });
     }
   })();
 }

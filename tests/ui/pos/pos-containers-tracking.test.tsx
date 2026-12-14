@@ -77,7 +77,7 @@ describe("POS container tracking", () => {
   });
 
   it("shows placeholders while loading", () => {
-    openTracking({ api: (api) => api.get("/api/pos/containers-otw", () => new Promise(() => {})) });
+    openTracking({ api: (api) => api.get("/api/pos/containers-otw", () => new Promise(() => undefined)) });
     expect(kpi("Active")).toHaveTextContent("—");
     expect(screen.queryByTestId("row-pos-container-1")).toBeNull();
   });

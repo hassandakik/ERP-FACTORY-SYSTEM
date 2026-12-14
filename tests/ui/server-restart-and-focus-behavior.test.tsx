@@ -24,7 +24,7 @@ describe("useServerRestart", () => {
     const api = installFakeApi();
     const ids = ["boot-a", "boot-a", "boot-b"];
     api.get("/api/boot", () => ({ bootId: ids.shift() ?? "boot-b" }));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     renderHook(() => useServerRestart());
 
     expect(boots(api)).toBe(0);
@@ -73,7 +73,7 @@ describe("useMainContentFocus", () => {
       callback(0);
       return 1;
     });
-    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
   });
   afterEach(() => vi.restoreAllMocks());
 

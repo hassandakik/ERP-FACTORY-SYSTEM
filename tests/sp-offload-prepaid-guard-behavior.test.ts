@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({ session: {} as Record<string, unknown> }));
 
 vi.mock("../server/auth", () => ({
-  requireAuth: (req: any, _res: any, next: any) => {
+  requireAuth: (req: { session: unknown }, _res: unknown, next: () => void) => {
     req.session = harness.session;
     next();
   },
@@ -23,7 +23,7 @@ import { registerSpOffloadPrepaidCompanyGuard } from "../server/routes/sp/spOffl
 
 const app = express();
 app.use(express.json());
-registerSpOffloadPrepaidCompanyGuard(app as any);
+registerSpOffloadPrepaidCompanyGuard(app);
 // Stand-in for the legacy offload handler: reaching it means the guard passed.
 app.post("/api/sp/offload", (_req, res) => res.status(299).json({ reachedHandler: true }));
 

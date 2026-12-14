@@ -2,6 +2,22 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+/** Props of the stand-in UI primitives below: children plus whatever the page passes through. */
+type ChildrenProps = { children?: React.ReactNode };
+type QueryOptions = {
+  queryKey: unknown[];
+  enabled?: boolean;
+  queryFn?: () => Promise<unknown>;
+  staleTime?: number;
+  refetchInterval?: unknown;
+};
+type MutationConfig = {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => void;
+  onError?: (error: unknown, value: unknown) => void;
+  onSettled?: () => void;
+};
+
 const harness = vi.hoisted(() => ({
   // Admin, Owner and Developer can empty a loading; most cases run as Admin.
   currentRole: "Admin",
@@ -63,7 +79,7 @@ const capacitySnapshot = {
 };
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey, enabled, queryFn, staleTime, refetchInterval }: any) => {
+  useQuery: ({ queryKey, enabled, queryFn, staleTime, refetchInterval }: QueryOptions) => {
     harness.queryOptions.push({ queryKey, staleTime, refetchInterval, enabled });
     const root = queryKey?.[0];
     if (root === "/api/auth/me")
@@ -137,9 +153,9 @@ vi.mock("@tanstack/react-query", () => ({
     fetchNextPage: vi.fn(),
     refetch: vi.fn(),
   }),
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfig) => ({
     isPending: false,
-    mutate: vi.fn(async (value: any) => {
+    mutate: vi.fn(async (value: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -179,26 +195,26 @@ vi.mock("@/lib/excelHelper", () => ({
   read: vi.fn(),
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, size: _s, variant: _v, ...props }: any) => <button {...props}>{children}</button>,
+  Button: ({ children, size: _s, variant: _v, ...props }: React.ComponentProps<"button"> & { size?: string; variant?: string }) => <button {...props}>{children}</button>,
 }));
 vi.mock("@/components/ui/input", () => ({
-  Input: React.forwardRef<HTMLInputElement, any>((props, ref) => <input ref={ref} {...props} />),
+  Input: React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>((props, ref) => <input ref={ref} {...props} />),
 }));
-vi.mock("@/components/ui/textarea", () => ({ Textarea: (props: any) => <textarea {...props} /> }));
+vi.mock("@/components/ui/textarea", () => ({ Textarea: (props: React.ComponentProps<"textarea">) => <textarea {...props} /> }));
 vi.mock("@/components/ui/badge", () => ({
-  Badge: ({ children, ...props }: any) => <span {...props}>{children}</span>,
+  Badge: ({ children, ...props }: React.ComponentProps<"span">) => <span {...props}>{children}</span>,
 }));
 vi.mock("@/components/ui/select", () => {
   // Items call the enclosing Select's onValueChange, so a test can pick a value.
   const SelectChange = React.createContext<((value: string) => void) | undefined>(undefined);
   return {
-    Select: ({ children, onValueChange }: any) => (
+    Select: ({ children, onValueChange }: ChildrenProps & { onValueChange?: (value: string) => void }) => (
       <SelectChange.Provider value={onValueChange}>
         <div>{children}</div>
       </SelectChange.Provider>
     ),
-    SelectContent: ({ children }: any) => <div>{children}</div>,
-    SelectItem: ({ children, value, ...props }: any) => (
+    SelectContent: ({ children }: ChildrenProps) => <div>{children}</div>,
+    SelectItem: ({ children, value, ...props }: React.ComponentProps<"div"> & { value: string }) => (
       <SelectChange.Consumer>
         {(change: ((value: string) => void) | undefined) => (
           <div role="option" aria-selected="false" {...props} onClick={() => change?.(value)}>
@@ -207,45 +223,44 @@ vi.mock("@/components/ui/select", () => {
         )}
       </SelectChange.Consumer>
     ),
-    SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+    SelectTrigger: ({ children, ...props }: React.ComponentProps<"div">) => <div {...props}>{children}</div>,
+    SelectValue: ({ placeholder }: { placeholder?: React.ReactNode }) => <span>{placeholder}</span>,
   };
 });
 vi.mock("@/components/ui/table", () => ({
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableCell: ({ children, ...props }: any) => <td {...props}>{children}</td>,
-  TableHead: ({ children, ...props }: any) => <th {...props}>{children}</th>,
-  TableHeader: ({ children, ...props }: any) => <thead {...props}>{children}</thead>,
-  TableRow: ({ children, ...props }: any) => <tr {...props}>{children}</tr>,
+  Table: ({ children }: ChildrenProps) => <table>{children}</table>,
+  TableBody: ({ children }: ChildrenProps) => <tbody>{children}</tbody>,
+  TableCell: ({ children, ...props }: React.ComponentProps<"td">) => <td {...props}>{children}</td>,
+  TableHead: ({ children, ...props }: React.ComponentProps<"th">) => <th {...props}>{children}</th>,
+  TableHeader: ({ children, ...props }: React.ComponentProps<"thead">) => <thead {...props}>{children}</thead>,
+  TableRow: ({ children, ...props }: React.ComponentProps<"tr">) => <tr {...props}>{children}</tr>,
 }));
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children, open }: any) => (open ? <div>{children}</div> : null),
-  DialogContent: ({ children }: any) => <div>{children}</div>,
-  DialogDescription: ({ children }: any) => <div>{children}</div>,
-  DialogFooter: ({ children }: any) => <div>{children}</div>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <div>{children}</div>,
-  DialogDescription: ({ children }: any) => <div>{children}</div>,
-  DialogTrigger: ({ children }: any) => <>{children}</>,
+  Dialog: ({ children, open }: ChildrenProps & { open?: boolean }) => (open ? <div>{children}</div> : null),
+  DialogContent: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogDescription: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogFooter: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogHeader: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogTitle: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogTrigger: ({ children }: ChildrenProps) => <>{children}</>,
 }));
 vi.mock("@/components/ui/alert-dialog", () => ({
-  AlertDialog: ({ children, open }: any) => (
+  AlertDialog: ({ children, open }: ChildrenProps & { open?: boolean }) => (
     <div data-testid="alert-dialog-root" data-open={String(Boolean(open))}>
       {children}
     </div>
   ),
-  AlertDialogAction: ({ children, onClick, ...props }: any) => (
+  AlertDialogAction: ({ children, onClick, ...props }: React.ComponentProps<"button">) => (
     <button onClick={onClick} {...props}>
       {children}
     </button>
   ),
-  AlertDialogCancel: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-  AlertDialogContent: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  AlertDialogDescription: ({ children }: any) => <div>{children}</div>,
-  AlertDialogFooter: ({ children }: any) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: any) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: any) => <div>{children}</div>,
+  AlertDialogCancel: ({ children, ...props }: React.ComponentProps<"button">) => <button {...props}>{children}</button>,
+  AlertDialogContent: ({ children, ...props }: React.ComponentProps<"div">) => <div {...props}>{children}</div>,
+  AlertDialogDescription: ({ children }: ChildrenProps) => <div>{children}</div>,
+  AlertDialogFooter: ({ children }: ChildrenProps) => <div>{children}</div>,
+  AlertDialogHeader: ({ children }: ChildrenProps) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: ChildrenProps) => <div>{children}</div>,
 }));
 
 class FakeAudioContext {
@@ -285,7 +300,7 @@ describe("factory container loading scan behavior", () => {
     harness.queryOptions = [];
     localStorage.clear();
     Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
-    harness.apiRequest.mockImplementation(async (method: string, url: string, body: any) => {
+    harness.apiRequest.mockImplementation(async (method: string, url: string, body: { scanCode?: string }) => {
       if (method === "POST" && url === "/api/factory/customer-orders/77/bales") {
         return {
           json: async () => ({
@@ -439,7 +454,7 @@ describe("factory container loading scan behavior", () => {
       () =>
         new Promise((resolve) => {
           resolveScan = resolve;
-        }) as Promise<any>
+        })
     );
 
     render(<FactoryContainerLoadingScan />);
@@ -662,7 +677,7 @@ describe("factory container loading scan behavior", () => {
     render(<FactoryContainerLoadingScan />);
     const finalizeCalls = () =>
       harness.apiRequest.mock.calls.filter(
-        ([, url]: [string, string]) => url === "/api/factory/customer-orders/77/finalize-loading"
+        ([, url]: unknown[]) => url === "/api/factory/customer-orders/77/finalize-loading"
       );
 
     fireEvent.click(await screen.findByTestId("button-finalize-loading"));

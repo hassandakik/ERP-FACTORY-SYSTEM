@@ -13,30 +13,33 @@
  *   - snapshot:     no such entry (e.g. a V5 container allocation)
  */
 import { sql } from "drizzle-orm";
+import type { Express } from "express";
 import { db } from "../../server/db";
+import { createRouteCaptureApp } from "./typed-route-app-g1";
 
 export type PlanKind = "ordinary" | "continuation" | "snapshot";
 
 type Handler = (req: unknown, res: unknown) => Promise<unknown>;
+interface ResponseDouble {
+  statusCode: number;
+  body: unknown;
+  headers: Record<string, string>;
+  status(code: number): ResponseDouble;
+  json(body: unknown): ResponseDouble;
+  set(name: string, value: string): ResponseDouble;
+  setHeader(name: string, value: string): ResponseDouble;
+}
 export type RouteResponse = { statusCode: number; body: any };
 
 /** Minimal Express stand-in that keeps the final handler of each route. */
-export function createRouteHarness(...registrars: Array<(app: any) => void>) {
+export function createRouteHarness(...registrars: Array<(app: Express) => void>) {
   // The whole chain runs, so a route's validateRequest middleware parses the input as it does live.
   const handlers = new Map<string, Handler[]>();
-  const record =
-    (method: string) =>
-    (path: string, ...chain: unknown[]) => {
-      const key = `${method} ${path}`;
-      if (!handlers.has(key)) handlers.set(key, chain.filter((step) => typeof step === "function") as Handler[]);
-    };
-  const app = {
-    get: record("GET"),
-    post: record("POST"),
-    put: record("PUT"),
-    patch: record("PATCH"),
-    delete: record("DELETE"),
-  };
+  const app = createRouteCaptureApp((method, path, chain) => {
+    if (!["get", "post", "put", "patch", "delete"].includes(method)) return;
+    const key = `${method.toUpperCase()} ${path}`;
+    if (!handlers.has(key)) handlers.set(key, chain.filter((step) => typeof step === "function") as Handler[]);
+  });
   for (const register of registrars) register(app);
 
   return async function call(
@@ -47,10 +50,10 @@ export function createRouteHarness(...registrars: Array<(app: any) => void>) {
   ): Promise<RouteResponse> {
     const chain = handlers.get(`${method} ${path}`);
     if (!chain) throw new Error(`No handler registered for ${method} ${path}`);
-    const res: any = {
+    const res: ResponseDouble = {
       statusCode: 200,
       body: undefined,
-      headers: {} as Record<string, string>,
+      headers: {},
       status(code: number) {
         res.statusCode = code;
         return res;
@@ -87,7 +90,7 @@ export function createRouteHarness(...registrars: Array<(app: any) => void>) {
   };
 }
 
-const rows = (result: unknown) => (result as { rows: Record<string, any>[] }).rows;
+const rows = (result: unknown) => (result as { rows: Record<string, unknown>[] }).rows;
 
 export async function createProformaLoadingFixture(prefix: string) {
   const suffix = `${process.pid}${Date.now() % 100000}`;
@@ -162,7 +165,7 @@ export async function createProformaLoadingFixture(prefix: string) {
   async function expectedPlan(orderId: number) {
     const result = await db.execute(sql`SELECT article_code, expected_qty FROM customer_order_expected_lines
       WHERE order_id = ${orderId} ORDER BY article_code`);
-    return Object.fromEntries(rows(result).map((row) => [row.article_code, Number(row.expected_qty)]));
+    return Object.fromEntries(rows(result).map((row) => [String(row.article_code), Number(row.expected_qty)]));
   }
 
   async function cleanup() {

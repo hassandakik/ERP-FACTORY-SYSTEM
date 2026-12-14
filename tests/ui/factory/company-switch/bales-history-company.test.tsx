@@ -70,7 +70,7 @@ afterEach(() => cleanup());
 
 describe("Bales history permissions", () => {
   it("exposes no permissions until the access answer names the selected company", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const { api, result } = mount({
       access: (companyId) => async () => {

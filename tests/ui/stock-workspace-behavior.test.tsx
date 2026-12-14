@@ -55,7 +55,7 @@ import { getErpRouteFeatureKeys } from "@shared/erpRouteAccess";
 
 const properties = (role: string) => ({ companyType: "properties" as const, role });
 
-function client(queryFn: (key: readonly unknown[]) => unknown = () => new Promise(() => {})) {
+function client(queryFn: (key: readonly unknown[]) => unknown = () => new Promise(() => undefined)) {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, queryFn: ({ queryKey }) => queryFn(queryKey) as Promise<unknown> } },
   });
@@ -203,7 +203,7 @@ describe("On The Way data", () => {
       <StockOTW />,
       client((key) => {
         keys.push(String(key[0]));
-        return new Promise(() => {});
+        return new Promise(() => undefined);
       })
     );
     await waitFor(() =>

@@ -73,7 +73,9 @@ export function TabAgentDuty() {
             if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], { note });
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          // Note prefetch is a cache warm-up; each note query fetches on its own otherwise.
+        });
 
       fetch(`/api/git/agent-adjustments-bulk/${cid}`, { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
@@ -97,7 +99,9 @@ export function TabAgentDuty() {
             }
           }
         )
-        .catch(() => {});
+        .catch(() => {
+          // Adjustment prefetch is a cache warm-up; each query fetches on its own otherwise.
+        });
     }
   }, [data, sections]);
 

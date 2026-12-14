@@ -14,7 +14,7 @@ import { queryClient } from "@/lib/queryClient";
 const ENDPOINT = "/api/factory/v5/stock-allocation";
 
 let underlyingFetch: ReturnType<typeof vi.fn>;
-let fetchAllV5AllocationData: (params?: URLSearchParams) => Promise<{ rows: unknown[]; [key: string]: unknown }>;
+let fetchAllV5AllocationData: typeof import("../../client/src/lib/v5AllocationPaginationClient").fetchAllV5AllocationData;
 
 function sentUrl(call: unknown[]): URL {
   const input = call[0];
@@ -54,7 +54,7 @@ beforeAll(async () => {
   window.fetch = underlyingFetch as unknown as typeof window.fetch;
 
   const module = await import("../../client/src/lib/v5AllocationPaginationClient");
-  fetchAllV5AllocationData = module.fetchAllV5AllocationData as typeof fetchAllV5AllocationData;
+  fetchAllV5AllocationData = module.fetchAllV5AllocationData;
 });
 
 beforeEach(() => {

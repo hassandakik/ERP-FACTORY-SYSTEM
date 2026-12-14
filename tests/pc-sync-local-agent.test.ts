@@ -43,7 +43,9 @@ let admin: Client;
 let local: Client;
 let voucherSeq = 0;
 
-type Cloud = { get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: unknown }> };
+/** The cloud's JSON answers; the tests rewrite its change list and schema version. */
+type CloudBody = { changes: unknown[]; [key: string]: unknown };
+type Cloud = { get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: CloudBody }> };
 const cloud: Cloud = {
   async get(path, query) {
     const res = await agent.get(path).query(query ?? {});
@@ -129,7 +131,7 @@ describe("PC local copy: sync agent", () => {
     const wrongSchema: Cloud = {
       async get(path, query) {
         const res = await cloud.get(path, query);
-        if (path.endsWith("/snapshot/start")) res.body = { ...(res.body as Record<string, unknown>), schemaVersion: "9999_not_this_pc" };
+        if (path.endsWith("/snapshot/start")) res.body = { ...res.body, schemaVersion: "9999_not_this_pc" };
         return res;
       },
     };

@@ -179,7 +179,7 @@ export function renderPage(ui: React.ReactElement, options: RenderPageOptions = 
     );
   }
 
-  const controls: { setLocation: (location: Partial<Location> | null) => void } = { setLocation: () => {} };
+  const controls: { setLocation: (location: Partial<Location> | null) => void } = { setLocation: () => undefined };
   pendingScan = options.axe ?? "default";
   const result = render(ui, { wrapper: Shell });
   const user = userEvent.setup({ delay: null });

@@ -182,7 +182,7 @@ describe("Voucher detail", () => {
   });
 
   it("shows the header while the voucher loads", async () => {
-    openDetail({ api: (api) => api.get(DETAIL, () => new Promise<object>(() => {})) });
+    openDetail({ api: (api) => api.get(DETAIL, () => new Promise<object>(() => undefined)) });
     expect(await screen.findByTestId("badge-voucher-type")).toHaveTextContent("Voucher");
     expect(screen.queryByText("Rent Expense")).toBeNull();
   });

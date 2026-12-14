@@ -18,19 +18,25 @@ export function useOfflineReadScopeLifecycle(selectedCompanyId: number | null, a
           await verifyOfflineReadScope(selectedCompanyId);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Offline cache unavailable or verification failed: the scope stays revoked, which is the safe state.
+      });
 
     const restoreVerification = () => {
       if (stopped || !selectedCompanyId) return;
       void import("@/lib/offline/offlineReadCache")
         .then(({ verifyOfflineReadScope }) => verifyOfflineReadScope(selectedCompanyId))
-        .catch(() => {});
+        .catch(() => {
+          // Verification is retried on the next "online" event; until then cached reads stay locked.
+        });
     };
     const onOtherTabIdentityChanged = (event: StorageEvent) => {
       if (event.key === "erp_offline_logout_broadcast" || event.key === "selectedCompanyId" || event.key === null) {
         void import("@/lib/offline/offlineReadCache")
           .then(({ revokeOfflineReadScope }) => revokeOfflineReadScope())
-          .catch(() => {});
+          .catch(() => {
+            // Revocation is best-effort; a missing offline cache has nothing to revoke.
+          });
       }
     };
     window.addEventListener("online", restoreVerification);
@@ -41,7 +47,9 @@ export function useOfflineReadScopeLifecycle(selectedCompanyId: number | null, a
       window.removeEventListener("storage", onOtherTabIdentityChanged);
       void import("@/lib/offline/offlineReadCache")
         .then(({ revokeOfflineReadScope }) => revokeOfflineReadScope())
-        .catch(() => {});
+        .catch(() => {
+          // Unmount cleanup is best-effort; a missing offline cache has nothing to revoke.
+        });
     };
   }, [selectedCompanyId, authenticatedUserId]);
 }

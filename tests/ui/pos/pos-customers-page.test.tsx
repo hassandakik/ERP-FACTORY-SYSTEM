@@ -43,7 +43,7 @@ describe("POS customers", () => {
   });
 
   it("shows skeletons while loading", () => {
-    openCustomers({ api: (api) => api.get("/api/pos/customers", () => new Promise(() => {})) });
+    openCustomers({ api: (api) => api.get("/api/pos/customers", () => new Promise(() => undefined)) });
     expect(screen.queryByTestId("text-total-customers")).toBeNull();
     expect(screen.queryByTestId("row-customer-1")).toBeNull();
   });

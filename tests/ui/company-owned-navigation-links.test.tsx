@@ -129,7 +129,7 @@ describe("All Daybook company-owned links", () => {
 describe("supplier ledger company-owned links", () => {
   it("opens another company's voucher only after the shared switch accepts", async () => {
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
     });
     const { result } = renderHook(() => useSuppliersState(), {
       wrapper: ({ children }) => React.createElement(QueryClientProvider, { client }, children),

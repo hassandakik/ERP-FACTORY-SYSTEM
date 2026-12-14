@@ -129,7 +129,7 @@ describe("Optional voucher drafts", () => {
   });
 
   it("shows no totals while the drafts load", async () => {
-    openDrafts({ api: (api) => api.get("/api/vouchers/optional", () => new Promise<object>(() => {})) });
+    openDrafts({ api: (api) => api.get("/api/vouchers/optional", () => new Promise<object>(() => undefined)) });
     expect(await screen.findByRole("heading", { name: "Optional Vouchers" })).toBeInTheDocument();
     expect(screen.queryByTestId("text-optional-grand-total")).toBeNull();
     expect(screen.queryByTestId("text-no-optional-vouchers")).toBeNull();

@@ -18,13 +18,13 @@ const FACTORY_BOOTSTRAP = ["/api/factory/my-access", "/api/my-permissions", "/ap
 
 async function requestedRoots(options: Parameters<typeof useAuthenticatedAppData>[0]) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
   });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   renderHook(() => useAuthenticatedAppData(options), { wrapper });
-  await act(async () => {});
+  await act(async () => undefined);
   return client
     .getQueryCache()
     .getAll()

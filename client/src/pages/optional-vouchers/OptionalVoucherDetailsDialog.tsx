@@ -147,7 +147,9 @@ export function OptionalVoucherDetailsDialog({
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => setCashAccountBalance(data?.balance?.toString() || "0"))
-      .catch(() => {});
+      .catch(() => {
+        // The cash balance is informational; the dialog keeps its previous value on failure.
+      });
   }, [cashAccountId, open]);
 
   useEffect(() => {

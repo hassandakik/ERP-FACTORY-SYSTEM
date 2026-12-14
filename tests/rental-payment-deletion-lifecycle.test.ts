@@ -16,7 +16,7 @@ beforeAll(async () => {
     `INSERT INTO companies (code, name, company_type, base_currency)
      VALUES ('RDEL-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8),
              'RentalDelete-' || gen_random_uuid(), 'erp', 'USD')
-     RETURNING id`,
+     RETURNING id`
   );
   companyId = company.id;
 
@@ -25,7 +25,7 @@ beforeAll(async () => {
        (company_id, module, unit_type, location_group, unit_number, active)
      VALUES ($1, 'ERP', 'SHOP', 'Deletion Tests', 'DEL-1', true)
      RETURNING id`,
-    [companyId],
+    [companyId]
   );
   unitId = unit.id;
 
@@ -34,7 +34,7 @@ beforeAll(async () => {
        (company_id, module, unit_id, tenant_name, rental_amount, start_date, status, currency)
      VALUES ($1, 'ERP', $2, 'Deletion Tenant', '500.00', '2026-01-01', 'ACTIVE', 'USD')
      RETURNING id`,
-    [companyId, unitId],
+    [companyId, unitId]
   );
   contractId = contract.id;
 
@@ -43,7 +43,7 @@ beforeAll(async () => {
        (company_id, name, code, account_type, active)
      VALUES ($1, 'Rental Delete Cash', 'RENT-DEL-CASH', 'Asset', true)
      RETURNING id`,
-    [companyId],
+    [companyId]
   );
   cashAccountId = cashAccount.id;
 });
@@ -52,7 +52,9 @@ afterAll(async () => {
   await query(`DELETE FROM inter_company_transfers WHERE from_company_id = $1 OR to_company_id = $1`, [companyId]);
   await query(`DELETE FROM property_payments WHERE company_id = $1`, [companyId]);
   await query(`DELETE FROM property_monthly_ledger WHERE company_id = $1`, [companyId]);
-  await query(`DELETE FROM voucher_entries WHERE voucher_id IN (SELECT id FROM vouchers WHERE company_id = $1)`, [companyId]);
+  await query(`DELETE FROM voucher_entries WHERE voucher_id IN (SELECT id FROM vouchers WHERE company_id = $1)`, [
+    companyId,
+  ]);
   await query(`DELETE FROM vouchers WHERE company_id = $1`, [companyId]);
   await query(`DELETE FROM property_contracts WHERE id = $1`, [contractId]);
   await query(`DELETE FROM property_units WHERE id = $1`, [unitId]);
@@ -71,14 +73,14 @@ describe("rental payment deletion lifecycle", () => {
          (company_id, voucher_number, voucher_type, voucher_date, description, total_amount, currency)
        VALUES ($1, $2, 'Payment', $3, 'Rental deletion test', '500.00', 'USD')
        RETURNING id`,
-      [companyId, `RENT-20260701-${suffix}`, paymentDate],
+      [companyId, `RENT-20260701-${suffix}`, paymentDate]
     );
     const [recognitionVoucher] = await query(
       `INSERT INTO vouchers
          (company_id, voucher_number, voucher_type, voucher_date, description, total_amount, currency)
        VALUES ($1, $2, 'Journal', $3, 'Advance recognition test', '500.00', 'USD')
        RETURNING id`,
-      [companyId, `ADV-REC-20260701-${suffix}`, paymentDate],
+      [companyId, `ADV-REC-20260701-${suffix}`, paymentDate]
     );
 
     const ledgerRows = await query(
@@ -89,7 +91,7 @@ describe("rental payment deletion lifecycle", () => {
          ($1, 'ERP', $2, $3, 2026, 7, '300.00', '300.00', $4, true),
          ($1, 'ERP', $2, $3, 2026, 8, '200.00', '200.00', $4, true)
        RETURNING id`,
-      [companyId, contractId, unitId, recognitionVoucher.id],
+      [companyId, contractId, unitId, recognitionVoucher.id]
     );
 
     const payments = await query(
@@ -110,7 +112,7 @@ describe("rental payment deletion lifecycle", () => {
         paymentVoucher.id,
         paymentDate,
         groupId,
-      ],
+      ]
     );
 
     const result = await deleteRentalPaymentGroup({
@@ -130,17 +132,20 @@ describe("rental payment deletion lifecycle", () => {
        FROM property_monthly_ledger
        WHERE id = ANY($1::int[])
        ORDER BY id`,
-      [ledgerRows.map((row: any) => row.id)],
+      [ledgerRows.map((row: { id: number }) => row.id)]
     );
-    expect(ledgerAfter.map((row: any) => Number(row.paid_amount))).toEqual([0, 0]);
-    expect(ledgerAfter.every((row: any) => row.accrual_voucher_id === null)).toBe(true);
-    expect(ledgerAfter.every((row: any) => row.used_advance_account === false)).toBe(true);
+    expect(ledgerAfter.map((row: { paid_amount: string }) => Number(row.paid_amount))).toEqual([0, 0]);
+    expect(ledgerAfter.every((row: { accrual_voucher_id: number | null }) => row.accrual_voucher_id === null)).toBe(
+      true
+    );
+    expect(ledgerAfter.every((row: { used_advance_account: boolean }) => row.used_advance_account === false)).toBe(
+      true
+    );
 
-    const voucherAfter = await query(
-      `SELECT id, deleted_at FROM vouchers WHERE id = ANY($1::int[]) ORDER BY id`,
-      [[paymentVoucher.id, recognitionVoucher.id]],
-    );
-    expect(voucherAfter.every((row: any) => row.deleted_at)).toBe(true);
+    const voucherAfter = await query(`SELECT id, deleted_at FROM vouchers WHERE id = ANY($1::int[]) ORDER BY id`, [
+      [paymentVoucher.id, recognitionVoucher.id],
+    ]);
+    expect(voucherAfter.every((row: { deleted_at: Date | null }) => row.deleted_at)).toBe(true);
   });
 
   it("deleting a scheduled group preserves the remaining posted paid amount", async () => {
@@ -149,7 +154,7 @@ describe("rental payment deletion lifecycle", () => {
          (company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount)
        VALUES ($1, 'ERP', $2, $3, 2026, 9, '500.00', '100.00')
        RETURNING id`,
-      [companyId, contractId, unitId],
+      [companyId, contractId, unitId]
     );
 
     await query(
@@ -157,7 +162,7 @@ describe("rental payment deletion lifecycle", () => {
          (company_id, module, contract_id, unit_id, ledger_row_id, cash_account_id,
           amount, payment_date, for_year, for_month, posting_status, payment_group_id)
        VALUES ($1, 'ERP', $2, $3, $4, $5, '100.00', '2026-09-01', 2026, 9, 'POSTED', $6)`,
-      [companyId, contractId, unitId, ledgerRow.id, cashAccountId, `posted-${Date.now()}`],
+      [companyId, contractId, unitId, ledgerRow.id, cashAccountId, `posted-${Date.now()}`]
     );
 
     const [scheduled] = await query(
@@ -166,7 +171,7 @@ describe("rental payment deletion lifecycle", () => {
           amount, payment_date, for_year, for_month, posting_status, payment_group_id)
        VALUES ($1, 'ERP', $2, $3, $4, $5, '200.00', '2026-10-01', 2026, 9, 'SCHEDULED', $6)
        RETURNING id`,
-      [companyId, contractId, unitId, ledgerRow.id, cashAccountId, `scheduled-${Date.now()}`],
+      [companyId, contractId, unitId, ledgerRow.id, cashAccountId, `scheduled-${Date.now()}`]
     );
 
     const result = await deleteRentalPaymentGroup({

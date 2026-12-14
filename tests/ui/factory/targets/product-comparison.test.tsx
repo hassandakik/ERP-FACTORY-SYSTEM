@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import ProductComparisonCharts from "@/pages/factory/productcomparison/ProductComparisonCharts";
 import type { ReportData } from "@/pages/factory/productioncomparison/types";
-import { renderPage, respond, type RenderedPage } from "../../pageHarness";
+import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { REPORT_URL } from "./productionComparisonFixtures";
 
@@ -53,7 +53,7 @@ const reports: Record<string, ReportData> = {
   ]),
 };
 
-function mount(api?: Parameters<typeof renderPage>[1]["api"]): RenderedPage {
+function mount(api?: RenderPageOptions["api"]): RenderedPage {
   return renderPage(<ProductComparisonCharts />, {
     appMode: "factory",
     axe: FACTORY_AXE,

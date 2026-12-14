@@ -86,7 +86,7 @@ describe("ERP navigation history edges", () => {
 
   it("upgrades a legacy Back button only for a plain primary click with a tracked previous page", () => {
     install();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     vi.spyOn(window.history, "length", "get").mockReturnValue(3);
     const { icon } = backButton("button-back-to-list");
     const other = backButton("button-save");

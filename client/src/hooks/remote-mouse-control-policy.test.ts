@@ -100,7 +100,7 @@ describe("remote mouse execution policy", () => {
     });
     const viewButton = document.createElement("button");
     viewButton.textContent = "View details";
-    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => {});
+    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => undefined);
     document.body.appendChild(viewButton);
     document.elementFromPoint = vi.fn(() => viewButton);
 
@@ -180,7 +180,7 @@ describe("remote mouse execution policy", () => {
   it("executes allowlisted clicks and blocks save or unknown actions", () => {
     const viewButton = document.createElement("button");
     viewButton.textContent = "View history";
-    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => {});
+    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => undefined);
     document.body.appendChild(viewButton);
     document.elementFromPoint = vi.fn(() => viewButton);
 
@@ -248,7 +248,7 @@ describe("remote mouse execution policy", () => {
     const plainTarget = document.createElement("div");
     document.body.appendChild(plainTarget);
     document.elementFromPoint = vi.fn(() => plainTarget);
-    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     expect(applyRemoteMouseCommand(command("scroll", { deltaX: 10, deltaY: 40 }))).toMatchObject({
       status: "executed",
       reason: null,
@@ -299,7 +299,7 @@ describe("remote mouse execution policy", () => {
   it("remaps clicks through the frame snapshot instead of rejecting them", () => {
     const viewButton = document.createElement("button");
     viewButton.textContent = "View details";
-    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => {});
+    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => undefined);
     document.body.appendChild(viewButton);
     document.elementFromPoint = vi.fn(() => viewButton);
 
@@ -355,7 +355,7 @@ describe("remote mouse execution policy", () => {
     Object.defineProperty(window, "scrollY", { configurable: true, value: 400 });
     const viewButton = document.createElement("button");
     viewButton.textContent = "View details";
-    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => {});
+    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => undefined);
     document.body.appendChild(viewButton);
     document.elementFromPoint = vi.fn(() => viewButton);
 
@@ -373,7 +373,7 @@ describe("remote mouse execution policy", () => {
   it("keeps scrolling working against a frame the scroll itself made stale", () => {
     Object.defineProperty(window, "scrollY", { configurable: true, value: 240 });
     document.elementFromPoint = vi.fn(() => document.body);
-    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     const frameViewport = { width: 1000, height: 600, scrollX: 0, scrollY: 0, visualScale: 1 };
 
     // The page already scrolled 240px since the frame was captured — a scroll
@@ -422,7 +422,7 @@ describe("remote mouse execution policy", () => {
     Object.defineProperty(window, "scrollY", { configurable: true, value: 300 });
     const viewButton = document.createElement("button");
     viewButton.textContent = "View details";
-    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => {});
+    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => undefined);
     document.body.appendChild(viewButton);
     document.elementFromPoint = vi.fn(() => viewButton);
 
@@ -434,7 +434,7 @@ describe("remote mouse execution policy", () => {
   it("falls back to live-viewport mapping when the frame snapshot is malformed", () => {
     const viewButton = document.createElement("button");
     viewButton.textContent = "View details";
-    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => {});
+    const viewClick = vi.spyOn(viewButton, "click").mockImplementation(() => undefined);
     document.body.appendChild(viewButton);
     document.elementFromPoint = vi.fn(() => viewButton);
 
@@ -752,7 +752,7 @@ describe("remote mouse execution policy", () => {
     });
     const panelScrollBy = vi.fn();
     panel.scrollBy = panelScrollBy;
-    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     document.elementFromPoint = vi.fn(() => child);
 
     // Leftward with no vertical delta at all: the panel has 60px to give back.
@@ -776,7 +776,7 @@ describe("remote mouse execution policy", () => {
 
   it("ignores a scroll aimed at a point with nothing under it", () => {
     document.elementFromPoint = vi.fn(() => null);
-    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     expect(applyRemoteMouseCommand(command("scroll", { deltaX: 0, deltaY: 120 }))).toMatchObject({
       status: "ignored",
       reason: "no-target",

@@ -58,7 +58,7 @@ function setFlags(flags: Partial<Record<(typeof FLAGS)[number], string>>) {
 }
 
 /** The worker interval timers created through `spy` since it was installed. */
-function sweepTimers(spy: ReturnType<typeof vi.spyOn>) {
+function sweepTimers(spy: { mock: { calls: unknown[][]; results: Array<{ value: unknown }> } }) {
   return spy.mock.calls
     .map((call, index) => ({ delay: call[1], timer: spy.mock.results[index]?.value as NodeJS.Timeout }))
     .filter((entry) => entry.delay === SWEEP_MS)

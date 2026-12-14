@@ -59,7 +59,7 @@ describe("POS daybook list", () => {
   });
 
   it("shows nothing but placeholders while loading", () => {
-    openDaybook({ api: (api) => api.get("/api/vouchers", () => new Promise(() => {})) });
+    openDaybook({ api: (api) => api.get("/api/vouchers", () => new Promise(() => undefined)) });
     expect(screen.queryByText("SV-101")).toBeNull();
     expect(screen.queryByText("No transactions found")).toBeNull();
   });

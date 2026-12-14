@@ -70,7 +70,7 @@ describe("Factory supplier directory balance", () => {
   it("shows what we owe in red as a negative, what they owe us in green, and asks for missing rates", () => {
     render(
       <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { queryFn: () => new Promise(() => {}) } } })}
+        client={new QueryClient({ defaultOptions: { queries: { queryFn: () => new Promise(() => undefined) } } })}
       >
         <FactorySuppliersDirectory
           model={

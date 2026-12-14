@@ -348,10 +348,12 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
 
       const res = await agent.get("/api/factory/raw-stock");
       expect(res.status).toBe(200);
-      const row = (res.body as any[]).find((r) => r.supplierName === `${prefix}_Supplier`);
+      const row = (res.body as Array<{ supplierName: string; costPerKgUsd: string }>).find(
+        (r) => r.supplierName === `${prefix}_Supplier`
+      );
       expect(row).toBeTruthy();
-      expect(parseFloat(row.costPerKgUsd)).toBeCloseTo(0.45, 4);
-      expect(parseFloat(row.costPerKgUsd)).not.toBe(0);
+      expect(parseFloat(row!.costPerKgUsd)).toBeCloseTo(0.45, 4);
+      expect(parseFloat(row!.costPerKgUsd)).not.toBe(0);
     } finally {
       await pool.query(
         `DELETE FROM factory_raw_stock WHERE container_id IN (SELECT id FROM factory_containers WHERE container_number LIKE $1)`,

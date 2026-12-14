@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deferred, notificationRouteHarness } from "./helpers/notificationRouteHarness";
 
 const h = vi.hoisted(() => ({
-  dispatchNotification: vi.fn(async (_opts: Record<string, unknown>) => {}),
+  dispatchNotification: vi.fn(async (_opts: Record<string, unknown>) => undefined),
   transaction: vi.fn(),
   execute: vi.fn(),
   commit: vi.fn(),
@@ -43,13 +43,13 @@ vi.mock("../server/services/factory/rawStockOffload/offloadStockTx", () => ({
   insertOffloadAdditionalChargesTx: vi.fn(),
 }));
 vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => ({
-  registerRawStockReverseOffloadRoute: () => {},
+  registerRawStockReverseOffloadRoute: () => undefined,
 }));
 vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => {} }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => {} }));
+vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
-  syncContainerCommissionJournalTx: async () => {},
+  syncContainerCommissionJournalTx: async () => undefined,
 }));
 
 import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";

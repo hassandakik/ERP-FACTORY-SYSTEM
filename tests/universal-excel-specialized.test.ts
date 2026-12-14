@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { styleSpecializedWorkbook } from "../shared/universal-excel/specializedWorkbookStyle";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+
+/** ExcelJS keeps a sheet's data validations on the worksheet; its typings leave the member out. */
+type WorksheetDataValidations = {
+  dataValidations: {
+    add(address: string, validation: ExcelJS.DataValidation): void;
+    model: Record<string, ExcelJS.DataValidation>;
+  };
+};
+const validationsOf = (worksheet: ExcelJS.Worksheet) =>
+  (worksheet as ExcelJS.Worksheet & WorksheetDataValidations).dataValidations;
 
 function buildThreeSheetSpForm() {
   const wb = new ExcelJS.Workbook();
@@ -24,7 +35,7 @@ function buildThreeSheetSpForm() {
   entry.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: 3 } };
   entry.pageSetup.printTitlesRow = "1:3";
   entry.headerFooter.oddFooter = "&LSP Sheet&CPage &P";
-  entry.dataValidations.add("B4", {
+  validationsOf(entry).add("B4", {
     type: "list",
     allowBlank: false,
     formulae: ['"000001,000002"'],
@@ -56,14 +67,14 @@ describe("Phase 8 specialized workbook adapter", () => {
     expect(ws.pageSetup.printTitlesRow).toBe("1:3");
     expect(ws.headerFooter.oddFooter).toBe("&LSP Sheet&CPage &P");
     expect(ws.headerFooter.oddHeader).toContain("DAKZO SYSTEMS");
-    expect(ws.dataValidations.model.B4).toMatchObject({ type: "list" });
+    expect(validationsOf(ws).model.B4).toMatchObject({ type: "list" });
     const parsed = new ExcelJS.Workbook();
-    await parsed.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
+    await parsed.xlsx.load(toArrayBuffer(Buffer.from(await wb.xlsx.writeBuffer())));
     expect(parsed.getWorksheet("Costing")!.state).toBe("hidden");
     expect(parsed.getWorksheet("Sales")!.state).toBe("hidden");
     expect(parsed.getWorksheet("ENTRY")!.getCell("C4").value).toEqual(originalFormula);
     expect(parsed.getWorksheet("ENTRY")!.getCell("B4").value).toBe("000001");
-    expect(parsed.getWorksheet("ENTRY")!.dataValidations.model.B4).toMatchObject({ type: "list" });
+    expect(validationsOf(parsed.getWorksheet("ENTRY")!).model.B4).toMatchObject({ type: "list" });
   });
 
   it("never moves or restyles a row-1 import sheet, including numeric and leading-zero codes", () => {

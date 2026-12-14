@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+type RouteHandler = (req: unknown, res: unknown) => unknown;
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  limit: () => Promise<unknown[]>;
+}
+
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: any[]) => unknown>(),
+  handlers: new Map<string, RouteHandler>(),
   companyRows: [] as unknown[],
   createPosSale: vi.fn(),
   logAudit: vi.fn(),
@@ -35,7 +42,7 @@ vi.mock("drizzle-orm", () => ({
 vi.mock("../server/db", () => ({
   db: {
     select: vi.fn(() => {
-      const builder: any = {
+      const builder: SelectBuilder = {
         from: vi.fn(() => builder),
         where: vi.fn(() => builder),
         limit: vi.fn(async () => harness.companyRows),
@@ -59,8 +66,7 @@ describe("POS sales route behavior", () => {
     harness.handlers.clear();
     harness.companyRows.splice(0);
     registerPosSalesRoutes({
-      post: (path: string, ...callbacks: Array<(...args: any[]) => unknown>) =>
-        harness.handlers.set(path, callbacks.at(-1)!),
+      post: (path: string, ...callbacks: RouteHandler[]) => harness.handlers.set(path, callbacks.at(-1)!),
     } as never);
   });
 

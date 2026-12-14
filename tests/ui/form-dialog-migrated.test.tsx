@@ -26,7 +26,13 @@ describe("dialogs migrated onto FormDialog", () => {
   it("attendance admin approval: shows a field message for a blank username and sends trimmed credentials", async () => {
     const onApprove = vi.fn();
     render(
-      <AttendanceAdminApprovalDialog open onOpenChange={() => {}} onApprove={onApprove} isPending={false} dates={[]} />
+      <AttendanceAdminApprovalDialog
+        open
+        onOpenChange={() => undefined}
+        onApprove={onApprove}
+        isPending={false}
+        dates={[]}
+      />
     );
     const user = userEvent.setup();
     const username = screen.getByLabelText("Admin username");
@@ -52,7 +58,7 @@ describe("dialogs migrated onto FormDialog", () => {
       return (
         <AddWorkerDeductionDialog
           open
-          onOpenChange={() => {}}
+          onOpenChange={() => undefined}
           form={form}
           workerStaff={workers}
           isPending={false}
@@ -135,7 +141,7 @@ describe("dialogs migrated onto FormDialog", () => {
       <SupplierBrokerLinkDialog
         supplier={supplier}
         allSuppliers={[supplier, broker as SupplierWithBalance]}
-        onClose={() => {}}
+        onClose={() => undefined}
         isPending={false}
         onConfirm={onConfirm}
       />

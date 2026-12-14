@@ -36,7 +36,7 @@ function mount(screenElement: React.ReactElement, routes: (api: ReturnType<typeo
   const api = installFakeApi();
   registerSessionRoutes(api, companyA);
   routes(api);
-  let switchTo: (company: typeof companyA.company) => void = () => {};
+  let switchTo: (company: typeof companyA.company) => void = () => undefined;
   function Shell() {
     const [company, setCompany] = React.useState(companyA.company);
     switchTo = setCompany;

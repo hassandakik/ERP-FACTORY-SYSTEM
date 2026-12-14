@@ -28,7 +28,7 @@ const rowsByCompany: Record<number, Array<{ id: number; invoiceNumber: string }>
   7: [{ id: 1, invoiceNumber: "INV-A" }],
   8: [{ id: 2, invoiceNumber: "INV-B" }],
 };
-let releaseCompanyB: () => void = () => {};
+let releaseCompanyB: () => void = () => undefined;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

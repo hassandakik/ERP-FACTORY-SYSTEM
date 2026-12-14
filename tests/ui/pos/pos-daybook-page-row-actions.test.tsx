@@ -22,7 +22,7 @@ describe("POS daybook rows", () => {
   });
 
   it("resends a sale's receipt on WhatsApp from its row and locks the button while sending", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const page = openDaybook({
       api: (api) =>
         api.post(

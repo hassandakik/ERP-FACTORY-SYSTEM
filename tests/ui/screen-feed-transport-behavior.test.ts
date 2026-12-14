@@ -56,8 +56,8 @@ beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
   FakeSocket.instances = [];
-  (globalThis as any).WebSocket = FakeSocket;
-  (window as any).WebSocket = FakeSocket;
+  Reflect.set(globalThis, "WebSocket", FakeSocket);
+  Reflect.set(window, "WebSocket", FakeSocket);
   window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
     cb(0);
     return 0;
@@ -66,14 +66,18 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  (globalThis as any).WebSocket = originalWebSocket;
-  (window as any).WebSocket = originalWebSocket;
+  Reflect.set(globalThis, "WebSocket", originalWebSocket);
+  Reflect.set(window, "WebSocket", originalWebSocket);
   globalThis.fetch = originalFetch;
 });
 
 async function load() {
   return import("@/lib/screen-feed-binary-transport");
 }
+
+type Transport = Awaited<ReturnType<typeof load>>;
+type BinaryFrame = Parameters<Parameters<Transport["subscribeScreenFeedBinaryFrames"]>[0]>[0];
+type TransportStatus = Parameters<Parameters<Transport["subscribeScreenFeedTransportStatus"]>[0]>[0];
 
 describe("WebSocket path", () => {
   it("connects on first subscriber, relays screen-feed status and ignores other traffic", async () => {
@@ -101,14 +105,14 @@ describe("WebSocket path", () => {
 
   it("decodes binary frames from ArrayBuffer and Blob messages", async () => {
     const t = await load();
-    const frames: any[] = [];
+    const frames: BinaryFrame[] = [];
     t.subscribeScreenFeedBinaryFrames((f) => frames.push(f));
     const socket = FakeSocket.instances[0];
     socket.ready();
 
     const packet = encodeRemoteSupportBinaryPacket(header, jpegBytes);
     socket.onmessage?.({ data: packet.buffer.slice(packet.byteOffset, packet.byteOffset + packet.byteLength) });
-    socket.onmessage?.({ data: new Blob([packet]) });
+    socket.onmessage?.({ data: new Blob([new Uint8Array(packet)]) });
     socket.onmessage?.({ data: new ArrayBuffer(3) });
     await vi.waitFor(() => expect(frames).toHaveLength(2));
 
@@ -152,7 +156,7 @@ describe("WebSocket path", () => {
 
   it("reports a disconnect and reconnects while still subscribed", async () => {
     const t = await load();
-    const statuses: any[] = [];
+    const statuses: TransportStatus[] = [];
     t.subscribeScreenFeedTransportStatus((m) => statuses.push(m));
     const first = FakeSocket.instances[0];
     first.ready();
@@ -169,11 +173,11 @@ describe("WebSocket path", () => {
 
 describe("HTTP fallbacks", () => {
   it("POSTs the frame as a data URL when the socket is not ready", async () => {
-    const posts: any[] = [];
-    globalThis.fetch = vi.fn(async (_url: any, init: any) => {
-      posts.push(JSON.parse(init.body));
+    const posts: Array<Record<string, unknown>> = [];
+    globalThis.fetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      posts.push(JSON.parse(init!.body as string));
       return new Response("{}", { status: 200 });
-    }) as any;
+    });
     vi.useRealTimers();
     const t = await load();
 
@@ -190,7 +194,7 @@ describe("HTTP fallbacks", () => {
   it("returns false when the fallback POST fails", async () => {
     globalThis.fetch = vi.fn(async () => {
       throw new TypeError("offline");
-    }) as any;
+    });
     vi.useRealTimers();
     const t = await load();
     expect(await t.sendScreenFeedBinaryFrame(header, new Blob([jpegBytes]))).toBe(false);
@@ -212,14 +216,14 @@ describe("HTTP fallbacks", () => {
       new Response(null, { status: 304 }),
       new Response("nope", { status: 403 }),
     ];
-    globalThis.fetch = vi.fn(async (url: any, init: any) => {
-      requests.push({ url: String(url), etag: init.headers["If-None-Match"] });
+    globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(url), etag: (init!.headers as Record<string, string>)["If-None-Match"] });
       return responses.shift() ?? new Response(null, { status: 304 });
-    }) as any;
+    });
 
     const t = await load();
-    const frames: any[] = [];
-    const statuses: any[] = [];
+    const frames: BinaryFrame[] = [];
+    const statuses: TransportStatus[] = [];
     t.subscribeScreenFeedTransportStatus((m) => statuses.push(m));
     t.subscribeScreenFeedBinaryFrames((f) => frames.push(f));
     t.sendScreenFeedControlMessage({ type: "screen-feed:viewer-bind", userId: "u 1", tabId: "tab-9" });
@@ -251,9 +255,9 @@ describe("HTTP fallbacks", () => {
   it("ignores non-JPEG legacy payloads", async () => {
     globalThis.fetch = vi.fn(
       async () => new Response(JSON.stringify({ dataUrl: "data:image/png;base64,AAAA" }), { status: 200 })
-    ) as any;
+    );
     const t = await load();
-    const frames: any[] = [];
+    const frames: BinaryFrame[] = [];
     t.subscribeScreenFeedBinaryFrames((f) => frames.push(f));
     t.sendScreenFeedControlMessage({ type: "screen-feed:viewer-bind", userId: "u1", tabId: "tab-1" });
     await vi.advanceTimersByTimeAsync(0);

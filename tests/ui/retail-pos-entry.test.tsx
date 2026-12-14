@@ -34,7 +34,7 @@ describe("Retail POS entry", () => {
   });
 
   it("keeps the classic POS for other companies", async () => {
-    renderPage(<POSPage />, { company: { companyType: "normal" }, axe: AXE });
+    renderPage(<POSPage />, { company: { companyType: "erp" }, axe: AXE });
     expect(await screen.findByText("Classic POS screen")).toBeTruthy();
   });
 
@@ -47,7 +47,7 @@ describe("Retail POS entry", () => {
     renderPage(<PosRoutes user={user("POS")} />, {
       route: "/pos",
       role: "POS",
-      company: { companyType: "normal" },
+      company: { companyType: "erp" },
       axe: AXE,
     });
     expect(await screen.findByText("Classic POS screen")).toBeTruthy();
@@ -85,7 +85,7 @@ describe("Retail barcode wedge scanner", () => {
   it("reads a scan typed outside inputs and ignores keystrokes inside one", () => {
     const onScan = vi.fn();
     renderHook(() => useRetailBarcodeScanner(onScan));
-    const type = (target: EventTarget, text: string) => {
+    const type = (target: Document | Element | Window | Node, text: string) => {
       for (const key of [...text, "Enter"]) fireEvent.keyDown(target, { key });
     };
 

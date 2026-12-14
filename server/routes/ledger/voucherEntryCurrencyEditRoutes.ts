@@ -268,7 +268,9 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
       }
 
       if (row.entry.ledgerAccountId && req.session.currentCompanyId) {
-        autoReallocateLoansAccounts(req.session.currentCompanyId, [row.entry.ledgerAccountId]).catch(() => {});
+        autoReallocateLoansAccounts(req.session.currentCompanyId, [row.entry.ledgerAccountId]).catch(() => {
+          // Fire-and-forget FIFO re-allocation; the entry edit is already saved and allocation re-runs on the next posting.
+        });
       }
 
       return res.json(updated);

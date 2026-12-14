@@ -20,7 +20,7 @@ let agent: ReturnType<typeof request.agent>;
 const today = () => new Date().toISOString().split("T")[0];
 const usd = (cfa: number, rate = Number(RATE)) => (cfa / rate).toFixed(6);
 
-function voucherIdFrom(body: Record<string, any>): number {
+function voucherIdFrom(body: { voucher?: { id?: unknown }; voucherId?: unknown; id?: unknown }): number {
   return Number(body?.voucher?.id ?? body?.voucherId ?? body?.id);
 }
 

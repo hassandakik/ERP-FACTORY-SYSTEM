@@ -200,7 +200,9 @@ export function _prefetchBanner(slug: string): void {
       // A replaced/reverted banner may have finished its older fetch late.
       if (!missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url) _bannerBase64Cache[slug] = b64;
     })
-    .catch(() => {});
+    .catch(() => {
+      // Banner prefetch is a cache warm-up; labels fall back to the network URL.
+    });
 }
 
 export function setBannerTimestamps(ts: Record<string, number | null>, missingSlugs: string[] = []) {

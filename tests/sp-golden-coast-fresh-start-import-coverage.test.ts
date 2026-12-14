@@ -68,7 +68,7 @@ const containers = (w: FactoryWorld) =>
   ]);
 
 let requestSeq = 0;
-const post = (w: FactoryWorld, payload: unknown, key = `${w.tag}-R${++requestSeq}`) =>
+const post = (w: FactoryWorld, payload: string | object, key = `${w.tag}-R${++requestSeq}`) =>
   w.agent.post(URL).set("X-Idempotency-Key", key).send(payload);
 
 /**

@@ -7,7 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { ProductionTargetWeeklyBonusPaymentsPanel } from "@/pages/factory/productiontargets/ProductionTargetWeeklyBonusPaymentsPanel";
-import { renderPage, respond, type RenderedPage } from "../../pageHarness";
+import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { pinClock } from "./productionTargetsPage";
 import { ACCOUNTS, RECONCILE, WEEKLY_PAYMENTS, accounts, weeklyRows } from "./weeklyBonusFixtures";
@@ -18,7 +18,7 @@ vi.mock("@/lib/downloadBlob", () => ({ downloadBlob }));
 beforeEach(pinClock);
 afterEach(() => vi.useRealTimers());
 
-function mount(api?: Parameters<typeof renderPage>[1]["api"]): RenderedPage {
+function mount(api?: RenderPageOptions["api"]): RenderedPage {
   return renderPage(<ProductionTargetWeeklyBonusPaymentsPanel initialDate="2026-11-18" />, {
     appMode: "factory",
     axe: FACTORY_AXE,

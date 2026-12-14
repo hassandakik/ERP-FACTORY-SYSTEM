@@ -118,7 +118,7 @@ describe("ApplicationLanguageProvider", () => {
         })
     );
     // Hold the save open too, so its success cannot overwrite the late server value.
-    api.put("/api/language-preference", () => new Promise<Response>(() => {}));
+    api.put("/api/language-preference", () => new Promise<Response>(() => undefined));
     const { result } = renderHook(() => useApplicationLanguage(), { wrapper });
     await waitFor(() => expect(api.callsTo("GET", "/api/language-preference")).toHaveLength(1));
 
@@ -194,7 +194,7 @@ describe("ApplicationLanguageProvider", () => {
 
 describe("language hooks outside the provider", () => {
   it("useApplicationLanguage refuses to run without the provider", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => renderHook(() => useApplicationLanguage())).toThrow(/inside ApplicationLanguageProvider/);
     vi.restoreAllMocks();
   });

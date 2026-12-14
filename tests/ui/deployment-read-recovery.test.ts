@@ -7,7 +7,7 @@ const gateway = (status = 502) =>
     headers: { "Content-Type": "text/html" },
   });
 const ok = () => new Response("report");
-const delay = async () => {};
+const delay = async () => undefined;
 
 describe("deployment read recovery", () => {
   it("retries a GET export through a sequence of gateway errors", async () => {

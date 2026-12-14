@@ -20,7 +20,7 @@ import {
 
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: vi.fn() }));
 
-function openPos(api: (api: FakeApi) => void = () => {}, myLocations = [MAIN]) {
+function openPos(api: (api: FakeApi) => void = () => undefined, myLocations = [MAIN]) {
   return openTransferForm(
     { isPOS: true, posUser: { assignedLocationId: MAIN.id } },
     {
@@ -87,7 +87,7 @@ describe("POS stock transfer", () => {
   });
 
   it("lets a cashier with several locations switch the From location", async () => {
-    const page = openPos(() => {}, [MAIN, WAREHOUSE]);
+    const page = openPos(() => undefined, [MAIN, WAREHOUSE]);
     await page.user.click(await screen.findByRole("combobox", { name: "From" }));
     await page.user.click(await screen.findByRole("option", { name: WAREHOUSE.name }));
     await chooseItem(page, 0, OIL.name);

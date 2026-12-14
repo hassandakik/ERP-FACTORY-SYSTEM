@@ -14,6 +14,7 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { otherCompany } from "./helpers/voucherReadFixture";
 
@@ -21,7 +22,7 @@ const INTERNAL = "/api/supplier-profit-check/export-internal";
 
 async function readSheet(body: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(body);
+  await workbook.xlsx.load(toArrayBuffer(body));
   const sheet = workbook.getWorksheet("Analysis")!;
   const rows: unknown[][] = [];
   sheet.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
@@ -155,7 +156,7 @@ describe("supplier proforma export", () => {
       expect(res.status).toBe(200);
       expect(res.headers["content-disposition"]).toContain("proforma-PF-9.xlsx");
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res.body as Buffer);
+      await workbook.xlsx.load(toArrayBuffer(res.body as Buffer));
       const rows: unknown[][] = [];
       workbook.getWorksheet("Proforma")!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
       expect(rows.slice(4)).toEqual([

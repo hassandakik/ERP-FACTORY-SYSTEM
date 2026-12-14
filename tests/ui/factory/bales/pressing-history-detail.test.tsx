@@ -55,7 +55,7 @@ function response(query: URLSearchParams) {
     limit: 50,
     mode: detailed ? "detailed" : "condensed",
     asOf: "2026-11-10T10:00:00Z",
-  } as PressingReportResponse;
+  } as Omit<PressingReportResponse, "overview">;
   if (query.get("history") !== "complete") return body;
   const {rows: items, ...metadata} = body;
   return { companyId: 1, snapshotToken: "pressing-fixture", offset: 0, total: items.length, items, nextOffset: null, metadata };

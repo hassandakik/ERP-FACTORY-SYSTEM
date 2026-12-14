@@ -45,7 +45,7 @@ describe("Retail stock count — review and finalize", () => {
   });
 
   it("disables the transition buttons while one is being sent, so a double click sends once", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const page = openStockCount({
       api: (api) =>
         api.post(

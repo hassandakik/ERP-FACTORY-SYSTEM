@@ -31,7 +31,9 @@ async function loadNotificationSnapshot(companySet: Set<number>) {
     await client.query("COMMIT");
     return snapshot;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   } finally {
     client.release();

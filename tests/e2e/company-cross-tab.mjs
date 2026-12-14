@@ -223,7 +223,7 @@ try {
         delayedRequest = request;
         return;
       }
-      void request.continue().catch(() => {});
+      void request.continue().catch(() => undefined);
     };
     b.on("request", onRequest);
     try {
@@ -322,7 +322,7 @@ try {
       }))
       .catch((failure) => ({ error: String(failure) }));
     console.error("TAB " + name + " DIAGNOSTIC " + JSON.stringify(diagnostic));
-    await page.screenshot({ path: `${reportDir}/failed-tab-${name}.png` }).catch(() => {});
+    await page.screenshot({ path: `${reportDir}/failed-tab-${name}.png` }).catch(() => undefined);
   }
 } finally {
   report.finishedAt = new Date().toISOString();

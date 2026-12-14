@@ -95,11 +95,11 @@ try {
         const errors=[];page.on("pageerror",e=>errors.push(e.message));
         page.on("request",request=>{
           const url=new URL(request.url());
-          if(url.origin!==base) void request.abort().catch(()=>{});
+          if(url.origin!==base) void request.abort().catch(()=>undefined);
           else if(url.pathname.startsWith("/api/")) {
             const response=api(url,request.method(),restricted,factory);
-            void request.respond({status:response.status??200,contentType:"application/json",body:JSON.stringify(response.data)}).catch(()=>{});
-          } else void request.continue().catch(()=>{});
+            void request.respond({status:response.status??200,contentType:"application/json",body:JSON.stringify(response.data)}).catch(()=>undefined);
+          } else void request.continue().catch(()=>undefined);
         });
         if (factory) {
           await page.goto(base+"/factory/stock-query",{waitUntil:"domcontentloaded"});

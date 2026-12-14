@@ -19,7 +19,7 @@ function authMe401(): typeof window.fetch {
 describe("session expiry traffic quiescence", () => {
   beforeEach(() => {
     _testOnly_resetSessionExpired();
-    _testOnly_setRedirectFn(() => {});
+    _testOnly_setRedirectFn(() => undefined);
   });
 
   it("blocks protected traffic and cancels active queries after confirmed expiry", async () => {

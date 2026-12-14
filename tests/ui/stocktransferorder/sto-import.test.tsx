@@ -19,8 +19,8 @@ vi.mock("@/lib/downloadBlob", () => ({
 const pdf = vi.hoisted(() => ({ saved: [] as string[], tables: [] as unknown[] }));
 vi.mock("jspdf", () => ({
   jsPDF: class {
-    setFontSize() {}
-    text() {}
+    setFontSize = vi.fn();
+    text = vi.fn();
     save(name: string) {
       pdf.saved.push(name);
     }

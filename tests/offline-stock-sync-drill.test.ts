@@ -27,6 +27,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
 }));
 
 import { capturePhase9StockAdjustTx } from "../server/edge/stockOutbox";
+import type { Phase9EventHandler } from "../server/edge/cloudEventStore.mjs";
 import {
   applyPendingStagedEvents,
   getPhase9AppliedReceipts,
@@ -87,11 +88,19 @@ const CLOUD_FIXTURE = `
   INSERT INTO drill_balance VALUES (5, 1, 25), (5, 2, 8);
 `;
 
+/** The quick-adjust payload fields the drill handler reads. */
+type DrillPayload = {
+  stockItemId: number;
+  direction: "add" | "subtract";
+  quantity: string;
+  businessDate: string;
+};
+
 /** Stand-in for the real quick-adjust replay: same delta + below-zero rule. */
-const stockHandler = {
+const stockHandler: Phase9EventHandler = {
   async authorize() {},
-  async apply(client: PoolClient, event: any, context: { overrideConflicts: readonly string[] }) {
-    const p = event.payload;
+  async apply(client: PoolClient, event, context: { readonly overrideConflicts: readonly string[] }) {
+    const p = event.payload as DrillPayload;
     const prior = await client.query("SELECT id FROM drill_movement WHERE operation_id = $1", [event.operationId]);
     if (prior.rows.length) {
       return { outcome: "already-present", cloudRef: prior.rows[0].id, businessDate: p.businessDate };
@@ -115,7 +124,7 @@ const stockHandler = {
     );
     return { outcome: "cloud-applied", cloudRef: inserted.rows[0].id, businessDate: p.businessDate };
   },
-  async verify(client: PoolClient, event: any, result: { cloudRef: number }) {
+  async verify(client: PoolClient, event, result: { cloudRef: number }) {
     const check = await client.query("SELECT 1 FROM drill_movement WHERE id = $1 AND operation_id = $2", [
       result.cloudRef,
       event.operationId,
@@ -125,21 +134,26 @@ const stockHandler = {
 };
 const handlers = { [PHASE9_STOCK_ADJUST_KIND]: stockHandler };
 
-function cloudTransport(cloud: Pool) {
-  return async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
+function cloudTransport(cloud: Pool): typeof fetch {
+  return async (input: string | URL | Request, init?: RequestInit) => {
+    // The relay always posts a signed Buffer body to a string URL with plain headers.
+    const url = String(input);
+    const sentBody = init!.body as Buffer;
+    const headers = init!.headers as Record<string, string>;
     verifyStageSignature(
-      init.body,
-      init.headers["X-Factory-Sync-Timestamp"],
-      init.headers["X-Factory-Sync-Signature"],
+      sentBody,
+      headers["X-Factory-Sync-Timestamp"],
+      headers["X-Factory-Sync-Signature"],
       KEY,
       Date.now() / 1000,
       EVENT_STAGE_SIGNATURE_DOMAIN
     );
-    const body = JSON.parse(init.body.toString("utf8"));
+    const body = JSON.parse(sentBody.toString("utf8"));
     const result = url.endsWith(EDGE_EVENT_STAGE_PATH)
       ? await stagePhase9Events(cloud, body, SITE)
       : await getPhase9AppliedReceipts(cloud, body, SITE);
-    return { ok: true, status: 200, json: async () => result };
+    // Only ok/status/json are read by the relay.
+    return { ok: true, status: 200, json: async () => result } as Response;
   };
 }
 

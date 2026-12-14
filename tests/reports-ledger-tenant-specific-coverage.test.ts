@@ -51,21 +51,31 @@ function handler(path: string): Handler {
   return handlers.get(path)!;
 }
 
+/** The ledger report fields these assertions read. */
+interface LedgerReportBody {
+  vouchers?: unknown[];
+  totals?: unknown;
+  openingBalance?: unknown;
+  rentServiceMonthPreview?: unknown;
+  grandTotal?: unknown;
+  message?: unknown;
+}
+
 async function call(path: string, companyId: number, params: Record<string, string>, query = {}) {
   let status = 200;
-  let body: any;
+  let body: LedgerReportBody | undefined;
   const res = {
     status: (code: number) => {
       status = code;
       return res;
     },
     json: (value: unknown) => {
-      body = value;
+      body = value as LedgerReportBody;
       return res;
     },
   };
   await handler(path)({ params, query, session: { currentCompanyId: companyId } }, res);
-  return { status, body };
+  return { status, body: body as LedgerReportBody };
 }
 
 const SUMMARY = "/api/reports/ledger-monthly-summary/:accountId";

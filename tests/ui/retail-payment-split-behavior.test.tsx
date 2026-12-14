@@ -87,7 +87,7 @@ describe("RetailPaymentPanel Split", () => {
 
   it("offers customer credit only when a customer is selected", () => {
     const { unmount } = render(
-      <Harness total={10} initial={[{ method: "cash", amount: 10, tenderedAmount: 10 }]} onChange={() => {}} />
+      <Harness total={10} initial={[{ method: "cash", amount: 10, tenderedAmount: 10 }]} onChange={() => undefined} />
     );
     fireEvent.click(screen.getByRole("combobox", { name: /payment account/i }));
     expect(screen.queryByRole("option", { name: /customer credit/i })).toBeNull();
@@ -97,7 +97,7 @@ describe("RetailPaymentPanel Split", () => {
         total={10}
         initial={[{ method: "cash", amount: 10, tenderedAmount: 10 }]}
         canUseCredit
-        onChange={() => {}}
+        onChange={() => undefined}
       />
     );
     fireEvent.click(screen.getByRole("combobox", { name: /payment account/i }));

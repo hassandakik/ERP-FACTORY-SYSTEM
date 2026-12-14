@@ -85,7 +85,7 @@ it("opens every directory row for native find and print, then restores viewport 
     observe(element: Element) {
       observers.set(element, this.callback);
     }
-    disconnect() {}
+    disconnect = vi.fn();
   }
   vi.stubGlobal("IntersectionObserver", Observer);
   try {
@@ -124,7 +124,7 @@ it("rejects a statement page decoded after a company switch", async () => {
   const { fetchAccountStatementChunk } = await import("@/lib/accountStatementContinuousClient");
   const { activateCompanyCacheScope, beginCompanyCacheTransition, _testOnly_resetCompanyCacheScope } =
     await import("@/lib/companyCacheScope");
-  let finish: (data: unknown) => void = () => {};
+  let finish: (data: unknown) => void = () => undefined;
   const decoding = new Promise((resolve) => {
     finish = resolve;
   });

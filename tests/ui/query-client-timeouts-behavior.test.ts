@@ -172,7 +172,7 @@ describe("global caches", () => {
       },
       retry: false,
     });
-    const unsubscribe = observer.subscribe(() => {});
+    const unsubscribe = observer.subscribe(() => undefined);
 
     await vi.waitFor(() => expect(client.queryClient.getQueryData(["/api/recover"])).toEqual(["ok"]));
     expect(attempts).toBe(2);
@@ -190,7 +190,7 @@ describe("global caches", () => {
       queryFn: failing,
       retry: false,
     });
-    const unsubscribe = observer.subscribe(() => {});
+    const unsubscribe = observer.subscribe(() => undefined);
 
     await vi.waitFor(() => expect(observer.getCurrentResult().status).toBe("error"));
     await new Promise((resolve) => setTimeout(resolve, 80));
@@ -209,8 +209,8 @@ describe("global caches", () => {
       throw abortError();
     });
 
-    await client.queryClient.fetchQuery({ queryKey: ["/api/fails"], queryFn: failing, retry: false }).catch(() => {});
-    await client.queryClient.fetchQuery({ queryKey: ["/api/aborts"], queryFn: aborting, retry: false }).catch(() => {});
+    await client.queryClient.fetchQuery({ queryKey: ["/api/fails"], queryFn: failing, retry: false }).catch(() => undefined);
+    await client.queryClient.fetchQuery({ queryKey: ["/api/aborts"], queryFn: aborting, retry: false }).catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 80));
 
     expect(failing).toHaveBeenCalledTimes(1);
@@ -232,7 +232,7 @@ describe("global caches", () => {
           },
         })
         .execute(undefined)
-        .catch(() => {});
+        .catch(() => undefined);
     }
 
     expect(toast.mock.calls.map(([arg]) => arg.description)).toEqual([

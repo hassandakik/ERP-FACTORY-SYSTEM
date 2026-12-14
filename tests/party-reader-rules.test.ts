@@ -58,7 +58,7 @@ const fakeApp = new Proxy(
   }
 ) as never;
 
-async function call(route: string, req: Record<string, unknown>) {
+async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
@@ -77,7 +77,7 @@ async function call(route: string, req: Record<string, unknown>) {
     locals: {} as Record<string, unknown>,
   };
   await handler({ params: {}, query: {}, headers: {}, body: {}, ...req }, res);
-  return { statusCode, body: body as any };
+  return { statusCode, body: body as TBody };
 }
 
 let erpCompanyId: number;
@@ -365,13 +365,13 @@ describe("soft-deleted vouchers", () => {
   const session = () => ({ session: { factoryCompanyId, currentCompanyId: factoryCompanyId } });
 
   it("are excluded from the factory customers list", async () => {
-    const { body } = await call("GET /api/factory/customers", session());
+    const { body } = await call<Array<{ id: number }>>("GET /api/factory/customers", session());
     // 40 receipt; the deleted 25 and the 15 posted to another ledger do not count.
     expect(body.find((c: { id: number }) => c.id === fCustomer)).toMatchObject({ balance: 40, balanceSide: "Cr" });
   });
 
   it("are excluded from the factory customer statement, as are customer-tagged lines on other accounts", async () => {
-    const { body } = await call("GET /api/factory/customers/:id/statement", {
+    const { body } = await call<{ balanceHistory: unknown[] }>("GET /api/factory/customers/:id/statement", {
       ...session(),
       params: { id: String(fCustomer) },
     });
@@ -380,13 +380,13 @@ describe("soft-deleted vouchers", () => {
   });
 
   it("are excluded from factory supplier balances", async () => {
-    const single = await call("GET /api/factory/suppliers/:id/balance", {
+    const single = await call<{ outstandingUsd: unknown }>("GET /api/factory/suppliers/:id/balance", {
       ...session(),
       params: { id: String(fSupplier) },
     });
     expect(single.body.outstandingUsd).toBe(-100);
 
-    const list = await call("GET /api/factory/suppliers/with-balances", session());
+    const list = await call<Array<{ id: number }>>("GET /api/factory/suppliers/with-balances", session());
     expect(list.body.find((s: { id: number }) => s.id === fSupplier)).toMatchObject({ totalValue: "-100.00" });
   });
 });
@@ -419,7 +419,8 @@ describe("customer ledger readers", () => {
       customerId: custUnlinked,
       companyId: erpCompanyId,
       pagination: { page: 1, limit: 50, offset: 0 },
-      dates: { rawStart: "2026-09-05", effectiveEndDate: "2026-09-30", asOfDate: "2026-09-30" },
+      // The customer statement reader does not use businessDate (no future-dated flagging here).
+      dates: { rawStart: "2026-09-05", effectiveEndDate: "2026-09-30", asOfDate: "2026-09-30", businessDate: "2026-09-30" },
     });
     expect(page.transactions).toHaveLength(1);
     expect(page.transactions[0]).toMatchObject({ creditAmount: "30.00" });

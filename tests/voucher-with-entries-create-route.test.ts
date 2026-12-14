@@ -52,7 +52,7 @@ function voucherNumber(): string {
   return `${TEST_PREFIX}-V${seq}`;
 }
 
-async function postWithEntries(body: unknown) {
+async function postWithEntries(body: string | object) {
   return agent.post("/api/vouchers/with-entries").send(body);
 }
 

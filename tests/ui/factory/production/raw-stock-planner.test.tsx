@@ -186,7 +186,7 @@ describe("Fixed Production Planner", () => {
   });
 
   it("downloads the saved plan as a PNG", async () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const { dialog, page } = await openPlanner({ plan: { ...OPEN_PLAN, locked: true } });
     await page.user.click(within(dialog).getByTestId("button-fixed-production-download-image"));
     await waitFor(() => expect(click).toHaveBeenCalledTimes(1));

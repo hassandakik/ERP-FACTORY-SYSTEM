@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../../server/lib/bufferCompatibility";
 import { canSeePosExcelFinancials } from "../../client/src/pages/pos/hooks/posExcelPermissions";
 import { columnsFromOperationalRows, exportOperationalWorkbook } from "../../client/src/lib/operationalExcelExport";
 import { buildUniversalExcelWorkbook, type UniversalExcelWorkbookSpec } from "../../shared/universal-excel/engine";
@@ -70,7 +71,7 @@ describe("Phase 5 operational workbook adapter", () => {
     const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
     expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(bytes);
+    await reopened.xlsx.load(toArrayBuffer(bytes));
     expect(reopened.getWorksheet("Stock")!.getCell("A6").value).toBe("0000123");
     expect(reopened.getWorksheet("Stock")!.getCell("C6").value).toBe(24.5);
   });

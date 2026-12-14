@@ -14,6 +14,10 @@
  *  - the authenticated shell shows a loading state (not a page) while factory
  *    access is pending, and a recovery state when it failed to load
  */
+import type { ReactNode } from "react";
+
+/** Props of the stand-in components below that only render their children. */
+type ChildrenProps = { children?: ReactNode };
 import React, { Suspense } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -436,7 +440,7 @@ const companyState = vi.hoisted(() => ({
 vi.mock("@/app/useAuthenticatedAppData", () => ({ useAuthenticatedAppData: () => appData.current }));
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => companyState.current,
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: ChildrenProps) => <>{children}</>,
 }));
 vi.mock("@/hooks/use-mobile-performance-lifecycle", () => ({ useMobilePerformanceLifecycle: () => {} }));
 vi.mock("@/hooks/use-ws-invalidation", () => ({ useWsInvalidation: () => {} }));

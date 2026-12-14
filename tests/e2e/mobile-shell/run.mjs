@@ -268,7 +268,7 @@ try {
     await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }))
   );
 
-  await page.waitForFunction(() => true, { timeout: 1000 }).catch(() => {});
+  await page.waitForFunction(() => true, { timeout: 1000 }).catch(() => undefined);
   const beforeLogin = api.requests.slice();
   check(
     "the session check goes to the production API, not the WebView origin",
@@ -337,7 +337,7 @@ try {
     diagnostics.text = await page.evaluate(() => document.body?.innerText.slice(0, 600) ?? null).catch(() => null);
   }
 } finally {
-  if (browser) await browser.close().catch(() => {});
+  if (browser) await browser.close().catch(() => undefined);
   for (const server of servers) server.close();
   rmSync(workDir, { recursive: true, force: true });
 }

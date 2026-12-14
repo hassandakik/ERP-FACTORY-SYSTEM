@@ -383,7 +383,11 @@ describe("Factory to Retail sack source persistence", () => {
         ).rejects.toThrow(/already booked|not the original/);
         receiptRequest = { expectedVersion: 1, adoptPayableVoucherId: voucherId, confirmExistingPayable: true };
       }
-      const confirmed = await confirm(receiptRequest);
+      // A first confirmation returns the saved receipt metadata, voucher and version included.
+      const confirmed = (await confirm(receiptRequest)) as Awaited<ReturnType<typeof confirm>> & {
+        voucherId: number;
+        version: number;
+      };
       await expect(confirm(receiptRequest)).resolves.toMatchObject({ replayed: true });
       expect(confirmed).toMatchObject({ status: "pending", receiptKind: "factory", baseTotal: payableCost + "0000" });
       const [actual] = await w.q(

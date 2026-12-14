@@ -136,7 +136,7 @@ describe("V5 Create Proforma page", () => {
   });
 
   it("sends named loading containers and warns about the shortage first", async () => {
-    let release: (value: object) => void = () => {};
+    let release: (value: object) => void = () => undefined;
     const created = new Promise<object>((resolve) => (release = resolve));
     const page = openCreate({ api: (api) => api.post(CREATE_URL, () => created) });
     await screen.findByTestId("row-v5-create-A1");

@@ -1,3 +1,14 @@
+import type { ComponentProps, ReactNode } from "react";
+
+/** Props of the stand-in components below that only render their children. */
+type ChildrenProps = { children?: ReactNode };
+/** The useMutation options these page tests drive through the stubbed hook. */
+type MutationConfig = {
+  mutationFn: (value?: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value?: unknown) => void;
+  onError?: (error: unknown) => void;
+  onSettled?: () => void;
+};
 import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +21,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me") return { data: { role: "Developer" } };
     if (root === "/api/locations") {
@@ -40,9 +51,9 @@ vi.mock("@tanstack/react-query", () => ({
     }
     return { data: [], isLoading: false };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfig) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -81,7 +92,7 @@ vi.mock("@/lib/excelHelper", () => ({
   readFile: vi.fn(),
   read: vi.fn(),
 }));
-vi.mock("wouter", () => ({ Link: ({ children }: any) => <>{children}</> }));
+vi.mock("wouter", () => ({ Link: ({ children }: ChildrenProps) => <>{children}</> }));
 vi.mock("@/pages/settings/BulkRenameTab", () => ({
   BulkRenameTab: () => <div data-testid="bulk-rename-dialog">Bulk rename open</div>,
 }));
@@ -94,13 +105,13 @@ vi.mock("@/pages/settings/datatoolstab/components/MergeStockItemsLauncher", () =
 
 const SelectContext = createContext<((value: string) => void) | null>(null);
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
+  Select: ({ children, onValueChange }: { children?: ReactNode; onValueChange?: (value: string) => void }) => (
     <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
   ),
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => {
+  SelectTrigger: ({ children, ...props }: ComponentProps<"div">) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: { placeholder?: ReactNode }) => <span>{placeholder}</span>,
+  SelectContent: ({ children }: ChildrenProps) => <div>{children}</div>,
+  SelectItem: ({ children, value }: { children?: ReactNode; value?: string }) => {
     const onValueChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onValueChange?.(value)}>
@@ -152,7 +163,7 @@ describe("ERP data tools behavior", () => {
     expect(screen.queryByTestId("button-fix-cost-prices")).not.toBeInTheDocument();
     expect(
       harness.apiRequest.mock.calls.some(
-        ([method, url]: [string, string]) => method === "POST" && url === "/api/sales-report/recalculate-costs"
+        ([method, url]: unknown[]) => method === "POST" && url === "/api/sales-report/recalculate-costs"
       )
     ).toBe(false);
   });

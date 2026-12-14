@@ -207,7 +207,7 @@ describe("useAccountDisplayOrder", () => {
     api.put("/api/accounts/display-layout", respond(500, { message: "Database unavailable" }));
     const { result } = await renderArranger();
     // Hold the refetch that follows the failure, so only the rollback can restore the order.
-    api.get("/api/accounts/display-layout", () => new Promise(() => {}));
+    api.get("/api/accounts/display-layout", () => new Promise(() => undefined));
 
     act(() => result.current.swap("l:cash", "l:bank"));
 

@@ -168,7 +168,10 @@ function handleLegacyBackClick(event: MouseEvent): void {
  * behavior without relying on every individual page to be patched forever.
  */
 export function installErpNavigationHistory(scope?: string): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined")
+    return () => {
+      // Server render: no history listeners were installed, so there is nothing to remove.
+    };
 
   installCount += 1;
   if (installCount > 1) {

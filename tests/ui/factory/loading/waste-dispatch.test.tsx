@@ -16,8 +16,8 @@ class OnScreenObserver {
   observe() {
     this.callback([{ isIntersecting: true }]);
   }
-  disconnect() {}
-  unobserve() {}
+  disconnect = vi.fn();
+  unobserve = vi.fn();
 }
 
 beforeEach(() => {

@@ -43,7 +43,10 @@ export function startScreenFeedSession(refs: ScreenFeedRefs): () => void {
   const { lastSentPointerRef, lastInteractionAtRef } = refs;
   busyRef.current = false;
   const tabId = getRemoteSupportTabId();
-  if (!tabId) return () => {};
+  if (!tabId)
+    return () => {
+      // No remote-support tab id: nothing was started, so there is nothing to tear down.
+    };
   const session: ScreenFeedSession = { disposed: false, lastObservedHref: window.location.href };
   const { clickBuffer, trackedScrollElements, clearCaptureTimer } = screenFeedCaptureTimer(
     captureTimerRef,

@@ -1,10 +1,39 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+
+interface ReadBuilder {
+  from: Mock<() => ReadBuilder>;
+  where: Mock<() => ReadBuilder>;
+  for: Mock<() => Promise<unknown[]>>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+interface WriteBuilder {
+  values: Mock<() => Promise<unknown[]>>;
+  set: Mock<() => WriteBuilder>;
+  where: Mock<() => Promise<unknown[]>>;
+}
+interface DbDouble {
+  execute: Mock<() => Promise<{ rows: unknown[] }>>;
+  select: Mock<() => ReadBuilder>;
+  insert: Mock<() => WriteBuilder>;
+  delete: Mock<() => WriteBuilder>;
+  update: Mock<() => WriteBuilder>;
+  transaction: Mock<(fn: (tx: DbDouble) => Promise<unknown>) => Promise<unknown>>;
+}
+/** The slices of a request and response the mocked role guard touches. */
+interface GuardRequest {
+  user?: { role?: string };
+}
+interface GuardResponse {
+  status(code: number): { json(body: unknown): unknown };
+}
 
 const h = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
   const executeResults: { rows: unknown[] }[] = [];
   const makeRead = (result: unknown[]) => {
-    const builder: any = {
+    const builder: ReadBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       for: vi.fn(() => Promise.resolve(result)),
@@ -14,20 +43,20 @@ const h = vi.hoisted(() => {
     return builder;
   };
   const makeWrite = () => {
-    const builder: any = {
+    const builder: WriteBuilder = {
       values: vi.fn(async () => []),
       set: vi.fn(() => builder),
       where: vi.fn(async () => []),
     };
     return builder;
   };
-  const db: any = {
+  const db: DbDouble = {
     execute: vi.fn(async () => executeResults.shift() ?? { rows: [] }),
     select: vi.fn(() => makeRead(selectResults.shift() ?? [])),
     insert: vi.fn(() => makeWrite()),
     delete: vi.fn(() => makeWrite()),
     update: vi.fn(() => makeWrite()),
-    transaction: vi.fn(async (fn: (tx: any) => Promise<unknown>) => fn(db)),
+    transaction: vi.fn(async (fn: (tx: DbDouble) => Promise<unknown>) => fn(db)),
   };
   return {
     db,
@@ -60,11 +89,13 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("../server/auth", () => ({
-  requireAuth: (_req: any, _res: any, next: () => void) => next(),
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
   requireRole:
     (...allowed: string[]) =>
-    (req: any, res: any, next: () => void) =>
-      allowed.includes(req.user?.role) ? next() : res.status(403).json({ message: "Forbidden" }),
+    (req: GuardRequest, res: GuardResponse, next: () => void) =>
+      req.user?.role !== undefined && allowed.includes(req.user.role)
+        ? next()
+        : res.status(403).json({ message: "Forbidden" }),
 }));
 vi.mock("../server/db", () => ({ db: h.db }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
@@ -95,16 +126,7 @@ vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: h.aud
 
 import { registerFinalizedLoadingReturnRoutes } from "../server/routes/factory/customer-orders/bale-scanning/finalized-returns";
 
-type Handler = (req: any, res: any, next: () => void) => unknown;
-const routes = new Map<string, Handler[]>();
-const app: any = {
-  get: (path: string, ...handlers: Handler[]) => {
-    routes.set("GET " + path, handlers);
-  },
-  post: (path: string, ...handlers: Handler[]) => {
-    routes.set("POST " + path, handlers);
-  },
-};
+const { app, routes } = createRouteRecorderApp();
 registerFinalizedLoadingReturnRoutes(app);
 
 async function apply(
@@ -116,12 +138,12 @@ async function apply(
     expectedTotal?: string;
   } = {}
 ) {
-  const req: any = {
+  const req = {
     params: {},
     query: {},
     headers: { "accept-language": "en" },
-    user: { role: options.role || "Admin" },
-    session: { factoryCompanyId: 10, userId: 17, username: "tester" },
+    user: { role: options.role || "Admin" } as Request["user"],
+    session: { factoryCompanyId: 10, userId: "17", username: "tester" } as Request["session"],
     body: {
       orderId: 91,
       baleIds: options.baleIds ?? [5],
@@ -129,10 +151,9 @@ async function apply(
       confirmReturn: options.confirmReturn ?? true,
       expectedTotal: options.expectedTotal ?? "100.00",
     },
-  };
-  const res: any = {
-    statusCode: 200,
-    body: null,
+  } as Request;
+  const res = withResponseExtras({ statusCode: 200 }, { body: null as unknown });
+  Object.assign(res, {
     status(status: number) {
       res.statusCode = status;
       return res;
@@ -141,7 +162,7 @@ async function apply(
       res.body = body;
       return res;
     },
-  };
+  });
   for (const handler of routes.get("POST /api/factory/finalized-sale-returns/apply") ?? []) {
     let advanced = false;
     await handler(req, res, () => {

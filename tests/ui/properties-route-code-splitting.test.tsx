@@ -86,7 +86,9 @@ for (const [name, modulePath] of [
 }
 
 function client() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
+  });
 }
 
 function mount(element: React.ReactElement, path = "/properties/daybook") {

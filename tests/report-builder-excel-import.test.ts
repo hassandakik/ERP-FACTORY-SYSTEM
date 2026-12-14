@@ -20,7 +20,7 @@ async function fixture() {
   sheet.views = [{ state: "frozen", xSplit: 1, ySplit: 1 }];
   sheet.addConditionalFormatting({
     ref: "B2:B3",
-    rules: [{ type: "expression", formulae: ["B2>0"], style: { font: { bold: true } } }],
+    rules: [{ type: "expression", priority: 1, formulae: ["B2>0"], style: { font: { bold: true } } }],
   });
   const hidden = wb.addWorksheet("Private Hidden");
   hidden.state = "veryHidden";

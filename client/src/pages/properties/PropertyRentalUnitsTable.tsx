@@ -97,10 +97,11 @@ export function PropertyRentalUnitsTable({
                       <Checkbox
                         checked={selectedContractIds.has(contract.id)}
                         onCheckedChange={() =>
-                          toggleSelect(contract.id, { stopPropagation: () => {} } as React.MouseEvent<
-                            Element,
-                            MouseEvent
-                          >)
+                          toggleSelect(contract.id, {
+                            stopPropagation: () => {
+                              // The checkbox cell already stops propagation of the row click.
+                            },
+                          } as React.MouseEvent<Element, MouseEvent>)
                         }
                         data-testid={`checkbox-unit-${u.id}`}
                         aria-label={`Select ${u.unitNumber}`}

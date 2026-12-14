@@ -111,7 +111,9 @@ export function registerRemoteControlCommandRoutes(app: Express) {
     if (!sessionId || !tabId) {
       return res.status(400).json({ message: "A support session and browser tab are required." });
     }
-    let unsubscribe = () => {};
+    let unsubscribe = () => {
+      // Placeholder until the subscription below is created.
+    };
     try {
       unsubscribe = subscribeRemoteMouseCommands({
         sessionId,

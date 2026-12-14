@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { buildUniversalExcelWorkbook, type UniversalExcelWorkbookSpec } from "../shared/universal-excel/engine";
 
 function spec(mode: UniversalExcelWorkbookSpec["mode"] = "report"): UniversalExcelWorkbookSpec {
@@ -59,7 +60,7 @@ describe("report currency and semantic numeric formats", () => {
   it("persists semantic formats and unmodified numbers in detail and both total rows", async () => {
     const { workbook } = buildUniversalExcelWorkbook(spec());
     const restored = new ExcelJS.Workbook();
-    await restored.xlsx.load(Buffer.from(await workbook.xlsx.writeBuffer()));
+    await restored.xlsx.load(toArrayBuffer(Buffer.from(await workbook.xlsx.writeBuffer())));
     const ws = restored.getWorksheet("Typed")!;
     expect(ws.getCell("A7").value).toBe("001278");
     expect(ws.getCell("B7").numFmt).toBe("#,##0;-#,##0;0");

@@ -46,7 +46,7 @@ function HeaderHarness({ total }: { total: number }) {
         isPosRole={false}
         locations={[]}
         selectedLocation={null}
-        setSelectedLocation={() => {}}
+        setSelectedLocation={() => undefined}
         paymentAccounts={accounts}
         settlementAccount={selection}
         setSettlementAccount={setSelection}

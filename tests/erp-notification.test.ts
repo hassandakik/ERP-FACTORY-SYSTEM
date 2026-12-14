@@ -3,7 +3,7 @@ import { deferred, notificationRouteHarness, runNotificationHandler } from "./he
 import { PostingValidationError } from "../server/services/accounting/postingValidationError";
 
 const h = vi.hoisted(() => ({
-  dispatch: vi.fn(async (_input: Record<string, unknown>) => {}),
+  dispatch: vi.fn(async (_input: Record<string, unknown>) => undefined),
   transaction: vi.fn(),
   selectResults: [] as unknown[][],
   ruleCompanies: [] as Array<{ companyId: number }>,
@@ -52,12 +52,12 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
   getCurrentExchangeRate: async () => 1,
   snapshotVoucherEntries: async (entries: unknown[]) => entries,
   buildVoucherChangesForCreate: () => ({}),
-  logAudit: async () => {},
+  logAudit: async () => undefined,
 }));
 vi.mock("../server/routes/intercompany-notification/intercompanyNotificationRoutes", () => ({
-  triggerIntercompanyNotifications: async () => {},
+  triggerIntercompanyNotifications: async () => undefined,
 }));
-vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => {} }));
+vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => undefined }));
 vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertApprovedZmwVoucherRate: async () => null,
 }));
@@ -72,7 +72,7 @@ vi.mock("../server/services/accounting/database-posting-dependencies/databasePos
   createDatabasePostingDependencies: () => ({}),
 }));
 vi.mock("../server/services/accounting/employeeBalancePosting", () => ({
-  applyEmployeeBalanceDeltasTx: async () => {},
+  applyEmployeeBalanceDeltasTx: async () => undefined,
 }));
 vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal", () => ({
   matchGoldenCoastOwnerWithdrawalJournal: async () => null,
@@ -80,8 +80,8 @@ vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJo
 vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM: "GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM",
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE: "Confirm the template",
-  syncJournalToOrderCharge: async () => {},
-  writeFactoryDaybook: async () => {},
+  syncJournalToOrderCharge: async () => undefined,
+  writeFactoryDaybook: async () => undefined,
   postingStatus: () => 400,
 }));
 vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
@@ -90,7 +90,7 @@ vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", (
 }));
 vi.mock("../server/services/accounting/journalVoucherPosting", () => ({
   postJournalVoucherTx: h.postJournalVoucher,
-  checkJournalVoucherInput: () => {},
+  checkJournalVoucherInput: () => undefined,
   JournalVoucherInputError: class extends Error {},
 }));
 vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
@@ -104,7 +104,7 @@ vi.mock("../server/services/accounting/voucher/voucherWithEntriesCreate", () => 
 vi.mock("../server/services/accounting/centralGenericVoucherCreate", () => ({
   postCentralGenericVoucherTx: h.postCentralVoucher,
 }));
-vi.mock("../server/edge/edgeVoucherOutbox", () => ({ captureEdgeVoucherTx: async () => {} }));
+vi.mock("../server/edge/edgeVoucherOutbox", () => ({ captureEdgeVoucherTx: async () => undefined }));
 vi.mock("../server/services/scheduler/overdueCustomerQuery", () => ({
   loadOverdueCustomerBalances: h.loadOverdueBalances,
 }));

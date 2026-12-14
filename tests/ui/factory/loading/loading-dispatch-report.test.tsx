@@ -167,7 +167,7 @@ describe("Dispatch report", () => {
 
   it("prints a frozen closure manifest for one trip", async () => {
     window.history.replaceState(null, "", "/?closureId=91");
-    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
     const page = openReport("/factory/sales/loading/dispatch/42/7/report", {
       api: (api) =>
         api.get(

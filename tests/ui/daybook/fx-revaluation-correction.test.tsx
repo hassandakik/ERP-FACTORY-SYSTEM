@@ -221,7 +221,7 @@ describe("FX revaluation correction dialog", () => {
   });
 
   it("closes through the Close button", async () => {
-    const { page, dialog, onOpenChange } = open(() => {});
+    const { page, dialog, onOpenChange } = open(() => undefined);
     await page.user.click(within(dialog).getAllByRole("button", { name: "Close" })[0]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });

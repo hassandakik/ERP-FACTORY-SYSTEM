@@ -163,7 +163,9 @@ describe("resolvePosSaleCurrency", () => {
 
 describe("usePosWhatsApp after a sale", () => {
   it("marks the stock send not configured when the shop has no group, and clears it for the next sale", () => {
-    const { result } = renderHook(() => usePosWhatsApp({ activeLocation: SHOP, savedSale: null, toast: () => {} }));
+    const { result } = renderHook(() =>
+      usePosWhatsApp({ activeLocation: SHOP, savedSale: null, toast: () => undefined })
+    );
     expect(result.current.stock.status).toBe("idle");
     act(() => result.current.afterNewSale(null));
     expect(result.current.stock.status).toBe("not_configured");

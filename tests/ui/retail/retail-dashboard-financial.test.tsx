@@ -83,8 +83,8 @@ describe("Retail dashboard — accounting mapping", () => {
     openFinancial({
       api: (api) =>
         api
-          .get(SETTINGS_URL, () => new Promise(() => {}))
-          .get("/api/retail/financial/reconciliation", () => new Promise(() => {})),
+          .get(SETTINGS_URL, () => new Promise(() => undefined))
+          .get("/api/retail/financial/reconciliation", () => new Promise(() => undefined)),
     });
     expect(await screen.findByText("Loading accounting mapping…")).toBeInTheDocument();
     expect(screen.getByText("Loading reconciliation…")).toBeInTheDocument();

@@ -497,7 +497,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
 
   describe("Exact Voucher Reversal Double Submit", () => {
     it("derives deterministic reversal idempotency key and prevents duplicate reversal", async () => {
-      const originalVoucher: LockedVoucherForReversal = {
+      const originalVoucher = {
         voucher: {
           id: 55,
           companyId: 1,
@@ -545,7 +545,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       };
 
       const loader: VoucherReversalLoader = {
-        loadOriginalForUpdate: vi.fn(async () => originalVoucher),
+        loadOriginalForUpdate: vi.fn(async (): Promise<LockedVoucherForReversal | null> => originalVoucher),
       };
 
       const existingReversal = {

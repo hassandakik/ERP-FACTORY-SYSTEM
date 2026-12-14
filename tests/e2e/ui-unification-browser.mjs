@@ -299,12 +299,14 @@ async function runScenario(browser, baseUrl, scenario, viewport, theme) {
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (url.origin !== baseUrl) {
-      void request.abort().catch(() => {});
+      void request.abort().catch(() => undefined);
     } else if (url.pathname.startsWith("/api/")) {
       const { status = 200, data } = apiFixture(url, request, scenario, fixture);
-      void request.respond({ status, contentType: "application/json", body: JSON.stringify(data) }).catch(() => {});
+      void request
+        .respond({ status, contentType: "application/json", body: JSON.stringify(data) })
+        .catch(() => undefined);
     } else {
-      void request.continue().catch(() => {});
+      void request.continue().catch(() => undefined);
     }
   });
 

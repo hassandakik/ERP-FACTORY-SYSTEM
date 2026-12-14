@@ -177,7 +177,9 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
 
       // Fire-and-forget: auto-rerun FIFO allocation if a Loans account was touched
       if (entry.ledgerAccountId && req.session.currentCompanyId) {
-        autoReallocateLoansAccounts(req.session.currentCompanyId, [entry.ledgerAccountId]).catch(() => {});
+        autoReallocateLoansAccounts(req.session.currentCompanyId, [entry.ledgerAccountId]).catch(() => {
+          // Fire-and-forget FIFO re-allocation; the entry is already saved and allocation re-runs on the next posting.
+        });
       }
 
       res.json(entry);

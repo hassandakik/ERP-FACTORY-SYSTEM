@@ -58,7 +58,9 @@ export function useChatConversationData() {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ receiverId: selectedUserId, isTyping: typing }),
-      }).catch(() => {});
+      }).catch(() => {
+        // Typing indicators are ephemeral; a lost signal is replaced by the next keystroke.
+      });
     },
     [selectedUserId]
   );

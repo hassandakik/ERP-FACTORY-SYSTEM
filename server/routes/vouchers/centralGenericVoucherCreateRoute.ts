@@ -86,12 +86,16 @@ async function createCentralGenericVoucher(req: Request, res: Response, next: Ne
         posted.voucher.description,
         posted.entries.map((entry) => entry.ledgerAccountId),
         posted.voucher.voucherType
-      ).catch(() => {});
+      ).catch(() => {
+        // Notifications are best-effort; the voucher is already posted.
+      });
 
       autoReallocateLoansAccounts(
         companyId,
         posted.entries.map((entry) => entry.ledgerAccountId)
-      ).catch(() => {});
+      ).catch(() => {
+        // Fire-and-forget FIFO re-allocation; it re-runs on the next posting.
+      });
     }
 
     logger.info("Central generic voucher create succeeded", {

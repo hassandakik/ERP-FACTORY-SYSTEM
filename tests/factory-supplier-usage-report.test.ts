@@ -17,6 +17,7 @@ import {
   generateEmptyPdf,
   generateExcel,
   generatePdf,
+  type SupplierUsageSummaryRow,
 } from "../server/routes/factory-reports/_helpers";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { responseStandIn } from "./helpers/typed-route-harness-g2";
@@ -69,7 +70,8 @@ const supplierSummaries = [
     costPerBale: 45.67,
     totalBales: 8,
   },
-];
+  // The writers read only the columns above; the id, total cost and bale list are left out.
+] as SupplierUsageSummaryRow[];
 
 const baleBreakdown = [
   {

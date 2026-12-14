@@ -26,8 +26,8 @@ class OffscreenIntersectionObserver {
       this as unknown as IntersectionObserver
     );
   }
-  unobserve() {}
-  disconnect() {}
+  unobserve = vi.fn();
+  disconnect = vi.fn();
   takeRecords() {
     return [];
   }

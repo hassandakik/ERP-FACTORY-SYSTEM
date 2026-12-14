@@ -54,6 +54,7 @@ const FRAME_KEY_22 = screenFeedStoreKey("22", undefined);
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
   await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 import type { RemoteControlSession } from "../server/services/remote-control-session/remoteControlSessionService";
+import type { ScreenFrame } from "../server/screenFeedStore";
 
 function sessionFixture(): RemoteControlSession {
   return {
@@ -78,16 +79,21 @@ function sessionFixture(): RemoteControlSession {
   };
 }
 
+/** A stored frame from a client that reported no tab id. */
+function frameWithoutTab(frame: Omit<ScreenFrame, "tabId">): ScreenFrame {
+  return frame as ScreenFrame;
+}
+
 function appFor(role: string, companyId: number | null = 7) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    (req as Request & { session: Record<string, unknown> }).session = {
+    Reflect.set(req, "session", {
       userId: "controller-1",
       username: "watcher",
       currentRole: role,
       currentCompanyId: companyId,
-    };
+    });
     next();
   });
   registerScreenFeedRoutes(app);
@@ -226,13 +232,13 @@ describe("remote support audit + authorization", () => {
 
     it("returns 404 from the frame route for a cross-tenant manager", async () => {
       setScreenFeedPresenceLookupForTests(async () => 9);
-      screenFeedStore.set(FRAME_KEY_22, {
+      screenFeedStore.set(FRAME_KEY_22, frameWithoutTab({
         userId: "22",
         username: "employee",
         dataUrl: "data:image/jpeg;base64,AAAA",
         capturedAt: new Date(),
         clicks: [],
-      });
+      }));
       const response = await request(appFor("Manager", 7)).get("/api/screen-feed/22");
       expect(response.status).toBe(404);
       expect(response.body).not.toHaveProperty("dataUrl");
@@ -240,13 +246,13 @@ describe("remote support audit + authorization", () => {
 
     it("returns the frame for a same-company manager and records a watch start", async () => {
       setScreenFeedPresenceLookupForTests(async () => 7);
-      screenFeedStore.set(FRAME_KEY_22, {
+      screenFeedStore.set(FRAME_KEY_22, frameWithoutTab({
         userId: "22",
         username: "employee",
         dataUrl: "data:image/jpeg;base64,AAAA",
         capturedAt: new Date(),
         clicks: [],
-      });
+      }));
       const response = await request(appFor("Manager", 7)).get("/api/screen-feed/22");
       expect(response.status).toBe(200);
       expect(response.body.dataUrl).toContain("data:image/jpeg");

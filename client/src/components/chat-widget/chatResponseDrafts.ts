@@ -119,7 +119,9 @@ export async function confirmVoucherDraft(
       actionType: "voucher",
       createdRecordId: resData?.id || null,
       status: "confirmed",
-    }).catch(() => {});
+    }).catch(() => {
+      // Action logging is analytics only; the confirmed voucher must still be reported to the chat.
+    });
     send(
       `Voucher created: ${edited.type} of $${Math.max(...edited.entries.map((e) => e.debit || e.credit))} on ${edited.date}`
     );

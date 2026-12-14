@@ -102,8 +102,12 @@ export function CrossCompanyVoucherPreview({
       setViewProfitFilter={setViewProfitFilter}
       user={{ role: "View Only" }}
       canEdit={() => false}
-      handleEdit={() => {}}
-      navigate={() => {}}
+      handleEdit={() => {
+        // Read-only cross-company preview: editing is not allowed (canEdit is false).
+      }}
+      navigate={() => {
+        // Read-only cross-company preview: links must not leave the preview.
+      }}
     />
   );
 }

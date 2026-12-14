@@ -361,7 +361,7 @@ it("withholds stock-on-the-way empty copy and partial totals when item loading f
   installFakeApi()
     .get("/api/containers", [{ id: 1, status: "OTW", containerNumber: "ONE", grandTotal: "50" }])
     .get("/api/containers/otw-items", () => reply);
-  mount(<StockOTWContent showCombined={false} onToggleCombined={() => {}} />);
+  mount(<StockOTWContent showCombined={false} onToggleCombined={() => undefined} />);
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Failed to load stock items");

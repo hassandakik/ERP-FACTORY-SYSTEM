@@ -60,7 +60,9 @@ export async function createNativeCameraDecoder(): Promise<CameraBarcodeDecoder 
     return {
       engine: "native",
       detect: (source) => detector.detect(source),
-      dispose: () => {},
+      dispose: () => {
+        // The native BarcodeDetector holds no resources that need releasing.
+      },
     };
   } catch {
     return null;

@@ -156,7 +156,9 @@ describe("Retail variant reports", () => {
   });
 
   it("says when no variant matches, and while the report loads", async () => {
-    const page = openReports({ api: (api) => api.get(STOCK_URL, []).get(SALES_URL, () => new Promise(() => {})) });
+    const page = openReports({
+      api: (api) => api.get(STOCK_URL, []).get(SALES_URL, () => new Promise(() => undefined)),
+    });
     expect(await screen.findByText("No rows for these filters.")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Sales by variant" }));
     expect(await screen.findByText("Loading report…")).toBeInTheDocument();

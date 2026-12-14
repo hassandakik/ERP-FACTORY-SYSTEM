@@ -122,7 +122,11 @@ function mount(
     "/retail/inventory?sackReport=profitability&reportCompany=7" + (options.search ?? "")
   );
   const element = options.inventory ? (
-    <RetailSackLocationInventory companyId={7} locations={[{ id: 4, code: "LOC", name: "Shop" }]} onBack={() => {}} />
+    <RetailSackLocationInventory
+      companyId={7}
+      locations={[{ id: 4, code: "LOC", name: "Shop" }]}
+      onBack={() => undefined}
+    />
   ) : (
     <RetailSackProfitability basePath="/retail/inventory" />
   );

@@ -28,6 +28,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
 import { generateSpSalesFormExcelV2 } from "../server/services/spSalesFormExportV2";
@@ -105,7 +106,7 @@ function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
 
 /** Extract numeric result from plain number or formula-object cell. */
 function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v === null || v === undefined) return null;
   if (typeof v === "number") return v;
   if (typeof v === "object" && "result" in v) {
@@ -118,7 +119,7 @@ function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null
 
 /** Extract the formula string from a cell (or null if not a formula). */
 function cellFormula(ws: ExcelJS.Worksheet, row: number, col: number): string | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v && typeof v === "object" && "formula" in v) return String(v.formula ?? "");
   return null;
 }
@@ -130,8 +131,9 @@ function scanSheetForErrors(ws: ExcelJS.Worksheet): string[] {
   const hits: string[] = [];
   ws.eachRow((row) => {
     row.eachCell((cell) => {
-      const v = cell.value as any;
-      const strVal = v?.result !== undefined ? String(v.result) : String(v ?? "");
+      const v: unknown = cell.value;
+      const result = v && typeof v === "object" && "result" in v ? v.result : undefined;
+      const strVal = result !== undefined ? String(result) : String(v ?? "");
       if (ERROR_PAT.test(strVal)) hits.push(`${ws.name}!${cell.address}: ${strVal}`);
     });
   });
@@ -240,7 +242,7 @@ beforeAll(async () => {
   });
 
   const tmpWb = new ExcelJS.Workbook();
-  await tmpWb.xlsx.load(buf);
+  await tmpWb.xlsx.load(toArrayBuffer(buf));
   wb = tmpWb;
 }, 120000);
 
@@ -330,7 +332,7 @@ describe("V2 Export — Historical opening cash (cashAccountId)", () => {
       cashAccountId,
     });
     const cashWb = new ExcelJS.Workbook();
-    await cashWb.xlsx.load(cashBuf);
+    await cashWb.xlsx.load(toArrayBuffer(cashBuf));
     const ws = cashWb.getWorksheet("ENTRY")!;
     const cashCell = ws.getRow(E_OPEN_CASH_ROW).getCell(E_DATE_START);
 
@@ -727,7 +729,7 @@ describe("V2 Export — Historical opening stock excludes after-cutoff stock adj
       supplierName: "V2 Adjustment Regression Test",
     });
     const adjWb = new ExcelJS.Workbook();
-    await adjWb.xlsx.load(adjBuf);
+    await adjWb.xlsx.load(toArrayBuffer(adjBuf));
     const ws = adjWb.getWorksheet("ENTRY")!;
     const row = findItemRow(ws, "Test Item 3");
     expect(row, "Test Item 3 not found in All-Locations export").not.toBeNull();

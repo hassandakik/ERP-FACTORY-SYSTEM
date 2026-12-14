@@ -22,7 +22,7 @@ it("keeps the complete manual item name and quantities through refresh and saves
         disabled={false}
         refreshing={refreshing}
         record={record}
-        onBusyChange={() => {}}
+        onBusyChange={() => undefined}
       />
     </QueryClientProvider>
   );

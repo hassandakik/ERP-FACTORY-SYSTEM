@@ -88,7 +88,7 @@ function GridToSidebarHarness({
     setHighlightedIndex,
     setRows,
     toast: onToast,
-    focusCell: () => {},
+    focusCell: () => undefined,
     focusInventoryPicker: () => sidebarSearch.current?.focus(),
     selectItem: onSelect,
   });
@@ -251,7 +251,7 @@ function ActualSaleSelectionHarness() {
     lastSoldPrices: {},
     activeCurrency: "USD",
     exchangeRate: 1,
-    focusCell: () => {},
+    focusCell: () => undefined,
   });
   const nav = usePosKeyboardNavigation({
     rows,
@@ -262,8 +262,8 @@ function ActualSaleSelectionHarness() {
     setSelectedCell,
     setHighlightedIndex,
     setRows,
-    toast: () => {},
-    focusCell: () => {},
+    toast: () => undefined,
+    focusCell: () => undefined,
     selectItem,
   });
   return (

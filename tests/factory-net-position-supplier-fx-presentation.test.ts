@@ -17,7 +17,7 @@ const source = (rate: string, status = "OFFLOADED", confirmed = true) => ({
 const adjustment = (
   balance: string,
   rate: string,
-  containers: any[] = [source("1.18")]
+  containers: Parameters<typeof supplierOpenPayableFxBasisAdjustment>[0]["containers"] = [source("1.18")]
 ) => supplierOpenPayableFxBasisAdjustment({
   pools: [{ currencyCode: "EUR", balance }],
   containers,

@@ -78,10 +78,14 @@ async function run() {
     await client.query("ROLLBACK");
     console.log(JSON.stringify(result,null,2));
   } catch(error) {
-    await client.query("ROLLBACK").catch(()=>{});
+    await client.query("ROLLBACK").catch(()=>{
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   } finally {
-    await client.end().catch(()=>{});
+    await client.end().catch(()=>{
+      // Disconnect errors do not change the audit result.
+    });
   }
 }
 run().catch(error=>{console.error("Database performance audit failed:",error instanceof Error?error.message:String(error));process.exitCode=2;});

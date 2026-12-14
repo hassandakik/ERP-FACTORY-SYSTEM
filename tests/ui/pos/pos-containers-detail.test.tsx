@@ -68,7 +68,7 @@ describe("POS container detail", () => {
   });
 
   it("shows a loading state first", () => {
-    openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", () => new Promise(() => {})) });
+    openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", () => new Promise(() => undefined)) });
     expect(screen.getByTestId("pos-container-detail-loading")).toBeInTheDocument();
   });
 

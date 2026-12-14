@@ -199,7 +199,9 @@ export function setupWS(server: Server, sessionMiddleware?: RequestHandler, opti
         source: "websocket",
       },
       () => {
-        ws.on("error", () => {});
+        ws.on("error", () => {
+          // A listener prevents socket errors from crashing the process; the "close" handler does the cleanup.
+        });
 
         ws.on("message", (data, isBinary) => {
           runWithTraceContext(

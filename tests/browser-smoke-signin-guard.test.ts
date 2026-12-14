@@ -61,7 +61,7 @@ describe("browser smoke sign-in guard", () => {
     page.emit(fakeResponse({ status: 429, statusText: "Too Many Requests" }));
 
     // A shell wait that never settles stands in for the app that will never render.
-    await expect(awaitAuthenticatedShell(signIn, new Promise(() => {}))).rejects.toThrow(
+    await expect(awaitAuthenticatedShell(signIn, new Promise(() => undefined))).rejects.toThrow(
       /sign-in rejected by the server \(429 Too Many Requests\)/
     );
     signIn.stop();
@@ -70,7 +70,7 @@ describe("browser smoke sign-in guard", () => {
   it("stops waiting as soon as the rejection arrives, without the shell settling", async () => {
     const page = fakePage();
     const signIn = watchSignInResponses(page);
-    const neverSettles = new Promise<void>(() => {});
+    const neverSettles = new Promise<void>(() => undefined);
 
     const pending = awaitAuthenticatedShell(signIn, neverSettles);
     page.emit(fakeResponse({ status: 429 }));
@@ -168,7 +168,7 @@ describe("browser smoke sign-in retry", () => {
   const timeoutError = () => Object.assign(new Error("Waiting failed: 45000ms exceeded"), { name: "TimeoutError" });
 
   it("retries once when the first sign-in times out", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const attempt = vi.fn().mockRejectedValueOnce(timeoutError()).mockResolvedValueOnce("signed-in");
     await expect(signInWithOneRetry(attempt)).resolves.toBe("signed-in");
     expect(attempt).toHaveBeenCalledTimes(2);
@@ -177,7 +177,7 @@ describe("browser smoke sign-in retry", () => {
   });
 
   it("gives up after the one retry also times out", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const attempt = vi.fn().mockRejectedValue(timeoutError());
     await expect(signInWithOneRetry(attempt)).rejects.toThrow("45000ms exceeded");
     expect(attempt).toHaveBeenCalledTimes(2);

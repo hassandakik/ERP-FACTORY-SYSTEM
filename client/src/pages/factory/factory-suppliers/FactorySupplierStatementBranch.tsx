@@ -215,7 +215,9 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         deleteFxTransferMutation={model.deleteFxTransferMutation}
         statDateFilter={model.statDateFilter}
         setStatDateFilter={model.setStatDateFilter}
-        onEditPayment={() => {}}
+        onEditPayment={() => {
+          // Payments are not editable from this statement view; only deletion is offered.
+        }}
         onDeletePayment={(id) => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(id), "Delete Payment")}
         setEditObComm={model.setEditObComm}
         statusDisplayLabel={model.statusDisplayLabel}

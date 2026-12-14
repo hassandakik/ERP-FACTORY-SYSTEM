@@ -61,7 +61,9 @@ export function useFactoryContainerCreateState() {
       .then((data) => {
         if (data?.rate) setFxRate(String(data.rate));
       })
-      .catch(() => {})
+      .catch(() => {
+        // No latest rate available: the user enters the FX rate manually.
+      })
       .finally(() => setFxRateLoading(false));
   }, [currency]);
 

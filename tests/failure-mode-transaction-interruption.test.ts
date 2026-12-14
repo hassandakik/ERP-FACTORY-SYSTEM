@@ -233,7 +233,7 @@ describe("Failure-Mode Suite: Transaction Interruption & Atomic Rollback", () =>
           sourceModule: "ERP",
         },
         entries: [
-          { debitAmount: "50.00", creditAmount: "0" } as any,
+          { debitAmount: "50.00", creditAmount: "0" },
           { ledgerAccountId: 20, debitAmount: "0", creditAmount: "50.00" },
         ],
         source: {
@@ -275,9 +275,12 @@ describe("Failure-Mode Suite: Transaction Interruption & Atomic Rollback", () =>
       const runFinancialTx = async (failDuringOperation: boolean) => {
         const snapshot = JSON.parse(JSON.stringify(storedRows));
         const fakeTx = {
-          execute: vi.fn(async (query: any) => {
-            const str = query?.queryChunks
-              ? query.queryChunks.map((c: any) => (typeof c === "string" ? c : (c?.value ?? ""))).join(" ")
+          execute: vi.fn(async (query: unknown) => {
+            const chunks = (query as { queryChunks?: unknown[] } | null)?.queryChunks;
+            const str = chunks
+              ? chunks
+                  .map((c) => (typeof c === "string" ? c : ((c as { value?: unknown } | null)?.value ?? "")))
+                  .join(" ")
               : String(query);
 
             if (str.includes("pg_advisory_xact_lock")) {

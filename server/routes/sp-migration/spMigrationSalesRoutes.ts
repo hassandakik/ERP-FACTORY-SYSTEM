@@ -153,7 +153,9 @@ export function registerSpMigrationSalesRoutes(app: Express) {
             .execute(
               sql`UPDATE sp_migration_rehearsal_runs SET status = 'failed', error_message = 'Duplicate — already posted', completed_at = now() WHERE id = ${runId}`
             )
-            .catch(() => {});
+            .catch(() => {
+              // Status update is best-effort; the duplicate is still reported as 409 below.
+            });
           return res.status(409).json({
             message: `A profit-share opening balance for ${cutoffDate} has already been posted (voucher ${voucherNumber}). Roll it back first if you need to re-post with different figures.`,
             voucherId: pn(existing.id),

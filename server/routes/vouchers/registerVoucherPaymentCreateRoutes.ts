@@ -162,13 +162,17 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
           result.voucher.description,
           result.entries.map((e) => e.ledgerAccountId),
           result.voucher.voucherType
-        ).catch(() => {});
+        ).catch(() => {
+          // Notifications are best-effort; the voucher is already posted.
+        });
 
         // Fire-and-forget: auto-rerun FIFO allocation for any Loans accounts touched
         autoReallocateLoansAccounts(
           req.session.currentCompanyId!,
           result.entries.map((e) => e.ledgerAccountId)
-        ).catch(() => {});
+        ).catch(() => {
+          // Fire-and-forget FIFO re-allocation; it re-runs on the next posting.
+        });
 
         res.json({ ...result, whatsapp: waResult });
       } catch (error: unknown) {

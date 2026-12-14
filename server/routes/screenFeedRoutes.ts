@@ -89,7 +89,9 @@ export function registerScreenFeedRoutes(app: Express) {
     const sendStatus = () =>
       writeEvent(res, "status", { watched: isFeedBeingWatched(userId, tabId), fast: true, tabId });
     const unsubscribeStatus = screenFeedLiveHub.subscribeStatus(key, sendStatus);
-    let unsubscribeDisconnect = () => {};
+    let unsubscribeDisconnect = () => {
+      // Placeholder until the disconnect listener below is registered.
+    };
     let closed = false;
     const refreshId = setInterval(sendStatus, LIVE_STATUS_REFRESH_MS);
     const cleanup = () => {
@@ -142,7 +144,9 @@ export function registerScreenFeedRoutes(app: Express) {
     const unsubscribeFailures = screenFeedLiveHub.subscribeFailures(key, (failure) =>
       writeEvent(res, "capture-failure", serializeFailure(failure))
     );
-    let unsubscribeDisconnect = () => {};
+    let unsubscribeDisconnect = () => {
+      // Placeholder until the disconnect listener below is registered.
+    };
     let closed = false;
 
     const heartbeatId = setInterval(() => {

@@ -43,7 +43,7 @@ const companies = [
 
 function mount() {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   client.setQueryData(["/api/companies"], companies);
   render(

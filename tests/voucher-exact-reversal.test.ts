@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildExactVoucherReversal, reverseVoucherExactlyTx } from "../server/services/accounting/voucherReversal";
+import type { CentralPostingDependencies } from "../server/services/accounting/centralPostingEngine";
 
 const original = {
   voucher: {
@@ -134,7 +135,7 @@ describe("exact voucher reversal", () => {
   it("uses a deterministic source key so retries replay instead of double-posting", async () => {
     const loader = { loadOriginalForUpdate: vi.fn().mockResolvedValue(original) };
     const existing = { voucher: { id: 200 }, entries: [] };
-    const dependencies: any = {
+    const dependencies: CentralPostingDependencies = {
       ownership: { validateVoucherOwnership: vi.fn() },
       idempotency: {
         findExisting: vi.fn().mockResolvedValue(existing),

@@ -158,9 +158,13 @@ export default function Accounts() {
           employeeToEdit={model.employeeToEdit}
           setEmployeeToEdit={model.setEmployeeToEdit}
           editForm={model.editForm}
-          onEditSubmit={() => {}}
+          onEditSubmit={() => {
+            // The legacy view does not wire ledger editing; submitting the edit form is inert here.
+          }}
           updateLedgerMutation={{}}
-          handleDeleteAccount={() => {}}
+          handleDeleteAccount={() => {
+            // The legacy view does not wire account deletion from this dialog.
+          }}
           pendingDelete={model.pendingDelete}
           setPendingDelete={model.setPendingDelete}
           waRuleDialogOpen={model.waRuleDialogOpen}
