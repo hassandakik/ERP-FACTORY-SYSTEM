@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.2",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove a dead v2 stock-allocation cache invalidation left over from the V5 allocation migration, and correct the factory-flow doc to note V3 is retained only for offline replay."
+    ]
+  },
+  {
     "version": "3.0.1",
     "date": "2026-12-14",
     "changes": [
