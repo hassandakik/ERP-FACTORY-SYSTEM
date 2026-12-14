@@ -16,6 +16,21 @@ import { formatNumber } from "@/lib/formatNumber";
 import { formatNumericValue, profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
 
+/** Item name that opens its Stock Query in a new tab when the viewer may open it. */
+function StockQueryItemName({ href, name }: { href: string | null | undefined; name: string }) {
+  if (!href) return <>{name}</>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary underline-offset-4 hover:underline"
+    >
+      {name}
+    </a>
+  );
+}
+
 export function SalesReportBySaleView({
   voucherGroups,
   stockQueryHref,
@@ -114,18 +129,7 @@ export function SalesReportBySaleView({
                           <TableRow key={item.id} data-testid={`row-vitem-${item.id}`} className="text-xs bg-muted/10">
                             <TableCell className="py-1 w-6"></TableCell>
                             <TableCell className="py-1 ps-6 text-muted-foreground">
-                              {href ? (
-                                <a
-                                  href={href}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-primary underline-offset-4 hover:underline"
-                                >
-                                  {item.stockItemName}
-                                </a>
-                              ) : (
-                                item.stockItemName
-                              )}
+                              <StockQueryItemName href={href} name={item.stockItemName} />
                             </TableCell>
                             {col("qty") && (
                               <TableCell className="text-end font-mono py-1">
@@ -268,18 +272,7 @@ export function SalesReportBySaleView({
                       return (
                         <div key={item.id} className="text-xs p-1 border-b last:border-b-0">
                           <div className="font-medium">
-                            {href ? (
-                              <a
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-primary underline-offset-4 hover:underline"
-                              >
-                                {item.stockItemName}
-                              </a>
-                            ) : (
-                              item.stockItemName
-                            )}
+                            <StockQueryItemName href={href} name={item.stockItemName} />
                           </div>
                           <div className="grid grid-cols-2 gap-1 mt-1">
                             <div>
