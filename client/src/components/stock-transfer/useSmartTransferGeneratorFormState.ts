@@ -55,8 +55,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: [API.locations.list.path, "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch(API.locations.list.path, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load locations");
+      const response = await apiRequest("GET", API.locations.list.path);
       return response.json();
     },
     enabled: open,
@@ -65,8 +64,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const { data: stockGroups = [] } = useQuery<StockMeta[]>({
     queryKey: [API.stockGroups.list.path, "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch(API.stockGroups.list.path, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load stock groups");
+      const response = await apiRequest("GET", API.stockGroups.list.path);
       return response.json();
     },
     enabled: open,
@@ -75,8 +73,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const { data: categories = [] } = useQuery<StockMeta[]>({
     queryKey: ["/api/stock-categories", "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch("/api/stock-categories", { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load categories");
+      const response = await apiRequest("GET", "/api/stock-categories");
       return response.json();
     },
     enabled: open,
@@ -85,8 +82,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const { data: stockItems = [] } = useQuery<StockItemLight[]>({
     queryKey: [API.stockItems.light.path, "smart-transfer-generator"],
     queryFn: async () => {
-      const response = await fetch(API.stockItems.light.path, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load stock items");
+      const response = await apiRequest("GET", API.stockItems.light.path);
       return response.json();
     },
     enabled: open,
@@ -98,8 +94,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
     queryKey: ["/api/location-summary", "smart-transfer-generator", sortedSourceIds.join(",")],
     queryFn: async () => {
       const params = new URLSearchParams({ locationIds: sortedSourceIds.join(",") });
-      const response = await fetch(`/api/location-summary?${params.toString()}`, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load source inventory");
+      const response = await apiRequest("GET", `/api/location-summary?${params.toString()}`);
       return response.json();
     },
     enabled: open && sortedSourceIds.length > 0,

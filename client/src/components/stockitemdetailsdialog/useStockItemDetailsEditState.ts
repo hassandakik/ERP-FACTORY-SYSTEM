@@ -66,8 +66,7 @@ export function useStockItemDetailsEditState(
   const { data: stockGrades = [] } = useQuery<StockGrade[]>({
     queryKey: ["/api/stock-grades", { includeInactive: true }],
     queryFn: async () => {
-      const res = await fetch("/api/stock-grades?includeInactive=true", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load grades");
+      const res = await apiRequest("GET", "/api/stock-grades?includeInactive=true");
       return res.json();
     },
     enabled: open,
@@ -76,8 +75,7 @@ export function useStockItemDetailsEditState(
   const { data: stockCategories = [] } = useQuery<StockCategory[]>({
     queryKey: ["/api/stock-categories", { includeInactive: true }],
     queryFn: async () => {
-      const res = await fetch("/api/stock-categories?includeInactive=true", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load categories");
+      const res = await apiRequest("GET", "/api/stock-categories?includeInactive=true");
       return res.json();
     },
     enabled: open,
