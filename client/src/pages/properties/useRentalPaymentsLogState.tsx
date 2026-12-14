@@ -15,7 +15,7 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { type ReconciliationSnapshot } from "./property-rental/components/PaymentsReconciliation";
 import { paymentHistoryTsv, reconciledHistoryTsv, receiptTotals } from "./property-rental/paymentsReceiptMath";
 import { hasHassanPropertiesHistoricalReportingPolicy } from "@/pages/properties/config/historicalRentReportingPolicy";
-import { useRentalPayments, rentalPaymentsQueryKey } from "@/hooks/rental/useRentalPayments";
+import { useRentalPayments } from "@/hooks/rental/useRentalPayments";
 import { useRentalPaymentsFilters } from "@/hooks/rental/useRentalPaymentsFilters";
 import { type PaymentRow, type Props } from "./RentalPaymentsLogModel";
 
@@ -36,7 +36,6 @@ export function useRentalPaymentsLogState({
   // Both pages use the same voucher-backed dated rent snapshot. No payment is created.
   const isPropertiesPayments = rentalPolicy.usesPropertiesReconciliation;
   const isHassanProperties = isPropertiesPayments && hasHassanPropertiesHistoricalReportingPolicy(selectedCompany);
-  const queryKey = rentalPaymentsQueryKey(apiBase, selectedCompany?.id, isPropertiesPayments);
   const {
     data: payments = [],
     isLoading,

@@ -47,7 +47,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     toast,
     outOfStock: zeroStock,
   });
-  const drafts = usePosDrafts({ session, cart, settlement, inventory: inventory.inventory });
+  const drafts = usePosDrafts({ session, cart, settlement, inventory: inventory.inventory, currency });
   usePosEditHydration(session, settlement, cart, currency);
   const receipt = usePosReceipt(session, () => startNewSale());
   const stockReport = usePosStockReport({
@@ -66,6 +66,8 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     onSaved: receipt.onSaved,
   });
   const exports = usePosSaleExports({
+    currencyCode: currency.activeCurrency,
+    exchangeRate: currency.exchangeRate,
     rows: cart.rows,
     activeLocation: location.active,
     apiInventory: inventory.apiInventory,
@@ -84,7 +86,6 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
 
   const save = checkout.action;
   const sale = { posUser, editVoucherId, isSpCompany };
-  const canExportTransaction = editVoucherId && hasRolePermission(session.authUser?.role, "system.admin");
 
   return (
     <POSSaleGate
@@ -101,13 +102,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
           showPosImport: !posUser || Boolean(session.companySettings?.posExcelImportEnabled),
           onImportClick: () => session.navigate("/pos-import"),
           onShowStockReport: stockReport.open,
-          exports: {
-            ...exports,
-            // Admin/dev: export the current edit-mode transaction to Excel.
-            onTransaction: canExportTransaction
-              ? () => void exportPosTransaction({ rows: cart.rows, toast, editVoucher, editVoucherId })
-              : undefined,
-          },
+          exports: { ...exports, onTransaction: posTransactionExportAction(session, cart, currency) },
           save,
           drafts: drafts.header,
         }}
@@ -157,6 +152,7 @@ function usePosEditHydration(
   usePosEditVoucherHydration({
     editVoucherId: session.editVoucherId,
     activeCurrency: currency.activeCurrency,
+    displayExchangeRate: currency.exchangeRate,
     editVoucher: session.editVoucher,
     editVoucherViewEntries: session.editVoucherViewEntries,
     allLocations: location.all,
@@ -175,4 +171,20 @@ function usePosEditHydration(
     setIsCreditSale: settlement.setIsCreditSale,
     setSelectedCustomerId: settlement.setSelectedCustomerId,
   });
+}
+
+function posTransactionExportAction(session: PosSaleSession, cart: PosCart, currency: PosSaleCurrency) {
+  const { editVoucherId, editVoucher, toast } = session;
+  const canExportTransaction = editVoucherId && hasRolePermission(session.authUser?.role, "system.admin");
+  return canExportTransaction
+    ? () =>
+        void exportPosTransaction({
+          rows: cart.rows,
+          toast,
+          editVoucher,
+          editVoucherId,
+          currencyCode: currency.activeCurrency,
+          exchangeRate: currency.exchangeRate,
+        })
+    : undefined;
 }

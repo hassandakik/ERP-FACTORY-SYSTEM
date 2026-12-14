@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Input } from "@/components/ui/input";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useBaleProductsModel } from "./useBaleProductsModel";
@@ -232,7 +232,7 @@ export function BaleProductsCategoryManager({
                                 {!hideAvgRate && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.productionPrice || "0") > 0 ? (
-                                      formatUsd(parseFloat(p.productionPrice!), 2)
+                                      <ViewUsd value={parseFloat(p.productionPrice!)} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}
@@ -241,7 +241,7 @@ export function BaleProductsCategoryManager({
                                 {!hideSellingPriceBP && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.sellingPrice || "0") > 0 ? (
-                                      formatUsd(parseFloat(p.sellingPrice!), 2)
+                                      <ViewUsd value={parseFloat(p.sellingPrice!)} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}

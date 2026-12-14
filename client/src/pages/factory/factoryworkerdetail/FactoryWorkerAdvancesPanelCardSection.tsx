@@ -3,7 +3,7 @@ import { Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { fmt } from "./utils";
+import { ViewUsd } from "@/components/ViewUsd";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 import { FactoryWorkerAdvancesPanelCardSectionCardContent } from "./FactoryWorkerAdvancesPanelCardSectionCardContent";
 
@@ -88,13 +88,13 @@ export function FactoryWorkerAdvancesPanelCardSection({
                     className="border-warning text-warning-soft-foreground"
                     data-testid="badge-advance-salary-balance"
                   >
-                    Salary Ded: {fmt(salaryBal)}
+                    Salary Ded: <ViewUsd value={salaryBal} />
                   </Badge>
                 )}
                 {canChangeExistingRecords && loanBal > 0 && (
                   <>
                     <Badge variant="info" data-testid="badge-advance-loan-balance">
-                      Loan: {fmt(loanBal)}
+                      Loan: <ViewUsd value={loanBal} />
                     </Badge>
                     <Button
                       size="sm"

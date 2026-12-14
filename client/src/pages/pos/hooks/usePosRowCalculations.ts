@@ -1,4 +1,6 @@
 import type { AuthMe } from "@shared/apiTypes";
+import Decimal from "decimal.js";
+import { posDisplayLineAmount } from "../utils/posCalculations";
 import type { InventoryItem, SaleRow } from "../pos-components/posTypes";
 
 interface PosRowCalculationsParams {
@@ -45,9 +47,10 @@ export function resolvePosItemRate(
     activeCurrency === "USD"
       ? usd
       : exchangeRate && Number.isFinite(exchangeRate) && exchangeRate > 0
-        ? activeCurrency === "CFA"
-          ? Math.round(usd * exchangeRate)
-          : Number((usd * exchangeRate).toFixed(2))
+        ? new Decimal(usd)
+            .times(exchangeRate)
+            .toDecimalPlaces(activeCurrency === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
+            .toNumber()
         : Number.NaN;
   const lastSoldUSD = lastSoldPrices[item.stockItemId] ? parseFloat(lastSoldPrices[item.stockItemId]) : null;
   const rateUSD = lastSoldUSD ?? item.price;
@@ -109,14 +112,7 @@ export function usePosRowCalculations({
     // If no suitable row found, append one
     if (targetRow === -1 || targetRow == null) {
       targetRow = newRows.length;
-      newRows.push({
-        id: Date.now().toString(),
-        itemName: "",
-        quantity: 0,
-        rate: 0,
-        rateUSD: 0,
-        amount: 0,
-      });
+      newRows.push(emptySaleSelectionRow());
     }
     const resolved = resolveItemRate(item);
     // A typed price converts back to USD exactly as editing the Rate cell does (updateRow).
@@ -137,19 +133,12 @@ export function usePosRowCalculations({
       rate: displayRate,
       rateUSD,
       quantity,
-      amount: quantity * displayRate,
+      amount: posDisplayLineAmount(activeCurrency, quantity, displayRate),
       configuredPrice: item.configuredPrice,
     };
 
     if (targetRow === rows.length - 1) {
-      newRows.push({
-        id: Date.now().toString(),
-        itemName: "",
-        quantity: 0,
-        rate: 0,
-        rateUSD: 0,
-        amount: 0,
-      });
+      newRows.push(emptySaleSelectionRow());
     }
     setRows(newRows);
     setSearchTerm("");
@@ -166,10 +155,25 @@ export function usePosRowCalculations({
       if (field === "rate") {
         newRows[index].rateUSD = activeCurrency !== "USD" && exchangeRate ? numValue / exchangeRate : numValue;
       }
-      newRows[index].amount = (newRows[index].quantity || 0) * (newRows[index].rate || 0);
+      newRows[index].amount = posDisplayLineAmount(
+        activeCurrency,
+        newRows[index].quantity || 0,
+        newRows[index].rate || 0
+      );
     }
     setRows(newRows);
   };
 
   return { selectItem, updateRow, ensureItemSellable, resolveItemRate };
+}
+
+function emptySaleSelectionRow(): SaleRow {
+  return {
+    id: Date.now().toString(),
+    itemName: "",
+    quantity: 0,
+    rate: 0,
+    rateUSD: 0,
+    amount: 0,
+  };
 }

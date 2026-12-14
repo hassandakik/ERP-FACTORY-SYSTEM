@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Check, X, Pencil, RefreshCw } from "lucide-react";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryPriceListTable({
@@ -34,6 +34,7 @@ export function FactoryPriceListTable({
   | "setEditingCell"
   | "updatePriceMutation"
 >) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Table mobileLayout="cards">
       <TableHeader className="sticky top-0 z-30 bg-background">
@@ -96,42 +97,12 @@ export function FactoryPriceListTable({
               {/* Selling Price Cell */}
               <TableCell className="text-end">
                 {sellingIsEditing ? (
-                  <div className="flex items-center justify-end gap-1">
-                    <NumericInput
-                      ref={inputRef}
-                      min="0"
-                      step="0.01"
-                      value={editingCell.value}
-                      onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
-                      onKeyDown={handleKeyDown}
-                      disabled={updatePriceMutation.isPending}
-                      className="w-24 text-end font-mono"
-                      data-testid={`input-selling-price-${product.id}`}
-                    />
-                    <Button
-                      aria-label="Save"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => handleSave()}
-                      disabled={updatePriceMutation.isPending}
-                      data-testid={`button-save-selling-${product.id}`}
-                    >
-                      {updatePriceMutation.isPending ? (
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
-                      )}
-                    </Button>
-                    <Button
-                      aria-label="Cancel"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => setEditingCell(null)}
-                      data-testid={`button-cancel-selling-${product.id}`}
-                    >
-                      <X className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
+                  <ActivePriceInput
+                    productId={product.id}
+                    variant="selling"
+                    editingCell={editingCell}
+                    {...{ inputRef, setEditingCell, handleKeyDown, handleSave, updatePriceMutation }}
+                  />
                 ) : (
                   <div
                     className={`flex items-center justify-end gap-2 group rounded-md px-2 py-1 ${recordChanges.allowed ? "cursor-pointer hover-elevate" : ""}`}
@@ -139,7 +110,7 @@ export function FactoryPriceListTable({
                     data-testid={`cell-selling-price-${product.id}`}
                   >
                     <span className={`font-mono font-medium ${sellingPrice > 0 ? "" : "text-muted-foreground"}`}>
-                      {sellingPrice > 0 ? formatUsd(sellingPrice, 2) : "—"}
+                      {sellingPrice > 0 ? formatDisplayUsd(sellingPrice, 2) : "—"}
                     </span>
                     {recordChanges.allowed && (
                       <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100" />
@@ -151,42 +122,12 @@ export function FactoryPriceListTable({
               {/* Production Cost Cell — hidden on mobile, tap sell price row to edit */}
               <TableCell className="text-end hidden sm:table-cell">
                 {productionIsEditing ? (
-                  <div className="flex items-center justify-end gap-1">
-                    <NumericInput
-                      ref={inputRef}
-                      min="0"
-                      step="0.01"
-                      value={editingCell.value}
-                      onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
-                      onKeyDown={handleKeyDown}
-                      disabled={updatePriceMutation.isPending}
-                      className="w-24 text-end font-mono"
-                      data-testid={`input-production-price-${product.id}`}
-                    />
-                    <Button
-                      aria-label="Save"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => handleSave()}
-                      disabled={updatePriceMutation.isPending}
-                      data-testid={`button-save-production-${product.id}`}
-                    >
-                      {updatePriceMutation.isPending ? (
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
-                      )}
-                    </Button>
-                    <Button
-                      aria-label="Cancel"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => setEditingCell(null)}
-                      data-testid={`button-cancel-production-${product.id}`}
-                    >
-                      <X className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
+                  <ActivePriceInput
+                    productId={product.id}
+                    variant="production"
+                    editingCell={editingCell}
+                    {...{ inputRef, setEditingCell, handleKeyDown, handleSave, updatePriceMutation }}
+                  />
                 ) : (
                   <div
                     className={`flex items-center justify-end gap-2 group rounded-md px-2 py-1 ${recordChanges.allowed ? "cursor-pointer hover-elevate" : ""}`}
@@ -194,7 +135,7 @@ export function FactoryPriceListTable({
                     data-testid={`cell-production-price-${product.id}`}
                   >
                     <span className={`font-mono text-sm text-muted-foreground`}>
-                      {productionPrice > 0 ? formatUsd(productionPrice, 2) : "—"}
+                      {productionPrice > 0 ? formatDisplayUsd(productionPrice, 2) : "—"}
                     </span>
                     {recordChanges.allowed && (
                       <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100" />
@@ -207,5 +148,63 @@ export function FactoryPriceListTable({
         })}
       </TableBody>
     </Table>
+  );
+}
+
+function ActivePriceInput({
+  productId,
+  variant,
+  editingCell,
+  inputRef,
+  setEditingCell,
+  handleKeyDown,
+  handleSave,
+  updatePriceMutation,
+}: Pick<
+  ReturnType<typeof useFactoryPriceListState>,
+  "inputRef" | "setEditingCell" | "handleKeyDown" | "handleSave" | "updatePriceMutation"
+> & {
+  productId: ReturnType<typeof useFactoryPriceListState>["filteredProducts"][number]["id"];
+  variant: "selling" | "production";
+  editingCell: NonNullable<ReturnType<typeof useFactoryPriceListState>["editingCell"]>;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <span className="text-xs text-muted-foreground">USD</span>
+      <NumericInput
+        ref={inputRef}
+        min="0"
+        step="0.01"
+        value={editingCell.value}
+        onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
+        onKeyDown={handleKeyDown}
+        disabled={updatePriceMutation.isPending}
+        className="w-24 text-end font-mono"
+        data-testid={`input-${variant}-price-${productId}`}
+      />
+      <Button
+        aria-label="Save"
+        size="icon"
+        variant="ghost"
+        onClick={() => handleSave()}
+        disabled={updatePriceMutation.isPending}
+        data-testid={`button-save-${variant}-${productId}`}
+      >
+        {updatePriceMutation.isPending ? (
+          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
+        )}
+      </Button>
+      <Button
+        aria-label="Cancel"
+        size="icon"
+        variant="ghost"
+        onClick={() => setEditingCell(null)}
+        data-testid={`button-cancel-${variant}-${productId}`}
+      >
+        <X className="h-3.5 w-3.5 text-destructive" />
+      </Button>
+    </div>
   );
 }

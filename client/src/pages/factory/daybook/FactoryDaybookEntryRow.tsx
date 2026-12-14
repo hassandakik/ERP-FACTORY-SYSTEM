@@ -12,10 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
-import { formatNumber } from "@/lib/formatNumber";
+import { DaybookRowMoney } from "./DaybookRowMoney";
 import { cn } from "@/lib/utils";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { currencySymbol, formatDaybookDescription, VOUCHER_TX_TYPES } from "./daybookUtils";
+import { formatDaybookDescription, VOUCHER_TX_TYPES } from "./daybookUtils";
 import type { DaybookEntry } from "./types";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
 
@@ -106,12 +106,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       <TableCell />
       <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
-          {showAmounts && (
-            <span className="whitespace-nowrap font-mono text-sm tabular-nums">
-              {currencySymbol(entry.currencyCode)}
-              {formatNumber(parseFloat(entry.amountCurrency))}
-            </span>
-          )}
+          {showAmounts && <DaybookRowMoney entry={entry} projection={model.exportProjection} />}
           {comparisonOrderId !== null && <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />}
           {viewButton}
           {pencilButton}

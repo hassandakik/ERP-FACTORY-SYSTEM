@@ -13,6 +13,8 @@ export interface DraftPosSaleSummary {
   item_count: number;
   total_qty: string | number;
   total_amount: string | number;
+  currencyCode?: string | null;
+  exchangeRate?: string | null;
 }
 
 export interface DraftPosSaleDetail extends schema.DraftPosSale {
@@ -39,6 +41,8 @@ export async function getAllDraftPosSales(userId: string, locationId?: number): 
             d.created_at AS "createdAt",
             d.updated_at,
             d.updated_at AS "updatedAt",
+            d.currency_code AS "currencyCode",
+            d.exchange_rate AS "exchangeRate",
             COALESCE(s.item_count, 0)::int AS item_count,
             COALESCE(s.total_qty, 0) AS total_qty,
             COALESCE(s.total_amount, 0) AS total_amount
@@ -80,43 +84,16 @@ export async function getDraftPosSaleById(id: number): Promise<DraftPosSaleDetai
 }
 
 export async function createDraftPosSale(
-  draft: schema.InsertDraftPosSale,
+  draft: schema.DraftPosSaleWrite,
   items: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
 ): Promise<schema.DraftPosSale> {
-  const [newDraft] = await db.insert(schema.draftPosSales).values(draft).returning();
+  return db.transaction(async (tx) => {
+    const [newDraft] = await tx.insert(schema.draftPosSales).values(draft).returning();
 
-  if (items && items.length > 0) {
-    await db.insert(schema.draftPosSaleItems).values(
-      items.map((item) => ({
-        draftId: newDraft.id,
-        stockItemId: item.stockItemId,
-        quantity: item.quantity,
-        rate: item.rate,
-        amount: item.amount,
-      }))
-    );
-  }
-
-  return newDraft;
-}
-
-export async function updateDraftPosSale(
-  id: number,
-  draft: Partial<schema.InsertDraftPosSale>,
-  items?: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
-): Promise<schema.DraftPosSale> {
-  const [updatedDraft] = await db
-    .update(schema.draftPosSales)
-    .set({ ...draft, updatedAt: sql`now()` })
-    .where(eq(schema.draftPosSales.id, id))
-    .returning();
-
-  if (items) {
-    await db.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
-    if (items.length > 0) {
-      await db.insert(schema.draftPosSaleItems).values(
+    if (items && items.length > 0) {
+      await tx.insert(schema.draftPosSaleItems).values(
         items.map((item) => ({
-          draftId: id,
+          draftId: newDraft.id,
           stockItemId: item.stockItemId,
           quantity: item.quantity,
           rate: item.rate,
@@ -124,12 +101,45 @@ export async function updateDraftPosSale(
         }))
       );
     }
-  }
 
-  return updatedDraft;
+    return newDraft;
+  });
+}
+
+export async function updateDraftPosSale(
+  id: number,
+  draft: Partial<schema.DraftPosSaleWrite>,
+  items?: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
+): Promise<schema.DraftPosSale> {
+  return db.transaction(async (tx) => {
+    const [updatedDraft] = await tx
+      .update(schema.draftPosSales)
+      .set({ ...draft, updatedAt: sql`now()` })
+      .where(eq(schema.draftPosSales.id, id))
+      .returning();
+
+    if (items) {
+      await tx.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
+      if (items.length > 0) {
+        await tx.insert(schema.draftPosSaleItems).values(
+          items.map((item) => ({
+            draftId: id,
+            stockItemId: item.stockItemId,
+            quantity: item.quantity,
+            rate: item.rate,
+            amount: item.amount,
+          }))
+        );
+      }
+    }
+
+    return updatedDraft;
+  });
 }
 
 export async function deleteDraftPosSale(id: number): Promise<void> {
-  await db.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
-  await db.delete(schema.draftPosSales).where(eq(schema.draftPosSales.id, id));
+  return db.transaction(async (tx) => {
+    await tx.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
+    await tx.delete(schema.draftPosSales).where(eq(schema.draftPosSales.id, id));
+  });
 }

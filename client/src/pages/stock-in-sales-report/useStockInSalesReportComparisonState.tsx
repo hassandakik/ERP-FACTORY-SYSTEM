@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportComparison.tsx to keep that module under the source-size cap.
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -129,7 +130,8 @@ const comparisonItemColumns = defineLoadedTableColumns(
 export function useStockInSalesReportComparisonState() {
   const params = useMemo(initialParams, []);
   const { selectedCompany } = useCompany();
-  const { formatAmount, selectedCurrency, convertToDisplay, displayCurrency } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const { formatDisplayDate } = useDateFormat();
 
   const [period, setPeriod] = useState<PeriodFilterValue>(() => initialPeriodValue(params));
@@ -197,7 +199,8 @@ export function useStockInSalesReportComparisonState() {
 
   const selectedItemMetric = METRICS.find((metric) => metric.key === itemMetric) ?? METRICS[0];
   // Item rules run on every item row before the client-side pages.
-  const itemRowsComplete = !!data && !isLoading && !isFetching && !isError && data.itemRowCount === data.itemRows.length;
+  const itemRowsComplete =
+    !!data && !isLoading && !isFetching && !isError && data.itemRowCount === data.itemRows.length;
   const loadedItemRules = useToolbarColumnRules(
     itemRowsComplete ? data.itemRows : [],
     comparisonItemColumns,
@@ -206,25 +209,13 @@ export function useStockInSalesReportComparisonState() {
     "Item comparison column filters",
     () => setItemPage(1)
   );
-  const itemRules = itemRowsComplete ? loadedItemRules : { ...loadedItemRules, filteredRows: isError ? [] : data?.itemRows ?? [] };
+  const itemRules = itemRowsComplete
+    ? loadedItemRules
+    : { ...loadedItemRules, filteredRows: isError ? [] : (data?.itemRows ?? []) };
   const itemTotalPages = Math.max(1, Math.ceil(itemRules.filteredRows.length / ITEM_PAGE_SIZE));
   const pagedItemRows = itemRules.filteredRows.slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
 
-  const formatMetric = (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
-    if (kind === "qty") return formatNumber(value, 3);
-    if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
-    if (displayCurrency && selectedCurrency === displayCurrency) {
-      const converted = convertToDisplay(value);
-      if (Number.isFinite(converted)) {
-        const label =
-          displayCurrency === "CFA"
-            ? `CFA ${formatNumber(Math.abs(converted), 2)}`
-            : formatMoneyDisplay(Math.abs(converted), { currency: displayCurrency });
-        return `${value < 0 ? "-" : ""}${label}`;
-      }
-    }
-    return `${value < 0 ? "-" : ""}$ ${formatNumber(Math.abs(value), key === "avgProfitPerBale" ? 2 : 6)}`;
-  };
+  const formatMetric = createComparisonMetricFormatter(formatAmount, projection);
 
   const differenceClass = (value: number) =>
     value > 0
@@ -322,5 +313,26 @@ export function useStockInSalesReportComparisonState() {
     sortedLocations,
     summary,
     swapSides,
+  };
+}
+
+function createComparisonMetricFormatter(
+  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"],
+  projection: ReturnType<typeof useUsdReportProjection>
+) {
+  return (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
+    if (kind === "qty") return formatNumber(value, 3);
+    if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
+    if (projection.currencyCode !== "USD") {
+      const converted = projection.amount(value);
+      if (converted !== null) {
+        const label =
+          projection.currencyCode === "CFA"
+            ? `CFA ${formatNumber(Math.abs(converted), 2)}`
+            : formatMoneyDisplay(Math.abs(converted), { currency: projection.currencyCode });
+        return `${value < 0 ? "-" : ""}${label}`;
+      }
+    }
+    return `${value < 0 ? "-" : ""}$ ${formatNumber(Math.abs(value), key === "avgProfitPerBale" ? 2 : 6)}`;
   };
 }

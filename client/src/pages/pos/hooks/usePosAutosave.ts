@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { upsertPosDraftSummary } from "@/api/posApi";
 import type { PosAutoSaveState } from "../pos-components/posTypes";
+import { draftSaveFields, draftSaveItems, draftItemFingerprint } from "../sale/posDraftDisplay";
 
 interface PosAutosaveParams {
   autoSaveStateRef: React.MutableRefObject<PosAutoSaveState>;
@@ -43,52 +44,19 @@ export function usePosAutosave({
 
     const interval = setInterval(async () => {
       if (sessionLost) return;
-      const s = autoSaveStateRef.current;
+      const s = { ...autoSaveStateRef.current };
       if (!s.activeLocation) return;
       if (autoSaveInProgressRef.current || s.saveDraftIsPending) return;
-      const validItems = s.rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
-      if (validItems.length === 0) return;
-      const fingerprint = JSON.stringify({
-        items: validItems.map((r) => ({ id: r.stockItemId, qty: r.quantity, rate: r.rate })),
-        notes: s.notes,
-        isCreditSale: s.isCreditSale,
-        paymentAccountType: s.paymentAccountType,
-        paymentAccountId: s.paymentAccountId,
-        selectedCustomerId: s.selectedCustomerId,
-      });
+      const prepared = prepareAutoSave(s);
+      if (!prepared) return;
+      const { fingerprint } = prepared;
       if (fingerprint === lastSavedFingerprintRef.current || fingerprint === blockedFingerprint) return;
       if (Date.now() < retryNotBefore) return;
       autoSaveInProgressRef.current = true;
       try {
-        const draftData = {
-          locationId: s.activeLocation.id,
-          paymentAccountType: s.isCreditSale ? "credit" : s.paymentAccountType,
-          paymentAccountId: s.isCreditSale
-            ? s.selectedCustomerId
-              ? parseInt(s.selectedCustomerId)
-              : null
-            : s.paymentAccountId
-              ? parseInt(s.paymentAccountId)
-              : null,
-          isCreditSale: s.isCreditSale,
-          notes: s.notes,
-          items: validItems.map((row) => ({
-            stockItemId: row.stockItemId,
-            quantity: row.quantity.toString(),
-            rate: row.rate.toString(),
-            amount: row.amount.toString(),
-          })),
-        };
-        let data;
-        if (s.currentDraftId) {
-          const res = await apiRequest("PATCH", `/api/pos/drafts/${s.currentDraftId}`, draftData);
-          data = await res.json();
-        } else {
-          const res = await apiRequest("POST", "/api/pos/drafts", draftData);
-          data = await res.json();
-        }
+        const { data, items } = await persistAutoSave(s, s.activeLocation.id, prepared);
         if (data?.id) setCurrentDraftId(data.id);
-        upsertPosDraftSummary(s.activeLocation.id, data, draftData.items);
+        upsertPosDraftSummary(s.activeLocation.id, data, items);
         lastSavedFingerprintRef.current = fingerprint;
         blockedFingerprint = null;
         retryNotBefore = 0;
@@ -114,4 +82,47 @@ export function usePosAutosave({
     }, 3000);
     return () => clearInterval(interval);
   }, [disabled, autoSaveInProgressRef, autoSaveStateRef, lastSavedFingerprintRef, setCurrentDraftId, setLastAutosaved]);
+}
+
+/** A rejected currency quote does not submit or overwrite a draft. */
+function prepareAutoSave(s: PosAutoSaveState) {
+  const validItems = s.rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
+  if (validItems.length === 0) return null;
+  let fields: ReturnType<typeof draftSaveFields>;
+  try {
+    fields = draftSaveFields(s.draftCurrency);
+  } catch {
+    return null;
+  }
+  const fingerprint = JSON.stringify({
+    ...fields,
+    items: draftItemFingerprint(validItems, s.draftCurrency),
+    notes: s.notes,
+    isCreditSale: s.isCreditSale,
+    paymentAccountType: s.paymentAccountType,
+    paymentAccountId: s.paymentAccountId,
+    selectedCustomerId: s.selectedCustomerId,
+  });
+  return { validItems, fields, fingerprint };
+}
+
+async function persistAutoSave(
+  s: PosAutoSaveState,
+  locationId: number,
+  prepared: NonNullable<ReturnType<typeof prepareAutoSave>>
+) {
+  const accountId = s.isCreditSale ? s.selectedCustomerId : s.paymentAccountId;
+  const draftData = {
+    ...prepared.fields,
+    locationId,
+    paymentAccountType: s.isCreditSale ? "credit" : s.paymentAccountType,
+    paymentAccountId: accountId ? parseInt(accountId) : null,
+    isCreditSale: s.isCreditSale,
+    notes: s.notes,
+    items: draftSaveItems(prepared.validItems, s.draftCurrency),
+  };
+  const res = s.currentDraftId
+    ? await apiRequest("PATCH", `/api/pos/drafts/${s.currentDraftId}`, draftData)
+    : await apiRequest("POST", "/api/pos/drafts", draftData);
+  return { data: await res.json(), items: draftData.items };
 }

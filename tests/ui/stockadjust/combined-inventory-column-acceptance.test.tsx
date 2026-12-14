@@ -1,24 +1,27 @@
 import React from "react";
 import { screen, within, waitFor } from "@testing-library/react";
-import type ExcelJS from "exceljs";
+import { readFromBuffer } from "@/lib/excelHelper";
+import { afterEach, beforeEach, vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import CombinedInventory from "@/pages/stockotw/CombinedInventory";
 import { renderPage, respond } from "../pageHarness";
-import { readFromBuffer } from "@/lib/excelHelper";
 
-// The real export writes the workbook and hands the file to the browser; capture
-// the downloaded blob at the object-URL boundary and read the workbook back.
 const exported = { calls: [] as Blob[] };
-const realCreateObjectURL = URL.createObjectURL;
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
 beforeEach(() => {
   exported.calls = [];
-  URL.createObjectURL = (blob: Blob | MediaSource) => {
-    exported.calls.push(blob as Blob);
-    return "blob:combined-inventory";
-  };
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    exported.calls.push(blob);
+    return "blob:combined-inventory-test";
+  });
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 });
 afterEach(() => {
-  URL.createObjectURL = realCreateObjectURL;
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
+  vi.restoreAllMocks();
 });
 
 const rows = [
@@ -81,7 +84,13 @@ async function selectOnly(page: ReturnType<typeof open>, id: string, label: stri
   await page.user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }
 async function cells() {
-  const workbook: ExcelJS.Workbook = await readFromBuffer(await exported.calls[0].arrayBuffer());
+  const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(exported.calls[0]);
+  });
+  const workbook = await readFromBuffer(bytes);
   const values: unknown[] = [];
   workbook.getWorksheet("Combined Inventory")!.eachRow((row) =>
     row.eachCell((cell) => {

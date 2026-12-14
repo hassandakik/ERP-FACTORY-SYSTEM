@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fmt } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 
@@ -35,7 +35,6 @@ export function BulkAdvanceWorkerAmountsTable({
   workers,
   bulkSelected,
   amountDue,
-  fmtDue,
   fmtDate,
   bulkAmounts,
   setBulkAmounts,
@@ -61,6 +60,7 @@ export function BulkAdvanceWorkerAmountsTable({
   bulkAmounts: Record<number, string>;
   setBulkAmounts: Dispatch<SetStateAction<Record<number, string>>>;
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -148,7 +148,7 @@ export function BulkAdvanceWorkerAmountsTable({
                               ].join(" ")}
                               data-testid={`button-bulk-net-due-${w.id}`}
                             >
-                              {due.net !== 0 ? fmtDue(due.net) : "Paid up"}
+                              {due.net !== 0 ? fmt(due.net) : "Paid up"}
                               <Info className="h-3 w-3 opacity-50 shrink-0" />
                             </button>
                           </PopoverTrigger>
@@ -163,12 +163,12 @@ export function BulkAdvanceWorkerAmountsTable({
                             <div className="space-y-1.5">
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Base salary</span>
-                                <span className="font-mono">{fmtDue(due.base)}</span>
+                                <span className="font-mono">{fmt(due.base)}</span>
                               </div>
                               {due.transport > 0 && (
                                 <div className="flex justify-between">
                                   <span className="text-muted-foreground">Transport</span>
-                                  <span className="font-mono">+{fmtDue(due.transport)}</span>
+                                  <span className="font-mono">+{fmt(due.transport)}</span>
                                 </div>
                               )}
                               {due.attendanceRecorded && (
@@ -182,13 +182,13 @@ export function BulkAdvanceWorkerAmountsTable({
                               {due.pendingDeductions > 0 && (
                                 <div className="flex justify-between text-destructive-soft-foreground">
                                   <span>Other deductions</span>
-                                  <span className="font-mono">−{fmtDue(due.pendingDeductions)}</span>
+                                  <span className="font-mono">−{fmt(due.pendingDeductions)}</span>
                                 </div>
                               )}
                               {due.advanceDeducted > 0 && (
                                 <div className="flex justify-between text-warning-soft-foreground">
                                   <span>Advance deducted</span>
-                                  <span className="font-mono">−{fmtDue(due.advanceDeducted)}</span>
+                                  <span className="font-mono">−{fmt(due.advanceDeducted)}</span>
                                 </div>
                               )}
                               <div className="flex justify-between border-t pt-1.5 font-semibold">
@@ -198,7 +198,7 @@ export function BulkAdvanceWorkerAmountsTable({
                                     due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"
                                   }`}
                                 >
-                                  {fmtDue(due.net)}
+                                  {fmt(due.net)}
                                 </span>
                               </div>
                             </div>

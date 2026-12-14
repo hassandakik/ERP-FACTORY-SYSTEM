@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { ReceiveRepaymentDialog } from "@/pages/factory/factoryadvancestab/dialogs/ReceiveRepaymentDialog";
 import type { AdvanceRecord } from "@/pages/factory/factoryadvancestab/types";
 

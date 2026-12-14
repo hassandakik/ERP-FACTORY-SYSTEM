@@ -37,6 +37,7 @@ const exportWorkbook = vi.hoisted(() => vi.fn<typeof ExportWorkbook>());
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: exportWorkbook }));
 afterEach(() => {
   viewport.phone = false;
+  vi.unstubAllGlobals();
   downloadBlob.mockReset();
   exportWorkbook.mockReset();
 });

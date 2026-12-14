@@ -1,9 +1,17 @@
 [
   {
-    "version": "3.1.5",
+    "version": "3.2.1",
     "date": "2026-12-14",
     "changes": [
       "Strengthen the internal unbounded-list safety check so it also catches list endpoints that shape rows inline or read with raw SQL; this surfaces 21 previously untracked endpoints (including customer proformas) for follow-up and prevents new ones of the same kind from slipping through. No change to app behaviour."
+    ]
+  },
+  {
+    "version": "3.2.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
+      "Move the banner download read into a shared client helper and show the active users list as a phone-friendly two-column table."
     ]
   },
   {

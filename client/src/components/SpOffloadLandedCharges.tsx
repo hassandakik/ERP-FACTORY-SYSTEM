@@ -1,3 +1,4 @@
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 // Extracted from ./SpOffloadDialog.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function SpOffloadLandedCharges({
           {costs.invoiceCharges.map((c) => (
             <div key={c.kind} className="flex items-center justify-between text-xs">
               <span>{c.description}</span>
-              <span className="tabular-nums font-medium">{fmt2(c.amountUsd)}</span>
+              <ViewUsdText className="tabular-nums font-medium" value={c.amountUsd} />
             </div>
           ))}
         </div>
@@ -132,7 +133,7 @@ export function SpOffloadLandedCharges({
                   <SelectContent>
                     {(container.prepaid || []).map((p) => (
                       <SelectItem key={p.id} value={String(p.id)}>
-                        {p.chargeType} — {fmt2(p.amountPaidUsd)}
+                        {p.chargeType} — <ViewUsd value={p.amountPaidUsd} />
                       </SelectItem>
                     ))}
                   </SelectContent>

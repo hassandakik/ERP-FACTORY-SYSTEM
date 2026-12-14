@@ -15,7 +15,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
-import { formatPosVoucherAmount, formatPosZmwUnitPrice, formatPosZmwLineTotal } from "./posdaybook/zmwDisplay";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
+import { saleLineDisplayFormatters } from "./posdaybook/saleLineDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -29,7 +31,6 @@ export function POSDaybookDialogSection({
   currentUser,
   canSeeProfitCost,
   detailsLoading,
-  formatCashAmount,
   isAdminOrOwner,
   optionalMutation,
   recordChanges,
@@ -54,7 +55,7 @@ export function POSDaybookDialogSection({
   | "voucherDetails"
   | "whatsappMutation"
 >) {
-  const { t, tNode } = useModuleTranslation(posCatalog);
+  const { t } = useModuleTranslation(posCatalog);
 
   const printReceipt = usePrintPosReceipt();
   const [, navigate] = useLocation();
@@ -114,90 +115,7 @@ export function POSDaybookDialogSection({
           ) : voucherDetails && isTransfer ? (
             <POSDaybookTransferDetails transfer={voucherDetails.transferData} />
           ) : voucherDetails ? (
-            <div className="space-y-4">
-              <div className="grid gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2">
-                <div>
-                  <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.receipt")}</span>{" "}
-                  {voucherDetails.voucherNumber}
-                </div>
-                <div>
-                  <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.date")}</span>{" "}
-                  {voucherDetails.voucherDate}
-                </div>
-                <div>
-                  <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.location")}</span>{" "}
-                  {voucherDetails.locationName || `Location ${voucherDetails.locationId}`}
-                </div>
-                <div>
-                  <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.type")}</span>{" "}
-                  {voucherDetails.voucherType}
-                </div>
-                {voucherDetails.customerName && (
-                  <div>
-                    <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.customer")}</span>{" "}
-                    {voucherDetails.customerName}
-                  </div>
-                )}
-                {voucherDetails.isCreditSale && (
-                  <div className="font-semibold">{t("pos.pOSDaybookDialogSection.creditSale")}</div>
-                )}
-                {voucherDetails.description && (
-                  <div className="sm:col-span-2">
-                    <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.notes")}</span>{" "}
-                    {voucherDetails.description}
-                  </div>
-                )}
-              </div>
-              <div className="table-responsive">
-                <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("pos.pOSDaybookDialogSection.item")}</TableHead>
-                      <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.qty")}</TableHead>
-                      <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.price")}</TableHead>
-                      <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.total")}</TableHead>
-                      {canSeeProfitCost && (
-                        <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.cost")}</TableHead>
-                      )}
-                      {canSeeProfitCost && (
-                        <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.profit")}</TableHead>
-                      )}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(voucherDetails.salesItems || []).map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>{item.stockItemName || `Item ${item.stockItemId}`}</TableCell>
-                        <TableCell className="text-end font-mono">
-                          {formatNumber(Number(item.quantity || 0), 0)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {formatPosZmwUnitPrice(voucherDetails, item.sellingPrice, formatCashAmount)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono font-semibold">
-                          {formatPosZmwLineTotal(voucherDetails, item.quantity, item.sellingPrice, formatCashAmount)}
-                        </TableCell>
-                        {canSeeProfitCost && (
-                          <TableCell className="text-end font-mono">
-                            {formatCashAmount(Number(item.costPrice || 0))}
-                          </TableCell>
-                        )}
-                        {canSeeProfitCost && (
-                          <TableCell className="text-end font-mono">
-                            {formatCashAmount(Number(item.profit || 0))}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="flex justify-end text-lg font-semibold">
-                {tNode("pos.pOSDaybookDialogSection.total2", {
-                  voucherDetails: formatPosVoucherAmount(voucherDetails, formatCashAmount),
-                })}
-              </div>
-            </div>
+            <PosDaybookSaleDetails voucherDetails={voucherDetails} canSeeProfitCost={canSeeProfitCost} />
           ) : (
             <div className="py-8 text-center text-muted-foreground">
               {t("pos.pOSDaybookDialogSection.saleDetailsCouldNotBeLoaded")}
@@ -274,5 +192,113 @@ export function POSDaybookDialogSection({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type PosDaybookDetails = NonNullable<ReturnType<typeof usePOSDaybookState>["voucherDetails"]>;
+function PosDaybookSaleDetails({
+  voucherDetails,
+  canSeeProfitCost,
+}: {
+  voucherDetails: PosDaybookDetails;
+  canSeeProfitCost: boolean;
+}) {
+  const { tNode } = useModuleTranslation(posCatalog);
+  const currency = useCurrencyContext();
+  return (
+    <div className="space-y-4">
+      <PosDaybookReceiptHeader voucherDetails={voucherDetails} />
+      <PosDaybookReceiptLines voucherDetails={voucherDetails} canSeeProfitCost={canSeeProfitCost} />
+      <div className="flex justify-end text-lg font-semibold">
+        {tNode("pos.pOSDaybookDialogSection.total2", {
+          voucherDetails: formatPostedSaleDisplay(voucherDetails, currency),
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PosDaybookReceiptHeader({ voucherDetails }: { voucherDetails: PosDaybookDetails }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="grid gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2">
+      <div>
+        <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.receipt")}</span>{" "}
+        {voucherDetails.voucherNumber}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.date")}</span>{" "}
+        {voucherDetails.voucherDate}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.location")}</span>{" "}
+        {voucherDetails.locationName || `Location ${voucherDetails.locationId}`}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.type")}</span>{" "}
+        {voucherDetails.voucherType}
+      </div>
+      {voucherDetails.customerName && (
+        <div>
+          <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.customer")}</span>{" "}
+          {voucherDetails.customerName}
+        </div>
+      )}
+      {voucherDetails.isCreditSale && (
+        <div className="font-semibold">{t("pos.pOSDaybookDialogSection.creditSale")}</div>
+      )}
+      {voucherDetails.description && (
+        <div className="sm:col-span-2">
+          <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.notes")}</span>{" "}
+          {voucherDetails.description}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PosDaybookReceiptLines({
+  voucherDetails,
+  canSeeProfitCost,
+}: {
+  voucherDetails: PosDaybookDetails;
+  canSeeProfitCost: boolean;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  const currency = useCurrencyContext();
+  const lineDisplay = saleLineDisplayFormatters(voucherDetails, voucherDetails.salesItems ?? [], currency);
+  return (
+    <div className="table-responsive">
+      <Table mobileLayout="cards">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("pos.pOSDaybookDialogSection.item")}</TableHead>
+            <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.qty")}</TableHead>
+            <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.price")}</TableHead>
+            <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.total")}</TableHead>
+            {canSeeProfitCost && <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.cost")}</TableHead>}
+            {canSeeProfitCost && <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.profit")}</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {(voucherDetails.salesItems || []).map((item, index) => (
+            <TableRow key={item.id}>
+              <TableCell>{item.stockItemName || `Item ${item.stockItemId}`}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(Number(item.quantity || 0), 0)}</TableCell>
+              <TableCell className="text-end font-mono">{lineDisplay.unit(item, index)}</TableCell>
+              <TableCell className="text-end font-mono font-semibold">{lineDisplay.total(item, index)}</TableCell>
+              {canSeeProfitCost && (
+                <TableCell className="text-end font-mono">
+                  {currency.formatAmount(Number(item.costPrice || 0))}
+                </TableCell>
+              )}
+              {canSeeProfitCost && (
+                <TableCell className="text-end font-mono">{currency.formatAmount(Number(item.profit || 0))}</TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

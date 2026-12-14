@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { fmt } from "./FactoryEmployeeDetailTypes";
+import { ViewUsdText } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { LedgerAccount } from "@/pages/factory/employee-detail/FactoryEmployeeDetailTypes";
@@ -96,11 +96,11 @@ export function FactoryEmployeeWithdrawDialog({
             <div className="font-medium text-xs text-muted-foreground mb-1">Accounting Entry</div>
             <div className="flex justify-between">
               <span>DR: Employee Account ({employee.code})</span>
-              <span className="font-mono">{fmt(withdrawAmount || 0)}</span>
+              <ViewUsdText className="font-mono" value={withdrawAmount || 0} />
             </div>
             <div className="flex justify-between">
               <span>CR: Cash</span>
-              <span className="font-mono">{fmt(withdrawAmount || 0)}</span>
+              <ViewUsdText className="font-mono" value={withdrawAmount || 0} />
             </div>
           </div>
           <p className="text-xs text-muted-foreground">

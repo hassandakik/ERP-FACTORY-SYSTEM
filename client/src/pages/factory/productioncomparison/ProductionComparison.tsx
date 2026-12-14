@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Package, Scale, BarChart3, TrendingUp, Coins, Layers3 } from "lucide-react";
-import { fmtDateRange, fmtKg, fmtMoney, fmtNum } from "./utils";
+import { fmtDateRange, fmtKg, fmtNum } from "./utils";
+import { useSignedDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { BaleComparisonFilters } from "./components/BaleComparisonFilters";
 import { StatCard } from "./components/StatCard";
 import { ComparisonPresetPicker } from "./components/ComparisonPresetPicker";
@@ -48,6 +49,7 @@ function PeriodRangeInputs(props: {
 
 /** `embedded`: rendered as the Others hub "Comparison" tab, whose PageHeader already titles the page. */
 export default function ProductionComparison({ embedded = false }: EmbeddablePageProps) {
+  const fmtMoney = useSignedDisplayUsdFormatter();
   const m = useProductionComparisonModel();
 
   return (
@@ -168,11 +170,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               tone="blue"
               icon={<Scale className="h-5 w-5" />}
               valueClass={
-                m.kgDiff > 0
-                  ? "text-success-soft-foreground"
-                  : m.kgDiff < 0
-                    ? "text-destructive-soft-foreground"
-                    : ""
+                m.kgDiff > 0 ? "text-success-soft-foreground" : m.kgDiff < 0 ? "text-destructive-soft-foreground" : ""
               }
             />
             {!m.costsHidden && (m.profitA != null || m.profitB != null) && (

@@ -36,10 +36,21 @@ describe("Main catch-up translations", () => {
     expect(translateMainCatchUpText("Search tickets", "fr")).toBe("Rechercher des tickets");
     expect(translateMainCatchUpText("Approve Stock Transfer Orders", "ar")).toBe("الموافقة على أوامر تحويل المخزون");
     expect(translateMainCatchUpText("Credit handover balance mismatch: 4512", "fr")).toBe(
-      "Écart de solde de passation de crédit : 4512",
+      "Écart de solde de passation de crédit : 4512"
     );
     expect(translateMainCatchUpText("Review evidence required for MSCU1234567", "ar")).toBe(
-      "أدلة المراجعة مطلوبة لـ MSCU1234567",
+      "أدلة المراجعة مطلوبة لـ MSCU1234567"
+    );
+  });
+
+  it("translates currency-view and draft safeguards in both supported interface languages", () => {
+    expect(translateMainCatchUpText("Original USD workbook", "fr")).toBe("Classeur d’origine en USD");
+    expect(translateMainCatchUpText("Monetary display currency", "ar")).toBe("عملة عرض المبالغ");
+    expect(translateMainCatchUpText("Invalid draft currency or exchange rate.", "fr")).toBe(
+      "Devise du brouillon ou taux de change non valide."
+    );
+    expect(translateMainCatchUpText("An approved exchange rate is required to open this draft.", "ar")).toBe(
+      "يلزم سعر صرف معتمد لفتح هذه المسودة."
     );
   });
 

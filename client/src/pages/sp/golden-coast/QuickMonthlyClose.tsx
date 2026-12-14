@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * Compact Phase 11 action for the SP Reports page.
  *
@@ -161,22 +162,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
           )}
         />
 
-        {phase11?.plan ? (
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-            <div>
-              <span className="text-muted-foreground">{releaseDebtEnglish("Net profit / loss")}</span>
-              <p className="font-semibold tabular-nums">{money(phase11.plan.netProfitLossUsd)}</p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">{releaseDebtEnglish("Fresh Start share")}</span>
-              <p className="font-semibold tabular-nums">{money(phase11.plan.freshStartShareUsd)}</p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">{releaseDebtEnglish("Hassan share")}</span>
-              <p className="font-semibold tabular-nums">{money(phase11.plan.hassanShareUsd)}</p>
-            </div>
-          </div>
-        ) : null}
+        {phase11?.plan && <MonthlyClosePlan plan={phase11.plan} />}
 
         {postedVoucher?.id || phase11?.voucher?.id ? (
           <a
@@ -249,5 +235,40 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]> }) {
+  const displayAmount = useDisplayUsdFormatter();
+  return (
+    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+      <div>
+        <span className="text-muted-foreground">{releaseDebtEnglish("Net profit / loss")}</span>
+        <p className="font-semibold tabular-nums">
+          {money(plan.netProfitLossUsd)}
+          <span className="block text-xs text-muted-foreground">
+            Display: {displayAmount(Number(plan.netProfitLossUsd))}
+          </span>
+        </p>
+      </div>
+      <div>
+        <span className="text-muted-foreground">{releaseDebtEnglish("Fresh Start share")}</span>
+        <p className="font-semibold tabular-nums">
+          {money(plan.freshStartShareUsd)}
+          <span className="block text-xs text-muted-foreground">
+            Display: {displayAmount(Number(plan.freshStartShareUsd))}
+          </span>
+        </p>
+      </div>
+      <div>
+        <span className="text-muted-foreground">{releaseDebtEnglish("Hassan share")}</span>
+        <p className="font-semibold tabular-nums">
+          {money(plan.hassanShareUsd)}
+          <span className="block text-xs text-muted-foreground">
+            Display: {displayAmount(Number(plan.hassanShareUsd))}
+          </span>
+        </p>
+      </div>
+    </div>
   );
 }

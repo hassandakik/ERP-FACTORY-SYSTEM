@@ -1,3 +1,4 @@
+import { ViewUsdText } from "@/components/ViewUsd";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import { Loader2 } from "lucide-react";
 import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import { useSpOffloadDialogModel, deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import { SpOffloadDialogPostingPreview } from "./SpOffloadDialogPostingPreview";
-import { SpOffloadLandedCharges, fmt2 } from "./SpOffloadLandedCharges";
+import { SpOffloadLandedCharges } from "./SpOffloadLandedCharges";
 import { formatNumber } from "@/lib/format/numbers";
 export { fmt2 } from "./SpOffloadLandedCharges";
 
@@ -91,19 +92,19 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-muted/20 p-3">
             <div>
               <p className="text-xs text-muted-foreground">Base Cost</p>
-              <p className="font-semibold text-sm">{fmt2(costs.totalBaseCost)}</p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalBaseCost} />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Landed Charges</p>
-              <p className="font-semibold text-sm">{fmt2(costs.totalLandedCost)}</p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalLandedCost} />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Final Stock Cost</p>
-              <p className="font-semibold text-sm">{fmt2(costs.totalFinalCost)}</p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalFinalCost} />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">OTW Reversal</p>
-              <p className="font-semibold text-sm">{fmt2(costs.invoiceTotal)}</p>
+              <ViewUsdText as="p" className="font-semibold text-sm" value={costs.invoiceTotal} />
             </div>
           </div>
 

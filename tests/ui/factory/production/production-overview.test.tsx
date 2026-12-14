@@ -161,9 +161,10 @@ describe("Production overview figures", () => {
 
   it("uses the selected selling valuation in the formula and retains cost permission guards", async () => {
     const page = openOverview({
-      report: query => query.get("valuationMode") === "selling"
-        ? { ...REPORT, valuationMode: "selling", summary: { ...REPORT.summary, productionValue: 6100 } }
-        : REPORT,
+      report: (query) =>
+        query.get("valuationMode") === "selling"
+          ? { ...REPORT, valuationMode: "selling", summary: { ...REPORT.summary, productionValue: 6100 } }
+          : REPORT,
     });
     await screen.findByTestId("text-production-value");
     await page.user.click(screen.getByTestId("button-valuation-selling"));
@@ -186,6 +187,8 @@ describe("Production overview figures", () => {
     // Amos: 3,100 / 31 days × (1 present + ½ day) = 150, plus the flat 310 transport; daily workers earn no salary here.
     expect(await screen.findByTestId("text-worker-expected-salary")).toHaveTextContent("460.00");
     expect(screen.getByTestId("text-worker-remaining")).toHaveTextContent("260.00");
+    expect(screen.getByText("paid this month")).toHaveClass("text-muted-foreground");
+    expect(screen.getByText("paid this month")).not.toHaveClass("opacity-60");
     expect(screen.getByTestId("text-combined-total")).toHaveTextContent("860.00");
     expect(screen.getByText(/Payroll Overview — Today \(Day 2 \/ 31\)/)).toBeInTheDocument();
     await page.user.click(screen.getByTestId("trigger-worker-payroll"));

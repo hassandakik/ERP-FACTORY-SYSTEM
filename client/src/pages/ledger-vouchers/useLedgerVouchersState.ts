@@ -21,7 +21,7 @@ export function useLedgerVouchersState() {
   const [, propertiesParams] = useRoute("/properties/ledger-vouchers/:accountId/:year/:month");
   const params = propertiesParams ?? erpParams;
   const routePrefix = propertiesParams ? "/properties" : "";
-  const { formatAmountRaw: formatAmount } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
   const { formatShortDate } = useDateFormat();
 
   const { selectedCompany } = useCompany();
