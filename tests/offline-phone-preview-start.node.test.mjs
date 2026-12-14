@@ -65,7 +65,7 @@ test("the deployment start wrapper derives gated assets before listening", async
       });
     });
     const health = await fetch(`http://127.0.0.1:${port}/api/health/ready`);
-    assert.deepEqual(await health.json(), { ready: true, synthetic: true, version: "offline-phone-preview-v1" });
+    assert.deepEqual(await health.json(), { ready: true, synthetic: true, version: "offline-30-screen-preview-v1" });
     const worker = await readFile(join(target, "sw.js"), "utf8");
     assert.match(worker, /credentials: "include"/);
     assert.doesNotMatch(worker, /new Request\("\/", \{ cache: "reload", credentials: "omit"/);

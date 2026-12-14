@@ -65,6 +65,20 @@ function OfflineBannerInner() {
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<VisibleQueue>(EMPTY);
   const [cachedPageAt, setCachedPageAt] = useState<number | null>(null);
+  const [syntheticPreviewReadyCompany, setSyntheticPreviewReadyCompany] = useState<number | null>(null);
+  useEffect(() => {
+    const ready = (event: Event) => {
+      const companyId = (event as CustomEvent<{ companyId?: number }>).detail?.companyId;
+      if (Number.isSafeInteger(companyId) && Number(companyId) > 0) setSyntheticPreviewReadyCompany(Number(companyId));
+    };
+    const clear = () => setSyntheticPreviewReadyCompany(null);
+    window.addEventListener("erp:synthetic-preview-ready", ready);
+    window.addEventListener("erp:offline-read-scope-verified", clear);
+    return () => {
+      window.removeEventListener("erp:synthetic-preview-ready", ready);
+      window.removeEventListener("erp:offline-read-scope-verified", clear);
+    };
+  }, []);
   useEffect(() => {
     const onCachedPage = (event: Event) => {
       const at = (event as CustomEvent<{ cachedAt?: number }>).detail?.cachedAt;
@@ -172,7 +186,9 @@ function OfflineBannerInner() {
       >
         {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
         <span className="flex-1">
-          {cachedPageAt !== null
+          {syntheticPreviewReadyCompany !== null && isOnline
+            ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
+            : cachedPageAt !== null
             ? `Saved data · as old as ${new Date(cachedPageAt).toLocaleString()}`
             : !isOnline
               ? "Connection unavailable · saved data where available"

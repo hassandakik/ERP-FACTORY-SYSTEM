@@ -90,7 +90,7 @@ test("the preview gate denies app and API access while leaving only health publi
     assert.equal((await fetch(`${f.origin}/api/auth/me`)).status, 401);
     const health = await fetch(`${f.origin}/api/health/ready`);
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { ready: true, synthetic: true, version: "offline-phone-preview-v1" });
+    assert.deepEqual(await health.json(), { ready: true, synthetic: true, version: "offline-30-screen-preview-v1" });
     assert.equal((await fetch(`${f.origin}/api/phone-preview/version`)).status, 401);
     assert.equal((await fetch(`${f.origin}/inventory?password=${encodeURIComponent(password)}`, { redirect: "manual" })).status, 303);
   } finally {
@@ -107,7 +107,7 @@ test("the preview gate issues a short-lived secure cookie without putting creden
 
     const accepted = await login(f.origin);
     assert.equal(accepted.response.status, 303);
-    assert.equal(accepted.response.headers.get("location"), "/inventory");
+    assert.equal(accepted.response.headers.get("location"), "/inventory?tab=by-location");
     const setCookie = accepted.response.headers.get("set-cookie") ?? "";
     assert.match(setCookie, /^__Host-offline_phone_preview=/);
     assert.match(setCookie, /HttpOnly/i);
@@ -154,10 +154,18 @@ test("two authenticated sessions keep company selection and captures isolated", 
     assert.equal(secondBody.pages[1].data[0].stockItemCode, "ALPHA-G1-PAGE-2");
     const marker = await fetch(`${f.origin}/api/phone-preview/version`, { headers: { Cookie: first.cookie } });
     assert.deepEqual(await marker.json(), {
-      version: "offline-phone-preview-v1",
+      version: "offline-30-screen-preview-v1",
       syntheticOnly: true,
+      applicationBase: "1a083f88d1acde6dad462d53dd526116e8befc6b",
+      businessDate: "2026-12-14",
+      locationId: 81,
+      stockItemId: 8041,
+      accountId: 8012,
+      supplierId: 8082,
+      companyCodes: ["BETA", "ZM"],
       preparedSentinels: [{ companyId: 8, sentinel: "BETA-G1-PAGE-2" }],
     });
+    assert.equal((await fetch(`${f.origin}/api/not-a-preview-contract`, { headers: { Cookie: first.cookie } })).status, 404);
   } finally {
     await f.close();
   }

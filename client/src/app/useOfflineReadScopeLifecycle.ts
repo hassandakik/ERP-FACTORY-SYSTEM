@@ -21,7 +21,14 @@ export function useOfflineReadScopeLifecycle(
         revokeOfflineReadScope();
         if (selectedCompanyId && navigator.onLine) {
           if (SHOW_BROWSER_OFFLINE_CONTROLS) void import("@/lib/offline/browserCapture").catch(() => {});
-          await verifyOfflineReadScope(selectedCompanyId);
+          const actor = await verifyOfflineReadScope(selectedCompanyId);
+          if (actor && companyType) {
+            void import("@/lib/offline/syntheticPreviewAutoPreparation")
+              .then(({ startSyntheticPreviewAutoPreparation }) =>
+                startSyntheticPreviewAutoPreparation(actor, companyType)
+              )
+              .catch(() => {});
+          }
         }
         if (!SHOW_ENCRYPTED_OFFLINE_READS) return;
         if (stopped || !selectedCompanyId || !authenticatedUserId || !companyType) return;

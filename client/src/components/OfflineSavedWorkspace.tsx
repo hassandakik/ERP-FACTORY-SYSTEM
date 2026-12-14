@@ -47,6 +47,7 @@ import {
 import { isOfflineStockQueryRoute, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewAutoPreparation";
 
 type SavedRead = SavedStockQueryRead;
 type Workspace = { ticket: OfflineColdStartTicket; name: string; reads: SavedRead[]; expiresAt: number };
@@ -171,6 +172,7 @@ export function OfflineSavedWorkspace() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [now, setNow] = useState(Date.now);
+  const automaticAttempts = useRef(new Set<string>());
   useEffect(() => {
     let active = true;
     const clear = () => {
@@ -184,7 +186,8 @@ export function OfflineSavedWorkspace() {
       .then((items) => {
         if (active) {
           setTickets(items);
-          setSelected(items[0]?.key ?? "");
+          const preferred = Number(localStorage.getItem("selectedCompanyId"));
+          setSelected(items.find((ticket) => ticket.companyId === preferred)?.key ?? items[0]?.key ?? "");
         }
       })
       .catch(() => {});
@@ -231,6 +234,29 @@ export function OfflineSavedWorkspace() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (workspace || busy || !selected || automaticAttempts.current.has(selected)) return;
+    const ticket = tickets.find((item) => item.key === selected);
+    if (!ticket) return;
+    automaticAttempts.current.add(selected);
+    const attempt = ++generation.current;
+    setBusy(true);
+    setError("");
+    void syntheticPreviewDevicePassphrase(ticket)
+      .then(async (devicePassphrase) => {
+        if (!devicePassphrase) return;
+        const result = await openWorkspace(ticket, devicePassphrase);
+        if (attempt === generation.current && result) {
+          setWorkspace(result);
+          setIndex(0);
+          setSearch("");
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (attempt === generation.current) setBusy(false);
+      });
+  }, [busy, selected, tickets, workspace]);
   useEffect(() => {
     if (!workspace) return;
     let active = true;
@@ -395,6 +421,23 @@ export function OfflineSavedWorkspace() {
           >
             Lock / switch company
           </Button>
+          {tickets
+            .filter((ticket) => ticket.key !== workspace.ticket.key)
+            .map((ticket) => (
+              <Button
+                key={ticket.key}
+                variant="outline"
+                onClick={() => {
+                  generation.current++;
+                  automaticAttempts.current.delete(ticket.key);
+                  setSelected(ticket.key);
+                  setWorkspace(null);
+                  setSearch("");
+                }}
+              >
+                Switch to Company {ticket.companyId}
+              </Button>
+            ))}
           {(stockQuery ||
             stockItems ||
             offloadSearch ||
