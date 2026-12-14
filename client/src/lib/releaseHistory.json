@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.1.5",
+    "date": "2026-12-14",
+    "changes": [
+      "Strengthen the internal unbounded-list safety check so it also catches list endpoints that shape rows inline or read with raw SQL; this surfaces 21 previously untracked endpoints (including customer proformas) for follow-up and prevents new ones of the same kind from slipping through. No change to app behaviour."
+    ]
+  },
+  {
     "version": "3.1.4",
     "date": "2026-12-14",
     "changes": [
