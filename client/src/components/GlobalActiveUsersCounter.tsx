@@ -71,18 +71,25 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           <p className="p-3 text-sm text-muted-foreground">No active users.</p>
         ) : (
           <div className="max-h-[min(24rem,50dvh)] overflow-y-auto">
-            <table className="w-full table-fixed text-sm">
+            {/* Two fixed-width columns fit the phone-sized popover, so the rows stay side by side. */}
+            <table className="w-full table-fixed text-sm" data-mobile-matrix>
               <thead className="sticky top-0 bg-popover text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">Name</th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">Company</th>
+                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                    Name
+                  </th>
+                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                    Company
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {activeUsers.map(({ name, companyName }, index) => (
                   <tr key={index}>
                     <td className="break-words px-3 py-2 font-medium">{name || "Name not set"}</td>
-                    <td className="break-words px-3 py-2 text-muted-foreground">{companyName || "No company selected"}</td>
+                    <td className="break-words px-3 py-2 text-muted-foreground">
+                      {companyName || "No company selected"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
