@@ -230,16 +230,24 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
     // Best-effort individual deletes so company-type restore always runs.
     try {
       await pool.query("DELETE FROM sp_sale_lines WHERE sale_id = $1", [spSaleId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     try {
       await pool.query("DELETE FROM sp_sales WHERE id = $1", [spSaleId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     try {
       await pool.query("DELETE FROM sp_stock_movements WHERE id = $1", [spMovId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     try {
       await pool.query("DELETE FROM sp_stock_movements WHERE id = $1", [spOnDateMovId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     // Restore company type — runs even if deletions above partially fail.
     await pool.query("UPDATE companies SET company_type = 'erp' WHERE id = $1", [ctx.companyId]);
   }, 15000);

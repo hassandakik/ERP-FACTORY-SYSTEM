@@ -111,7 +111,8 @@ describe("WebSocket invalidation traffic", () => {
     sockets[0].receiveInvalidate({ type: "invalidate", topics: ["accounting"] });
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/accounts/1/balance"))).toBe(true);
     expect(predicate(queryWithKey("/api/vouchers?page=1"))).toBe(true);
     expect(predicate(queryWithKey("/api/global/transactions?page=1"))).toBe(true);
@@ -129,7 +130,8 @@ describe("WebSocket invalidation traffic", () => {
     sockets[0].receiveInvalidate({ type: "invalidate", topics: ["factory"] });
     vi.advanceTimersByTime(400);
 
-    const factoryPredicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const factoryPredicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!factoryPredicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(factoryPredicate(queryWithKey("/api/factory/customer-orders"))).toBe(true);
     expect(factoryPredicate(queryWithKey("/api/factory/categories"))).toBe(false);
     expect(factoryPredicate(queryWithKey("/api/factory/bale-products"))).toBe(false);
@@ -138,7 +140,8 @@ describe("WebSocket invalidation traffic", () => {
     sockets[0].receiveInvalidate({ type: "invalidate", topics: ["reference"] });
     vi.advanceTimersByTime(400);
 
-    const referencePredicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const referencePredicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!referencePredicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(referencePredicate(queryWithKey("/api/factory/categories"))).toBe(true);
     expect(referencePredicate(queryWithKey("/api/factory/bale-products"))).toBe(true);
     expect(referencePredicate(queryWithKey("/api/factory/customer-orders"))).toBe(false);
@@ -154,7 +157,8 @@ describe("WebSocket invalidation traffic", () => {
     sockets[0].receiveInvalidate({ type: "invalidate", topics: ["factory"] });
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/accounts/1/balance"))).toBe(true);
     expect(predicate(queryWithKey("/api/factory/customer-orders"))).toBe(true);
     expect(predicate(queryWithKey("/api/stock-items?page=1"))).toBe(false);
@@ -172,7 +176,8 @@ describe("WebSocket invalidation traffic", () => {
     });
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/locations"))).toBe(true);
     expect(predicate(queryWithKey("/api/locations/3/inventory"))).toBe(true);
     expect(predicate(queryWithKey("/api/locations/4/inventory"))).toBe(false);
@@ -189,7 +194,8 @@ describe("WebSocket invalidation traffic", () => {
     sockets[0].receiveInvalidate();
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/accounts/1/balance"))).toBe(true);
     expect(predicate(queryWithKey("/api/stock-items?page=1"))).toBe(true);
   });
@@ -239,7 +245,8 @@ describe("WebSocket invalidation traffic", () => {
     sockets[0].receiveInvalidate();
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0]?.predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/factory/v5/stock-allocation"))).toBe(false);
     expect(predicate(queryWithKey("/api/factory/v5/stock-allocation?pagination=1&page=2&limit=50"))).toBe(false);
     expect(predicate(queryWithKey("/api/stats/net-profit?month=2026-09"))).toBe(false);

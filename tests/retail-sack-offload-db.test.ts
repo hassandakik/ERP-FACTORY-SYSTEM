@@ -377,7 +377,7 @@ describe("Phase 6 sack offload transaction", () => {
       expect(await at(main)).toBe("0.67");
       expect(await total()).toBe("1.00");
       await db.transaction((tx) =>
-        deleteRetailTransferDocumentTx(tx, w.companyId, transfer.operationId, 0, actor, () => {})
+        deleteRetailTransferDocumentTx(tx, w.companyId, transfer.operationId, 0, actor, () => undefined)
       );
       expect(await at(main)).toBe("1.00");
       const dispatch = await w.one(

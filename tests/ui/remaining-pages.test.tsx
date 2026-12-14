@@ -350,10 +350,10 @@ describe("remaining pages — button sweep", () => {
 
   beforeAll(() => {
     URL.createObjectURL = () => "blob:sweep";
-    URL.revokeObjectURL = () => {};
-    window.print = () => {};
+    URL.revokeObjectURL = () => undefined;
+    window.print = () => undefined;
     window.open = (() => null) as typeof window.open;
-    HTMLAnchorElement.prototype.click = function () {};
+    HTMLAnchorElement.prototype.click = () => undefined;
     window.addEventListener("error", onWindowError);
   });
 

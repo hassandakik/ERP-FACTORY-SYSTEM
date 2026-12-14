@@ -28,8 +28,16 @@ const PREFIX = "spmigcov_gcprofit";
 let pair: SpMigrationPair;
 const accounts: Record<string, number> = {};
 const { call } = captureRouteHandlers((app) => registerSpMigrationSalesRoutes(app));
-const post = (body: Record<string, unknown>, session?: Record<string, unknown>) =>
-  call("POST /api/sp/migration/gc-profit-opening", { body, ...(session ? { session } : {}) });
+interface ProfitOpeningBody {
+  message: string;
+  voucherId: number;
+  voucherNumber: string;
+  runId: string;
+}
+const post = async (body: Record<string, unknown>, session?: Record<string, unknown>) => {
+  const result = await call("POST /api/sp/migration/gc-profit-opening", { body, ...(session ? { session } : {}) });
+  return { status: result.status, body: result.body as ProfitOpeningBody };
+};
 
 async function written(): Promise<{ vouchers: number; runs: number }> {
   return {

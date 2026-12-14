@@ -10,12 +10,12 @@ vi.mock("@/lib/queryClient", () => ({
     if (!response.ok) throw new Error("Request failed");
     return response;
   },
-  queryClient: { cancelQueries: async () => {}, clear: () => {} },
-  resetCsrfToken: () => {},
+  queryClient: { cancelQueries: async () => undefined, clear: () => undefined },
+  resetCsrfToken: () => undefined,
 }));
 vi.mock("@/lib/offline/offlineReadCache", () => ({
-  wipeColdStartAccess: async () => {},
-  revokeOfflineReadScope: () => {},
+  wipeColdStartAccess: async () => undefined,
+  revokeOfflineReadScope: () => undefined,
 }));
 vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 1 } }) }));
 

@@ -20,7 +20,7 @@ function makeHarness(useConsumer: () => unknown, Provider: (props: { children: R
     renders.count += 1;
     return null;
   });
-  let rerenderParent: () => void = () => {};
+  let rerenderParent: () => void = () => undefined;
   function Parent() {
     const [tick, setTick] = useState(0);
     rerenderParent = () => setTick((n) => n + 1);

@@ -329,9 +329,6 @@ describe("Report Accuracy — Closing stock summary", () => {
 // ── Sales totals visible in P&L ───────────────────────────────────────────────
 
 describe("Report Accuracy — Sales totals appear in P&L after posting", () => {
-  const today = new Date().toISOString().split("T")[0];
-  const fromDate = "2024-01-01";
-
   it("P&L totalIncome reflects the posted journal credit amount exactly", async () => {
     // P&L uses startDate/endDate query params (not fromDate/toDate)
     // Omitting dates → all-time report; clean state from beforeEach ensures only our entry

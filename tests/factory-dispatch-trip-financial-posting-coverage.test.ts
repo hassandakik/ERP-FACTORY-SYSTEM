@@ -289,7 +289,7 @@ describe("trip financial reversal", () => {
         );
         expect((await w.agent.get(dispatchBase(orderId))).body.dispatches).toEqual([]);
         expect((await w.agent.get(url)).status).toBe(404);
-        const events = await w.q(
+        const events = await w.q<{ event_data: { reason?: unknown } }>(
           `SELECT event_data FROM factory_loading_dispatch_events WHERE dispatch_id = $1 AND event_type = 'DISPATCH_CANCELLED'`,
           [dispatchId]
         );

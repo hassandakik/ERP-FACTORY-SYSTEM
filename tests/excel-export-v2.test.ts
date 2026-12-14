@@ -43,9 +43,7 @@ const DAY_COUNT = 7; // Jul 1–7
 // A=RowNum, B=Group, C=ItemName, D=Code, E=OpenQty, F=Cost/Bag
 const FIXED_LEFT = 6; // cols 1-6: RowNum, Group, Name, Code, OpenQty, Cost/Bag
 const COLS_PER_DAY = 3;
-const E_GROUP_COL = 2; // B
 const E_ITEM_NAME_COL = 3; // C
-const E_ITEM_CODE_COL = 4; // D
 const E_OPEN_QTY_COL = 5; // E
 const E_COST_BAG_COL = 6; // F
 const E_DATE_START = FIXED_LEFT + 1; // 7 — first Qty column for day 0
@@ -56,25 +54,6 @@ const CLOSE_VAL_COL = CLOSE_QTY_COL + 1; // 29
 // Row 4: item1, Row 5: item2, Row 6: item3
 // Row 7: subtotal, Row 8: TOTAL
 const E_DATA_ROW_START = 4;
-const ITEM_COUNT = 3;
-const E_SUBTOTAL_ROW = E_DATA_ROW_START + ITEM_COUNT; // 7
-const E_TOTAL_ROW = E_SUBTOTAL_ROW + 1; // 8
-// Cash section (totalRow + 2 gap)
-const E_CASH_HDR_ROW = E_TOTAL_ROW + 2; // 10
-const E_CASH_SUBHDR = E_CASH_HDR_ROW + 1; // 11
-const E_OPEN_CASH_ROW = E_CASH_SUBHDR + 1; // 12
-const E_DEPOSIT_ROW = E_OPEN_CASH_ROW + 1; // 13
-const E_RECEIPT_ROW = E_DEPOSIT_ROW + 1; // 14
-const E_PAYMENTS_ROW = E_RECEIPT_ROW + 2; // 16
-const NUM_PAYMENT_ROWS = 10;
-const E_PAY_FIRST_ROW = E_PAYMENTS_ROW + 1; // 17
-const E_PAY_LAST_ROW = E_PAYMENTS_ROW + NUM_PAYMENT_ROWS; // 26
-const E_TOTAL_PAY_ROW = E_PAY_LAST_ROW + 1; // 27
-const E_BALANCE_ROW = E_TOTAL_PAY_ROW + 1; // 28
-
-// Sales sheet constants
-const S_ITEM_NAME_COL = 3;
-const S_DATE_START = 4;
 
 let ctx: TestContext;
 let buf: Buffer;
@@ -90,16 +69,6 @@ function findItemRow(ws: ExcelJS.Worksheet, itemName: string, nameCol = E_ITEM_N
   for (let r = E_DATA_ROW_START; r <= ws.rowCount; r++) {
     const v = ws.getRow(r).getCell(nameCol).value;
     if (typeof v === "string" && v.trim() === itemName) return r;
-  }
-  return null;
-}
-
-/** Scan all rows for a cell in col 1 that contains the given string (case-insensitive). */
-function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
-  const lc = contains.toLowerCase();
-  for (let r = 1; r <= ws.rowCount + 30; r++) {
-    const v = ws.getRow(r).getCell(1).value;
-    if (typeof v === "string" && v.toLowerCase().includes(lc)) return r;
   }
   return null;
 }

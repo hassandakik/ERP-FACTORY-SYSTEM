@@ -41,7 +41,7 @@ function wrapperFor(client: QueryClient) {
 describe("request churn", () => {
   it("polls an active AI task every 2 s, only while visible and unfinished", async () => {
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
     });
     const { result } = renderHook(() => useAICommandCenterState(), { wrapper: wrapperFor(client) });
     result.current.setActiveTaskId(7);

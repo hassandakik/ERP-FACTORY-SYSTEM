@@ -59,7 +59,7 @@ it.each(["restricted", "pending", "failed", "malformed"])(
   async (state) => {
     const replies: Record<string, FakeHandler> = {
       restricted: { hiddenErpCostFields: ["daybook_amounts"] },
-      pending: () => new Promise(() => {}),
+      pending: () => new Promise(() => undefined),
       failed: respond(503, { message: "Unavailable" }),
       malformed: { pageKeys: [] },
     };

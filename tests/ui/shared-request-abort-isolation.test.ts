@@ -81,7 +81,7 @@ describe("shared in-flight request abort isolation", () => {
     const seen: AbortSignal[] = [];
     let releaseSecond!: (value: Response) => void;
     const responses = [
-      new Promise<Response>(() => {}),
+      new Promise<Response>(() => undefined),
       new Promise<Response>((resolve) => {
         releaseSecond = resolve;
       }),
@@ -187,7 +187,7 @@ describe("shared in-flight request abort isolation", () => {
     let observedSignal: AbortSignal | undefined;
     const guardedFetch = await installGuard((_input: RequestInfo | URL, init?: RequestInit) => {
       observedSignal = init?.signal ?? undefined;
-      return new Promise<Response>(() => {});
+      return new Promise<Response>(() => undefined);
     });
 
     const controller = new AbortController();

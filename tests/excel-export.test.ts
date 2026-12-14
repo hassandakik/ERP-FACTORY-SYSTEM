@@ -149,11 +149,11 @@ const wbOrSkip = requireWb;
 
 // ── 1. Corruption-free open ───────────────────────────────────────────────────
 describe("SP Sales Form — Workbook integrity", () => {
-  maybeIt("generated buffer is non-empty", (ctx) => {
+  maybeIt("generated buffer is non-empty", () => {
     expect(buf.length).toBeGreaterThan(1000); // a minimal xlsx is always > 1 KB
   });
 
-  maybeIt("returned value is a real Buffer", (ctx) => {
+  maybeIt("returned value is a real Buffer", () => {
     expect(Buffer.isBuffer(buf)).toBe(true);
   });
 
@@ -495,7 +495,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   }
   const rIt = it;
 
-  rIt("generated buffer is non-empty for 2026-07-01 to 2026-07-06", (tCtx) => {
+  rIt("generated buffer is non-empty for 2026-07-01 to 2026-07-06", () => {
     expect(rbuf.length).toBeGreaterThan(1000);
   });
 
@@ -699,7 +699,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   // ── Edge case: capacity overflow — export clamped at 18 days ──────────────
   rIt(
     "capacity guard: 20-day export is clamped — BJ col (Closing Stock label) not wiped",
-    async (tCtx) => {
+    async () => {
       expect(templateExists, `Required SP export template missing: ${TEMPLATE_PATH}`).toBe(true);
       // fromDate=2026-07-01, toDate=2026-07-20 = 20 days (> 18 template capacity)
       const buf4 = await generateSpSalesFormExcel({

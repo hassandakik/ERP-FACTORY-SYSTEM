@@ -12,7 +12,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq, isNull, like } from "drizzle-orm";
 
-import { db, pool } from "../server/db";
+import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import {
   classifyAccountType,

@@ -205,7 +205,6 @@ describe("chat() — ambiguous destination name", () => {
     "Create an optional stock transfer draft for 50 bales to Kolwezi today from Hadi 1, Hadi 2, Hadi 3, and Hadi 4. Only choose items whose stock group already exists in Kolwezi inventory.";
   let dupCompanyId: number;
   let dupKolweziA: number, dupKolweziB: number;
-  let dupHadi1: number, dupHadi2: number, dupHadi3: number, dupHadi4: number;
 
   beforeAll(async () => {
     const dupPrefix = `${PREFIX}dup`;
@@ -224,10 +223,10 @@ describe("chat() — ambiguous destination name", () => {
     };
     dupKolweziA = await insertLoc("Kolwezi", `${dupPrefix}-KLWA`);
     dupKolweziB = await insertLoc("Kolwezi", `${dupPrefix}-KLWB`);
-    dupHadi1 = await insertLoc("Hadi 1", `${dupPrefix}-H1`);
-    dupHadi2 = await insertLoc("Hadi 2", `${dupPrefix}-H2`);
-    dupHadi3 = await insertLoc("Hadi 3", `${dupPrefix}-H3`);
-    dupHadi4 = await insertLoc("Hadi 4", `${dupPrefix}-H4`);
+    await insertLoc("Hadi 1", `${dupPrefix}-H1`);
+    await insertLoc("Hadi 2", `${dupPrefix}-H2`);
+    await insertLoc("Hadi 3", `${dupPrefix}-H3`);
+    await insertLoc("Hadi 4", `${dupPrefix}-H4`);
   });
 
   afterAll(async () => {

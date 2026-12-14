@@ -95,7 +95,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
         const stubTx = createMockPostingTx(999);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async () => {
               if (committedVoucher) {
@@ -114,7 +114,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
               committedVoucher = { id: 999, voucherNumber: request.voucher.voucherNumber };
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         await acquireLock(workerId);
@@ -159,7 +159,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
         const stubTx = createMockPostingTx(100 + index);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async () => null),
             record: vi.fn(async () => {
@@ -171,7 +171,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
               });
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         return postBalancedVoucherTx(stubTx, req, dependencies);
@@ -206,11 +206,11 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
       let committedFingerprint: string | null = null;
       let committedVoucherId: number | null = null;
 
-      const executeRacingPost = async (req: CentralPostingRequest, reqFingerprint: string) => {
+      const executeRacingPost = async (req: CentralPostingRequest, _reqFingerprint: string) => {
         const stubTx = createMockPostingTx(505);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async (input) => {
               if (committedFingerprint) {
@@ -232,7 +232,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
               committedVoucherId = 505;
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         return postBalancedVoucherTx(stubTx, req, dependencies);

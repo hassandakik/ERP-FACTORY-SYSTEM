@@ -11,7 +11,6 @@ import {
   postExactStockMovementReversalTx,
   type ExactStockMovementReversalAdapter,
 } from "../server/services/inventory/stockMovementReversal";
-import { buildPosSaleAdvisoryLockKey, normalizePosClientSaleId } from "../server/services/pos/posSaleIdempotency";
 import type { CentralPostingDependencies } from "../server/services/accounting/centralPostingEngine";
 import type { DbTransaction } from "../server/db";
 
@@ -93,7 +92,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
         const stubTx = createMockPostingTx(888);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async () => {
               if (committedReversalVoucherId) {
@@ -113,7 +112,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
               committedReversalVoucherId = 888;
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         if (activeLock) {
@@ -258,7 +257,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
       const mockAdapter: ExactStockMovementReversalAdapter = {
         lockOriginalMovement: vi.fn(async () => originalMovement),
         findExisting: vi.fn(async () => null),
-        validateOwnership: vi.fn(async () => {}),
+        validateOwnership: vi.fn(async () => undefined),
         lockBalances: vi.fn(async () => ({ 2: "100" })),
         appendMovements: vi.fn<ExactStockMovementReversalAdapter["appendMovements"]>(async ({ request, rows }) =>
           rows.map((row, index) => ({
@@ -274,8 +273,8 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
             reversalOfMovementId: request.reversalOfMovementId,
           }))
         ),
-        recordIdempotency: vi.fn(async () => {}),
-        recordAudit: vi.fn(async () => {}),
+        recordIdempotency: vi.fn(async () => undefined),
+        recordAudit: vi.fn(async () => undefined),
       };
 
       const result = await postExactStockMovementReversalTx(

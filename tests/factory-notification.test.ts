@@ -45,7 +45,9 @@ vi.mock("../server/services/factory/rawStockOffload/offloadStockTx", () => ({
 vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => ({
   registerRawStockReverseOffloadRoute: () => undefined,
 }));
-vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
+  postFactoryVoucherTx: vi.fn(),
+}));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
@@ -224,7 +226,7 @@ describe("Factory notification helper contracts", () => {
   });
 
   it("returns immediately and contains delivery rejection", async () => {
-    const delivery = deferred<void>();
+    const delivery = deferred<undefined>();
     h.dispatchNotification.mockReturnValueOnce(delivery.promise);
     expect(
       notifyFactoryCommitted({

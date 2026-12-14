@@ -88,7 +88,14 @@ describe("historical foreign-currency correction", () => {
       expect(await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [original.voucher.id])).toEqual(
         before
       );
-      const rows = await w.q(
+      const rows = await w.q<{
+        currency: string;
+        date: string;
+        account: number | null;
+        native: string;
+        base: string;
+        rate: string;
+      }>(
         `SELECT v.id, v.currency, v.voucher_date::text AS date, e.ledger_account_id AS account,
            e.transaction_debit_amount::numeric - e.transaction_credit_amount::numeric AS native,
            e.base_debit_amount::numeric - e.base_credit_amount::numeric AS base, e.historical_exchange_rate::numeric AS rate

@@ -60,7 +60,7 @@ vi.mock("@/pages/factory/FactoryProductionBonuses", () => ({
 
 function makeClient(seed: Array<[unknown[], unknown]> = []) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   for (const [key, value] of seed) client.setQueryData(key, value);
   return client;
@@ -446,9 +446,9 @@ vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => companyState.current,
   CompanyProvider: ({ children }: ChildrenProps) => <>{children}</>,
 }));
-vi.mock("@/hooks/use-mobile-performance-lifecycle", () => ({ useMobilePerformanceLifecycle: () => {} }));
-vi.mock("@/hooks/use-ws-invalidation", () => ({ useWsInvalidation: () => {} }));
-vi.mock("@/app/useErpScrollRestoration", () => ({ useErpScrollRestoration: () => {} }));
+vi.mock("@/hooks/use-mobile-performance-lifecycle", () => ({ useMobilePerformanceLifecycle: () => undefined }));
+vi.mock("@/hooks/use-ws-invalidation", () => ({ useWsInvalidation: () => undefined }));
+vi.mock("@/app/useErpScrollRestoration", () => ({ useErpScrollRestoration: () => undefined }));
 vi.mock("@/app/useAppNavigation", () => ({
   useAppNavigation: () => ({
     showLeaveConfirm: false,

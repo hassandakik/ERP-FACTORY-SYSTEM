@@ -704,7 +704,7 @@ describe("reverseInventoryByExactValue Tests", () => {
     // Wave 11 invariants: a short row holds at most zero value (its
     // provisional shortage value, negative), a row with stock never a negative
     // value. (The first one used to be "a short row holds exactly zero".)
-    function assertInvariants(record: typeof schema.inventory.$inferSelect, label: string) {
+    function assertInvariants(record: typeof schema.inventory.$inferSelect, _label: string) {
       const qty = parseFloat(record.quantity);
       const value = parseFloat(record.totalValue || "0");
       const rate = parseFloat(record.averageRate);

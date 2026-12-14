@@ -232,7 +232,8 @@ describe("ERP management period (no fiscal closing journal)", () => {
       const actor = { userId: w.userId, username: w.username, role: "Admin" };
       const preview = await changeManagementPeriod(w.companyId, actor, { action: "preview", date: "2026-01-31" });
       if (!("snapshotHash" in preview)) throw new Error("Missing management preview");
-      const count = () => w.q("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1", [w.companyId]);
+      const count = () =>
+        w.q<{ n: number }>("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1", [w.companyId]);
       const before = await count();
       await changeManagementPeriod(w.companyId, actor, {
         action: "lock",

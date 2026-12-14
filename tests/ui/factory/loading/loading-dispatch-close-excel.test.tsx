@@ -57,7 +57,7 @@ function trackDownload() {
       static revokeObjectURL = vi.fn();
     }
   );
-  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {});
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
   return { receive, click };
 }
 
@@ -108,12 +108,12 @@ describe("Dispatch close: no-cost Excel prompt", () => {
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Dispatch"]);
     const sheet = workbook.worksheets[0];
     expect(sheet.columnCount).toBe(4);
-    expect(sheet.getRow(5).values).toEqual([, "Barcode", "Item Name", "Qty", "KG"]);
-    expect(sheet.getRow(6).values).toEqual([, "000123", "Mixed shirts", 1, 50.5]);
-    expect(sheet.getRow(7).values).toEqual([, "'=000124", "' =1+1", 1, 49.625]);
+    expect(sheet.getRow(5).values).toEqual([undefined, "Barcode", "Item Name", "Qty", "KG"]);
+    expect(sheet.getRow(6).values).toEqual([undefined, "000123", "Mixed shirts", 1, 50.5]);
+    expect(sheet.getRow(7).values).toEqual([undefined, "'=000124", "' =1+1", 1, 49.625]);
     expect(sheet.getCell("A7").type).toBe(ExcelJS.ValueType.String);
     expect(sheet.getCell("B7").type).toBe(ExcelJS.ValueType.String);
-    expect(sheet.getRow(8).values).toEqual([, , "TOTAL", 2, 100.125]);
+    expect(sheet.getRow(8).values).toEqual([undefined, undefined, "TOTAL", 2, 100.125]);
     expect(JSON.stringify(sheet.getSheetValues())).not.toMatch(/private|customer|cost|price/i);
   });
 

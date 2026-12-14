@@ -12,7 +12,6 @@ import * as schema from "../shared/schema";
 import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";
 import { SESSION_COOKIE_NAME } from "../server/services/security/sessionCookiePolicy";
 
-let testApp: express.Express;
 let testServer: Server | undefined;
 
 export interface TestContext {
@@ -173,7 +172,6 @@ export async function setupTestApp(options: TestAppOptions = {}): Promise<expres
 
   const server = await registerRoutes(app);
   testServer = server;
-  testApp = app;
   return app;
 }
 

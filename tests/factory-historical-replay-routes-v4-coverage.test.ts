@@ -91,6 +91,11 @@ async function withStaleSupplier(work: (world: FactoryWorld, seeded: StaleReplay
   });
 }
 
+interface ReplayUndoSnapshot {
+  before: { bales: { id: number; costPerKg: string }[] };
+  after: { bales: { id: number; costPerKg: string }[] };
+}
+
 describe("historical replay V4 prepare, apply and exact undo over HTTP", () => {
   it("prepares a signed scope, applies it once, and undoes it exactly", async () => {
     await withStaleSupplier(async (world, seeded) => {
@@ -112,14 +117,14 @@ describe("historical replay V4 prepare, apply and exact undo over HTTP", () => {
       expect(applied.body).toMatchObject({ success: true, suppliersApplied: 1, balesUpdated: 1 });
       expect(await readStaleReplayCosts(world.client, seeded)).toEqual(REPLAYED_COSTS);
 
-      const [log] = await world.q(
+      const [log] = await world.q<{ id: number; operation_type: string; snapshot: ReplayUndoSnapshot }>(
         `SELECT id, operation_type, snapshot FROM factory_recalc_undo_log WHERE company_id = $1 ORDER BY id DESC LIMIT 1`,
         [world.companyId]
       );
       expect(log.operation_type).toBe("HISTORICAL_REPLAY_EXACT");
       // The undo envelope is written in the apply transaction with both sides of every row.
       const baleRate = (side: "before" | "after") =>
-        log.snapshot[side].bales.map((bale: { id: number; costPerKg: string }) => [bale.id, Number(bale.costPerKg)]);
+        log.snapshot[side].bales.map((bale) => [bale.id, Number(bale.costPerKg)]);
       expect(baleRate("before")).toEqual([[seeded.baleId, 1]]);
       expect(baleRate("after")).toEqual([[seeded.baleId, 2]]);
       const audit = await world.q(
@@ -148,9 +153,10 @@ describe("historical replay V4 prepare, apply and exact undo over HTTP", () => {
     await withStaleSupplier(async (world, seeded) => {
       const { body } = await prepared(world, seeded);
       expect((await applyWith(world, body.confirmationToken)).status).toBe(200);
-      const [log] = await world.q(`SELECT id, snapshot FROM factory_recalc_undo_log WHERE company_id = $1`, [
-        world.companyId,
-      ]);
+      const [log] = await world.q<{ id: number; snapshot: Record<string, unknown> }>(
+        `SELECT id, snapshot FROM factory_recalc_undo_log WHERE company_id = $1`,
+        [world.companyId]
+      );
 
       await world.q(`UPDATE factory_recalc_undo_log SET snapshot = $1 WHERE id = $2`, [
         JSON.stringify({ ...log.snapshot, algorithmVersion: "HISTORICAL_COST_REPLAY_V1" }),

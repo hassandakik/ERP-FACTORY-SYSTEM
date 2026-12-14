@@ -98,7 +98,7 @@ type DrillPayload = {
 
 /** Stand-in for the real quick-adjust replay: same delta + below-zero rule. */
 const stockHandler: Phase9EventHandler = {
-  async authorize() {},
+  authorize: async () => undefined,
   async apply(client: PoolClient, event, context: { readonly overrideConflicts: readonly string[] }) {
     const p = event.payload as DrillPayload;
     const prior = await client.query("SELECT id FROM drill_movement WHERE operation_id = $1", [event.operationId]);

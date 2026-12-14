@@ -60,7 +60,7 @@ const KOFI = employee(9, "Kofi", "Mensah");
 const companyFor = (id: number | null): Company | null =>
   id === null ? null : buildSession({ company: { id, name: `Company ${id}`, companyType: "factory" } }).company;
 
-let switchCompany: (id: number) => void = () => {};
+let switchCompany: (id: number) => void = () => undefined;
 
 /**
  * Overrides the harness's fixed company with one the test can switch, the way

@@ -32,7 +32,6 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { pool } from "../server/db";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateSpSalesFormExcelV2 } from "../server/services/spSalesFormExportV2";
-import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 
 const TEST_PREFIX = "xlsxv2p2";
 const FROM = "2026-07-01";
@@ -43,14 +42,8 @@ const DAY_COUNT = 7; // Jul 1–7
 // A=RowNum, B=Group, C=ItemName, D=Code, E=OpenQty, F=Cost/Bag
 const FIXED_LEFT = 6; // cols 1-6: RowNum, Group, Name, Code, OpenQty, Cost/Bag
 const COLS_PER_DAY = 3;
-const E_GROUP_COL = 2; // B
 const E_ITEM_NAME_COL = 3; // C
-const E_ITEM_CODE_COL = 4; // D
-const E_OPEN_QTY_COL = 5; // E
-const E_COST_BAG_COL = 6; // F
 const E_DATE_START = FIXED_LEFT + 1; // 7 — first Qty column for day 0
-const CLOSE_QTY_COL = FIXED_LEFT + 1 + DAY_COUNT * COLS_PER_DAY; // 28
-const CLOSE_VAL_COL = CLOSE_QTY_COL + 1; // 29
 
 // With 3 items + 1 group, the row layout is:
 // Row 4: item1, Row 5: item2, Row 6: item3
@@ -80,9 +73,6 @@ let ctx: TestContext;
 let buf: Buffer;
 let wb: ExcelJS.Workbook;
 
-let expectedOpenQtyItem1 = 0;
-let expectedCloseQtyItem1 = 0;
-
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 /** Find a data row in ENTRY sheet by item name (column C). Skips subtotal / header rows. */
@@ -90,16 +80,6 @@ function findItemRow(ws: ExcelJS.Worksheet, itemName: string, nameCol = E_ITEM_N
   for (let r = E_DATA_ROW_START; r <= ws.rowCount; r++) {
     const v = ws.getRow(r).getCell(nameCol).value;
     if (typeof v === "string" && v.trim() === itemName) return r;
-  }
-  return null;
-}
-
-/** Scan all rows for a cell in col 1 that contains the given string (case-insensitive). */
-function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
-  const lc = contains.toLowerCase();
-  for (let r = 1; r <= ws.rowCount + 30; r++) {
-    const v = ws.getRow(r).getCell(1).value;
-    if (typeof v === "string" && v.toLowerCase().includes(lc)) return r;
   }
   return null;
 }
@@ -127,22 +107,6 @@ function cellFormula(ws: ExcelJS.Worksheet, row: number, col: number): string | 
 /** The formula text of a cell value, or "" when the cell holds no formula. */
 function formulaOf(v: ExcelJS.CellValue): string {
   return (v !== null && typeof v === "object" && "formula" in v ? v.formula : undefined) ?? "";
-}
-
-// Error patterns to scan
-const ERROR_PAT = /#REF!|#DIV\/0!|#VALUE!|#NAME\?|#N\/A/;
-
-function scanSheetForErrors(ws: ExcelJS.Worksheet): string[] {
-  const hits: string[] = [];
-  ws.eachRow((row) => {
-    row.eachCell((cell) => {
-      const v = cell.value;
-      const result = v !== null && typeof v === "object" && "result" in v ? v.result : undefined;
-      const strVal = result !== undefined ? String(result) : String(v ?? "");
-      if (ERROR_PAT.test(strVal)) hits.push(`${ws.name}!${cell.address}: ${strVal}`);
-    });
-  });
-  return hits;
 }
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
@@ -227,14 +191,6 @@ beforeAll(async () => {
      VALUES ($1, $2, 3, 12.00, 10.00, 36.00, 30.00, 6.00)`,
     [v4.id, item3Id]
   );
-
-  // Derive expected opening/closing from inventory helper
-  const openRows = await calculateHistoricalLocationInventory(locationId, companyId, "2026-06-30");
-  const closeRows = await calculateHistoricalLocationInventory(locationId, companyId, TO);
-  const openEntry = openRows.find((r) => r.stockItemId === item1Id);
-  const closeEntry = closeRows.find((r) => r.stockItemId === item1Id);
-  expectedOpenQtyItem1 = openEntry ? parseFloat(String(openEntry.quantity ?? "0")) : 0;
-  expectedCloseQtyItem1 = closeEntry ? parseFloat(String(closeEntry.quantity ?? "0")) : 0;
 
   // Generate workbook
   buf = await generateSpSalesFormExcelV2({

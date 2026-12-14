@@ -27,11 +27,11 @@ const pdf = vi.hoisted(() => ({
 vi.mock("jspdf", () => ({
   jsPDF: class {
     internal = { pageSize: { getWidth: () => 210 } };
-    setFillColor() {}
-    rect() {}
-    setTextColor() {}
-    setFont() {}
-    setFontSize() {}
+    setFillColor = vi.fn();
+    rect = vi.fn();
+    setTextColor = vi.fn();
+    setFont = vi.fn();
+    setFontSize = vi.fn();
     text(value: string) {
       pdf.texts.push(value);
     }

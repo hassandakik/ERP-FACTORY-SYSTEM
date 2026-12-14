@@ -161,7 +161,7 @@ describe("cancelUnreceivedTrade after shared-charge redistribution and receipt",
   it("requires the redistributed decision once the share was moved away, then cancels", () =>
     world(async (w) => {
       const p = await sharedPair(w);
-      const [invoice] = await w.q(
+      const [invoice] = await w.q<{ id: number; version: number }>(
         `SELECT id::int AS id, version FROM intercompany_shared_charge_invoices WHERE external_invoice_key = $1`,
         [`INV-${w.tag}`]
       );

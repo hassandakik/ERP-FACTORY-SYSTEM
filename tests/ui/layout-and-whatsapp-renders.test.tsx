@@ -176,7 +176,7 @@ describe("journal form WhatsApp prompt", () => {
         mutate={vi.fn()}
       />
     );
-    await act(async () => {});
+    await act(async () => undefined);
     expect(screen.queryByTestId("dialog-whatsapp-prompt")).not.toBeInTheDocument();
   });
 
@@ -213,7 +213,7 @@ describe("journal form WhatsApp prompt", () => {
     // prompts once per month), so the dialog must stay closed.
     saveResponse = { voucher: { id: 9 } };
     fireEvent.click(screen.getByTestId("simulate-save"));
-    await act(async () => {});
+    await act(async () => undefined);
     expect(screen.queryByTestId("dialog-whatsapp-prompt")).not.toBeInTheDocument();
   });
 });

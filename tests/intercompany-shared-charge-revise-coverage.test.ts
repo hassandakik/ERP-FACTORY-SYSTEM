@@ -306,7 +306,7 @@ describe("reviseSharedCharge reallocation", () => {
         [c.a.containerId]
       );
       expect(charges.map((x) => x.amount)).toContain("30.00");
-      const events = await w.q(
+      const events = await w.q<{ payload: { originalInvoicePreserved?: unknown } }>(
         `SELECT payload FROM intercompany_audit_events WHERE event_type = 'shared-charge-allocation-revised' AND source_company_id = $1`,
         [w.sourceCompanyId]
       );

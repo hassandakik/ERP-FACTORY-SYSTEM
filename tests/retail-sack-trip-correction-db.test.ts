@@ -219,7 +219,7 @@ describe("linked Factory/Retail correction", () => {
               [w.companyId, customerId]
             );
             expect(Number(customer[0].open)).toBe(50);
-            const credits = await w.q(
+            const credits = await w.q<{ metadata: { voucherId?: unknown } }>(
               "SELECT metadata FROM retail_stock_operations WHERE company_id=$1 AND operation_type='sack_combined_trip_credit'",
               [w.companyId]
             );

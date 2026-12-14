@@ -165,7 +165,7 @@ describe("request storm guard — stalled upstream requests", () => {
     vi.useFakeTimers();
     try {
       const underlying: Underlying = vi.fn(async (input) => {
-        if (String(input).includes("/api/hung-")) return new Promise<Response>(() => {});
+        if (String(input).includes("/api/hung-")) return new Promise<Response>(() => undefined);
         return json({ ok: true });
       });
       const guarded = await installGuard(underlying);

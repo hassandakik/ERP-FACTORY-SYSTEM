@@ -1,4 +1,3 @@
-import React from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { usePosEditVoucherHydration } from "@/pages/pos/usePosEditVoucherHydration";

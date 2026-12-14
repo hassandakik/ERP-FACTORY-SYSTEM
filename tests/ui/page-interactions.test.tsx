@@ -316,10 +316,10 @@ describe("wave 4 page interaction sweep", () => {
 
   beforeAll(() => {
     URL.createObjectURL = () => "blob:sweep";
-    URL.revokeObjectURL = () => {};
-    window.print = () => {};
+    URL.revokeObjectURL = () => undefined;
+    window.print = () => undefined;
     window.open = (() => null) as typeof window.open;
-    HTMLAnchorElement.prototype.click = function () {};
+    HTMLAnchorElement.prototype.click = () => undefined;
     window.addEventListener("error", onWindowError);
   });
 
@@ -370,7 +370,7 @@ describe("wave 4 page interaction sweep", () => {
             await new Promise((resolve) => setTimeout(resolve, 20));
           });
         } catch (error) {
-          throw new Error(`${name}: clicking ${id} failed: ${String(error)}`);
+          throw new Error(`${name}: clicking ${id} failed: ${String(error)}`, { cause: error });
         }
         pressed += 1;
         fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });

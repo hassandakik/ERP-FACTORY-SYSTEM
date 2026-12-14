@@ -5,8 +5,8 @@
  * one rolled-back transaction.
  */
 import type { PoolClient } from "pg";
-import { beforeAll, describe, expect, it } from "vitest";
-import { db, pool } from "../server/db";
+import { describe, expect, it } from "vitest";
+import { db } from "../server/db";
 import {
   ensureReviewedFiscalCloseTx,
   fiscalReadinessTx,

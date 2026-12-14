@@ -39,9 +39,9 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
-import { seedTestData, cleanupTestData, closeTestServer, getInventoryQty, type TestContext } from "./setup";
+import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { db } from "../server/db";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 
 const TEST_PREFIX = "wftest2";
@@ -59,21 +59,6 @@ async function loginAsTestUser() {
   });
   if (res.status !== 200) throw new Error(`Login failed: ${res.status} ${JSON.stringify(res.body)}`);
   await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
-}
-
-async function resetInventory() {
-  for (const stockItemId of ctx.stockItemIds) {
-    const [existing] = await db
-      .select()
-      .from(schema.inventory)
-      .where(and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, stockItemId)));
-    if (existing) {
-      await db
-        .update(schema.inventory)
-        .set({ quantity: "100.000", averageRate: "10.00", totalValue: "1000.00" })
-        .where(eq(schema.inventory.id, existing.id));
-    }
-  }
 }
 
 async function cleanupVouchers() {
@@ -96,16 +81,6 @@ type InventoryListRow = { stockItemId?: number; stock_item_id?: number };
 
 function extractId(body: CreateResponseBody): number | undefined {
   return body?.voucher?.id ?? body?.id ?? body?.voucherId;
-}
-
-function posSaleBody(qty = 5, rate = 20) {
-  return {
-    locationId: ctx.locationId,
-    items: [{ stockItemId: ctx.stockItemIds[0], quantity: qty, rate }],
-    paymentAccountType: "ledger",
-    paymentAccountId: ctx.cashAccountId,
-    voucherDate: TODAY,
-  };
 }
 
 function journalBody(amount: number, notes = "Workflow test") {
@@ -148,65 +123,6 @@ function paymentBody(voucherType: "Payment" | "Receipt", amount: number) {
     ],
     notes: `${voucherType} workflow test`,
     currency: "USD",
-  };
-}
-
-async function getLedgerBalance(accountId: number): Promise<number> {
-  const res = await agent.get(`/api/accounts/ledger/${accountId}/balance`);
-  return parseFloat(res.body?.balance ?? "0");
-}
-
-/**
- * FK-safe cleanup that handles stock transfer child records before deleting
- * vouchers. Use in describe blocks that create stock transfers.
- */
-async function cleanupStockTransfersAndVouchers() {
-  const vRows = await db
-    .select({ id: schema.vouchers.id })
-    .from(schema.vouchers)
-    .where(eq(schema.vouchers.companyId, ctx.companyId));
-
-  for (const v of vRows) {
-    const stvRows = await db
-      .select({ id: schema.stockTransferVouchers.id })
-      .from(schema.stockTransferVouchers)
-      .where(eq(schema.stockTransferVouchers.voucherId, v.id));
-
-    for (const stv of stvRows) {
-      // Delete revision items then revisions (transferId = stockTransferVouchers.id)
-      const revRows = await db
-        .select({ id: schema.stockTransferRevisions.id })
-        .from(schema.stockTransferRevisions)
-        .where(eq(schema.stockTransferRevisions.transferId, stv.id));
-      for (const rev of revRows) {
-        await db
-          .delete(schema.stockTransferRevisionItems)
-          .where(eq(schema.stockTransferRevisionItems.revisionId, rev.id));
-      }
-      await db.delete(schema.stockTransferRevisions).where(eq(schema.stockTransferRevisions.transferId, stv.id));
-      // Delete transfer items
-      await db.delete(schema.stockTransferItems).where(eq(schema.stockTransferItems.transferId, stv.id));
-    }
-    await db.delete(schema.stockTransferVouchers).where(eq(schema.stockTransferVouchers.voucherId, v.id));
-    await db.delete(schema.salesItems).where(eq(schema.salesItems.voucherId, v.id));
-    await db.delete(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, v.id));
-  }
-  await db.delete(schema.vouchers).where(eq(schema.vouchers.companyId, ctx.companyId));
-}
-
-/** Remove all inventory for location2 (returns it to the 0-stock starting state). */
-async function resetLocation2Inventory() {
-  await db
-    .delete(schema.inventory)
-    .where(and(eq(schema.inventory.locationId, ctx.location2Id), eq(schema.inventory.companyId, ctx.companyId)));
-}
-
-function stockTransferBody(qty = 10) {
-  return {
-    sourceLocationId: ctx.locationId,
-    destinationLocationId: ctx.location2Id,
-    items: [{ stockItemId: ctx.stockItemIds[0], quantity: qty }],
-    voucherDate: TODAY,
   };
 }
 

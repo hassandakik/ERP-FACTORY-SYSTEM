@@ -45,7 +45,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     await admin.connect();
     // Company-scope RLS is part of the migrated schema the test database is built from.
 
-    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => {});
+    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => undefined);
     await admin.query(`DROP ROLE IF EXISTS ${roleName}`);
     await admin.query(
       `CREATE ROLE ${roleName} LOGIN PASSWORD '${rolePassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`
@@ -129,7 +129,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
 
   afterAll(async () => {
     process.env.DATABASE_URL = databaseUrl;
-    await mods?.pool.end().catch(() => {});
+    await mods?.pool.end().catch(() => undefined);
     if (!admin) return;
     const ids = [companyA, companyB, outsiderCompany].filter(Boolean);
     await admin.query(`DELETE FROM inter_company_transfers WHERE from_company_id = ANY($1)`, [ids]);
@@ -143,8 +143,8 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     await admin.query(`DELETE FROM user_company_roles WHERE company_id = ANY($1)`, [ids]);
     await admin.query(`DELETE FROM users WHERE id = $1`, [userId]);
     await admin.query(`DELETE FROM companies WHERE id = ANY($1)`, [ids]);
-    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => {});
-    await admin.query(`DROP ROLE IF EXISTS ${roleName}`).catch(() => {});
+    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => undefined);
+    await admin.query(`DROP ROLE IF EXISTS ${roleName}`).catch(() => undefined);
     await admin.end();
   }, 60_000);
 

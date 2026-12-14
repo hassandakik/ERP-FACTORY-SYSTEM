@@ -122,8 +122,7 @@ describe("computeCorrectContainerCost — commission FX isolation", () => {
       makeCommRec({ ccy: "EUR", fxToUsd: 1.18, confirmed: true, total: 1000 })
     );
     expect(r.fxUnresolved).toBe(false);
-    const baseUsd = 10000 * 0.5 * 0.67; // 3350
-    // CORRECT: 3350 + 1000×1.18 = 4530
+    // Base 10000 × 0.5 × 0.67 = 3350. CORRECT: 3350 + 1000×1.18 = 4530
     expect(new Decimal(r.totalUsd).toDecimalPlaces(2).toNumber()).toBeCloseTo(4530, 1);
     // Wrong old value would be 3350 + 1000×0.67 = 4020 — assert we are far from it
     expect(Math.abs(r.totalUsd - 4020)).toBeGreaterThan(100);

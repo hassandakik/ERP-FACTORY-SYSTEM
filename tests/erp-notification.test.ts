@@ -206,7 +206,7 @@ describe("ERP event registry and nonblocking dispatch", () => {
   });
 
   it("does not wait for delivery and contains rejected delivery promises", async () => {
-    const delivery = deferred<void>();
+    const delivery = deferred<undefined>();
     h.dispatch.mockReturnValueOnce(delivery.promise);
     expect(notifyErpCommitted("ERP_VOUCHER_POSTED", 4, "voucher", 91, null, "  JV-91  ", "Posted")).toBeUndefined();
     expect(h.dispatch).toHaveBeenCalledWith(
@@ -266,13 +266,17 @@ describe("ERP notifications at real route success boundaries", () => {
 
   it("does not emit from a refused voucher workflow", async () => {
     h.createWithEntries.mockRejectedValueOnce(new PostingValidationError("POSTING_UNBALANCED", "Unbalanced"));
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({ status: 400 });
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({
+      status: 400,
+    });
     expect(h.dispatch).not.toHaveBeenCalled();
   });
 
   it("keeps a successful response when notification delivery rejects", async () => {
     h.dispatch.mockRejectedValueOnce(new Error("Push unavailable"));
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({ status: 200 });
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({
+      status: 200,
+    });
   });
 
   it.each([false, true])("emits central posting only for a new commit (replayed=%s)", async (replayed) => {

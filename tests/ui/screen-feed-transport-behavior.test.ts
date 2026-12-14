@@ -122,7 +122,7 @@ describe("WebSocket path", () => {
 
   it("sends control messages and frames only once the socket is ready", async () => {
     const t = await load();
-    t.subscribeScreenFeedTransportStatus(() => {});
+    t.subscribeScreenFeedTransportStatus(() => undefined);
     const socket = FakeSocket.instances[0];
 
     expect(t.sendScreenFeedControlMessage({ type: "screen-feed:request-frame" })).toBe(false);
@@ -138,7 +138,7 @@ describe("WebSocket path", () => {
 
   it("acknowledges a rendered frame for the bound viewer only", async () => {
     const t = await load();
-    t.subscribeScreenFeedTransportStatus(() => {});
+    t.subscribeScreenFeedTransportStatus(() => undefined);
     const socket = FakeSocket.instances[0];
     socket.ready();
     t.sendScreenFeedControlMessage({ type: "screen-feed:viewer-bind", userId: " u1 ", tabId: "tab-1" });

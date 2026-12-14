@@ -4,15 +4,12 @@ import {
   recordStockDocumentTx,
   resolveStockDocumentRequestId,
   stockDocumentIdempotencyKey,
-  StockDocumentIdempotencyError,
   type StockDocumentIdempotencyTransaction,
 } from "../server/services/inventory/stockDocumentIdempotency";
 import {
   completeFinancialOperationTx,
-  DurableFinancialOperationError,
   financialOperationFingerprint,
   reserveFinancialOperationTx,
-  withDurableFinancialOperation,
   type DurableFinancialOperationInput,
 } from "../server/services/accounting/durableFinancialOperation";
 import {
@@ -27,11 +24,7 @@ import {
   type CentralPostingDependencies,
   type CentralPostingRequest,
 } from "../server/services/accounting/centralPostingEngine";
-import {
-  buildExactVoucherReversal,
-  reverseVoucherExactlyTx,
-  type VoucherReversalLoader,
-} from "../server/services/accounting/voucherReversal";
+import { reverseVoucherExactlyTx, type VoucherReversalLoader } from "../server/services/accounting/voucherReversal";
 import {
   buildSpOffloadChargeSignature,
   buildSpOffloadLockScope,
@@ -451,12 +444,12 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       };
 
       const dependencies: CentralPostingDependencies = {
-        ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+        ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
         idempotency: {
           findExisting: vi.fn(async () => existingVoucherWithEntries),
-          record: vi.fn(async () => {}),
+          record: vi.fn(async () => undefined),
         },
-        audit: { recordPosting: vi.fn(async () => {}) },
+        audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
       const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
@@ -472,7 +465,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     it("rejects duplicate key submission when financial payload was modified", async () => {
       const request = makeRequest();
       const dependencies: CentralPostingDependencies = {
-        ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+        ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
         idempotency: {
           findExisting: vi.fn(async () => {
             throw new PostingValidationError(
@@ -480,9 +473,9 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
               "Posting key was already used for a different financial payload"
             );
           }),
-          record: vi.fn(async () => {}),
+          record: vi.fn(async () => undefined),
         },
-        audit: { recordPosting: vi.fn(async () => {}) },
+        audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
       const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
@@ -554,12 +547,12 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       };
 
       const dependencies: CentralPostingDependencies = {
-        ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+        ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
         idempotency: {
           findExisting: vi.fn(async () => existingReversal),
-          record: vi.fn(async () => {}),
+          record: vi.fn(async () => undefined),
         },
-        audit: { recordPosting: vi.fn(async () => {}) },
+        audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
       const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;

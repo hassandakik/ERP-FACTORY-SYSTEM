@@ -39,7 +39,7 @@ async function transaction(work: (q: Q) => Promise<unknown>) {
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => undefined);
     throw error;
   } finally {
     client.release();

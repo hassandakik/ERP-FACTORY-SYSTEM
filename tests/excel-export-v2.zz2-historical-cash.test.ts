@@ -45,7 +45,6 @@ const FIXED_LEFT = 6; // cols 1-6: RowNum, Group, Name, Code, OpenQty, Cost/Bag
 const COLS_PER_DAY = 3;
 const E_GROUP_COL = 2; // B
 const E_ITEM_NAME_COL = 3; // C
-const E_ITEM_CODE_COL = 4; // D
 const E_OPEN_QTY_COL = 5; // E
 const E_COST_BAG_COL = 6; // F
 const E_DATE_START = FIXED_LEFT + 1; // 7 — first Qty column for day 0
@@ -73,15 +72,10 @@ const E_TOTAL_PAY_ROW = E_PAY_LAST_ROW + 1; // 27
 const E_BALANCE_ROW = E_TOTAL_PAY_ROW + 1; // 28
 
 // Sales sheet constants
-const S_ITEM_NAME_COL = 3;
-const S_DATE_START = 4;
 
 let ctx: TestContext;
 let buf: Buffer;
 let wb: ExcelJS.Workbook;
-
-let expectedOpenQtyItem1 = 0;
-let expectedCloseQtyItem1 = 0;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -90,16 +84,6 @@ function findItemRow(ws: ExcelJS.Worksheet, itemName: string, nameCol = E_ITEM_N
   for (let r = E_DATA_ROW_START; r <= ws.rowCount; r++) {
     const v = ws.getRow(r).getCell(nameCol).value;
     if (typeof v === "string" && v.trim() === itemName) return r;
-  }
-  return null;
-}
-
-/** Scan all rows for a cell in col 1 that contains the given string (case-insensitive). */
-function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
-  const lc = contains.toLowerCase();
-  for (let r = 1; r <= ws.rowCount + 30; r++) {
-    const v = ws.getRow(r).getCell(1).value;
-    if (typeof v === "string" && v.toLowerCase().includes(lc)) return r;
   }
   return null;
 }
@@ -122,22 +106,6 @@ function cellFormula(ws: ExcelJS.Worksheet, row: number, col: number): string | 
   const v = ws.getRow(row).getCell(col).value;
   if (v && typeof v === "object" && "formula" in v) return String(v.formula ?? "");
   return null;
-}
-
-// Error patterns to scan
-const ERROR_PAT = /#REF!|#DIV\/0!|#VALUE!|#NAME\?|#N\/A/;
-
-function scanSheetForErrors(ws: ExcelJS.Worksheet): string[] {
-  const hits: string[] = [];
-  ws.eachRow((row) => {
-    row.eachCell((cell) => {
-      const v: unknown = cell.value;
-      const result = v && typeof v === "object" && "result" in v ? v.result : undefined;
-      const strVal = result !== undefined ? String(result) : String(v ?? "");
-      if (ERROR_PAT.test(strVal)) hits.push(`${ws.name}!${cell.address}: ${strVal}`);
-    });
-  });
-  return hits;
 }
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
@@ -222,14 +190,6 @@ beforeAll(async () => {
      VALUES ($1, $2, 3, 12.00, 10.00, 36.00, 30.00, 6.00)`,
     [v4.id, item3Id]
   );
-
-  // Derive expected opening/closing from inventory helper
-  const openRows = await calculateHistoricalLocationInventory(locationId, companyId, "2026-06-30");
-  const closeRows = await calculateHistoricalLocationInventory(locationId, companyId, TO);
-  const openEntry = openRows.find((r) => r.stockItemId === item1Id);
-  const closeEntry = closeRows.find((r) => r.stockItemId === item1Id);
-  expectedOpenQtyItem1 = openEntry ? parseFloat(String(openEntry.quantity ?? "0")) : 0;
-  expectedCloseQtyItem1 = closeEntry ? parseFloat(String(closeEntry.quantity ?? "0")) : 0;
 
   // Generate workbook
   buf = await generateSpSalesFormExcelV2({

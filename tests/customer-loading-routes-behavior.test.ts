@@ -335,11 +335,6 @@ describe("customer loading intelligence route", () => {
   });
 
   describe("loading finalization carried-over proforma", () => {
-    const finalize = (body: Record<string, unknown> = {}) =>
-      routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
-        req({ body, params: { id: "10" } }),
-        resHarness()
-      ) as Promise<void>;
     const order = {
       id: 10,
       companyId: 4,

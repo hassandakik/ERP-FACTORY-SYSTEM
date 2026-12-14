@@ -94,7 +94,7 @@ function createElectronStub() {
   }
 
   const appEvents = emitter();
-  let ready: () => void = () => {};
+  let ready: () => void = () => undefined;
   const whenReady = new Promise<void>((resolve) => {
     ready = resolve;
   });
@@ -174,7 +174,7 @@ beforeEach(() => {
     if (request === "electron") return stub.electron;
     return originalLoad.call(this, request, ...rest);
   };
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {

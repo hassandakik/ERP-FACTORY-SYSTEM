@@ -3,7 +3,6 @@ import {
   reserveFinancialOperationTx,
   completeFinancialOperationTx,
   financialOperationFingerprint,
-  DurableFinancialOperationError,
   type DurableFinancialOperationInput,
 } from "../server/services/accounting/durableFinancialOperation";
 import { retryAsync, isEmailConfigError, isWaConfigError, type RetryResult } from "../server/helpers/retryAsync";

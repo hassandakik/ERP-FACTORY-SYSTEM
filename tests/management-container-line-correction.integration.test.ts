@@ -180,9 +180,10 @@ describe("closed container purchase line corrections", () => {
       expect(await stockValue(w, c.item)).toBe(300);
       expect(await snapshot()).toEqual(original);
       expect((await companyStockValuationAsOf(db, w.companyId, "2026-01-31")).total).toBe(valuation.total);
-      const [voucher] = await w.q("SELECT voucher_date::text AS date,source_module FROM vouchers WHERE id=$1", [
-        up.voucherId,
-      ]);
+      const [voucher] = await w.q<{ date: string; source_module: string }>(
+        "SELECT voucher_date::text AS date,source_module FROM vouchers WHERE id=$1",
+        [up.voucherId]
+      );
       expect(voucher.date > "2026-01-31").toBe(true);
       expect(voucher.source_module).toBe("ERP_MANAGEMENT_SOURCE_CORRECTION");
 

@@ -26,7 +26,7 @@ import request from "supertest";
 import ExcelJS from "exceljs";
 import type { Stream } from "node:stream";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
-import { db, pool } from "../server/db";
+import { db } from "../server/db";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { factoryBales } from "../shared/schema/factory";
