@@ -1,10 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { globalLedgerAccountKey, isGlobalLedgerCompanyType } from "../../shared/globalLedgerPolicy";
+import { globalLedgerAccountKey, isGlobalLedgerCompanyType, parseGlobalLedgerAccountKey, compareGlobalLedgerNames, globalLedgerAccountMatches, isGlobalLedgerGroupId } from "../../shared/globalLedgerPolicy";
 
 describe("Global Ledger company isolation", () => {
   it("permits ERP, Properties and Supplier Partner only", () => {
     for (const type of ["erp", "properties", "supplier_partner"]) expect(isGlobalLedgerCompanyType(type)).toBe(true);
     for (const type of ["factory", "factory_v2", "retail", null, undefined, "unknown"]) expect(isGlobalLedgerCompanyType(type)).toBe(false);
+  });
+  it("accepts only canonical positive integer company and account identifiers", () => {
+    expect(parseGlobalLedgerAccountKey("1:fixed-asset:42")).toEqual({ companyId: 1, type: "fixedAsset", accountId: 42, key: "1:fixedAsset:42" });
+    for (const key of ["01:ledger:42", "1:unknown:42", "1:ledger:0", "1:ledger:2147483648", "1:ledger:42:extra", "1:ledger:42\n", null]) {
+      expect(parseGlobalLedgerAccountKey(key)).toBeNull();
+    }
+  });
+  it("sorts alphabetically and searches groups, amounts, codes and companies", () => {
+    expect(["Zeta", "alpha", "Bravo"].sort(compareGlobalLedgerNames)).toEqual(["alpha", "Bravo", "Zeta"]);
+    const account = { name: "Eurogulf", code: "EG-10", type: "supplier", balance: "1234.50", balanceSide: "Cr", sourceCompanyName: "Kinshasa", groupName: "Transport Agents" };
+    for (const query of ["eurogulf", "transport agents", "1234.50", "$1,234.50", "EG10", "kinshasa", "credit", "kinshasa 1234.50"]) {
+      expect(globalLedgerAccountMatches(query, account, "$1,234.50")).toBe(true);
+    }
+    expect(globalLedgerAccountMatches("Lubumbashi", account, "$1,234.50")).toBe(false);
+    expect(isGlobalLedgerGroupId("7e6b22d4-b395-4aef-9294-56f5cc0fcb69")).toBe(true);
+    expect(isGlobalLedgerGroupId("invalid")).toBe(false);
   });
   it("distinguishes the same account identifiers in different companies and account types", () => {
     expect(globalLedgerAccountKey(1, "ledger", 42)).not.toBe(globalLedgerAccountKey(2, "ledger", 42));
