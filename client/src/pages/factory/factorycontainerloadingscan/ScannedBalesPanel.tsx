@@ -17,9 +17,18 @@ import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalo
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroups, ScanControls, type BaleScanAudit } from "./ScannedBalesPanelBaleGroups";
 import { API } from "@/lib/api/endpoints";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { removalLogColumns } from "./removalLogColumns";
 
 function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { orderId, baleRemovals, showRemovalLog } = model;
+  const rules = useToolbarColumnRules(
+    baleRemovals,
+    removalLogColumns,
+    `loading-removals:${orderId ?? "none"}`,
+    "loading-removals",
+    "Removed bale column filters"
+  );
   if (!orderId || baleRemovals.length === 0) return null;
 
   return (
@@ -46,6 +55,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
 
       {showRemovalLog && (
         <div className="border-t">
+          {rules.controls && <div className="px-4 pt-3">{rules.controls}</div>}
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
@@ -57,7 +67,14 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {baleRemovals.map((r) => (
+              {rules.noMatches && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
+                    No removed bales match these filters.
+                  </TableCell>
+                </TableRow>
+              )}
+              {rules.filteredRows.map((r) => (
                 <TableRow key={r.id} data-testid={`row-removal-${r.id}`} className="text-sm text-muted-foreground">
                   <TableCell className="font-mono" data-testid={`text-removal-ref-${r.id}`}>
                     {r.referenceNumber}
