@@ -40,8 +40,13 @@ function AccountRow({ account, selected, groups, busy, formatAmount, onSelect, o
   onSelect: Props["onSelect"]; onRemove: Props["onRemove"]; onMove: Props["onMove"];
 }) {
   const initials = account.name.split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-  const isCr = account.balanceSide?.toLowerCase() === "cr";
+  const side = account.balanceSide?.toLowerCase();
+  const isCr = side === "cr";
   const amount = Number(account.balance);
+  const hasBalanceSide = Number.isFinite(amount) && amount !== 0 && (side === "dr" || side === "cr");
+  const avatarTone = hasBalanceSide
+    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200"
+    : "bg-muted text-muted-foreground";
   return (
     <div className={"group rounded-xl border p-2.5 transition-colors " + (selected
       ? "border-blue-400/70 bg-blue-100 shadow-sm ring-1 ring-blue-500/30 dark:border-blue-500/80 dark:bg-primary"
@@ -50,7 +55,7 @@ function AccountRow({ account, selected, groups, busy, formatAmount, onSelect, o
       <div className="flex min-w-0 items-center gap-2">
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           onClick={() => onSelect(account)} data-testid={"button-select-agent-" + account.id}>
-          <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold shadow-sm " + (selected ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground")}>
+          <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold shadow-sm " + avatarTone + (selected ? " ring-2 ring-blue-500/40" : "")}>
             {initials || "—"}
           </div>
           <div className="min-w-0 flex-1">
