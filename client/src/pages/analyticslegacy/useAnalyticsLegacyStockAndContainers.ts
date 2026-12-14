@@ -1,6 +1,7 @@
 // Extracted from ./useAnalyticsLegacyProfitAndLoss.ts
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type {
   ContainerData,
   FactoryCustomerOrderAnalytics,
@@ -55,8 +56,7 @@ export function useAnalyticsLegacyStockAndContainers({
   useQuery<StockMovementData>({
     queryKey: [buildStockMovementUrl(), selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
-      const response = await fetch(queryKey[0] as string, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch stock movement");
+      const response = await apiRequest("GET", queryKey[0] as string);
       return response.json();
     },
     enabled: true,
@@ -91,8 +91,7 @@ export function useAnalyticsLegacyStockAndContainers({
   const { data: containerData, isLoading: loadingContainers } = useQuery<ContainerData>({
     queryKey: [buildContainerUrl(), selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
-      const response = await fetch(queryKey[0] as string, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch containers");
+      const response = await apiRequest("GET", queryKey[0] as string);
       return response.json();
     },
     enabled: !!selectedCompany,
@@ -152,8 +151,7 @@ export function useAnalyticsLegacyStockAndContainers({
       factoryOrderPage,
     ],
     queryFn: async () => {
-      const res = await fetch(buildFactoryOrderAnalyticsUrl(), { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch customer order analytics");
+      const res = await apiRequest("GET", buildFactoryOrderAnalyticsUrl());
       return res.json();
     },
     enabled: !!selectedCompany && appMode === "factory" && activeSection === "sales",
@@ -165,8 +163,7 @@ export function useAnalyticsLegacyStockAndContainers({
   const { data: factoryPosSummary, isLoading: loadingFactoryPos } = useQuery<FactoryPosSummary>({
     queryKey: ["/api/factory/analytics/pos-summary", selectedCompany?.id, periodFilter.fromDate, periodFilter.toDate],
     queryFn: async () => {
-      const res = await fetch(buildFactorySalesUrl("/api/factory/analytics/pos-summary"), { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch factory POS summary");
+      const res = await apiRequest("GET", buildFactorySalesUrl("/api/factory/analytics/pos-summary"));
       return res.json();
     },
     enabled: !!selectedCompany && appMode === "factory" && activeSection === "sales",
@@ -184,8 +181,7 @@ export function useAnalyticsLegacyStockAndContainers({
   const { data: openingStockData, isLoading: loadingOpeningStock } = useQuery<OpeningStockSummaryData>({
     queryKey: [buildOpeningStockUrl(), selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
-      const response = await fetch(queryKey[0] as string, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch opening stock summary");
+      const response = await apiRequest("GET", queryKey[0] as string);
       return response.json();
     },
     enabled: !!selectedCompany,

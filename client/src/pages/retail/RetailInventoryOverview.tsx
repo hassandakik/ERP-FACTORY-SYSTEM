@@ -7,9 +7,9 @@ import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
 import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
-import { RetailLocationManageDialog, type LocationAction } from "./RetailLocationManageDialog";
 
 const units = (value: number) => value.toLocaleString();
 
@@ -43,9 +43,8 @@ export function RetailInventoryOverview({
     setDeleteMode(false);
   };
   const mutation = useMutation({
-    mutationFn: async (action: LocationAction) => {
-      if (!canManageLocations || !companyId)
-        throw new Error(t("retail.retailInventoryOverview.locationManagementIsNotPermitted"));
+    mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
+      if (!canManageLocations || !companyId) throw new Error("Location management is not permitted.");
       const path = `${API.locations.list.path}/${action.location.id}`;
       if ("remove" in action) await apiRequest("DELETE", path);
       else await apiRequest("PATCH", path, { name: action.name });
@@ -77,17 +76,9 @@ export function RetailInventoryOverview({
       close();
     },
     onError: (error: Error) => {
-      toast({
-        title: t("retail.retailInventoryOverview.couldNotUpdateLocation"),
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Could not update location", description: error.message, variant: "destructive" });
     },
   });
-  const startEditing = (location: Location) => {
-    setEditing(location);
-    setDeleteMode(false);
-  };
 
   const metrics = [
     {
@@ -168,9 +159,12 @@ export function RetailInventoryOverview({
                     size="icon"
                     className="absolute end-1 top-1 h-8 w-8"
                     aria-label={`Manage location ${location.name} (${location.code})`}
-                    title={t("retail.retailInventoryOverview.renameOrDeleteLocation")}
+                    title="Rename or delete location"
                     data-testid={`manage-retail-location-${location.id}`}
-                    onClick={() => startEditing(location)}
+                    onClick={() => {
+                      setEditing(location);
+                      setDeleteMode(false);
+                    }}
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -181,12 +175,14 @@ export function RetailInventoryOverview({
         </div>
       </div>
       <RetailLocationManageDialog
-        location={canManageLocations ? editing : null}
+        editing={editing}
+        open={!!editing && canManageLocations}
         deleteMode={deleteMode}
-        onDeleteMode={setDeleteMode}
+        setDeleteMode={setDeleteMode}
         pending={mutation.isPending}
         onClose={close}
-        onSubmit={(action) => mutation.mutateAsync(action)}
+        onRename={(name) => (editing ? mutation.mutateAsync({ location: editing, name }) : Promise.resolve())}
+        onDelete={() => (editing ? mutation.mutateAsync({ location: editing, remove: true }) : Promise.resolve())}
       />
     </section>
   );

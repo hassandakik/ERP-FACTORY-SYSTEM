@@ -1,13 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RetailInventoryOverview } from "@/pages/retail/RetailInventoryOverview";
 
 describe("retail inventory overview", () => {
   it("shows only the stock and cost KPIs and preserves location selection", () => {
     const onLocation = vi.fn();
+    const client = new QueryClient();
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RetailInventoryOverview
           overview={{
             productCount: 30,

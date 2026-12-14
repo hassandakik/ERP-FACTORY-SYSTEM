@@ -1,5 +1,23 @@
 [
   {
+    "version": "3.1.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
+      "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
+      "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
+      "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
+      "Fix test and audit failures that had reached main in Retail, Properties, presence, label banners and intercompany receipts."
+    ]
+  },
+  {
+    "version": "3.0.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Bound the second-party (SP) workspace list endpoints — stock, sales and containers — so they page in SQL instead of loading whole tables into memory."
+    ]
+  },
+  {
     "version": "3.0.0",
     "date": "2026-12-14",
     "changes": [
