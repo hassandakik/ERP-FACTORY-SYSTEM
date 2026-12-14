@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
@@ -78,9 +78,12 @@ export function useDeletedItemsState() {
   >({
     queryKey: [API.vouchers.root.path, detailItem?.id, "view-entries"],
     queryFn: async () => {
-      const res = await fetch(`/api/vouchers/${detailItem!.id}/view-entries`, { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
+      try {
+        const res = await apiRequest("GET", `/api/vouchers/${detailItem!.id}/view-entries`);
+        return res.json();
+      } catch {
+        return [];
+      }
     },
     enabled: !!detailItem && detailItem.type === "voucher",
   });
