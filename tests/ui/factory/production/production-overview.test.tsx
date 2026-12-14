@@ -161,9 +161,10 @@ describe("Production overview figures", () => {
 
   it("uses the selected selling valuation in the formula and retains cost permission guards", async () => {
     const page = openOverview({
-      report: query => query.get("valuationMode") === "selling"
-        ? { ...REPORT, valuationMode: "selling", summary: { ...REPORT.summary, productionValue: 6100 } }
-        : REPORT,
+      report: (query) =>
+        query.get("valuationMode") === "selling"
+          ? { ...REPORT, valuationMode: "selling", summary: { ...REPORT.summary, productionValue: 6100 } }
+          : REPORT,
     });
     await screen.findByTestId("text-production-value");
     await page.user.click(screen.getByTestId("button-valuation-selling"));
