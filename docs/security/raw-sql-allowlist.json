@@ -6924,7 +6924,7 @@
       "reason": "Count query at :145 loops over an inline array of literal [table, predicate] pairs (:137-144) to assert the fixture rows were deleted; both parts are string literals in the test source. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "7cb7e9cc18b2a79ada49",
+      "id": "765270eb97096023ec9f",
       "path": "tests/pressing-machine-tracking.database.test.ts",
       "kind": "indirect-query-text",
       "context": "rows",
@@ -6933,8 +6933,8 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "rows()/one() callers in tests/pressing-machine-tracking.database.test.ts (13 calls, lines 94-472) pass drizzle sql`...` templates",
-          "validation": "drizzle sql tag binds all ${}; no sql.raw in file; parameter typed ReturnType<typeof sql> (line 93)."
+          "source": "rows()/one() callers in tests/pressing-machine-tracking.database.test.ts (lines 122-503) pass drizzle sql`...` templates",
+          "validation": "drizzle sql tag binds all ${}; no sql.raw in file; parameter typed ReturnType<typeof sql> (line 121)."
         }
       ],
       "reason": "Query objects are built only with drizzle's parameterising sql tag. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
