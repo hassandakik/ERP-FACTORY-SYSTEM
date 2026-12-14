@@ -27,10 +27,12 @@ function builtClientPath(): string {
   return distPath;
 }
 
+// These mutable image URLs must consult label_design_colors before any bundled file.
+const LABEL_BANNER_PATH = /^\/labels\/hmd-[a-z0-9-]+\.jpg$/i;
+
 export function serveProductionStaticAssets(app: Express, distPath: string = builtClientPath()): void {
   // Serve static assets with cache control
-  app.use(
-    express.static(distPath, {
+  const staticAssets = express.static(distPath, {
       setHeaders: (res, filePath) => {
         if (filePath.endsWith("index.html") || filePath.endsWith("sw.js") || filePath.endsWith("manifest.json")) {
           // Never cache index.html, sw.js, or manifest — must always be fresh
@@ -42,8 +44,11 @@ export function serveProductionStaticAssets(app: Express, distPath: string = bui
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
         }
       },
-    })
-  );
+    });
+  app.use((req, res, next) => {
+    if (LABEL_BANNER_PATH.test(req.path)) return next();
+    return staticAssets(req, res, next);
+  });
 
   // Return 404 for /assets/* that express.static didn't find.
   // This prevents the SPA index.html fallback from being served as JavaScript,
@@ -57,6 +62,22 @@ export function serveProductionClient(app: Express, distPath: string = builtClie
   // API routes must never fall through to the SPA's HTML index page. A missing
   // API route otherwise returns HTTP 200 + <!DOCTYPE html>, breaking JSON readers.
   registerMissingApiJsonHandler(app);
+
+  // Only after the database-backed banner route declines a request may the
+  // bundled default be served. Never cache mutable artwork for a year.
+  const defaultBanners = express.static(distPath, {
+    etag: false,
+    lastModified: false,
+    setHeaders: (res) => res.setHeader("Cache-Control", "no-store"),
+  });
+  app.use((req, res, next) => {
+    if (!LABEL_BANNER_PATH.test(req.path)) return next();
+    res.setHeader("Cache-Control", "no-store");
+    return defaultBanners(req, res, (error) => {
+      if (error) return next(error);
+      res.status(404).end();
+    });
+  });
 
   // Fallback to index.html with no-cache headers (SPA routing)
   app.use("/{*splat}", (_req, res) => {

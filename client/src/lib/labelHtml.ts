@@ -8,6 +8,7 @@ import {
   priorityColorBoxCss,
   detailBlockCss,
   getDesignBannerUrl,
+  _getBannerNetworkUrl,
 } from "./labelHtmlHelpers";
 import type { LabelData, A4DesignColor } from "./labelHtmlHelpers";
 export {
@@ -33,10 +34,10 @@ const HMD_LOGO_BASE64 =
 
 function getHeaderImage(code: string): string {
   if (!code) return HMD_LOGO_BASE64;
-  if (code.startsWith("HMD11")) return "/labels/hmd-purple.jpg";
-  if (code.startsWith("HMD12")) return "/labels/hmd-green.jpg";
-  if (code.startsWith("HMD13")) return "/labels/hmd-gold.jpg";
-  if (code.startsWith("HMD14")) return "/labels/hmd-white.jpg";
+  if (code.startsWith("HMD11")) return _getBannerNetworkUrl("purple");
+  if (code.startsWith("HMD12")) return _getBannerNetworkUrl("green");
+  if (code.startsWith("HMD13")) return _getBannerNetworkUrl("gold");
+  if (code.startsWith("HMD14")) return _getBannerNetworkUrl("white");
   return HMD_LOGO_BASE64;
 }
 

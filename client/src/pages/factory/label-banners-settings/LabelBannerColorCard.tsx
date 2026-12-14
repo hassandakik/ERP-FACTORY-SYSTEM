@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Upload, RotateCcw, CheckCircle, Pencil, Trash2, X, Check } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
+import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
 import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
 
 type BannerState = ReturnType<typeof useLabelBannersSettingsState>;
@@ -143,7 +144,7 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
           Custom images use the original URL with stable ?t= cache key (now immutable-cached). */}
       <img
         key={ts}
-        src={ts > 0 ? `/labels/hmd-${c.slug}.jpg?t=${ts}` : `/labels/previews/hmd-${c.slug}-preview.webp`}
+        src={c.hasCustom ? getLabelBannerImageUrl(c.slug, c.lastModified) : `/labels/previews/hmd-${c.slug}-preview.webp`}
         alt={`${c.label} banner`}
         className="w-full h-full object-cover"
         loading="lazy"
