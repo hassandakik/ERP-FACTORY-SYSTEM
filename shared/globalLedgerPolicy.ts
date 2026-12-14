@@ -85,3 +85,18 @@ export function getGlobalLedgerCatalogGroupIds(accounts: readonly {
   }
   return groups;
 }
+
+/** Only actual zero balances are hidden. Unknown or malformed balances must
+ * not be silently treated as zero. This is a view filter, not an accounting rule.
+ */
+export function isGlobalLedgerZeroBalance(value: unknown): boolean {
+  if (typeof value === "number") return value === 0;
+  return typeof value === "string" && value.trim() !== "" && Number(value) === 0;
+}
+
+export function filterGlobalLedgerZeroBalances<T extends { balance: unknown }>(
+  accounts: readonly T[],
+  showZero: boolean,
+): T[] {
+  return accounts.filter(account => showZero || !isGlobalLedgerZeroBalance(account.balance));
+}

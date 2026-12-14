@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.1.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Hide zero-balance accounts by default in Global Ledger and add a Show 0 / Hide 0 toggle without changing saved selections."
+    ]
+  },
+  {
     "version": "3.1.3",
     "date": "2026-12-14",
     "changes": [
