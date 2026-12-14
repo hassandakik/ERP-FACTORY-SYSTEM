@@ -143,11 +143,10 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
   const ts = c.lastModified ?? 0;
   return (
     <div className="relative rounded-md overflow-hidden border bg-muted h-20 flex items-center justify-center">
-      {/* Use small WebP preview for screen display when no custom image is uploaded.
-          Custom images use the current full-resolution, database-backed URL. */}
+      {c.hasCustom ? (
       <img
         key={ts}
-        src={c.hasCustom ? getLabelBannerImageUrl(c.slug, c.lastModified) : `/labels/previews/hmd-${c.slug}-preview.webp`}
+        src={getLabelBannerImageUrl(c.slug, c.lastModified)}
         alt={`${c.label} banner`}
         className="w-full h-full object-cover"
         loading="lazy"
@@ -156,6 +155,9 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
         }}
         data-testid={`img-banner-preview-${c.slug}`}
       />
+      ) : (
+        <span className="text-xs text-muted-foreground">No image uploaded</span>
+      )}
       {busy && (
         <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -199,7 +201,7 @@ function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boole
       type="button"
       size="sm"
       variant="outline"
-      disabled={disabled || downloading || (!c.isDefault && !c.hasCustom)}
+      disabled={disabled || downloading || !c.hasCustom}
       onClick={handleDownload}
       data-testid={`button-download-banner-${c.slug}`}
     >
@@ -263,7 +265,11 @@ function BannerUploadControls({
           size="sm"
           variant="ghost"
           disabled={isBusy}
-          onClick={() => revertMutation.mutate(c.slug)}
+          onClick={async () => {
+            if (await confirmAction({ title: "Remove uploaded banner image?", confirmText: "Remove image", tone: "destructive" })) {
+              revertMutation.mutate(c.slug);
+            }
+          }}
           data-testid={`button-revert-banner-${c.slug}`}
         >
           {isReverting ? (
@@ -271,7 +277,7 @@ function BannerUploadControls({
           ) : (
             <RotateCcw className="h-3.5 w-3.5 me-1.5" />
           )}
-          Revert
+          Remove image
         </Button>
       )}
     </div>

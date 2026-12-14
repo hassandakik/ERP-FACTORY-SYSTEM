@@ -298,9 +298,8 @@ requireText(serviceWorker, "networkOnlyApi(request)", "The service worker must n
 rejectText(serviceWorker, "async function networkFirstApi", "The service worker must not restore API Cache Storage writes.");
 requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 200", "Static Cache Storage must remain entry-bounded.");
 requireText(serviceWorker, "putBounded", "Every service-worker static write must enforce the cache bound.");
-requireText(serviceWorker, "isVersionedLabelAsset(url)", "Versioned static label previews must use cache-first delivery.");
 requireText(serviceWorker, "Full-resolution banners are database-backed", "Mutable label banners must be revalidated from the network.");
-requireText(serviceWorker, 'url.searchParams.has("t")', "Custom label images must be keyed by their update timestamp.");
+requireText(serviceWorker, 'url.searchParams.get("banner") === "v3"', "Only database-only banner URLs may use the offline cache.");
 
 const distAssets = path.join(root, "dist", "public", "assets");
 if (fs.existsSync(distAssets)) {

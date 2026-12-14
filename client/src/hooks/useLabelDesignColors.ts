@@ -37,12 +37,8 @@ const STATIC_FALLBACK: DesignColorOption[] = A4_DESIGN_OPTIONS.map((o) => ({
 
 function rowToOption(r: LabelDesignColorRow): DesignColorOption {
   const ts: number | null = r.hasCustom && r.lastModified ? r.lastModified : null;
-  // previewUrl is for screen/UI display only (small WebP thumbnail).
-  // Custom images use the original URL (stable ?t= timestamp → browser caches correctly).
-  // Print always uses getDesignBannerUrl() from labelHtml.ts which uses the full-res original.
-  const previewUrl = r.hasCustom
-    ? getLabelBannerImageUrl(r.slug, ts)
-    : `/labels/previews/hmd-${r.slug}-preview.webp`; // confirmed default → small preview
+  // Only uploaded images have a preview. Empty slots have no artwork.
+  const previewUrl = r.hasCustom ? getLabelBannerImageUrl(r.slug, ts) : "";
   return {
     id: r.id,
     slug: r.slug,
@@ -71,7 +67,7 @@ export function useLabelDesignColors() {
           for (const c of colors) {
             timestamps[c.value] = c.hasCustom && c.lastModified ? c.lastModified : null;
           }
-          setBannerTimestamps(timestamps);
+          if (Array.isArray(rows)) setBannerTimestamps(timestamps, colors.filter((c) => !c.hasCustom).map((c) => c.value));
           return colors;
         }),
     staleTime: 30_000,

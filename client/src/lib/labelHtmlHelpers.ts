@@ -157,21 +157,20 @@ export const detailBlockCss = `
 // backward-compatibility with existing type annotations.
 export type A4DesignColor = string;
 
-// Static fallback used when the API hasn't loaded yet and as seed data.
-// previewUrl → small WebP thumbnail used for UI/screen display only.
-// Print paths always use the full-res /labels/hmd-*.jpg originals (via getDesignBannerUrl).
+// Color-slot metadata only. Artwork is always loaded from the database.
 export const A4_DESIGN_OPTIONS: { value: string; label: string; color: string; previewUrl: string }[] = [
-  { value: "purple", label: "Purple (#1)", color: "#5B21B6", previewUrl: "/labels/previews/hmd-purple-preview.webp" },
-  { value: "green", label: "Green (#2)", color: "#047857", previewUrl: "/labels/previews/hmd-green-preview.webp" },
-  { value: "gold", label: "Gold (#3)", color: "#B8860B", previewUrl: "/labels/previews/hmd-gold-preview.webp" },
-  { value: "white", label: "White (#4)", color: "#F5F5F5", previewUrl: "/labels/previews/hmd-white-preview.webp" },
-  { value: "red", label: "HMD Intl (#5)", color: "#B91C1C", previewUrl: "/labels/previews/hmd-red-preview.webp" },
+  { value: "purple", label: "Purple (#1)", color: "#5B21B6", previewUrl: "" },
+  { value: "green", label: "Green (#2)", color: "#047857", previewUrl: "" },
+  { value: "gold", label: "Gold (#3)", color: "#B8860B", previewUrl: "" },
+  { value: "white", label: "White (#4)", color: "#F5F5F5", previewUrl: "" },
+  { value: "red", label: "HMD Intl (#5)", color: "#B91C1C", previewUrl: "" },
 ];
 
 // Cache-busting timestamps for custom banner images.
 // Populated by useLabelDesignColors after every successful API fetch.
 // Key = slug (e.g. "purple"), value = imageUpdatedAt ms timestamp.
 export let _bannerTimestamps: Record<string, number | null> = {};
+let missingBanners = new Set<string>();
 
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
@@ -179,7 +178,7 @@ export const _bannerBase64Cache: Record<string, string> = {};
 export function getLabelBannerImageUrl(design: string, timestamp?: number | null): string {
   // New URL namespace bypasses the old immutable HTTP/service-worker entries.
   const path = `/labels/hmd-${encodeURIComponent(design)}.jpg`;
-  return timestamp ? `${path}?t=${timestamp}&banner=v2` : `${path}?banner=v2`;
+  return timestamp ? `${path}?t=${timestamp}&banner=v3` : `${path}?banner=v3`;
 }
 
 export function _getBannerNetworkUrl(design: string): string {
@@ -187,7 +186,7 @@ export function _getBannerNetworkUrl(design: string): string {
 }
 
 export function _prefetchBanner(slug: string): void {
-  if (_bannerBase64Cache[slug]) return;
+  if (missingBanners.has(slug) || _bannerBase64Cache[slug]) return;
   const url = _getBannerNetworkUrl(slug);
   fetch(url, { credentials: "include" })
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
@@ -203,13 +202,14 @@ export function _prefetchBanner(slug: string): void {
     )
     .then((b64) => {
       // A replaced/reverted banner may have finished its older fetch late.
-      if (_getBannerNetworkUrl(slug) === url) _bannerBase64Cache[slug] = b64;
+      if (!missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url) _bannerBase64Cache[slug] = b64;
     })
     .catch(() => {});
 }
 
-export function setBannerTimestamps(ts: Record<string, number | null>) {
+export function setBannerTimestamps(ts: Record<string, number | null>, missingSlugs: string[] = []) {
   _bannerTimestamps = ts;
+  missingBanners = new Set(missingSlugs);
   // Clear stale base64 cache for any slug whose timestamp changed.
   // Do NOT eagerly prefetch here — wait until user explicitly requests print.
   for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
@@ -227,6 +227,7 @@ export function prefetchBannersForPrint(): void {
 }
 
 export function getDesignBannerUrl(design: string): string {
-  // Prefer cached base64 (instant), fall back to network URL
+  // Known empty slots keep the printed banner area blank.
+  if (missingBanners.has(design)) return "";
   return _bannerBase64Cache[design] ?? _getBannerNetworkUrl(design);
 }

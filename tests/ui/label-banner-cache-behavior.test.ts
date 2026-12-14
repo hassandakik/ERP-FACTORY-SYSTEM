@@ -50,6 +50,11 @@ describe("label header images", () => {
 });
 
 describe("design banner cache", () => {
+  it("leaves known empty banner slots blank for both explicit colors and article-code defaults", () => {
+    setBannerTimestamps({ purple: null }, ["purple"]);
+    expect(generateCombinedLabelsHtml([label({ designColor: "purple" })])).not.toContain("/labels/hmd-purple.jpg");
+    expect(generateCombinedLabelsHtml([label({ articleCode: "HMD11-01" })])).not.toContain("/labels/hmd-purple.jpg");
+  });
   const design = A4_DESIGN_OPTIONS[0].value;
   const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
   // The prefetch is fire-and-forget (fetch, then blob, then FileReader), so a

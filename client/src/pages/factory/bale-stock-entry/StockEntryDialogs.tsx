@@ -262,7 +262,11 @@ export function DesignPickerDialog({
               className="flex flex-col items-center gap-2 p-3 rounded-md border hover-elevate cursor-pointer"
               onClick={() => onSelect(opt.value)}
             >
-              <img src={opt.previewUrl} className="w-full h-16 rounded-md object-cover" alt={opt.label} />
+              {opt.previewUrl ? (
+                <img src={opt.previewUrl} className="w-full h-16 rounded-md object-cover" alt={opt.label} />
+              ) : (
+                <span className="w-full h-16 rounded-md bg-muted flex items-center justify-center text-xs text-muted-foreground">No image uploaded</span>
+              )}
               <span className="text-sm font-medium">{opt.label}</span>
             </button>
           ))}
