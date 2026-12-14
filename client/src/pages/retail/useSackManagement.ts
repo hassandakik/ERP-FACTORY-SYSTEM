@@ -5,7 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { canUseSackFactory, useSackOperatorAccess } from "./useSackOperatorAccess";
 import { useExternalSackDraft } from "./ExternalSackReceiptFields";
-import { base, useSackIntakeQueries, type Intake } from "./useSackIntakeQueries";
+import { base, useSackIntakeQueries } from "./useSackIntakeQueries";
 import { useSackIntakePosting } from "./useSackIntakePosting";
 import { validSackInvoiceBatch, type SackInvoiceBatch } from "./retailSackCommercialInvoice";
 type Access = ReturnType<typeof useSackOperatorAccess>;
@@ -48,7 +48,11 @@ function useSackDraft(
     },
     onSuccess: (result) => {
       setError("");
-      setImportNotice(result.count ? `${result.count} separate sack drafts saved. Open each sack to confirm receipt and add products.` : "");
+      setImportNotice(
+        result.count
+          ? `${result.count} separate sack drafts saved. Open each sack to confirm receipt and add products.`
+          : ""
+      );
       setInvoiceBatch(null);
       saved(result.operationId);
       setKey(freshKey());
@@ -60,7 +64,17 @@ function useSackDraft(
     onError: (e) => setError(e.message),
   });
 
-  return { source, setSource, external, reservation, setReservation, save, invoiceBatch, setInvoiceBatch, importNotice };
+  return {
+    source,
+    setSource,
+    external,
+    reservation,
+    setReservation,
+    save,
+    invoiceBatch,
+    setInvoiceBatch,
+    importNotice,
+  };
 }
 function useSackReceiptAccess(companyId: number, access: Access, detail: Queries["detail"]) {
   const { companies } = useCompany();
@@ -126,7 +140,11 @@ export function useSackManagement(companyId: number, access: Access) {
     (draft.source === "factory"
       ? Boolean(chosen)
       : draft.invoiceBatch
-        ? Boolean(draft.external.fields.supplier && draft.external.fields.location && validSackInvoiceBatch(draft.invoiceBatch))
+        ? Boolean(
+            draft.external.fields.supplier &&
+            draft.external.fields.location &&
+            validSackInvoiceBatch(draft.invoiceBatch)
+          )
         : draft.external.ready);
   const postingBusy = [draft.save, posting.discard, posting.confirm, posting.reverse].some(
     (mutation) => mutation.isPending
