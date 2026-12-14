@@ -46,15 +46,16 @@ function useReportPickerOptions(companyKey: number) {
  * kind) starts again with no rules. `queryUrl` carries the browser zone so
  * Last sale rules and facets compare local calendar days.
  */
-function useReportHeaderState(scope: string, reportUrl: string) {
+function useReportHeaderState(scope: string, endpoint: string, reportQuery: string) {
   const [stored, setStored] = useState({ scope, query: "" });
   const query = stored.scope === scope ? stored.query : "";
-  const params = new URLSearchParams({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+  const params = new URLSearchParams(reportQuery);
+  params.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   if (query) params.set("headerFilters", query);
   return {
     query,
     setQuery: (next: string) => setStored({ scope, query: next }),
-    queryUrl: `${reportUrl}${reportUrl.includes("?") ? "&" : "?"}${params}`,
+    queryUrl: `${endpoint}?${params}`,
   };
 }
 
@@ -108,7 +109,7 @@ export function RetailVariantReports({
 
   const endpoint = kind === "stock" ? API.retailReporting.stock.path : API.retailReporting.variantSales.path;
   const reportScope = JSON.stringify([companyKey, role, assignedLocation ?? null, kind, query]);
-  const headerState = useReportHeaderState(reportScope, `${endpoint}?${query}`);
+  const headerState = useReportHeaderState(reportScope, endpoint, query);
   const {
     data: rows = [],
     isLoading,
