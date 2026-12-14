@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { SearchField } from "@/components/ui/search-field";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass, formatCount } from "@/lib/formatNumber";
 import { GlobalLedgerCompanySelect } from "./GlobalLedgerCompanySelect";
 import type { GlobalAccount as Account, LedgerCompany } from "./useGlobalLedger";
 
@@ -169,7 +169,7 @@ export function AddGlobalLedgerDialog({
             onAdd={(account) => void add(account)}
           />
           <p className="text-xs text-muted-foreground">
-            {availableAccounts.length.toLocaleString()} available accounts · A–Z
+            {formatCount(availableAccounts.length)} available accounts · A–Z
           </p>
         </div>
       </DialogContent>

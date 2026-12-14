@@ -134,7 +134,8 @@ export function isErpRouteRoleAllowed(url: string, role: string | null | undefin
   if (path === "/financial-overview" && isExistingRecordReadOnlyRole(role)) return false;
   if (path === "/transaction-journal" && role === "ERP Tester") return false;
   if (path === "/my-settings" && role === "ERP Tester") return false;
-  if (path === "/pos-item-replacement" && role === "POS") return false;
+  // POS cashiers neither replace items outside the till nor open the cross-company Global Ledger.
+  if ((path === "/pos-item-replacement" || path === "/global-ledger") && role === "POS") return false;
   return true;
 }
 
