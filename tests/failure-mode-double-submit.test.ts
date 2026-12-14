@@ -39,6 +39,8 @@ import {
   isCompatibleSpOffloadReplay,
 } from "../server/services/sp/spOffloadConcurrencyPolicy";
 import type { DbTransaction } from "../server/db";
+import type { PostedVoucher, PostedVoucherEntry } from "../server/services/accounting/account/accountingTypes";
+import type { LockedVoucherForReversal } from "../server/services/accounting/voucherReversalTypes";
 
 describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
   describe("Stock Document Request Identity & Double Submit", () => {
@@ -444,8 +446,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     it("replays existing voucher without duplicate creation", async () => {
       const request = makeRequest();
       const existingVoucherWithEntries = {
-        voucher: { id: 50, ...request.voucher, deletedAt: null } as any,
-        entries: [{ id: 1, voucherId: 50, ...request.entries[0] }] as any,
+        voucher: { id: 50, ...request.voucher, deletedAt: null } as PostedVoucher,
+        entries: [{ id: 1, voucherId: 50, ...request.entries[0] }] as PostedVoucherEntry[],
       };
 
       const dependencies: CentralPostingDependencies = {
@@ -495,7 +497,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
 
   describe("Exact Voucher Reversal Double Submit", () => {
     it("derives deterministic reversal idempotency key and prevents duplicate reversal", async () => {
-      const originalVoucher = {
+      const originalVoucher: LockedVoucherForReversal = {
         voucher: {
           id: 55,
           companyId: 1,
@@ -543,11 +545,11 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       };
 
       const loader: VoucherReversalLoader = {
-        loadOriginalForUpdate: vi.fn(async () => originalVoucher as any),
+        loadOriginalForUpdate: vi.fn(async () => originalVoucher),
       };
 
       const existingReversal = {
-        voucher: { id: 99, voucherNumber: "REV-55", totalAmount: "50.00" } as any,
+        voucher: { id: 99, voucherNumber: "REV-55", totalAmount: "50.00" } as PostedVoucher,
         entries: [],
       };
 
@@ -575,7 +577,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       );
 
       expect(result.replayed).toBe(true);
-      expect(result.voucher.id).toBe(99);
+      expect((result.voucher as PostedVoucher).id).toBe(99);
       expect(dependencies.idempotency.findExisting).toHaveBeenCalledWith(
         expect.objectContaining({
           companyId: 1,

@@ -1,4 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
+
+interface ResDouble {
+  statusCode: number;
+  body: unknown;
+  headersSent: boolean;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
+  setHeader: (name: string, value: unknown) => void;
+  end: (body?: unknown) => ResDouble;
+  headers: Map<string, unknown>;
+}
 
 const harness = vi.hoisted(() => ({
   logAudit: vi.fn(async () => undefined),
@@ -7,13 +19,13 @@ const harness = vi.hoisted(() => ({
   buildCanonicalInvoiceExcel: vi.fn(),
 }));
 
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("../server/helpers/exportVisibility", () => ({
   getExportPriceVisibility: harness.getExportPriceVisibility,
 }));
 vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: any) => error?.message || String(error),
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
   getErrorStack: () => "stack",
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -33,20 +45,20 @@ vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () 
 
 import { registerOrderExcelExportRoutes } from "../server/routes/factory/customer-orders/order-documents/orderExcelExportRoutes";
 
-type Handler = (req: any, res: any) => unknown;
+type Handler = (req: unknown, res: ResDouble) => unknown;
 
 function buildRoutes() {
   const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: any[]) => routes.set(path, handlers.at(-1)),
-  };
+  const app = createRouteCaptureApp((method, path, handlers) => {
+    if (method === "get") routes.set(path, handlers.at(-1) as Handler);
+  });
   registerOrderExcelExportRoutes(app);
   return routes;
 }
 
 function responseHarness() {
   const headers = new Map<string, unknown>();
-  const res: any = {
+  const res: ResDouble = {
     statusCode: 200,
     body: undefined,
     headersSent: false,

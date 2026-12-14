@@ -20,7 +20,20 @@ const MAIN_PATH = path.join(DESKTOP_DIR, "main.js");
 const PRELOAD_PATH = path.join(DESKTOP_DIR, "preload.js");
 const APP_ORIGIN = "https://www.hmdinternationalgroup.com";
 
-type Handler = (...args: any[]) => any;
+type Handler = (...args: unknown[]) => unknown;
+
+/** The slice of BrowserWindow options the shell tests read back. */
+interface BrowserWindowOptions {
+  show?: boolean;
+  webPreferences?: Record<string, unknown>;
+}
+
+/** An Electron menu template entry as the shell builds it. */
+interface MenuEntry {
+  label?: string;
+  submenu?: MenuEntry[];
+  click?: () => void;
+}
 
 function emitter() {
   const handlers = new Map<string, Handler[]>();
@@ -39,13 +52,13 @@ function emitter() {
 }
 
 function createElectronStub() {
-  const windows: any[] = [];
+  const windows: BrowserWindow[] = [];
   let zoom = 1;
   let fullScreen = false;
 
   class BrowserWindow {
     static getAllWindows = vi.fn(() => windows);
-    options: any;
+    options: BrowserWindowOptions;
     events = emitter();
     webContentsEvents = emitter();
     windowOpenHandler: Handler | null = null;
@@ -74,7 +87,7 @@ function createElectronStub() {
         zoom = value;
       }),
     };
-    constructor(options: unknown) {
+    constructor(options: BrowserWindowOptions) {
       this.options = options;
       windows.push(this);
     }
@@ -85,7 +98,7 @@ function createElectronStub() {
   const whenReady = new Promise<void>((resolve) => {
     ready = resolve;
   });
-  const menu = { template: null as any };
+  const menu = { template: null as MenuEntry[] | null };
 
   const electron = {
     app: {
@@ -102,7 +115,7 @@ function createElectronStub() {
     BrowserWindow,
     Menu: {
       buildFromTemplate: vi.fn((template: unknown) => {
-        menu.template = template;
+        menu.template = template as MenuEntry[];
         return { built: template };
       }),
       setApplicationMenu: vi.fn(),
@@ -145,14 +158,14 @@ async function startShell(argv: string[] = []) {
   process.argv = ["electron", ".", ...argv];
   loadShellFile(MAIN_PATH);
   await stub.becomeReady();
-  return stub.windows[0];
+  return stub.windows[0]!;
 }
 
 function menuItem(menuLabel: string, itemLabel: string) {
-  const group = stub.menu.template.find((entry: any) => entry.label === menuLabel);
-  const item = group?.submenu.find((entry: any) => entry.label === itemLabel);
+  const group = stub.menu.template!.find((entry) => entry.label === menuLabel);
+  const item = group?.submenu!.find((entry) => entry.label === itemLabel);
   expect(item, `${menuLabel} > ${itemLabel} must exist`).toBeTruthy();
-  return item;
+  return item as MenuEntry & { click: () => void };
 }
 
 beforeEach(() => {
@@ -261,7 +274,7 @@ describe("desktop shell popups", () => {
   ])("allows a same-origin popup: %s", async (url, action) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler({ url })).toEqual({ action });
+    expect(win.windowOpenHandler!({ url })).toEqual({ action });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 
@@ -275,7 +288,7 @@ describe("desktop shell popups", () => {
   ])("hands a different web origin to the system browser and denies the popup: %s", async (url) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler({ url })).toEqual({ action: "deny" });
+    expect(win.windowOpenHandler!({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).toHaveBeenCalledTimes(1);
     expect(stub.electron.shell.openExternal).toHaveBeenCalledWith(url);
   });
@@ -289,14 +302,14 @@ describe("desktop shell popups", () => {
   ])("denies a non-web scheme without passing it to the operating system: %s", async (url) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler({ url })).toEqual({ action: "deny" });
+    expect(win.windowOpenHandler!({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 
   it.each(["", "not a url", "//missing-scheme"])("denies an unparseable popup target: %j", async (url) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler({ url })).toEqual({ action: "deny" });
+    expect(win.windowOpenHandler!({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 });
@@ -404,7 +417,7 @@ describe("desktop shell menu", () => {
   it("installs the File, View and Help menus", async () => {
     await startShell();
 
-    expect(stub.menu.template.map((entry: any) => entry.label)).toEqual(["File", "View", "Help"]);
+    expect(stub.menu.template!.map((entry) => entry.label)).toEqual(["File", "View", "Help"]);
     expect(stub.electron.Menu.setApplicationMenu).toHaveBeenCalledWith({ built: stub.menu.template });
   });
 

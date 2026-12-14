@@ -35,10 +35,11 @@ function report(overrides: Partial<UniversalExcelWorkbookSpec> = {}): UniversalE
 
 async function reread(spec: UniversalExcelWorkbookSpec): Promise<ExcelJS.Workbook> {
   const { workbook } = buildUniversalExcelWorkbook(spec);
-  const raw = Buffer.from(await workbook.xlsx.writeBuffer());
+  const written = await workbook.xlsx.writeBuffer();
+  const raw = Buffer.from(written);
   expect(raw.subarray(0, 2)).toEqual(Buffer.from([0x50, 0x4b]));
   const reopened = new ExcelJS.Workbook();
-  await reopened.xlsx.load(raw);
+  await reopened.xlsx.load(written);
   return reopened;
 }
 

@@ -18,9 +18,9 @@ describe("ParcelsApp shipment parsing", () => {
   it("ignores malformed attribute rows instead of throwing", () => {
     const data = shipment({
       attributes: [
-        {} as any,
-        { l: undefined, val: "invalid" } as any,
-        { l: null, val: "invalid" } as any,
+        {},
+        { l: undefined, val: "invalid" },
+        { l: null, val: "invalid" },
         { l: "status", val: "IN TRANSIT" },
         { l: "location", val: "Dar es Salaam" },
       ],
@@ -33,7 +33,7 @@ describe("ParcelsApp shipment parsing", () => {
 
   it("falls back to the latest state when no valid attribute is present", () => {
     const data = shipment({
-      attributes: [{ val: "missing label" } as any],
+      attributes: [{ val: "missing label" }],
       states: [
         {
           date: "2026-08-03T10:00:00.000Z",
@@ -63,7 +63,7 @@ describe("ParcelsApp shipment parsing", () => {
   it("skips malformed ETA attributes and uses the next valid value", () => {
     const data = shipment({
       attributes: [
-        { l: undefined, val: "2026-08-10" } as any,
+        { l: undefined, val: "2026-08-10" },
         { l: "estimatedArrival", val: "2026-08-20T14:00:00.000Z" },
       ],
     });

@@ -242,13 +242,13 @@ describe("Import — POS import item validation logic", () => {
     expect(itemsRes.status).toBe(200);
     const seededItem = (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]);
     expect(seededItem).toBeDefined();
-    expect(seededItem.code).toBeDefined();
+    expect(seededItem!.code).toBeDefined();
 
     const res = await agent.post("/api/pos-import/validate").send({
       locationId: ctx.locationId,
       items: [
         {
-          barcode: seededItem.code,
+          barcode: seededItem!.code,
           quantity: 1,
           sellingPrice: 10,
           rowNum: 1,
@@ -293,8 +293,8 @@ describe("Import — POS import item validation logic", () => {
     const res = await agent.post("/api/pos-import/validate").send({
       locationId: ctx.locationId,
       items: [
-        { barcode: item1.code, quantity: 1, sellingPrice: 10, rowNum: 1 },
-        { barcode: item2.code, quantity: 2, sellingPrice: 15, rowNum: 2 },
+        { barcode: item1!.code, quantity: 1, sellingPrice: 10, rowNum: 1 },
+        { barcode: item2!.code, quantity: 2, sellingPrice: 15, rowNum: 2 },
       ],
     });
     expect(res.status).toBe(200);
@@ -353,7 +353,7 @@ describe("Import — PO import validate logic", () => {
       preview: [
         {
           containerNumber: "TEST-CONT-KNOWN",
-          items: [{ barcode: seededItem.code, itemName: seededItem.name, qty: 1, rate: 10, rowNum: 1 }],
+          items: [{ barcode: seededItem!.code, itemName: seededItem.name, qty: 1, rate: 10, rowNum: 1 }],
           charges: {},
         },
       ],

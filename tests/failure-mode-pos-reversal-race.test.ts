@@ -32,7 +32,7 @@ function createMockPostingTx(voucherId: number = 888) {
 }
 
 describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () => {
-  const originalPosSale: LockedVoucherForReversal = {
+  const originalPosSale = {
     voucher: {
       id: 501,
       companyId: 1,
@@ -86,7 +86,7 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
       let reversalCreatedCount = 0;
 
       const loader: VoucherReversalLoader = {
-        loadOriginalForUpdate: vi.fn(async () => originalPosSale),
+        loadOriginalForUpdate: vi.fn(async (): Promise<LockedVoucherForReversal> => originalPosSale),
       };
 
       const executeReversalRequest = async () => {

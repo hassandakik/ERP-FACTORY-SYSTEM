@@ -109,7 +109,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
-  await cleanupTestData(ctx);
+  await cleanupTestData(TEST_PREFIX);
   await closeTestServer();
 }, 30000);
 

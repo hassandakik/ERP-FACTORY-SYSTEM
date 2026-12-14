@@ -56,9 +56,8 @@ describe("Factory operational style bridge", () => {
     });
     expect(wb.getWorksheet("Manifest")!.getCell("A1").value).toBe("TRUCK DISPATCH");
     expect(wb.getWorksheet("Manifest")!.model.merges).toContain("A1:C2");
-    const raw = Buffer.from(await wb.xlsx.writeBuffer());
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(raw);
+    await reopened.xlsx.load(await wb.xlsx.writeBuffer());
     expect(reopened.getWorksheet("Summary")!.getCell("A2").value).toBe("000123");
     expect(reopened.getWorksheet("Summary")!.getCell("D2").value).toEqual(formula);
     expect(reopened.getWorksheet("Manifest")!.getCell("B4").value).toBe(36.125);

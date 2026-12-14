@@ -4,13 +4,23 @@
  * is 1.01 and the net moves by 1.01 (the float path stored 1.00).
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Table } from "drizzle-orm";
+import type { Database } from "../server/db";
+import { stubAs } from "./helpers/typed-stub-g1";
 
-const h = vi.hoisted(() => ({ d: null as any, writes: [] as unknown[] }));
+interface PayrollFixture {
+  totals: unknown;
+  payroll: Record<string, unknown>;
+  repayments?: unknown[];
+  advance?: unknown;
+}
+
+const h = vi.hoisted(() => ({ d: null as PayrollFixture | null, writes: [] as unknown[] }));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({
-  logAudit: async (a: any) => void h.writes.push(["audit", a.changes]),
+  logAudit: async (a: { changes: unknown }) => void h.writes.push(["audit", a.changes]),
 }));
 vi.mock("../server/routes/factory-payroll/_helpers", () => ({
-  writeDaybookEntry: async (_d: unknown, e: any) => void h.writes.push(["daybook", e.amountUsd]),
+  writeDaybookEntry: async (_d: unknown, e: { amountUsd: unknown }) => void h.writes.push(["daybook", e.amountUsd]),
 }));
 vi.mock("../server/routes/payroll/_payrollAccountingHelper", () => ({
   rebuildPayrollGenVoucher: async () => void h.writes.push(["rebuild"]),
@@ -18,7 +28,7 @@ vi.mock("../server/routes/payroll/_payrollAccountingHelper", () => ({
 }));
 vi.mock("../server/services/payroll/productionBonusPayrollService", () => ({
   prepareProductionBonusesForPayroll: async () => undefined,
-  getProductionBonusTotalsForPayrollIds: async () => new Map([[1, h.d.totals]]),
+  getProductionBonusTotalsForPayrollIds: async () => new Map([[1, h.d!.totals]]),
 }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ checkFactoryAdmin: () => true }));
 vi.mock("../server/db", () => ({ db: {} }));
@@ -27,25 +37,26 @@ import { getTableName } from "drizzle-orm";
 import { registerFactoryPayrollUpdateRoutes } from "../server/routes/factory-payroll/update";
 
 const chain = (value: () => unknown) => {
-  const q: any = {};
+  const q: Record<string, unknown> = {};
   // "for": the edit locks the payroll row (wave 7: one transaction).
   for (const step of ["where", "returning", "for"]) q[step] = () => q;
-  q.then = (ok: any, bad: any) => Promise.resolve().then(value).then(ok, bad);
+  q.then = (ok: (value: unknown) => unknown, bad: (reason: unknown) => unknown) =>
+    Promise.resolve().then(value).then(ok, bad);
   return q;
 };
-const db: any = {
+const db = stubAs<Database>({
   select: () => ({
-    from: (t: any) =>
+    from: (t: Table) =>
       chain(() => {
         const n = getTableName(t);
-        if (n === "factory_payrolls") return [h.d.payroll];
-        if (n === "factory_advance_repayments") return h.d.repayments;
-        if (n === "factory_worker_advances") return [h.d.advance];
+        if (n === "factory_payrolls") return [h.d!.payroll];
+        if (n === "factory_advance_repayments") return h.d!.repayments;
+        if (n === "factory_worker_advances") return [h.d!.advance];
         return [];
       }),
   }),
-  update: (t: any) => ({
-    set: (v: any) => {
+  update: (t: Table) => ({
+    set: (v: Record<string, unknown>) => {
       const { approvedAt, ...rest } = v;
       h.writes.push(["update", getTableName(t), rest]);
       return chain(() => [{ id: 1, ...rest }]);
@@ -57,8 +68,8 @@ const db: any = {
       return Promise.resolve();
     },
   }),
-};
-db.transaction = async (fn: any) => fn(db);
+  transaction: async (fn: (tx: Database) => unknown): Promise<unknown> => fn(db),
+});
 
 describe("factory payroll edit", () => {
   it("stores half-cent edits at the cent Postgres would keep", async () => {

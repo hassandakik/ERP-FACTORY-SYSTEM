@@ -1,8 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
+
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+interface ResDouble {
+  statusCode: number;
+  body: unknown;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
+  setHeader: () => void;
+  send: (body: unknown) => ResDouble;
+}
 
 const harness = vi.hoisted(() => {
   const makeBuilder = () => {
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
@@ -25,8 +40,10 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn() } }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
   calculateHistoricalLocationInventory: harness.calculateHistoricalLocationInventory,
@@ -54,24 +71,24 @@ vi.mock("@shared/schema", () => ({
 import { registerInventoryMovementReportRoutes } from "../server/routes/inventory-movement/movement";
 import { registerSpExportRoutes } from "../server/routes/sp/spExportRoutes";
 
-type Handler = (req: any, res: any) => unknown;
+type Handler = (req: unknown, res: ResDouble) => unknown;
 
 function buildRoutes() {
   const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: Handler[]) => routes.set(`GET ${path}`, handlers.at(-1)!),
-  };
+  const app = createRouteCaptureApp((method, path, handlers) => {
+    if (method === "get") routes.set(`GET ${path}`, handlers.at(-1) as Handler);
+  });
   registerInventoryMovementReportRoutes(app);
   registerSpExportRoutes(app);
   return routes;
 }
 
 function request(query: Record<string, unknown>) {
-  return { session: { currentCompanyId: 4 }, params: {}, query } as any;
+  return { session: { currentCompanyId: 4 }, params: {}, query };
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: ResDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {

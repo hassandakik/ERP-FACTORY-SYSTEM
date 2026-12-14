@@ -6,19 +6,34 @@
  * pick here re-saves the voucher with its lines reversed or missing.
  */
 import { renderHook } from "@testing-library/react";
+import type { UseFormReturn } from "react-hook-form";
 import { useVoucherHydration } from "@/pages/vouchers/useVoucherHydration";
+import type { UseVoucherHydrationProps } from "@/pages/vouchers/useVoucherHydrationTypes";
+import type {
+  BankAccount,
+  Customer,
+  Employee,
+  FactorySupplierBasic,
+  FixedAsset,
+  LedgerAccount,
+  Supplier,
+  VoucherFormData,
+} from "@/pages/vouchers/voucherTypes";
+import { stubAs } from "../helpers/typed-stub-g1";
 
-const bankAccounts = [{ id: 1, bankName: "Main Bank" }] as any[];
+type HydrationVoucher = NonNullable<UseVoucherHydrationProps["voucherToEdit"]>;
+
+const bankAccounts = [{ id: 1, bankName: "Main Bank" }] as BankAccount[];
 const ledgerAccounts = [
   { id: 10, name: "Rent Expense" },
   { id: 11, name: "Cash" },
   { id: 12, name: "Sales" },
-] as any[];
-const suppliers = [{ id: 20, legalName: "Acme Supplies" }] as any[];
-const customers = [{ id: 30, legalName: "Buyer Ltd" }] as any[];
-const employees = [{ id: 40, firstName: "Sara", lastName: "Ali" }] as any[];
-const fixedAssets = [{ id: 50, name: "Forklift" }] as any[];
-const factorySuppliersList = [{ id: 60, name: "Cotton Co" }] as any[];
+] as LedgerAccount[];
+const suppliers = [{ id: 20, legalName: "Acme Supplies" }] as Supplier[];
+const customers = [{ id: 30, legalName: "Buyer Ltd" }] as Customer[];
+const employees = [{ id: 40, firstName: "Sara", lastName: "Ali" }] as Employee[];
+const fixedAssets = [{ id: 50, name: "Forklift" }] as FixedAsset[];
+const factorySuppliersList = [{ id: 60, name: "Cotton Co" }] as FactorySupplierBasic[];
 
 function entry(fields: Record<string, unknown>) {
   return {
@@ -36,7 +51,7 @@ function entry(fields: Record<string, unknown>) {
   };
 }
 
-function voucher(voucherType: string, entries: any[], extra: Record<string, unknown> = {}) {
+function voucher(voucherType: string, entries: unknown, extra: Record<string, unknown> = {}) {
   return {
     id: 7,
     voucherType,
@@ -47,10 +62,13 @@ function voucher(voucherType: string, entries: any[], extra: Record<string, unkn
     effectiveDate: null,
     entries,
     ...extra,
-  } as any;
+  } as HydrationVoucher;
 }
 
-function run(voucherToEdit: any, overrides: Record<string, unknown> = {}) {
+function run(
+  voucherToEdit: UseVoucherHydrationProps["voucherToEdit"],
+  overrides: Partial<UseVoucherHydrationProps> = {}
+) {
   const form = { reset: vi.fn() };
   const setTransactionRate = vi.fn();
   const setVoucherEffectiveDate = vi.fn();
@@ -68,7 +86,7 @@ function run(voucherToEdit: any, overrides: Record<string, unknown> = {}) {
     customers,
     customersFetched: true,
     factorySuppliersList,
-    form: form as any,
+    form: stubAs<UseFormReturn<VoucherFormData>>(form),
     setTransactionRate,
     setVoucherEffectiveDate,
     ...overrides,
@@ -230,7 +248,7 @@ describe("when hydration waits or skips", () => {
     expect(
       run(voucher("Journal", [entry({ ledgerAccountId: 10, debitAmount: "1" })])).form.reset
     ).not.toHaveBeenCalled();
-    expect(run(voucher("Payment", { lines: [] } as any)).form.reset).not.toHaveBeenCalled();
+    expect(run(voucher("Payment", { lines: [] })).form.reset).not.toHaveBeenCalled();
     expect(run(voucher("Payment", [entry({ ledgerAccountId: 10 })])).form.reset).not.toHaveBeenCalled();
     expect(run(null).form.reset).not.toHaveBeenCalled();
   });

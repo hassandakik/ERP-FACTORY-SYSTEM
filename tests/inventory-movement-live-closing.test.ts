@@ -6,7 +6,13 @@ const harness = vi.hoisted(() => {
   };
 
   const makeBuilder = () => {
-    const builder: any = {
+    interface QueryBuilder {
+      from: () => QueryBuilder;
+      innerJoin: () => QueryBuilder;
+      where: () => QueryBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),
@@ -27,8 +33,8 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
   calculateHistoricalLocationInventory: harness.calculateHistoricalLocationInventory,
 }));
@@ -71,20 +77,36 @@ vi.mock("@shared/schema", () => ({
 }));
 
 import { registerInventoryMovementReportRoutes } from "../server/routes/inventory-movement/movement";
+import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
 
-type Handler = (req: any, res: any) => unknown;
+/** The parts of the movement report JSON these tests read. */
+interface MovementBody {
+  months: unknown[];
+  grandTotal: unknown;
+  transactions: Array<{ closingValue: unknown }>;
+  totals: { inwardValue: unknown };
+}
+
+interface ResponseHarness {
+  statusCode: number;
+  body: MovementBody | undefined;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
+}
+
+type Handler = (req: Record<string, unknown>, res: ResponseHarness) => unknown;
 
 function buildRoutes() {
   const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: Handler[]) => routes.set(`GET ${path}`, handlers.at(-1)!),
-  };
+  const app = recordingExpressApp<Handler>((method, path, handlers) => {
+    if (method === "GET") routes.set(`GET ${path}`, handlers.at(-1)!);
+  });
   registerInventoryMovementReportRoutes(app);
   return routes;
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: ResponseHarness = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -92,7 +114,7 @@ function responseHarness() {
       return res;
     }),
     json: vi.fn((body: unknown) => {
-      res.body = body;
+      res.body = body as MovementBody;
       return res;
     }),
   };
@@ -159,8 +181,8 @@ describe("inventory movement All Locations closing balance", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.months).toHaveLength(1);
-    expect(res.body.months[0]).toMatchObject({
+    expect(res.body!.months).toHaveLength(1);
+    expect(res.body!.months[0]).toMatchObject({
       closingQty: 2476,
       closingValue: 37140,
       closingRate: 15,
@@ -168,7 +190,7 @@ describe("inventory movement All Locations closing balance", () => {
       soldValue: 16200,
       openingValue: 48484.8,
     });
-    expect(res.body.grandTotal).toMatchObject({
+    expect(res.body!.grandTotal).toMatchObject({
       closingQty: 2476,
       closingValue: 37140,
     });
@@ -190,7 +212,7 @@ describe("inventory movement All Locations closing balance", () => {
       res
     );
     expect(res.statusCode).toBe(200);
-    expect(res.body.months[0]).toMatchObject({
+    expect(res.body!.months[0]).toMatchObject({
       openingQty: 9,
       openingValue: 88,
       inwardQty: 1,
@@ -234,9 +256,9 @@ describe("inventory movement All Locations closing balance", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    const last = res.body.transactions.at(-1);
-    expect(res.body.transactions[0].closingValue).toBe(0.1);
-    expect(last.closingValue).toBe(0.3);
-    expect(res.body.totals.inwardValue).toBe(0.3);
+    const last = res.body!.transactions.at(-1);
+    expect(res.body!.transactions[0].closingValue).toBe(0.1);
+    expect(last!.closingValue).toBe(0.3);
+    expect(res.body!.totals.inwardValue).toBe(0.3);
   });
 });

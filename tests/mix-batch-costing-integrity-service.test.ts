@@ -64,7 +64,7 @@ describe("mix-batch costing integrity", () => {
       afterTotalCost: "240",
       unitCostPerKg: "0.8",
     });
-    expect(deps.persistSupplierStates).toHaveBeenCalledBefore(deps.persistMixBatchCost as any);
+    expect(deps.persistSupplierStates).toHaveBeenCalledBefore(vi.mocked(deps.persistMixBatchCost));
   });
 
   it("rejects a stale displayed supplier rate", async () => {

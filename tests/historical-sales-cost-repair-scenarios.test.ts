@@ -536,7 +536,7 @@ describe("historical COGS reconstruction scenarios", () => {
     if (drifted.ok) {
       const earliest = new Decimal(drifted.costs.get(160)!);
       expect(
-        historicalRateWithinEvidencedRange(earliest, { min: new Decimal("100.00"), max: new Decimal("100.00") })
+        historicalRateWithinEvidencedRange(earliest, { low: new Decimal("100.00"), high: new Decimal("100.00") })
       ).toBe(false);
     } else {
       expect(drifted.reason).toMatch(/INVALID|IRREVERSIBLE/);

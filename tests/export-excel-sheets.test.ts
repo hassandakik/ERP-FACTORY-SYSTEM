@@ -98,7 +98,7 @@ describe("export sheet values", () => {
     ];
     addSheet(wb, "Data", rows, new Set(["amount", "quantity", "exact_amount"]));
     const restored = new ExcelJS.Workbook();
-    await restored.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
+    await restored.xlsx.load(await wb.xlsx.writeBuffer());
     const ws = restored.getWorksheet("Data")!;
     expect(ws.getCell("A2").value).toBe("001278");
     expect(ws.getCell("B2").value).toBe(1250);

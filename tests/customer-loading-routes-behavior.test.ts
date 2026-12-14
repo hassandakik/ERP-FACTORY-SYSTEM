@@ -1,11 +1,39 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+
+type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+interface SelectBuilder {
+  from: Mock<() => SelectBuilder>;
+  where: Mock<() => SelectBuilder>;
+  for: Mock<() => SelectBuilder>;
+  limit: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface MutationBuilder {
+  values: Mock<(values: unknown) => MutationBuilder>;
+  set: Mock<(fields: Record<string, unknown>) => MutationBuilder>;
+  where: Mock<() => MutationBuilder>;
+  returning: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+  valuesPayload?: unknown;
+}
+/** The tagged-template stand-in the drizzle-orm mock below returns for sql``. */
+interface SqlTemplate {
+  strings: TemplateStringsArray;
+  values: unknown[];
+}
+type SavedLoadingFields = {
+  loadingFinalizedAt: Date;
+  verifiedAt: Date;
+};
 
 const harness = vi.hoisted(() => {
   const executeResults: unknown[] = [];
   const selectResults: unknown[][] = [];
   const mutationResults: unknown[][] = [];
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       for: vi.fn(() => builder),
@@ -16,7 +44,7 @@ const harness = vi.hoisted(() => {
     return builder;
   };
   const makeMutationBuilder = () => {
-    const builder: any = {
+    const builder: MutationBuilder = {
       values: vi.fn((values: unknown) => {
         builder.valuesPayload = values;
         return builder;
@@ -31,12 +59,12 @@ const harness = vi.hoisted(() => {
   };
   return {
     db: {
-      execute: vi.fn(async () => executeResults.shift() ?? { rows: [] }),
+      execute: vi.fn(async (_query?: unknown) => executeResults.shift() ?? { rows: [] }),
       select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])),
       insert: vi.fn(() => makeMutationBuilder()),
       update: vi.fn(() => makeMutationBuilder()),
       delete: vi.fn(() => makeMutationBuilder()),
-      transaction: vi.fn(async (callback: (tx: any) => unknown) => callback(harness.db)),
+      transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(harness.db)),
     },
     executeResults,
     selectResults,
@@ -45,10 +73,14 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/queryResult", () => ({ resultRows: (value: any) => value?.rows ?? [] }));
+vi.mock("../server/lib/queryResult", () => ({
+  resultRows: (value: unknown) => (value as { rows?: unknown[] } | null | undefined)?.rows ?? [],
+}));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
@@ -120,24 +152,18 @@ vi.mock("../server/routes/factory/stock-allocation-v2/_stockReservationHelper", 
 import { registerCustomerLoadingRoutes } from "../server/routes/factory/products/customerLoadingRoutes";
 import { registerOrderLoadingRoutes } from "../server/routes/factory/customer-orders/finalize-loading/loading";
 
-type Handler = (req: any, res: any) => unknown;
 function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: any[]) => routes.set(`GET ${path}`, handlers.at(-1)),
-    post: (path: string, ...handlers: any[]) => routes.set(`POST ${path}`, handlers.at(-1)),
-  };
+  const { app, routes: chains } = createRouteRecorderApp();
   registerCustomerLoadingRoutes(app);
   registerOrderLoadingRoutes(app);
-  return routes;
+  return new Map([...chains].map(([key, handlers]) => [key, handlers.at(-1)]));
 }
 function req(overrides: Record<string, unknown> = {}) {
-  return { session: { factoryCompanyId: 4, currentCompanyId: 99 }, query: { customerId: "12" }, ...overrides } as any;
+  return { session: { factoryCompanyId: 4, currentCompanyId: 99 } as Request["session"], query: { customerId: "12" } as Request["query"], ...overrides } as Request;
 }
 function resHarness() {
-  const res: any = {
-    statusCode: 200,
-    body: undefined,
+  const res = withResponseExtras({ statusCode: 200 }, { body: undefined as unknown });
+  Object.assign(res, {
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -146,7 +172,7 @@ function resHarness() {
       res.body = body;
       return res;
     }),
-  };
+  });
   return res;
 }
 
@@ -228,7 +254,7 @@ describe("customer loading intelligence route", () => {
     const res = resHarness();
     await routes.get("GET /api/factory/customer-loading/products")!(req(), res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.summary).toEqual({
+    expect((res.body as { summary: unknown }).summary).toEqual({
       totalProducts: 2,
       loadedProducts: 1,
       neverLoadedProducts: 1,
@@ -236,11 +262,11 @@ describe("customer loading intelligence route", () => {
       totalBalesLoaded: 7,
       totalKgLoaded: 280,
     });
-    expect(res.body.products).toEqual([
+    expect((res.body as { products: unknown }).products).toEqual([
       expect.objectContaining({ id: 1, loadingStatus: "LOADED", totalBalesLoaded: 7, totalKgLoaded: 280 }),
       expect.objectContaining({ id: 2, loadingStatus: "NEVER_LOADED", totalBalesLoaded: 0, totalKgLoaded: 0 }),
     ]);
-    const sqlCall = harness.db.execute.mock.calls[0]?.[0] as any;
+    const sqlCall = harness.db.execute.mock.calls[0]?.[0] as SqlTemplate;
     const sqlText = sqlCall.strings.join(" ");
     expect(sqlText).toContain("FROM customer_order_bales cob");
     expect(sqlText).toContain("co.status IN ('LOADING', 'PENDING_VERIFICATION', 'VERIFIED', 'FINALIZED')");
@@ -296,11 +322,11 @@ describe("customer loading intelligence route", () => {
       res
     );
     expect(res.statusCode).toBe(200);
-    expect(res.body.product).toEqual({ id: 8, code: "P8", articleCode: "HMD8", name: "Asian Wear" });
-    expect(res.body.history[0]).toEqual(
+    expect((res.body as { product: unknown }).product).toEqual({ id: 8, code: "P8", articleCode: "HMD8", name: "Asian Wear" });
+    expect((res.body as { history: unknown[] }).history[0]).toEqual(
       expect.objectContaining({ sessionId: 33, invoiceId: 33, status: "VERIFIED", balesLoaded: 9, kgLoaded: 360 })
     );
-    const historySql = harness.db.execute.mock.calls[1]?.[0] as any;
+    const historySql = harness.db.execute.mock.calls[1]?.[0] as SqlTemplate;
     const historyText = historySql.strings.join(" ");
     expect(historyText).toContain("DISTINCT ON (cob.bale_id)");
     expect(historyText).toContain("co.status IN ('LOADING', 'PENDING_VERIFICATION', 'VERIFIED', 'FINALIZED')");
@@ -340,12 +366,12 @@ describe("customer loading intelligence route", () => {
     };
     const setup = (
       overrides: {
-        order?: any;
-        bales?: any[];
-        proforma?: any;
-        lines?: any[];
-        relatedOrders?: any[];
-        relatedBales?: any[];
+        order?: Omit<typeof order, "proformaIdUsed"> & { proformaIdUsed: number | null; loadingFinalizedAt?: Date };
+        bales?: unknown[];
+        proforma?: unknown;
+        lines?: unknown[];
+        relatedOrders?: unknown[];
+        relatedBales?: unknown[];
       } = {}
     ) => {
       harness.selectResults.push(
@@ -396,7 +422,7 @@ describe("customer loading intelligence route", () => {
           pricePerKg: "0.250000",
         },
       ]);
-      expect(response.body.carriedOverProforma).toEqual(
+      expect((response.body as { carriedOverProforma: unknown }).carriedOverProforma).toEqual(
         expect.objectContaining({ id: 2, name: "August Proforma - 2 Remaining - Carried Over" })
       );
     });
@@ -427,7 +453,7 @@ describe("customer loading intelligence route", () => {
         expect.objectContaining({ articleCode: "A", quantity: 1, pricePerBale: "10.00" }),
         expect.objectContaining({ articleCode: " a ", quantity: 3, pricePerBale: "12.00" }),
       ]);
-      expect(response.body.carriedOverProforma.name).toBe("August Proforma - 4 Remaining - Carried Over");
+      expect((response.body as { carriedOverProforma: { name: string } }).carriedOverProforma.name).toBe("August Proforma - 4 Remaining - Carried Over");
     });
 
     it("finalizes with NVM without creating a carried-over proforma", async () => {
@@ -496,8 +522,8 @@ describe("customer loading intelligence route", () => {
 
       expect(response.statusCode).toBe(200);
       const savedFields = harness.db.update.mock.results
-        .flatMap((result: any) => result.value.set.mock.calls.map(([fields]: any[]) => fields))
-        .find((fields: any) => "loadingFinalizedAt" in fields);
+        .flatMap((result) => (result.value as MutationBuilder).set.mock.calls.map(([fields]) => fields))
+        .find((fields) => "loadingFinalizedAt" in fields) as SavedLoadingFields;
       expect(savedFields.loadingFinalizedAt.toISOString()).toBe("2026-10-15T12:00:00.000Z");
     });
 
@@ -512,8 +538,8 @@ describe("customer loading intelligence route", () => {
 
       expect(response.statusCode).toBe(200);
       const savedFields = harness.db.update.mock.results
-        .flatMap((result: any) => result.value.set.mock.calls.map(([fields]: any[]) => fields))
-        .find((fields: any) => "loadingFinalizedAt" in fields);
+        .flatMap((result) => (result.value as MutationBuilder).set.mock.calls.map(([fields]) => fields))
+        .find((fields) => "loadingFinalizedAt" in fields) as SavedLoadingFields;
       expect(savedFields.loadingFinalizedAt).toBe(firstCompletedAt);
       expect(savedFields.verifiedAt.toISOString()).toBe("2026-10-15T12:00:00.000Z");
     });
@@ -529,8 +555,8 @@ describe("customer loading intelligence route", () => {
 
       expect(response.statusCode).toBe(200);
       const savedFields = harness.db.update.mock.results
-        .flatMap((result: any) => result.value.set.mock.calls.map(([fields]: any[]) => fields))
-        .find((fields: any) => "loadingFinalizedAt" in fields);
+        .flatMap((result) => (result.value as MutationBuilder).set.mock.calls.map(([fields]) => fields))
+        .find((fields) => "loadingFinalizedAt" in fields) as SavedLoadingFields;
       expect(savedFields.loadingFinalizedAt.toISOString()).toBe("2026-11-01T12:00:00.000Z");
       expect(savedFields.verifiedAt.toISOString()).toBe("2026-11-01T12:00:00.000Z");
     });
@@ -543,7 +569,7 @@ describe("customer loading intelligence route", () => {
       );
 
       expect(response.statusCode).toBe(400);
-      expect(response.body.message).toMatch(/Select a loading date/);
+      expect((response.body as { message: string }).message).toMatch(/Select a loading date/);
       expect(harness.db.update).not.toHaveBeenCalled();
     });
 

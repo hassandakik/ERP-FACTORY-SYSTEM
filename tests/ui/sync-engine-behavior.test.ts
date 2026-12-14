@@ -177,8 +177,8 @@ describe("runSync outcome classification", () => {
     const row = store.rows.get(id);
     expect(row).toMatchObject({ status: "pending", retryCount: 3, lastError: "db down" });
     // 3s * 2^3 = 24s backoff.
-    expect(row.nextRetryAt - before).toBeGreaterThanOrEqual(24_000);
-    expect(row.nextRetryAt - before).toBeLessThan(26_000);
+    expect(row!.nextRetryAt! - before).toBeGreaterThanOrEqual(24_000);
+    expect(row!.nextRetryAt! - before).toBeLessThan(26_000);
   });
 
   it("fails an item for good on its fifth network error", async () => {

@@ -201,8 +201,8 @@ describe("Issue 2 – PATCH freight canonicalization preserves existing values o
 
 describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer per-container", () => {
   let supplierId: number;
-  let containerA: any;
-  let containerB: any;
+  let containerA: Awaited<ReturnType<typeof insertFactoryContainer>>;
+  let containerB: Awaited<ReturnType<typeof insertFactoryContainer>>;
   let batchId: number;
 
   beforeAll(async () => {

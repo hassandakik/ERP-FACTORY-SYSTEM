@@ -13,6 +13,13 @@ import {
 import { columnDefinition } from "./helpers/schemaManifest";
 import { databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 
+/**
+ * evaluateCriticalSchema is plain JavaScript: TypeScript infers its
+ * destructured `= []` defaults as `never[]`, so a snapshot is presented
+ * through that inferred parameter type.
+ */
+type CriticalSchemaSnapshot = Parameters<typeof evaluateCriticalSchema>[0];
+
 function completeSnapshot() {
   return {
     tables: [...criticalTables],
@@ -23,7 +30,7 @@ function completeSnapshot() {
 
 describe("critical schema readiness", () => {
   it("reports ready only when all required schema objects exist", () => {
-    expect(evaluateCriticalSchema(completeSnapshot())).toEqual({
+    expect(evaluateCriticalSchema(completeSnapshot() as CriticalSchemaSnapshot)).toEqual({
       ok: true,
       missingTables: [],
       missingColumns: [],
@@ -39,7 +46,7 @@ describe("critical schema readiness", () => {
     );
     snapshot.indexes = snapshot.indexes.filter((indexName) => indexName !== "exchange_rates_company_date_pair_unique");
 
-    expect(evaluateCriticalSchema(snapshot)).toEqual({
+    expect(evaluateCriticalSchema(snapshot as CriticalSchemaSnapshot)).toEqual({
       ok: false,
       missingTables: ["fiscal_period_closures"],
       missingColumns: ["voucher_entries.base_debit_amount"],
@@ -54,7 +61,7 @@ describe("critical schema readiness", () => {
         !(tableName === "factory_containers" && columnName === "json_cargo_last_checked_at")
     );
 
-    expect(evaluateCriticalSchema(snapshot)).toMatchObject({
+    expect(evaluateCriticalSchema(snapshot as CriticalSchemaSnapshot)).toMatchObject({
       ok: false,
       missingColumns: ["factory_containers.json_cargo_last_checked_at"],
     });

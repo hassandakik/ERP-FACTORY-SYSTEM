@@ -134,7 +134,7 @@ describe("buildGenericVoucherPostingRequest", () => {
         { ledgerAccountId: 20, debitAmount: "0", creditAmount: "24" },
       ],
       exchangeRate: null,
-    })).toThrowError(expect.objectContaining<PostingValidationError>({ code: "POSTING_UNBALANCED" }));
+    })).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_UNBALANCED" }));
 
     expect(() => buildGenericVoucherPostingRequest({
       companyId: 1,
@@ -145,6 +145,6 @@ describe("buildGenericVoucherPostingRequest", () => {
         { ledgerAccountId: 20, debitAmount: "0", creditAmount: "24" },
       ],
       exchangeRate: null,
-    })).toThrowError(expect.objectContaining<PostingValidationError>({ code: "POSTING_ENTRY_SIDE_INVALID" }));
+    })).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_ENTRY_SIDE_INVALID" }));
   });
 });

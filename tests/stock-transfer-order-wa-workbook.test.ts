@@ -17,7 +17,7 @@ describe("approved Stock Transfer Order Excel without cost", () => {
       ],
     });
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
+    await wb.xlsx.load(new Uint8Array(buffer).buffer);
     expect(wb.worksheets.map((s) => s.name)).toEqual(["Truck Trip", "Approved Orders"]);
     const rows = wb.getWorksheet("Truck Trip")!;
     expect(rows.getCell("A1").value).toBe("Factory Company");
@@ -44,7 +44,7 @@ describe("approved Stock Transfer Order Excel without cost", () => {
       items: [{ stockItemName: "=SUM(1,1)", sourceLocationName: "+formula", quantity: 5 }],
     });
     const parsed = new ExcelJS.Workbook();
-    await parsed.xlsx.load(workbook);
+    await parsed.xlsx.load(new Uint8Array(workbook).buffer);
     const allText: string[] = [];
     for (const sheet of parsed.worksheets) {
       sheet.eachRow((row) =>
@@ -77,7 +77,7 @@ describe("approved Stock Transfer Order Excel without cost", () => {
       items: [{ stockItemName: "Article", sourceLocationName: "Location", quantity: 1 }],
     });
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(bytes);
+    await book.xlsx.load(new Uint8Array(bytes).buffer);
     expect(book.worksheets.map((x) => x.name)).toEqual(["Truck Trip"]);
   });
 });

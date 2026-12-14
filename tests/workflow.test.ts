@@ -90,8 +90,21 @@ async function cleanupVouchers() {
 }
 
 /** Extract the new voucher ID from any create-endpoint response shape. */
-function extractId(body: any): number | undefined {
-  return body?.voucher?.id ?? body?.id ?? body?.voucherId;
+function extractId(body: unknown): number | undefined {
+  const created = body as { voucher?: { id?: number }; id?: number; voucherId?: number } | null | undefined;
+  return created?.voucher?.id ?? created?.id ?? created?.voucherId;
+}
+
+interface LedgerTransactionRow {
+  voucherId?: number;
+  voucher_id?: number;
+  debitAmount?: string;
+  debit_amount?: string;
+  amount?: string;
+}
+interface VoucherListRow {
+  id: number;
+  totalAmount?: string | null;
 }
 
 function posSaleBody(qty = 5, rate = 20) {
@@ -250,12 +263,12 @@ describe("Workflow — POS sale → ledger chain", () => {
     const txRes = await agent.get(`/api/accounts/ledger/${ctx.cashAccountId}/transactions`);
     expect(txRes.status).toBe(200);
 
-    const transactions: any[] = Array.isArray(txRes.body)
+    const transactions: LedgerTransactionRow[] = Array.isArray(txRes.body)
       ? txRes.body
       : (txRes.body?.transactions ?? txRes.body?.entries ?? []);
 
     const match = transactions.some(
-      (t: any) =>
+      (t) =>
         (t.voucherId === voucherId || t.voucher_id === voucherId) &&
         parseFloat(t.debitAmount ?? t.debit_amount ?? t.amount ?? "0") > 0
     );
@@ -369,9 +382,9 @@ describe("Workflow — Payment voucher → balance change → delete → revert"
     const listRes = await agent.get("/api/vouchers");
     expect(listRes.status).toBe(200);
 
-    const list: any[] = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
+    const list: VoucherListRow[] = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
 
-    const found = list.some((v: any) => v.id === voucherId);
+    const found = list.some((v) => v.id === voucherId);
     expect(found).toBe(true);
   });
 });
@@ -499,7 +512,7 @@ describe("Workflow — Reports reflect seeded transactions", () => {
     const res = await agent.get("/api/vouchers");
     expect(res.status).toBe(200);
 
-    const list: any[] = Array.isArray(res.body) ? res.body : (res.body?.vouchers ?? []);
+    const list: VoucherListRow[] = Array.isArray(res.body) ? res.body : (res.body?.vouchers ?? []);
     for (const v of list) {
       if (v.totalAmount !== undefined && v.totalAmount !== null) {
         expect(isNaN(parseFloat(v.totalAmount)), `Voucher ${v.id} has NaN totalAmount: ${v.totalAmount}`).toBe(false);
@@ -532,8 +545,8 @@ describe("Workflow — Reports reflect seeded transactions", () => {
     expect(res.status).toBe(200);
 
     // Cash ledger account appears in assets.ledgers — find it by our known ID.
-    const ledgers: any[] = res.body?.assets?.ledgers ?? [];
-    const cashEntry = ledgers.find((l: any) => l.id === ctx.cashAccountId);
+    const ledgers: Array<{ id: number; balance: number }> = res.body?.assets?.ledgers ?? [];
+    const cashEntry = ledgers.find((l) => l.id === ctx.cashAccountId);
 
     if (cashEntry !== undefined) {
       // Direct balance sheet check: cash DR 400, opening 0 → balance 400.

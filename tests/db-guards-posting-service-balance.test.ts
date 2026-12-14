@@ -36,6 +36,7 @@ import { postJournalVoucherTx } from "../server/services/accounting/journalVouch
 import { buildManualJournalPostingRequest } from "../server/services/accounting/manualJournalPosting";
 import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { reverseVoucherExactlyTx } from "../server/services/accounting/voucherReversal";
+import type { PostedVoucher } from "../server/services/accounting/account/accountingTypes";
 import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { postRetailJournalTx } from "../server/services/retail/retail-sack-custody/retailLedgerPosting";
 
@@ -570,16 +571,16 @@ describe("company transfer and container sale requests (through the engine)", ()
     await inRolledBackTransaction(async (tx) => {
       const books = await openBooks(tx);
       const clientRequestId = unique("tr");
-      for (const sourceSide of ["source", "destination"] as const) {
+      for (const sourceSide of ["from", "to"] as const) {
         const built = buildCompanyTransferPostingRequest({
           companyId: books.companyId,
           voucherNumber: unique("TR-"),
-          voucherType: "Journal",
+          voucherType: sourceSide === "from" ? "Payment" : "Receipt",
           voucherDate: DATE,
           description: "company transfer",
           amount: "987.65",
-          debitLedgerAccountId: sourceSide === "source" ? books.receivable : books.cash,
-          creditLedgerAccountId: sourceSide === "source" ? books.cash : books.payable,
+          debitLedgerAccountId: sourceSide === "from" ? books.receivable : books.cash,
+          creditLedgerAccountId: sourceSide === "from" ? books.cash : books.payable,
           clientRequestId,
           sourceType: "inter-company-transfer",
           sourceSide,
@@ -773,7 +774,8 @@ describe("exact voucher reversal (reverseVoucherExactlyTx)", () => {
         createDatabaseVoucherReversalLoader(),
         engine
       );
-      const reversalTotals = await expectBalancedInDatabase(tx, reversal.voucher.id, { headerIsBaseTotal: false });
+      const reversalVoucher = reversal.voucher as PostedVoucher;
+      const reversalTotals = await expectBalancedInDatabase(tx, reversalVoucher.id, { headerIsBaseTotal: false });
       expect(same(reversalTotals.debit, originalTotals.credit)).toBe(true);
 
       // Per account, the original and its reversal cancel exactly.
@@ -782,7 +784,7 @@ describe("exact voucher reversal (reverseVoucherExactlyTx)", () => {
         sql`SELECT COALESCE(ledger_account_id, 0) AS account,
                    SUM(debit_amount - credit_amount)::text AS net
               FROM voucher_entries
-             WHERE voucher_id IN (${original.voucher.id}, ${reversal.voucher.id})
+             WHERE voucher_id IN (${original.voucher.id}, ${reversalVoucher.id})
              GROUP BY 1`
       );
       for (const row of net)

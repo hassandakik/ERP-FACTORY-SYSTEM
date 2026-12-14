@@ -43,7 +43,7 @@ let admin: Client;
 let local: Client;
 let voucherSeq = 0;
 
-type Cloud = { get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: any }> };
+type Cloud = { get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: unknown }> };
 const cloud: Cloud = {
   async get(path, query) {
     const res = await agent.get(path).query(query ?? {});
@@ -90,7 +90,7 @@ beforeAll(async () => {
   try {
     const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
     expect(problems).toEqual([]);
-    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)!]));
     await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
   } finally {
     client.release();
@@ -105,7 +105,7 @@ beforeAll(async () => {
   applyMigrations(localUrl);
   local = new Client({ connectionString: localUrl, ssl: false });
   await local.connect();
-  await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+  await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
 }, 120_000);
 
 afterAll(async () => {
@@ -129,7 +129,7 @@ describe("PC local copy: sync agent", () => {
     const wrongSchema: Cloud = {
       async get(path, query) {
         const res = await cloud.get(path, query);
-        if (path.endsWith("/snapshot/start")) res.body = { ...res.body, schemaVersion: "9999_not_this_pc" };
+        if (path.endsWith("/snapshot/start")) res.body = { ...(res.body as Record<string, unknown>), schemaVersion: "9999_not_this_pc" };
         return res;
       },
     };
@@ -313,12 +313,20 @@ describe("PC local copy: the agent process the desktop app runs", () => {
       },
       stdio: ["pipe", "pipe", "pipe"],
     });
-    const events: any[] = [];
+    /** One JSON line the agent prints on stdout. */
+    interface AgentEvent {
+      event?: string;
+      copyComplete?: unknown;
+      lastSyncAt?: unknown;
+      freshness: { level: unknown };
+      [key: string]: unknown;
+    }
+    const events: AgentEvent[] = [];
     let raw = "";
-    const waiters: Array<{ test: (e: any) => boolean; resolve: (e: any) => void }> = [];
+    const waiters: Array<{ test: (e: AgentEvent) => unknown; resolve: (e: AgentEvent) => void }> = [];
     createInterface({ input: child.stdout! }).on("line", (line) => {
       raw += line;
-      const event = JSON.parse(line);
+      const event: AgentEvent = JSON.parse(line);
       events.push(event);
       for (const w of [...waiters]) {
         if (!w.test(event)) continue;
@@ -326,8 +334,8 @@ describe("PC local copy: the agent process the desktop app runs", () => {
         w.resolve(event);
       }
     });
-    const next = (test: (e: any) => boolean) =>
-      new Promise<any>((resolve, reject) => {
+    const next = (test: (e: AgentEvent) => unknown) =>
+      new Promise<AgentEvent>((resolve, reject) => {
         const found = events.find(test);
         if (found) return resolve(found);
         waiters.push({ test, resolve });

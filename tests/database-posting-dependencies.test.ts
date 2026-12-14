@@ -28,6 +28,6 @@ describe("collectPostingTargetIds", () => {
         { ledgerAccountId: 0, debitAmount: "10", creditAmount: "0" },
         { bankAccountId: 2, debitAmount: "0", creditAmount: "10" },
       ])
-    ).toThrowError(expect.objectContaining<PostingValidationError>({ code: "POSTING_TARGET_ID_INVALID" }));
+    ).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_TARGET_ID_INVALID" }));
   });
 });

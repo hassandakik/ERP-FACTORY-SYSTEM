@@ -25,14 +25,14 @@ let supplierId: number;
 let agent: ReturnType<typeof request.agent>;
 let managerAgent: ReturnType<typeof request.agent>;
 
-function mockFetchOnce(response: { status: number; body?: any; throwError?: Error }) {
+function mockFetchOnce(response: { status: number; body?: unknown; throwError?: Error }) {
   return vi.fn(async () => {
     if (response.throwError) throw response.throwError;
     return {
       ok: response.status >= 200 && response.status < 300,
       status: response.status,
       json: async () => response.body ?? {},
-    } as any;
+    };
   });
 }
 
@@ -48,7 +48,7 @@ async function makeContainer(overrides: Partial<typeof schema.containers.$inferI
       trackingCarrierHint: "MSC",
       trackingEnabled: true,
       ...overrides,
-    } as any)
+    })
     .returning();
   return row;
 }
@@ -288,7 +288,7 @@ describe("refreshContainerEta (service, mocked HTTP)", () => {
   });
 
   it("skips containers checked within the refresh window, without calling the API", async () => {
-    const container = await makeContainer({ jsonCargoLastCheckedAt: new Date() as any });
+    const container = await makeContainer({ jsonCargoLastCheckedAt: new Date() });
     const fetchMock = mockFetchOnce({ status: 200 });
     vi.stubGlobal("fetch", fetchMock);
     const result = await refreshContainerEta(container.id);
@@ -297,7 +297,7 @@ describe("refreshContainerEta (service, mocked HTTP)", () => {
   });
 
   it("forceRefresh bypasses the weekly window and calls the API", async () => {
-    const container = await makeContainer({ jsonCargoLastCheckedAt: new Date() as any });
+    const container = await makeContainer({ jsonCargoLastCheckedAt: new Date() });
     const fetchMock = mockFetchOnce({ status: 200, body: { data: { eta_final_destination: "2026-10-01" } } });
     vi.stubGlobal("fetch", fetchMock);
     const result = await refreshContainerEta(container.id, { forceRefresh: true });
@@ -308,7 +308,7 @@ describe("refreshContainerEta (service, mocked HTTP)", () => {
   it("honors JSONCARGO_REFRESH_HOURS when it has elapsed", async () => {
     process.env.JSONCARGO_REFRESH_HOURS = "1";
     const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
-    const container = await makeContainer({ jsonCargoLastCheckedAt: eightDaysAgo as any });
+    const container = await makeContainer({ jsonCargoLastCheckedAt: eightDaysAgo });
     const fetchMock = mockFetchOnce({ status: 200, body: { data: { eta_final_destination: "2026-11-01" } } });
     vi.stubGlobal("fetch", fetchMock);
     const result = await refreshContainerEta(container.id);
