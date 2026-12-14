@@ -116,7 +116,14 @@ describe("ERP POS edit export", () => {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await blob.arrayBuffer());
     const sheet = workbook.getWorksheet("Transaction")!;
-    expect((sheet.getRow(1).values as unknown[]).slice(1, 7)).toEqual(["#", "Item", "Code", "Qty", "Rate", "Amt"]);
+    expect((sheet.getRow(1).values as unknown[]).slice(1, 7)).toEqual([
+      "#",
+      "Item",
+      "Code",
+      "Qty",
+      "Rate (USD)",
+      "Amt (USD)",
+    ]);
     expect((sheet.getRow(2).values as unknown[]).slice(1, 7)).toEqual([1, "Rice 25kg", "C1", 2, 30, 60]);
     expect((sheet.getRow(3).values as unknown[]).slice(1, 7)).toEqual(["", "TOTAL", "", 2, "", 60]);
   });

@@ -1,5 +1,5 @@
 // Shared receipt breakdown for retail sale history and the Daybook voucher dialog.
-import { money } from "./retailInventoryTypes";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { RetailPhotoGallery } from "./RetailProductImage";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -7,11 +7,12 @@ import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function SaleBreakdown({
   sale,
-  formatAmount = money,
+  formatAmount: explicitFormatter,
 }: {
   sale: RetailSale;
   formatAmount?: (amount: number) => string;
 }) {
+  const formatAmount = useReceiptAmountFormatter(explicitFormatter);
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   return (
@@ -84,34 +85,46 @@ export function SaleBreakdown({
       {!sale.items.length && (
         <p className="py-2 text-sm text-muted-foreground">{t("retail.saleBreakdown.noItemDetailsAreAvailable")}</p>
       )}
-      <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+      <SaleBreakdownTotals sale={sale} formatAmount={formatAmount} />
+    </div>
+  );
+}
+
+function useReceiptAmountFormatter(explicitFormatter?: (amount: number) => string) {
+  const displayFormatter = useDisplayUsdNumberFormatter();
+  return explicitFormatter ?? displayFormatter;
+}
+
+function SaleBreakdownTotals({ sale, formatAmount }: { sale: RetailSale; formatAmount: (amount: number) => string }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+      <div className="flex justify-between">
+        <span>{t("retail.saleBreakdown.totalQuantity")}</span>
+        <span>{sale.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
+      </div>
+      <div className="flex justify-between">
+        <span>{t("retail.saleBreakdown.subtotal")}</span>
+        <span>{formatAmount(sale.listSubtotal ?? sale.totalAmount)}</span>
+      </div>
+      {Number(sale.discountTotal ?? 0) > 0 && (
+        <div className="flex justify-between text-destructive">
+          <span>
+            {t("retail.saleBreakdown.discount2")}
+            {sale.orderDiscountReason ? ` · ${sale.orderDiscountReason}` : ""}
+          </span>
+          <span>-{formatAmount(sale.discountTotal ?? 0)}</span>
+        </div>
+      )}
+      {sale.taxEnabled && (
         <div className="flex justify-between">
-          <span>{t("retail.saleBreakdown.totalQuantity")}</span>
-          <span>{sale.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
+          <span>{sale.taxLabel || "Tax"}</span>
+          <span>{formatAmount(sale.taxAmount ?? 0)}</span>
         </div>
-        <div className="flex justify-between">
-          <span>{t("retail.saleBreakdown.subtotal")}</span>
-          <span>{formatAmount(sale.listSubtotal ?? sale.totalAmount)}</span>
-        </div>
-        {Number(sale.discountTotal ?? 0) > 0 && (
-          <div className="flex justify-between text-destructive">
-            <span>
-              {t("retail.saleBreakdown.discount2")}
-              {sale.orderDiscountReason ? ` · ${sale.orderDiscountReason}` : ""}
-            </span>
-            <span>-{formatAmount(sale.discountTotal ?? 0)}</span>
-          </div>
-        )}
-        {sale.taxEnabled && (
-          <div className="flex justify-between">
-            <span>{sale.taxLabel || "Tax"}</span>
-            <span>{formatAmount(sale.taxAmount ?? 0)}</span>
-          </div>
-        )}
-        <div className="flex justify-between text-sm font-semibold text-foreground">
-          <span>{t("retail.saleBreakdown.saleTotal")}</span>
-          <span>{formatAmount(sale.totalAmount)}</span>
-        </div>
+      )}
+      <div className="flex justify-between text-sm font-semibold text-foreground">
+        <span>{t("retail.saleBreakdown.saleTotal")}</span>
+        <span>{formatAmount(sale.totalAmount)}</span>
       </div>
     </div>
   );

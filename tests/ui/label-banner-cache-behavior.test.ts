@@ -12,7 +12,6 @@ import {
   setBannerTimestamps,
   type LabelData,
 } from "@/lib/labelHtml";
-import { fetchLabelBannerDownload } from "@/lib/labelHtmlHelpers";
 import { installFakeApi, respond, type FakeApi } from "./fakeApi";
 
 const label = (overrides: Partial<LabelData> = {}): LabelData => ({
@@ -111,20 +110,5 @@ describe("design banner cache", () => {
     await flush();
 
     expect(generateCombinedLabelsHtml([label()], design)).toContain(`/labels/hmd-${design}.jpg`);
-  });
-});
-
-describe("banner download", () => {
-  it("downloads the cache-busted banner as an attachment", async () => {
-    const design = A4_DESIGN_OPTIONS[0].value;
-    api.get(/^\/labels\//, {});
-
-    const response = await fetchLabelBannerDownload(design, 1700);
-
-    expect(response.ok).toBe(true);
-    const [call] = api.callsTo("GET", /^\/labels\//);
-    expect(call.path).toBe(`/labels/hmd-${design}.jpg`);
-    expect(call.query.get("t")).toBe("1700");
-    expect(call.query.get("download")).toBe("1");
   });
 });

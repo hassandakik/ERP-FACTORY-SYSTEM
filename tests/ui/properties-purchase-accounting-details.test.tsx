@@ -1,19 +1,47 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { describe, expect, it, vi } from "vitest";
 import { PurchaseVoucherEntries } from "@/pages/daybook/voucherdetailsdialog/PurchaseVoucherEntries";
 import type { ViewVoucherEntry } from "@/pages/daybook/types";
 
 const entries: ViewVoucherEntry[] = [
-  { id: 11, accountName: "LUBUMBASHI CREDIT", ledgerAccountId: 4729, debitAmount: "50625.25", creditAmount: "0", narration: null },
+  {
+    id: 11,
+    accountName: "LUBUMBASHI CREDIT",
+    ledgerAccountId: 4729,
+    debitAmount: "50625.25",
+    creditAmount: "0",
+    narration: null,
+  },
   { id: 12, accountName: "AL ZAYDAAN", supplierId: 71, debitAmount: "0", creditAmount: "50625.25", narration: null },
-  { id: 11, accountName: "MJS ADULT ANORAK", stockItemId: 8, isPurchaseItem: true, isStockItem: true, debitAmount: "50625.25", creditAmount: "0", narration: null, quantity: "8", rate: "20", totalAmount: "160" },
+  {
+    id: 11,
+    accountName: "MJS ADULT ANORAK",
+    stockItemId: 8,
+    isPurchaseItem: true,
+    isStockItem: true,
+    debitAmount: "50625.25",
+    creditAmount: "0",
+    narration: null,
+    quantity: "8",
+    rate: "20",
+    totalAmount: "160",
+  },
 ];
 
-function show(options: { isPOSUser?: boolean; showAccountingEntries?: boolean; entryBalances?: Record<number, string> } = {}) {
+function show(
+  options: { isPOSUser?: boolean; showAccountingEntries?: boolean; entryBalances?: Record<number, string> } = {}
+) {
   return render(
     <PurchaseVoucherEntries
       viewVoucherEntries={entries}
-      purchaseOrderData={{ id: 42, supplierName: "AL ZAYDAAN", supplierId: 71, containerId: 99, containerNumber: "MRSU5529610" }}
+      purchaseOrderData={{
+        id: 42,
+        supplierName: "AL ZAYDAAN",
+        supplierId: 71,
+        containerId: 99,
+        containerNumber: "MRSU5529610",
+      }}
       poSupplierBalance="553393"
       isPOSUser={false}
       showAccountingEntries
@@ -36,8 +64,18 @@ describe("Properties purchase accounting details", () => {
     expect(debit.getByText("$1,000.00")).toBeTruthy();
     expect(credit.getByText("AL ZAYDAAN")).toBeTruthy();
     expect(credit.getByText("$553,393.00")).toBeTruthy();
-    expect(debit.getAllByRole("cell").slice(1).map((cell) => cell.textContent)).toEqual(["$50,625.25", "—"]);
-    expect(credit.getAllByRole("cell").slice(1).map((cell) => cell.textContent)).toEqual(["—", "$50,625.25"]);
+    expect(
+      debit
+        .getAllByRole("cell")
+        .slice(1)
+        .map((cell) => cell.textContent)
+    ).toEqual(["$50,625.25", "—"]);
+    expect(
+      credit
+        .getAllByRole("cell")
+        .slice(1)
+        .map((cell) => cell.textContent)
+    ).toEqual(["—", "$50,625.25"]);
     expect(posting.getAllByText("$50,625.25")).toHaveLength(4);
     expect(posting.queryByText("MJS ADULT ANORAK")).toBeNull();
     expect(screen.getByText("MJS ADULT ANORAK")).toBeTruthy();

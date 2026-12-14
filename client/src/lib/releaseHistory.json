@@ -1,13 +1,28 @@
 [
   {
-    "version": "3.2.0",
+    "version": "3.3.0",
     "date": "2026-12-14",
     "changes": [
       "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
       "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
       "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
       "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
-      "Fix test and audit failures that had reached main in Retail, Properties, presence, label banners and intercompany receipts."
+      "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger."
+    ]
+  },
+  {
+    "version": "3.2.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Strengthen the internal unbounded-list safety check so it also catches list endpoints that shape rows inline, return a raw query result, or read with raw SQL; this surfaces 35 previously untracked endpoints (including customer proformas) for follow-up and prevents new ones of the same kind from slipping through. No change to app behaviour."
+    ]
+  },
+  {
+    "version": "3.2.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
+      "Move the banner download read into a shared client helper and show the active users list as a phone-friendly two-column table."
     ]
   },
   {

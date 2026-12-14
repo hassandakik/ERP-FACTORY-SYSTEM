@@ -1,26 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DataTable } from "@/components/ui/data-table";
-import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 
 type ActiveUser = { name: string | null; companyName: string | null };
 
-const ACTIVE_USER_COLUMNS = [
+// Two fixed-width columns fit the phone-sized popover, so the rows stay side by side (no phone cards).
+const activeUserColumns: DataTableColumn<ActiveUser>[] = [
   {
     id: "name",
     header: "Name",
+    width: "50%",
+    value: (user) => user.name || "Name not set",
     className: "break-words font-medium",
-    cell: (user: ActiveUser) => user.name || "Name not set",
   },
   {
     id: "company",
     header: "Company",
+    width: "50%",
+    value: (user) => user.companyName || "No company selected",
     className: "break-words text-muted-foreground",
-    cell: (user: ActiveUser) => user.companyName || "No company selected",
   },
 ];
 
@@ -31,7 +33,7 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
     queryFn: async () => {
       // Route through the shared request layer (credentials + no-store read
       // handling) instead of a raw fetch; behavior is unchanged.
-      const response = await apiRequest("GET", API.userPresence.globalSummary.path);
+      const response = await apiRequest("GET", "/api/user-presence?view=global-summary");
       return response.json();
     },
     staleTime: 0,
@@ -63,8 +65,8 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           title={label}
           className="h-10 shrink-0 gap-1 px-1.5 sm:h-8 sm:px-2"
         >
-          <Users className="h-4 w-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
-          <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>{" "}
+          <Users className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>
           <span className="hidden text-xs xl:inline">Active users</span>
         </Button>
       </PopoverTrigger>
@@ -86,13 +88,14 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           <p className="p-3 text-sm text-muted-foreground">No active users.</p>
         ) : (
           <DataTable
+            columns={activeUserColumns}
             rows={activeUsers}
             rowKey={(_user, index) => index}
-            columns={ACTIVE_USER_COLUMNS}
             mobileLayout="scroll"
+            className="table-fixed"
             maxHeight="min(24rem,50dvh)"
-            className="table-fixed text-sm"
-            wrapperClassName="rounded-none border-0"
+            density="compact"
+            scrollLabel="Active users"
           />
         )}
       </PopoverContent>

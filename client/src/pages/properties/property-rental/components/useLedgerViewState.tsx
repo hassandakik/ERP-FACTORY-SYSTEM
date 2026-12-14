@@ -14,7 +14,6 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { AuthMe } from "@shared/apiTypes";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
-import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 
 export function useLedgerViewState({
@@ -106,10 +105,7 @@ export function useLedgerViewState({
   const balance = totalExpected - totalPaid;
 
   const handlePrint = () => {
-    const sym = contract.currency === "EUR" ? "€" : contract.currency === "CFA" ? "FC " : "$";
-    const fmtPdf = (v: number) =>
-      sym +
-      formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: contract.currency === "CFA" ? 0 : 2 });
+    const fmtPdf = (v: number) => fmtMoneyCurrency(v, contract.currency);
 
     const rows = ledger
       .map((r) => {
@@ -134,17 +130,13 @@ export function useLedgerViewState({
       })
       .join("");
 
-    const sym2 = contract.currency === "EUR" ? "€" : contract.currency === "CFA" ? "FC " : "$";
-    const fmtPdf2 = (v: number) =>
-      sym2 +
-      formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: contract.currency === "CFA" ? 0 : 2 });
     const buildPayRows = (rows: Payment[]) =>
       rows
         .map(
           (p) => `<tr>
       <td>${format(new Date(p.paymentDate), "dd MMM yyyy")}</td>
       <td>${MONTH_NAMES[p.forMonth]} ${p.forYear}</td>
-      <td class="num">${fmtPdf2(Number(p.amount))}</td>
+      <td class="num">${p.currency?.trim() ? fmtMoneyCurrency(p.amount, p.currency) : "Unverified currency"}</td>
       <td class="note">${p.notes || ""}</td>
     </tr>`
         )

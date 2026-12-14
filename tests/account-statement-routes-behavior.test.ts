@@ -52,7 +52,7 @@ vi.mock("../server/services/accounting/balances/customerLedgerStatement", () => 
   loadCustomerNotInLedger: harness.loadCustomerNotInLedger,
   loadCustomerLedgerEntryRows: vi.fn(async () => []),
 }));
-vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
+vi.mock("../server/services/factory/heldUnfinalizedCustomerCharges", () => ({
   projectCustomerStatementLines: harness.projectCustomerStatementLines,
 }));
 vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));

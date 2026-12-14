@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
+// One database mock answers both the feed query (pool) and the linked-offload schema probe (db.execute).
 vi.mock("../server/db", () => ({
   pool: { query: vi.fn() },
-  // hasLinkedOffloadReadSchema() reads its schema probe through db.execute.
   db: { execute: vi.fn() },
 }));
 
@@ -10,12 +10,12 @@ import { db, pool } from "../server/db";
 import { getGlobalDaybookFeed } from "../server/routes/global/globalDaybookFeed";
 
 const query = pool.query as unknown as Mock;
-const schemaProbe = db.execute as unknown as Mock;
-const linkedSchemaPresent = (present: boolean) => schemaProbe.mockResolvedValue({ rows: [{ present }] });
+const execute = db.execute as unknown as Mock;
+const linkedOffloadSchema = (present: boolean) => execute.mockResolvedValue({ rows: [{ present }] });
 
 beforeEach(() => {
   query.mockReset();
-  linkedSchemaPresent(true);
+  linkedOffloadSchema(true);
   query.mockImplementation(async (statement: string) => {
     if (statement.includes("SELECT COUNT(*)::integer AS total")) {
       return { rows: [{ total: 3 }] };
@@ -150,7 +150,7 @@ describe("All Daybook cross-company offload feed", () => {
   });
 
   it("falls back to legacy offloads if the linked receipt schema is unavailable", async () => {
-    linkedSchemaPresent(false);
+    linkedOffloadSchema(false);
     await getGlobalDaybookFeed({ targetCompanyIds: [1], voucherType: "Offload", page: 1, limit: 50 });
     const sql = String(query.mock.calls[0][0]);
     expect(sql).toContain("FROM container_offloads co");

@@ -1,8 +1,173 @@
 import { describe, expect, it, vi } from "vitest";
+import { makeRequest, makeResponse, storeJson } from "../../../tests/helpers/readMicrocacheFakes";
 import { createReadMicrocacheMiddleware, getReadMicrocacheStats } from "./readMicrocache";
-import { makeRequest, makeResponse, storeJson } from "../../../tests/helpers/readMicrocacheFixtures";
 
+// Split from readMicrocache.test.ts to keep each file under the god-file line cap.
 describe("Phase 7C read microcache invalidation", () => {
+  it("clears cached reads only after a successful authenticated business request", () => {
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
+    const request = makeRequest();
+    storeJson(middleware, request, makeResponse(), { ok: true });
+
+    const writeRequest = makeRequest({
+      method: "POST",
+      path: "/api/vouchers",
+      originalUrl: "/api/vouchers",
+    });
+    const writeResponse = makeResponse(200);
+    const writeNext = vi.fn();
+    middleware(writeRequest, writeResponse, writeNext);
+    expect(writeNext).toHaveBeenCalledOnce();
+
+    const beforeFinishNext = vi.fn();
+    middleware(request, makeResponse(), beforeFinishNext);
+    expect(beforeFinishNext).not.toHaveBeenCalled();
+
+    writeResponse.emit("finish");
+    const afterFinishNext = vi.fn();
+    middleware(request, makeResponse(), afterFinishNext);
+    expect(afterFinishNext).toHaveBeenCalledOnce();
+  });
+
+  it("invalidates cached reads when an authenticated write response closes early", () => {
+    const publishInvalidation = vi.fn(async () => undefined);
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000, publishInvalidation });
+    const request = makeRequest();
+    storeJson(middleware, request, makeResponse(), { ok: true });
+
+    const writeRequest = makeRequest({
+      method: "POST",
+      path: "/api/vouchers",
+      originalUrl: "/api/vouchers",
+    });
+    const writeResponse = makeResponse(200);
+    middleware(writeRequest, writeResponse, vi.fn());
+    writeResponse.emit("close");
+
+    expect(publishInvalidation).toHaveBeenCalledOnce();
+    expect(publishInvalidation).toHaveBeenCalledWith({
+      companyIds: [3],
+      topics: ["accounting", "inventory"],
+    });
+    const readNext = vi.fn();
+    middleware(request, makeResponse(), readNext);
+    expect(readNext).toHaveBeenCalledOnce();
+  });
+
+  it("does not let unauthenticated or failed writes flush the cache", () => {
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
+    const request = makeRequest();
+    storeJson(middleware, request, makeResponse(), { ok: true });
+
+    const anonymousRequest = makeRequest({
+      method: "POST",
+      path: "/api/vouchers",
+      originalUrl: "/api/vouchers",
+      session: {},
+    });
+    const anonymousResponse = makeResponse(200);
+    middleware(anonymousRequest, anonymousResponse, vi.fn());
+    anonymousResponse.emit("finish");
+
+    const failedRequest = makeRequest({
+      method: "POST",
+      path: "/api/vouchers",
+      originalUrl: "/api/vouchers",
+    });
+    const failedResponse = makeResponse(403);
+    middleware(failedRequest, failedResponse, vi.fn());
+    failedResponse.emit("finish");
+
+    const secondResponse = makeResponse();
+    const secondNext = vi.fn();
+    middleware(request, secondResponse, secondNext);
+    expect(secondNext).not.toHaveBeenCalled();
+    expect(secondResponse.headers["X-ERP-Read-Cache"]).toBe("HIT");
+  });
+
+  it("preserves business caches across drafts, presence, and realtime telemetry writes", () => {
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
+    const request = makeRequest();
+    storeJson(middleware, request, makeResponse(), { ok: true });
+
+    const draftRequest = makeRequest({
+      method: "PATCH",
+      path: "/api/pos/drafts/42",
+      originalUrl: "/api/pos/drafts/42",
+    });
+    const presenceRequest = makeRequest({
+      method: "PATCH",
+      path: "/api/user-presence",
+      originalUrl: "/api/user-presence",
+    });
+    const screenFeedRequest = makeRequest({
+      method: "POST",
+      path: "/api/screen-feed",
+      originalUrl: "/api/screen-feed",
+    });
+    const pointerRequest = makeRequest({
+      method: "POST",
+      path: "/api/screen-feed/pointer",
+      originalUrl: "/api/screen-feed/pointer",
+    });
+    const tabHeartbeatRequest = makeRequest({
+      method: "POST",
+      path: "/api/screen-feed/control/tab-heartbeat",
+      originalUrl: "/api/screen-feed/control/tab-heartbeat",
+    });
+    middleware(draftRequest, makeResponse(), vi.fn());
+    middleware(presenceRequest, makeResponse(), vi.fn());
+    middleware(screenFeedRequest, makeResponse(), vi.fn());
+    middleware(pointerRequest, makeResponse(), vi.fn());
+    middleware(tabHeartbeatRequest, makeResponse(), vi.fn());
+
+    const secondResponse = makeResponse();
+    const secondNext = vi.fn();
+    middleware(request, secondResponse, secondNext);
+    expect(secondNext).not.toHaveBeenCalled();
+    expect(secondResponse.headers["X-ERP-Read-Cache"]).toBe("HIT");
+    expect(getReadMicrocacheStats().invalidations).toBe(0);
+  });
+
+  it("keeps unrelated topic caches warm after a targeted write", () => {
+    const middleware = createReadMicrocacheMiddleware({ ttlMs: 5_000 });
+    const accountingRequest = makeRequest({
+      path: "/api/accounts/all",
+      originalUrl: "/api/accounts/all",
+    });
+    const inventoryRequest = makeRequest({
+      path: "/api/stock-items/light",
+      originalUrl: "/api/stock-items/light",
+    });
+
+    storeJson(middleware, accountingRequest, makeResponse(), { accounts: 4 });
+    storeJson(middleware, inventoryRequest, makeResponse(), [{ id: 1 }]);
+
+    const writeResponse = makeResponse(200);
+    middleware(
+      makeRequest({ method: "POST", path: "/api/vouchers", originalUrl: "/api/vouchers" }),
+      writeResponse,
+      vi.fn()
+    );
+    writeResponse.emit("finish");
+
+    const accountingNext = vi.fn();
+    middleware(accountingRequest, makeResponse(), accountingNext);
+    expect(accountingNext).toHaveBeenCalledOnce();
+
+    const inventoryResponse = makeResponse();
+    const inventoryNext = vi.fn();
+    middleware(inventoryRequest, inventoryResponse, inventoryNext);
+    expect(inventoryNext).not.toHaveBeenCalled();
+    expect(inventoryResponse.headers["X-ERP-Read-Cache"]).toBe("HIT");
+
+    expect(getReadMicrocacheStats()).toMatchObject({
+      targetedInvalidations: 1,
+      blanketInvalidations: 0,
+      invalidatedEntries: 1,
+    });
+  });
+
   it.each([
     ["POST", "/api/locations"],
     ["PATCH", "/api/locations/3"],

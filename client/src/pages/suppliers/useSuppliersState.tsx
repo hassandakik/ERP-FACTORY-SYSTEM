@@ -26,11 +26,7 @@ import { suppliersApi } from "@/api/suppliersApi";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./useSuppliersFilters";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
-import {
-  supplierLedgerToExportRows,
-  filterSupplierLedgerForExport,
-  voucherTabForType,
-} from "./ledgerSummaries";
+import { supplierLedgerToExportRows, filterSupplierLedgerForExport, voucherTabForType } from "./ledgerSummaries";
 import type { SupplierDetailTab } from "./SupplierDetailDialog";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 import { API } from "@/lib/api/endpoints";
@@ -46,10 +42,7 @@ export function useSuppliersState() {
   const { selectedCompany, selectCompany, companies: assignedCompanies } = useCompany();
   const isProperties = selectedCompany?.companyType === "properties";
   const tradingCopy = intercompanyTradingSetupText(useApplicationLanguageCode());
-  const { formatAmount: legacyFormatAmount, formatHistoricalBaseAmount } = useCurrencyContext();
-  // Keep lightweight page-test providers and older embedded consumers working
-  // while production uses the historical-base formatter.
-  const formatAmount = formatHistoricalBaseAmount ?? legacyFormatAmount;
+  const { formatAmount } = useCurrencyContext();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const {

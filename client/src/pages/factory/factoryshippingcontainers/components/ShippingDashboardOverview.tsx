@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import type { DisplayRow } from "../types";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
@@ -184,16 +185,21 @@ export function ShippingDashboardOverview({
           icon={<FileCheck2 className="h-5 w-5" />}
           tone="violet"
         />
-        {showOrderValue && (
-          <Metric
-            label="Total order value"
-            value={formatUsd(total, 0)}
-            caption="Sum of listed order totals (USD)"
-            icon={<DollarSign className="h-5 w-5" />}
-            tone="cyan"
-          />
-        )}
+        {showOrderValue && <ShippingOrderValue total={total} />}
       </div>
     </div>
+  );
+}
+
+function ShippingOrderValue({ total }: { total: number }) {
+  const projection = useUsdReportProjection();
+  return (
+    <Metric
+      label="Total order value"
+      value={formatProjectedUsd(projection, total, 0)}
+      caption={`Sum of listed order totals (${projection.currencyCode})`}
+      icon={<DollarSign className="h-5 w-5" />}
+      tone="cyan"
+    />
   );
 }

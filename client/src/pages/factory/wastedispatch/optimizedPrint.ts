@@ -11,7 +11,12 @@ function escapeHtml(value: unknown): string {
     .replaceAll("'", "&#039;");
 }
 
-export function printDispatchDocument(dispatch: PrintDispatch, bales: HistoryBale[]) {
+/** All monetary cells share the screen's selected-currency formatter. */
+export function buildDispatchPrintHtml(
+  dispatch: PrintDispatch,
+  bales: HistoryBale[],
+  formatAmount: (amount: number) => string = fmt
+): string {
   const totalWeight = bales.reduce((sum, bale) => sum + Number(bale.weightKg || 0), 0);
   const totalCost = bales.reduce((sum, bale) => sum + Number(bale.totalCost || 0), 0);
   const rows = bales
@@ -20,13 +25,12 @@ export function printDispatchDocument(dispatch: PrintDispatch, bales: HistoryBal
         <td>${escapeHtml(bale.referenceNumber)}</td>
         <td>${escapeHtml(bale.productName)}</td>
         <td class="num">${fmtKg(Number(bale.weightKg || 0))}</td>
-        <td class="num">${fmt(Number(bale.totalCost || 0))}</td>
+        <td class="num">${escapeHtml(formatAmount(Number(bale.totalCost || 0)))}</td>
       </tr>`
     )
     .join("");
 
-  printDocument(
-    `<!doctype html><html><head><title>Waste Disposal — ${escapeHtml(dispatch.dispatchNumber)}</title>
+  return `<!doctype html><html><head><title>Waste Disposal — ${escapeHtml(dispatch.dispatchNumber)}</title>
     <style>
       body{font-family:Arial,sans-serif;font-size:12px;margin:20px;color:#111}
       h1{font-size:18px;margin:0 0 4px}.sub{color:#555;font-size:11px;margin-bottom:16px}
@@ -37,8 +41,14 @@ export function printDispatchDocument(dispatch: PrintDispatch, bales: HistoryBal
     <div class="sub">Dispatch No: ${escapeHtml(dispatch.dispatchNumber)} &nbsp;|&nbsp; Date: ${escapeHtml(dispatch.dispatchDate)}</div>
     ${dispatch.notes ? `<div class="note">Note: ${escapeHtml(dispatch.notes)}</div>` : ""}
     <table><thead><tr><th>Reference</th><th>Product</th><th class="num">Weight (kg)</th><th class="num">Cost Written Off</th></tr></thead>
-    <tbody>${rows}</tbody><tfoot><tr class="total"><td colspan="2">TOTAL — ${bales.length} bale(s)</td><td class="num">${fmtKg(totalWeight)}</td><td class="num">${fmt(totalCost)}</td></tr></tfoot></table>
-    </body></html>`,
-    { closeAfterPrint: true }
-  );
+    <tbody>${rows}</tbody><tfoot><tr class="total"><td colspan="2">TOTAL — ${bales.length} bale(s)</td><td class="num">${fmtKg(totalWeight)}</td><td class="num">${escapeHtml(formatAmount(totalCost))}</td></tr></tfoot></table>
+    </body></html>`;
+}
+
+export function printDispatchDocument(
+  dispatch: PrintDispatch,
+  bales: HistoryBale[],
+  formatAmount: (amount: number) => string = fmt
+) {
+  printDocument(buildDispatchPrintHtml(dispatch, bales, formatAmount), { closeAfterPrint: true });
 }

@@ -12,6 +12,7 @@ export interface SendAgentDutyWaParams {
   transitTransporterFilter: string | null;
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
   setWaSending: (b: boolean) => void;
+  formatDisplayAmount?: (amount: number) => string;
 }
 
 type WaContext = Awaited<ReturnType<typeof loadAgentCardWaContext>>;
@@ -118,10 +119,10 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       agent
     );
     const cardSections = {
-      openRowsHtml: openRowsHtml(waRows, esc),
-      adjustmentsHtml: adjustmentsHtml(waRows.hasAdj, adjustments, esc),
-      balanceRowHtml: balanceRowHtml(waRows, hasBalance, esc),
-      transitHtml: transitHtml(waRows, transitTransporterFilter, esc),
+      openRowsHtml: openRowsHtml(waRows, esc, params.formatDisplayAmount),
+      adjustmentsHtml: adjustmentsHtml(waRows.hasAdj, adjustments, esc, params.formatDisplayAmount),
+      balanceRowHtml: balanceRowHtml(waRows, hasBalance, esc, params.formatDisplayAmount),
+      transitHtml: transitHtml(waRows, transitTransporterFilter, esc, params.formatDisplayAmount),
     };
     const imageBlob = await renderAgentCardImage(html2canvas, cardSections, {
       agentName: esc(agentName),

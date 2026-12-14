@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { formatNumber } from "@/lib/formatNumber";
-import { costPerKgText } from "./useBatchDetailState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { useBatchDetailState } from "./useBatchDetailState";
 
 export function BatchDetailInfoCard({
@@ -24,6 +24,8 @@ export function BatchDetailInfoCard({
   costPerKg: number;
   usagePercent: number;
 }) {
+  const displayAmount = useDisplayUsdFormatter();
+  const costPerKgText = (value: number | string) => displayAmount(value, 4);
   return (
     <Card data-testid="card-batch-info">
       <CardHeader>

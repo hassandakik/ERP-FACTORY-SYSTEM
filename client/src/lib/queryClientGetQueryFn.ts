@@ -231,9 +231,9 @@ export async function readApiJson(
       _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
     const res = await fetch(_apiUrl, {
       credentials: "include",
+      cache,
       signal: controller.signal,
       headers: { "X-Client-Date": getAppDate() },
-      cache,
     });
 
     clearTimeout(timeoutId);

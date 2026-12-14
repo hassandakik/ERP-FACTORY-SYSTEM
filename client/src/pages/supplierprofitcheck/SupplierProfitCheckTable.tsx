@@ -1,4 +1,4 @@
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Package } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -99,6 +99,7 @@ function Header({ children, className = "" }: { children: React.ReactNode; class
 }
 
 function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
   const isNoData = row.computedStatus === "no_sales_data";
@@ -124,7 +125,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.name && (
         <TableCell className="font-medium text-sm py-2.5">
           <div>{row.name}</div>
-          {row.unresolved && <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>}
+          {row.unresolved && (
+            <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>
+          )}
         </TableCell>
       )}
       {visibility.salesQty && (
@@ -141,7 +144,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.extraPerBale && (
         <TableCell className="text-end text-sm py-2.5">
           {model.extraCostPerBale > 0 ? (
-            <span className="font-mono text-warning-soft-foreground">{formatUsd(model.extraCostPerBale, 2)}</span>
+            <span className="font-mono text-warning-soft-foreground">
+              {formatDisplayUsd(model.extraCostPerBale, 2)}
+            </span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
@@ -150,7 +155,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.landingCost && (
         <TableCell className="text-end text-sm font-medium py-2.5 bg-blue-500/5">
           {row.landingCost != null ? (
-            <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatUsd(row.landingCost, 2)}</span>
+            <span className="text-blue-600 dark:text-blue-400 tabular-nums">
+              {formatDisplayUsd(row.landingCost, 2)}
+            </span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
@@ -173,15 +180,41 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
         </TableCell>
       )}
       {visibility.qtyToOrder && <QuantityCell row={row} model={model} />}
+      <SupplierProfitTailCells row={row} model={model} />
+    </TableRow>
+  );
+}
+
+function AverageSellCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  return (
+    <TableCell className="text-end text-sm font-medium py-2.5">
+      <AverageSellValue row={row} model={model} />
+    </TableCell>
+  );
+}
+
+function DubaiPriceCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  return (
+    <TableCell className="text-end text-sm py-2.5 bg-warning-soft">
+      <DubaiPriceValue row={row} model={model} />
+    </TableCell>
+  );
+}
+
+function SupplierProfitTailCells({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  const visibility = model.colVisibility;
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <>
       {visibility.inventoryAvgCost && (
         <TableCell className="text-end text-sm font-mono text-muted-foreground py-2.5">
-          {formatUsd(row.inventoryAvgCost, 2)}
+          {formatDisplayUsd(row.inventoryAvgCost, 2)}
         </TableCell>
       )}
       {visibility.hassanPrice && (
         <TableCell className="text-end text-sm font-mono py-2.5">
           {row.configPrice > 0 ? (
-            formatUsd(row.configPrice, 2)
+            formatDisplayUsd(row.configPrice, 2)
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
@@ -200,22 +233,6 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
           {row.currentStock > 0 ? row.currentStock.toLocaleString() : <span className="text-xs">—</span>}
         </TableCell>
       )}
-    </TableRow>
-  );
-}
-
-function AverageSellCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
-  return (
-    <TableCell className="text-end text-sm font-medium py-2.5">
-      <AverageSellValue row={row} model={model} />
-    </TableCell>
-  );
-}
-
-function DubaiPriceCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
-  return (
-    <TableCell className="text-end text-sm py-2.5 bg-warning-soft">
-      <DubaiPriceValue row={row} model={model} />
-    </TableCell>
+    </>
   );
 }

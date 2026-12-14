@@ -5,10 +5,11 @@ import { Play, Users, Building2, WalletCards, Loader2, ChevronDown, ChevronRight
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { fmt, useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import { useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryEmployeePayrollTabDialog } from "./FactoryEmployeePayrollTabDialog";
 
@@ -24,19 +25,20 @@ const employeeColumns = defineLoadedTableColumns(
   }
 );
 
-const filteredEmployeeColumns: ReadonlyArray<DataTableColumn<EmployeeRow>> = [
-  { id: "employee", header: "Employee", cell: (emp) => `${emp.firstName} ${emp.lastName}` },
-  { id: "code", header: "Code", cell: (emp) => emp.code || "—" },
-  { id: "department", header: "Department", cell: (emp) => emp.department || "No Department" },
-  {
-    id: "monthlySalary",
-    header: "Monthly Salary",
-    numeric: true,
-    className: "font-mono",
-    cell: (emp) => fmt(emp.monthlySalary),
-  },
-  { id: "balance", header: "Balance", numeric: true, className: "font-mono", cell: (emp) => fmt(emp.currentBalance) },
-];
+function payrollColumns(money: ReturnType<typeof useDisplayUsdFormatter>): DataTableColumnInput<EmployeeRow>[] {
+  return [
+    {
+      id: "employee",
+      header: "Employee",
+      value: (employee) => [employee.firstName, employee.lastName].filter(Boolean).join(" "),
+      phone: "title",
+    },
+    { id: "code", header: "Code", value: (employee) => employee.code || "—" },
+    { id: "department", header: "Department", value: (employee) => employee.department || "No Department" },
+    { id: "salary", header: "Monthly Salary", numeric: true, cell: (employee) => money(employee.monthlySalary) },
+    { id: "balance", header: "Balance", numeric: true, cell: (employee) => money(employee.currentBalance) },
+  ];
+}
 
 function PayrollSummaryBar({
   employeeCount,
@@ -51,6 +53,7 @@ function PayrollSummaryBar({
   previewLoading: boolean;
   onRun: () => void;
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
@@ -81,6 +84,7 @@ function PayrollSummaryBar({
 }
 
 export default function FactoryEmployeePayrollTab() {
+  const fmt = useDisplayUsdFormatter();
   const {
     refetch,
     isError,
@@ -163,11 +167,10 @@ export default function FactoryEmployeePayrollTab() {
             Filtered view only. Payroll totals and posting use the original roster.
           </p>
           <DataTable
-            columns={filteredEmployeeColumns}
             rows={shown}
-            rowKey={(emp) => emp.id}
+            columns={payrollColumns(fmt)}
+            rowKey={(employee) => employee.id}
             emptyMessage="No matching employees."
-            mobileLayout="cards"
           />
         </Card>
       ) : employees.length === 0 ? (
@@ -215,38 +218,7 @@ export default function FactoryEmployeePayrollTab() {
                     </span>
                   </CardHeader>
                 </button>
-                {isExpanded && (
-                  <CardContent className="border-t border-border/70 bg-background/60 p-0 pb-2">
-                    <div className="overflow-x-auto">
-                      <Table mobileLayout="cards">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead className="ps-6">Employee</TableHead>
-                            <TableHead>Code</TableHead>
-                            <TableHead className="text-end">Monthly Salary</TableHead>
-                            <TableHead className="text-end">Balance</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {emps.map((emp) => (
-                            <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
-                              <TableCell className="ps-6 font-medium">
-                                {emp.firstName} {emp.lastName}
-                              </TableCell>
-                              <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
-                              <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
-                              <TableCell
-                                className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
-                              >
-                                {fmt(emp.currentBalance)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </CardContent>
-                )}
+                {isExpanded && <DepartmentPayrollTable employees={emps} />}
               </Card>
             );
           })}
@@ -278,5 +250,41 @@ export default function FactoryEmployeePayrollTab() {
         totalNet={totalNet}
       />
     </div>
+  );
+}
+
+function DepartmentPayrollTable({ employees: emps }: { employees: EmployeeRow[] }) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <CardContent className="border-t border-border/70 bg-background/60 p-0 pb-2">
+      <div className="overflow-x-auto">
+        <Table mobileLayout="cards">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead className="ps-6">Employee</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead className="text-end">Monthly Salary</TableHead>
+              <TableHead className="text-end">Balance</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {emps.map((emp) => (
+              <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
+                <TableCell className="ps-6 font-medium">
+                  {emp.firstName} {emp.lastName}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
+                <TableCell
+                  className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
+                >
+                  {fmt(emp.currentBalance)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </CardContent>
   );
 }

@@ -4,6 +4,12 @@ import { translateApplicationText } from "@/i18n/applicationTranslations";
 
 export type ExportFileExtension = "xlsx" | "csv" | "pdf" | "json" | "zip" | "txt";
 
+/** Lazy PDF constructor for client-side document exports. */
+export async function createPdfExportDocument(options: import("jspdf").jsPDFOptions) {
+  const { jsPDF } = await import("jspdf");
+  return new jsPDF(options);
+}
+
 export interface ExportFileNameOptions {
   /** Start of the reported period (`yyyy-MM-dd` or a Date). */
   from?: string | Date | null;

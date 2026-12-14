@@ -8,7 +8,8 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { confirmAction } from "@/components/ConfirmHost";
-import { fetchLabelBannerDownload, getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
+import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
+import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
 import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
 
 type BannerState = ReturnType<typeof useLabelBannersSettingsState>;
@@ -174,20 +175,8 @@ function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boole
   async function handleDownload() {
     setDownloading(true);
     try {
-      // Download the full-resolution image, never the small preview thumbnail.
-      const response = await fetchLabelBannerDownload(c.slug, c.lastModified);
-      if (!response.ok) throw new Error(`Image unavailable (${response.status})`);
-      const blob = await response.blob();
-      const extension =
-        blob.type === "image/jpeg"
-          ? "jpg"
-          : blob.type === "image/png"
-            ? "png"
-            : blob.type === "image/webp"
-              ? "webp"
-              : null;
-      if (!extension || !blob.size) throw new Error("The server did not return a valid banner image.");
-      downloadBlob(blob, `hmd-${c.slug}.${extension}`);
+      const { blob, filename } = await fetchLabelBannerImage(c.slug, c.lastModified);
+      downloadBlob(blob, filename);
     } catch (error) {
       toast({
         title: "Banner download failed",

@@ -49,6 +49,16 @@ beforeAll(async () => {
   await insertInventory(pair.sourceId, orphan, s1, "1", "2", "2");
   await insertInventory(pair.targetId, targetShop, t1, "1", "2", "2");
 
+  // The same mapped stock item in two other locations must not use the first
+  // location's target balance. An absent target row remains a zero balance.
+  const sourceSecond = await insertLocation(pair.sourceId, `${pair.code}-S2L`, `${PREFIX} Second`);
+  const targetSecond = await insertLocation(pair.targetId, `${pair.code}-T2L`, `${PREFIX} Second`);
+  const sourceEmpty = await insertLocation(pair.sourceId, `${pair.code}-SEL`, `${PREFIX} Empty`);
+  await insertLocation(pair.targetId, `${pair.code}-TEL`, `${PREFIX} Empty`);
+  await insertInventory(pair.sourceId, sourceSecond, s1, "7", "3", "21");
+  await insertInventory(pair.targetId, targetSecond, t1, "7", "3", "21");
+  await insertInventory(pair.sourceId, sourceEmpty, s1, "4", "2", "8");
+
   // An unmigrated sale and container.
   const cash = await insertAccount(pair.sourceId, "S-CASH", "Cash", null);
   const income = await insertAccount(pair.sourceId, "S-INC", "Income", null);
@@ -128,8 +138,8 @@ describe("buildCutoverReadiness", () => {
     ]);
     expect(readiness.deltas.map((issue) => issue.code)).toEqual(["STOCK_DELTA", "SALES_DELTA", "CONTAINER_DELTA"]);
     expect(readiness.counts).toMatchObject({
-      sourceInventoryRows: 3,
-      stockDiffs: 1,
+      sourceInventoryRows: 5,
+      stockDiffs: 2,
       unmappedInventory: 2,
       salesDelta: 1,
       containerDelta: 1,
@@ -140,7 +150,10 @@ describe("buildCutoverReadiness", () => {
       unmappablePosUsers: 1,
     });
     expect(readiness.unmappedInventory.map((row) => row.missing).sort()).toEqual(["location", "stock_item"]);
-    expect(readiness.stockDiffs[0]).toMatchObject({ sourceQty: 5, targetQty: 1 });
+    expect(readiness.stockDiffs).toEqual([
+      expect.objectContaining({ sourceQty: 5, targetQty: 1 }),
+      expect.objectContaining({ sourceQty: 4, targetQty: 0, targetInventoryId: null }),
+    ]);
     expect(readiness.blockers[3].count).toBe(15);
     expect(readiness).toMatchObject({ canPrepare: false, canFinalize: false });
   });

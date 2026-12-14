@@ -98,7 +98,7 @@ export function AgentStatementPanel({
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Native currency balance is separate from historical USD journal totals shown below.
+            Native currency balance is separate from the translated historical USD journal totals shown below.
           </p>
           {!fxWallet.synchronized && (
             <p role="alert" className="text-xs text-destructive">
@@ -222,31 +222,7 @@ function AgentStatementBody({
 
       {/* Ledger table */}
       <div ref={printRef} className="print-container">
-        {fxWallet && (
-          <div className="hidden print:block text-xs mb-3">
-            <strong>FX Agent Native Balance:</strong> EUR {fxWallet.state.eur}, USD {fxWallet.state.usd}. Current USD
-            equivalent: {fxWallet.currentUsd ?? "FX rate missing"}. Historical journal entries below remain in USD.
-          </div>
-        )}
-        {/* Print-only header */}
-        <div className="hidden print:block mb-4">
-          <div className="text-center">
-            <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{companyName}</h1>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: "4px 0 0" }}>Agent Ledger: {selectedAccount.name}</h2>
-          </div>
-          <div
-            style={{
-              borderTop: "1px solid #ccc",
-              borderBottom: "1px solid #ccc",
-              padding: "6px 0",
-              fontSize: 11,
-              marginTop: 8,
-            }}
-          >
-            <div>Period: {periodLabel}</div>
-            <div>Generated: {formatDisplayDate(new Date())}</div>
-          </div>
-        </div>
+        <AgentStatementPrintHeader {...{ fxWallet, companyName, selectedAccount, periodLabel, formatDisplayDate }} />
 
         <AgentStatementTransactionsTable
           selectedAccount={selectedAccount}
@@ -260,6 +236,47 @@ function AgentStatementBody({
           closingSide={closingSide}
           closingBalance={closingBalance}
         />
+      </div>
+    </>
+  );
+}
+
+function AgentStatementPrintHeader({
+  fxWallet,
+  companyName,
+  selectedAccount,
+  periodLabel,
+  formatDisplayDate,
+}: Pick<AgentStatementPanelProps, "fxWallet" | "companyName" | "selectedAccount" | "formatDisplayDate"> & {
+  periodLabel: string;
+}) {
+  return (
+    <>
+      {fxWallet && (
+        <div className="hidden print:block text-xs mb-3">
+          <strong>FX Agent Native Balance:</strong> EUR {fxWallet.state.eur}, USD {fxWallet.state.usd}. Current USD
+          equivalent: {fxWallet.currentUsd ?? "FX rate missing"}. Historical journal entries below are displayed in the
+          selected currency; the booked USD amounts are unchanged.
+        </div>
+      )}
+      {/* Print-only header */}
+      <div className="hidden print:block mb-4">
+        <div className="text-center">
+          <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{companyName}</h1>
+          <h2 style={{ fontSize: 14, fontWeight: 600, margin: "4px 0 0" }}>Agent Ledger: {selectedAccount.name}</h2>
+        </div>
+        <div
+          style={{
+            borderTop: "1px solid #ccc",
+            borderBottom: "1px solid #ccc",
+            padding: "6px 0",
+            fontSize: 11,
+            marginTop: 8,
+          }}
+        >
+          <div>Period: {periodLabel}</div>
+          <div>Generated: {formatDisplayDate(new Date())}</div>
+        </div>
       </div>
     </>
   );

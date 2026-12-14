@@ -5,7 +5,6 @@
  */
 
 import type { ShippingColId } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { StatusBadge } from "@/components/StatusBadge";
 
 export const LIST_KEY = "/api/factory/shipping-container-rows";
@@ -106,11 +105,6 @@ export const CTR_LEFT = 130 + 144; // 274
 // ─── Document count indicator ──────────────────────────────────────────────────
 
 export const AVAIL_KEY = "/api/factory/shipping-availability";
-
-/** Shipping grand total in USD (up to 3 decimals). */
-export function shippingCostUsd(value: string | number | null): string {
-  return formatUsd(Number(value), 0, 3);
-}
 
 /** Today's date in the browser's local time zone as YYYY-MM-DD. */
 export function localIsoDate(): string {

@@ -56,6 +56,23 @@ describe("preparePosSale", () => {
     });
   });
 
+  it("keeps a USD-origin edit in USD while the grid displays Kwacha", () => {
+    const check = preparePosSale(
+      sale({
+        editVoucherId: "9",
+        editVoucher: { currency: "USD", locationId: 7 },
+        activeCurrency: "ZMW",
+        exchangeRate: 20.8,
+        rows: [line({ rate: 104, rateUSD: 5, amount: 208 })] as never,
+      })
+    );
+    expect(check.ok && check.payload).toMatchObject({
+      currency: "USD",
+      exchangeRate: undefined,
+      items: [expect.objectContaining({ rate: "5.000000", originalCurrencyRate: undefined })],
+    });
+  });
+
   it("posts a credit sale against the chosen customer", () => {
     const check = preparePosSale(sale({ isCreditSale: true, paymentAccountId: null, selectedCustomerId: "61" }));
     expect(check.ok && check.payload).toMatchObject({ paymentAccountType: "credit", paymentAccountId: 61 });
@@ -91,6 +108,44 @@ describe("resolvePosSaleCurrency", () => {
     const zmw = { ...base, displayCurrency: "ZMW", selectedCurrency: "ZMW" as const, datedZmwRate: 20.5 };
     expect(resolvePosSaleCurrency(zmw)).toMatchObject({ activeCurrency: "ZMW", exchangeRate: 20.5 });
     expect(resolvePosSaleCurrency({ ...zmw, isFetchingDatedZmwRate: true }).exchangeRate).toBeNull();
+  });
+
+  it("shows a USD-origin edit in Kwacha without inventing a locked rate", () => {
+    const edit = {
+      ...base,
+      displayCurrency: "ZMW",
+      selectedCurrency: "ZMW" as const,
+      dailyExchangeRate: 20.8,
+      editVoucherId: "9",
+      editVoucher: { currency: "USD", locationId: 7 },
+    };
+    expect(resolvePosSaleCurrency(edit)).toMatchObject({
+      activeCurrency: "ZMW",
+      exchangeRate: 20.8,
+      editingUsdSale: true,
+    });
+    expect(resolvePosSaleCurrency({ ...edit, dailyExchangeRate: null })).toMatchObject({
+      activeCurrency: "USD",
+      exchangeRate: null,
+    });
+    expect(resolvePosSaleCurrency({ ...edit, selectedCurrency: "USD" })).toMatchObject({
+      activeCurrency: "USD",
+      exchangeRate: 20.8,
+    });
+  });
+
+  it("supports the Mali CFA-base, USD-display company pair when editing", () => {
+    expect(
+      resolvePosSaleCurrency({
+        ...base,
+        baseCurrency: "CFA",
+        displayCurrency: "USD",
+        selectedCurrency: "CFA",
+        dailyExchangeRate: 640,
+        editVoucherId: "9",
+        editVoucher: { currency: "CFA", exchangeRate: "605", locationId: 7 },
+      })
+    ).toMatchObject({ activeCurrency: "CFA", exchangeRate: 605, editingLocalSale: true });
   });
 
   it("edits a CFA sale at the rate it was sold at, never today's", () => {

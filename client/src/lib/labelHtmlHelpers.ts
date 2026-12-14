@@ -22,10 +22,6 @@ export type LabelData = {
   priorityNumber?: number | null;
 };
 
-export function isBrandUrl(src: string): boolean {
-  return src.startsWith("/labels/");
-}
-
 /**
  * Priority colors are historic server snapshots, not today's queue colors.
  * The queue UI stores #RRGGBB; a few legacy configs use names like "Red".
@@ -179,14 +175,6 @@ export function getLabelBannerImageUrl(design: string, timestamp?: number | null
   // New URL namespace bypasses the old immutable HTTP/service-worker entries.
   const path = `/labels/hmd-${encodeURIComponent(design)}.jpg`;
   return timestamp ? `${path}?t=${timestamp}&banner=v3` : `${path}?banner=v3`;
-}
-
-/** Requests the full-resolution banner image (never the preview thumbnail). */
-export function fetchLabelBannerDownload(design: string, timestamp?: number | null): Promise<Response> {
-  return fetch(getLabelBannerImageUrl(design, timestamp) + "&download=1", {
-    credentials: "include",
-    cache: "no-store",
-  });
 }
 
 export function _getBannerNetworkUrl(design: string): string {

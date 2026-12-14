@@ -56,6 +56,8 @@ export interface PosSaleCurrency {
   exchangeRate: number | null;
   /** An edited ZMW/CFA sale viewed in its own currency (follows the header switch). */
   editingLocalSale: boolean;
+  /** A USD-origin edit has a convertible view but keeps its USD posting. */
+  editingUsdSale?: boolean;
 }
 
 /** The sale lines and the cashier's note. */

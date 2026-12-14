@@ -1,3 +1,4 @@
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * RepaymentsView — extracted sub-component.
  *
@@ -15,7 +16,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { FactoryWorker } from "@shared/schema";
 
 import type { RepaymentRecord } from "../types";
-import { fmt } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -72,7 +72,7 @@ function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: nu
           <div>
             <p className="text-xs text-muted-foreground">Total Repaid</p>
             <p className="text-lg font-bold" data-testid="text-repayments-total">
-              {fmt(totalRepaid)}
+              <ViewUsd value={totalRepaid} />
             </p>
           </div>
         </CardContent>
@@ -221,7 +221,7 @@ export function RepaymentsView() {
                       </TableCell>
                       <TableCell data-testid={`text-repayment-date-${r.id}`}>{formatDate(r.repaymentDate)}</TableCell>
                       <TableCell className="text-end font-mono" data-testid={`text-repayment-amount-${r.id}`}>
-                        {fmt(r.amount)}
+                        <ViewUsd value={r.amount} />
                       </TableCell>
                       <TableCell
                         className="text-sm text-muted-foreground"
