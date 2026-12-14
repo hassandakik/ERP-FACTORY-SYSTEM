@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Keep the engineering documentation index accurate: register the layering/i18n/list-limit status note, link it from the docs index, and correct the registered-route count in the system-quality program page to match the live route manifest (2,618). Documentation only; no change to the application."
+    ]
+  },
+  {
     "version": "3.2.2",
     "date": "2026-12-14",
     "changes": [
