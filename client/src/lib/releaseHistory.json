@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Bound the second-party (SP) workspace list endpoints — stock, sales and containers — so they page in SQL instead of loading whole tables into memory."
+    ]
+  },
+  {
     "version": "3.0.0",
     "date": "2026-12-14",
     "changes": [
