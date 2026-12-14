@@ -47,3 +47,21 @@
     min-height: 0;
   }
 }
+
+/*
+ * Dialog forms on phones (round-3 audit X13). A two-column grid of form fields (Add Customer,
+ * New Employee, Add Worker, Create Product, Add Item ...) left each input about 140px wide at
+ * 360px. Below `sm` such a grid stacks into one column; grids of buttons or read-only values keep
+ * their columns.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    :is([role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      .grid.grid-cols-2:has(
+        > :is(input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"], select),
+        > * :is(input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"], select)
+      ) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

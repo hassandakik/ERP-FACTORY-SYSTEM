@@ -199,3 +199,17 @@
     mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
   }
 }
+
+/*
+ * KPI rows on phones (round-3 audit X7). A row of stat cards with an odd count left the last card
+ * alone at half width (Payroll "Total Remaining", Properties Tracking and 29 other screens). When
+ * every child of a grid is a stat card, the last odd one spans the row instead.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    .grid:not(:has(> :not([data-responsive-stat-card])))
+      > [data-responsive-stat-card]:last-child:nth-child(odd):not(:first-child) {
+      grid-column: 1 / -1;
+    }
+  }
+}

@@ -87,6 +87,11 @@
     .ui-tab {
       padding-inline: 0.75rem;
     }
+
+    /* One tab has nothing to switch to; its panel shows without the strip. */
+    .ui-tabs[data-single-tab] {
+      display: none;
+    }
   }
 
   /* Larger screens: a little more compact, still a comfortable click target. */

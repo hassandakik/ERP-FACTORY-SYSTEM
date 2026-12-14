@@ -18,6 +18,17 @@ const CARD_TABLE_MODES: ReadonlySet<string> = new Set(["erp", "factory", "proper
 const normalise = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
 
 /**
+ * A header's visible words. Column filter menus add screen-reader text ("Filter", the sort
+ * state) inside the header; read as-is it turned every card label into "Filter Supplier".
+ */
+function visibleHeaderText(cell: HTMLTableCellElement): string {
+  if (!cell.querySelector('.sr-only, [aria-hidden="true"]')) return cell.textContent ?? "";
+  const copy = cell.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('.sr-only, [aria-hidden="true"]').forEach((node) => node.remove());
+  return copy.textContent ?? "";
+}
+
+/**
  * One label per column, read from every header row. Grouped headers (`rowSpan` / `colSpan`)
  * combine top to bottom, so a "Qty" column under an "Inward" group becomes "Inward · Qty".
  */
@@ -29,7 +40,7 @@ export function mobileCardColumnLabels(table: HTMLTableElement): string[] {
     let column = 0;
     for (const cell of Array.from(row.cells)) {
       while (grid[rowIndex][column] !== undefined) column += 1;
-      const text = normalise(cell.getAttribute("data-label") ?? cell.textContent);
+      const text = normalise(cell.getAttribute("data-label") ?? visibleHeaderText(cell));
       for (let r = 0; r < Math.max(1, cell.rowSpan); r += 1) {
         grid[rowIndex + r] ??= [];
         for (let c = 0; c < Math.max(1, cell.colSpan); c += 1) grid[rowIndex + r][column + c] = text;
@@ -51,6 +62,16 @@ export function mobileCardColumnLabels(table: HTMLTableElement): string[] {
   return labels;
 }
 
+const EMPTY_VALUE = /^([-–—]|n\/a)$/i;
+
+/**
+ * A field that only says "nothing here" adds a row to every card; wide tables turned into
+ * 20-field cards that were mostly dashes. The card leaves it out; "0" still shows.
+ */
+function fieldRole(controlCount: number, text: string) {
+  return controlCount === 0 && EMPTY_VALUE.test(text) ? "empty" : "field";
+}
+
 const ORDINAL_LABEL = /^(#|no\.?|n°|s\.?\s?no\.?|sr\.?\s?no\.?)$/i;
 
 function mobileCellRole(cell: HTMLTableCellElement, label: string, span: number, columns: number, titled: boolean) {
@@ -69,14 +90,15 @@ function mobileCellRole(cell: HTMLTableCellElement, label: string, span: number,
   // The title is the first cell with readable text; icon-only status cells stay labelled fields.
   if (!titled && text) return "title";
   if (controls.length > 0 && (!label || /^actions?$/i.test(label))) return "actions";
-  return "field";
+  return fieldRole(controls.length, text);
 }
 
 /**
  * Prepares a table for the phone card layout: every body/footer cell gets a `data-label` taken
  * from its column header and a `data-mobile-cell` role — `title` for the first cell with text,
  * `select` for a checkbox-only cell, `actions` for an unlabelled cell that only holds controls,
- * `hidden` for unlabelled decoration (row chevrons) and row ordinals, and `full` for a cell spanning every
+ * `hidden` for unlabelled decoration (row chevrons) and row ordinals, `empty` for a field that only
+ * holds a dash or N/A, and `full` for a cell spanning every
  * column (empty and loading states). Author-provided `data-label` / `data-mobile-cell`
  * attributes are kept; authors may also mark a long labelled field `wide` so it spans the card.
  */
