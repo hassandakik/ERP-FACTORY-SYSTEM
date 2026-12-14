@@ -1,0 +1,11 @@
+[
+  {
+    "version": "3.0.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Introduce a single Git-tracked ERP release version across shared module sidebars.",
+      "Open release history and build details from the sidebar version.",
+      "Require a new semantic version and release notes for every pull request to main."
+    ]
+  }
+]
