@@ -19,11 +19,12 @@ import type { CashAccount, Contract, LedgerRow } from "../types";
 import { CURRENCIES, MONTH_NAMES, buildPaymentAllocations, fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
+import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function PaymentForm({
   contract,
-  cashAccounts,
+  cashAccounts: fallbackAccounts,
   testIdPrefix,
   unitId,
   ledger,
@@ -35,6 +36,7 @@ export function PaymentForm({
   ledger?: LedgerRow[];
 }) {
   const apiBase = useApiBase();
+  const cashAccounts = useRentalPaymentAccounts(apiBase, fallbackAccounts);
   const { toast } = useToast();
   const [form, setForm] = useState({
     cashAccountId: "" as string,
@@ -88,6 +90,7 @@ export function PaymentForm({
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
       setForm((f) => ({ ...f, amount: "", notes: "" }));
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
@@ -106,12 +109,12 @@ export function PaymentForm({
     <div className="space-y-3 pt-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties cashbox)" : "Account"}</Label>
+          <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties account)" : "Account"}</Label>
           <AccountSearchSelect
             accounts={cashAccounts}
             value={form.cashAccountId}
             onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
-            placeholder="Choose cash/bank account…"
+            placeholder={apiBase === "/api/properties/rental" ? "Select account…" : "Choose cash/bank account…"}
             testId={`select-${testIdPrefix}-cash-box`}
           />
         </div>
@@ -219,7 +222,7 @@ export function PaymentForm({
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
           {apiBase === "/api/properties/rental"
-            ? "Select a Properties cash/bank account. This receipt stays in Properties."
+            ? "Select a Properties account. This receipt stays in Properties."
             : "Select a cash/bank account so this payment is posted to the Daybook."}
         </p>
       )}

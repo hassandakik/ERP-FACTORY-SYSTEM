@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
+import { readPropertiesRentCashBalance } from "../server/services/rental/propertiesRentCashBalance";
+
+describe("live Properties rent + cash KPI", () => {
+  it("includes subsequent rental receipts once, preserves transfers, and excludes unrelated or unposted activity", async () => {
+    await withFactoryWorld(async (w) => {
+      const account = (code: string, type: string) =>
+        w.one(
+          `INSERT INTO ledger_accounts (company_id, code, name, account_type, active)
+           VALUES ($1, $2, $2, $3, true) RETURNING id`,
+          [w.companyId, code, type]
+        );
+      const withdrawalId = await account("WITHDRAWAL", "Cash");
+      const aliCashId = await account("ALI-CASH", "Cash");
+      const depositId = await account("TENANT-DEPOSIT", "Liability");
+      const otherCash = await account("OTHER-CASH", "Cash");
+      const otherLiability = await account("OTHER-LIABILITY", "Liability");
+      const income = await account("RENT-INCOME", "Income");
+      const unitId = await w.one(
+        `INSERT INTO property_units (company_id, module, unit_type, unit_number, location_group, active)
+         VALUES ($1, 'PROPERTIES', 'WAREHOUSE', 'W1', 'Block', true) RETURNING id`,
+        [w.companyId]
+      );
+      const contractId = await w.one(
+        `INSERT INTO property_contracts (company_id, module, unit_id, tenant_name, rental_amount, start_date, status, currency)
+         VALUES ($1, 'PROPERTIES', $2, 'Tenant', 250, '2026-01-01', 'ACTIVE', 'USD') RETURNING id`,
+        [w.companyId, unitId]
+      );
+      let sequence = 0;
+      const voucher = async (
+        debit: number,
+        credit: number,
+        amount: number,
+        date = "2026-11-10",
+        flags: { optional?: boolean; deleted?: boolean; number?: string } = {}
+      ) => {
+        const id = await w.one(
+          `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, deleted_at, currency)
+           VALUES ($1, $2, 'Journal', $3::date, $4, $5, CASE WHEN $6::boolean THEN now() ELSE NULL END, 'USD') RETURNING id`,
+          [w.companyId, flags.number ?? `KPI-${++sequence}`, date, amount, flags.optional ?? false, flags.deleted ?? false]
+        );
+        await w.q(
+          `INSERT INTO voucher_entries (company_id, voucher_id, ledger_account_id, debit_amount, credit_amount)
+           VALUES ($1, $2, $3, $5, 0), ($1, $2, $4, 0, $5)`,
+          [w.companyId, id, debit, credit, amount]
+        );
+        return id;
+      };
+      const payment = async (accountId: number, amount: number, voucherId: number | null, status = "POSTED", month = 11) => {
+        await w.q(
+          `INSERT INTO property_payments (company_id, module, contract_id, unit_id, cash_account_id, amount,
+             payment_date, for_year, for_month, currency, posting_status, voucher_id)
+           VALUES ($1, 'PROPERTIES', $2, $3, $4, $5, '2026-11-10', 2026, $6, 'USD', $7, $8)`,
+          [w.companyId, contractId, unitId, accountId, amount, month, status, voucherId]
+        );
+      };
+
+      await voucher(withdrawalId, income, 10000, "2026-10-20");
+      await payment(aliCashId, 200, await voucher(aliCashId, income, 200));
+      const sharedVoucher = await voucher(otherCash, income, 450);
+      await payment(otherCash, 200, sharedVoucher);
+      await payment(otherCash, 250, sharedVoucher, "POSTED", 12);
+      await payment(otherLiability, 300, await voucher(otherLiability, income, 300));
+      await voucher(otherLiability, income, 1000); // not linked to rent
+      await voucher(withdrawalId, otherCash, 400);
+      await voucher(otherCash, withdrawalId, 50);
+      await payment(otherCash, 999, null, "SCHEDULED");
+      await payment(otherCash, 800, await voucher(otherCash, income, 800, undefined, { optional: true }));
+      await payment(otherCash, 700, await voucher(otherCash, income, 700, undefined, { deleted: true }));
+      await voucher(otherCash, depositId, 100, undefined, { number: `GUAR-1-${contractId}` });
+      await voucher(depositId, otherCash, 40, undefined, { number: `GUAR-REFUND-2-${contractId}` });
+
+      const policy = { withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
+      const read = () => runInCompanyPostingScope(w.companyId, () => readPropertiesRentCashBalance(w.companyId, policy));
+      expect(await read()).toEqual({
+        tracked: 1055000,
+        otherReceipts: 81000,
+        transferOffset: -35000,
+        rentAndCashBalance: 1101000,
+      });
+      await voucher(withdrawalId, otherCash, 100);
+      expect((await read()).rentAndCashBalance).toBe(1101000);
+    });
+  });
+});

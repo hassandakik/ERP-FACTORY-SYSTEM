@@ -13,6 +13,16 @@ export function isPropertiesReceiptAccountType(accountType: string): boolean {
   return PROPERTIES_RECEIPT_ACCOUNT_TYPES.some((type) => type === accountType);
 }
 
+/** Rent payments can settle against any active, company-local ledger account.
+ * Other Properties cashbox workflows retain the cash/bank/asset picker. */
+export function isRentalAccountPickerTypeAllowed(
+  module: RentalModule,
+  purpose: unknown,
+  accountType: string
+): boolean {
+  return module !== "PROPERTIES" || purpose === "rent-payment" || isPropertiesReceiptAccountType(accountType);
+}
+
 /** A cashbox starts with no balance and is scoped to exactly the selected company. */
 export function propertiesRentCashboxSetupValues(companyId: number) {
   return {

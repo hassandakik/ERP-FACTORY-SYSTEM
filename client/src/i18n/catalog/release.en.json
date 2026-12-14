@@ -1,0 +1,8 @@
+{
+  "release.versionLabel": "Version {version}, release history",
+  "release.title": "Dakzo Systems · v{version}",
+  "release.description": "Release history and build information for this installed version.",
+  "release.commit": "Git commit",
+  "release.buildTime": "Build time (UTC)",
+  "release.unavailable": "Unavailable"
+}

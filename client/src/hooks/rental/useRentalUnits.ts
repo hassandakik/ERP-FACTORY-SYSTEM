@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
 import type { CashAccount, Unit } from "@/pages/properties/property-rental/types";
 
 /** Company-scoped read queries; the server remains authoritative for billing and posting. */
@@ -14,16 +15,33 @@ export function useRentalUnits(apiBase: string, companyId: number | undefined, u
   });
 }
 
-export function useRentalCashAccounts(apiBase: string, companyId: number | undefined) {
+export function useRentalCashAccounts(
+  apiBase: string,
+  companyId: number | undefined,
+  purpose?: "rent-payment"
+) {
   return useQuery<CashAccount[]>({
-    queryKey: [apiBase + "/cash-accounts", companyId],
+    queryKey: [apiBase + "/cash-accounts", companyId, ...(purpose ? [purpose] : [])],
     queryFn: async () => {
-      const res = await fetch(`${apiBase}/cash-accounts`, { credentials: "include" });
+      const url = `${apiBase}/cash-accounts${purpose ? `?purpose=${purpose}` : ""}`;
+      const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load cash accounts");
       return res.json();
     },
     enabled: !!companyId,
   });
+}
+
+/** Only rent payment forms request all account types; guarantee pickers are unchanged. */
+export function useRentalPaymentAccounts(apiBase: string, fallbackAccounts: CashAccount[]) {
+  const { selectedCompany } = useCompany();
+  const isProperties = apiBase === "/api/properties/rental";
+  const { data } = useRentalCashAccounts(
+    apiBase,
+    isProperties ? selectedCompany?.id : undefined,
+    "rent-payment"
+  );
+  return isProperties ? data ?? fallbackAccounts : fallbackAccounts;
 }
 
 export function useWarehousePaidTotals(apiBase: string, companyId: number | undefined, enabled: boolean) {
