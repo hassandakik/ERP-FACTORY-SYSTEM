@@ -336,6 +336,9 @@ jobs:
       - name: Lint report has zero warnings and errors
         if: always() && steps.lint.conclusion != 'skipped'
         run: npm run audit:lint-ratchet
+      - name: Promise lint has zero findings
+        if: always() && steps.install.outcome == 'success'
+        run: npm run lint:promises
       - name: Format changed source files
         id: format_check
         if: always() && steps.install.outcome == 'success'
