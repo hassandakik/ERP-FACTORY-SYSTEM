@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.1.0",
+    "version": "3.2.0",
     "date": "2026-12-14",
     "changes": [
       "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
