@@ -666,3 +666,12 @@ The three scan routes (`/factory/sales/loading/new`, `/factory/invoices/:id/load
 - **Excluded (mutation candidates):** the invoice scan's Loading Sessions history shows open sessions with a Resume action next to completed ones, so a filter could hide a resumable session during an active loading. It has one row per truck session per invoice and is not filtered. Its session and invoice exports are unchanged.
 
 Focused check: `tests/ui/container-loading-scan-audit-panel.test.tsx` (log filter; no operator facet; count keeps scope) and `tests/ui/factory-container-loading-scan-behavior.test.tsx` (unchanged scan behaviour).
+
+## Open-item reconciliation (ERP, Factory and Properties)
+
+`/accounting/open-items`, `/factory/accounting/open-items` and `/properties/accounting/open-items` render one screen (`AccountingOpenItems`). The Factory and Properties routes are Developer-only, and the endpoints require Admin, Owner or Developer. The screen has two tables, one per view.
+
+- **Qualified: rental due schedule** (Rentals area). It reads `GET /api/accounting/open-items/rentals?module&contractId&asOfDate`, which resolves the contract by the session company (or its linked company) and returns every due month from the contract start to the as-of date, with no limit or paging. Due month, Due date and Status filter the loaded rows. Expected, Paid and Unpaid are amounts and are not offered. The contract totals (expected, paid against due, outstanding, advance for other months) in the module's single currency stay on the full schedule, as does the existing Excel export. Rules reset when the module, contract ID or as-of date changes.
+- **Excluded (workflow): customer, supplier and Factory supplier matching panel.** Each charge and settlement row is a candidate for the Use and Unmatch actions that post or void matches. Hiding rows would hide mutation candidates during an active reconciliation, and its per-currency totals are settlement scope. The panel and its export are unchanged.
+
+Focused check: `tests/ui/accounting/open-items-rental-filters.test.tsx` (status filter, no amount facets, totals keep full scope, no writes).

@@ -102,7 +102,7 @@ The first release owns the no-cost Dispatch-close workbook regression. It does n
 
 ## 10. Factory/Properties accounting workspaces
 
-- [ ] `/factory/accounting/open-items` and `/properties/accounting/open-items`: customer/vendor open-item tables with posted balances and currency-specific settlement scope.
+- [x] `/factory/accounting/open-items` and `/properties/accounting/open-items`: customer/vendor open-item tables with posted balances and currency-specific settlement scope. The rental due schedule (complete, company-checked contract months) filters Due month, Due date and Status. Amounts are excluded and the contract totals and export keep the full schedule. The party matching panel is excluded because its rows are Use/Unmatch candidates. See the [register](erp-column-filter-rollout.md#open-item-reconciliation-erp-factory-and-properties).
 - [ ] `/factory/accounting/cash-bank`, `/properties/accounting/cash-bank`: cash/bank tables; preserve reconciled closing balances and account access.
 - [ ] `/factory/accounting/monetary-fx`, `/properties/accounting/monetary-fx`: native/functional currency fields must be explicit; no cross-currency amount facets.
 - [ ] Accounting rentals, consolidation, history, statements, fiscal review, dashboard and rollout routes in both apps: enumerate every rendered table and page cap. Shared labels do not prove a shared dataset.

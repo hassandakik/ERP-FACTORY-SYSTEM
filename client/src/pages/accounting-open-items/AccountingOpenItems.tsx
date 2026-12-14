@@ -10,6 +10,8 @@ import type { Domain, RentalView, Result } from "./accountingOpenItemsTypes";
 import { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
 import { AccountingOpenItemsMatchingPanel } from "./AccountingOpenItemsMatchingPanel";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { rentalDueMonth, rentalScheduleColumns } from "./rentalScheduleColumns";
 
 function isRental(view: Result): view is RentalView {
   return "totals" in view;
@@ -46,6 +48,13 @@ export default function AccountingOpenItems() {
   const view = query.data;
   const party = view && !isRental(view) ? view : null;
   const rent = view && isRental(view) ? view : null;
+  const rentRules = useToolbarColumnRules(
+    rent?.items ?? [],
+    rentalScheduleColumns,
+    JSON.stringify(["open-items-rental", rentalModule, partyId, asOfDate]),
+    "open-items-rental",
+    "Rental schedule column filters"
+  );
   const voucherHref = (id: number) =>
     isFactory
       ? `/factory/voucher-detail/${id}`
@@ -152,6 +161,7 @@ export default function AccountingOpenItems() {
                 </div>
               ))}
             </div>
+            {rentRules.controls}
             <div className="overflow-x-auto">
               <MobileCardsTable className="w-full text-sm">
                 <thead>
@@ -165,11 +175,20 @@ export default function AccountingOpenItems() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rent.items.map((row) => (
-                    <tr key={row.year + "-" + row.month} className="border-b">
-                      <td className="p-2">
-                        {row.year}-{String(row.month).padStart(2, "0")}
+                  {rentRules.noMatches && (
+                    <tr>
+                      <td colSpan={6} className="p-2 text-center text-muted-foreground">
+                        No due months match these filters.
                       </td>
+                    </tr>
+                  )}
+                  {rentRules.filteredRows.map((row) => (
+                    <tr
+                      key={row.year + "-" + row.month}
+                      className="border-b"
+                      data-testid={`row-rent-due-${rentalDueMonth(row)}`}
+                    >
+                      <td className="p-2">{rentalDueMonth(row)}</td>
                       <td className="p-2">{row.dueDate}</td>
                       <td className="p-2 text-end tabular-nums">{row.expectedAmount}</td>
                       <td className="p-2 text-end tabular-nums">{row.paidAmount}</td>
