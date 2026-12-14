@@ -4832,21 +4832,21 @@
       "reason": "source.fromSql at line 42 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
     },
     {
-      "id": "5a2427760de20f5dd1d9",
+      "id": "01401b1a6189a49e1a02",
       "path": "server/routes/accounts/accountTransactionRoutes.ts",
       "kind": "query-text",
-      "context": "registerAccountTransactionRoutes.readAgentLedgerTransactions",
+      "context": "readAgentLedgerTransactions",
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
           "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
-          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:19 called at server/routes/accounts/accountTransactionRoutes.ts:133 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :74); ledgerAccountId = parseInt(req.params.id) (:53, NaN rejected :55)",
+          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:19 called at server/routes/accounts/accountTransactionRoutes.ts:101 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :57); ledgerAccountId = parseInt(req.params.id) (:36, NaN rejected :38); also reached from the Global Ledger statement route, whose :id is checked positive by positiveId (globalLedgerRoutes.ts)",
           "validation": "companyId/ledgerAccountId are only compared (!==) against HADI_ERP_RENT_MERGE constants (hadiRentExpenseConsolidation.ts:25-28); interpolated text is the two literals plus frozen numeric constants 881/1"
         },
         {
           "expression": "bfCompanyFilter",
-          "source": "server/routes/accounts/accountTransactionRoutes.ts:123-127 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
+          "source": "server/routes/accounts/accountTransactionRoutes.ts:92-95 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
           "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
         }
       ],
@@ -12167,16 +12167,16 @@
       "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary) and placeholder()-generated $n text for limit/offset; no request value is interpolated."
     },
     {
-      "id": "eaf28ec91bc4c41d4f8a",
+      "id": "27ac4cdc256cd0e7b2c2",
       "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
       "kind": "query-text",
-      "context": "registerHistoricalSupplierReferenceRoutes",
+      "context": "readAgentSupplierTransactions",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:195",
+          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:199",
           "validation": "Alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ (partyLineRules.ts:133) and column typed PartyTargetColumn sliced from the as-const NON_CUSTOMER_TARGET_COLUMNS (partyLineRules.ts:32-39)"
         }
       ],
