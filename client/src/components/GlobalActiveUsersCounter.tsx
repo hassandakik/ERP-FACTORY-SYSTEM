@@ -1,21 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { apiGet } from "@/lib/api/request";
 
 type ActiveUser = { name: string | null; companyName: string | null };
 
-// Two fixed-width columns (data-mobile-matrix) fit the phone-sized popover, so the rows stay side by side.
-function HeaderCell({ children }: { children: string }) {
-  return (
-    <th scope="col" className="px-3 py-2 text-start font-medium">
-      {children}
-    </th>
-  );
-}
-const companyCellClass = "break-words px-3 py-2 text-muted-foreground";
+// Two fixed-width columns fit the phone-sized popover, so the rows stay side by side (no phone cards).
+const activeUserColumns: DataTableColumn<ActiveUser>[] = [
+  {
+    id: "name",
+    header: "Name",
+    width: "50%",
+    value: (user) => user.name || "Name not set",
+    className: "break-words font-medium",
+  },
+  {
+    id: "company",
+    header: "Company",
+    width: "50%",
+    value: (user) => user.companyName || "No company selected",
+    className: "break-words text-muted-foreground",
+  },
+];
 
 export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; role: string }) {
   const { data, isError, isPaused, refetch } = useQuery<ActiveUser[]>({
@@ -74,24 +83,16 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
         ) : activeUsers.length === 0 ? (
           <p className="p-3 text-sm text-muted-foreground">No active users.</p>
         ) : (
-          <div className="max-h-[min(24rem,50dvh)] overflow-y-auto">
-            <table className="w-full table-fixed text-sm" data-mobile-matrix>
-              <thead className="sticky top-0 bg-popover text-xs text-muted-foreground">
-                <tr>
-                  <HeaderCell>Name</HeaderCell>
-                  <HeaderCell>Company</HeaderCell>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {activeUsers.map(({ name, companyName }, index) => (
-                  <tr key={index}>
-                    <td className="break-words px-3 py-2 font-medium">{name || "Name not set"}</td>
-                    <td className={companyCellClass}>{companyName || "No company selected"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={activeUserColumns}
+            rows={activeUsers}
+            rowKey={(_user, index) => index}
+            mobileLayout="scroll"
+            className="table-fixed"
+            maxHeight="min(24rem,50dvh)"
+            density="compact"
+            scrollLabel="Active users"
+          />
         )}
       </PopoverContent>
     </Popover>
