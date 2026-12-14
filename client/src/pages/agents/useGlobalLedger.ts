@@ -1,12 +1,13 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { compareGlobalLedgerNames, globalLedgerAccountKey, parseGlobalLedgerAccountKey, type GlobalLedgerGroupAction, type GlobalLedgerSelections } from "@shared/globalLedgerPolicy";
+import { compareGlobalLedgerNames, getGlobalLedgerCatalogGroupIds, globalLedgerAccountKey, parseGlobalLedgerAccountKey, type GlobalLedgerGroupAction, type GlobalLedgerSelections } from "@shared/globalLedgerPolicy";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { apiGet, apiSend } from "@/lib/api/request";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { transactionsIncludingCustomerMemo, withPartyDisplayBalance, type Account, type Transaction } from "./agentStatementMath";
 
+type CatalogAccount = Account & { subType?: string | null; parentId?: number | null };
 export interface LedgerCompany { id: number; name: string; canManage: boolean }
 export interface GlobalAccount extends Account {
   sourceCompanyId: number;
@@ -14,6 +15,7 @@ export interface GlobalAccount extends Account {
   canManage: boolean;
   groupId: string | null;
   groupName: string | null;
+  isCatalogGroup?: boolean;
 }
 export interface GlobalLedgerAccess { userId: string; companies: LedgerCompany[]; canManage: boolean }
 
@@ -72,7 +74,7 @@ export function useGlobalLedger(
   const catalogs = useQueries({ queries: requiredIds.map(id => ({
     queryKey: ["/api/global-ledger/" + id + "/accounts", activeCompanyId, access.userId],
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchGlobalLedger<AccountsAllPayload<Account>>("/api/global-ledger/" + id + "/accounts", signal),
+      fetchGlobalLedger<AccountsAllPayload<CatalogAccount>>("/api/global-ledger/" + id + "/accounts", signal),
     refetchOnMount: "always" as const, refetchInterval: 30_000, staleTime: 0, gcTime: 0,
   })) });
 
@@ -80,7 +82,9 @@ export function useGlobalLedger(
     const source = companies.find(c => c.id === id);
     const query = catalogs[i];
     if (!source || !query?.data || query.isError) return [];
-    return selectAccountsArray(query.data).flatMap(account => {
+    const catalog = selectAccountsArray(query.data);
+    const catalogGroupIds = getGlobalLedgerCatalogGroupIds(catalog);
+    return catalog.flatMap(account => {
       const key = globalLedgerAccountKey(id, account.type, account.accountId);
       if (!parseGlobalLedgerAccountKey(key)) return [];
       const groupId = pinGroups.get(key) ?? null;
@@ -88,6 +92,7 @@ export function useGlobalLedger(
         ...withPartyDisplayBalance(account),
         id: key,
         sourceCompanyId: id, sourceCompanyName: source.name,
+        isCatalogGroup: account.type === "ledger" && catalogGroupIds.has(account.accountId),
         canManage: canManage && source.canManage,
         groupId, groupName: groupId ? groupNames.get(groupId) ?? null : null,
       }];
@@ -98,7 +103,9 @@ export function useGlobalLedger(
   const pinned = accounts.filter(account => pinSet.has(account.id)).sort(sortAccounts);
   const selected = pinned.find(account => account.id === selectedId) ?? null;
   const pickerQuery = catalogs[requiredIds.indexOf(pickerCompanyId)];
-  const available = accounts.filter(account => account.sourceCompanyId === pickerCompanyId && account.canManage && !pinSet.has(account.id)).sort(sortAccounts);
+  // Hide chart-of-accounts group headings only from new selections. Keep all
+  // previously saved pins (including legacy headings) and their group assignments.
+  const available = accounts.filter(account => account.sourceCompanyId === pickerCompanyId && account.canManage && !account.isCatalogGroup && !pinSet.has(account.id)).sort(sortAccounts);
 
   const mutation = useMutation({
     mutationFn: async (change: SharedChange) => {

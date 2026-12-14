@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { globalLedgerAccountKey, isGlobalLedgerCompanyType, parseGlobalLedgerAccountKey, compareGlobalLedgerNames, globalLedgerAccountMatches, isGlobalLedgerGroupId } from "../../shared/globalLedgerPolicy";
+import { globalLedgerAccountKey, isGlobalLedgerCompanyType, parseGlobalLedgerAccountKey, compareGlobalLedgerNames, globalLedgerAccountMatches, isGlobalLedgerGroupId, getGlobalLedgerCatalogGroupIds } from "../../shared/globalLedgerPolicy";
 
 describe("Global Ledger company isolation", () => {
   it("permits ERP, Properties and Supplier Partner only", () => {
@@ -21,6 +21,18 @@ describe("Global Ledger company isolation", () => {
     expect(globalLedgerAccountMatches("Lubumbashi", account, "$1,234.50")).toBe(false);
     expect(isGlobalLedgerGroupId("7e6b22d4-b395-4aef-9294-56f5cc0fcb69")).toBe(true);
     expect(isGlobalLedgerGroupId("invalid")).toBe(false);
+  });
+  it("identifies explicit chart groups and legacy ledger parents without treating other account types as groups", () => {
+    const catalog = [
+      { type: "ledger", accountId: 1, subType: "Group" },
+      { type: "ledger", accountId: 2, subType: null },
+      { type: "ledger", accountId: 3, parentId: 2 },
+      { type: "ledger", accountId: 4 },
+      { type: "supplier", accountId: 1, subType: "Group" },
+      { type: "bank", accountId: 5, parentId: 4 },
+    ];
+    expect([...getGlobalLedgerCatalogGroupIds(catalog)].sort()).toEqual([1, 2]);
+    expect(catalog).toHaveLength(6);
   });
   it("distinguishes the same account identifiers in different companies and account types", () => {
     expect(globalLedgerAccountKey(1, "ledger", 42)).not.toBe(globalLedgerAccountKey(2, "ledger", 42));

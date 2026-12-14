@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.1.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Hide accounting group headings and the group selector in the Global Ledger Add Account popup without changing saved selections or group assignments.",
+      "Start Global Ledger groups collapsed, add Show all and Hide all, and move per-account group assignment into a compact action."
+    ]
+  },
+  {
     "version": "3.1.0",
     "date": "2026-12-14",
     "changes": [

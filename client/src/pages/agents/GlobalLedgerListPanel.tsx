@@ -1,4 +1,6 @@
-import { FolderOpen, Plus, Trash2, Users } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, FolderOpen, FolderInput, Plus, Trash2, Users } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -61,6 +63,25 @@ function AccountRow({ account, selected, groups, busy, formatAmount, onSelect, o
             ) : <p className="mt-0.5 text-xs text-muted-foreground">$0 — settled</p>}
           </div>
         </button>
+        {account.canManage && groups.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" disabled={busy} className="h-8 w-8 shrink-0 text-muted-foreground"
+                aria-label={"Move " + account.name + " to another group"} title="Move to group">
+                <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-w-64">
+              <DropdownMenuLabel>Move to group</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={account.groupId ?? ""} onValueChange={value => {
+                void onMove(account.id, value || null).catch(() => undefined);
+              }}>
+                <DropdownMenuRadioItem value="">Ungrouped</DropdownMenuRadioItem>
+                {groups.map(group => <DropdownMenuRadioItem key={group.id} value={group.id}>{group.name}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {account.canManage && (
           <ConfirmDialog title="Remove from Global Ledger"
             description="This removes the account from the shared Global Ledger for everyone. The actual account and its transactions will remain."
@@ -72,18 +93,6 @@ function AccountRow({ account, selected, groups, busy, formatAmount, onSelect, o
           </ConfirmDialog>
         )}
       </div>
-      {account.canManage && groups.length > 0 && (
-        <label className="mt-2 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          <span className="shrink-0">Group</span>
-          <select className="min-w-0 flex-1 rounded-md border bg-background p-1 text-foreground"
-            aria-label={"Group for " + account.name + " in " + account.sourceCompanyName}
-            value={account.groupId ?? ""} disabled={busy}
-            onChange={event => { void onMove(account.id, event.target.value || null).catch(() => undefined); }}>
-            <option value="">Ungrouped</option>
-            {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-          </select>
-        </label>
-      )}
     </div>
   );
 }
@@ -93,6 +102,24 @@ export function GlobalLedgerListPanel({
   onRemove, onMove, formatAmount, onOpenAddDialog, groups, groupFilter, onGroupFilterChange,
   canManage, canAdd, busy, onManageGroups, legacyCount, onImport, phone = false,
 }: Props) {
+  // Presentation state only. Group visibility never modifies saved accounts or
+  // group assignments. Start collapsed each time the ledger is opened.
+  const [showAll, setShowAll] = useState(false);
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const isExpanded = (id: string) => overrides[id || "ungrouped"] ?? showAll;
+  function setAll(expanded: boolean) {
+    setShowAll(expanded);
+    setOverrides({});
+  }
+  function changeSearch(value: string) {
+    // Reveal matching rows while searching, then restore the collapsed view.
+    setAll(!!value.trim());
+    onSearchChange(value);
+  }
+  function changeGroupFilter(value: string) {
+    setAll(value !== "all" || !!search.trim());
+    onGroupFilterChange(value);
+  }
   const sections = groups.map(group => ({ ...group, accounts: agentAccounts.filter(account => account.groupId === group.id) }))
     .filter(group => group.accounts.length > 0);
   const ungrouped = agentAccounts.filter(account => !account.groupId);
@@ -108,14 +135,24 @@ export function GlobalLedgerListPanel({
         <div className="flex flex-wrap items-center gap-2">
           {canManage && <Button size="sm" variant="outline" disabled={busy} onClick={onManageGroups}><FolderOpen className="h-4 w-4" />Groups</Button>}
           <select className="min-w-0 flex-1 rounded-md border bg-background p-2 text-sm" aria-label="Filter by account group" value={groupFilter}
-            onChange={event => onGroupFilterChange(event.target.value)}>
+            onChange={event => changeGroupFilter(event.target.value)}>
             <option value="all">All groups</option>
             <option value="ungrouped">Ungrouped</option>
             {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
           </select>
         </div>
-        <SearchField value={search} onValueChange={onSearchChange}
+        <SearchField value={search} onValueChange={changeSearch}
           placeholder="Search name, group, amount, company…" data-testid="input-agent-search" />
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => setAll(true)}
+            data-testid="global-ledger-show-all" disabled={!sections.length || sections.every(section => isExpanded(section.id))}>
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />Show all
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setAll(false)}
+            data-testid="global-ledger-hide-all" disabled={!sections.some(section => isExpanded(section.id))}>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />Hide all
+          </Button>
+        </div>
         {canManage && legacyCount > 0 && (
           <ConfirmDialog title="Share your previous account selections?"
             description="These accounts were previously saved only in this browser. Add them to the shared Global Ledger for authorized users?"
@@ -129,11 +166,23 @@ export function GlobalLedgerListPanel({
           !loadError && <EmptyState icon={Users} title={hasAnyAgents ? "No results" : "No accounts yet"}
             description={hasAnyAgents ? "Try a different search or group." : "Use Add Account to select accounts from different companies."} />
         ) : sections.map(section => (
-          <section key={section.id || "ungrouped"}>
-            <h3 className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{section.name} ({section.accounts.length})</h3>
-            <div className="space-y-1">
-              {section.accounts.map(account => <AccountRow key={account.id} account={account} selected={selectedAccountId === account.id}
-                groups={groups} busy={busy} formatAmount={formatAmount} onSelect={onSelect} onRemove={onRemove} onMove={onMove} />)}
+          <section key={section.id || "ungrouped"} className="rounded-lg border">
+            <h3>
+              <button type="button"
+                className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2.5 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-expanded={isExpanded(section.id)} aria-controls={"global-ledger-section-" + (section.id || "ungrouped")}
+                onClick={() => setOverrides(previous => ({ ...previous, [section.id || "ungrouped"]: !isExpanded(section.id) }))}
+                data-testid={"global-ledger-toggle-group-" + (section.id || "ungrouped")}>
+                {isExpanded(section.id) ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />}
+                <span className="min-w-0 flex-1 truncate" title={section.name}>{section.name}</span>
+                <span className="shrink-0 tabular-nums">({section.accounts.length})</span>
+              </button>
+            </h3>
+            <div id={"global-ledger-section-" + (section.id || "ungrouped")} hidden={!isExpanded(section.id)}>
+              {isExpanded(section.id) && <div className="space-y-1 border-t p-1">
+                {section.accounts.map(account => <AccountRow key={account.id} account={account} selected={selectedAccountId === account.id}
+                  groups={groups} busy={busy} formatAmount={formatAmount} onSelect={onSelect} onRemove={onRemove} onMove={onMove} />)}
+              </div>}
             </div>
           </section>
         ))}
