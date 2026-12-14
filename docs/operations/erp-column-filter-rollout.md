@@ -602,6 +602,27 @@ Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are
 
 Focused check: `tests/retail-variant-report-header-filters.test.ts` runs against a migrated PostgreSQL. It checks that rules and header sorts apply before the limit (`limit: 1` still finds the ruled row), that fractional quantities compare as numbers, that Last sale uses the browser's day (a 23:30 UTC sale matches the next day in Beirut only), that facets cover the uncapped report, and that money fields are not in either contract. `tests/ui/retail/retail-reports-variant.test.tsx` checks the `headerFilters`/`timeZone` request, the unchanged CSV URL, the reset on a toolbar change, the empty-rules state and the usable menus at the cap.
 
+### Group 8 closure: invoices, loadings, dispatch batches and dispatch report detail
+
+This closes group 8. Each table is qualified, or excluded with a reason.
+
+- **Invoice directories, proformas and invoice detail.** Covered by "Invoice and proforma directories", "Shipping directories and schedules" and "Verified/finalized invoice read views" above. The remaining invoice tables are excluded:
+  - Bale groups, scanner scans, missing-bale reconciliation, trip finance charges and the invoice charges card are mutation rows; a rule must not hide a row an operator is acting on.
+  - The proforma progress panel and the priority scan list are live scan workspaces; the priority order is meaningful.
+  - The price comparison has its own filter bar.
+  - The financial review and combined invoice are the sign/finalize flow.
+  - Pickers and dialogs are selection workflows, and the V5 editor is an editor.
+- **Loadings and pending invoices (`/factory/sales/loadings`, `/factory/sales/loading/pending`).** The complete-chain reader (`client/src/lib/readCompleteOrderSummary.ts`) now reads the whole chain once more when the first read is inconsistent (a changed total, a repeated ID or a short page). The stable second read is filtered.
+  - A list that changes during both reads keeps every received row visible, shows the incomplete warning and offers no facets. So does a list longer than 100 pages of 250 rows (the reader does not re-read it).
+  - This is the recorded bound; no rule ever runs on an unconfirmed list, so no server snapshot token is needed for correctness.
+- **Dispatch batches (`/factory/dispatch-batches`, `/factory/dispatch-batches/:id`).** The old directory is retired: the route renders the active loading scanner, which is a scan workflow. Batch detail (progress, closed-batch rides, developer scan audit) is covered under "Factory dispatch and production worker drilldowns".
+- **Dispatch report and overview detail (`/factory/sales/loading/dispatch/:orderId...`).**
+  - **Truck trips (new).** The table uses the complete, uncapped order-scoped `loading-dispatches` list. Rules cover Trip, Truck, Created (local day), Scanned bales, Weight (kg) and Status. They apply inside the chosen status tab; the tab counts keep the full list. Operator and driver names are people and are not offered.
+  - **Overview Charges tab (new).** The tab uses the complete order-overview charge list. Rules cover Charge, Ledger account, Applies to and Status. Amount is money and is not offered; the four summary cards keep every charge.
+  - **Excluded as bounded windows:** the report audit list (the last 40 entries), the lifecycle events (LIMIT 100) and the postings preview (the first 8). Each is a recent-activity window, not a complete list. The frozen closure articles live in the lifecycle confirmation dialog, which is part of the close workflow.
+
+Focused check: `tests/ui/factory/invoices/complete-order-summary.test.ts` covers the stable re-read, the twice-changing list and the page ceiling, and the 20 pending-loading/invoice/shipping UI files (695 tests) pass with it. `tests/ui/factory/loading/loading-dispatch-overview.test.tsx` filters truck trips inside a status tab with unchanged tab counts and no operator menu. `tests/ui/factory/loading/dispatch-overview-charges-filters.test.tsx` filters the Charges tab with no amount menu and unchanged summary cards.
+
 ### Factory employee directory — partial group 9
 
 The existing GET `/api/factory/employees` uses the session's Factory/current company, Employee type and non-deleted scope. Its SQL-bounded legacy array declares whether rows were omitted in `X-Has-More`. The directory has its own company/role-scoped cache entry with that completeness metadata; existing payroll picker keys and prefix invalidation remain unchanged. Only a response explicitly reporting `false` enables the shared loaded-row filters. Missing/truncated/failed responses do not produce facets. Employee (name and displayed code), Department and Status are the only allowlisted columns; phone, salaries, balances, actions and repair results are not pickers. Search/status/department toolbar scope and company or role changes reset the rules. Summary KPIs and existing Excel/PDF export continue using the original datasets, not the column-filtered subset.
