@@ -8,7 +8,7 @@
  */
 import React from "react";
 import { renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, type QueryObserverOptions } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -50,7 +50,7 @@ describe("request churn", () => {
       expect(found).toBeDefined();
       return found!;
     });
-    const interval = () => (query.options.refetchInterval as (q: typeof query) => number | false)(query);
+    const interval = () => ((query.options as QueryObserverOptions).refetchInterval as (q: typeof query) => number | false)(query);
 
     for (const [status, expected] of [
       ["running", 2_000],

@@ -92,7 +92,7 @@ describe("Professional Financial Statements", () => {
     await screen.findByText("From 2026-01-01 through 2026-11-30 · USD");
     await page.user.click(screen.getByRole("button", { name: /Export/ }));
     await page.user.click(await screen.findByRole("menuitem", { name: "Export CSV" }));
-    const { rows } = vi.mocked(exportErpReportCsv).mock.calls.at(-1)![0] as { rows: string[][] };
+    const { rows } = vi.mocked(exportErpReportCsv).mock.calls.at(-1)![0];
     expect(rows[0]).toEqual(["PROVISIONAL FINANCIAL STATEMENTS — NOT CERTIFIED"]);
     expect(rows).toContainEqual(["Revenue", "4001 — Sales", "900.00", "450.00"]);
     expect(rows).toContainEqual(["Assets", "Diallo Trading", "600.00", "300.00"]);

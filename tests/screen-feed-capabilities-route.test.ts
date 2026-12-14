@@ -19,12 +19,12 @@ function appForRole(role: string) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    (req as Request & { session: Record<string, unknown> }).session = {
+    Object.assign(req, { session: {
       userId: "42",
       username: "watcher",
       currentRole: role,
       currentCompanyId: 1,
-    };
+    } });
     next();
   });
   registerScreenFeedRoutes(app);
