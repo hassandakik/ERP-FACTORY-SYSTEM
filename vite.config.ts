@@ -36,6 +36,12 @@ const productionNodeEnvPlugin = {
 };
 
 export default defineConfig({
+  define: {
+    __DAKZO_RELEASE_BUILD__: JSON.stringify({
+      commit: process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || "",
+      builtAt: new Date().toISOString(),
+    }),
+  },
   plugins: [
     productionNodeEnvPlugin,
     labelAssetExtractionPlugin(),
