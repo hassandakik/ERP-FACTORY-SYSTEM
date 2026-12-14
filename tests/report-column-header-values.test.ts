@@ -12,8 +12,11 @@ import { stockMovementDrillFields, stockMovementDrillValues } from "../shared/st
 import { locationVoucherFields, locationVoucherValues } from "../shared/locationVoucherHeaders";
 import { hasC0Control, hasXmlUnsafeCharacter } from "../shared/reportBuilder/textSafety";
 
-const read = <F extends string, R>(fields: readonly F[], values: Record<F, (row: R) => string | null>, row: R) =>
-  Object.fromEntries(fields.map((field) => [field, values[field](row)]));
+const read = <F extends string, R>(
+  fields: readonly F[],
+  values: Record<F, (row: R) => string | null>,
+  row: Record<string, unknown>
+) => Object.fromEntries(fields.map((field) => [field, values[field](row as R)]));
 
 describe("container tracking column values", () => {
   it("reads an empty row as no values and missing documents", () => {

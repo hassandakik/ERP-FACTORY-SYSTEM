@@ -116,7 +116,7 @@ describe("Stock Transfers list", () => {
     const picker = await screen.findByRole("dialog", { name: "Status column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "Pending" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-transfer-1")).toBeNull();
     expect(screen.getByTestId("row-transfer-2")).toBeInTheDocument();
     expect(screen.queryByTestId("card-transfer-1")).toBeNull();
@@ -137,7 +137,7 @@ describe("Stock Transfers list", () => {
     await page.user.click(within(toolbar).getByTestId("stock-transfers-status"));
     const picker = await screen.findByRole("dialog", { name: "Status column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(await screen.findByText("Clear or adjust the column filters.")).toBeInTheDocument();
   });
 

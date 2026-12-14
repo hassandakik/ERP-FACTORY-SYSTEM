@@ -77,13 +77,21 @@ describe("dispatch dashboard extracted presentation panels", () => {
   });
   it("retains manual import disclaimer and opens the selected trip", () => {
     const onOpenTrip = vi.fn();
-    render(<DispatchDashboardPoFiles value={value} date={(v) => v ?? "—"} onOpenTrip={onOpenTrip} />);
+    render(
+      <DispatchDashboardPoFiles
+        value={value}
+        filterScope="all"
+        canFilter={false}
+        date={(v) => v ?? "—"}
+        onOpenTrip={onOpenTrip}
+      />
+    );
     expect(screen.getByText(/Not confirmed by Factory/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Open PO export/ }));
     expect(onOpenTrip).toHaveBeenCalledWith(7);
   });
   it("retains empty charges and separate accounting categories", () => {
-    render(<DispatchDashboardCharges value={value} label={label} />);
+    render(<DispatchDashboardCharges value={value} label={label} filterScope="all" canFilter={false} />);
     expect(screen.getByText("No charges recorded.")).toBeTruthy();
     expect(screen.getByText("Trip discounts")).toBeTruthy();
     expect(screen.getByText("Posted internal expenses")).toBeTruthy();

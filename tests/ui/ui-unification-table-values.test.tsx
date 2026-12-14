@@ -5,7 +5,10 @@ import type { ICRequest } from "@/pages/intercompany-requests/IntercompanyReques
 import FactoryRefSacPanel from "@/pages/factory/bales-hub/FactoryRefSacPanel";
 import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import type { RefSacPage } from "@shared/factoryRefSacContracts";
-import { RefSacSalesReportTable, RefSacStockReportTable } from "@/pages/factory/stock-query-workspace/RefSacReportTables";
+import {
+  RefSacSalesReportTable,
+  RefSacStockReportTable,
+} from "@/pages/factory/stock-query-workspace/RefSacReportTables";
 import {
   summarizeRefSacStock,
   type RefSacSaleRow,
@@ -84,7 +87,12 @@ it("keeps REF SAC kilogram scales and signed USD amounts exact when grouping lar
 
 it("filters REF SAC stock and sales before paging, without USD pickers", async () => {
   const user = userEvent.setup();
-  const second: RefSacStockRow = { ...stock, productId: stock.productId + 1, productName: "Second sack", articleCode: "SEC" };
+  const second: RefSacStockRow = {
+    ...stock,
+    productId: stock.productId + 1,
+    productName: "Second sack",
+    articleCode: "SEC",
+  };
   renderWithProviders(
     <>
       <RefSacStockReportTable report={{ ...report, stock: [stock, second] }} />
@@ -97,7 +105,7 @@ it("filters REF SAC stock and sales before paging, without USD pickers", async (
   const picker = await screen.findByRole("dialog", { name: "Article code column filter" });
   await user.click(within(picker).getByRole("button", { name: "Deselect all" }));
   await user.click(await within(picker).findByRole("checkbox", { name: "SEC" }));
-  await user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+  await user.click(within(picker).getByRole("button", { name: "Apply" }));
   expect(await screen.findByTestId("ref-sac-stock-filtered")).toHaveTextContent("Showing 1 of 2");
   expect(screen.getByText("Second sack")).toBeInTheDocument();
   expect(screen.queryByText(stock.productName)).not.toBeInTheDocument();

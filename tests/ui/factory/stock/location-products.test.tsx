@@ -101,7 +101,7 @@ describe("Location inventory products", () => {
     const filter = await screen.findByRole("dialog", { name: "Bales column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "0" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
     expect(regularRows()).toEqual(["JacketsJK-1"]);
   });
 

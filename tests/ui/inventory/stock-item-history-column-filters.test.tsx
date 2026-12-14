@@ -15,7 +15,7 @@ import { renderPage } from "../pageHarness";
 
 // Spy on the workbook writer (no module mock): the export still builds its sheets.
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
-beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
 const YEAR = new Date().getFullYear();
 const ITEM = { id: 11, code: "A1", name: "Apple", uom: "BL" };
@@ -202,7 +202,7 @@ describe("Stock item month voucher column filters", () => {
     const picker = await openPicker(page, "stock-history-vouchers-desktop-vchType", "Vch Type");
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "POS Sale" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => expect(desktopRows()).not.toContain("row-txn-1"));
     expect(desktopRows()).toEqual(expect.arrayContaining(["row-txn-0", "row-txn-2"]));

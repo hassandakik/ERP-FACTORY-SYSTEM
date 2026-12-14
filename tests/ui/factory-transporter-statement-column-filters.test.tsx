@@ -35,7 +35,7 @@ it("filters the transporter statement by type and keeps balances, totals and the
   const filter = await screen.findByRole("dialog", { name: "Type column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "Charge" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   const hidden = screen.getByTestId("row-transporter-tx-2");
   expect(hidden).toHaveClass("hidden", "print:table-row");

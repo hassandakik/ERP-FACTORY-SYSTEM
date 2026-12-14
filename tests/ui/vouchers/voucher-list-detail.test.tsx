@@ -136,7 +136,7 @@ describe("Voucher detail", () => {
     const filter = await screen.findByRole("dialog", { name: "Name of Item column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "Sugar 50kg" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.queryByText("Rice 25kg")).toBeNull();
     expect(screen.getByText("Sugar 50kg")).toBeInTheDocument();

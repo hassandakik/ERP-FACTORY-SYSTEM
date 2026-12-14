@@ -17,7 +17,7 @@ import { CLOSING_GROUP_ITEMS, CLOSING_SUMMARY, OPENING_GROUP_ITEMS, OPENING_SUMM
 
 // Spy on the workbook writer (no module mock): the export still builds its sheets.
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
-beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
 type Page = ReturnType<typeof renderPage>;
 
@@ -36,7 +36,7 @@ async function keepOnly(page: Page, testId: string, label: string, value: string
   const dialog = await picker(page, testId, label);
   await page.user.click(within(dialog).getByRole("button", { name: "Deselect all" }));
   await page.user.click(await within(dialog).findByRole("checkbox", { name: value }));
-  await page.user.click(within(dialog).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }
 async function exportedRows(page: Page) {
   excel.exportOperationalWorkbook.mockClear();
