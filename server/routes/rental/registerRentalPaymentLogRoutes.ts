@@ -12,7 +12,7 @@ import { rentalActionInput } from "./rentalWriteRouteSchemas";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, propertyContracts, propertyPayments, propertyUnits } from "@shared/schema";
 import { getClientDate } from "../../lib/dateUtils";
-import { isPropertiesReceiptAccountType } from "../../services/rental/rentalCashboxPolicy";
+import { isRentalAccountPickerTypeAllowed } from "../../services/rental/rentalCashboxPolicy";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 
 export function registerRentalPaymentLogRoutes(
@@ -36,8 +36,9 @@ export function registerRentalPaymentLogRoutes(
             isNull(ledgerAccounts.deletedAt)
           )
         );
-      const receiptAccounts =
-        module === "PROPERTIES" ? accts.filter((a) => isPropertiesReceiptAccountType(a.accountType)) : accts;
+      const receiptAccounts = accts.filter((a) =>
+        isRentalAccountPickerTypeAllowed(module, req.query.purpose, a.accountType)
+      );
       res.json(receiptAccounts.sort((a, b) => a.name.localeCompare(b.name)));
     } catch (e: unknown) {
       res.status(500).json({ message: getErrorMessage(e) });

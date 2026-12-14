@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PROPERTIES_RENT_CASH_CODE,
   isPropertiesReceiptAccountType,
+  isRentalAccountPickerTypeAllowed,
   propertiesRentCashboxSetupValues,
   shouldRunRentalAutoTransfer,
 } from "../server/services/rental/rentalCashboxPolicy";
@@ -32,12 +33,20 @@ describe("Properties rent cashbox policy", () => {
     expect(second.openingBalance).toBe("0");
   });
 
-  it("accepts only cash, bank and asset receipt destinations", () => {
+  it("keeps the default Properties cashbox picker limited to cash, bank and asset accounts", () => {
     for (const type of ["Cash", "Bank", "Asset"]) {
       expect(isPropertiesReceiptAccountType(type)).toBe(true);
     }
     for (const type of ["Liability", "Income", "Expense", "Equity", ""]) {
       expect(isPropertiesReceiptAccountType(type)).toBe(false);
+    }
+  });
+  it("allows every account type specifically for Properties rent payments", () => {
+    for (const type of ["Cash", "Bank", "Asset", "Liability", "Income", "Expense", "Equity", "Accounts Receivable", "Accounts Payable"]) {
+      expect(isRentalAccountPickerTypeAllowed("PROPERTIES", "rent-payment", type)).toBe(true);
+      expect(isRentalAccountPickerTypeAllowed("PROPERTIES", undefined, type)).toBe(isPropertiesReceiptAccountType(type));
+      expect(isRentalAccountPickerTypeAllowed("ERP", undefined, type)).toBe(true);
+      expect(isRentalAccountPickerTypeAllowed("FACTORY", undefined, type)).toBe(true);
     }
   });
 });
