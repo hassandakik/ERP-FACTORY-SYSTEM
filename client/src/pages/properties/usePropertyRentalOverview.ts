@@ -8,6 +8,12 @@ import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRent
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 
+/** One cache entry per company for the warehouse rent and cash balance card. */
+const currentBalanceKey = (companyId?: number) => [
+  API.properties.rentalPayments.path,
+  { companyId, view: "warehouse-balance-summary" },
+];
+
 export function usePropertyRentalOverview(
   {
     units,
@@ -77,10 +83,7 @@ export function usePropertyRentalOverview(
   const scopedSnapshot =
     showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: [
-      API.properties.rentalPayments.path,
-      { companyId: selectedCompany?.id, view: "warehouse-balance-summary" },
-    ],
+    queryKey: currentBalanceKey(selectedCompany?.id),
     enabled: showHistoricalPaid && !!selectedCompany?.id,
     queryFn: async () => {
       const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);

@@ -1,10 +1,53 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import { buildSackInvoiceBatch, parseSackCommercialInvoice, validSackInvoiceBatch } from "./retailSackCommercialInvoice";
+import {
+  buildSackInvoiceBatch,
+  parseSackCommercialInvoice,
+  validSackInvoiceBatch,
+} from "./retailSackCommercialInvoice";
 import type { SackManagementModel } from "./useSackManagement";
 
 const usd = (value: number) => "USD " + value.toFixed(2);
+
+type InvoiceSack = NonNullable<SackManagementModel["invoiceBatch"]>["sacks"][number];
+type SackField = "sackReference" | "name";
+
+/** One editable row per physical sack: its barcode and name, article and allocated landed cost. */
+function SackInvoiceTable({
+  sacks,
+  disabled,
+  onEdit,
+}: {
+  sacks: readonly InvoiceSack[];
+  disabled: boolean;
+  onEdit: (index: number, field: SackField, value: string) => void;
+}) {
+  const editor = (field: SackField, label: string, maxLength: number) => (sack: InvoiceSack, index: number) => (
+    <Input
+      aria-label={`${label} for sack ${index + 1}`}
+      value={sack[field]}
+      maxLength={maxLength}
+      disabled={disabled}
+      onChange={(event) => onEdit(index, field, event.currentTarget.value)}
+    />
+  );
+  return (
+    <DataTable
+      rows={sacks}
+      rowKey={(_sack, index) => index}
+      maxHeight="20rem"
+      columns={[
+        { id: "number", header: "#", cell: (_sack, index) => index + 1 },
+        { id: "barcode", header: "Sack barcode", cell: editor("sackReference", "Barcode", 100) },
+        { id: "name", header: "Sack item name", cell: editor("name", "Name", 240) },
+        { id: "article", header: "Article", cell: (sack) => sack.articleCode },
+        { id: "cost", header: "Landed cost", numeric: true, cell: (sack) => usd(sack.allocatedCents / 100) },
+      ]}
+    />
+  );
+}
 
 export function SackCommercialInvoiceImport({ model }: { model: SackManagementModel }) {
   const [error, setError] = useState("");
@@ -33,19 +76,22 @@ export function SackCommercialInvoiceImport({ model }: { model: SackManagementMo
       setContentsBusy(false);
     }
   }
-  function editSack(index: number, field: "sackReference" | "name", value: string) {
-    setInvoiceBatch((previous) => previous && ({
-      ...previous,
-      sacks: previous.sacks.map((sack, i) => i === index ? { ...sack, [field]: value } : sack),
-    }));
+  function editSack(index: number, field: SackField, value: string) {
+    setInvoiceBatch(
+      (previous) =>
+        previous && {
+          ...previous,
+          sacks: previous.sacks.map((sack, i) => (i === index ? { ...sack, [field]: value } : sack)),
+        }
+    );
   }
   const invoice = invoiceBatch?.invoice;
   return (
     <section className="space-y-2 rounded-md border p-3">
       <h4 className="font-medium">Import commercial invoice by sack</h4>
       <p className="text-sm text-muted-foreground">
-        Every quantity on the invoice becomes a separate physical sack. Each sack has its own barcode,
-        name and allocated cost. Add its actual retail pieces after saving.
+        Every quantity on the invoice becomes a separate physical sack. Each sack has its own barcode, name and
+        allocated cost. Add its actual retail pieces after saving.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -59,55 +105,43 @@ export function SackCommercialInvoiceImport({ model }: { model: SackManagementMo
             if (file) void load(file);
           }}
         />
-        {invoiceBatch && <Button variant="outline" disabled={disabled} onClick={() => setInvoiceBatch(null)}>Clear invoice</Button>}
+        {invoiceBatch && (
+          <Button variant="outline" disabled={disabled} onClick={() => setInvoiceBatch(null)}>
+            Clear invoice
+          </Button>
+        )}
       </div>
       {reading && <p>Reading invoice…</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
       {invoice && invoiceBatch && (
         <>
-          <p className="text-sm font-medium">{invoice.reference} · {invoice.date} · {invoiceBatch.sacks.length} separate sacks</p>
+          <p className="text-sm font-medium">
+            {invoice.reference} · {invoice.date} · {invoiceBatch.sacks.length} separate sacks
+          </p>
           <p className="text-sm">
             Goods {usd(invoice.subtotal)} · Charges {usd(invoice.charges)} · Total <strong>{usd(invoice.total)}</strong>
           </p>
           {source === "factory" ? (
             <p className="text-sm text-muted-foreground">
-              For Factory invoices, find and reserve each physical bale by its actual barcode below.
-              The verified Factory cost is authoritative. Do not book the same invoice again as an external purchase.
+              For Factory invoices, find and reserve each physical bale by its actual barcode below. The verified
+              Factory cost is authoritative. Do not book the same invoice again as an external purchase.
             </p>
           ) : (
             <>
-              <div className="max-h-80 overflow-auto rounded border">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-background">
-                    <tr>
-                      <th className="p-2 text-start">#</th>
-                      <th className="p-2 text-start">Sack barcode</th>
-                      <th className="p-2 text-start">Sack item name</th>
-                      <th className="p-2 text-start">Article</th>
-                      <th className="p-2 text-end">Landed cost</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoiceBatch.sacks.map((sack, index) => (
-                      <tr key={index} className="border-t">
-                        <td className="p-2">{index + 1}</td>
-                        <td className="p-1">
-                          <Input aria-label={"Barcode for sack " + (index + 1)} value={sack.sackReference} maxLength={100} disabled={disabled} onChange={(event) => editSack(index, "sackReference", event.currentTarget.value)} />
-                        </td>
-                        <td className="p-1">
-                          <Input aria-label={"Name for sack " + (index + 1)} value={sack.name} maxLength={240} disabled={disabled} onChange={(event) => editSack(index, "name", event.currentTarget.value)} />
-                        </td>
-                        <td className="p-2">{sack.articleCode}</td>
-                        <td className="p-2 whitespace-nowrap text-end">{usd(sack.allocatedCents / 100)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {!validSackInvoiceBatch(invoiceBatch) && <p role="alert" className="text-sm text-destructive">Enter a valid name and a unique barcode for each sack.</p>}
+              <SackInvoiceTable sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
+              {!validSackInvoiceBatch(invoiceBatch) && (
+                <p role="alert" className="text-sm text-destructive">
+                  Enter a valid name and a unique barcode for each sack.
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
-                Edit the generated barcodes to match your physical sacks if needed. Additional charges are allocated by goods value.
-                Choose the supplier and receiving location below, then import all sacks together. Each draft can be confirmed separately.
+                Edit the generated barcodes to match your physical sacks if needed. Additional charges are allocated by
+                goods value. Choose the supplier and receiving location below, then import all sacks together. Each
+                draft can be confirmed separately.
               </p>
             </>
           )}
