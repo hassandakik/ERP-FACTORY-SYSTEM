@@ -6,6 +6,7 @@
  * zero-downtime deploys don't leave zombie connections. The pool closes only
  * after in-flight requests drain (see registerGracefulShutdown).
  */
+import { execSync } from "node:child_process";
 import type { Server } from "node:http";
 import { pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -33,7 +34,6 @@ export function listenWithRetry(server: Server, port: number, onListening: () =>
     if (err.code === "EADDRINUSE") {
       logger.warn(`Port ${port} in use — killing zombie process and retrying...`);
       try {
-        const { execSync } = require("child_process");
         execSync(`fuser -k ${port}/tcp`, { stdio: "ignore" });
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.

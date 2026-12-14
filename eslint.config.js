@@ -176,6 +176,10 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-interface": "error",
       "@typescript-eslint/no-empty-object-type": "error",
       "@typescript-eslint/no-unsafe-function-type": "error",
+      // ESM throughout: import Node builtins and packages statically. The
+      // server bundle's require shim (scripts/build-server.mjs) exists only for
+      // bundled CommonJS dependencies, not for application code.
+      "@typescript-eslint/no-require-imports": "error",
       // See noDangerouslySetInnerHTML above.
       "no-restricted-syntax": ["error", noDangerouslySetInnerHTML],
 
@@ -195,11 +199,6 @@ export default tseslint.config(
       // Empty functions (noop callbacks, empty catch handlers) are intentional
       // in many places. Not enabled to avoid a broad, low-signal cleanup.
       "@typescript-eslint/no-empty-function": "off",
-      // The ESM server bundle deliberately keeps a `require` shim for lazy,
-      // optional module loads (arabic-reshaper / bidi-js inside try/catch) and
-      // inline Node builtins; converting those to static imports would change
-      // their graceful-degradation behaviour. See the build shim.
-      "@typescript-eslint/no-require-imports": "off",
       // Client code logs to console in offline/debug paths; routing those
       // through a client logger is a separate instrumentation migration.
       "no-console": "off",

@@ -1,4 +1,8 @@
 // Extracted from ./statement-pdf.ts: a stage of statement-pdf.
+import arabicReshaper from "arabic-reshaper";
+import bidiFactory from "bidi-js";
+import { get as httpGet, type IncomingMessage } from "node:http";
+import { get as httpsGet } from "node:https";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -174,15 +178,13 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
   if (logoUrl) {
     try {
       logoBuffer = await new Promise<Buffer>((resolve, reject) => {
-        const proto = logoUrl.startsWith("https") ? require("https") : require("http");
-        proto
-          .get(logoUrl, (r: import("http").IncomingMessage) => {
-            const parts: Buffer[] = [];
-            r.on("data", (d: Buffer) => parts.push(d));
-            r.on("end", () => resolve(Buffer.concat(parts)));
-            r.on("error", reject);
-          })
-          .on("error", reject);
+        const get = logoUrl.startsWith("https") ? httpsGet : httpGet;
+        get(logoUrl, (r: IncomingMessage) => {
+          const parts: Buffer[] = [];
+          r.on("data", (d: Buffer) => parts.push(d));
+          r.on("end", () => resolve(Buffer.concat(parts)));
+          r.on("error", reject);
+        }).on("error", reject);
       });
     } catch {
       logoBuffer = null;
@@ -210,13 +212,10 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
 
   // ── Arabic reshaper ──
   let custConvAr: ((t: string) => string) | null = null;
-  let custBidi: {
-    getEmbeddingLevels: (t: string, d: string) => unknown;
-    getReorderedString: (t: string, l: unknown) => string;
-  } | null = null;
+  let custBidi: ReturnType<typeof bidiFactory> | null = null;
   try {
-    custConvAr = require("arabic-reshaper").convertArabic;
-    custBidi = require("bidi-js")();
+    custConvAr = arabicReshaper.convertArabic;
+    custBidi = bidiFactory();
   } catch {
     // Failure here is non-fatal and the surrounding flow continues deliberately.
   }
