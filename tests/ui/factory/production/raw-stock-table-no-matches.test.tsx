@@ -33,7 +33,7 @@ it("hides sources with no free balance and says when a rule hides every source",
   await user.click(screen.getByTestId("factory-raw-stock-desktop-source"));
   const filter = await screen.findByRole("dialog", { name: "Source / Supplier column filter" });
   await user.click(within(filter).getByRole("button", { name: "Deselect all" }));
-  await user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   await waitFor(() => expect(screen.getAllByText("No sources match the column filters.")).toHaveLength(2));
   expect(screen.queryByText("All sources currently have a zero free balance.")).toBeNull();

@@ -73,8 +73,8 @@ describe("shared ExcelDataTable", () => {
     harness(loaded("company-a"));
     fireEvent.click(screen.getByRole("button", { name: "Filter Name" }));
     const menu = within(await screen.findByRole("dialog", { name: "Name column filter" }));
-    fireEvent.click(menu.getByRole("button", { name: "Deselect all", exact: true }));
-    fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(menu.getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-1")).toBeNull();
     expect(screen.getByRole("button", { name: "Filter Name (filtered)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear all column filters" }));
@@ -84,8 +84,8 @@ describe("shared ExcelDataTable", () => {
     const page = harness(loaded("company-a"));
     fireEvent.click(screen.getByRole("button", { name: "Filter Name" }));
     const menu = within(await screen.findByRole("dialog", { name: "Name column filter" }));
-    fireEvent.click(menu.getByRole("button", { name: "Deselect all", exact: true }));
-    fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(menu.getByRole("button", { name: "Apply" }));
     page.rerender(loaded("company-b"));
     expect(screen.getByTestId("row-1")).toBeInTheDocument();
     page.rerender(loaded("company-a"));
@@ -129,8 +129,8 @@ describe("shared ExcelDataTable", () => {
     expect(screen.getByText("Showing 1 of 100 matching records")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Filter Name" }));
     const menu = within(await screen.findByRole("dialog", { name: "Name column filter" }));
-    fireEvent.click(menu.getByRole("button", { name: "Deselect all", exact: true }));
-    fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(menu.getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-1")).toBeNull();
     expect(screen.getByText("Updating filtered records…")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear all column filters" }));

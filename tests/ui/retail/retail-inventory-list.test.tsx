@@ -29,7 +29,7 @@ describe("Retail inventory list", () => {
     const picker = await screen.findByRole("dialog", { name: "Product column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: ZARA.name }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() =>
       expect(page.api.callsTo("GET", "/api/retail/products-page").at(-1)?.query.get("headerFilters")).toContain(
         '"product"'

@@ -52,7 +52,7 @@ describe("Dispatch batch detail", () => {
     const picker = await screen.findByRole("dialog", { name: "Article column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "SHIRT-A" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-progress-KIDS")).toBeNull();
     expect(screen.getByTestId("text-total-bales")).toHaveTextContent("3");
     expect(screen.getByTestId("row-ride-5")).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("Dispatch batch detail", () => {
     const picker = await screen.findByRole("dialog", { name: "# column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "2" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-ride-5")).toBeNull();
     expect(screen.getByTestId("row-ride-6")).toBeInTheDocument();
     expect(screen.getByTestId("text-total-rides")).toHaveTextContent("2");

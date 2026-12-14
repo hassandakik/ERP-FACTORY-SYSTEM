@@ -85,7 +85,7 @@ describe("Location vouchers", () => {
     const picker = await screen.findByRole("dialog", { name: "Vch Type column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "Production" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByText("Opening Balance")).toBeInTheDocument();
     expect(screen.getByText("PRD-2 Bagging")).toBeInTheDocument();

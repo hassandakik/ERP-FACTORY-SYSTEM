@@ -32,7 +32,7 @@ describe("Shipping board: complete active list", () => {
     const dialog = await screen.findByRole("dialog", { name: "Invoice # column filter" });
     await page.user.click(within(dialog).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(dialog).findByRole("checkbox", { name: "INV-102" }));
-    await page.user.click(within(dialog).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryAllByTestId(/^row-record-/)).toHaveLength(1));
     expect(within(screen.getByTestId(/^row-record-/)).getByText("INV-102")).toBeInTheDocument();
   });

@@ -135,7 +135,7 @@ describe("Factory in-stock bale list", () => {
     const filter = within(await screen.findByRole("dialog", { name: "Status column filter" }));
     await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
     await page.user.click(filter.getByRole("checkbox", { name: "Reserved" }));
-    await page.user.click(filter.getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(filter.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByTestId("row-bale-R-1")).not.toBeInTheDocument());
     expect(screen.queryByTestId("row-bale-R-2")).not.toBeInTheDocument();
     expect(screen.getByTestId("row-bale-R-3")).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe("Factory in-stock bale list", () => {
     await page.user.click(screen.getByTestId("factory-stock-bales-desktop-status"));
     const filter = within(await screen.findByRole("dialog", { name: "Status column filter" }));
     await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
-    await page.user.click(filter.getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(filter.getByRole("button", { name: "Apply" }));
     expect(await screen.findByText("No bales match the column filters.")).toBeInTheDocument();
     expect(screen.queryByTestId("row-bale-R-1")).not.toBeInTheDocument();
   });

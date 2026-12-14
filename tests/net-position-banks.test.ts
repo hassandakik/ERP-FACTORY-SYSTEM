@@ -125,7 +125,7 @@ async function call(route: string, req: Record<string, unknown>) {
     }
     await handler(request, res);
   };
-  const { currentCompanyId } = request.session as { currentCompanyId: number };
+  const { currentCompanyId } = (request as { session: { currentCompanyId: number } }).session;
   await asCompany(currentCompanyId, () => dispatch(0));
   return { statusCode, body, ended };
 }
@@ -323,7 +323,7 @@ describe("banks in every dated net position", () => {
     expect(body).toBeUndefined();
     expect(ended).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(ended!);
+    await workbook.xlsx.load(ended! as unknown as Parameters<typeof workbook.xlsx.load>[0]);
     const cells = (sheet: string) => {
       const rows: unknown[][] = [];
       workbook.getWorksheet(sheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));

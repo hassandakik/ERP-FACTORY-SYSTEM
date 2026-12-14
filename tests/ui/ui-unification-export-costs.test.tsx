@@ -182,7 +182,7 @@ it("applies complete-list container headers to cards and the filtered workbook w
   const filter = await screen.findByRole("dialog", { name: "Container column filter" });
   await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await userEvent.click(within(filter).getByRole("checkbox", { name: "Shipment ERP" }));
-  await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await userEvent.click(within(filter).getByRole("button", { name: "Apply" }));
 
   expect(screen.getByText(/Showing 1 of 2 toolbar-matched containers/)).toBeInTheDocument();
   expect(screen.getByTestId("text-total-containers")).toHaveTextContent("2");
@@ -200,7 +200,7 @@ it("applies complete-list container headers to cards and the filtered workbook w
   const offloadedDate = await within(dates).findByRole("checkbox", { name: "2026-11-20" });
   await userEvent.click(within(dates).getByRole("button", { name: "Deselect all" }));
   await userEvent.click(offloadedDate);
-  await userEvent.click(within(dates).getByRole("button", { name: "Apply", exact: true }));
+  await userEvent.click(within(dates).getByRole("button", { name: "Apply" }));
   expect(screen.getByText("Excluded ERP")).toBeInTheDocument();
 });
 
@@ -330,7 +330,7 @@ describe("Container and stock-on-the-way column rules", () => {
     const filter = await screen.findByRole("dialog", { name: "Container column filter" });
     await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await userEvent.click(within(filter).getByRole("checkbox", { name: "Shipment SP" }));
-    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByTestId("row-sp-container-21")).toBeInTheDocument();
     expect(screen.queryByTestId("row-sp-container-22")).toBeNull();
@@ -368,7 +368,7 @@ describe("Container and stock-on-the-way column rules", () => {
     const filter = await screen.findByRole("dialog", { name: "Grade column filter" });
     await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await userEvent.click(within(filter).getByRole("checkbox", { name: "B" }));
-    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => expect(result.current.filteredItems.map((item) => item.stockItemName)).toEqual(["Other wool"]));
     expect(result.current.totalQuantity).toBe(7);

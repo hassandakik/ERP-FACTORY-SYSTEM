@@ -88,7 +88,7 @@ describe("Factory customer statement", () => {
     const filter = await screen.findByRole("dialog", { name: "Type column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "INVOICE" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.queryByTestId("row-balance-2")).toBeNull();
     expect(screen.queryByTestId("row-balance-ve-3")).toBeNull();

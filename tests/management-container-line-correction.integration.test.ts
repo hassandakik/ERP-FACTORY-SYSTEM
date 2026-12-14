@@ -164,7 +164,7 @@ describe("closed container purchase line corrections", () => {
       const supplierBefore = await supplierBalance(w, c.sup);
 
       // +5 on 10 units = 50: 2 returned (10), 4 on hand (20), 4 sold (20).
-      const up = await correct("65", 0);
+      const up = (await correct("65", 0)) as Awaited<ReturnType<typeof correct>> & { voucherId: number; date: string };
       expect(up).toMatchObject({
         changed: true,
         revision: 1,
@@ -238,7 +238,7 @@ describe("closed container purchase line corrections", () => {
       const c = await containerWorld(w);
       await closeBooks(w, "2026-01-31");
       const actor = { role: "Admin", userId: w.userId, username: w.username };
-      const result = await db.transaction((tx) =>
+      const result = (await db.transaction((tx) =>
         correctClosedOffloadCostTx(tx, {
           companyId: w.companyId,
           offloadId: c.offload,
@@ -249,7 +249,7 @@ describe("closed container purchase line corrections", () => {
           expectedRevision: 0,
           allocations: [{ stockItemId: c.item, locationId: w.locationId, quantity: "4" }],
         })
-      );
+      )) as Awaited<ReturnType<typeof correctClosedOffloadCostTx>> & { date: string };
       // 50 over 10 units: 2 returned (10), 4 on hand (20), 4 sold (20).
       expect(result).toMatchObject({
         changed: true,

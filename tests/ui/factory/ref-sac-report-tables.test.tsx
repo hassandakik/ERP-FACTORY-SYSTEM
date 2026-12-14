@@ -76,7 +76,7 @@ async function hideEveryValue(user: ReturnType<typeof userEvent.setup>, testId: 
   await user.click(await screen.findByTestId(testId));
   const dialog = await screen.findByRole("dialog", { name: `${label} column filter` });
   await user.click(within(dialog).getByRole("button", { name: "Deselect all" }));
-  await user.click(within(dialog).getByRole("button", { name: "Apply", exact: true }));
+  await user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }
 
 describe("REF SAC report tables", () => {
