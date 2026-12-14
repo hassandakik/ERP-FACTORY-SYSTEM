@@ -418,22 +418,29 @@ export async function confirmSackIntake(
   raw: unknown
 ) {
   const input = confirmSackIntakeSchema.parse(raw);
+  return db.transaction((tx) => confirmSackIntakeTx(tx, companyId, operationId, actor, input));
+}
+
+export async function confirmSackIntakeTx(
+  tx: DbTransaction,
+  companyId: number,
+  operationId: number,
+  actor: RetailJournalActor,
+  input: z.infer<typeof confirmSackIntakeSchema>
+) {
   const book = "bookSourcePayable" in input;
   const adopt = "adoptPayableVoucherId" in input ? input.adoptPayableVoucherId : null;
   const mode = book ? "book" : adopt !== null ? "adopt" : "confirm";
-
-  return db.transaction(async (tx) => {
-    const request = { tx, companyId, operationId, actor, expectedVersion: input.expectedVersion, book, adopt, mode };
-    const row = await lockIntake(request);
-    if (isConfirmationReplay(row, request)) return replayConfirmation(request, row);
-    const meta = readDraftMetadata(row, request);
-    const intake = { ...request, row, meta };
-    await verifyOriginalPayable(intake);
-    const supplier = await lockReceiptParties(intake);
-    const invoiceReference = await readInvoiceReference(intake, supplier);
-    await assertReceiptUnclaimed(intake, invoiceReference);
-    await assertReceiptDate(intake);
-    const payable = await confirmPayable(intake);
-    return saveConfirmedReceipt(intake, invoiceReference, payable);
-  });
+  const request = { tx, companyId, operationId, actor, expectedVersion: input.expectedVersion, book, adopt, mode };
+  const row = await lockIntake(request);
+  if (isConfirmationReplay(row, request)) return replayConfirmation(request, row);
+  const meta = readDraftMetadata(row, request);
+  const intake = { ...request, row, meta };
+  await verifyOriginalPayable(intake);
+  const supplier = await lockReceiptParties(intake);
+  const invoiceReference = await readInvoiceReference(intake, supplier);
+  await assertReceiptUnclaimed(intake, invoiceReference);
+  await assertReceiptDate(intake);
+  const payable = await confirmPayable(intake);
+  return saveConfirmedReceipt(intake, invoiceReference, payable);
 }

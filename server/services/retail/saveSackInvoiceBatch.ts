@@ -8,6 +8,8 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
 import { sackIntakeDraftSchema, saveSackIntakeDraftTx } from "./retailSackIntakeDraft";
 
+import { confirmSackIntakeTx } from "./confirm-sack-intake/confirmSackIntake";
+
 const cents = z.number().int().min(0).max(MAX_SACK_INVOICE_CENTS);
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const sackInvoiceBatchSchema = z.strictObject({
@@ -97,6 +99,15 @@ export async function saveSackInvoiceBatch(companyId: number, userId: string, ra
       });
       if (result.replayed) throw Error("Sack invoice draft identity already exists");
       operationIds.push(result.operationId);
+    }
+    // No contents or sellable stock are submitted here. The original receipt
+    // engine posts pending inventory and the supplier credit in this same
+    // transaction, so the batch is never left partly posted.
+    for (const operationId of operationIds) {
+      await confirmSackIntakeTx(tx, companyId, operationId, { userId }, {
+        expectedVersion: 0,
+        confirmNewPayable: true,
+      });
     }
     return { operationId: operationIds[0], operationIds, count: operationIds.length, replayed: false };
   });
