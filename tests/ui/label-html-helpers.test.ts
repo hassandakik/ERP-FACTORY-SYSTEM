@@ -1,22 +1,15 @@
 /**
- * Small label helpers that the print layouts depend on: brand banner
- * detection, priority-text escaping, and the legacy Pressing/Production logo
- * that falls back to the HMD text when a label has no priority colour.
+ * Small label helpers that the print layouts depend on: priority-text
+ * escaping, and the legacy Pressing/Production logo that falls back to the HMD text when a label has no priority colour.
  */
 import {
   escapePriorityText,
   formatLabelNum,
-  isBrandUrl,
   renderLegacyPriorityLogo,
   resolvePriorityLabelColor,
 } from "@/lib/labelHtmlHelpers";
 
 describe("label html helpers", () => {
-  it("treats only bundled /labels/ images as brand banners", () => {
-    expect(isBrandUrl("/labels/hmd-green.jpg")).toBe(true);
-    expect(isBrandUrl("https://cdn.example.test/logo.png")).toBe(false);
-  });
-
   it("escapes markup in priority text and prints missing values as empty", () => {
     expect(escapePriorityText(`<b>"A&B"</b> 'x'`)).toBe("&lt;b&gt;&quot;A&amp;B&quot;&lt;/b&gt; &#39;x&#39;");
     expect(escapePriorityText(null)).toBe("");
