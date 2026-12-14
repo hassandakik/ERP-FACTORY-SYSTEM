@@ -22900,7 +22900,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3407,
+      "total": 3406,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -23195,7 +23195,7 @@
         "client/src/pages/factory/bales-hub/FactoryRefSacPanel.tsx": 1,
         "client/src/pages/factory/bales-hub/customerLoadingAvailability.ts": 1,
         "client/src/pages/factory/bales-hub/invalidateRefSacReports.ts": 3,
-        "client/src/pages/factory/bales-hub/useCustomerLoadingActions.ts": 4,
+        "client/src/pages/factory/bales-hub/useCustomerLoadingActions.ts": 3,
         "client/src/pages/factory/bales-hub/useCustomerLoadingData.ts": 7,
         "client/src/pages/factory/baleshistory/BalesHistorySection.tsx": 2,
         "client/src/pages/factory/baleshistory/useBalesHistoryBulkMutations.ts": 5,
