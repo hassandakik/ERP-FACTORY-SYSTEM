@@ -1,6 +1,7 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useQuery } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
+import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
@@ -89,7 +90,11 @@ export function usePropertyRentalOverview(
       return response.json();
     },
     staleTime: 0,
+    refetchOnMount: "always",
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: visibleTabInterval(30_000),
+    refetchIntervalInBackground: false,
   });
   const currentRentAndCashBalance = currentBalance.isError ? null : currentBalance.data?.rentAndCashBalance ?? null;
   const rentAndCashReady = currentRentAndCashBalance !== null;
