@@ -115,7 +115,12 @@ export function SalesReportBySaleView({
                             <TableCell className="py-1 w-6"></TableCell>
                             <TableCell className="py-1 ps-6 text-muted-foreground">
                               {href ? (
-                                <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
+                                <a
+                                  href={href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary underline-offset-4 hover:underline"
+                                >
                                   {item.stockItemName}
                                 </a>
                               ) : (
@@ -264,7 +269,12 @@ export function SalesReportBySaleView({
                         <div key={item.id} className="text-xs p-1 border-b last:border-b-0">
                           <div className="font-medium">
                             {href ? (
-                              <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary underline-offset-4 hover:underline"
+                              >
                                 {item.stockItemName}
                               </a>
                             ) : (
