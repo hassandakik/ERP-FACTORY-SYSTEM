@@ -17,6 +17,7 @@ import {
   generateEmptyPdf,
   generateExcel,
   generatePdf,
+  type MixSourceRow,
   type SupplierUsageBaleRow,
   type SupplierUsageSummaryRow,
 } from "../server/routes/factory-reports/_helpers";
@@ -145,9 +146,10 @@ describe("supplier usage report — Excel", () => {
   const containerMap = new Map<number, unknown>([[1, { containerNumber: "MSKU1234567" }]]);
   const supplierMap = new Map<number, unknown>([[1, { name: "Northern Mills" }]]);
   const allMixSources = [
-    { baleId: 91, containerId: 1, supplierId: 1, weightKg: 60 },
-    { baleId: 91, containerId: 1, supplierId: 1, weightKg: 40 },
-  ];
+    // The mix-source sheet reads the container and weight; weights arrive as numeric strings.
+    { containerId: 1, weightKg: "60" },
+    { containerId: 1, weightKg: "40" },
+  ] as MixSourceRow[];
 
   it("includes the cost columns when costs are shown", async () => {
     const res = collectingResponse();

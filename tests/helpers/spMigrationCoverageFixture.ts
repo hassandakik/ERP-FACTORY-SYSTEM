@@ -333,7 +333,7 @@ export async function insertCutover(
 }
 
 type Handler = (req: unknown, res: unknown, next?: () => void) => unknown;
-export type CapturedResult = { status: number; body: any };
+export type CapturedResult = { status: number; body: unknown };
 
 /** Records registered routes on a stand-in Express app and runs a route's final handler. */
 export function captureRouteHandlers(register: (app: never) => void) {
