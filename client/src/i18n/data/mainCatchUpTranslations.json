@@ -7710,31 +7710,6 @@
     "fr": "Un taux de change approuvé est requis pour ouvrir ce brouillon."
   },
   {
-    "en": "Failed to load order summary",
-    "ar": "تعذر تحميل ملخص الطلبات",
-    "fr": "Impossible de charger le résumé des commandes"
-  },
-  {
-    "en": "Invalid order summary",
-    "ar": "ملخص الطلبات غير صالح",
-    "fr": "Résumé des commandes non valide"
-  },
-  {
-    "en": "No rows match the column filters",
-    "ar": "لا توجد صفوف تطابق عوامل تصفية الأعمدة",
-    "fr": "Aucune ligne ne correspond aux filtres des colonnes"
-  },
-  {
-    "en": "Shown",
-    "ar": "معروض",
-    "fr": "Affiché"
-  },
-  {
-    "en": "Location layout",
-    "ar": "تخطيط المواقع",
-    "fr": "Disposition des emplacements"
-  },
-  {
     "en": "Grouping",
     "ar": "التجميع",
     "fr": "Regroupement"
