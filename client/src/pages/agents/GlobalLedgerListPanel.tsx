@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
-import type { GlobalLedgerGroup } from "@shared/globalLedgerPolicy";
+import { filterGlobalLedgerZeroBalances, isGlobalLedgerZeroBalance, type GlobalLedgerGroup } from "@shared/globalLedgerPolicy";
 import type { GlobalAccount as Account } from "./useGlobalLedger";
 
 interface Props {
@@ -120,6 +120,7 @@ export function GlobalLedgerListPanel({
   // Presentation state only. Group visibility never modifies saved accounts or
   // group assignments. Start collapsed each time the ledger is opened.
   const [showAll, setShowAll] = useState(false);
+  const [showZero, setShowZero] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const isExpanded = (id: string) => overrides[id || "ungrouped"] ?? showAll;
   function setAll(expanded: boolean) {
@@ -135,9 +136,18 @@ export function GlobalLedgerListPanel({
     setAll(value !== "all" || !!search.trim());
     onGroupFilterChange(value);
   }
-  const sections = groups.map(group => ({ ...group, accounts: agentAccounts.filter(account => account.groupId === group.id) }))
+  const zeroCount = agentAccounts.filter(account => isGlobalLedgerZeroBalance(account.balance)).length;
+  const visibleAccounts = filterGlobalLedgerZeroBalances(agentAccounts, showZero);
+  function toggleZero() {
+    const next = !showZero;
+    setShowZero(next);
+    // Reveal every matching group when zero balances are requested, without
+    // changing the existing group filter or any shared selections.
+    if (next) setAll(true);
+  }
+  const sections = groups.map(group => ({ ...group, accounts: visibleAccounts.filter(account => account.groupId === group.id) }))
     .filter(group => group.accounts.length > 0);
-  const ungrouped = agentAccounts.filter(account => !account.groupId);
+  const ungrouped = visibleAccounts.filter(account => !account.groupId);
   if (ungrouped.length) sections.push({ id: "", name: "Ungrouped", accounts: ungrouped });
   return (
     <div className={phone ? "flex w-full min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
@@ -158,6 +168,10 @@ export function GlobalLedgerListPanel({
         </div>
         <SearchField value={search} onValueChange={changeSearch}
           placeholder="Search name, group, amount, company…" data-testid="input-agent-search" />
+        <Button type="button" size="sm" variant={showZero ? "secondary" : "outline"} className="w-full"
+          aria-pressed={showZero} data-testid="global-ledger-show-zero" onClick={toggleZero}>
+          {showZero ? "Hide 0" : "Show 0"} ({zeroCount})
+        </Button>
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => setAll(true)}
             data-testid="global-ledger-show-all" disabled={!sections.length || sections.every(section => isExpanded(section.id))}>
@@ -177,9 +191,9 @@ export function GlobalLedgerListPanel({
       </div>
       <div className={phone ? "space-y-2 px-2 py-3" : "min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-3"}>
         {loadError}
-        {loading ? <LoadingState title="Loading accounts…" /> : !agentAccounts.length ? (
-          !loadError && <EmptyState icon={Users} title={hasAnyAgents ? "No results" : "No accounts yet"}
-            description={hasAnyAgents ? "Try a different search or group." : "Use Add Account to select accounts from different companies."} />
+        {loading ? <LoadingState title="Loading accounts…" /> : !visibleAccounts.length ? (
+          !loadError && <EmptyState icon={Users} title={!showZero && zeroCount > 0 ? "Zero-balance accounts hidden" : hasAnyAgents ? "No results" : "No accounts yet"}
+            description={!showZero && zeroCount > 0 ? "Select Show 0 to display the hidden accounts." : hasAnyAgents ? "Try a different search or group." : "Use Add Account to select accounts from different companies."} />
         ) : sections.map(section => (
           <section key={section.id || "ungrouped"} className="rounded-lg border">
             <h3>
