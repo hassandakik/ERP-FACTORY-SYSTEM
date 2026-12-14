@@ -267,6 +267,7 @@ export function useSalesReportDetailModel() {
     hasSelectedPeriod: Boolean(startDate),
     grouping,
     allCompanies,
+    selectedCompanyId: selectedCompany?.id,
     isCreditSaleParam,
     searchTerm,
     items,

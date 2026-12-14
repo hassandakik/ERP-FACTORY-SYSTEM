@@ -87,7 +87,7 @@ describe("authorized global Daybook preview", () => {
       expect(me.body.currentCompanyId).toBe(w.companyId);
     }));
 
-  it("includes the JNAH owner's return lines only in its authorized note preview", () =>
+  it("includes return lines for any authorized credit note owner", () =>
     withFactoryWorld(async (w) => {
       const { owner, voucherId } = await ownerWorld(w);
       await w.q("UPDATE vouchers SET voucher_type = 'Credit Note' WHERE id = $1", [voucherId]);
@@ -104,10 +104,6 @@ describe("authorized global Daybook preview", () => {
          VALUES ($1, $2, $3, 2, 150, 300) RETURNING id`,
         [voucherId, stock, location]
       );
-      const before = await preview(w, voucherId);
-      expect(before.status).toBe(200);
-      expect(before.body.noteItems).toBeUndefined();
-      await w.q("UPDATE companies SET code = 'JNAH' WHERE id = $1", [owner]);
       const res = await preview(w, voucherId);
       expect(res.status).toBe(200);
       expect(res.body.noteItems).toEqual([

@@ -1,12 +1,10 @@
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { loadNetProfitSnapshots } from "./loadNetProfitSnapshots";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -15,7 +13,6 @@ import type { InlineOrderActions } from "@/components/accounts/InlineOrderButton
 import { differenceNetProfitSection } from "./differenceNetProfitSection";
 import { todayStr, type NetProfitData } from "./NetProfitDetailsTypes";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
 export function useNetProfitDetailsState(
   companyId: number | undefined,
   includeReconciliation: boolean,
@@ -103,28 +100,6 @@ export function useNetProfitDetailsState(
 
   const isFiltered = !!(fromDate || toDate);
 
-  const sendWhatsApp = useMutation({
-    mutationFn: () => {
-      const today = toIsoLocalDate(new Date());
-      const start =
-        fromDate ||
-        (() => {
-          const d = new Date();
-          d.setFullYear(d.getFullYear() - 1);
-          return toIsoLocalDate(d);
-        })();
-      const end = toDate || today;
-      return apiRequest("POST", "/api/whatsapp/send-net-position", { startDate: start, endDate: end });
-    },
-    onSuccess: async (res) => {
-      const body = await res.json();
-      toast({ title: "Sent via WhatsApp", description: body.message });
-    },
-    onError: async (err: ClientErrorLike) => {
-      const msg = err?.message || "WhatsApp send failed";
-      toast({ title: "WhatsApp Error", description: msg, variant: "destructive" });
-    },
-  });
   return {
     accountOrder,
     clearDates,
@@ -141,7 +116,6 @@ export function useNetProfitDetailsState(
     orderActions,
     period,
     refetch,
-    sendWhatsApp,
     setFxHistorySide,
     setPeriod,
     toDate,

@@ -48,7 +48,6 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       selectFrom: () => {},
       selectTo: () => {},
       selectedCompany: state.company,
-      sendWhatsApp: () => {},
       setFxHistorySide: () => {},
       toDate: state.toDate,
     };

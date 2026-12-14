@@ -151,18 +151,15 @@ describe("saved Factory Location Inventory proforma PDF", () => {
 });
 
 describe("report export menus", () => {
-  it("keeps Net Position Full and Monthly dates while WhatsApp and Refresh are separate", async () => {
-    type Props = React.ComponentProps<typeof NetProfitDetailsPageHeaderSection>;
+  it("keeps Net Position Full and Monthly dates and Refresh without WhatsApp", async () => {
     const downloadExcel = vi.fn().mockResolvedValue(undefined);
     const refetch = vi.fn();
-    const mutate = vi.fn();
     render(
       <NetProfitDetailsPageHeaderSection
         downloadExcel={downloadExcel}
         fromDate="2026-08-01"
         toDate="2026-09-30"
         refetch={refetch}
-        sendWhatsApp={{ isPending: false, mutate } as Props["sendWhatsApp"]}
       />
     );
     const user = userEvent.setup();
@@ -182,9 +179,8 @@ describe("report export menus", () => {
       "/api/reports/net-position-monthly-excel?startDate=2026-08-01&endDate=2026-09-30",
       "net-position-monthly_2026-08-01_2026-09-30.xlsx"
     );
-    await user.click(screen.getByRole("button", { name: "Send to WhatsApp" }));
+    expect(screen.queryByRole("button", { name: "Send to WhatsApp" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(mutate).toHaveBeenCalledOnce();
     expect(refetch).toHaveBeenCalledOnce();
   });
 

@@ -115,7 +115,9 @@ export function erpStockReportAndAdminRoutes({
       {G("/supplier-profit-reconciliation", "sales_report", SupplierProfitReconciliation)}
       {G("/stock-in-sales-report", "sales_report", StockInSalesReport)}
       {G("/item-market-analysis", "sales_report", ItemMarketAnalysis)}
-      {G("/sales-report/detail", "sales_report", SalesReportDetail)}
+      {G("/sales-report/detail", "sales_report", () => (
+        <SalesReportDetail stockQueryEnabled={canAccess("stock_query")} />
+      ))}
       {G("/sales-report/comparison", "sales_report", SalesReportComparison)}
 
       {R("/company-transfer", true, CompanyTransfer)}
