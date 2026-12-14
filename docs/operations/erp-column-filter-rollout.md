@@ -587,13 +587,20 @@ Focused checks: a Status rule on the Stock Bale List keeps only the reserved bal
 
 Focused checks: a Status rule on the month list keeps only the deleted bale while the month count stays 3; a Reference rule on the all-months list shows "1 of 3 bale(s)".
 
-### Retail variant stock and sales reports — partial group 11
+### Retail variant stock and sales reports
 
-Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are authenticated non-POS Retail reports; the route validates company and assigned/requested location before the company-scoped SQL. Contrary to the original discovery assumption, both SQL queries have a default 2,000-row limit. The UI only offers loaded-row column rules for responses strictly below that shared cap. At the cap, all returned rows remain visible, the screen explains the potential truncation, and no incomplete value pickers are offered. No server query semantics are changed.
+Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are authenticated non-POS Retail reports. The route validates the company and the assigned or requested location before the company-scoped SQL. Both queries keep their default 2,000-row limit, but column rules now run in that SQL before the limit:
 
-Stock columns: Brand, Style, Color, Size, Barcode, SKU, Quantity, Locations (exact displayed location summary), Last sale (local calendar date). Sales columns: Brand, Style, Color, Size, Barcode, Sold, Returned, Net. Monetary columns are excluded from the new pickers. Desktop header menus and the mobile filter toolbar share one rule state, scoped by company, effective company role, assigned location, report kind and toolbar query. A scope change remounts the rules; failed/placeholder report data is not filtered. Original CSV URL, monetary figures and dashboard KPIs are unchanged.
+- Each report query numbers its rows in the original order (`report_order`). A wrapper applies the `headerFilters` rules (and an optional header sort), then orders by `report_order` and applies the limit. A filtered report therefore returns the first 2,000 *matching* rows, not the matches inside the first 2,000.
+- Facet values (`headerField`, `headerSearch`, `headerOffset`; 75 per page) are read from the whole toolbar-scoped report with every other rule applied and no row limit.
+- Stock fields are Brand, Style, Color, Size, Barcode, SKU, Quantity, Locations (the displayed location summary) and Last sale. Last sale is compared as a calendar day in the browser's zone (`timeZone`, validated like Sales History). Sales fields are Brand, Style, Color, Size, Barcode, Sold, Returned and Net. Quantities compare as numbers.
+- Cost, selling price, stock value, net revenue, net cost and profit are money. They are not contract fields (`shared/retailVariantReportHeaders.ts`), so the server rejects a rule on them.
+- The rule state belongs to one report scope (company, role, assigned location, report kind and toolbar query). Changing any of them starts again with no rules. Desktop header menus and the phone filter toolbar share the state. When the rules match nothing, the menus stay on screen with "No rows match the column filters".
+- At the cap the screen says only the first 2,000 matching rows are shown; the menus stay usable to narrow further.
+- The CSV export keeps its original toolbar-scoped URL (it never followed column rules). Dashboard KPIs are unchanged.
+- The dashboard low/out/slow-stock and ranking tables are server top-N widgets (at most 50 rows, by design) and are an explicit exclusion: a rule there would filter the top N only, not find further matches.
 
-Remaining: server-side filtering for capped reports, explicit runtime permission and mobile parity replay, and separate qualification of bounded dashboard widgets. Focused UI source tests were authored for stock/sales filters, cap behavior, scope reset and unchanged CSV scope; not executed in this session. This is not full group 11 acceptance.
+Focused check: `tests/retail-variant-report-header-filters.test.ts` runs against a migrated PostgreSQL. It checks that rules and header sorts apply before the limit (`limit: 1` still finds the ruled row), that fractional quantities compare as numbers, that Last sale uses the browser's day (a 23:30 UTC sale matches the next day in Beirut only), that facets cover the uncapped report, and that money fields are not in either contract. `tests/ui/retail/retail-reports-variant.test.tsx` checks the `headerFilters`/`timeZone` request, the unchanged CSV URL, the reset on a toolbar change, the empty-rules state and the usable menus at the cap.
 
 ### Factory employee directory — partial group 9
 

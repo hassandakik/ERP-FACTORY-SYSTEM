@@ -23,6 +23,41 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
+/** Brands, locations and catalog colors/sizes offered by the report toolbar. */
+function useReportPickerOptions(companyKey: number) {
+  const { data: brands = [] } = useQuery<Brand[]>({
+    queryKey: ["retail-brands", companyKey],
+    queryFn: () => getJson("/api/retail/brands"),
+  });
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["retail-locations", companyKey],
+    queryFn: () => getJson(API.locations.list.path),
+  });
+  const { data: facets } = useQuery<RetailCatalogFacets>({
+    queryKey: ["retail-catalog-facets", companyKey],
+    queryFn: () => getJson("/api/retail/catalog-facets"),
+    staleTime: 60_000,
+  });
+  return { brands, locations, facets };
+}
+
+/**
+ * Column rules belong to one report scope: changing the toolbar (or the report
+ * kind) starts again with no rules. `queryUrl` carries the browser zone so
+ * Last sale rules and facets compare local calendar days.
+ */
+function useReportHeaderState(scope: string, reportUrl: string) {
+  const [stored, setStored] = useState({ scope, query: "" });
+  const query = stored.scope === scope ? stored.query : "";
+  const params = new URLSearchParams({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+  if (query) params.set("headerFilters", query);
+  return {
+    query,
+    setQuery: (next: string) => setStored({ scope, query: next }),
+    queryUrl: `${reportUrl}${reportUrl.includes("?") ? "&" : "?"}${params}`,
+  };
+}
+
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
 export function RetailVariantReports({
   companyKey,
@@ -54,19 +89,7 @@ export function RetailVariantReports({
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const { data: brands = [] } = useQuery<Brand[]>({
-    queryKey: ["retail-brands", companyKey],
-    queryFn: () => getJson("/api/retail/brands"),
-  });
-  const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["retail-locations", companyKey],
-    queryFn: () => getJson(API.locations.list.path),
-  });
-  const { data: facets } = useQuery<RetailCatalogFacets>({
-    queryKey: ["retail-catalog-facets", companyKey],
-    queryFn: () => getJson("/api/retail/catalog-facets"),
-    staleTime: 60_000,
-  });
+  const { brands, locations, facets } = useReportPickerOptions(companyKey);
 
   const query = useMemo(() => {
     const params = new URLSearchParams();
@@ -83,11 +106,17 @@ export function RetailVariantReports({
     return params.toString();
   }, [debounced, brandId, color, size, locationId, status, kind, from, to]);
 
-  const endpoint = kind === "stock" ? "/api/retail/reporting/stock" : "/api/retail/reporting/variant-sales";
+  const endpoint = kind === "stock" ? API.retailReporting.stock.path : API.retailReporting.variantSales.path;
   const reportScope = JSON.stringify([companyKey, role, assignedLocation ?? null, kind, query]);
-  const { data: rows = [], isLoading, isError, isPlaceholderData } = useQuery<Array<StockRow | SalesRow>>({
-    queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null],
-    queryFn: ({ signal }) => getJson(`${endpoint}?${query}`, signal),
+  const headerState = useReportHeaderState(reportScope, `${endpoint}?${query}`);
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+    isPlaceholderData,
+  } = useQuery<Array<StockRow | SalesRow>>({
+    queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null, headerState.query],
+    queryFn: ({ signal }) => getJson(headerState.query ? headerState.queryUrl : `${endpoint}?${query}`, signal),
     placeholderData: () => undefined,
   });
 
@@ -208,7 +237,7 @@ export function RetailVariantReports({
       </CardHeader>
       <VariantReportRows
         key={reportScope}
-        scope={reportScope}
+        headerState={headerState}
         kind={kind}
         isLoading={isLoading || isPlaceholderData}
         isError={isError}
@@ -218,4 +247,3 @@ export function RetailVariantReports({
     </Card>
   );
 }
-

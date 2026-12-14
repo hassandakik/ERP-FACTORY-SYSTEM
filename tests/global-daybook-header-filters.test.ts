@@ -71,7 +71,7 @@ describe.skipIf(!hasDatabase)("All Daybook header rules on PostgreSQL", () => {
       filters: {},
       conditions: {
         date: { operator: "between" as const, value: "2026-03-02", end: "2026-03-05" },
-        voucherNumber: { operator: "contains" as const, value: "p" },
+        voucherNumber: { operator: "contains" as const, value: "-p" },
       },
     };
     const first = await feed({ headers, limit: 1 });

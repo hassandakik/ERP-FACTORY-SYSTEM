@@ -8,6 +8,7 @@
  */
 import type { HeaderCondition, HeaderKind } from "@shared/columnHeaderConditions";
 import type { ColumnHeaderFilters, HeaderValue } from "@shared/columnHeaderFilters";
+import { sql, type SQL } from "drizzle-orm";
 
 export type HeaderBind = (value: unknown) => string;
 export type HeaderSqlColumns<Field extends string> = {
@@ -62,8 +63,9 @@ function conditionSql<Field extends string>(
   const first = `${bind(condition.value)}${cast}`;
   if (condition.operator === "between") return `${value} BETWEEN ${first} AND ${bind(condition.end!)}${cast}`;
   const operators = { equals: "=", gte: ">=", lte: "<=", gt: ">", lt: "<" } as const;
-  if (condition.operator === "contains") return "FALSE";
-  return `${value} ${operators[condition.operator]} ${first}`;
+  const operator = operators[condition.operator as keyof typeof operators];
+  // Unvalidated operators (callers that skip the contract) match nothing rather than build bad SQL.
+  return operator ? `${value} ${operator} ${first}` : "FALSE";
 }
 
 /** AND of every active rule; `ignore` drops one field (for that field's own facet list). */
@@ -149,4 +151,21 @@ export function columnHeaderOrder<Field extends string>(
   const sort = headers?.sort;
   if (!sort) return "";
   return `${typed(columns, sort.field)} ${sort.direction === "asc" ? "ASC" : "DESC"} NULLS LAST, `;
+}
+
+const TOKEN = "\u0000hdr";
+
+/**
+ * Builds header SQL for drizzle's `sql` tag: `build` receives a bind function
+ * and returns SQL text; each bound value becomes a real drizzle parameter.
+ */
+export function headerSqlForDrizzle(build: (bind: HeaderBind) => string): SQL {
+  const values: unknown[] = [];
+  const text = build((value) => `${TOKEN}${values.push(value) - 1}${TOKEN}`);
+  const parts = text.split(TOKEN);
+  return sql.join(
+    // sql.param keeps arrays as one bound value (drizzle would otherwise spread them into a list).
+    parts.map((part, index) => (index % 2 === 1 ? sql`${sql.param(values[Number(part)])}` : sql.raw(part))),
+    sql``
+  );
 }
