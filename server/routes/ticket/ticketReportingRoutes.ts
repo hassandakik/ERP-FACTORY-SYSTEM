@@ -3,6 +3,7 @@ import { requireAuth } from "../../auth";
 import { requirePageAccess, requireActionAccess, requireExportAccess } from "../../lib/permissionMiddleware";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { pool } from "../../db";
+import { logger } from "../../lib/logger";
 import { serializeTicketCsv, ticketReportFiltersSchema, ticketReportWhere, type TicketReportFilters } from "../../lib/ticketReportingPolicy";
 
 const managementRoles=new Set(["Admin","Developer","Owner","Manager"]);
@@ -77,7 +78,7 @@ export function registerTicketReportingRoutes(app:Express):void {
         byStatus:statuses.rows,byCategory:categories.rows,byEmployee:employees.rows,byCreatedDay:trends.rows.reverse(),
         overdueCases:overdueCases.rows,
       });
-    }catch(error){console.error("[TicketReporting] dashboard failure",error);return res.status(500).json({message:"Ticket reporting unavailable"});}
+    }catch(error){logger.error("Ticket reporting dashboard failure",{module:"ticket-reporting",action:"dashboard",error});return res.status(500).json({message:"Ticket reporting unavailable"});}
   });
 
   app.get("/api/tickets/export",...exports,async(req:Request,res:Response)=>{
@@ -102,6 +103,6 @@ export function registerTicketReportingRoutes(app:Express):void {
       res.setHeader("Cache-Control","private, no-store");
       res.setHeader("X-Content-Type-Options","nosniff");
       return res.send("\uFEFF"+csv);
-    }catch(error){console.error("[TicketReporting] export failure",error);return res.status(500).json({message:"Ticket export unavailable"});}
+    }catch(error){logger.error("Ticket reporting export failure",{module:"ticket-reporting",action:"export",error});return res.status(500).json({message:"Ticket export unavailable"});}
   });
 }

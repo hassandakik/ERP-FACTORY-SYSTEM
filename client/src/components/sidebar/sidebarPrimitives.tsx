@@ -9,6 +9,7 @@ import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { reconcilePinnedOrder } from "./pinnedOrder";
 import { SeasonalBrandAccent } from "@/components/SeasonalBrandAccent";
 import { DakzoBrand } from "@/components/DakzoBrand";
+import { ReleaseInformation } from "./ReleaseInformation";
 import {
   ActiveRail,
   activeClasses,
@@ -264,7 +265,7 @@ export function ModuleFooter({ user, avatarClassName, accent, onLogout }: Module
         </Button>
       </div>
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-[11px] text-muted-foreground font-mono tracking-wide select-none">V.2.5</span>
+        <ReleaseInformation />
         <span className="text-[11px] text-muted-foreground select-none">© Dakzo Systems.</span>
       </div>
     </SidebarFooter>

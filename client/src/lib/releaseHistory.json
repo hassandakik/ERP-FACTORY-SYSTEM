@@ -1,0 +1,39 @@
+[
+  {
+    "version": "3.0.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove the redundant Stock Adjustment row from Net Position Details while preserving inventory, indirect expenses, reconciliation and all totals."
+    ]
+  },
+  {
+    "version": "3.0.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Route request-path error logging in the ticket reporting, intercompany daybook/voucher and factory bilingual-snapshot paths through the structured logger, so failures carry the request's trace context and pass through secret redaction instead of landing as raw console output."
+    ]
+  },
+  {
+    "version": "3.0.2",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove a dead v2 stock-allocation cache invalidation left over from the V5 allocation migration, and correct the factory-flow doc to note V3 is retained only for offline replay."
+    ]
+  },
+  {
+    "version": "3.0.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Bound the second-party (SP) workspace list endpoints — stock, sales and containers — so they page in SQL instead of loading whole tables into memory."
+    ]
+  },
+  {
+    "version": "3.0.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Introduce a single Git-tracked ERP release version across shared module sidebars.",
+      "Open release history and build details from the sidebar version.",
+      "Require a new semantic version and release notes for every pull request to main."
+    ]
+  }
+]

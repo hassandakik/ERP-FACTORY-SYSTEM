@@ -1,0 +1,8 @@
+{
+  "release.versionLabel": "الإصدار {version}، سجل الإصدارات",
+  "release.title": "Dakzo Systems · v{version}",
+  "release.description": "سجل الإصدارات ومعلومات البناء لهذا الإصدار المثبّت.",
+  "release.commit": "معرّف الالتزام في Git",
+  "release.buildTime": "وقت البناء (UTC)",
+  "release.unavailable": "غير متاح"
+}

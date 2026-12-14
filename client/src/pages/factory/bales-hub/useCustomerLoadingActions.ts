@@ -89,7 +89,6 @@ export function useCustomerLoadingActions({
       setProformaName("");
       setProformaDestination("");
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v2/stock-allocation"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
       toast({
         title: "Proforma created",
