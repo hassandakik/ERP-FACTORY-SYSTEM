@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.2",
+    "date": "2026-12-14",
+    "changes": [
+      "Route three client data reads (role permissions, deleted-voucher entries, credit-note exchange rate) through the shared API client instead of raw fetch, so they carry the standard credentials and app-date headers and surface server errors consistently. No change to what users see."
+    ]
+  },
+  {
     "version": "3.2.1",
     "date": "2026-12-14",
     "changes": [
