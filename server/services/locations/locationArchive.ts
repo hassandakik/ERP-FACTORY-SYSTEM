@@ -8,7 +8,7 @@ import { LocationServiceError, type LocationActor } from "./locationServiceError
 
 /** Rows that still hold stock at the location: inventory with a quantity or value, and bales in stock. */
 async function countLocationStock(locationId: number, companyId: number) {
-  const [inventoryResult, factoryBalesResult] = await Promise.all([
+  const [inventoryResult, factoryBalesResult, retailInventoryResult] = await Promise.all([
     pool.query(
       `SELECT COUNT(*)::int AS count
          FROM inventory
@@ -26,10 +26,19 @@ async function countLocationStock(locationId: number, companyId: number) {
           AND status = 'IN_STOCK'`,
       [locationId, companyId]
     ),
+    pool.query(
+      `SELECT COUNT(*)::int AS count
+         FROM retail_variant_inventory
+        WHERE location_id = $1
+          AND company_id = $2
+          AND quantity <> 0`,
+      [locationId, companyId]
+    ),
   ]);
   return {
     inventoryRows: Number(inventoryResult.rows[0]?.count ?? 0),
     inStockBales: Number(factoryBalesResult.rows[0]?.count ?? 0),
+    retailInventoryRows: Number(retailInventoryResult.rows[0]?.count ?? 0),
   };
 }
 
@@ -56,7 +65,7 @@ export async function archiveCompanyLocation(input: {
   if (location.companyId !== companyId) throw new LocationServiceError(403, "Access denied");
 
   const stock = await countLocationStock(locationId, companyId);
-  if (stock.inventoryRows > 0 || stock.inStockBales > 0) {
+  if (stock.inventoryRows > 0 || stock.inStockBales > 0 || stock.retailInventoryRows > 0) {
     throw new LocationServiceError(
       409,
       "This location still has stock. Move or remove all stock before deleting the location.",
@@ -81,6 +90,18 @@ export async function archiveCompanyLocation(input: {
             WHERE location_id = ${locationId}
               AND (ABS(COALESCE(quantity, 0)) > 0 OR ABS(COALESCE(total_value, 0)) > 0)
          )
+         AND NOT EXISTS (
+           SELECT 1 FROM retail_variant_inventory
+            WHERE location_id = ${locationId}
+              AND company_id = ${companyId}
+              AND quantity <> 0
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM factory_bales
+            WHERE erp_location_id = ${locationId}
+              AND company_id = ${companyId}
+              AND status = 'IN_STOCK'
+         )
       RETURNING id, name, code, active, deleted_at
     `);
     const row = result.rows[0];
@@ -104,6 +125,16 @@ export async function archiveCompanyLocation(input: {
     return row;
   });
 
-  if (!archived) throw new LocationServiceError(404, "Location not found");
+  if (!archived) {
+    const remaining = await countLocationStock(locationId, companyId);
+    if (remaining.inventoryRows > 0 || remaining.inStockBales > 0 || remaining.retailInventoryRows > 0) {
+      throw new LocationServiceError(
+        409,
+        "This location still has stock. Move or remove all stock before deleting the location.",
+        remaining
+      );
+    }
+    throw new LocationServiceError(404, "Location not found");
+  }
   return { id: locationId, name: location.name };
 }
