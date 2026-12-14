@@ -623,6 +623,26 @@ This closes group 8. Each table is qualified, or excluded with a reason.
 
 Focused check: `tests/ui/factory/invoices/complete-order-summary.test.ts` covers the stable re-read, the twice-changing list and the page ceiling, and the 20 pending-loading/invoice/shipping UI files (695 tests) pass with it. `tests/ui/factory/loading/loading-dispatch-overview.test.tsx` filters truck trips inside a status tab with unchanged tab counts and no operator menu. `tests/ui/factory/loading/dispatch-overview-charges-filters.test.tsx` filters the Charges tab with no amount menu and unchanged summary cards.
 
+### Group 9 closure: production, workforce, payroll and pressing history
+
+This closes group 9. Each table not covered by an earlier group 9 section is now qualified, excluded, or recorded as a gap with the server work it needs.
+
+- **Production report, summary and comparison.** Covered by "Production comparison and dispatch read histories", "Workforce, insurance and production summary" and "Daily production, attendance and payroll history". The remaining tables are excluded:
+  - The daily production salary overview is a salary grid: every column after the worker is money or salary-derived.
+  - The recorded mix-batch details dialog shows one batch's lines inside a dialog.
+- **Monthly production matrix and drilldowns.** Runtime acceptance done: `tests/factory-monthly-production-drilldown-coverage.test.ts` drives the real Express app against a migrated PostgreSQL. It covers the workers aggregate, the condensed and detailed bale views, header rules and facets before pagination, validation, and the page-permission denial. `tests/factory-monthly-production-export-bales-coverage.test.ts` covers the export source the same way. The matrix UI suites (`tests/ui/factory/production/`) pass.
+- **Employees, workers and insurance.**
+  - **Advance repayments (new).** The Payroll Hub advances tab used to read the legacy array, which the server cuts at its ceiling. It now reads the complete structured page chain (`?page&limit=250`, at most 40 pages) and filters Worker, Loan Date, Repayment Date, Cash Account and Notes. Amount Paid is money and is not offered. The KPI cards and the export keep every repayment of the worker selection. An incomplete chain keeps every row visible and offers no filters.
+  - **Excluded:** the payroll detail dialog's daily attendance. It is one payroll period (at most one row per day) inside a dialog.
+- **Payroll routes.** There are no separate payroll report routes: `/factory/payroll-hub`, `/factory/worker-payroll`, `/factory/payroll` and `/factory/production-bonuses` render the directories and histories covered above. Access is unchanged: the advances, repayments and deductions APIs require the `factory/payroll-hub` page with the payroll-workers or workers-advances permission (`server/middleware/resolveCanonicalPageRequirement.ts`). No rule changes what a role can read.
+- **Stock entry, pressing and finalize.** Covered by "Pressing history". The scan-time pressing worker totals are excluded: they are a live ranked leaderboard shown to the workers themselves, so filtering would break the standings it exists to show.
+- **Recorded gaps** (no column rules today, and none may be added until the server can filter):
+  - Employee running statement dialog (`/api/accounts/employee/:id/transactions`): the bridge returns only the first 100 rows. It needs the same complete-chain client as the agent statement.
+  - Stock entry history (`/stock-entry-history`): infinite server paging of 100 rows per page (server cap 250). It needs server-side predicates, like Bales History.
+  - Sheets and sacks movement log: the server returns the latest 500 movements (2,000 maximum). It needs server-side predicates before the limit.
+
+Focused check: `tests/ui/factory/workforce/advance-repayment-filters.test.tsx` reads two structured pages, filters by worker with unchanged KPI cards and no amount menu, and offers no filters on a chain that never completes. The monthly production backend tests above pass against PostgreSQL (20 of 20 with the Retail and All Daybook header tests).
+
 ### Factory employee directory — partial group 9
 
 The existing GET `/api/factory/employees` uses the session's Factory/current company, Employee type and non-deleted scope. Its SQL-bounded legacy array declares whether rows were omitted in `X-Has-More`. The directory has its own company/role-scoped cache entry with that completeness metadata; existing payroll picker keys and prefix invalidation remain unchanged. Only a response explicitly reporting `false` enables the shared loaded-row filters. Missing/truncated/failed responses do not produce facets. Employee (name and displayed code), Department and Status are the only allowlisted columns; phone, salaries, balances, actions and repair results are not pickers. Search/status/department toolbar scope and company or role changes reset the rules. Summary KPIs and existing Excel/PDF export continue using the original datasets, not the column-filtered subset.

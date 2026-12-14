@@ -158,6 +158,7 @@ export const API = {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    advanceRepayments: resource("/api/factory/advance-repayments"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
     categories: list("/api/factory/categories"),
