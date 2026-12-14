@@ -181,6 +181,14 @@ export function getLabelBannerImageUrl(design: string, timestamp?: number | null
   return timestamp ? `${path}?t=${timestamp}&banner=v3` : `${path}?banner=v3`;
 }
 
+/** Requests the full-resolution banner image (never the preview thumbnail). */
+export function fetchLabelBannerDownload(design: string, timestamp?: number | null): Promise<Response> {
+  return fetch(getLabelBannerImageUrl(design, timestamp) + "&download=1", {
+    credentials: "include",
+    cache: "no-store",
+  });
+}
+
 export function _getBannerNetworkUrl(design: string): string {
   return getLabelBannerImageUrl(design, _bannerTimestamps[design]);
 }
