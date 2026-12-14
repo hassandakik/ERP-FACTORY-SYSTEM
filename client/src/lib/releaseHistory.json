@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.1.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Share Global Ledger selections and account groups across authorized users; add alphabetical sorting, group and balance search, a larger account picker and a resizable list."
+    ]
+  },
+  {
     "version": "3.0.15",
     "date": "2026-12-14",
     "changes": [

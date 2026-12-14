@@ -1,34 +1,44 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { globalLedgerAccountKey } from "@shared/globalLedgerPolicy";
+import { compareGlobalLedgerNames, globalLedgerAccountKey, parseGlobalLedgerAccountKey, type GlobalLedgerGroupAction, type GlobalLedgerSelections } from "@shared/globalLedgerPolicy";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
-import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { apiGet, apiSend } from "@/lib/api/request";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { transactionsIncludingCustomerMemo, withPartyDisplayBalance, type Account, type Transaction } from "./agentStatementMath";
 
-export interface LedgerCompany { id: number; name: string }
-export interface GlobalAccount extends Account { sourceCompanyId: number; sourceCompanyName: string }
-export interface GlobalLedgerAccess { userId: string; companies: LedgerCompany[] }
+export interface LedgerCompany { id: number; name: string; canManage: boolean }
+export interface GlobalAccount extends Account {
+  sourceCompanyId: number;
+  sourceCompanyName: string;
+  canManage: boolean;
+  groupId: string | null;
+  groupName: string | null;
+}
+export interface GlobalLedgerAccess { userId: string; companies: LedgerCompany[]; canManage: boolean }
 
-export async function fetchGlobalLedger<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const scope = captureCompanyReadSnapshot();
-  assertCompanyReadSnapshot(scope);
-  const res = await fetch(url, { credentials: "include", cache: "no-store", signal });
-  const value = await res.json();
-  assertCompanyReadSnapshot(scope);
-  if (!res.ok) throw new Error(value.message || "Could not load Global Ledger");
-  return value;
+export function fetchGlobalLedger<T>(url: string, signal?: AbortSignal): Promise<T> {
+  return apiGet<T>(url, { cache: "no-store", signal });
 }
 
-const pinPattern = /^[1-9]\d*:(ledger|supplier|bank|fixedAsset|fixed-asset|employee|customer):[1-9]\d*$/;
+const PINS_URL = "/api/global-ledger/pins";
+const GROUPS_URL = "/api/global-ledger/groups";
 
-function storedPins(key: string): string[] {
+function storedLegacyPins(key: string): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(value) ? [...new Set(value.filter((v): v is string => typeof v === "string" && pinPattern.test(v)))] : [];
+    if (!Array.isArray(value)) return [];
+    return [...new Set(value.flatMap(item => {
+      const parsed = parseGlobalLedgerAccountKey(item);
+      return parsed ? [parsed.key] : [];
+    }))];
   } catch { return []; }
 }
+
+type SharedChange =
+  | { kind: "pin"; accountKey: string; pinned: boolean; groupId?: string | null }
+  | { kind: "move"; accountKey: string; groupId: string | null }
+  | { kind: "group"; change: GlobalLedgerGroupAction };
 
 /** Only account identifiers are saved; financial data is always fetched from
  * the source company after the server checks current permissions. */
@@ -37,11 +47,25 @@ export function useGlobalLedger(
   pickerOpen: boolean, selectedId: string | null, period: PeriodFilterValue,
 ) {
   const storageKey = "erp:global-ledger:pins:v1:" + access.userId;
-  const [pins, setPins] = useState<string[]>(() => storedPins(storageKey));
+  const [legacyPins, setLegacyPins] = useState(() => storedLegacyPins(storageKey));
+  const queryClient = useQueryClient();
+  const pinsQuery = useQuery({
+    queryKey: [PINS_URL, activeCompanyId, access.userId],
+    queryFn: ({ signal }) => fetchGlobalLedger<GlobalLedgerSelections>(PINS_URL, signal),
+    staleTime: 0, gcTime: 0, refetchOnMount: "always", refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always", refetchInterval: 10_000,
+  });
+  const selections = pinsQuery.isError ? undefined : pinsQuery.data;
+  const pins = selections?.pins ?? [];
+  const groups = selections?.groups ?? [];
+  const pinGroups = new Map(pins.map(pin => [pin.accountKey, pin.groupId]));
+  const groupNames = new Map(groups.map(group => [group.id, group.name]));
   const companies = access.companies;
+  const canManage = access.canManage && !!selections;
+  const mutableCompanies = new Set(companies.filter(company => company.canManage).map(company => company.id));
   const companyIds = new Set(companies.map(c => c.id));
   const requiredIds = [...new Set([
-    ...pins.map(pin => Number(pin.split(":")[0])),
+    ...pins.map(pin => Number(pin.accountKey.split(":")[0])),
     ...(pickerOpen ? [pickerCompanyId] : []),
   ])].filter(id => companyIds.has(id)).sort((a, b) => a - b);
 
@@ -56,24 +80,67 @@ export function useGlobalLedger(
     const source = companies.find(c => c.id === id);
     const query = catalogs[i];
     if (!source || !query?.data || query.isError) return [];
-    return selectAccountsArray(query.data).filter(account => pinPattern.test(globalLedgerAccountKey(id, account.type, account.accountId))).map(account => ({
-      ...withPartyDisplayBalance(account),
-      id: globalLedgerAccountKey(id, account.type, account.accountId),
-      sourceCompanyId: id, sourceCompanyName: source.name,
-    }));
+    return selectAccountsArray(query.data).flatMap(account => {
+      const key = globalLedgerAccountKey(id, account.type, account.accountId);
+      if (!parseGlobalLedgerAccountKey(key)) return [];
+      const groupId = pinGroups.get(key) ?? null;
+      return [{
+        ...withPartyDisplayBalance(account),
+        id: key,
+        sourceCompanyId: id, sourceCompanyName: source.name,
+        canManage: canManage && source.canManage,
+        groupId, groupName: groupId ? groupNames.get(groupId) ?? null : null,
+      }];
+    });
   });
-  const pinSet = new Set(pins);
-  const pinned = accounts.filter(account => pinSet.has(account.id));
+  const pinSet = new Set(pins.map(pin => pin.accountKey));
+  const sortAccounts = (a: GlobalAccount, b: GlobalAccount) => compareGlobalLedgerNames(a.name, b.name) || compareGlobalLedgerNames(a.sourceCompanyName, b.sourceCompanyName) || a.id.localeCompare(b.id);
+  const pinned = accounts.filter(account => pinSet.has(account.id)).sort(sortAccounts);
   const selected = pinned.find(account => account.id === selectedId) ?? null;
   const pickerQuery = catalogs[requiredIds.indexOf(pickerCompanyId)];
-  const available = accounts.filter(account => account.sourceCompanyId === pickerCompanyId && !pinSet.has(account.id));
+  const available = accounts.filter(account => account.sourceCompanyId === pickerCompanyId && account.canManage && !pinSet.has(account.id)).sort(sortAccounts);
 
-  function updatePin(id: string, add: boolean) {
-    if (!pinPattern.test(id)) throw new Error("Invalid account.");
-    const current = storedPins(storageKey);
-    const next = add ? [...new Set([...current, id])] : current.filter(pin => pin !== id);
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    setPins(next);
+  const mutation = useMutation({
+    mutationFn: async (change: SharedChange) => {
+      const result = change.kind === "pin"
+        ? await apiSend<{ success: boolean }>("PUT", PINS_URL, { accountKey: change.accountKey, pinned: change.pinned, groupId: change.groupId ?? null })
+        : change.kind === "move"
+          ? await apiSend<{ success: boolean }>("PATCH", PINS_URL, { accountKey: change.accountKey, groupId: change.groupId })
+          : await apiSend<{ success: boolean }>("PUT", GROUPS_URL, change.change);
+      if (!result?.success) throw new Error("The shared selection was not confirmed by the server.");
+    },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: [PINS_URL] }); },
+  });
+
+  function forgetLegacyPin(id: string) {
+    const next = storedLegacyPins(storageKey).filter(pin => pin !== id);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Server selections remain authoritative. */ }
+    setLegacyPins(previous => previous.filter(pin => pin !== id));
+  }
+
+  async function updatePin(id: string, add: boolean, groupId: string | null = null) {
+    if (!parseGlobalLedgerAccountKey(id)) throw new Error("Invalid account.");
+    await mutation.mutateAsync({ kind: "pin", accountKey: id, pinned: add, groupId });
+    forgetLegacyPin(id);
+  }
+
+  const importablePins = legacyPins.filter(id => mutableCompanies.has(Number(id.split(":")[0])));
+  async function importPreviousSelections() {
+    if (!canManage) throw new Error("You cannot change shared selections.");
+    // Publish previous private selections only after an explicit user action.
+    // Already-shared keys are not re-added or moved into another group.
+    for (const id of importablePins) {
+      if (pinSet.has(id)) forgetLegacyPin(id);
+      else await updatePin(id, true);
+    }
+  }
+
+  async function movePin(id: string, groupId: string | null) {
+    await mutation.mutateAsync({ kind: "move", accountKey: id, groupId });
+  }
+
+  async function changeGroup(change: GlobalLedgerGroupAction) {
+    await mutation.mutateAsync({ kind: "group", change });
   }
 
   const type = selected?.type === "fixedAsset" ? "fixed-asset" : selected?.type;
@@ -103,10 +170,11 @@ export function useGlobalLedger(
   });
 
   return {
-    pins, pinned, selected, available, statement, updatePin,
-    loading: catalogs.some(query => query.isLoading),
-    loadError: catalogs.some(query => query.isError),
-    retry: () => { for (const query of catalogs) if (query.isError) void query.refetch(); },
+    pins, groups, pinned, selected, available, statement, updatePin, movePin, changeGroup,
+    canManage, saving: mutation.isPending, legacyCount: importablePins.length, importPreviousSelections,
+    loading: pinsQuery.isLoading || catalogs.some(query => query.isLoading),
+    loadError: pinsQuery.isError || catalogs.some(query => query.isError),
+    retry: () => { if (pinsQuery.isError) void pinsQuery.refetch(); for (const query of catalogs) if (query.isError) void query.refetch(); },
     pickerLoading: !!pickerQuery?.isLoading, pickerError: pickerQuery?.error?.message,
     unavailableCount: pins.length - pinned.length,
   };
