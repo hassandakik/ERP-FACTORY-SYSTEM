@@ -8,13 +8,13 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { eq, and, desc, gt, ne, sql } from "drizzle-orm";
+import { eq, and, desc, gt, ne, notExists, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { broadcast } from "../../wsServer";
-import { companies, userActivityLog, userPresence, updatePresenceSchema } from "@shared/schema";
+import { companies, userActivityLog, userCompanyRoles, userPresence, users, updatePresenceSchema } from "@shared/schema";
 import { installPresenceMaintenance } from "../../services/presenceMaintenance";
 import { assertScreenFeedTenantAccess } from "../../services/screenFeedTenantGate";
 
@@ -80,6 +80,50 @@ export function registerUserPresenceRoutes(app: Express) {
   // scheduled centrally; this request is now SELECT-only.
   app.get("/api/user-presence", requireAuth, async (req, res) => {
     const userRole = req.session.currentRole;
+    // This deliberately separate response view exposes only names and companies,
+    // never session IDs, page paths, activity history or remote-support controls.
+    // The existing selected-company presence and Watch endpoints remain unchanged.
+    if (req.query.view === "global-summary") {
+      res.setHeader("Cache-Control", "no-store");
+      if (!hasRolePermission(userRole, "system.admin")) {
+        return res.status(403).json({ message: "Access denied. Administrator or Developer role required." });
+      }
+
+      try {
+        const cutoff = new Date(Date.now() - 3 * 60 * 1000);
+        // Match the system user administration policy: Developer identities are
+        // hidden from ordinary administrators, even in other company roles.
+        const hiddenDeveloper = db
+          .select({ userId: userCompanyRoles.userId })
+          .from(userCompanyRoles)
+          .where(and(eq(userCompanyRoles.userId, userPresence.userId), eq(userCompanyRoles.role, "Developer")));
+        const scope = and(
+          gt(userPresence.lastSeen, cutoff),
+          eq(users.active, true),
+          hasRolePermission(userRole, "system.developer") ? undefined : notExists(hiddenDeveloper),
+          hasRolePermission(userRole, "system.developer")
+            ? undefined
+            : sql`${userPresence.role} IS DISTINCT FROM 'Developer'`
+        );
+        const rows = await db
+          .selectDistinctOn([userPresence.userId], {
+            username: users.username,
+            companyName: sql<string | null>`coalesce(${companies.name}, ${userPresence.companyName})`,
+          })
+          .from(userPresence)
+          .innerJoin(users, eq(users.id, userPresence.userId))
+          .leftJoin(companies, eq(companies.id, userPresence.companyId))
+          .where(scope)
+          .orderBy(userPresence.userId, desc(userPresence.lastSeen), desc(userPresence.id));
+
+        rows.sort((a, b) => a.username.localeCompare(b.username));
+        return res.json(rows);
+      } catch (error: unknown) {
+        logger.error("[Presence] Error fetching global active-user summary:", { error: getErrorMessage(error) });
+        return res.status(500).json({ message: "Unable to load active users." });
+      }
+    }
+
     if (!userRole || !PRESENCE_ROLES.has(userRole)) {
       return res.status(403).json({ message: "Access denied. Admin, Owner, or Manager role required." });
     }
