@@ -38,6 +38,7 @@ export function RetailSackContents(props: ContentsProps) {
           <strong className="block">{record.contentsPreview?.averageCost ?? average ?? "—"}</strong>
         </div>
       </div>
+      <p className="text-sm text-muted-foreground">The sack cost is divided across the actual pieces you record here. Enter quantities before submitting; imported bale quantities are not retail pieces.</p>
       <ManualContents view={view} />
       <SpreadsheetContents view={view} />
       <SavedContents view={view} />
@@ -62,7 +63,7 @@ function ManualContents({ view }: { view: SackContentsView }) {
     setForm((previous) => ({ ...previous, [field]: value }));
   return (
     <section className="space-y-2 rounded-md border p-3">
-      <h5 className="font-medium">{edit === null ? "Add an item manually" : "Edit item #" + edit}</h5>
+      <h5 className="font-medium">{edit === null ? "Add a product to this sack manually" : "Edit item #" + edit}</h5>
       <div className="grid gap-2 sm:grid-cols-3">
         {fields.map(([key, label, max]) => (
           <label key={key} className="text-sm">
