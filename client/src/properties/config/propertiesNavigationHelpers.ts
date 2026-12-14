@@ -16,7 +16,7 @@ export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
   { path: "/properties/dashboard", label: "Dashboard", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/daybook", label: "Daybook", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/agents", label: "Agent Ledger", parent: null, capability: "workspace", navigation: "pinned" },
-  { path: "/properties/global-ledger", label: "Global Ledger", parent: null, capability: "workspace", navigation: "tool" },
+  { path: "/properties/global-ledger", label: "Global Ledger", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/rentals", label: "Rentals", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/tracking", label: "Tracking", parent: null, capability: "workspace", navigation: "tool" },
   { path: "/properties/containers", label: "Containers", parent: null, capability: "workspace", navigation: "tool" },

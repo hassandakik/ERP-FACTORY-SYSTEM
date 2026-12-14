@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, FolderOpen, FolderInput, Plus, Trash2, Users } from "lucide-react";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
+import { ChevronDown, ChevronRight, FolderOpen, FolderInput, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -44,58 +44,68 @@ function AccountRow({ account, selected, groups, busy, formatAmount, onSelect, o
   const isCr = side === "cr";
   const amount = Number(account.balance);
   const hasBalanceSide = Number.isFinite(amount) && amount !== 0 && (side === "dr" || side === "cr");
-  const avatarTone = hasBalanceSide
-    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200"
-    : "bg-muted text-muted-foreground";
+  const avatarTone = !hasBalanceSide
+    ? "bg-muted text-muted-foreground"
+    : isCr
+      ? "bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-200"
+      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200";
+  const [removeOpen, setRemoveOpen] = useState(false);
   return (
-    <div className={"group rounded-xl border p-2.5 transition-colors " + (selected
+    <div className={"group rounded-lg border px-2 py-1.5 transition-colors " + (selected
       ? "border-blue-400/70 bg-blue-100 shadow-sm ring-1 ring-blue-500/30 dark:border-blue-500/80 dark:bg-primary"
       : "border-transparent hover:border-blue-200 hover:bg-blue-50/60 dark:hover:border-blue-400/20 dark:hover:bg-blue-400/10")}
       data-testid={"agent-row-" + account.id}>
-      <div className="flex min-w-0 items-center gap-2">
-        <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      <div className="flex min-w-0 items-center gap-1">
+        <button type="button" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           onClick={() => onSelect(account)} data-testid={"button-select-agent-" + account.id}>
-          <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold shadow-sm " + avatarTone + (selected ? " ring-2 ring-blue-500/40" : "")}>
+          <div className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold shadow-sm " + avatarTone + (selected ? " ring-2 ring-blue-500/40" : "")}>
             {initials || "—"}
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold leading-tight" title={account.name}>{account.name}</p>
             <p className="truncate text-xs text-muted-foreground">{account.sourceCompanyName}</p>
-            {amount !== 0 ? (
-              <p className={"mt-0.5 font-mono text-xs tabular-nums " + (isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground")}>
-                {formatAmount(Math.abs(amount))} <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>
-              </p>
-            ) : <p className="mt-0.5 text-xs text-muted-foreground">$0 — settled</p>}
           </div>
+          {amount !== 0 ? (
+            <span className={"shrink-0 whitespace-nowrap text-end font-mono text-xs tabular-nums " + (isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground")}>
+              {formatAmount(Math.abs(amount))} <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>
+            </span>
+          ) : <span className="shrink-0 whitespace-nowrap text-end text-xs text-muted-foreground">{formatAmount(0)}</span>}
         </button>
-        {account.canManage && groups.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon" disabled={busy} className="h-8 w-8 shrink-0 text-muted-foreground"
-                aria-label={"Move " + account.name + " to another group"} title="Move to group">
-                <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-w-64">
-              <DropdownMenuLabel>Move to group</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={account.groupId ?? ""} onValueChange={value => {
-                void onMove(account.id, value || null).catch(() => undefined);
-              }}>
-                <DropdownMenuRadioItem value="">Ungrouped</DropdownMenuRadioItem>
-                {groups.map(group => <DropdownMenuRadioItem key={group.id} value={group.id}>{group.name}</DropdownMenuRadioItem>)}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
         {account.canManage && (
-          <ConfirmDialog title="Remove from Global Ledger"
-            description="This removes the account from the shared Global Ledger for everyone. The actual account and its transactions will remain."
-            confirmText="Remove" onConfirm={() => onRemove(account.id)}
-            trigger={<Button type="button" variant="ghost" size="icon" disabled={busy} className="shrink-0 text-muted-foreground"
-              data-testid={"button-remove-agent-" + account.id} aria-label={"Remove " + account.name + " from Global Ledger"}>
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></Button>}>
-            <p className="text-sm font-medium">{account.name} — {account.sourceCompanyName}</p>
-          </ConfirmDialog>
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon" disabled={busy} className="h-7 w-7 shrink-0 text-muted-foreground"
+                  aria-label={"Actions for " + account.name} title="Account actions" data-testid={"global-ledger-account-actions-" + account.id}>
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-w-64">
+                {groups.length > 0 && (
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger><FolderInput className="h-4 w-4" aria-hidden="true" />Move to group</DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuRadioGroup value={account.groupId ?? ""} onValueChange={value => {
+                        void onMove(account.id, value || null).catch(() => undefined);
+                      }}>
+                        <DropdownMenuRadioItem value="">Ungrouped</DropdownMenuRadioItem>
+                        {groups.map(group => <DropdownMenuRadioItem key={group.id} value={group.id}>{group.name}</DropdownMenuRadioItem>)}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                )}
+                <DropdownMenuItem className="text-destructive" data-testid={"button-remove-agent-" + account.id}
+                  onSelect={() => setRemoveOpen(true)}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />Remove from Global Ledger
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ConfirmDialog open={removeOpen} onOpenChange={setRemoveOpen} title="Remove from Global Ledger"
+              description="This removes the account from the shared Global Ledger for everyone. The actual account and its transactions will remain."
+              confirmText="Remove" onConfirm={() => onRemove(account.id)}>
+              <p className="text-sm font-medium">{account.name} — {account.sourceCompanyName}</p>
+            </ConfirmDialog>
+          </>
         )}
       </div>
     </div>

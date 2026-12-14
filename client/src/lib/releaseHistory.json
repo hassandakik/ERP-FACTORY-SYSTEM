@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.1.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Pin Global Ledger directly after Agent Ledger, place account balances on the right, consolidate account actions into a three-dot menu, and use subtle green debit and red credit badges in both themes."
+    ]
+  },
+  {
     "version": "3.1.2",
     "date": "2026-12-14",
     "changes": [
