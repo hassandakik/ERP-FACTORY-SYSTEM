@@ -64,3 +64,39 @@ export function globalLedgerAccountMatches(
   return searchAny(search, ...values) ||
     search.trim().split(/\s+/).every(word => searchAny(word, ...values));
 }
+
+/** Group headings are not selectable accounts in the Add Account popup.
+ * Explicit groups and legacy parents both count. IDs are company-local; call
+ * this for one company's catalog at a time. Never use it to discard saved pins.
+ */
+export function getGlobalLedgerCatalogGroupIds(accounts: readonly {
+  type: string;
+  accountId: number;
+  subType?: string | null;
+  parentId?: number | null;
+}[]): Set<number> {
+  const groups = new Set<number>();
+  for (const account of accounts) {
+    if (account.type !== "ledger") continue;
+    if (account.subType?.trim().toLowerCase() === "group") groups.add(account.accountId);
+    if (typeof account.parentId === "number" && Number.isSafeInteger(account.parentId) && account.parentId > 0) {
+      groups.add(account.parentId);
+    }
+  }
+  return groups;
+}
+
+/** Only actual zero balances are hidden. Unknown or malformed balances must
+ * not be silently treated as zero. This is a view filter, not an accounting rule.
+ */
+export function isGlobalLedgerZeroBalance(value: unknown): boolean {
+  if (typeof value === "number") return value === 0;
+  return typeof value === "string" && value.trim() !== "" && Number(value) === 0;
+}
+
+export function filterGlobalLedgerZeroBalances<T extends { balance: unknown }>(
+  accounts: readonly T[],
+  showZero: boolean,
+): T[] {
+  return accounts.filter(account => showZero || !isGlobalLedgerZeroBalance(account.balance));
+}

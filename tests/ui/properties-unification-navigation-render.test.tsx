@@ -66,6 +66,7 @@ describe("Properties pinned sidebar icons", () => {
     tracking: "lucide-ship",
     dashboard: "lucide-layout-dashboard",
     agents: "lucide-user-round",
+    "global-ledger": "lucide-user-round",
     daybook: "lucide-book",
     vouchers: "lucide-receipt",
   };
