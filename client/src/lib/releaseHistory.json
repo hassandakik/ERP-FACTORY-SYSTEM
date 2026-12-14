@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.15",
+    "date": "2026-12-14",
+    "changes": [
+      "Share Global Ledger account selections across authorized users and enlarge the account picker."
+    ]
+  },
+  {
     "version": "3.0.14",
     "date": "2026-12-14",
     "changes": [

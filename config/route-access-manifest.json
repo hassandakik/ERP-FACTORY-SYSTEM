@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2625,
+  "routeCount": 2627,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /api/admin/operational-monitoring#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
@@ -1671,6 +1671,8 @@
     {"id":"GET /api/factory/agents/accounts#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"pinned-company","roles":"any","permission":["mod_factory"],"policies":["factory-company-pin","factory-page-access"]},
     {"id":"GET /api/accounts/all#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_accounting"],"policies":["shared-factory-access"]},
     {"id":"GET /api/global-ledger/companies#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":"any","permission":["mod_accounting"]},
+    {"id":"GET /api/global-ledger/pins#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":"any","permission":["mod_accounting"]},
+    {"id":"PUT /api/global-ledger/pins#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":{"company":{"deny":["POS","View Only","Create Only"],"reason":"operational-task"}},"permission":["mod_accounting"]},
     {"id":"GET /api/global-ledger/:targetId/accounts#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":"any","permission":["mod_accounting"]},
     {"id":"GET /api/global-ledger/:targetId/:type/:id/transactions#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","crossCompany":["authorized-companies"],"roles":"any","permission":["mod_accounting"]},
     {"id":"GET /api/accounts/payables#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_accounting"],"policies":["shared-factory-access"]},

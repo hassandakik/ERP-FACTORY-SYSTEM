@@ -2,7 +2,12 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
 import { storage } from "../../storage";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { isGlobalLedgerCompanyType } from "@shared/globalLedgerPolicy";
+import { globalLedgerAccountKey, isGlobalLedgerCompanyType, parseGlobalLedgerAccountKey } from "@shared/globalLedgerPolicy";
+import { z } from "zod";
+import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { readSharedGlobalLedgerPins, setSharedGlobalLedgerPin } from "../../services/globalLedgerPins";
+import { loadAccountListBalances } from "./loadAccountListBalances";
+import { buildAccountListEntries } from "./buildAccountListEntries";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { resolveCanonicalContext } from "../../security/access/companyScopeStageHelpers";
@@ -30,6 +35,21 @@ function positiveId(value: unknown): number | null {
   const number = Number(value);
   return Number.isSafeInteger(number) ? number : null;
 }
+
+function canManagePins(req: Request): boolean {
+  const role = req._activeCompanyPermissionContext?.role;
+  return !!role && !hasRolePermission(role, "pos.terminal") &&
+    !hasRolePermission(role, "restricted.view_only") &&
+    !hasRolePermission(role, "restricted.create_only");
+}
+
+const pinInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    accountKey: z.string().max(80).refine(value => parseGlobalLedgerAccountKey(value)?.key === value, "Invalid account key"),
+    pinned: z.boolean(),
+  }),
+} satisfies RequestSchemas;
 
 async function allowed(req: Request): Promise<boolean> {
   const context = await resolveCanonicalContext(req, false);
@@ -94,13 +114,61 @@ export function registerGlobalLedgerRoutes(app: Express) {
     try {
       const accessible = await accessibleFromActive(req);
       if (!accessible) return deny(res);
-      const companies: { id: number; name: string }[] = [];
+      const companies: { id: number; name: string; canManage: boolean }[] = [];
+      const canManage = canManagePins(req);
       for (const id of accessible) {
-        const company = await withSource(req, id, accessible, {}, async () => storage.getCompanyById(id));
-        if (company) companies.push({ id: company.id, name: company.name });
+        const company = await withSource(req, id, accessible, {}, async scoped => {
+          const row = await storage.getCompanyById(id);
+          return row ? { id: row.id, name: row.name, canManage: canManage && canManagePins(scoped) } : null;
+        });
+        if (company) companies.push(company);
       }
       companies.sort((a, b) => a.name.localeCompare(b.name));
-      return res.json({ userId: req.session.userId, companies });
+      return res.json({ userId: req.session.userId, companies, canManage });
+    } catch (error) { return fail(res, error); }
+  });
+
+  app.get("/api/global-ledger/pins", requireAuth, async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      const accessible = await accessibleFromActive(req);
+      if (!accessible) return deny(res);
+      const candidates = (await readSharedGlobalLedgerPins()).filter(pin => accessible.has(pin.companyId));
+      const authorized = new Set<number>();
+      for (const id of new Set(candidates.map(pin => pin.companyId))) {
+        // The list is shared, but membership by itself never grants accounting
+        // visibility. Apply the same source role and field permissions as statements.
+        if (await withSource(req, id, accessible, {}, async () => true)) authorized.add(id);
+      }
+      return res.json({ pins: candidates.filter(pin => authorized.has(pin.companyId)).map(pin => pin.key).sort() });
+    } catch (error) { return fail(res, error); }
+  });
+
+  app.put("/api/global-ledger/pins", requireAuth, validateRequest(pinInput), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      const accessible = await accessibleFromActive(req);
+      if (!accessible || !canManagePins(req)) return deny(res);
+      const { accountKey, pinned } = validatedInput(req, pinInput).body;
+      const pin = parseGlobalLedgerAccountKey(accountKey)!;
+      const result = await withSource(req, pin.companyId, accessible, { balanceBasis: "book" }, async scoped => {
+        if (!canManagePins(scoped)) return "denied";
+        if (pinned) {
+          // Only accounts actually selectable in the source company's Agent
+          // Ledger catalog may become shared pins. Never trust client names.
+          const entries = buildAccountListEntries(await loadAccountListBalances(scoped, pin.companyId), pin.companyId);
+          const exists = [...entries.accounts, ...entries.supplierAccountsList].some(account =>
+            globalLedgerAccountKey(pin.companyId, account.type, account.accountId) === accountKey);
+          if (!exists) return "missing";
+        }
+        // Removing a shared pin removes its display setting only, including
+        // when the source account has already been archived.
+        await setSharedGlobalLedgerPin(accountKey, pinned);
+        return "saved";
+      });
+      if (result === null || result === "denied") return deny(res);
+      if (result === "missing") return res.status(404).json({ message: "Account is not available in this company." });
+      return res.json({ accountKey, pinned, success: true });
     } catch (error) { return fail(res, error); }
   });
 
