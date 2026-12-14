@@ -2,23 +2,37 @@ import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DataTable } from "@/components/ui/data-table";
+import { API } from "@/lib/api/endpoints";
+import { fetchNoStoreJson } from "@/lib/noStoreJson";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 
 type ActiveUser = { name: string | null; companyName: string | null };
+
+const ACTIVE_USER_COLUMNS = [
+  {
+    id: "name",
+    header: "Name",
+    className: "break-words font-medium",
+    cell: (user: ActiveUser) => user.name || "Name not set",
+  },
+  {
+    id: "company",
+    header: "Company",
+    className: "break-words text-muted-foreground",
+    cell: (user: ActiveUser) => user.companyName || "No company selected",
+  },
+];
 
 export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; role: string }) {
   const { data, isError, isPaused, refetch } = useQuery<ActiveUser[]>({
     // Do not reuse the company-specific Watch query or a different viewer's data.
     queryKey: ["global-active-users-summary", viewer, role],
-    queryFn: async ({ signal }) => {
-      const response = await fetch("/api/user-presence?view=global-summary", {
-        credentials: "include",
-        cache: "no-store",
+    queryFn: ({ signal }) =>
+      fetchNoStoreJson<ActiveUser[]>(API.userPresence.globalSummary.path, {
         signal,
-      });
-      if (!response.ok) throw new Error("Unable to load active users.");
-      return response.json();
-    },
+        errorMessage: "Unable to load active users.",
+      }),
     staleTime: 0,
     gcTime: 0,
     retry: false,
@@ -70,24 +84,15 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
         ) : activeUsers.length === 0 ? (
           <p className="p-3 text-sm text-muted-foreground">No active users.</p>
         ) : (
-          <div className="max-h-[min(24rem,50dvh)] overflow-y-auto">
-            <table className="w-full table-fixed text-sm">
-              <thead className="sticky top-0 bg-popover text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">Name</th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">Company</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {activeUsers.map(({ name, companyName }, index) => (
-                  <tr key={index}>
-                    <td className="break-words px-3 py-2 font-medium">{name || "Name not set"}</td>
-                    <td className="break-words px-3 py-2 text-muted-foreground">{companyName || "No company selected"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            rows={activeUsers}
+            rowKey={(_user, index) => index}
+            columns={ACTIVE_USER_COLUMNS}
+            mobileLayout="scroll"
+            maxHeight="min(24rem,50dvh)"
+            className="table-fixed text-sm"
+            wrapperClassName="rounded-none border-0"
+          />
         )}
       </PopoverContent>
     </Popover>

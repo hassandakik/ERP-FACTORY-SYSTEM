@@ -47,6 +47,8 @@ export const API = {
   },
   accounts: {
     all: list("/api/accounts/all"),
+    /** Ledger account balances (query-key prefix). */
+    ledger: resource("/api/accounts/ledger"),
   },
   bankAccounts: {
     list: list("/api/bank-accounts"),
@@ -110,6 +112,15 @@ export const API = {
   },
   offloads: {
     root: resource("/api/offloads"),
+  },
+  properties: {
+    /** Properties rental API base; also the apiBase that marks the Properties workspace. */
+    rental: resource("/api/properties/rental"),
+    rentalPayments: resource("/api/properties/rental/payments"),
+    rentalBalanceSummary: resource("/api/properties/rental/payments?view=warehouse-balance-summary"),
+  },
+  userPresence: {
+    globalSummary: resource("/api/user-presence?view=global-summary"),
   },
   pendingBarcodes: {
     root: resource("/api/pending-barcodes"),

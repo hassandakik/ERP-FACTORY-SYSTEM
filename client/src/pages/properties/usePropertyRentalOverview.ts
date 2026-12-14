@@ -2,6 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
+import { API } from "@/lib/api/endpoints";
+import { fetchNoStoreJson } from "@/lib/noStoreJson";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
@@ -74,21 +76,19 @@ export function usePropertyRentalOverview(
 
   // The two ledger-backed cards are independently usable even if payment-history
   // reconciliation fails. The full reconciliation remains gated below.
-  const scopedSnapshot = showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id
-    ? historyReconciliation
-    : null;
+  const scopedSnapshot =
+    showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: ["/api/properties/rental/payments", { companyId: selectedCompany?.id, view: "warehouse-balance-summary" }],
+    queryKey: [
+      API.properties.rentalPayments.path,
+      { companyId: selectedCompany?.id, view: "warehouse-balance-summary" },
+    ],
     enabled: showHistoricalPaid && !!selectedCompany?.id,
-    queryFn: async ({ signal }) => {
-      const response = await fetch("/api/properties/rental/payments?view=warehouse-balance-summary", {
-        credentials: "include",
-        cache: "no-store",
+    queryFn: ({ signal }) =>
+      fetchNoStoreJson(API.properties.rentalBalanceSummary.path, {
         signal,
-      });
-      if (!response.ok) throw new Error("Failed to load current rent and cash balances");
-      return response.json();
-    },
+        errorMessage: "Failed to load current rent and cash balances",
+      }),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -96,7 +96,7 @@ export function usePropertyRentalOverview(
     refetchInterval: visibleTabInterval(30_000),
     refetchIntervalInBackground: false,
   });
-  const currentRentAndCashBalance = currentBalance.isError ? null : currentBalance.data?.rentAndCashBalance ?? null;
+  const currentRentAndCashBalance = currentBalance.isError ? null : (currentBalance.data?.rentAndCashBalance ?? null);
   const rentAndCashReady = currentRentAndCashBalance !== null;
   const guaranteeReady = scopedSnapshot?.depositBalance != null;
   const reconciledAccountTotalsReady =

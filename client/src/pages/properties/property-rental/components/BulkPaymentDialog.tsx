@@ -21,6 +21,7 @@ import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { API } from "@/lib/api/endpoints";
 
 type BulkPaymentResponse = {
   processed: number;
@@ -57,7 +58,7 @@ function BulkPaymentDialog({
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   const [cashAccountId, setCashAccountId] = useState("");
   const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+    apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (defaultCashboxId) setCashAccountId((old) => old || String(defaultCashboxId));
   }, [defaultCashboxId]);
@@ -166,12 +167,12 @@ function BulkPaymentDialog({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
-            <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties account)" : "Account"}</Label>
+            <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
             <AccountSearchSelect
               accounts={cashAccounts}
               value={cashAccountId}
               onChange={setCashAccountId}
-              placeholder={apiBase === "/api/properties/rental" ? "Select account…" : "Choose cash/bank account…"}
+              placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
               testId={`select-${testIdPrefix}-bulk-cash`}
             />
           </div>
