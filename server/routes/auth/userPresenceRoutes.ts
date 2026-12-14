@@ -14,7 +14,15 @@ import { requireAuth } from "../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { broadcast } from "../../wsServer";
-import { companies, userActivityLog, userCompanyRoles, userPresence, users, updatePresenceSchema } from "@shared/schema";
+import {
+  companies,
+  factoryUserProfiles,
+  userActivityLog,
+  userCompanyRoles,
+  userPresence,
+  users,
+  updatePresenceSchema,
+} from "@shared/schema";
 import { installPresenceMaintenance } from "../../services/presenceMaintenance";
 import { assertScreenFeedTenantAccess } from "../../services/screenFeedTenantGate";
 
@@ -107,7 +115,17 @@ export function registerUserPresenceRoutes(app: Express) {
         );
         const rows = await db
           .selectDistinctOn([userPresence.userId], {
-            username: users.username,
+            // Prefer the name saved for the active company. If no name is set
+            // there, use the most recently updated nonblank profile for that user.
+            name: sql<string | null>`(
+              select nullif(btrim(${factoryUserProfiles.displayName}), '')
+              from ${factoryUserProfiles}
+              where ${factoryUserProfiles.userId} = ${userPresence.userId}
+                and nullif(btrim(${factoryUserProfiles.displayName}), '') is not null
+              order by case when ${factoryUserProfiles.companyId} = ${userPresence.companyId} then 0 else 1 end,
+                ${factoryUserProfiles.updatedAt} desc, ${factoryUserProfiles.id} desc
+              limit 1
+            )`,
             companyName: sql<string | null>`coalesce(${companies.name}, ${userPresence.companyName})`,
           })
           .from(userPresence)
@@ -116,7 +134,10 @@ export function registerUserPresenceRoutes(app: Express) {
           .where(scope)
           .orderBy(userPresence.userId, desc(userPresence.lastSeen), desc(userPresence.id));
 
-        rows.sort((a, b) => a.username.localeCompare(b.username));
+        rows.sort(
+          (a, b) =>
+            (a.name ?? "").localeCompare(b.name ?? "") || (a.companyName ?? "").localeCompare(b.companyName ?? "")
+        );
         return res.json(rows);
       } catch (error: unknown) {
         logger.error("[Presence] Error fetching global active-user summary:", { error: getErrorMessage(error) });
