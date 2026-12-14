@@ -82,28 +82,28 @@ const JOURNAL_ORDER = `LOWER("companyName") ASC, "companyId" ASC,
  */
 async function runJournalQueries(
   cte: string,
-  values: unknown[],
-  bind: HeaderBind,
+  queryParams: unknown[],
+  bindHeader: HeaderBind,
   input: Pick<JournalInput, "page" | "limit" | "headers" | "facet">
 ) {
   const { page, limit, headers, facet } = input;
   // Positional parameters: the scope binds first, then header rules, then paging.
-  const scopeValues = values.slice();
-  const where = headers ? columnHeaderWhere(journalColumns, headers, bind, facet?.field) : "TRUE";
+  const scopeValues = queryParams.slice();
+  const where = headers ? columnHeaderWhere(journalColumns, headers, bindHeader, facet?.field) : "TRUE";
   const filteredCte = `${cte}, filtered AS (SELECT * FROM combined WHERE ${where})`;
   if (facet) {
-    const sql = `${filteredCte}, ${columnFacetSql(journalColumns, { ...facet, source: "filtered" }, bind)}`;
-    return facetPage((await pool.query(sql, values)).rows, facet.offset);
+    const sql = `${filteredCte}, ${columnFacetSql(journalColumns, { ...facet, source: "filtered" }, bindHeader)}`;
+    return facetPage((await pool.query(sql, queryParams)).rows, facet.offset);
   }
-  const filteredValues = values.slice();
+  const filteredValues = queryParams.slice();
   const pageSql = `${filteredCte}
     SELECT * FROM filtered
     -- Group globally before LIMIT/OFFSET, so a voucher type is not intermixed
     -- with other types from the same company across consecutive pages.
     ORDER BY ${columnHeaderOrder(journalColumns, headers)}${JOURNAL_ORDER}
-    LIMIT ${bind(limit)} OFFSET ${bind((page - 1) * limit)}`;
+    LIMIT ${bindHeader(limit)} OFFSET ${bindHeader((page - 1) * limit)}`;
   const [pageResult, countResult, summaryResult] = await Promise.all([
-    pool.query(pageSql, values),
+    pool.query(pageSql, queryParams),
     pool.query(`${filteredCte} SELECT COUNT(*)::integer AS total FROM filtered`, filteredValues),
     pool.query(
       `${cte}
