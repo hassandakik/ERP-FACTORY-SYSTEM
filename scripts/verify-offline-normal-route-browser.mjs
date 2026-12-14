@@ -73,6 +73,19 @@ const seedBundle = await build({
           const context = pageReadContext(url, undefined, captureCompanyReadSnapshot(), page);
           if (!context || !(await savePageResponse(context, new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("business directory snapshot failed");
         }
+        const exactBalanceReads = [
+          ["/api/offline-reports/account-balances", "/accounts", { basisVersion: "offline-account-balances-book-v1", companyId: 7, capturedAt: "2026-12-11T09:00:00.000Z", complete: true, asOfDate: "2026-12-11", allPosted: true, rows: [{ accountId: 81, type: "ledger", code: "LED-081", name: "Synthetic ledger", balance: "51", balanceSide: "Dr", private: "SECRET-ACCOUNT" }] }],
+          ["/api/offline-reports/supplier-balances", "/parties", { basisVersion: "offline-supplier-balances-v1", companyId: 7, capturedAt: "2026-12-11T09:00:00.000Z", complete: true, rows: [{ id: 82, code: "SUP-082", legalName: "Synthetic supplier", active: true, balance: 41, balanceSide: "Cr", balanceBasis: "ledger", email: "private@example.invalid" }] }],
+          ["/api/offline-reports/customer-balances", "/parties", { basisVersion: "offline-customer-balances-v1", companyId: 7, capturedAt: "2026-12-11T09:00:00.000Z", complete: true, rows: [{ id: 83, code: "CUS-083", legalName: "Synthetic customer", active: true, balance: 31, balanceSide: "Dr", balanceBasis: "ledger", phone: "private" }] }],
+        ];
+        for (const [url, page, body] of exactBalanceReads) {
+          const context = pageReadContext(url, undefined, captureCompanyReadSnapshot(), page);
+          if (!context || !(await savePageResponse(context, new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("limited balance snapshot failed");
+        }
+        const voucherHistoryUrl = "/api/offline-reports/voucher-history?startDate=2026-12-11&endDate=2026-12-11";
+        const voucherHistoryContext = pageReadContext(voucherHistoryUrl, undefined, captureCompanyReadSnapshot(), "/vouchers");
+        const voucherHistoryBody = { basisVersion: "offline-voucher-history-v1", companyId: 7, capturedAt: "2026-12-11T09:00:00.000Z", complete: true, scope: { startDate: "2026-12-11", endDate: "2026-12-11" }, rows: [{ id: 89, voucherNumber: "JV-SYN-89", voucherType: "Journal", voucherDate: "2026-12-11", optional: false, totalAmount: "25", currency: "USD", locationName: "Office", createdAt: "2026-12-11T08:00:00.000Z", description: "SECRET-VOUCHER-NARRATION" }] };
+        if (!voucherHistoryContext || !(await savePageResponse(voucherHistoryContext, new Response(JSON.stringify(voucherHistoryBody), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("voucher history snapshot failed");
         const movementPage = "/locations/61/stock-items/41/vouchers/2026/12";
         const movementContext = pageReadContext("/api/locations/61/stock-items/41/vouchers/2026/12?startDate=2026-12-01&endDate=2026-12-31", undefined, captureCompanyReadSnapshot(), movementPage);
         const movementBody = JSON.stringify({ stockItem: { id: 41, code: "SYN-041", name: "Synthetic cloth", uom: "kg", costPrice: 9 }, location: { id: 61, code: "LUS-WH", name: "Lusaka Warehouse", whatsappGroupChatId: "private" }, year: 2026, month: 12, monthName: "December", transactions: [{ date: "2026-12-11", particulars: "SECRET-REFERENCE", vchType: "Sale", voucherId: 991, inwardQty: 0, inwardRate: 0, inwardValue: 0, outwardQty: 2, outwardRate: 9, outwardValue: 18, closingQty: 10.5, closingRate: 9, closingValue: 94.5 }], totals: { inwardQty: 0, inwardValue: 0, outwardQty: 2, outwardValue: 18, closingQty: 10.5, closingValue: 94.5 } });
@@ -651,8 +664,8 @@ try {
   assert.equal(seeded.mismatchedScopeRejected, true);
   assert.equal(seeded.staleBasisRejected, true);
   assert.equal(seeded.salesDetailBulkRejected, true);
-  if (verifyPrepareUi) assert.equal(seeded.snapshots, 48, `OFFLINE_PREP_SNAPSHOT_COUNT:${seeded.snapshots}`);
-  else assert.equal(seeded.snapshots, 29);
+  if (verifyPrepareUi) assert.equal(seeded.snapshots, 52, `OFFLINE_PREP_SNAPSHOT_COUNT:${seeded.snapshots}`);
+  else assert.equal(seeded.snapshots, 33);
   if (verifyPrepareUi) {
     await page.type('#offline-vault-passphrase', passphrase);
     await page.click('[data-testid="button-prepare-offline"]');
@@ -956,7 +969,7 @@ try {
   await page.click('a[href="/pos-daybook"]');
   await page.waitForSelector('[aria-labelledby="offline-pos-daybook-heading"]', { timeout: 15000 });
   const posDaybookText = await page.evaluate(() => document.body.innerText);
-  assert.match(posDaybookText, /Assigned till/); assert.match(posDaybookText, /25\.00 USD/); assert.match(posDaybookText, /locations, or snapshots are never combined/i); assert.doesNotMatch(posDaybookText, /SECRET-POS-RECEIPT|SECRET-POS-NARRATION|SECRET-POS-CUSTOMER|SECRET-CASHIER|16/);
+  assert.match(posDaybookText, /Assigned till/); assert.match(posDaybookText, /25\.00 USD/); assert.match(posDaybookText, /locations, or snapshots are never combined/i); assert.doesNotMatch(posDaybookText, /SECRET-POS-RECEIPT|SECRET-POS-NARRATION|SECRET-POS-CUSTOMER|SECRET-CASHIER|16\.00 USD/);
   await page.click('a[href="/pos-price-list"]');
   await page.waitForSelector('[aria-labelledby="offline-pos-price-list-heading"]', { timeout: 15000 });
   const priceListText = await page.evaluate(() => document.body.innerText);
@@ -987,31 +1000,32 @@ try {
   assert.doesNotMatch(locationText, /112\.50/);
   await page.click('a[href="/accounts"]');
   await page.waitForSelector('[aria-labelledby="offline-accounts-heading"]', { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.body.innerText), /LED-081/);
+  const accountText = await page.evaluate(() => document.body.innerText);
+  assert.match(accountText, /LED-081/); assert.match(accountText, /51\.00/); assert.doesNotMatch(accountText, /SECRET-ACCOUNT/);
   await page.click('a[href="/parties"]');
   await page.waitForSelector('[aria-labelledby="offline-parties-heading"]', { timeout: 15000 });
   const partiesText = await page.evaluate(() => document.body.innerText);
-  assert.match(partiesText, /SUP-082/); assert.match(partiesText, /CUS-083/); assert.doesNotMatch(partiesText, /private@example/);
+  assert.match(partiesText, /SUP-082/); assert.match(partiesText, /41\.00/); assert.match(partiesText, /CUS-083/); assert.match(partiesText, /31\.00/); assert.doesNotMatch(partiesText, /private@example|private$/m);
   await page.click('a[href="/vouchers"]');
   const voucherListText = await page.evaluate(() => document.body.innerText);
-  assert.match(voucherListText, /Saved Vouchers/); assert.match(voucherListText, /2026-12-11/); assert.match(voucherListText, /25 USD/); assert.match(voucherListText, /Creating, opening, editing, finalizing, importing, or posting vouchers requires a connection/); assert.doesNotMatch(voucherListText, /SECRET-POS-RECEIPT|SECRET-POS-NARRATION|SECRET-POS-CUSTOMER|SECRET-CASHIER/);
+  assert.match(voucherListText, /Saved Vouchers/); assert.match(voucherListText, /JV-SYN-89/); assert.match(voucherListText, /2026-12-11/); assert.match(voucherListText, /25 USD/); assert.match(voucherListText, /Opening, editing, finalizing, importing, posting, and exports require a connection/); assert.doesNotMatch(voucherListText, /SECRET-VOUCHER-NARRATION|SECRET-POS-RECEIPT|SECRET-POS-NARRATION|SECRET-POS-CUSTOMER|SECRET-CASHIER/);
   await page.click('a[href="/analytics"]');
   await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
   const analyticsText = await page.evaluate(() => document.body.innerText);
-  assert.match(analyticsText, /2026-12-01/); assert.match(analyticsText, /\$200\.00/); assert.match(analyticsText, /not combined with any other capture/i); assert.doesNotMatch(analyticsText, /SECRET-VOUCHER|SECRET-NARRATION|SECRET-PREPARED-NARRATION/);
+  assert.match(analyticsText, /2026-12-01/); assert.match(analyticsText, /\$60\.00/); assert.match(analyticsText, /not combined with any other capture/i); assert.doesNotMatch(analyticsText, /SECRET-VOUCHER|SECRET-NARRATION|SECRET-PREPARED-NARRATION/);
   await page.goto(`${origin}/net-profit-report`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.body.innerText), /\$200\.00/);
+  assert.match(await page.evaluate(() => document.body.innerText), /\$60\.00/);
   await page.goto(`${origin}/supplier-profit-reconciliation`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-supplier-profit-heading"]', { timeout: 15000 });
-  const supplierProfitText = await page.evaluate(() => document.body.innerText); assert.match(supplierProfitText, /Prepared supplier exact/); assert.match(supplierProfitText, /\$44\.00/); assert.match(supplierProfitText, /never combined/i); assert.doesNotMatch(supplierProfitText, /SECRET-CONTACT|SECRET-VOUCHER/);
+  const supplierProfitText = await page.evaluate(() => document.body.innerText); assert.match(supplierProfitText, /Synthetic supplier/); assert.match(supplierProfitText, /\$30\.00/); assert.match(supplierProfitText, /never combined/i); assert.doesNotMatch(supplierProfitText, /SECRET-CONTACT|SECRET-VOUCHER/);
   await page.goto(`${origin}/sales-report/comparison`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-sales-comparison-heading"]', { timeout: 15000 });
-  const preparedComparisonText = await page.evaluate(() => document.body.innerText); assert.match(preparedComparisonText, /Prepared Alpha/); assert.match(preparedComparisonText, /Prepared comparison item/); assert.doesNotMatch(preparedComparisonText, /SECRET-COMPARISON/);
-  const comparisonText = await page.evaluate(() => document.body.innerText); assert.match(comparisonText, /Prepared Alpha · Prepared Beta/); assert.match(comparisonText, /Prepared comparison item/); assert.match(comparisonText, /Reconnect to refresh access/); assert.doesNotMatch(comparisonText, /SECRET-COMPANY|SECRET-COMPARISON-VOUCHER|SECRET-COMPARISON/);
+  const preparedComparisonText = await page.evaluate(() => document.body.innerText); assert.match(preparedComparisonText, /Alternate Company/); assert.match(preparedComparisonText, /Synthetic Company/); assert.match(preparedComparisonText, /Synthetic cloth/); assert.doesNotMatch(preparedComparisonText, /SECRET-COMPARISON/);
+  const comparisonText = await page.evaluate(() => document.body.innerText); assert.match(comparisonText, /Alternate Company · Synthetic Company/); assert.match(comparisonText, /Synthetic cloth/); assert.match(comparisonText, /Reconnect to refresh access/); assert.doesNotMatch(comparisonText, /SECRET-COMPANY|SECRET-COMPARISON-VOUCHER|SECRET-COMPARISON/);
   await page.goto(`${origin}/net-position-details`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-net-position-heading"]', { timeout: 15000 });
@@ -1020,14 +1034,14 @@ try {
   await page.click('a[href="/closing-stock-summary"]');
   await page.waitForSelector('[aria-labelledby="offline-closing-stock-heading"]', { timeout: 15000 });
   const closingText = await page.evaluate(() => document.body.innerText);
-  assert.match(closingText, /Cloth/); assert.match(closingText, /12\.5/); assert.match(closingText, /No other snapshot is combined/); assert.doesNotMatch(closingText, /112\.50/);
+  assert.match(closingText, /Cloth/); assert.match(closingText, /\b3\b/); assert.match(closingText, /No other snapshot is combined/); assert.doesNotMatch(closingText, /112\.50/);
   await page.goto(`${origin}/closing-stock/91?name=Cloth`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 });
   await page.type('input[type="password"]', passphrase);
   await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-closing-stock-detail-heading"]', { timeout: 15000 });
   const closingDetailText = await page.evaluate(() => document.body.innerText);
-  assert.match(closingDetailText, /Cloth/); assert.match(closingDetailText, /SYN-041/); assert.match(closingDetailText, /12\.5/); assert.match(closingDetailText, /No other snapshot is combined/); assert.doesNotMatch(closingDetailText, /112\.50|9\.00/);
+  assert.match(closingDetailText, /Cloth/); assert.match(closingDetailText, /SYN-PAGE-1/); assert.match(closingDetailText, /SYN-PAGE-2/); assert.match(closingDetailText, /Prepared page 1/); assert.match(closingDetailText, /Prepared page 2/); assert.match(closingDetailText, /No other snapshot is combined/); assert.doesNotMatch(closingDetailText, /112\.50|9\.00/);
   await page.goto(`${origin}/locations/61/stock-items/41/vouchers/2026/12`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 });
   await page.type('input[type="password"]', passphrase);
@@ -1066,13 +1080,13 @@ try {
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => document.body.innerText.includes("Stock in page 2 of 2; sales page 1 of 1"), { timeout: 15000 });
   const salesDetailText = await page.evaluate(() => document.body.innerText);
-  assert.match(salesDetailText, /Pages saved at different times are not reconciled/); assert.match(salesDetailText, /Synthetic cloth/); assert.doesNotMatch(salesDetailText, /SECRET-CONTAINER|401|402/);
+  assert.match(salesDetailText, /Independently saved captures are not reconciled/); assert.match(salesDetailText, /Synthetic cloth/); assert.doesNotMatch(salesDetailText, /SECRET-CONTAINER|401|402/);
   await page.goto(`${origin}/inventory?tab=on-the-way&view=combined`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-combined-inventory-heading"]', { timeout: 15000 });
   const combinedText = await page.evaluate(() => document.body.innerText);
   assert.match(combinedText, /Combined Inventory/); assert.match(combinedText, /Synthetic cloth/); assert.match(combinedText, /15/); assert.doesNotMatch(combinedText, /SECRET-ACTOR|14985|999/);
-  await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
+  await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/\b3\b/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
   console.log("Disconnected browser restart reopened exact multi-company Sales Comparison, canonical Net Profit on Net Profit and Analytics, atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
   }
 } finally {

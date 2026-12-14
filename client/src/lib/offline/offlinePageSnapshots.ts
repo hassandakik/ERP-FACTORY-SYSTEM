@@ -206,6 +206,7 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
     state = await matchingGrant(first);
     if (!state) return false;
     const rowsToPublish: OfflineReadSnapshot[] = [];
+    const candidateRevisions = new Map<string, string | null>();
     for (const { context, response } of entries) {
       if (
         !mayCapturePage(context) || response.status !== 200 || response.redirected ||
@@ -227,10 +228,34 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
         const value = response.headers.get(name);
         if (value !== null) headers[name] = value;
       }
+      candidateRevisions.set(key, headers["x-erp-offline-dataset-revision"] ?? null);
       row.body = await sealOfflineVaultBody(JSON.stringify({ body, headers, representation: context.representation }), state.vault.vault, row);
       rowsToPublish.push(row);
     }
     if (entries.some(({ context }) => !current(context)) || unlockedVault !== state.vault) return false;
+
+    // A bounded multi-page preparation is published with one authoritative
+    // dataset revision. Do not let a later ordinary page read replace just
+    // one member of that generation and leave a mixed dataset behind.
+    const expectedBodies = new Map<string, string | null>();
+    let protectsRevision = false;
+    for (const row of rowsToPublish) {
+      const existing = await db.offlineReadSnapshots.get(row.key);
+      expectedBodies.set(row.key, existing?.body ?? null);
+      if (!existing) continue;
+      const envelope = JSON.parse(await openOfflineVaultBody(existing.body, state.vault.vault, existing)) as {
+        headers?: Record<string, string>;
+      };
+      const existingRevision = envelope.headers?.["x-erp-offline-dataset-revision"];
+      if (!existingRevision) continue;
+      protectsRevision = true;
+      if (entries.length === 1 && candidateRevisions.get(row.key) !== existingRevision) return false;
+    }
+    if (protectsRevision && entries.length > 1) {
+      const revisions = new Set(candidateRevisions.values());
+      if (revisions.size !== 1 || !revisions.values().next().value) return false;
+    }
+
     let saved = false;
     await db.transaction("rw", db.offlineReadSnapshots, db.offlineReadGrants, async () => {
       const latest = await getOfflineReadGrant(first.actor);
@@ -250,6 +275,12 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
         .filter((r) => r.key.startsWith(PREFIX))
         .toArray();
       const keys = new Set(rowsToPublish.map((row) => row.key));
+      // Compare-and-swap the protected keys so a concurrent publisher cannot
+      // be overwritten using a stale preflight decision.
+      for (const key of keys) {
+        const currentRow = existingRows.find((row) => row.key === key);
+        if ((currentRow?.body ?? null) !== expectedBodies.get(key)) return;
+      }
       if (existingRows.some((existing) => keys.has(existing.key) && existing.cachedAt > (rowsToPublish.find((row) => row.key === existing.key)?.cachedAt ?? 0))) return;
       const candidates = existingRows.filter((r) => !keys.has(r.key)).sort((a, b) => a.cachedAt - b.cachedAt);
       let bytes = rowsToPublish.reduce((sum, row) => sum + row.body.length * 2, 0) + candidates.reduce((sum, r) => sum + r.body.length * 2, 0);

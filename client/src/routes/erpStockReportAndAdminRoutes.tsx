@@ -119,7 +119,7 @@ export function erpStockReportAndAdminRoutes({
       {G("/sales-report/comparison", "sales_report", SalesReportComparison)}
 
       {R("/company-transfer", true, CompanyTransfer)}
-      {R("/net-profit-report", true, NetProfitReport)}
+      {G("/net-profit-report", "analytics", NetProfitReport)}
       {R("/spreadsheet", true, SpreadsheetEditor)}
       {R("/live-sheets", true, LiveSheets)}
 

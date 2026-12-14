@@ -1,6 +1,55 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeOfflineSnapshotBody } from "@/lib/offline/sanitizeOfflineSnapshot";
 describe("offline snapshot storage minimization", () => {
+  it("stores a genuine voucher-history row without narration, parties, or entry details", () => {
+    const url = "/api/offline-reports/voucher-history?startDate=2026-12-11&endDate=2026-12-11";
+    const saved = JSON.parse(sanitizeOfflineSnapshotBody(url, JSON.stringify({
+      basisVersion: "offline-voucher-history-v1", companyId: 7, capturedAt: "2026-12-11T10:00:00.000Z", complete: true,
+      scope: { startDate: "2026-12-11", endDate: "2026-12-11", secret: "scope" },
+      rows: [{ id: 9, voucherNumber: "JV-9", voucherType: "Journal", voucherDate: "2026-12-11", optional: false, totalAmount: "25", currency: "USD", locationName: "Office", createdAt: "2026-12-11T08:00:00.000Z", description: "SECRET", customerName: "PRIVATE", entries: [{ debit: 25 }] }],
+    }), 7));
+    expect(saved.rows).toEqual([{ id: 9, voucherNumber: "JV-9", voucherType: "Journal", voucherDate: "2026-12-11", optional: false, totalAmount: "25", currency: "USD", locationName: "Office", createdAt: "2026-12-11T08:00:00.000Z" }]);
+    expect(JSON.stringify(saved)).not.toMatch(/SECRET|PRIVATE|description|customerName|entries|debit/);
+    expect(() => sanitizeOfflineSnapshotBody(`${url}&page=1`, JSON.stringify(saved), 7)).toThrow("SCOPE");
+  });
+  it("stores only displayed account and party balance fields", () => {
+    const accounts = JSON.parse(
+      sanitizeOfflineSnapshotBody(
+        "/api/offline-reports/account-balances",
+        JSON.stringify({
+          basisVersion: "offline-account-balances-book-v1",
+          companyId: 7,
+          capturedAt: "2026-12-14T10:00:00.000Z",
+          complete: true,
+          rows: [{ accountId: 1, type: "ledger", code: "CASH", name: "Cash", balance: "25", balanceSide: "Dr", phone: "secret", ledgerEntries: [1] }],
+          asOfDate: "2026-12-14",
+          allPosted: true,
+          privateMeta: "secret",
+        }),
+        7
+      )
+    );
+    expect(accounts).toEqual({
+      basisVersion: "offline-account-balances-book-v1",
+      companyId: 7,
+      capturedAt: "2026-12-14T10:00:00.000Z",
+      complete: true,
+      rows: [{ accountId: 1, type: "ledger", code: "CASH", name: "Cash", balance: "25", balanceSide: "Dr" }],
+      asOfDate: "2026-12-14",
+      allPosted: true,
+    });
+    const parties = JSON.parse(
+      sanitizeOfflineSnapshotBody(
+        "/api/offline-reports/customer-balances",
+        JSON.stringify({ basisVersion: "offline-customer-balances-v1", companyId: 7, capturedAt: "2026-12-14T10:00:00.000Z", complete: true, rows: [{ id: 2, code: "C2", legalName: "Customer", active: true, balance: 10, balanceSide: "Dr", balanceBasis: "ledger", phone: "secret", email: "secret@example.test", transactions: [1] }] }),
+        7
+      )
+    );
+    expect(parties).toEqual({ basisVersion: "offline-customer-balances-v1", companyId: 7, capturedAt: "2026-12-14T10:00:00.000Z", complete: true, rows: [{ id: 2, code: "C2", legalName: "Customer", active: true, balance: 10, balanceSide: "Dr", balanceBasis: "ledger" }] });
+    expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/customer-balances?extra=1", JSON.stringify(parties), 7)).toThrow("SCOPE");
+    expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/account-balances", JSON.stringify(accounts), 8)).toThrow("ROWS");
+    expect(JSON.stringify({ accounts, parties })).not.toMatch(/phone|email|ledgerEntries|transactions|privateMeta|secret/);
+  });
   it("keeps only rendered Stock Transfer History fields for one exact date range", () => {
     const url = "/api/stock-transfers/list?startDate=2026-12-02&endDate=2026-12-09";
     const saved = JSON.parse(sanitizeOfflineSnapshotBody(url, JSON.stringify([{

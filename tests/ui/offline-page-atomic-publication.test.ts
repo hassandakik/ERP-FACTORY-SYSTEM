@@ -10,6 +10,7 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../../client/src/lib/db", () => {
   const table = {
+    get: async (key: string) => harness.rows.get(key),
     where: () => ({ equals: () => ({ filter: (predicate: (row: any) => boolean) => ({
       toArray: async () => [...harness.rows.values()].filter(predicate),
     }) }) }),
@@ -60,13 +61,17 @@ vi.mock("../../client/src/lib/offline/secureSnapshotVault", () => ({
 }));
 vi.mock("../../client/src/lib/offline/sanitizeOfflineSnapshot", () => ({ sanitizeOfflineSnapshotBody: (_url: string, body: string) => body }));
 
-function entry(page: number, revision: string, controller?: AbortController) {
+function entry(page: number, revision: string | null, controller?: AbortController) {
   const representation = JSON.stringify(["/daybook", `/api/daybook?page=${page}`, []]);
   return {
     context: { actor, company: { companyId: 7, transitioning: false }, version: 1, url: `/api/daybook?page=${page}`, representation, requestedAt: Date.now(), signal: controller?.signal },
-    response: new Response(JSON.stringify({ page, revision, items: [{ id: `${revision}-${page}` }] }), {
+    response: new Response(JSON.stringify({ page, revision, items: [{ id: `${revision ?? "live"}-${page}` }] }), {
       status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a", "X-ERP-Offline-Dataset-Revision": revision },
+      headers: {
+        "Content-Type": "application/json",
+        "X-ERP-Offline-Read-Scope": "7:actor-a",
+        ...(revision ? { "X-ERP-Offline-Dataset-Revision": revision } : {}),
+      },
     }),
   };
 }
@@ -105,5 +110,17 @@ describe("atomic coherent page publication", () => {
     expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")] as any)).toBe(false);
     harness.failBulkPut = false;
     expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
+  });
+
+  it("does not let an ordinary single-page read split a prepared revision", async () => {
+    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
+    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")] as any)).toBe(true);
+
+    const livePage = entry(1, null);
+    expect(await api.savePageResponse(livePage.context as any, livePage.response)).toBe(false);
+    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
+
+    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")] as any)).toBe(true);
+    expect(bodies().map((body) => body.revision)).toEqual(["B", "B"]);
   });
 });

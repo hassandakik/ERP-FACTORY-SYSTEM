@@ -15,8 +15,10 @@ const ERP: OfflineSeedRead[] = [
   { page: "/stock", url: "/api/stock-groups" },
   { page: "/parties", url: "/api/customers" },
   { page: "/parties", url: "/api/suppliers" },
+  { page: "/parties", url: "/api/offline-reports/customer-balances" },
+  { page: "/parties", url: "/api/offline-reports/supplier-balances" },
+  { page: "/accounts", url: "/api/offline-reports/account-balances" },
   { page: "/vouchers", url: "/api/ledger-accounts" },
-  { page: "/vouchers", url: "/api/vouchers" },
   { page: "/daybook", url: "/api/daybook" },
   { page: "/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1" },
   { page: "/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1&reconcile=1" },
@@ -25,10 +27,8 @@ const ERP: OfflineSeedRead[] = [
 ];
 const POS: OfflineSeedRead[] = [
   { page: "/pos", url: "/api/pos/drafts" },
-  { page: "/pos", url: "/api/pos/customers" },
   { page: "/pos", url: "/api/pos/price-list" },
   { page: "/pos-price-list", url: "/api/pos/price-list" },
-  { page: "/pos-customers", url: "/api/pos/customers" },
   { page: "/pos-containers", url: "/api/pos/containers-otw" },
 ];
 const FACTORY: OfflineSeedRead[] = [
@@ -90,11 +90,34 @@ export function summarizePreparedPageReads({
   return { state: "ready", detail: "Reviewed screen downloads refreshed. Other screens may still need a connection." };
 }
 
-export function offlineSeedReads(type: CompanyType, role?: string | null): readonly OfflineSeedRead[] {
+function validBusinessDate(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Reviewed defaults only. The Net Profit projection is one canonical,
+ * active-company statement for the signed-in company's business day. Its
+ * ordinary server-side finance checks remain authoritative; a denied request
+ * is retained as unavailable and never replaced with a zero-valued report.
+ */
+export function offlineSeedReads(
+  type: CompanyType,
+  role?: string | null,
+  businessDate?: string
+): readonly OfflineSeedRead[] {
   if (role === "POS") return type === "retail" ? RETAIL.filter((x) => x.page === "/retail/pos") : POS;
   switch (type) {
-    case "erp":
-      return ERP;
+    case "erp": {
+      if (!validBusinessDate(businessDate)) return ERP;
+      const query = new URLSearchParams({ startDate: businessDate, endDate: businessDate });
+      return [
+        ...ERP,
+        { page: "/net-profit-report", url: `/api/reports/net-profit-statement?${query}` },
+        { page: "/vouchers", url: `/api/offline-reports/voucher-history?${query}` },
+      ];
+    }
     case "factory":
     case "factory_v2":
       return FACTORY;

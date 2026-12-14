@@ -74,8 +74,13 @@ export function setOfflineAutoPreparationEnabled(actor: OfflineReadActor, enable
 }
 
 function seedRecipe(page: string, url: string): OfflineReadRecipe {
-  const headers: [string, string][] = [["x-client-date", getAppDate()]];
-  if (page.startsWith("/factory/")) headers.push(["x-app-mode", "factory"], ["x-factory-page", page]);
+  // The normal ERP/POS readers use the exact no-variant representation.
+  // Adding x-client-date here produced encrypted rows that those readers must
+  // (correctly) reject as a different representation. Factory requests have
+  // an explicit page contract and retain their business-date header.
+  const headers: [string, string][] = [];
+  if (page.startsWith("/factory/"))
+    headers.push(["x-client-date", getAppDate()], ["x-app-mode", "factory"], ["x-factory-page", page]);
   return { page, url, headers };
 }
 
@@ -94,7 +99,7 @@ export function startOfflineBackgroundPreparation(
   let timer: ReturnType<typeof setTimeout> | null = null;
   let lastStart = 0,
     lastUpdatedAt: number | null = null;
-  const seeds = offlineSeedReads(type, role);
+  const seeds = offlineSeedReads(type, role, getAppDate());
   const notify = (state: OfflineBackgroundStatus["state"], detail: string, completed = 0, total = 0) => {
     if (!stopped) publish({ ...actor, state, completed, total, lastUpdatedAt, detail });
   };

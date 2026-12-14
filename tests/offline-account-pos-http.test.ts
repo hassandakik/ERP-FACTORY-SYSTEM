@@ -11,6 +11,84 @@ async function feature(w: FactoryWorld, role: string, key: string, enabled: bool
 }
 
 describe("exact offline Account and POS Daybook projections", () => {
+  it("returns bounded genuine voucher history behind the Vouchers screen permission", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, location_id, location_name, currency, description)
+         VALUES ($1, $2, 'Journal', '2026-12-11', '25', false, $3, 'Office', 'USD', 'PRIVATE NARRATION')`,
+        [w.companyId, `${w.tag}VH`, w.locationId]
+      );
+      const path = "/api/offline-reports/voucher-history";
+      const response = await w.agent.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" });
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ basisVersion: "offline-voucher-history-v1", companyId: w.companyId, complete: true, scope: { startDate: "2026-12-11", endDate: "2026-12-11" } });
+      expect(response.body.rows.find((row: { voucherNumber: string }) => row.voucherNumber === `${w.tag}VH`)).toMatchObject({ voucherType: "Journal", totalAmount: "25.00", locationName: "Office" });
+      expect(JSON.stringify(response.body)).not.toMatch(/PRIVATE NARRATION|description|entries|customer/i);
+      expect((await w.agent.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11", page: 1 })).status).toBe(400);
+      expect((await w.agent.get(path).query({ startDate: "2026-01-01", endDate: "2026-12-11" })).status).toBe(400);
+
+      await feature(w, "Normal User", "mod_accounting", true);
+      await feature(w, "Normal User", "page_vouchers", false);
+      const restricted = await w.agentFor("Normal User");
+      expect((await restricted.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status).toBe(403);
+      await feature(w, "Normal User", "page_vouchers", true);
+      expect((await restricted.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status).toBe(200);
+      expect((await (await w.agentFor("POS")).get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status).toBe(403);
+    }));
+
+  it("returns minimized complete balance views only behind their existing screen permissions", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(
+        `INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance, opening_balance_side)
+         VALUES ($1, $2, 'Prepared account', 'Cash', '12', 'Dr')`,
+        [w.companyId, `${w.tag}BAL`]
+      );
+      await w.q(
+        `INSERT INTO customers (company_id, code, legal_name, opening_balance, opening_balance_side)
+         VALUES ($1, $2, 'Prepared customer', '5', 'Dr')`,
+        [w.companyId, `${w.tag}C`]
+      );
+      await w.q(
+        `INSERT INTO suppliers (company_id, code, legal_name, email, opening_balance, opening_balance_side)
+         VALUES ($1, $2, 'Prepared supplier', '', '7', 'Cr')`,
+        [w.companyId, `${w.tag}S`]
+      );
+
+      const accounts = await w.agent.get("/api/offline-reports/account-balances");
+      expect(accounts.status).toBe(200);
+      expect(accounts.body).toMatchObject({ basisVersion: "offline-account-balances-book-v1", companyId: w.companyId, complete: true });
+      expect(accounts.body.rows.find((row: { name: string }) => row.name === "Prepared account")).toMatchObject({ balance: "12.00", balanceSide: "Dr" });
+      expect(JSON.stringify(accounts.body)).not.toMatch(/openingBalance|phone|email|voucher/i);
+
+      const customers = await w.agent.get("/api/offline-reports/customer-balances");
+      expect(customers.status).toBe(200);
+      expect(customers.body).toMatchObject({ basisVersion: "offline-customer-balances-v1", companyId: w.companyId, complete: true });
+      expect(customers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared customer")).toMatchObject({ balance: 5, balanceSide: "Dr" });
+
+      const suppliers = await w.agent.get("/api/offline-reports/supplier-balances");
+      expect(suppliers.status).toBe(200);
+      expect(suppliers.body).toMatchObject({ basisVersion: "offline-supplier-balances-v1", companyId: w.companyId, complete: true });
+      expect(suppliers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared supplier")).toMatchObject({ balance: 7, balanceSide: "Cr" });
+      expect((await w.agent.get("/api/offline-reports/account-balances").query({ endDate: "2026-12-14" })).status).toBe(400);
+
+      await feature(w, "Normal User", "mod_accounting", true);
+      await feature(w, "Normal User", "mod_erp", true);
+      await feature(w, "Normal User", "page_accounts", false);
+      await feature(w, "Normal User", "page_customers", false);
+      await feature(w, "Normal User", "page_suppliers", false);
+      const restricted = await w.agentFor("Normal User");
+      expect((await restricted.get("/api/offline-reports/account-balances")).status).toBe(403);
+      expect((await restricted.get("/api/offline-reports/customer-balances")).status).toBe(403);
+      expect((await restricted.get("/api/offline-reports/supplier-balances")).status).toBe(403);
+      await feature(w, "Normal User", "page_accounts", true);
+      await feature(w, "Normal User", "page_customers", true);
+      await feature(w, "Normal User", "page_suppliers", true);
+      expect((await restricted.get("/api/offline-reports/account-balances")).status).toBe(200);
+      expect((await restricted.get("/api/offline-reports/customer-balances")).status).toBe(200);
+      expect((await restricted.get("/api/offline-reports/supplier-balances")).status).toBe(200);
+      expect((await (await w.agentFor("POS")).get("/api/offline-reports/customer-balances")).status).toBe(403);
+    }));
+
   it("returns only aggregate Account summaries and enforces Accounts permissions and company ownership", () =>
     withFactoryWorld(async (w) => {
       const accountId = await w.one(

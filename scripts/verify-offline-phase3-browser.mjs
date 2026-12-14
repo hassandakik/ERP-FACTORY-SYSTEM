@@ -32,6 +32,60 @@ let failNextInventoryFor = null;
 const inventoryGenerations = new Map();
 const inventoryRequests = new Map();
 const onlineNetPositionByCompany = new Map();
+const reconstructedRequests = new Map();
+
+const reconstructedPaths = [
+  "/api/offline-reports/account-balances",
+  "/api/offline-reports/supplier-balances",
+  "/api/offline-reports/customer-balances",
+  "/api/offline-reports/voucher-history",
+  "/api/reports/net-profit-statement",
+];
+
+function markReconstructedRequest(companyId, path) {
+  const paths = reconstructedRequests.get(companyId) || new Set();
+  paths.add(path);
+  reconstructedRequests.set(companyId, paths);
+}
+
+function reconstructedPayload(companyId, url) {
+  const prefix = companyId === 7 ? "ALPHA" : "BETA";
+  const capturedAt = "2026-12-14T09:00:00.000Z";
+  if (url.pathname === "/api/offline-reports/account-balances") return {
+    basisVersion: "offline-account-balances-book-v1", companyId, capturedAt, complete: true,
+    asOfDate: "2026-12-14", allPosted: true,
+    rows: [{ accountId: companyId * 100 + 1, type: "ledger", code: `${prefix}-ACCOUNT`, name: `${prefix} cash balance`, balance: companyId === 7 ? "701" : "802", balanceSide: "Dr", private: `${prefix}-ACCOUNT-SECRET` }],
+  };
+  if (url.pathname === "/api/offline-reports/supplier-balances") return {
+    basisVersion: "offline-supplier-balances-v1", companyId, capturedAt, complete: true,
+    rows: [{ id: companyId * 100 + 2, code: `${prefix}-SUPPLIER`, legalName: `${prefix} supplier balance`, active: true, balance: companyId === 7 ? 71 : 82, balanceSide: "Cr", balanceBasis: "ledger", email: `${prefix}-SUPPLIER-SECRET` }],
+  };
+  if (url.pathname === "/api/offline-reports/customer-balances") return {
+    basisVersion: "offline-customer-balances-v1", companyId, capturedAt, complete: true,
+    rows: [{ id: companyId * 100 + 3, code: `${prefix}-CUSTOMER`, legalName: `${prefix} customer balance`, active: true, balance: companyId === 7 ? 73 : 84, balanceSide: "Dr", balanceBasis: "ledger", phone: `${prefix}-CUSTOMER-SECRET` }],
+  };
+  if (url.pathname === "/api/offline-reports/voucher-history") {
+    const startDate = url.searchParams.get("startDate") || "2026-12-14";
+    const endDate = url.searchParams.get("endDate") || startDate;
+    return {
+      basisVersion: "offline-voucher-history-v1", companyId, capturedAt, complete: true,
+      scope: { startDate, endDate },
+      rows: [{ id: companyId * 100 + 4, voucherNumber: `${prefix}-JV`, voucherType: "Journal", voucherDate: startDate, optional: false, totalAmount: companyId === 7 ? "74" : "85", currency: "USD", locationName: `${prefix} office`, createdAt: capturedAt, description: `${prefix}-VOUCHER-SECRET` }],
+    };
+  }
+  if (url.pathname === "/api/reports/net-profit-statement") {
+    const startDate = url.searchParams.get("startDate") || "2026-12-14";
+    const endDate = url.searchParams.get("endDate") || startDate;
+    const netProfit = companyId === 7 ? 707 : 808;
+    return {
+      basisVersion: "net-profit-statement-canonical-v1", companyId, currency: "USD", startDate, endDate, capturedAt,
+      leftPane: { openingStock: { value: 0 }, purchaseAccounts: { total: 0, count: 0, accounts: [] }, directExpenses: { total: 0, count: 0, accounts: [] }, tradingTotal: netProfit, grossProfit: netProfit, indirectExpenses: { total: 0, count: 0, accounts: [] }, netProfit },
+      rightPane: { salesAccounts: { total: netProfit }, directIncomes: { total: 0, count: 0, accounts: [] }, closingStock: { value: 0 }, tradingTotal: netProfit, grossProfitBf: netProfit, indirectIncomes: { total: 0, count: 0, accounts: [] }, total: netProfit },
+      privateLedger: `${prefix}-NET-PROFIT-SECRET`,
+    };
+  }
+  return null;
+}
 
 function scopedHeaders(companyId = activeCompanyId) {
   const scope = `${companyId}:synthetic-user`;
@@ -141,6 +195,14 @@ const server = createServer(async (request, response) => {
       netPositionLabel: `${prefix} canonical 3868`,
       capturedAt: new Date().toISOString(),
     }));
+  }
+  if (reconstructedPaths.includes(url.pathname)) {
+    const companyId = activeCompanyId;
+    const payload = reconstructedPayload(companyId, url);
+    if (!payload) throw new Error(`OFFLINE_PHASE3_RECONSTRUCTED_PAYLOAD_MISSING:${url.pathname}`);
+    markReconstructedRequest(companyId, url.pathname);
+    response.writeHead(200, scopedHeaders(companyId));
+    return response.end(JSON.stringify(payload));
   }
   if (url.pathname.startsWith("/api/")) {
     if (request.headers["x-erp-offline-core-read"] === "1") await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
@@ -270,6 +332,39 @@ async function prepareCompany(page, companyId, { expectFailure = false } = {}) {
   const text = await page.evaluate(() => document.body.innerText);
   if (expectFailure) assert.match(text, /Preparation failed|capture invalid/i, `OFFLINE_PHASE3_EXPECTED_FAILURE_MISSING:${text.slice(-1200)}`);
   else assert.doesNotMatch(text, /Preparation failed|capture invalid|not published/i, `OFFLINE_PHASE3_PREP_FAILED:${text.slice(-1200)}`);
+  if (!expectFailure) {
+    const backgroundDeadline = Date.now() + 30000;
+    while ((reconstructedRequests.get(companyId)?.size || 0) < reconstructedPaths.length && Date.now() < backgroundDeadline)
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 50));
+    assert.deepEqual(
+      [...(reconstructedRequests.get(companyId) || [])].sort(),
+      [...reconstructedPaths].sort(),
+      `OFFLINE_PHASE3_RECONSTRUCTED_REQUESTS_MISSING:${companyId}`
+    );
+    await page.waitForFunction(
+      () => {
+        const section = document.querySelector('[aria-label="Automatic offline data preparation"]');
+        const text = section?.textContent || "";
+        return !text.includes("Verifying online access") &&
+          (text.includes("Reviewed screen downloads refreshed.") ||
+            text.includes("Some reads could not be saved") ||
+            /Saved \d+ of \d+ reviewed downloads/.test(text));
+      },
+      { timeout: 30000 }
+    );
+    const backgroundStatus = await page.$eval(
+      '[aria-label="Automatic offline data preparation"]',
+      (section) => section.textContent || ""
+    );
+    // Inventory and Daybook already have revision-bound coherent generations.
+    // Their two duplicate ordinary seed reads must be refused rather than
+    // replacing one page, while the other 17 reviewed reads are saved.
+    assert.match(
+      backgroundStatus,
+      /Some reads could not be saved; previous valid copies are retained\.17\/19 requested screen responses saved\./,
+      `OFFLINE_PHASE3_BACKGROUND_UNEXPECTED_TERMINAL_STATE:${backgroundStatus}`
+    );
+  }
   await page.click('[aria-label="Close panel"]');
   await page.waitForSelector("#offline-vault-passphrase", { hidden: true, timeout: 10000 });
 }
@@ -363,7 +458,13 @@ async function selectTicket(page, companyId) {
 
 async function unlock(page, companyId, passphrase = passphrases.get(companyId)) {
   await selectTicket(page, companyId);
+  await page.click('input[type="password"]', { clickCount: 3 });
+  await page.keyboard.press("Backspace");
   await page.type('input[type="password"]', passphrase);
+  await page.waitForFunction(() => {
+    const submit = document.querySelector('button[type="submit"]');
+    return submit instanceof HTMLButtonElement && !submit.disabled;
+  });
   await page.click('button[type="submit"]');
 }
 
@@ -409,6 +510,28 @@ async function assertNetPosition(page, origin, companyId) {
   );
   const text = await page.evaluate(() => document.body.innerText);
   assert.doesNotMatch(text, new RegExp(`${other} canonical 3868`));
+}
+
+async function assertReconstructedRoute(page, origin, companyId, path, selector, expected, forbidden) {
+  await page.goto(`${origin}${path}`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.body.innerText.includes("Open a prepared company"), { timeout: 30000 });
+  await unlock(page, companyId);
+  await page.waitForSelector(selector, { timeout: 20000 });
+  await page.waitForFunction((value) => document.body.innerText.includes(value), { timeout: 20000 }, expected);
+  const text = await page.evaluate(() => document.body.innerText);
+  assert.match(text, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.doesNotMatch(text, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.doesNotMatch(text, /ACCOUNT-SECRET|SUPPLIER-SECRET|CUSTOMER-SECRET|VOUCHER-SECRET|NET-PROFIT-SECRET/);
+}
+
+async function assertReconstructedViews(page, origin, companyId) {
+  const prefix = companyId === 7 ? "ALPHA" : "BETA";
+  const other = companyId === 7 ? "BETA" : "ALPHA";
+  await assertReconstructedRoute(page, origin, companyId, "/accounts", '[aria-labelledby="offline-accounts-heading"]', `${prefix}-ACCOUNT`, `${other}-ACCOUNT`);
+  await assertReconstructedRoute(page, origin, companyId, "/parties", '[aria-labelledby="offline-parties-heading"]', `${prefix}-SUPPLIER`, `${other}-SUPPLIER`);
+  await assertReconstructedRoute(page, origin, companyId, "/vouchers", '[aria-labelledby="offline-voucher-list-heading"]', `${prefix}-JV`, `${other}-JV`);
+  await assertReconstructedRoute(page, origin, companyId, "/analytics", '[aria-labelledby="offline-net-profit-heading"]', companyId === 7 ? "707.00" : "808.00", companyId === 7 ? "808.00" : "707.00");
+  await assertReconstructedRoute(page, origin, companyId, "/net-profit-report", '[aria-labelledby="offline-net-profit-heading"]', companyId === 7 ? "707.00" : "808.00", companyId === 7 ? "808.00" : "707.00");
 }
 
 let port;
@@ -466,6 +589,8 @@ try {
   await assertCompany(page, 8, 1);
   await assertNetPosition(page, origin, 7);
   await assertNetPosition(page, origin, 8);
+  await assertReconstructedViews(page, origin, 7);
+  await assertReconstructedViews(page, origin, 8);
 
   await page.goto(`${origin}/inventory?page=3&pageSize=100`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.body.innerText.includes("Open a prepared company"));
@@ -553,6 +678,8 @@ try {
     desktop: "genuine CDP outage after full browser and server restart",
     mobile: "Chromium 390x844 touch emulation; not a physical device",
     preparedCompanies: [7, 8],
+    reconstructedNormalRoutes: ["accounts", "parties", "vouchers", "analytics", "net-profit-report"],
+    reconstructedPayloadIsolation: "distinct payloads verified for both companies after cold restart",
     unpreparedCompanyRefused: 9,
     failedRefreshPreservedGeneration: 1,
     successfulRefreshPublishedGeneration: 3,

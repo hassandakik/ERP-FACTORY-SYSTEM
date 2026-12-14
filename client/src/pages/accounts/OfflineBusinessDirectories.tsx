@@ -2,6 +2,53 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedBusinessDirectory, type SafeDirectoryRow } from "./savedBusinessDirectories";
+import { parseSavedAccountBalances, parseSavedPartyBalances, type SafeBalanceRow } from "./savedBalanceDirectories";
+
+const formatAmount = (value: number) =>
+  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function BalanceDirectory({
+  companyId,
+  title,
+  saved,
+}: {
+  companyId: number;
+  title: string;
+  saved?: { rows: SafeBalanceRow[]; cachedAt: number };
+}) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      {!saved ? (
+        <p role="status">This balance view wasn’t saved for this company.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <ErpListTable companyId={companyId} pageKey={`offline-balance-${title}`} scrollLabel={`Saved ${title}`}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Balance</TableHead>
+                <TableHead>Side</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {saved.rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="font-mono">{row.code || "—"}</TableCell>
+                  <TableCell>{row.name}</TableCell>
+                  <TableCell>{formatAmount(row.balance)}</TableCell>
+                  <TableCell>{row.balanceSide}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
+        </>
+      )}
+    </section>
+  );
+}
 function Directory({
   companyId,
   title,
@@ -51,6 +98,10 @@ export function OfflineAccountsDirectory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const balances = reads
+    .map((read) => parseSavedAccountBalances(read, now, companyId))
+    .filter((value): value is NonNullable<ReturnType<typeof parseSavedAccountBalances>> => value !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   const saved = reads
     .map((r) => parseSavedBusinessDirectory(r, now, "/api/ledger-accounts", "/accounts"))
     .filter((r) => r !== null)
@@ -61,10 +112,14 @@ export function OfflineAccountsDirectory({
         Accounts
       </h2>
       <p className="text-sm text-muted-foreground">
-        Saved ledger directory · read only. Balances, groups, bank accounts, statements, vouchers, exports, and edits
-        require a connection.
+        Saved account balances · read only. Groups, bank details, statements, vouchers, exports, and edits require a
+        connection.
       </p>
-      <Directory companyId={companyId} title="Ledger accounts" saved={saved} />
+      {balances ? (
+        <BalanceDirectory companyId={companyId} title="Ledger accounts" saved={balances} />
+      ) : (
+        <Directory companyId={companyId} title="Ledger accounts" saved={saved} />
+      )}
     </section>
   );
 }
@@ -77,6 +132,11 @@ export function OfflinePartiesDirectory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const balance = (label: "/api/offline-reports/supplier-balances" | "/api/offline-reports/customer-balances") =>
+    reads
+      .map((read) => parseSavedPartyBalances(read, now, companyId, label))
+      .filter((value): value is NonNullable<ReturnType<typeof parseSavedPartyBalances>> => value !== null)
+      .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   const latest = (label: "/api/suppliers" | "/api/customers") =>
     reads
       .map((r) => parseSavedBusinessDirectory(r, now, label, "/parties"))
@@ -88,11 +148,19 @@ export function OfflinePartiesDirectory({
         Parties
       </h2>
       <p className="text-sm text-muted-foreground">
-        Saved identity directories · read only. Contacts, tax IDs, payment terms, balances, statistics, statements,
-        orders, exports, and edits require a connection.
+        Saved party balances · read only. Contacts, tax IDs, payment terms, statements, orders, exports, and edits
+        require a connection.
       </p>
-      <Directory companyId={companyId} title="Suppliers" saved={latest("/api/suppliers")} />
-      <Directory companyId={companyId} title="Customers" saved={latest("/api/customers")} />
+      {balance("/api/offline-reports/supplier-balances") ? (
+        <BalanceDirectory companyId={companyId} title="Suppliers" saved={balance("/api/offline-reports/supplier-balances")} />
+      ) : (
+        <Directory companyId={companyId} title="Suppliers" saved={latest("/api/suppliers")} />
+      )}
+      {balance("/api/offline-reports/customer-balances") ? (
+        <BalanceDirectory companyId={companyId} title="Customers" saved={balance("/api/offline-reports/customer-balances")} />
+      ) : (
+        <Directory companyId={companyId} title="Customers" saved={latest("/api/customers")} />
+      )}
     </section>
   );
 }

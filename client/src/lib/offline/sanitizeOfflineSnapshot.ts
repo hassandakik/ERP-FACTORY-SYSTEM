@@ -7,6 +7,77 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
   const parsedUrl = new URL(url, "https://offline.invalid");
   const path = parsedUrl.pathname;
   const parsed: unknown = JSON.parse(body);
+  if (path === "/api/offline-reports/account-balances") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_ACCOUNT_BALANCES_SHAPE");
+    const record = parsed as Row;
+    if (
+      parsedUrl.search ||
+      record.basisVersion !== "offline-account-balances-book-v1" ||
+      record.companyId !== activeCompanyId ||
+      record.complete !== true ||
+      !Array.isArray(record.rows) ||
+      record.rows.length > 10_000
+    )
+      throw new Error("OFFLINE_ACCOUNT_BALANCES_ROWS");
+    return JSON.stringify({
+      basisVersion: record.basisVersion,
+      companyId: record.companyId,
+      capturedAt: record.capturedAt,
+      complete: true,
+      rows: record.rows.map((value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          throw new Error("OFFLINE_ACCOUNT_BALANCES_ROW");
+        return pick(value as Row, ["accountId", "type", "code", "name", "balance", "balanceSide"]);
+      }),
+      ...pick(record, ["asOfDate", "allPosted"]),
+    });
+  }
+  if (path === "/api/offline-reports/customer-balances" || path === "/api/offline-reports/supplier-balances") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_PARTY_BALANCES_SHAPE");
+    const record = parsed as Row;
+    const basisVersion = path.includes("customer-") ? "offline-customer-balances-v1" : "offline-supplier-balances-v1";
+    if (parsedUrl.search || record.basisVersion !== basisVersion || record.companyId !== activeCompanyId || record.complete !== true || !Array.isArray(record.rows) || record.rows.length > 10_000)
+      throw new Error("OFFLINE_PARTY_BALANCES_SCOPE");
+    return JSON.stringify({
+      basisVersion,
+      companyId: record.companyId,
+      capturedAt: record.capturedAt,
+      complete: true,
+      rows: record.rows.map((value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          throw new Error("OFFLINE_PARTY_BALANCES_ROW");
+        return pick(value as Row, ["id", "code", "legalName", "active", "balance", "balanceSide", "balanceBasis"]);
+      }),
+    });
+  }
+  if (path === "/api/offline-reports/voucher-history") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_VOUCHER_HISTORY_SHAPE");
+    const record = parsed as Row;
+    const scope = record.scope as Row | undefined;
+    if (
+      [...parsedUrl.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key)) ||
+      record.basisVersion !== "offline-voucher-history-v1" ||
+      record.companyId !== activeCompanyId ||
+      record.complete !== true ||
+      !scope ||
+      scope.startDate !== parsedUrl.searchParams.get("startDate") ||
+      scope.endDate !== parsedUrl.searchParams.get("endDate") ||
+      !Array.isArray(record.rows) ||
+      record.rows.length > 5_000
+    ) throw new Error("OFFLINE_VOUCHER_HISTORY_SCOPE");
+    return JSON.stringify({
+      basisVersion: record.basisVersion,
+      companyId: record.companyId,
+      capturedAt: record.capturedAt,
+      complete: true,
+      scope: pick(scope, ["startDate", "endDate"]),
+      rows: record.rows.map((value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          throw new Error("OFFLINE_VOUCHER_HISTORY_ROW");
+        return pick(value as Row, ["id", "voucherNumber", "voucherType", "voucherDate", "optional", "totalAmount", "currency", "locationName", "createdAt"]);
+      }),
+    });
+  }
   if (path === "/api/dashboard/sales-report-comparison") {
     const allowed = new Set(["startDate", "endDate", "companyFilter", "offlineScope"]);
     const requestedCodes = (parsedUrl.searchParams.get("companyFilter") ?? "")
