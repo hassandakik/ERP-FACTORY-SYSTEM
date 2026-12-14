@@ -121,9 +121,9 @@ async function executeChain(requestFixture: RequestDouble) {
           privileged(req, response, (privilegedError?: unknown) => {
             forwardedError = privilegedError;
             if (!privilegedError) routeReached = true;
-          }),
+          })
         ).then(finish, reject);
-      }),
+      })
     ).then(() => {
       if (res.statusCode !== 200) finish();
     }, reject);
@@ -239,7 +239,7 @@ describe("Program 4 end-to-end enforcement", () => {
     }));
 
     expect(detectSecurityAnomalies(events, { now, denialThreshold: 5 }).map((item) => item.code)).toEqual(
-      expect.arrayContaining(["REPEATED_DENIALS", "PRIVILEGED_OPERATION_FAILURE"]),
+      expect.arrayContaining(["REPEATED_DENIALS", "PRIVILEGED_OPERATION_FAILURE"])
     );
   });
 });

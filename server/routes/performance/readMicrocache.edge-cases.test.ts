@@ -79,7 +79,12 @@ describe("read microcache edge cases", () => {
     currentTime = 1_011;
     const secondResponse = makeResponse();
     const secondNext = vi.fn(() => secondResponse.json({ total: 12 }));
-    invoke(middleware, makeRequest({ headers: { "if-none-match": firstResponse.headers.ETag } }), secondResponse, secondNext);
+    invoke(
+      middleware,
+      makeRequest({ headers: { "if-none-match": firstResponse.headers.ETag } }),
+      secondResponse,
+      secondNext
+    );
 
     expect(secondNext).toHaveBeenCalledOnce();
     expect(secondResponse.statusCode).toBe(304);

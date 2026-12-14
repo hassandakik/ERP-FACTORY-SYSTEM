@@ -26,7 +26,9 @@ const chatAsAdmin = (message: string, company: number) =>
 
 type ChatResult = Awaited<ReturnType<typeof chatAsAdmin>>;
 const draftsOf = (result: ChatResult) =>
-  (result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || []) as StockTransferChatDraft[];
+  (result.stockTransferDraft
+    ? [result.stockTransferDraft]
+    : result.stockTransferDrafts || []) as StockTransferChatDraft[];
 
 const PREFIX = "cmst";
 

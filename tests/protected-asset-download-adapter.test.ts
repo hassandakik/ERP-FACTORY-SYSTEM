@@ -37,11 +37,7 @@ function lookupFor(overrides: Partial<ProtectedAssetRecord> = {}) {
 
 describe("protected container document download adapter", () => {
   it("allows an authenticated same-company role and returns a sanitized attachment name", async () => {
-    const decision = await authorizeContainerDocumentDownload(
-      lookupFor(),
-      actor,
-      "container-docs/file.pdf"
-    );
+    const decision = await authorizeContainerDocumentDownload(lookupFor(), actor, "container-docs/file.pdf");
     expect(decision.asset.companyId).toBe(10);
     expect(decision.safeFileName).toBe("invoice.pdf");
     expect(decision.disposition).toBe("attachment");
@@ -49,11 +45,7 @@ describe("protected container document download adapter", () => {
 
   it("denies cross-company access without revealing the asset", async () => {
     await expect(
-      authorizeContainerDocumentDownload(
-        lookupFor({ companyId: 11 }),
-        actor,
-        "container-docs/file.pdf"
-      )
+      authorizeContainerDocumentDownload(lookupFor({ companyId: 11 }), actor, "container-docs/file.pdf")
     ).rejects.toMatchObject({ name: "AuthorizationDeniedError" });
   });
 
@@ -69,11 +61,7 @@ describe("protected container document download adapter", () => {
 
   it("rejects invalid byte sizes", async () => {
     await expect(
-      authorizeContainerDocumentDownload(
-        lookupFor({ byteSize: -1 }),
-        actor,
-        "container-docs/file.pdf"
-      )
+      authorizeContainerDocumentDownload(lookupFor({ byteSize: -1 }), actor, "container-docs/file.pdf")
     ).rejects.toMatchObject({ code: "ASSET_SIZE_INVALID" });
   });
 

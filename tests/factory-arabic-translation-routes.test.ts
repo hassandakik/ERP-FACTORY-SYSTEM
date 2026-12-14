@@ -287,7 +287,9 @@ describe("Factory Arabic translation import routes", () => {
       userId: ctx.userId,
       recordIdentifier: "translations.xlsx",
     });
-    expect((audit.changes as { arabicTranslationImport?: { new?: unknown } } | null)?.arabicTranslationImport?.new).toMatchObject({
+    expect(
+      (audit.changes as { arabicTranslationImport?: { new?: unknown } } | null)?.arabicTranslationImport?.new
+    ).toMatchObject({
       mode: "replace-existing",
       changedProductIds: [productId],
       changedCategoryIds: [categoryId],

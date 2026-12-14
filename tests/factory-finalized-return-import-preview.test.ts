@@ -189,12 +189,6 @@ describe("Finalized loading return Excel reference preview", () => {
     const result = await request(["HMD3", "HMD4", "HMD5", "HMD6", "UNKNOWN"]);
     expect(result.body.matched).toBe(0);
     expect(result.body.issues).toBe(5);
-    expect(result.body.rows.map((row) => row.status)).toEqual([
-      "blocked",
-      "blocked",
-      "blocked",
-      "blocked",
-      "missing",
-    ]);
+    expect(result.body.rows.map((row) => row.status)).toEqual(["blocked", "blocked", "blocked", "blocked", "missing"]);
   });
 });

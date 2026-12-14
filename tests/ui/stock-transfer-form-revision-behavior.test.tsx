@@ -135,7 +135,10 @@ vi.mock("@/pages/vouchers/stock-transfer-form/dialogs/ApproveRevisionDialog", ()
   ApproveRevisionDialog: ({
     approveRevisionTarget,
     approveRevisionMutation,
-  }: Pick<React.ComponentProps<typeof ApproveRevisionDialogComponent>, "approveRevisionTarget" | "approveRevisionMutation">) =>
+  }: Pick<
+    React.ComponentProps<typeof ApproveRevisionDialogComponent>,
+    "approveRevisionTarget" | "approveRevisionMutation"
+  >) =>
     approveRevisionTarget ? (
       <button
         type="button"
@@ -180,13 +183,19 @@ vi.mock("@/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog"
 }));
 
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, variant: _v, size: _s, asChild: _a, ...props }: ButtonDoubleProps) => <button {...props}>{children}</button>,
+  Button: ({ children, variant: _v, size: _s, asChild: _a, ...props }: ButtonDoubleProps) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/input", () => ({
-  Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>((props, ref) => <input ref={ref} {...props} />),
+  Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>((props, ref) => (
+    <input ref={ref} {...props} />
+  )),
 }));
 vi.mock("@/components/ui/textarea", () => ({
-  Textarea: React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>((props, ref) => <textarea ref={ref} {...props} />),
+  Textarea: React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>((props, ref) => (
+    <textarea ref={ref} {...props} />
+  )),
 }));
 vi.mock("@/components/ui/card", () => ({ Card: ({ children }: Kids) => <div>{children}</div> }));
 vi.mock("@/components/ui/badge", () => ({ Badge: ({ children }: Kids) => <span>{children}</span> }));
@@ -200,7 +209,9 @@ vi.mock("@/components/ui/switch", () => ({
     <input type="checkbox" checked={!!checked} onChange={(e) => onCheckedChange?.(e.target.checked)} {...props} />
   ),
 }));
-vi.mock("@/components/ui/empty-state", () => ({ EmptyState: ({ title }: { title?: React.ReactNode }) => <div>{title}</div> }));
+vi.mock("@/components/ui/empty-state", () => ({
+  EmptyState: ({ title }: { title?: React.ReactNode }) => <div>{title}</div>,
+}));
 vi.mock("@/components/ui/select", () => ({
   Select: ({ children }: Kids) => <div>{children}</div>,
   SelectContent: ({ children }: Kids) => <div>{children}</div>,

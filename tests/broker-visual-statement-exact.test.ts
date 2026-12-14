@@ -91,22 +91,25 @@ describe("broker visual statement", () => {
     expect(body.paidByCurrency).toEqual({ USD: 0.3 });
   });
 
-  it.each([
-    {},
-    { from: "2026-09-01" },
-    { to: "2026-09-30" },
-    { from: "2026-09-01", to: "2026-09-30" },
-  ] as Array<{ from?: string; to?: string }>)("retains tenant and supplier scope with date bounds %j", async (query) => {
+  it.each([{}, { from: "2026-09-01" }, { to: "2026-09-30" }, { from: "2026-09-01", to: "2026-09-30" }] as Array<{
+    from?: string;
+    to?: string;
+  }>)("retains tenant and supplier scope with date bounds %j", async (query) => {
     predicates.length = 0;
     results.length = 0;
     results.push([{ id: 3, name: "Broker" }], [{ id: 4, name: "Linked" }], [], [], [], []);
     let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
     registerSupplierBrokerVisualStatementRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => { handler = h; },
+      get: (_path: string, _auth: unknown, h: typeof handler) => {
+        handler = h;
+      },
     } as never);
     let status = 200;
     const res = {
-      status: (code: number) => { status = code; return res; },
+      status: (code: number) => {
+        status = code;
+        return res;
+      },
       json: () => res,
     };
     await handler({ params: { id: "3" }, query, session: { currentCompanyId: 7 } }, res);

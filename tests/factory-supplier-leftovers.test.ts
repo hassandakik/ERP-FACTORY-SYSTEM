@@ -124,8 +124,10 @@ async function call(route: string, req: CallRequest, companyId = factoryId) {
   return { statusCode, body: body as CallBody };
 }
 
-const one = async <T = { id: number }>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = { id: number }>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows[0] as T;
+const all = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows as T[];
 
 async function commissionJournal(containerId: number) {
   const header = await one<{ id: number; currency: string }>(
@@ -438,10 +440,10 @@ describe("factory POS void", () => {
       message: undefined,
     });
     const rows = () =>
-      all<{ reference_type: string }>(`SELECT reference_type FROM customer_balances WHERE company_id = $1 AND reference_id = $2 ORDER BY id`, [
-        factoryId,
-        sale.body.id,
-      ]);
+      all<{ reference_type: string }>(
+        `SELECT reference_type FROM customer_balances WHERE company_id = $1 AND reference_id = $2 ORDER BY id`,
+        [factoryId, sale.body.id]
+      );
     expect((await rows()).map((r) => r.reference_type)).toEqual(["FACTORY_POS_SALE", "FACTORY_POS_DEPOSIT"]);
 
     const voided = await call("DELETE /api/factory/pos/sales/:id", { params: { id: String(sale.body.id) } });

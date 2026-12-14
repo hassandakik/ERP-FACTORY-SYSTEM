@@ -29,7 +29,7 @@ afterAll(async () => {
   await pool?.end();
 });
 
-function slowQueryLogs(warn: ReturnType<typeof vi.spyOn>) {
+function slowQueryLogs(warn: { mock: { calls: unknown[][] } }) {
   return warn.mock.calls
     .filter(([message]) => message === "Slow database query")
     .map(([, context]) => context as Record<string, unknown>);

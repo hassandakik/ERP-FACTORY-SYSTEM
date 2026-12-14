@@ -232,13 +232,16 @@ describe("remote support audit + authorization", () => {
 
     it("returns 404 from the frame route for a cross-tenant manager", async () => {
       setScreenFeedPresenceLookupForTests(async () => 9);
-      screenFeedStore.set(FRAME_KEY_22, frameWithoutTab({
-        userId: "22",
-        username: "employee",
-        dataUrl: "data:image/jpeg;base64,AAAA",
-        capturedAt: new Date(),
-        clicks: [],
-      }));
+      screenFeedStore.set(
+        FRAME_KEY_22,
+        frameWithoutTab({
+          userId: "22",
+          username: "employee",
+          dataUrl: "data:image/jpeg;base64,AAAA",
+          capturedAt: new Date(),
+          clicks: [],
+        })
+      );
       const response = await request(appFor("Manager", 7)).get("/api/screen-feed/22");
       expect(response.status).toBe(404);
       expect(response.body).not.toHaveProperty("dataUrl");
@@ -246,13 +249,16 @@ describe("remote support audit + authorization", () => {
 
     it("returns the frame for a same-company manager and records a watch start", async () => {
       setScreenFeedPresenceLookupForTests(async () => 7);
-      screenFeedStore.set(FRAME_KEY_22, frameWithoutTab({
-        userId: "22",
-        username: "employee",
-        dataUrl: "data:image/jpeg;base64,AAAA",
-        capturedAt: new Date(),
-        clicks: [],
-      }));
+      screenFeedStore.set(
+        FRAME_KEY_22,
+        frameWithoutTab({
+          userId: "22",
+          username: "employee",
+          dataUrl: "data:image/jpeg;base64,AAAA",
+          capturedAt: new Date(),
+          clicks: [],
+        })
+      );
       const response = await request(appFor("Manager", 7)).get("/api/screen-feed/22");
       expect(response.status).toBe(200);
       expect(response.body.dataUrl).toContain("data:image/jpeg");

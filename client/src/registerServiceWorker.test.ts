@@ -8,7 +8,7 @@ afterEach(() => {
   if (originalServiceWorker) {
     Object.defineProperty(navigator, "serviceWorker", originalServiceWorker);
   } else {
-    delete (navigator as Navigator & { serviceWorker?: unknown }).serviceWorker;
+    Reflect.deleteProperty(navigator, "serviceWorker");
   }
 });
 
@@ -24,7 +24,9 @@ describe("service worker registration", () => {
       value: { register },
     });
 
-    await import("./registerServiceWorker");
+    // The registration script is a side-effect module with no exports, so it is
+    // loaded through Vite's glob loader rather than a typed static specifier.
+    await import.meta.glob("./registerServiceWorker.ts")["./registerServiceWorker.ts"]();
     window.dispatchEvent(new Event("load"));
     await new Promise((resolve) => setTimeout(resolve, 0));
 

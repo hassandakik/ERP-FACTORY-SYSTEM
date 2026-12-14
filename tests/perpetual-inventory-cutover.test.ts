@@ -23,7 +23,9 @@ const PREFIX = `pic${Date.now().toString(36)}`;
 let companyId: number;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("perpetual-cutover-test", work);
 
-async function maintenance(work: (q: (text: string, values?: unknown[]) => Promise<{ rows: any[] }>) => Promise<void>) {
+type MaintenanceQuery = <TRow = Record<string, unknown>>(text: string, values?: unknown[]) => Promise<{ rows: TRow[] }>;
+
+async function maintenance(work: (q: MaintenanceQuery) => Promise<void>) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -41,7 +43,9 @@ async function maintenance(work: (q: (text: string, values?: unknown[]) => Promi
 beforeAll(async () => {
   await maintenance(async (q) => {
     companyId = (
-      await q(`INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [PREFIX.toUpperCase()])
+      await q<{ id: number }>(`INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [
+        PREFIX.toUpperCase(),
+      ])
     ).rows[0].id;
     const container = async (n: string) =>
       (

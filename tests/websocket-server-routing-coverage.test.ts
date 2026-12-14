@@ -108,7 +108,6 @@ const wsServer = () => {
 };
 const httpServer = () => standIn<Server>({});
 const sessionWith =
-  (session: Record<string, unknown>) =>
   (session: Record<string, unknown>): RequestHandler =>
   (req, _res, next) => {
     Reflect.set(req, "session", session);
@@ -133,12 +132,9 @@ afterEach(() => vi.useRealTimers());
 
 describe("websocket session resolution", () => {
   it("closes the socket when the session middleware throws synchronously", async () => {
-    setupWS(
-      httpServer(),
-      () => {
-        throw new Error("store crashed");
-      }
-    );
+    setupWS(httpServer(), () => {
+      throw new Error("store crashed");
+    });
     const socket = newSocket();
     wsServer().connect(socket, {});
     await flush();

@@ -168,7 +168,13 @@ describe("immutable stock transfer revision review lifecycle", () => {
     harness.executeResults.push({ rows: [lockedRevision("approved")] });
     harness.selectResults.push([{ quantity: "3", rate: "7.25" }]);
 
-    const result = await approveImmutableStockTransferRevision(4, 41, "reviewer-1", undefined, standIn<DbTransaction>(harness.tx));
+    const result = await approveImmutableStockTransferRevision(
+      4,
+      41,
+      "reviewer-1",
+      undefined,
+      standIn<DbTransaction>(harness.tx)
+    );
 
     expect(result.transition).toBe("no-op");
     expect(result.totalAmount).toBe("21.75");

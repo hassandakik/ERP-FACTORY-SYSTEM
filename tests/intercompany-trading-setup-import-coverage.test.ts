@@ -439,7 +439,7 @@ describe("container import posting", () => {
         [created[0].id]
       );
       expect([Number(item.qty), Number(item.value), Number(item.price)]).toEqual([0, 0, 0]);
-      const [event] = await w.q(
+      const [event] = await w.q<{ payload: Record<string, unknown> }>(
         `SELECT payload FROM intercompany_audit_events
          WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
         [w.sourceCompanyId]
@@ -466,7 +466,7 @@ describe("container import posting", () => {
         ]
       );
       expect(internal).toEqual([]);
-      const [event] = await w.q(
+      const [event] = await w.q<{ payload: Record<string, unknown> }>(
         `SELECT payload FROM intercompany_audit_events
          WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
         [w.sourceCompanyId]

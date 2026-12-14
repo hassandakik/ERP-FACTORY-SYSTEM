@@ -64,11 +64,20 @@ const fakeApp = new Proxy(
   }
 ) as never;
 
-async function call(route: string, req: Record<string, unknown>) {
+type BalanceRow = { id: number };
+type SupplierListRow = { id: number; currencyBalances: unknown; operationalMemo: unknown };
+type SupplierBalanceBody = {
+  nativeBalances: unknown;
+  notInLedger: { lines: Array<{ source: string }> };
+  operationalMemo: { fxUnresolved: boolean };
+};
+type AlertsBody = { overdueCustomers: Array<{ customerId: number }> };
+
+async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
-  let body: any;
+  let body: unknown;
   const res = {
     status(code: number) {
       statusCode = code;
@@ -82,7 +91,7 @@ async function call(route: string, req: Record<string, unknown>) {
     setHeader: () => res,
   };
   await handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res);
-  return { statusCode, body };
+  return { statusCode, body: body as TBody };
 }
 
 let parent: number;
@@ -381,8 +390,8 @@ describe("ERP supplier balances on the engine (A1)", () => {
     const stats = await supplierService.stats(parent);
     expect(stats.find((row) => row.id === supplier)).toMatchObject({ balance: 280, postedFromOtherCompany: false });
 
-    const payables = await call("GET /api/accounts/payables", { session: { currentCompanyId: parent } });
-    expect(payables.body.find((row: any) => row.id === supplier)).toMatchObject({ balance: 280 });
+    const payables = await call<BalanceRow[]>("GET /api/accounts/payables", { session: { currentCompanyId: parent } });
+    expect(payables.body.find((row) => row.id === supplier)).toMatchObject({ balance: 280 });
 
     // The statement lists exactly the supplier's own lines.
     const statement = await getVoucherEntriesBySupplier(supplier, parent, undefined, undefined, { ownedOnly: true });
@@ -401,18 +410,18 @@ describe("ERP supplier balances on the engine (A1)", () => {
     const parentStats = await supplierService.stats(parent);
     expect(parentStats.some((row) => row.id === childOwnSupplier)).toBe(false);
 
-    const childPayables = await call("GET /api/accounts/payables", { session: { currentCompanyId: child } });
-    expect(childPayables.body.find((row: any) => row.id === supplier)).toMatchObject({
+    const childPayables = await call<BalanceRow[]>("GET /api/accounts/payables", { session: { currentCompanyId: child } });
+    expect(childPayables.body.find((row) => row.id === supplier)).toMatchObject({
       balance: 50,
       postedFromOtherCompany: true,
     });
-    expect(childPayables.body.find((row: any) => row.id === childOwnSupplier)).toMatchObject({ balance: 999 });
+    expect(childPayables.body.find((row) => row.id === childOwnSupplier)).toMatchObject({ balance: 999 });
   });
 });
 
 describe("factory supplier pages on the ledger (A2)", () => {
   it("shows the USD ledger balance, the native balance per currency and the memo apart", async () => {
-    const { body } = await call("GET /api/factory/suppliers/:id/balance", {
+    const { body } = await call<SupplierBalanceBody>("GET /api/factory/suppliers/:id/balance", {
       params: { id: String(factorySupplier) },
       session: { factoryCompanyId: factory },
     });
@@ -423,7 +432,7 @@ describe("factory supplier pages on the ledger (A2)", () => {
     ]);
     // 500 EUR × 1.1 legacy goods; the AUD freight has no rate: listed, not totalled.
     expect(body.notInLedger).toMatchObject({ total: "550.00", unresolved: true });
-    expect(body.notInLedger.lines.map((line: any) => line.source).sort()).toEqual([
+    expect(body.notInLedger.lines.map((line) => line.source).sort()).toEqual([
       "factoryContainerFreight",
       "factoryContainerGoods",
     ]);
@@ -435,10 +444,10 @@ describe("factory supplier pages on the ledger (A2)", () => {
   });
 
   it("puts the same split on the supplier list", async () => {
-    const { body } = await call("GET /api/factory/suppliers/with-balances", {
+    const { body } = await call<SupplierListRow[]>("GET /api/factory/suppliers/with-balances", {
       session: { factoryCompanyId: factory },
     });
-    const row = body.find((entry: any) => entry.id === factorySupplier);
+    const row = body.find((entry) => entry.id === factorySupplier)!;
     expect(row).toMatchObject({ totalValue: "400.00", balanceBasis: "ledger", notInLedgerTotal: "550.00" });
     expect(row.currencyBalances).toEqual([
       { currencyCode: "EUR", balance: 450, fxRateToUsd: expect.closeTo(1.111111, 5) },
@@ -479,8 +488,8 @@ describe("chat receivables and alerts (A4/M3)", () => {
     expect(context.supplierBalances.find((row) => row.supplierId === supplier)).toMatchObject({ balance: 280 });
     expect(context.supplierBalances.some((row) => row.supplierId === childOwnSupplier)).toBe(false);
 
-    const alerts = await call("GET /api/chatbot/alerts", { session: { currentCompanyId: parent } });
-    expect(alerts.body.overdueCustomers.find((row: any) => row.customerId === customer)).toMatchObject({
+    const alerts = await call<AlertsBody>("GET /api/chatbot/alerts", { session: { currentCompanyId: parent } });
+    expect(alerts.body.overdueCustomers.find((row) => row.customerId === customer)).toMatchObject({
       balance: 270,
     });
   });

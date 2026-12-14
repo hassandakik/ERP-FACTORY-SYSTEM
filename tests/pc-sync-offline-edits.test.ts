@@ -63,7 +63,7 @@ function voucherFields(amount: string) {
     entries: [{ accountType: "bank", accountId: bankId, amount }],
     notes: "Edited offline",
     optional: false,
-    currency: null,
+    currency: null as string | null,
     exchangeRate: null,
     effectiveDate: null,
   } as Parameters<typeof paymentReceiptEvidence>[0]);
@@ -252,7 +252,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
   }, 120_000);
 
   afterAll(async () => {

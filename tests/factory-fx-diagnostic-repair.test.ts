@@ -95,7 +95,9 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: { source: string; id: number }) => r.source === "container" && r.id === container.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "container" && r.id === container.id
+    );
     expect(row).toBeTruthy();
     expect(row.fxRateConfirmed).toBe(false);
   });
@@ -116,7 +118,9 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: { source: string; id: number }) => r.source === "container" && r.id === container.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "container" && r.id === container.id
+    );
     expect(row).toBeUndefined();
   });
 
@@ -162,7 +166,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(res.body.confirmationToken).toBeTruthy();
     expect(res.body.plan.manualReviewRequired).toBe(false);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(reloaded.fxRateConfirmed).toBe(false); // unchanged — dry run only
   });
 
@@ -189,7 +196,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     });
     expect(res.status).toBe(400);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(reloaded.fxRateConfirmed).toBe(false);
   });
 
@@ -224,7 +234,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(apply.body.dryRun).toBe(false);
     expect(apply.body.result.applied).toBe(true);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(reloaded.fxRateConfirmed).toBe(true);
     expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1.08, 6);
 
@@ -271,7 +284,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(apply.status).toBe(409);
     expect(apply.body.code).toBe("MANUAL_REVIEW_REQUIRED");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(reloaded.fxRateConfirmed).toBe(false); // historical costing left untouched
   });
 
@@ -309,7 +325,9 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: { source: string; id: number }) => r.source === "offload_additional_charge" && r.id === charge.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "offload_additional_charge" && r.id === charge.id
+    );
     expect(row).toBeTruthy();
     expect(row.currencyCode).toBe("EUR");
     // The charge's container status must be resolved correctly even though the
@@ -346,12 +364,16 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: { source: string; id: number }) => r.source === "offload_additional_charge" && r.id === charge.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "offload_additional_charge" && r.id === charge.id
+    );
     expect(row).toBeTruthy();
     expect(row.status).toBe("CLOSED");
-    expect(res.body.manualReviewRequired.some((r: { source: string; id: number }) => r.id === charge.id && r.source === "offload_additional_charge")).toBe(
-      true
-    );
+    expect(
+      res.body.manualReviewRequired.some(
+        (r: { source: string; id: number }) => r.id === charge.id && r.source === "offload_additional_charge"
+      )
+    ).toBe(true);
 
     const preview = await agent
       .post("/api/factory/suppliers/fx-diagnostic/repair")
@@ -396,7 +418,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(preview.status).toBe(409);
     expect(preview.body.code).toBe("ALREADY_CONFIRMED");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1.1, 6); // untouched
   });
 
@@ -436,7 +461,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("TOKEN_EXPIRED");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(reloaded.fxRateConfirmed).toBe(false);
   });
 
@@ -462,7 +490,10 @@ describe("Factory FX diagnostic + safe repair", () => {
       })
     ).rejects.toThrow("simulated audit-log failure");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     // The FX write must have rolled back along with the failed audit insert —
     // never left half-applied.
     expect(reloaded.fxRateConfirmed).toBe(false);
@@ -492,7 +523,10 @@ describe("Factory FX diagnostic + safe repair", () => {
     const appliedCount = [r1, r2].filter((r) => r.applied).length;
     expect(appliedCount).toBe(1);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     expect(reloaded.fxRateConfirmed).toBe(true);
     expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1.2, 6);
   });

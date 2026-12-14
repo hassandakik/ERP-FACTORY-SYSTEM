@@ -63,11 +63,30 @@ const fakeApp = new Proxy(
   }
 ) as never;
 
+interface NetPositionAccount {
+  id?: number;
+  name: string;
+  code: string;
+  value: number;
+}
+/** The net position JSON the dashboard and factory net position routes answer with. */
+interface NetPositionBody {
+  forUs: { accounts: NetPositionAccount[] };
+  onUs: { accounts: NetPositionAccount[] };
+  notInLedger: { lines: unknown };
+  equity: unknown;
+  netPosition: number;
+  forUsTotal: number;
+  onUsTotal: number;
+  pendingTotal: number;
+  pendingOrders: unknown;
+}
+
 async function call(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
-  let body: any;
+  let body: unknown;
   const res = {
     status(code: number) {
       statusCode = code;
@@ -84,7 +103,7 @@ async function call(route: string, req: Record<string, unknown>) {
   await asCompany(currentCompanyId, async () =>
     handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res)
   );
-  return { statusCode, body };
+  return { statusCode, body: body as NetPositionBody };
 }
 
 let erp: number;
@@ -386,7 +405,7 @@ describe("net position party lines equal the engine", () => {
     // The CUST ledger is rolled into the customer, never listed on its own.
     expect(
       body.forUs.accounts.some(
-        (account: { id?: number }) => account.id === customerLedgerId && account.name.includes("Customer Account")
+        (account: { id?: number; name: string }) => account.id === customerLedgerId && account.name.includes("Customer Account")
       )
     ).toBe(false);
     // A current cache cannot be a historical memo either.
@@ -411,9 +430,10 @@ describe("net position party lines equal the engine", () => {
     expect(dashboard.statusCode).toBe(200);
     const excel = await asCompany(sp, () =>
       computeNetPositionFigures(
-        { session: { currentCompanyId: sp }, query: { toDate: AS_OF } } as Parameters<
-          typeof computeNetPositionFigures
-        >[0],
+        {
+          session: { currentCompanyId: sp } as NetPositionRequest["session"],
+          query: { toDate: AS_OF } as NetPositionRequest["query"],
+        } as NetPositionRequest,
         {} as Parameters<typeof computeNetPositionFigures>[1]
       )
     );
@@ -429,6 +449,8 @@ describe("net position party lines equal the engine", () => {
     }
   });
 });
+
+type NetPositionRequest = Parameters<typeof computeNetPositionFigures>[0];
 
 describe("the factory net position", () => {
   it("takes customers at their operational balance and factory suppliers from the engine, orders apart", async () => {

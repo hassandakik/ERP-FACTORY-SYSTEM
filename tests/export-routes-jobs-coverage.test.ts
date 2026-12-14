@@ -191,7 +191,7 @@ describe("export jobs", () => {
       });
       const { jobId, job } = await finishedJob(w, { mode: "download", fromDate: "2026-01-01", toDate: "2026-01-31" });
       expect(job).toMatchObject({ status: "done", hasZip: true, zipSizeBytes: 2048 });
-      expect(job.steps.map((s: { message: string }) => s.message)).toContain("Skipped 1 companies: B");
+      expect(job.steps!.map((s: { message: string }) => s.message)).toContain("Skipped 1 companies: B");
       expect(h.updateRun).toHaveBeenCalledWith(77, expect.objectContaining({ skippedCompanies: "B" }));
       const download = await w.agent.get(`/api/export/download/${jobId}`);
       expect(download.status).toBe(200);

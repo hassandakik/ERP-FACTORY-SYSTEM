@@ -199,7 +199,9 @@ vi.mock("@/components/ui/button", () => ({
     variant: _v,
     size: _s,
     ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: unknown; size?: unknown }) => <button {...props}>{children}</button>,
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: unknown; size?: unknown }) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/table", () => ({
   Table: ({ children }: Kids) => <table>{children}</table>,

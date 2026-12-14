@@ -103,7 +103,10 @@ vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
     purchaseOrderData,
     canEdit,
     crossCompanyPreview,
-  }: Pick<VoucherDetailsDialogProps, "open" | "selectedVoucher" | "purchaseOrderData" | "canEdit" | "crossCompanyPreview">) =>
+  }: Pick<
+    VoucherDetailsDialogProps,
+    "open" | "selectedVoucher" | "purchaseOrderData" | "canEdit" | "crossCompanyPreview"
+  >) =>
     open && selectedVoucher ? (
       <div role="dialog" data-testid="canonical-daybook-voucher">
         <span>{selectedVoucher.voucherNumber}</span>
@@ -123,7 +126,10 @@ vi.mock("@/pages/transactionjournal/utils", () => ({
 }));
 vi.mock("@/components/ui/period-filter", () => ({
   getDefaultPeriodValue: () => ({ fromDate: "2026-08-12", toDate: "2026-08-12", preset: "today" }),
-  PeriodFilter: ({ value, onChange }: Pick<React.ComponentProps<typeof PeriodFilterComponent>, "value" | "onChange">) => (
+  PeriodFilter: ({
+    value,
+    onChange,
+  }: Pick<React.ComponentProps<typeof PeriodFilterComponent>, "value" | "onChange">) => (
     <button
       type="button"
       data-testid="period-filter"

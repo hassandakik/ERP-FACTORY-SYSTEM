@@ -34,7 +34,10 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 
-import { loadOtwStockByItem, matchLocationByName } from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
+import {
+  loadOtwStockByItem,
+  matchLocationByName,
+} from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
 
 describe("Phase 33 3C stock-transfer location matching", () => {
   beforeEach(() => {

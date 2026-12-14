@@ -51,7 +51,7 @@ const relayConfig = {
 };
 
 /** In-process cloud: the same store functions the signed receiver calls. */
-const fetcher = async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
+const cloudFetcher = async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
   const result = url.endsWith(EDGE_FILE_STAGE_PATH)
     ? await stagePhase9AttachmentFile(pool, SITE, init.headers["X-Factory-File-Sha256"], init.body)
     : url.endsWith(EDGE_EVENT_STAGE_PATH)
@@ -59,6 +59,8 @@ const fetcher = async (url: string, init: { body: Buffer; headers: Record<string
       : await getPhase9AppliedReceipts(pool, JSON.parse(init.body.toString("utf8")), SITE);
   return { ok: true, status: 200, json: async () => result };
 };
+// The relay only reads ok, status and json() from the response it gets back.
+const fetcher = cloudFetcher as typeof fetch;
 
 async function uploadOnLan(bytes: Buffer, folderId: number | null): Promise<number> {
   edge.config = { mode: "lan", primary: true, siteId: SITE };

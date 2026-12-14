@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { assertTransferNotAlreadyPostedTx } from "../server/services/inventory/transferCanonicalAlreadyPostedGuard";
+import type { DbTransaction } from "../server/db";
+import { stubAs } from "./helpers/typed-stub-g1";
 
 const dialect = new PgDialect();
 const input = { companyId: 9, transferId: 866, voucherId: 15358 };
@@ -30,7 +32,7 @@ describe("ERP Phase 4 fail-closed transfer repost guard", () => {
 
   it("permits a fully reversed transfer whose net position is zero at every item/location", async () => {
     const tx = transaction(false);
-    await expect(assertTransferNotAlreadyPostedTx(tx, input)).resolves.toBeUndefined();
+    await expect(assertTransferNotAlreadyPostedTx(stubAs<DbTransaction>(tx), input)).resolves.toBeUndefined();
   });
 
   it("fails closed when the database does not prove a false outstanding-movement result", async () => {

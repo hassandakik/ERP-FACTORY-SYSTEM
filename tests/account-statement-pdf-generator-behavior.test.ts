@@ -267,7 +267,10 @@ describe("account statement PDF generator behavior", () => {
     const PDFDocument = (await import("pdfkit")).default;
     const printed: string[] = [];
     const original = PDFDocument.prototype.text;
-    const spy = vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (this: PDFKit.PDFDocument, ...args: unknown[]) {
+    const spy = vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (
+      this: PDFKit.PDFDocument,
+      ...args: unknown[]
+    ) {
       if (typeof args[0] === "string") printed.push(args[0]);
       return original.apply(this, args as never);
     });

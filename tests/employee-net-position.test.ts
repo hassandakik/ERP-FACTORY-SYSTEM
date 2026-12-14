@@ -87,7 +87,9 @@ vi.mock("../server/db", () => ({
 }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: harness.getClientDate }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
 vi.mock("../server/netPositionHelper", () => ({
   classifyNetPositionAccounts: harness.classifyNetPositionAccounts,
@@ -115,7 +117,9 @@ vi.mock("../server/services/factory/fxAgentWalletDb", () => ({
     throw new Error("No FX agent wallet in this fixture");
   },
 }));
-vi.mock("../server/lib/queryResult", () => ({ resultRows: (value: { rows?: unknown[] } | null | undefined) => value?.rows ?? [] }));
+vi.mock("../server/lib/queryResult", () => ({
+  resultRows: (value: { rows?: unknown[] } | null | undefined) => value?.rows ?? [],
+}));
 
 import { MoneyDecimal } from "../server/lib/money";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
@@ -218,7 +222,9 @@ describe("Phase 33D employee/factory net position", () => {
     harness.getCustomerLedgerAndMemo.mockResolvedValue(new Map());
     harness.loadHeldChargeSnapshot.mockResolvedValue({ byCustomer: new Map(), voucherIds: new Set() });
     harness.loadNetPositionEmployees.mockResolvedValue([]);
-    harness.applyHistoricProjection.mockImplementation(async (_company: number, _scope: unknown, body: unknown) => body);
+    harness.applyHistoricProjection.mockImplementation(
+      async (_company: number, _scope: unknown, body: unknown) => body
+    );
     harness.loadHistoricalCoverage.mockResolvedValue({
       asOf: "",
       basis: "known-at-cutoff",
@@ -486,7 +492,9 @@ describe("Phase 33D employee/factory net position", () => {
       payrollPayable: 20,
     });
 
-    const forUs = Object.fromEntries(res.body!.forUs.accounts.map((account: NetPositionAccount) => [account.code, account.value]));
+    const forUs = Object.fromEntries(
+      res.body!.forUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
+    );
     expect(forUs).toMatchObject({
       INVENTORY: 200,
       RAW_MATERIAL: 100,
@@ -514,7 +522,9 @@ describe("Phase 33D employee/factory net position", () => {
       expect.objectContaining({ name: "Verified Orders (Not Invoiced)", value: 70, category: "Uninvoiced Orders" }),
       expect.objectContaining({ name: "Loading Orders (In Progress)", value: 80, category: "Uninvoiced Orders" }),
     ]);
-    const onUs = Object.fromEntries(res.body!.onUs.accounts.map((account: NetPositionAccount) => [account.code, account.value]));
+    const onUs = Object.fromEntries(
+      res.body!.onUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
+    );
     expect(onUs).toMatchObject({ SUPPLIER: 40, OTHER: 30, EMPLOYEE_PAYROLL_PAYABLE: 20, CUSTOMER_CR: 30 });
     for (const code of ["PAYROLL_PAYABLE", "ACCR-RENT-PAY", "ADV", "INS"]) {
       expect(Object.keys(onUs)).not.toContain(code);

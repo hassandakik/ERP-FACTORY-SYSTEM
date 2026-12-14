@@ -90,7 +90,7 @@ const harness = vi.hoisted(() => {
     return builder;
   });
 
-  const execute = vi.fn(async () => ({ rows: executeResults.shift() ?? [] }));
+  const execute = vi.fn(async (_query: unknown) => ({ rows: executeResults.shift() ?? [] }));
 
   const db = {
     select,

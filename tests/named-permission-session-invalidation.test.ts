@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { invalidateUserCompanySessions } from "../server/services/security/namedPermissionService";
+import type { DatabasePool } from "../server/db";
+import { stubAs } from "./helpers/typed-stub-g1";
 
 describe("named permission session invalidation", () => {
   it("treats a missing lazy session table as an empty session store", async () => {
     const missingTable = Object.assign(new Error("relation session does not exist"), { code: "42P01" });
     const pool = { query: vi.fn(async () => Promise.reject(missingTable)) };
 
-    await expect(invalidateUserCompanySessions(pool, "u1", 7)).resolves.toBeUndefined();
+    await expect(invalidateUserCompanySessions(stubAs<DatabasePool>(pool), "u1", 7)).resolves.toBeUndefined();
     expect(pool.query).toHaveBeenCalledTimes(1);
   });
 
@@ -15,6 +17,6 @@ describe("named permission session invalidation", () => {
     const failure = Object.assign(new Error("connection failed"), { code: "08006" });
     const pool = { query: vi.fn(async () => Promise.reject(failure)) };
 
-    await expect(invalidateUserCompanySessions(pool, "u1", 7)).rejects.toBe(failure);
+    await expect(invalidateUserCompanySessions(stubAs<DatabasePool>(pool), "u1", 7)).rejects.toBe(failure);
   });
 });

@@ -215,19 +215,19 @@ describe("Golden Coast Phase 3 opening-balance cutover hardened by Phase 13", ()
   });
 
   it("rejects omitted required asset balances instead of silently treating them as zero", () => {
-    const missingStockOtw = input() as GoldenCoastPhase3CutoverInput & { stockOtwUsd?: string };
+    const missingStockOtw = input() as Omit<GoldenCoastPhase3CutoverInput, "stockOtwUsd"> & { stockOtwUsd?: string };
     delete missingStockOtw.stockOtwUsd;
     expect(() => buildGoldenCoastPhase3CutoverPlan(missingStockOtw as GoldenCoastPhase3CutoverInput)).toThrow(
       /stockOtwUsd is required/
     );
 
-    const missingStockInHand = input() as GoldenCoastPhase3CutoverInput & { stockInHandUsd?: string };
+    const missingStockInHand = input() as Omit<GoldenCoastPhase3CutoverInput, "stockInHandUsd"> & { stockInHandUsd?: string };
     delete missingStockInHand.stockInHandUsd;
     expect(() => buildGoldenCoastPhase3CutoverPlan(missingStockInHand as GoldenCoastPhase3CutoverInput)).toThrow(
       /stockInHandUsd is required/
     );
 
-    const missingReserve = input() as GoldenCoastPhase3CutoverInput & { containerReserveUsd?: string };
+    const missingReserve = input() as Omit<GoldenCoastPhase3CutoverInput, "containerReserveUsd"> & { containerReserveUsd?: string };
     delete missingReserve.containerReserveUsd;
     expect(() => buildGoldenCoastPhase3CutoverPlan(missingReserve as GoldenCoastPhase3CutoverInput)).toThrow(
       /containerReserveUsd is required/

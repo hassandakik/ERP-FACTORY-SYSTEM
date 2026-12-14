@@ -44,6 +44,7 @@ type HarnessProps = {
   /** Feed the source-account props back from the form, as the voucher page does. */
   live?: boolean;
 };
+type EntryRow = NonNullable<HarnessProps["entries"]>[number];
 
 const ACCOUNTS: Account[] = [
   { id: 11, type: "supplier", name: "AJ DUBAI", code: "S-11", balance: -1683833.84 },
@@ -55,7 +56,8 @@ const COMBINED_ACCOUNTS = ACCOUNTS as unknown as CombinedAccount[];
 
 /** Mounts the tab with a real react-hook-form instance behind it. */
 function Harness({ paymentAccountId = 0, entries = [], extra = {}, live = false }: HarnessProps) {
-  const rows = entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
+  const rows: EntryRow[] =
+    entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
   const form = useForm<VoucherFormData>({
     // A blank source type is how the page starts; the schema only rejects it on submit.
     defaultValues: {
@@ -157,7 +159,7 @@ describe("PaymentReceiptTab — source account", () => {
 });
 
 describe("PaymentReceiptTab — totals", () => {
-  const filled = [
+  const filled: EntryRow[] = [
     { accountType: "supplier", accountId: 11, accountName: "AJ DUBAI", amount: "1000" },
     { accountType: "ledger", accountId: 12, accountName: "Accrued Rent Payable", amount: "500" },
   ];
@@ -181,7 +183,7 @@ describe("PaymentReceiptTab — totals", () => {
 });
 
 describe("PaymentReceiptTab — keyboard entry", () => {
-  const oneRow = [{ accountType: "supplier", accountId: 11, accountName: "AJ DUBAI", amount: "1000" }];
+  const oneRow: EntryRow[] = [{ accountType: "supplier", accountId: 11, accountName: "AJ DUBAI", amount: "1000" }];
 
   it("moves from the account field to that row's amount on Tab", async () => {
     renderWithProviders(<Harness paymentAccountId={13} entries={oneRow} />);
@@ -248,8 +250,13 @@ describe("PaymentReceiptTab — save affordance", () => {
   });
 });
 
-const LINE = { accountType: "ledger", accountId: 12, accountName: "Accrued Rent Payable", amount: "100" };
-const SUPPLIER_LINE = { accountType: "factorySupplier", accountId: 21, accountName: "EUR Supplier", amount: "100" };
+const LINE: EntryRow = { accountType: "ledger", accountId: 12, accountName: "Accrued Rent Payable", amount: "100" };
+const SUPPLIER_LINE: EntryRow = {
+  accountType: "factorySupplier",
+  accountId: 21,
+  accountName: "EUR Supplier",
+  amount: "100",
+};
 const FX_WALLET = {
   wallet: { id: 4, ledgerAccountId: 13, accountName: "Access Cash" },
   state: { eur: "500", usd: "550", totalBookUsd: "550" },

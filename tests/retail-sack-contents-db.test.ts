@@ -120,6 +120,7 @@ describe("Phase 3 sack contents", () => {
           { rowNumber: 3, quantity: 50 },
         ],
       });
+      if (!("voucherId" in confirmed)) throw new Error("Confirmed sack intake did not return a voucher");
       const voucher = confirmed.voucherId;
       expect(voucher).not.toBeNull();
       expect(

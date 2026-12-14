@@ -353,7 +353,7 @@ describe("Import — PO import validate logic", () => {
       preview: [
         {
           containerNumber: "TEST-CONT-KNOWN",
-          items: [{ barcode: seededItem!.code, itemName: seededItem.name, qty: 1, rate: 10, rowNum: 1 }],
+          items: [{ barcode: seededItem!.code, itemName: seededItem!.name, qty: 1, rate: 10, rowNum: 1 }],
           charges: {},
         },
       ],

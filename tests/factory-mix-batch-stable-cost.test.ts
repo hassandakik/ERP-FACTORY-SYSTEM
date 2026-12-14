@@ -128,6 +128,7 @@ interface SupplierRawStockRow {
   freeKg: string | number;
   remainingKg: string | number;
   usedValueUsd: string | number;
+  valueRemainingUsd: string | number;
 }
 
 async function getSupplierRow(supplierName: string): Promise<SupplierRawStockRow> {

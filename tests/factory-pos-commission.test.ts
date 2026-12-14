@@ -127,8 +127,10 @@ async function call(route: string, req: CallRequest) {
   return { statusCode, body: body as CallBody };
 }
 
-const one = async <T = { id: number }>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = { id: number }>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows[0] as T;
+const all = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows as T[];
 
 interface Line {
   code: string | null;
@@ -316,7 +318,9 @@ describe("factory POS sale in the ledger", () => {
   });
 
   it("refuses a non-USD sale with no confirmed rate on or before its date, writing nothing", async () => {
-    const before = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
+    const before = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [
+      companyId,
+    ]);
     for (const [currencyCode, txDate] of [
       ["GBP", "2026-03-15"],
       ["XOF", "2025-12-31"],
@@ -333,7 +337,9 @@ describe("factory POS sale in the ledger", () => {
       expect(refused.statusCode).toBe(409);
       expect(refused.body.code).toBe("FACTORY_POS_RATE_UNCONFIRMED");
     }
-    const after = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
+    const after = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [
+      companyId,
+    ]);
     expect(after.n).toBe(before.n);
   });
 

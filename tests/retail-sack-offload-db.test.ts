@@ -270,7 +270,9 @@ describe("Phase 6 sack offload transaction", () => {
       expect(a.batches[0].variantId).toBe(b.batches[0].variantId);
       expect((await readSackAwareRetailValue(db, w.companyId)).value.toFixed(2)).toBe("260.00");
       await expect(reverse({ ...request, confirmStockRemoval: undefined })).rejects.toThrow(/Confirm removal/);
-      const result = await reverse(request);
+      const reversal = await reverse(request);
+      if (!("reversalVoucherId" in reversal)) throw new Error("expected a newly posted reversal, not a replay");
+      const result = reversal;
       expect(result).toMatchObject({
         status: "reversed",
         reversedFromStatus: "submitted",

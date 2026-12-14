@@ -412,8 +412,14 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("does not translate twice on repeated reads and keeps a dated snapshot at booked USD", async () => {
-      const a = await call<NetPositionBody>("GET /api/stats/net-profit", { session: { currentCompanyId: mali }, query: {} });
-      const b = await call<NetPositionBody>("GET /api/stats/net-profit", { session: { currentCompanyId: mali }, query: {} });
+      const a = await call<NetPositionBody>("GET /api/stats/net-profit", {
+        session: { currentCompanyId: mali },
+        query: {},
+      });
+      const b = await call<NetPositionBody>("GET /api/stats/net-profit", {
+        session: { currentCompanyId: mali },
+        query: {},
+      });
       expect(b.body.forUsTotal).toBe(a.body.forUsTotal);
       expect(b.body.netPosition).toBe(a.body.netPosition);
       const dated = await call<NetPositionBody>("GET /api/stats/net-profit", {
@@ -550,7 +556,10 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
 
     it("shows revalued balances on ERP Customers stats for a customer that also has a memo", async () => {
-      const { body } = await call<CustomerBalanceRow[]>("GET /api/customers/stats", { session: { currentCompanyId: mali }, query: {} });
+      const { body } = await call<CustomerBalanceRow[]>("GET /api/customers/stats", {
+        session: { currentCompanyId: mali },
+        query: {},
+      });
       expect(body.find((c: { id: number }) => c.id === ids.c3)).toMatchObject({
         balance: 100,
         balanceSide: "Dr",

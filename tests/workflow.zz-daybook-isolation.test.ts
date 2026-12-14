@@ -91,7 +91,7 @@ async function cleanupVouchers() {
 
 /** Extract the new voucher ID from any create-endpoint response shape. */
 type CreateResponseBody = { voucher?: { id?: number }; id?: number; voucherId?: number } | null | undefined;
-type VoucherListRow = { id: number; deletedAt?: unknown };
+type VoucherListRow = { id: number; deletedAt?: unknown; companyId?: number; company_id?: number };
 type InventoryListRow = { stockItemId?: number; stock_item_id?: number };
 
 function extractId(body: CreateResponseBody): number | undefined {
@@ -269,7 +269,9 @@ describe("Workflow — Daybook shows vouchers posted today", () => {
 
     // Confirm it appears before deletion
     const beforeDel = await agent.get(`/api/vouchers?startDate=${TODAY}&endDate=${TODAY}`);
-    const listBefore: VoucherListRow[] = Array.isArray(beforeDel.body) ? beforeDel.body : (beforeDel.body?.vouchers ?? []);
+    const listBefore: VoucherListRow[] = Array.isArray(beforeDel.body)
+      ? beforeDel.body
+      : (beforeDel.body?.vouchers ?? []);
     expect(listBefore.some((v) => v.id === voucherId)).toBe(true);
 
     const delRes = await agent.delete(`/api/vouchers/${voucherId}`);

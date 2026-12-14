@@ -57,13 +57,11 @@ describe("Historical Replay authoritative digest", () => {
       },
       scope
     );
+    const changed: ReplayPreviewWithAuthoritativeDigest = { ...base, authoritativeInputDigest: "b" };
     const second = computeReplayFingerprint(
       7,
       [1],
-      {
-        ...base,
-        authoritativeInputDigest: "b",
-      },
+      changed,
       {
         includeCompletedBatches: false,
         includeFinalizedBales: false,

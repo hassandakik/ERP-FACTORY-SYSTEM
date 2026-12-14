@@ -258,7 +258,7 @@ describe("PC offline suppliers: on the PC", () => {
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -349,7 +349,10 @@ describe("PC offline suppliers: on the PC", () => {
     const unrelated = await add("pending", "voucher.purchase.v1", { entries: [{ supplierId: 42 }] });
 
     // A merge is offered for a held supplier too; a discard refuses its dependents.
-    await expect(resolveConflict(local, null as never, purchase, "approve", { mergeInto: 5 })).rejects.toMatchObject({
+    await expect(resolveConflict(local, null as never, purchase, "approve", {
+        // outbox.mjs is JavaScript: its `mergeInto = null` default is inferred as null-only.
+        mergeInto: 5 as number | null,
+      } as Parameters<typeof resolveConflict>[4])).rejects.toMatchObject({
       code: "PC_SYNC_CONFLICT_NOT_FOUND",
     });
     expect(await resolveConflict(local, null as never, held, "discard")).toEqual({

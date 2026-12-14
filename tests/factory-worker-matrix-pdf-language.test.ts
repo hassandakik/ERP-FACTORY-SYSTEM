@@ -69,7 +69,8 @@ describe("Worker Matrix PDF language", () => {
 
       const names = () =>
         h.pdf.mock.calls
-          .at(-1)![0].flatMap((group) => group.bales.map((entry) => entry.productName))
+          .at(-1)![0]
+          .flatMap((group) => group.bales.map((entry) => entry.productName))
           .sort();
 
       const arabic = await world.agent.post(SEND).send({ date: DATE, lang: "ar" });
