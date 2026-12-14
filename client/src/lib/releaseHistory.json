@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.2.2",
+    "version": "3.2.1",
     "date": "2026-12-14",
     "changes": [
       "Add an ERP compatibility check for future HMD AI connector integrations."
