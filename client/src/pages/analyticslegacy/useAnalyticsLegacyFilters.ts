@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -126,8 +127,7 @@ export function useAnalyticsLegacyFilters() {
   useQuery<Location[]>({
     queryKey: [API.locations.list.path, selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
-      const response = await fetch(queryKey[0] as string, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch locations");
+      const response = await apiRequest("GET", queryKey[0] as string);
       return response.json();
     },
     enabled: !!selectedCompany,
@@ -136,8 +136,7 @@ export function useAnalyticsLegacyFilters() {
   useQuery<StockGroup[]>({
     queryKey: [API.stockGroups.list.path, selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
-      const response = await fetch(queryKey[0] as string, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch stock groups");
+      const response = await apiRequest("GET", queryKey[0] as string);
       return response.json();
     },
     enabled: !!selectedCompany,
@@ -147,8 +146,7 @@ export function useAnalyticsLegacyFilters() {
   useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path],
     queryFn: async () => {
-      const response = await fetch(API.suppliers.list.path, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch suppliers");
+      const response = await apiRequest("GET", API.suppliers.list.path);
       return response.json();
     },
     enabled: !!selectedCompany && activeSection === "containers",
@@ -168,9 +166,7 @@ export function useAnalyticsLegacyFilters() {
       if (balStartDate) params.append("startDate", balStartDate);
       if (balEndDate) params.append("endDate", balEndDate);
       const url = `${analyticsAccountsPath}?${params.toString()}`;
-      const response = await fetch(url, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch accounts");
-
+      const response = await apiRequest("GET", url);
       const payload: unknown = await response.json();
       if (Array.isArray(payload)) return payload as Account[];
       if (payload && typeof payload === "object" && "accounts" in payload) {

@@ -1,5 +1,6 @@
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { NetProfitStatementData } from "./types";
 import {
   sanitizeNetProfitInventoryExpenses,
@@ -96,7 +97,8 @@ export function useAnalyticsLegacyProfitAndLoss({
       if (plEndDate) params.set("endDate", plEndDate);
       const suffix = params.toString() ? `?${params}` : "";
       const indirectParams = new URLSearchParams(params);
-      if (appMode !== "factory" && selectedCompany?.companyType === "erp") indirectParams.set("includeStockMixing", "1");
+      if (appMode !== "factory" && selectedCompany?.companyType === "erp")
+        indirectParams.set("includeStockMixing", "1");
       const indirectSuffix = indirectParams.toString() ? `?${indirectParams}` : "";
       const [directResponse, indirectResponse] = await Promise.all([
         fetch(`${base}/direct-expenses${suffix}`, { credentials: "include" }),
@@ -132,8 +134,7 @@ export function useAnalyticsLegacyProfitAndLoss({
       if (startDate) params.append("startDate", startDate);
       if (endDate) params.append("endDate", endDate);
       const url = `${base}${params.toString() ? `?${params.toString()}` : ""}`;
-      const response = await fetch(url, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch net profit statement");
+      const response = await apiRequest("GET", url);
       const data = (await response.json()) as NetProfitStatementData;
       return sanitizeNetProfitInventoryExpenses(data);
     },
