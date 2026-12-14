@@ -21,7 +21,7 @@ vi.mock("../server/services/excelAppearanceSettings", () => ({
 
 import { registerExcelAppearanceRoutes } from "../server/routes/excelAppearanceRoutes";
 
-type Handler = (req: any, res: any) => Promise<unknown>;
+type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 function harness() {
   const handlers = new Map<string, Handler>();
   const app = {

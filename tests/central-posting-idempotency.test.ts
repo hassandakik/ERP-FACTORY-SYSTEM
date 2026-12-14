@@ -126,7 +126,7 @@ describe("canonical accounting posting idempotency", () => {
     const persisted = await db
       .select({ id: vouchers.id })
       .from(vouchers)
-      .where(and(eq(vouchers.companyId, ctx.companyId), eq(vouchers.voucherNumber, request.voucher.voucherNumber)));
+      .where(and(eq(vouchers.companyId, ctx.companyId), eq(vouchers.voucherNumber, request.voucher.voucherNumber!)));
     expect(persisted).toHaveLength(1);
   });
 

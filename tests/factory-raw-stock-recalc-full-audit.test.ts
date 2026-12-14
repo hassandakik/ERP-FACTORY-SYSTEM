@@ -139,7 +139,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
-  await cleanupTestData(ctx);
+  await cleanupTestData(TEST_PREFIX);
   await closeTestServer();
 }, 30000);
 
@@ -194,12 +194,12 @@ describe("computeCorrectContainerCost — otherChargesRows path", () => {
       ratePerKg: "2.000000",
       actualReceivedKg: "1000",
     });
-    const withAggregateOC = computeCorrectContainerCost({ ...container, otherCharges: "500" } as any, [], null, []);
+    const withAggregateOC = computeCorrectContainerCost({ ...container, otherCharges: "500" }, [], null, []);
     // 1000*2 + 500 = 2500, /1000 = 2.5
     expect(withAggregateOC.costPerKg).toBeCloseTo(2.5, COST_SCALE - 1);
 
     // With a detailed otherChargesRow of $300, the aggregate $500 is ignored
-    const withDetailedOC = computeCorrectContainerCost({ ...container, otherCharges: "500" } as any, [], null, [
+    const withDetailedOC = computeCorrectContainerCost({ ...container, otherCharges: "500" }, [], null, [
       {
         id: 1,
         companyId: ctx.companyId,
@@ -224,7 +224,7 @@ describe("computeCorrectContainerCost — otherChargesRows path", () => {
       ratePerKg: "2.123456789",
       actualReceivedKg: "1000",
     });
-    const result = computeCorrectContainerCost(container as any, [], null, []);
+    const result = computeCorrectContainerCost(container, [], null, []);
     expect(result.costPerKg.toString()).toMatch(/^\d+\.\d{1,6}$/);
   });
 });
@@ -439,7 +439,7 @@ describe("CLOSED/COMPLETED container guard", () => {
     expect(apply.body.results[0].applied).toBe(true);
 
     const [updated] = await db.select().from(schema.factoryRawStock).where(eq(schema.factoryRawStock.id, rs.id));
-    expect(parseFloat((updated as any).costPerKg)).toBeCloseTo(5.0, 4);
+    expect(parseFloat(String(updated.costPerKg))).toBeCloseTo(5.0, 4);
   });
 
   it("refuses when token was issued without includeHistoricalContainers but confirm sends with it", async () => {
@@ -635,10 +635,12 @@ describe("GET /api/factory/raw-stock/recalc/full-audit", () => {
     expect(res.body).toHaveProperty("rows");
     expect(res.body.summary).toHaveProperty("totalContainersScanned");
     expect(res.body.summary.safeRepairsAvailable).toBeGreaterThanOrEqual(1);
-    const row = res.body.rows.find((r: any) => r.containerId === container.id);
+    const row = (res.body.rows as Array<{ containerId: number; safeToRepair: boolean; codes: string[] }>).find(
+      (r) => r.containerId === container.id
+    );
     expect(row).toBeDefined();
-    expect(row.safeToRepair).toBe(true);
-    expect(row.codes).toContain("CONTAINER_COST_MISMATCH");
+    expect(row!.safeToRepair).toBe(true);
+    expect(row!.codes).toContain("CONTAINER_COST_MISMATCH");
   });
 });
 
@@ -673,10 +675,12 @@ describe("GET /api/factory/raw-stock/recalc/source-cost-mismatches", () => {
 
     const res = await agent.get("/api/factory/raw-stock/recalc/source-cost-mismatches");
     expect(res.status).toBe(200);
-    const row = res.body.find((r: any) => r.containerId === container.id);
+    const row = (res.body as Array<{ containerId: number; oldCostPerKgUsd: number; newCostPerKgUsd: number }>).find(
+      (r) => r.containerId === container.id
+    );
     expect(row).toBeDefined();
-    expect(row.oldCostPerKgUsd).toBeCloseTo(5.0, 4);
-    expect(row.newCostPerKgUsd).toBeCloseTo(6.0, 4);
+    expect(row!.oldCostPerKgUsd).toBeCloseTo(5.0, 4);
+    expect(row!.newCostPerKgUsd).toBeCloseTo(6.0, 4);
   });
 });
 
@@ -791,15 +795,17 @@ describe("getAffectedMixBatchesPreview — USD cost + new fields", () => {
       .post("/api/factory/raw-stock/recalc/mix-batches-preview")
       .send({ containerIds: [container.id] });
     expect(res.status).toBe(200);
-    const b = res.body.find((r: any) => r.batchId === batch.id);
+    const b = (res.body as Array<{ batchId: number; newCostPerKg: number; batchDate?: string }>).find(
+      (r) => r.batchId === batch.id
+    );
     // corrected USD cost = 3 * 0.65 = 1.95, old = 1.3, so newCostPerKg = 1.95
     expect(b).toBeDefined();
-    expect(b.newCostPerKg).toBeCloseTo(1.95, 4);
+    expect(b!.newCostPerKg).toBeCloseTo(1.95, 4);
     // New fields
     expect(b).toHaveProperty("weightKgFromSelectedContainers");
     expect(b).toHaveProperty("costDifferencePerKg");
     expect(b).toHaveProperty("totalCostDifference");
     expect(b).toHaveProperty("sourceChanges");
-    expect(b.batchDate !== undefined).toBe(true);
+    expect(b!.batchDate !== undefined).toBe(true);
   });
 });

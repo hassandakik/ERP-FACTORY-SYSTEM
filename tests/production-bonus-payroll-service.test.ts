@@ -1,3 +1,4 @@
+import type { Database, DatabaseOrTransaction } from "../server/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -25,10 +26,11 @@ import {
   updateProductionBonusRunStatuses,
 } from "../server/services/payroll/productionBonusPayrollService";
 
-function executorWith(...results: unknown[]) {
-  return {
-    execute: vi.fn(async () => results.shift() ?? { rows: [] }),
+function executorWith(...results: unknown[]): DatabaseOrTransaction {
+  const executor: Partial<Database> = {
+    execute: vi.fn().mockImplementation(async () => results.shift() ?? { rows: [] }),
   };
+  return executor as DatabaseOrTransaction;
 }
 
 describe("production bonus payroll integration", () => {

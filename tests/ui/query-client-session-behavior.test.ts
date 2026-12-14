@@ -61,13 +61,13 @@ async function loadWith(network: Network): Promise<{ client: QueryClientModule; 
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: boolean }).__csrfFetchPatched;
   window.history.replaceState({}, "", "/dashboard");
 });
 
 afterEach(() => {
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: boolean }).__csrfFetchPatched;
   window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
 });

@@ -3,14 +3,20 @@ import {
   computeReplayFingerprint,
   loadReplayAuthoritativeInputDigest,
 } from "../server/services/factory/historicalCostReplay";
+import type { ReplayPreviewWithAuthoritativeDigest } from "../server/services/factory/historical-replay/fingerprint";
+import type {
+  ReplayQueryExecutor,
+  ReplaySummary,
+  ReplayWriteScope,
+} from "../server/services/factory/historical-replay/types";
 
 describe("Historical Replay authoritative digest", () => {
   it("uses only the supplied executor and produces a deterministic digest", async () => {
-    const calls: Array<{ sql: string; params?: any[] }> = [];
-    const executor: any = {
-      query: async (sql: string, params?: any[]) => {
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    const executor: ReplayQueryExecutor = {
+      query: async <T,>(sql: string, params?: unknown[]) => {
         calls.push({ sql, params });
-        return { rows: [{ row_count: "1", row_digest: "abc123" }] };
+        return { rows: [{ row_count: "1", row_digest: "abc123" }] as T[] };
       },
     };
     const first = await loadReplayAuthoritativeInputDigest(executor, 7);
@@ -21,8 +27,9 @@ describe("Historical Replay authoritative digest", () => {
   });
 
   it("changes the replay fingerprint when the authoritative digest changes", () => {
-    const base: any = {
-      summary: {},
+    // The fingerprint never reads the summary's figures, so an empty one suffices.
+    const base: ReplayPreviewWithAuthoritativeDigest = {
+      summary: {} as ReplaySummary,
       supplierRows: [],
       containerRows: [],
       sourceRows: [],
@@ -30,7 +37,7 @@ describe("Historical Replay authoritative digest", () => {
       authoritativeInputDigest: "a",
       authoritativeInputCounts: {},
     };
-    const scope: any = {
+    const scope: ReplayWriteScope = {
       supplierIds: [1],
       containerIdsToUpdate: [],
       rawStockIdsToUpdate: [],

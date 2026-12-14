@@ -210,8 +210,8 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
       .from(schema.voucherEntries)
       .where(eq(schema.voucherEntries.voucherId, sale.voucherId));
 
-    const totalDebit = entries.reduce((s, e) => s + parseFloat(e.debitAmount as any), 0);
-    const totalCredit = entries.reduce((s, e) => s + parseFloat(e.creditAmount as any), 0);
+    const totalDebit = entries.reduce((s, e) => s + parseFloat(String(e.debitAmount)), 0);
+    const totalCredit = entries.reduce((s, e) => s + parseFloat(String(e.creditAmount)), 0);
 
     // Voucher must be exactly 1000/1000 — never 1700 (Bank+COGS double-count).
     expect(totalDebit).toBeCloseTo(1000, 2);
@@ -222,13 +222,13 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
 
     const bankEntry = entries.find((e) => e.bankAccountId === bankAccountId);
     expect(bankEntry).toBeDefined();
-    expect(parseFloat(bankEntry!.debitAmount as any)).toBeCloseTo(1000, 2);
-    expect(parseFloat(bankEntry!.creditAmount as any)).toBeCloseTo(0, 2);
+    expect(parseFloat(String(bankEntry!.debitAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(bankEntry!.creditAmount))).toBeCloseTo(0, 2);
 
     const payableEntry = entries.find((e) => e.ledgerAccountId === payableAcctId);
     expect(payableEntry).toBeDefined();
-    expect(parseFloat(payableEntry!.creditAmount as any)).toBeCloseTo(1000, 2);
-    expect(parseFloat(payableEntry!.debitAmount as any)).toBeCloseTo(0, 2);
+    expect(parseFloat(String(payableEntry!.creditAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(payableEntry!.debitAmount))).toBeCloseTo(0, 2);
 
     // No Sales credit, no COGS debit, no Stock credit, no Cost-Clearing debit.
     expect(entries.find((e) => e.ledgerAccountId === salesAcctId)).toBeUndefined();
@@ -246,7 +246,7 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
     // Sale line retains the true final unit cost for downstream COGS/profit reporting.
     const lines = await db.select().from(schema.spSaleLines).where(eq(schema.spSaleLines.saleId, sale.id));
     expect(lines.length).toBe(1);
-    expect(parseFloat(lines[0].finalUnitCostUsd as any)).toBeCloseTo(700, 4);
+    expect(parseFloat(String(lines[0].finalUnitCostUsd))).toBeCloseTo(700, 4);
   });
 
   it("rejects a sale with no bankAccountId (would otherwise post an unbalanced single-credit voucher)", async () => {
@@ -303,20 +303,20 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
 
     expect(entries.length).toBe(2);
 
-    const totalDebit = entries.reduce((s, e) => s + parseFloat(e.debitAmount as any), 0);
-    const totalCredit = entries.reduce((s, e) => s + parseFloat(e.creditAmount as any), 0);
+    const totalDebit = entries.reduce((s, e) => s + parseFloat(String(e.debitAmount)), 0);
+    const totalCredit = entries.reduce((s, e) => s + parseFloat(String(e.creditAmount)), 0);
     expect(totalDebit).toBeCloseTo(1000, 2);
     expect(totalCredit).toBeCloseTo(1000, 2);
 
     const cashEntry = entries.find((e) => e.ledgerAccountId === ctx.cashAccountId);
     expect(cashEntry).toBeDefined();
     expect(cashEntry!.bankAccountId).toBeNull();
-    expect(parseFloat(cashEntry!.debitAmount as any)).toBeCloseTo(1000, 2);
-    expect(parseFloat(cashEntry!.creditAmount as any)).toBeCloseTo(0, 2);
+    expect(parseFloat(String(cashEntry!.debitAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(cashEntry!.creditAmount))).toBeCloseTo(0, 2);
 
     const payableEntry = entries.find((e) => e.ledgerAccountId === payableAcctId);
     expect(payableEntry).toBeDefined();
-    expect(parseFloat(payableEntry!.creditAmount as any)).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(payableEntry!.creditAmount))).toBeCloseTo(1000, 2);
   });
 
   it("falls back to bankAccountId when paymentAccountType/paymentAccountId are not sent (legacy callers)", async () => {
@@ -342,7 +342,7 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
     const bankEntry = entries.find((e) => e.bankAccountId === bankAccountId);
     expect(bankEntry).toBeDefined();
     expect(bankEntry!.ledgerAccountId).toBeFalsy();
-    expect(parseFloat(bankEntry!.debitAmount as any)).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(bankEntry!.debitAmount))).toBeCloseTo(1000, 2);
   });
 
   it("still requires the Supplier Cash Payable account to be configured", async () => {

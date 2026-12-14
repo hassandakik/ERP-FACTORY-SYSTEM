@@ -50,7 +50,7 @@ describe("Phase 7 financial workbook presentation", () => {
     expect(ws.headerFooter.oddFooter).toContain("&P");
     expect(ws.views).toEqual([{ state: "frozen", ySplit: 1 }]);
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
+    await reopened.xlsx.load(await wb.xlsx.writeBuffer());
     expect(reopened.getWorksheet("Statement")!.getCell("E5").value).toEqual({ formula: "E2-D3+C4", result: 9.5 });
     expect(reopened.getWorksheet("Statement")!.getCell("E3").value).toBe(-140.5);
     expect(reopened.getWorksheet("Currency Detail")!.getCell("C8").value).toBe(133.333333);

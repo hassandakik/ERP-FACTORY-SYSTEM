@@ -30,6 +30,9 @@ import {
 } from "../server/services/rental/rentalExpenseAttributionService";
 
 type Row = Record<string, unknown>;
+// The module value the requests carry and the SQL parameters are asserted
+// against. The database is faked, so no module enum is enforced here.
+const MODULE: string = "properties";
 const dialect = new PgDialect();
 
 interface World {
@@ -66,7 +69,7 @@ const actor = { userId: "u1", username: "landlord" };
 const request = (over: Row = {}) =>
   ({
     companyId: 3,
-    module: "properties",
+    module: MODULE,
     contractId: 20,
     voucherId: 30,
     category: "repairs",
@@ -280,7 +283,9 @@ describe("linkRentalExpenseTx", () => {
 
 describe("listRentalExpenseLinksTx", () => {
   it("lists the contract's links as of a date after checking ownership", async () => {
-    const input = { companyId: 3, module: "properties" as const, contractId: 20, asOfDate: "2026-10-15" };
+    const input = { companyId: 3, module: MODULE, contractId: 20, asOfDate: "2026-10-15" } as Parameters<
+      typeof listRentalExpenseLinksTx
+    >[1];
     expect(await listRentalExpenseLinksTx(tx, input)).toEqual([{ id: 1 }]);
     const query = log.find((q) => q.text.includes("AS source_status"));
     expect(query?.params).toEqual([

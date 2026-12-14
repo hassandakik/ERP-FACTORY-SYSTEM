@@ -97,7 +97,7 @@ describe("buildManualJournalPostingRequest", () => {
           { type: "CR", accountType: "bank", accountId: 20, amount: "100" },
         ],
       })
-    ).toThrowError(expect.objectContaining<PostingValidationError>({ code: "POSTING_TARGET_INVALID" }));
+    ).toThrowError(expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_TARGET_INVALID" }));
   });
 });
 
@@ -109,7 +109,7 @@ describe("resolveManualJournalClientRequestId", () => {
 
   it("rejects unsafe request ids", () => {
     expect(() => resolveManualJournalClientRequestId("bad request id")).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_REQUEST_ID_INVALID" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_INVALID" })
     );
   });
 });

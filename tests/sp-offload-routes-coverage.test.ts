@@ -36,7 +36,7 @@ registerSpOffloadRoutes(
 /** Invoke a handler itself (after requireAuth) as the world's Admin. */
 async function direct(w: FactoryWorld, route: string, body: Record<string, unknown> = {}) {
   let status = 200;
-  let payload: any;
+  let payload: unknown;
   const res = {
     status(code: number) {
       status = code;
@@ -55,7 +55,7 @@ async function direct(w: FactoryWorld, route: string, body: Record<string, unkno
     session: { currentCompanyId: w.companyId, userId: w.userId },
   };
   await handlers.get(route)!(req, res, () => undefined);
-  return { status, body: payload };
+  return { status, body: payload as Record<string, unknown> };
 }
 
 interface SpWorld {

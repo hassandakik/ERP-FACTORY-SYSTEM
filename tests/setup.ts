@@ -1,4 +1,6 @@
 import express from "express";
+import type { Server } from "http";
+import request from "supertest";
 import { createHttpApp } from "../server/httpApp";
 import session from "express-session";
 import { registerRoutes } from "../server/routes";
@@ -11,11 +13,15 @@ import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPer
 import { SESSION_COOKIE_NAME } from "../server/services/security/sessionCookiePolicy";
 
 let testApp: express.Express;
-let testServer: any;
+let testServer: Server | undefined;
 
 export interface TestContext {
   app: express.Express;
-  agent: any;
+  /**
+   * A supertest agent bound to `app`. Seeding leaves it unauthenticated; suites
+   * that need a logged-in session replace it with their own agent.
+   */
+  agent: ReturnType<typeof request.agent>;
   companyId: number;
   locationId: number;
   location2Id: number;
@@ -728,7 +734,7 @@ export async function seedTestData(prefix: string, appOptions: TestAppOptions = 
 
   return {
     app,
-    agent: null,
+    agent: request.agent(app),
     companyId: company.id,
     locationId: location1.id,
     location2Id: location2.id,

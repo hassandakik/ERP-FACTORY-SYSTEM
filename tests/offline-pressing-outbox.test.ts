@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DbTransaction } from "../server/db";
+import { standIn } from "./helpers/typed-route-capture-g4";
 
 const env = vi.hoisted(() => ({ mode: "lan", primary: true, siteId: "027d7472-4a29-4bb3-a4aa-5b30e4ad631f" }));
 vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
@@ -31,8 +32,8 @@ afterEach(() => {
 });
 
 function transaction() {
-  const execute = vi.fn(async () => undefined);
-  return { execute, tx: { execute } as unknown as DbTransaction };
+  const execute = vi.fn(async (_query: unknown) => undefined);
+  return { execute, tx: standIn<DbTransaction>({ execute }) };
 }
 
 describe("Phase 9 physical scan capture (not LAN write approval)", () => {

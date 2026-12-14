@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CreatePosSaleParams, PosSaleRequestBody } from "../server/services/pos/posSaleTypes";
 
 const harness = vi.hoisted(() => ({
   checkIdempotentSale: vi.fn(),
@@ -94,6 +95,11 @@ const baseParams = {
   voucherDateFallback: "2026-08-12",
 };
 
+/** Some cases deliberately send an incomplete body (no items) to hit early guards. */
+function saleParams(body: Partial<PosSaleRequestBody>): CreatePosSaleParams {
+  return { ...baseParams, body: body as PosSaleRequestBody };
+}
+
 async function loadCreatePosSale() {
   const module = await import("../server/services/pos/createSaleService");
   return module.createPosSale;
@@ -120,10 +126,7 @@ describe("POS create sale service validation and replay guards", () => {
 
     await expect(
       createPosSale(
-        {
-          ...baseParams,
-          body: { locationId: 2, items: [{ stockItemId: 7, quantity: "1", rate: "3" }] },
-        } as any,
+        saleParams({ locationId: 2, items: [{ stockItemId: 7, quantity: "1", rate: "3" }] }),
         { isSpCompany: false }
       )
     ).resolves.toEqual({ status: 403, body: { message: "Cash account is not assigned" } });
@@ -136,7 +139,7 @@ describe("POS create sale service validation and replay guards", () => {
     harness.checkIdempotentSale.mockResolvedValue(committed);
 
     await expect(
-      createPosSale({ ...baseParams, body: { clientSaleId: "offline-123" } } as any, { isSpCompany: false })
+      createPosSale(saleParams({ clientSaleId: "offline-123" }), { isSpCompany: false })
     ).resolves.toBe(committed);
     expect(harness.checkIdempotentSale).toHaveBeenCalledWith(4, "offline-123");
   });
@@ -144,7 +147,7 @@ describe("POS create sale service validation and replay guards", () => {
   it("rejects a missing location after account and replay checks", async () => {
     const createPosSale = await loadCreatePosSale();
     await expect(
-      createPosSale({ ...baseParams, body: { items: [{ stockItemId: 7, quantity: "1", rate: "3" }] } } as any, {
+      createPosSale(saleParams({ items: [{ stockItemId: 7, quantity: "1", rate: "3" }] }), {
         isSpCompany: false,
       })
     ).resolves.toEqual({ status: 400, body: { message: "Location is required" } });
@@ -165,14 +168,11 @@ describe("POS create sale service validation and replay guards", () => {
 
     await expect(
       createPosSale(
-        {
-          ...baseParams,
-          body: {
-            locationId: 2,
-            shiftId: 77,
-            items: [{ stockItemId: 7, quantity: "0", rate: "3" }],
-          },
-        } as any,
+        saleParams({
+          locationId: 2,
+          shiftId: 77,
+          items: [{ stockItemId: 7, quantity: "0", rate: "3" }],
+        }),
         { isSpCompany: false }
       )
     ).resolves.toEqual({ status: 422, body: { message: "Invalid item quantity" } });

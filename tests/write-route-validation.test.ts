@@ -207,7 +207,7 @@ describe("audit-write-validation counting rules", () => {
 
   it("finds no unvalidated write route in the committed manifest", () => {
     const result = auditWriteValidation();
-    expect(result.tiers.flatMap((tier) => tier.unvalidated)).toEqual([]);
+    expect(result.tiers.flatMap((tier: { unvalidated: unknown[] }) => tier.unvalidated)).toEqual([]);
     expect(result.validated).toBe(result.totalWriteRoutes);
   });
 });

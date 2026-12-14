@@ -11,13 +11,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
 
-const written = vi.hoisted(() => ({ workbook: null as any, fileName: "" }));
+const written = vi.hoisted(() => ({ workbook: null as ExcelJS.Workbook | null, fileName: "" }));
 vi.mock("@/lib/excelHelper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/excelHelper")>();
   return {
     ...actual,
     writeFile: vi.fn(async (workbook: unknown, fileName: string) => {
-      written.workbook = workbook;
+      written.workbook = workbook as ExcelJS.Workbook;
       written.fileName = fileName;
     }),
   };
@@ -72,7 +72,7 @@ const locations = [
   { id: 1, name: "Main" },
   { id: 2, name: "Depot" },
   { id: 9, name: "Shop 9" },
-] as any;
+] as Parameters<typeof exportStockTransferOrderWorkbook>[0]["locations"];
 
 describe("exportStockTransferOrderWorkbook", () => {
   beforeEach(() => {
@@ -91,7 +91,7 @@ describe("exportStockTransferOrderWorkbook", () => {
 
     expect(result.itemCount).toBe(3);
     expect(result.fileName).toBe(written.fileName);
-    const ws = written.workbook.getWorksheet("Truck Trip") as ExcelJS.Worksheet;
+    const ws = written.workbook!.getWorksheet("Truck Trip") as ExcelJS.Worksheet;
     const rows = rowValues(ws);
 
     expect(rows[0][0]).toBe("Test Co");
@@ -123,7 +123,7 @@ describe("exportStockTransferOrderWorkbook", () => {
       includeCost: false,
     });
 
-    const ws = written.workbook.getWorksheet("Truck Trip") as ExcelJS.Worksheet;
+    const ws = written.workbook!.getWorksheet("Truck Trip") as ExcelJS.Worksheet;
     const rows = rowValues(ws);
     expect(rows[1].slice(0, 3)).toEqual(["TRUCK TRIP", "DESTINATION:", ""]);
     expect(rows.find((r) => r[0] === "ITEM  NAME")).toEqual(["ITEM  NAME", "LOCATION", "Quantity"]);
@@ -139,16 +139,16 @@ describe("bale order sheets", () => {
   beforeEach(() => {
     blobs = [];
     clicked = [];
-    (URL as any).createObjectURL = vi.fn((blob: Blob) => {
+    URL.createObjectURL = vi.fn((blob: Blob) => {
       blobs.push(blob);
       return "blob:order";
     });
-    (URL as any).revokeObjectURL = vi.fn();
+    URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this.download);
     });
     // The logo is optional; a failed fetch must not stop the export.
-    (global as any).fetch = vi.fn(async () => {
+    globalThis.fetch = vi.fn(async () => {
       throw new Error("offline");
     });
   });
@@ -172,16 +172,16 @@ describe("bale order sheets", () => {
       sellingPrice: null,
       productionPrice: "0",
     },
-  ] as any;
+  ] as Parameters<typeof downloadNoPriceBaleOrderSheet>[0]["products"];
   const categoryMap = new Map([
     [10, "Clothing"],
     [11, "Coats"],
   ]);
 
   async function readDownloaded(): Promise<ExcelJS.Worksheet> {
-    const bytes = Buffer.from(await blobs[0].arrayBuffer());
+    const bytes = await blobs[0].arrayBuffer();
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(bytes as any);
+    await wb.xlsx.load(bytes);
     return wb.getWorksheet("Make Your Order")!;
   }
 

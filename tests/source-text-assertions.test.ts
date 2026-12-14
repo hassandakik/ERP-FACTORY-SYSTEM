@@ -20,7 +20,6 @@
 
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error - plain ESM audit script shared with the npm audit task.
 import { auditSourceTextAssertions } from "../scripts/audit-source-text-assertions.mjs";
 import { readRatchet, writeRatchet } from "../scripts/lib/ratchets.mjs";
 

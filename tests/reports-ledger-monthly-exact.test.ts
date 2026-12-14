@@ -35,8 +35,15 @@ function routes() {
   return handlers;
 }
 
+/** The ledger report JSON fields these tests read. */
+interface LedgerBody {
+  months: unknown[];
+  vouchers: Array<{ runningBalance: number }>;
+  [key: string]: unknown;
+}
+
 async function call(path: string, params: Record<string, string>, query: Record<string, string> = {}) {
-  let body: any;
+  let body: unknown;
   const res = {
     status: () => res,
     json: (value: unknown) => {
@@ -45,7 +52,7 @@ async function call(path: string, params: Record<string, string>, query: Record<
     },
   };
   await routes().get(path)!({ params, query, session: { currentCompanyId: 7 } }, res);
-  return body;
+  return body as LedgerBody;
 }
 
 describe("ledger reports", () => {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRouteCaptureApp } from "./helpers/typed-route-capture-g0";
 
 const harness = vi.hoisted(() => ({
   existing: {
@@ -58,14 +59,30 @@ vi.mock("@shared/schema", () => ({
 
 import { registerFactoryProductCascadeRoutes } from "../server/routes/factory/products/productCascadeRoutes";
 
-type Handler = (req: any, res: any) => Promise<unknown>;
+interface ResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  status(code: number): ResponseDouble;
+  json(payload: unknown): ResponseDouble;
+}
+
+interface RequestDouble {
+  params: { id: string };
+  session: { factoryCompanyId: number };
+  user: { role: string };
+  body: unknown;
+}
+
+type Handler = (req: RequestDouble, res: ResponseDouble) => Promise<unknown>;
 const routes = new Map<string, Handler>();
-registerFactoryProductCascadeRoutes({
-  post: (path: string, ...handlers: Handler[]) => routes.set(path, handlers.at(-1)!),
-} as any);
+{
+  const { app, routes: captured } = createRouteCaptureApp();
+  registerFactoryProductCascadeRoutes(app);
+  for (const [key, handlers] of captured) routes.set(key.slice(key.indexOf(" ") + 1), handlers.at(-1) as Handler);
+}
 
 function invoke(body: unknown, role = "Worker") {
-  const res: any = {
+  const res: ResponseDouble = {
     statusCode: 200,
     status(code: number) {
       this.statusCode = code;
@@ -76,7 +93,7 @@ function invoke(body: unknown, role = "Worker") {
       return this;
     },
   };
-  const req = {
+  const req: RequestDouble = {
     params: { id: "7" },
     session: { factoryCompanyId: 3 },
     user: { role },

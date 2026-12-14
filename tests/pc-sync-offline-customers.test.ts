@@ -367,7 +367,7 @@ describe("PC offline customers: on the PC", () => {
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
     // The company and person the PC copied from the cloud (ids below the local range).
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
@@ -453,11 +453,13 @@ describe("PC offline customers: on the PC", () => {
        RETURNING operation_id`,
       [randomUUID()]
     );
+    // outbox.mjs gives its options no JSDoc type, so TypeScript infers `{ mergeInto?: null }`
+    // from the default value; Reflect.apply passes a merge id the way a runtime caller does.
     await expect(
-      resolveConflict(local, null as never, rows[0].operation_id, "approve", { mergeInto: 5 })
+      Reflect.apply(resolveConflict, undefined, [local, null, rows[0].operation_id, "approve", { mergeInto: 5 }])
     ).rejects.toMatchObject({ code: "PC_SYNC_MERGE_NOT_ALLOWED" });
     await expect(
-      resolveConflict(local, null as never, rows[0].operation_id, "discard", { mergeInto: 5 })
+      Reflect.apply(resolveConflict, undefined, [local, null, rows[0].operation_id, "discard", { mergeInto: 5 }])
     ).rejects.toMatchObject({ code: "PC_SYNC_DECISION_INVALID" });
     await local.query("DELETE FROM pc_local.outbox");
   });

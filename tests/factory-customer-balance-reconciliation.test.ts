@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MoneyDecimal } from "../server/lib/money";
 
+type Money = InstanceType<typeof MoneyDecimal>;
+
 const harness = vi.hoisted(() => ({
   partyBalances: vi.fn(),
   heldCharges: vi.fn(),
@@ -11,7 +13,7 @@ vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
 }));
 vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
   heldUnfinalizedCustomerCharges: harness.heldCharges,
-  customerStatementLedgerBalance: (balance: MoneyDecimal, held: MoneyDecimal) => balance.minus(held),
+  customerStatementLedgerBalance: (balance: Money, held: Money) => balance.minus(held),
 }));
 
 import {

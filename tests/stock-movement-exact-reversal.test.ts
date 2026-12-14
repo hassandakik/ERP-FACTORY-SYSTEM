@@ -39,7 +39,7 @@ function adapter(locked: StockMovementRecord | null = original()): ExactStockMov
     findExisting: vi.fn().mockResolvedValue(null),
     validateOwnership: vi.fn().mockResolvedValue(undefined),
     lockBalances: vi.fn().mockResolvedValue({ 8: "20" }),
-    appendMovements: vi.fn(async ({ request, rows }) =>
+    appendMovements: vi.fn<ExactStockMovementReversalAdapter["appendMovements"]>(async ({ request, rows }) =>
       rows.map((row, index) => ({
         id: 1000 + index,
         companyId: request.companyId,

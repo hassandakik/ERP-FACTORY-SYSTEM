@@ -30,7 +30,7 @@ async function direct(
   companyId: number | null = w.companyId
 ) {
   let status = 200;
-  let payload: any;
+  let payload: unknown;
   const res = {
     status(code: number) {
       status = code;
@@ -43,7 +43,7 @@ async function direct(
   };
   const session = { currentCompanyId: companyId, currentRole: "Admin", userId: w.userId, username: w.username };
   await legacyHandler!({ params: { id: String(id) }, body, session } as unknown as Request, res as unknown as Response);
-  return { status, body: payload };
+  return { status, body: payload as Record<string, unknown> };
 }
 
 async function transferVoucher(w: FactoryWorld) {

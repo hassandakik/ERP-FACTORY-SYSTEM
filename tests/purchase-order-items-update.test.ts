@@ -4,6 +4,18 @@ vi.mock("../server/services/security/parentCompanyPostingScope", () => ({
     run(null),
 }));
 
+interface MutationBuilder {
+  set: (values: unknown) => MutationBuilder;
+  values: (values: unknown) => Promise<unknown[]>;
+  where: () => Promise<unknown[]>;
+}
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  limit: () => { for: () => Promise<unknown[]>; then: (resolve: (value: unknown[]) => unknown) => Promise<unknown> };
+  then: (resolve: (value: unknown[]) => unknown) => Promise<unknown>;
+}
+
 const harness = vi.hoisted(() => {
   const state = {
     txUpdates: [] as Array<{ table: unknown; values: unknown }>,
@@ -12,7 +24,7 @@ const harness = vi.hoisted(() => {
   };
 
   function mutation(table: unknown, kind: "update" | "insert" | "delete") {
-    const builder: any = {
+    const builder: MutationBuilder = {
       set: vi.fn((values: unknown) => {
         state.txUpdates.push({ table, values });
         return builder;
@@ -32,7 +44,7 @@ const harness = vi.hoisted(() => {
     insert: vi.fn((table: unknown) => mutation(table, "insert")),
     update: vi.fn((table: unknown) => mutation(table, "update")),
     select: vi.fn(() => {
-      const builder: any = {
+      const builder: SelectBuilder = {
         from: vi.fn(() => builder),
         where: vi.fn(() => builder),
         // Row locks (limit(1).for("update")) return the purchase order as the
@@ -86,7 +98,14 @@ vi.mock("../server/lib/logger", () => ({
   logger: { warn: harness.loggerWarn, info: vi.fn(), error: vi.fn() },
 }));
 
-import { applyPurchaseOrderItemsUpdate } from "../server/routes/containers/purchaseOrderItemsUpdate";
+import {
+  applyPurchaseOrderItemsUpdate,
+  type PurchaseOrderItemsUpdateContext,
+} from "../server/routes/containers/purchaseOrderItemsUpdate";
+import type { Request } from "express";
+import { stubAs } from "./helpers/typed-stub-g1";
+
+type ExistingPurchaseOrder = PurchaseOrderItemsUpdateContext["existingPO"];
 
 describe("Phase 33 3C purchase-order item repricing", () => {
   beforeEach(() => {
@@ -148,7 +167,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightParentAccountId: null,
     });
 
-    const existingPO = {
+    const existingPO = stubAs<ExistingPurchaseOrder>({
       id: 10,
       companyId: 7,
       poNumber: "PO-10",
@@ -168,12 +187,12 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightPaidBy: "supplier",
       freightOwnAccountId: null,
       freightParentAccountId: null,
-    } as any;
+    });
 
-    const req = {
+    const req = stubAs<Request>({
       body: { items: [{ id: "21", itemName: "Renamed item" }] },
       session: { userId: "admin", username: "Admin", currentCompanyId: 7 },
-    } as any;
+    });
 
     const result = await applyPurchaseOrderItemsUpdate(req, {
       id: 10,
@@ -235,7 +254,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       containerId: null,
     });
 
-    const existingPO = {
+    const existingPO = stubAs<ExistingPurchaseOrder>({
       id: 10,
       companyId: 7,
       poNumber: "PO-10",
@@ -255,10 +274,10 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightPaidBy: "supplier",
       freightOwnAccountId: null,
       freightParentAccountId: null,
-    } as any;
+    });
 
     await applyPurchaseOrderItemsUpdate(
-      {
+      stubAs<Request>({
         body: {
           items: [{ id: 21, quantity: 2, rate: 5 }],
           freight: 0,
@@ -269,7 +288,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
           otherCharges: 0,
         },
         session: { userId: "admin", username: "Admin", currentCompanyId: 7 },
-      } as any,
+      }),
       { id: 10, existingPO }
     );
 

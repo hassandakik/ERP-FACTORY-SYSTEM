@@ -127,8 +127,8 @@ async function call(route: string, req: CallRequest) {
   return { statusCode, body: body as CallBody };
 }
 
-const one = async <T,>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T,>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = { id: number }>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
+const all = async <T = { id: number }>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
 
 interface Line {
   code: string | null;
@@ -307,7 +307,7 @@ describe("factory POS sale in the ledger", () => {
       [`${PREFIX}-CASH`, "160.00", "0.00", "CFA", "100000.00", "0.00", 0.0016],
       ["FACTORY_BALE_SALES_INCOME", "0.00", "160.00", "CFA", "0.00", "100000.00", 0.0016],
     ]);
-    const daybook = await one(
+    const daybook = await one<{ rate: string; usd: string }>(
       `SELECT fx_rate_to_usd::text AS rate, amount_usd::text AS usd FROM factory_daybook_entries
         WHERE company_id = $1 AND reference_table = 'factory_pos_sales' AND reference_id = $2 AND tx_type = 'BALE_SALE'`,
       [companyId, sale.body.id]
@@ -316,7 +316,7 @@ describe("factory POS sale in the ledger", () => {
   });
 
   it("refuses a non-USD sale with no confirmed rate on or before its date, writing nothing", async () => {
-    const before = await one(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
+    const before = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
     for (const [currencyCode, txDate] of [
       ["GBP", "2026-03-15"],
       ["XOF", "2025-12-31"],
@@ -333,7 +333,7 @@ describe("factory POS sale in the ledger", () => {
       expect(refused.statusCode).toBe(409);
       expect(refused.body.code).toBe("FACTORY_POS_RATE_UNCONFIRMED");
     }
-    const after = await one(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
+    const after = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
     expect(after.n).toBe(before.n);
   });
 
@@ -361,7 +361,7 @@ describe("factory POS sale in the ledger", () => {
       ["FACTORY_BALE_SALES_INCOME", null, "0.00", "200.00"],
     ]);
     // The operational cache keeps its rows, but the memo no longer lists the sale.
-    const cache = await all(
+    const cache = await all<{ reference_type: string }>(
       `SELECT reference_type FROM customer_balances WHERE company_id = $1 AND reference_id = $2 ORDER BY id`,
       [companyId, creditSaleId]
     );

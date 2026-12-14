@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
+import type { DbTransaction } from "../server/db";
 import { adjustSpInventoryAtomic, requireSpInventoryMapping } from "../server/services/sp/spInventoryIntegrity";
 import {
   assertSpReleaseCurrency,
@@ -6,6 +7,12 @@ import {
   SP_RELEASE_EXCHANGE_RATE,
   SP_RELEASE_POLICY,
 } from "../server/services/sp/spReleasePolicy";
+
+/** The guards only ever call `tx.execute`; the rest of the transaction is unused. */
+function spTx(execute: Mock): DbTransaction {
+  const tx: Partial<DbTransaction> = { execute };
+  return tx as DbTransaction;
+}
 
 describe("Supplier Partner Phase 1 release policy", () => {
   it("freezes the USD-only accounting contract", () => {
@@ -28,7 +35,7 @@ describe("Supplier Partner Phase 1 release policy", () => {
 
 describe("Supplier Partner Phase 2 inventory integrity guard", () => {
   it("requires a stock item and location mapping before inventory is touched", async () => {
-    const tx = { execute: vi.fn() } as any;
+    const tx = spTx(vi.fn());
 
     await expect(
       requireSpInventoryMapping(tx, {
@@ -45,7 +52,7 @@ describe("Supplier Partner Phase 2 inventory integrity guard", () => {
   });
 
   it("rejects cross-company or missing stock-item mappings", async () => {
-    const tx = { execute: vi.fn().mockResolvedValueOnce({ rows: [] }) } as any;
+    const tx = spTx(vi.fn().mockResolvedValueOnce({ rows: [] }));
 
     await expect(
       requireSpInventoryMapping(tx, {
@@ -61,12 +68,12 @@ describe("Supplier Partner Phase 2 inventory integrity guard", () => {
   });
 
   it("accepts a company-owned stock item and active location", async () => {
-    const tx = {
-      execute: vi
+    const tx = spTx(
+      vi
         .fn()
         .mockResolvedValueOnce({ rows: [{ id: 12 }] })
         .mockResolvedValueOnce({ rows: [{ id: 3 }] }),
-    } as any;
+    );
 
     await expect(
       requireSpInventoryMapping(tx, {
@@ -80,13 +87,13 @@ describe("Supplier Partner Phase 2 inventory integrity guard", () => {
   });
 
   it("wraps inventory-engine failures instead of suppressing them", async () => {
-    const tx = {
-      execute: vi
+    const tx = spTx(
+      vi
         .fn()
         .mockResolvedValueOnce({ rows: [{ id: 12 }] })
         .mockResolvedValueOnce({ rows: [{ id: 3 }] })
         .mockRejectedValueOnce(new Error("inventory write unavailable")),
-    } as any;
+    );
 
     await expect(
       adjustSpInventoryAtomic(tx, {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DbTransaction } from "../server/db";
+import { standIn } from "./helpers/typed-route-capture-g4";
 
 vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
   readFactoryEdgeConfiguration: () => ({
@@ -23,8 +24,8 @@ const base = {
 };
 
 function transaction() {
-  const execute = vi.fn(async () => undefined);
-  return { execute, tx: { execute } as unknown as DbTransaction };
+  const execute = vi.fn(async (_query: unknown) => undefined);
+  return { execute, tx: standIn<DbTransaction>({ execute }) };
 }
 
 describe("Phase 9 LAN immutable outbox identity", () => {

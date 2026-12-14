@@ -121,12 +121,21 @@ async function reopenUnused(batchId: number): Promise<void> {
   await pool.query(`UPDATE factory_mix_batches SET status = 'OPEN', used_kg = 0 WHERE id = $1`, [batchId]);
 }
 
-async function getSupplierRow(supplierName: string): Promise<any> {
+/** The /api/factory/raw-stock supplier-row figures these assertions read (numeric strings or numbers). */
+interface SupplierRawStockRow {
+  supplierName: string;
+  costPerKgUsd: string | number;
+  freeKg: string | number;
+  remainingKg: string | number;
+  usedValueUsd: string | number;
+}
+
+async function getSupplierRow(supplierName: string): Promise<SupplierRawStockRow> {
   const response = await agent.get("/api/factory/raw-stock");
   expect(response.status).toBe(200);
-  const row = (response.body as any[]).find((entry) => entry.supplierName === supplierName);
+  const row = (response.body as SupplierRawStockRow[]).find((entry) => entry.supplierName === supplierName);
   expect(row).toBeTruthy();
-  return row;
+  return row!;
 }
 
 beforeAll(async () => {

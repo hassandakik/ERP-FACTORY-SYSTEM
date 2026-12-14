@@ -5,6 +5,7 @@ import fs from "fs";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
 import { generateSpSalesFormExcel } from "../server/services/sp-sales-form";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const TEST_PREFIX = "xlsxtest";
 
@@ -21,8 +22,12 @@ let wb: ExcelJS.Workbook;
 
 function isFormulaCell(cell: ExcelJS.Cell): boolean {
   if (!cell.value || typeof cell.value !== "object") return false;
-  const v = cell.value as Record<string, unknown>;
-  return "formula" in v || "sharedFormula" in v;
+  return "formula" in cell.value || "sharedFormula" in cell.value;
+}
+
+/** The cached `result` of a formula cell value, or undefined for any other value. */
+function resultOf(value: ExcelJS.CellValue): unknown {
+  return value !== null && typeof value === "object" && "result" in value ? value.result : undefined;
 }
 
 beforeAll(async () => {
@@ -96,7 +101,7 @@ beforeAll(async () => {
 
   // Load the generated buffer back for structure inspection.
   const tmpWb = new ExcelJS.Workbook();
-  await tmpWb.xlsx.load(buf);
+  await tmpWb.xlsx.load(toArrayBuffer(buf));
   wb = tmpWb;
 }, 90000);
 
@@ -178,28 +183,28 @@ describe("SP Sales Form — Sheet visibility", () => {
   maybeIt("Costing sheet is hidden", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Costing") as any;
+    const ws = w.getWorksheet("Costing");
     expect(ws?.state).toBe("hidden");
   });
 
   maybeIt("Sales sheet is hidden", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Sales") as any;
+    const ws = w.getWorksheet("Sales");
     expect(ws?.state).toBe("hidden");
   });
 
   maybeIt("Summary-Itemwise sheet is hidden", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Summary-Itemwise") as any;
+    const ws = w.getWorksheet("Summary-Itemwise");
     expect(ws?.state).toBe("hidden");
   });
 
   maybeIt("ENTRY sheet is visible (not hidden)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY") as any;
+    const ws = w.getWorksheet("ENTRY");
     expect(ws?.state).not.toBe("hidden");
     expect(ws?.state).not.toBe("veryHidden");
   });
@@ -207,7 +212,7 @@ describe("SP Sales Form — Sheet visibility", () => {
   maybeIt("Ageing sheet is visible — regression guard (was incorrectly hidden)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Ageing") as any;
+    const ws = w.getWorksheet("Ageing");
     expect(ws?.state).not.toBe("hidden");
     expect(ws?.state).not.toBe("veryHidden");
   });
@@ -215,7 +220,7 @@ describe("SP Sales Form — Sheet visibility", () => {
   maybeIt("Summary sheet is visible (not hidden)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Summary") as any;
+    const ws = w.getWorksheet("Summary");
     expect(ws?.state).not.toBe("hidden");
     expect(ws?.state).not.toBe("veryHidden");
   });
@@ -331,7 +336,7 @@ describe("SP Sales Form — seeded Shoes row", () => {
     expect(qtyCell.value).not.toBeNull();
     // Value may be stored as a number or as a formula-object with result
     const actual =
-      typeof qtyCell.value === "object" ? ((qtyCell.value as any)?.result ?? (qtyCell.value as any)) : qtyCell.value;
+      typeof qtyCell.value === "object" ? (resultOf(qtyCell.value) ?? qtyCell.value) : qtyCell.value;
     expect(Number(actual)).toBe(10); // exactly the seeded qty_sold
   });
 
@@ -478,7 +483,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     });
 
     const tmpWb = new ExcelJS.Workbook();
-    await tmpWb.xlsx.load(rbuf);
+    await tmpWb.xlsx.load(toArrayBuffer(rbuf));
     rwb = tmpWb;
   }, 90000);
 
@@ -525,8 +530,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
       for (let d = 0; d < DAY_COUNT_R; d++) {
         const baseCol = E_DATE_START_R + d * 3;
         for (let c = baseCol; c < baseCol + 3; c++) {
-          const v = ws.getRow(r).getCell(c).value as any;
-          const result = v?.result ?? (typeof v === "string" ? v : null);
+          const v = ws.getRow(r).getCell(c).value;
+          const result = resultOf(v) ?? (typeof v === "string" ? v : null);
           if (typeof result === "string" && result.includes("#DIV/0!")) {
             errors.push(`r${r} d${d} c${c}: ${result}`);
           }
@@ -576,8 +581,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     }
     expect(shoesRow, 'Required "Shoes" row is missing from the SP export template').not.toBeNull();
     if (shoesRow === null) return;
-    const v = ws.getRow(shoesRow).getCell(E_OPENING_COL).value as any;
-    const qty = typeof v === "number" ? v : (v?.result ?? null);
+    const v = ws.getRow(shoesRow).getCell(E_OPENING_COL).value;
+    const qty = typeof v === "number" ? v : (resultOf(v) ?? null);
     // 100 seeded − 10 sold on 2024-06-01 = 90 opening for 2026-07-01
     expect(qty, "Opening Stock col E should be 90").not.toBeNull();
     expect(Number(qty)).toBe(90);
@@ -597,8 +602,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     }
     expect(shoesRow, 'Required "Shoes" row is missing from the SP export template').not.toBeNull();
     if (shoesRow === null) return;
-    const v = ws.getRow(shoesRow).getCell(E_CLOSING_COL).value as any;
-    const qty = typeof v === "number" ? v : (v?.result ?? null);
+    const v = ws.getRow(shoesRow).getCell(E_CLOSING_COL).value;
+    const qty = typeof v === "number" ? v : (resultOf(v) ?? null);
     // 90 opening − 5 sold = 85
     expect(qty, "Closing Stock col BJ should be 85").not.toBeNull();
     expect(Number(qty)).toBe(85);
@@ -618,8 +623,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     }
     expect(shoesRow, 'Required "Shoes" row is missing from the SP export template').not.toBeNull();
     if (shoesRow === null) return;
-    const v = ws.getRow(shoesRow).getCell(E_CLOSING_VAL).value as any;
-    const val = typeof v === "number" ? v : (v?.result ?? null);
+    const v = ws.getRow(shoesRow).getCell(E_CLOSING_VAL).value;
+    const val = typeof v === "number" ? v : (resultOf(v) ?? null);
     // 85 × $10 = $850
     expect(val, "Closing Stock value col BK should be 850").not.toBeNull();
     expect(Number(val)).toBe(850);
@@ -679,8 +684,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     for (let r = 5; r <= ws.rowCount; r++) {
       const nameVal = ws.getRow(r).getCell(3).value;
       if (!nameVal || typeof nameVal !== "string" || nameVal.startsWith("Total ")) continue;
-      const openingV = ws.getRow(r).getCell(E_OPENING_COL).value as any;
-      const openingQty = typeof openingV === "number" ? openingV : (openingV?.result ?? null);
+      const openingV = ws.getRow(r).getCell(E_OPENING_COL).value;
+      const openingQty = typeof openingV === "number" ? openingV : (resultOf(openingV) ?? null);
       if (openingQty === null || openingQty === 0) {
         const closingV = ws.getRow(r).getCell(E_CLOSING_COL).value;
         expect(
@@ -706,7 +711,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
       expect(buf4.length, "overflow export must produce a valid buffer").toBeGreaterThan(1000);
 
       const tmpWb = new ExcelJS.Workbook();
-      await tmpWb.xlsx.load(buf4);
+      await tmpWb.xlsx.load(toArrayBuffer(buf4));
       const ws = tmpWb.getWorksheet("ENTRY")!;
 
       // The "Closing Stock" label in row 3 at col BJ (62) must survive.
@@ -718,7 +723,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
       const col61 = ws.getRow(3).getCell(61).value;
       // col 61 is the empty separator — may be null; just check it's not a future date.
       if (col61 !== null && col61 instanceof Date) {
-        const d = new Date(col61 as any);
+        const d = new Date(col61);
         // Even if present, it should be within the export range, not day 18/19.
         expect(d.getTime()).toBeLessThanOrEqual(new Date("2026-07-18").getTime());
       }

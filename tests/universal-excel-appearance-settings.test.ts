@@ -90,7 +90,7 @@ describe("Phase 9 company-scoped Excel appearance contract", () => {
     expect(ws.getCell("B6").value).toBe(2);
     expect(ws.getCell("E6").value).toBe(39);
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
+    await reopened.xlsx.load(await wb.xlsx.writeBuffer());
     expect(reopened.getWorksheet("Sales")!.getImages()).toHaveLength(1);
     expect(reopened.getWorksheet("Sales")!.getCell("E6").value).toBe(39);
   });

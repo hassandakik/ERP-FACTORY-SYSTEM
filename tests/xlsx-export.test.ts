@@ -24,6 +24,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import ExcelJS from "exceljs";
+import type { Stream } from "node:stream";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { db, pool } from "../server/db";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
@@ -42,7 +44,7 @@ let seededBaleId: number | null = null;
 
 async function loadWorkbook(body: Buffer): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(body);
+  await wb.xlsx.load(toArrayBuffer(body));
   return wb;
 }
 
@@ -50,12 +52,16 @@ function isValidXlsxMagic(buf: Buffer): boolean {
   return buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
 }
 
-function getBinary(agentOrApp: any, url: string): request.Test {
-  const req =
-    typeof agentOrApp.get === "function"
-      ? (agentOrApp as ReturnType<typeof request.agent>).get(url)
-      : request(agentOrApp).get(url);
-  return req.buffer(true).parse((_res: any, fn: any) => {
+type TestAgent = ReturnType<typeof request.agent>;
+type TestApp = Parameters<typeof request>[0];
+
+function isTestAgent(value: TestAgent | TestApp): value is TestAgent {
+  return typeof (value as TestAgent).get === "function";
+}
+
+function getBinary(agentOrApp: TestAgent | TestApp, url: string): request.Test {
+  const req = isTestAgent(agentOrApp) ? agentOrApp.get(url) : request(agentOrApp).get(url);
+  return req.buffer(true).parse((_res: Stream, fn: (error: Error | null, body: Buffer) => void) => {
     const chunks: Buffer[] = [];
     _res.on("data", (c: Buffer) => chunks.push(c));
     _res.on("end", () => fn(null, Buffer.concat(chunks)));

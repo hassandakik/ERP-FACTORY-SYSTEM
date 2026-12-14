@@ -3,7 +3,7 @@
  * posted-only rule, mirrored reversal lines and the order of adapter calls for
  * a reversal and a replacement.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   replaceVoucherTx,
   reverseVoucherTx,
@@ -32,7 +32,14 @@ const snapshot = (id: number, over: Partial<LifecycleVoucherSnapshot["voucher"]>
 });
 
 let calls: string[];
-let adapter: VoucherLifecycleAdapter & Record<string, ReturnType<typeof vi.fn>>;
+/** Every adapter member (the optional replacement one included) as a vi.fn mock of its own signature. */
+type MockedAdapter = {
+  [K in keyof VoucherLifecycleAdapter]-?: NonNullable<VoucherLifecycleAdapter[K]> extends (...args: infer A) => infer R
+    ? Mock<(...args: A) => R>
+    : never;
+};
+
+let adapter: MockedAdapter;
 
 beforeEach(() => {
   calls = [];
@@ -44,14 +51,16 @@ beforeEach(() => {
       return value;
     };
   adapter = {
-    findOperation: vi.fn(track("findOperation", null)),
-    lockVoucher: vi.fn(track("lockVoucher", snapshot(10))),
-    createReversal: vi.fn(track("createReversal", snapshot(11))),
-    reverseLinkedEffects: vi.fn(track("reverseLinkedEffects", undefined)),
-    markReversed: vi.fn(track("markReversed", undefined)),
-    recordOperation: vi.fn(track("recordOperation", undefined)),
-    createReplacement: vi.fn(track("createReplacement", snapshot(12))),
-  } as never;
+    findOperation: vi.fn<VoucherLifecycleAdapter["findOperation"]>(track("findOperation", null)),
+    lockVoucher: vi.fn<VoucherLifecycleAdapter["lockVoucher"]>(track("lockVoucher", snapshot(10))),
+    createReversal: vi.fn<VoucherLifecycleAdapter["createReversal"]>(track("createReversal", snapshot(11))),
+    reverseLinkedEffects: vi.fn<VoucherLifecycleAdapter["reverseLinkedEffects"]>(track("reverseLinkedEffects", undefined)),
+    markReversed: vi.fn<VoucherLifecycleAdapter["markReversed"]>(track("markReversed", undefined)),
+    recordOperation: vi.fn<VoucherLifecycleAdapter["recordOperation"]>(track("recordOperation", undefined)),
+    createReplacement: vi.fn<NonNullable<VoucherLifecycleAdapter["createReplacement"]>>(
+      track("createReplacement", snapshot(12))
+    ),
+  };
 });
 
 const request = (over: Record<string, unknown> = {}) => ({

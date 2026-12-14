@@ -30,6 +30,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import ExcelJS from "exceljs";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateSpSalesFormExcelV2 } from "../server/services/spSalesFormExportV2";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 
@@ -105,7 +106,7 @@ function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
 
 /** Extract numeric result from plain number or formula-object cell. */
 function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v === null || v === undefined) return null;
   if (typeof v === "number") return v;
   if (typeof v === "object" && "result" in v) {
@@ -118,9 +119,14 @@ function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null
 
 /** Extract the formula string from a cell (or null if not a formula). */
 function cellFormula(ws: ExcelJS.Worksheet, row: number, col: number): string | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v && typeof v === "object" && "formula" in v) return String(v.formula ?? "");
   return null;
+}
+
+/** The formula text of a cell value, or "" when the cell holds no formula. */
+function formulaOf(v: ExcelJS.CellValue): string {
+  return (v !== null && typeof v === "object" && "formula" in v ? v.formula : undefined) ?? "";
 }
 
 // Error patterns to scan
@@ -130,8 +136,9 @@ function scanSheetForErrors(ws: ExcelJS.Worksheet): string[] {
   const hits: string[] = [];
   ws.eachRow((row) => {
     row.eachCell((cell) => {
-      const v = cell.value as any;
-      const strVal = v?.result !== undefined ? String(v.result) : String(v ?? "");
+      const v = cell.value;
+      const result = v !== null && typeof v === "object" && "result" in v ? v.result : undefined;
+      const strVal = result !== undefined ? String(result) : String(v ?? "");
       if (ERROR_PAT.test(strVal)) hits.push(`${ws.name}!${cell.address}: ${strVal}`);
     });
   });
@@ -240,7 +247,7 @@ beforeAll(async () => {
   });
 
   const tmpWb = new ExcelJS.Workbook();
-  await tmpWb.xlsx.load(buf);
+  await tmpWb.xlsx.load(toArrayBuffer(buf));
   wb = tmpWb;
 }, 120000);
 
@@ -602,7 +609,7 @@ describe("V2 Export — Payments section", () => {
     expect(label.toLowerCase()).toContain("total payments");
 
     const cashCell = ws.getRow(E_TOTAL_PAY_ROW).getCell(E_DATE_START);
-    const formula = (cashCell.value as any)?.formula ?? "";
+    const formula = formulaOf(cashCell.value);
     expect(formula).toContain("SUM(");
     expect(cashCell.protection?.locked).not.toBe(false);
 
@@ -628,8 +635,8 @@ describe("V2 Export — Cash/Bank roll-forward formulas", () => {
     const ws = wb.getWorksheet("ENTRY")!;
     const nextCashCell = ws.getRow(E_OPEN_CASH_ROW).getCell(E_DATE_START + COLS_PER_DAY);
     const nextBankCell = ws.getRow(E_OPEN_CASH_ROW).getCell(E_DATE_START + COLS_PER_DAY + 1);
-    const cashFormula = (nextCashCell.value as any)?.formula ?? "";
-    const bankFormula = (nextBankCell.value as any)?.formula ?? "";
+    const cashFormula = formulaOf(nextCashCell.value);
+    const bankFormula = formulaOf(nextBankCell.value);
     expect(cashFormula).toContain(String(E_BALANCE_ROW));
     expect(bankFormula).toContain(String(E_BALANCE_ROW));
     expect(nextCashCell.protection?.locked).not.toBe(false);
@@ -643,8 +650,8 @@ describe("V2 Export — Cash/Bank roll-forward formulas", () => {
     const ws = wb.getWorksheet("ENTRY")!;
     const day3CashCell = ws.getRow(E_OPEN_CASH_ROW).getCell(E_DATE_START + COLS_PER_DAY * 2);
     const day3BankCell = ws.getRow(E_OPEN_CASH_ROW).getCell(E_DATE_START + COLS_PER_DAY * 2 + 1);
-    const cashFormula = (day3CashCell.value as any)?.formula ?? "";
-    const bankFormula = (day3BankCell.value as any)?.formula ?? "";
+    const cashFormula = formulaOf(day3CashCell.value);
+    const bankFormula = formulaOf(day3BankCell.value);
     expect(cashFormula).toContain(String(E_BALANCE_ROW));
     expect(bankFormula).toContain(String(E_BALANCE_ROW));
     // And it must reference Day 2's column (one day-block to the left of Day 3's own column)
@@ -658,7 +665,7 @@ describe("V2 Export — Cash/Bank roll-forward formulas", () => {
   it("BANK deposit cell mirrors the CASH deposit cell via formula, locked", () => {
     const ws = wb.getWorksheet("ENTRY")!;
     const bankDepositCell = ws.getRow(E_DEPOSIT_ROW).getCell(E_DATE_START + 1);
-    const formula = (bankDepositCell.value as any)?.formula ?? "";
+    const formula = formulaOf(bankDepositCell.value);
     expect(formula).toContain(`${E_DEPOSIT_ROW}`);
     expect(bankDepositCell.protection?.locked).not.toBe(false);
   });
@@ -678,7 +685,7 @@ describe("V2 Export — Cash/Bank roll-forward formulas", () => {
   it("Balance Cash formula includes Opening Cash + Total Sales - Deposit + Receipt - Total Payments references", () => {
     const ws = wb.getWorksheet("ENTRY")!;
     const cashCell = ws.getRow(E_BALANCE_ROW).getCell(E_DATE_START);
-    const formula = (cashCell.value as any)?.formula ?? "";
+    const formula = formulaOf(cashCell.value);
     expect(formula).toContain(String(E_OPEN_CASH_ROW));
     expect(formula).toContain(String(E_TOTAL_ROW));
     expect(formula).toContain(String(E_DEPOSIT_ROW));
@@ -689,7 +696,7 @@ describe("V2 Export — Cash/Bank roll-forward formulas", () => {
   it("Balance Bank formula includes Opening Bank + Deposit - Total Bank Payments references", () => {
     const ws = wb.getWorksheet("ENTRY")!;
     const bankCell = ws.getRow(E_BALANCE_ROW).getCell(E_DATE_START + 1);
-    const formula = (bankCell.value as any)?.formula ?? "";
+    const formula = formulaOf(bankCell.value);
     expect(formula).toContain(String(E_OPEN_CASH_ROW));
     expect(formula).toContain(String(E_DEPOSIT_ROW));
     expect(formula).toContain(String(E_TOTAL_PAY_ROW));

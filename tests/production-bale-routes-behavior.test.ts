@@ -8,7 +8,16 @@ const harness = vi.hoisted(() => {
     getMixBatchById: vi.fn(),
   };
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    interface QueryBuilder {
+      from: () => QueryBuilder;
+      where: () => QueryBuilder;
+      leftJoin: () => QueryBuilder;
+      orderBy: () => QueryBuilder;
+      limit: () => QueryBuilder;
+      for: () => QueryBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
@@ -20,7 +29,7 @@ const harness = vi.hoisted(() => {
     };
     return builder;
   };
-  const db: any = {
+  const db = {
     select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])),
     transaction: vi.fn(),
   };
@@ -30,11 +39,11 @@ const harness = vi.hoisted(() => {
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
 vi.mock("../server/auth", () => ({
-  requireAuth: (_req: any, _res: any, next: any) => next(),
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
   requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../server/routes/helpers/_helpers", () => ({
-  upload: { single: () => (_req: any, _res: any, next: any) => next() },
+  upload: { single: () => (_req: unknown, _res: unknown, next: () => void) => next() },
   spreadsheetUpload: {
     single: () => (_req: unknown, _res: unknown, next: () => void) => next(),
     fields: () => (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -42,7 +51,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
 }));
 vi.mock("../server/excelHelper", () => ({ readExcel: vi.fn(), sheetToJson: vi.fn() }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
@@ -77,29 +86,30 @@ vi.mock("@shared/schema", async (importOriginal) => ({
 }));
 
 import { registerProductionBaleRoutes } from "../server/routes/bale-reprint-and-settings/productionBaleRoutes";
+import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
 
-type Handler = (req: any, res: any) => unknown;
+interface ResponseHarness {
+  statusCode: number;
+  body: unknown;
+  status: (statusCode: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
+  send: (body?: unknown) => ResponseHarness;
+}
+
+type Handler = (req: Record<string, unknown>, res: ResponseHarness) => unknown;
 
 function buildRoutes() {
   const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) => {
-      routes.set(`${method} ${path}`, handlers.at(-1));
-    };
-  const app: any = {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    put: register("PUT"),
-    delete: register("DELETE"),
-  };
+  const app = recordingExpressApp<Handler>((method, path, handlers) => {
+    const handler = handlers.at(-1);
+    if (handler) routes.set(`${method} ${path}`, handler);
+  });
   registerProductionBaleRoutes(app);
   return routes;
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: ResponseHarness = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((statusCode: number) => {
@@ -118,14 +128,14 @@ function responseHarness() {
   return res;
 }
 
-function request(overrides: Record<string, unknown> = {}) {
+function request(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     session: { currentCompanyId: 4, userId: "admin-1" },
     query: {},
     params: {},
     body: {},
     ...overrides,
-  } as any;
+  };
 }
 
 describe("production bale route behavior", () => {
@@ -225,7 +235,7 @@ describe("production bale route behavior", () => {
     });
     const inserted: Record<string, unknown>[] = [];
     const updates: Record<string, unknown>[] = [];
-    const tx: any = {
+    const tx = {
       select: () => ({ from: () => ({ where: () => ({ for: async () => [{ id: 1, nextNumber: 12 }] }) }) }),
       insert: () => ({
         values: (values: Record<string, unknown>) => {

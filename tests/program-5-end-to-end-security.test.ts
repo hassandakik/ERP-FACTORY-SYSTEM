@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SessionData } from "express-session";
 import { decideExplicitCompanyContext } from "../server/services/security/companyContextEnforcementAdapter";
 import { authorizePrivilegedOperation } from "../server/services/security/privilegedOperationPolicy";
 import { validateUnsafeOperationInput } from "../server/services/security/unsafeOperationValidation";
@@ -29,7 +30,7 @@ describe("Program 5 end-to-end security model", () => {
       passwordConfirmedAt: Date.now(),
     };
 
-    const company = decideExplicitCompanyContext(session, [7], true);
+    const company = decideExplicitCompanyContext(session as SessionData, [7], true);
     expect(company).toEqual({ allowed: true, companyId: 7, code: "COMPANY_CONTEXT_OK" });
 
     const payload = validateUnsafeOperationInput({
@@ -118,7 +119,7 @@ describe("Program 5 end-to-end security model", () => {
   it("fails closed on a cross-company request before mutation or asset access", () => {
     expect(
       decideExplicitCompanyContext(
-        { currentCompanyId: 7, factoryCompanyId: 7 },
+        { currentCompanyId: 7, factoryCompanyId: 7 } as SessionData,
         [8],
         true
       )

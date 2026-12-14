@@ -7,6 +7,13 @@ vi.mock("@/contexts/CompanyContext", () => ({
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface MutationConfigDouble {
+  mutationFn: (value?: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value?: unknown) => void;
+  onError?: (error: unknown) => void;
+  onSettled?: () => void;
+}
+
 const harness = vi.hoisted(() => ({
   apiRequest: vi.fn(),
   invalidateQueries: vi.fn(),
@@ -14,7 +21,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     if (queryKey?.[0] === "/api/factory/my-access") {
       return { data: { companyId: 1, hasFactoryAccess: true, fullAccess: true, pageKeys: [], hiddenCostFields: [] } };
     }
@@ -73,9 +80,9 @@ vi.mock("@tanstack/react-query", () => ({
     if (queryKey?.[0] === "/api/factory/mix-batches") return { data: [{ id: 11, name: "Batch A" }] };
     return { data: null, isLoading: false };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfigDouble) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);

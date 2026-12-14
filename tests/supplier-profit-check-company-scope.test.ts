@@ -8,31 +8,42 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.query },
 }));
 
+import type { RequestHandler } from "express";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
+import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
 
-type Handler = (req: any, res: any) => unknown;
+/** The analysis rows the route answers with. */
+type AnalysisRows = Array<Record<string, unknown>>;
+
+interface ResHarness {
+  statusCode: number;
+  body: AnalysisRows | undefined;
+  status: (code: number) => ResHarness;
+  json: (body: unknown) => ResHarness;
+}
+
+type Handler = (req: Record<string, unknown>, res: ResHarness) => unknown;
 
 function routeHarness(): Handler {
   let handler: Handler | undefined;
-  const app: any = {
-    post: (_path: string, ...handlers: Handler[]) => {
-      handler = handlers.at(-1);
-    },
-  };
-  registerSupplierProfitAnalyzeRoutes(app, ((_req: any, _res: any, next: any) => next()) as any);
+  const app = recordingExpressApp<Handler>((method, _path, handlers) => {
+    if (method === "POST") handler = handlers.at(-1);
+  });
+  const passThrough: RequestHandler = (_req, _res, next) => next();
+  registerSupplierProfitAnalyzeRoutes(app, passThrough);
   if (!handler) throw new Error("analyze route was not registered");
   return handler;
 }
 
-function req(body: Record<string, unknown>) {
+function req(body: Record<string, unknown>): Record<string, unknown> {
   return {
     session: { currentCompanyId: 4 },
     body,
-  } as any;
+  };
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResHarness = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -40,7 +51,7 @@ function resHarness() {
       return res;
     }),
     json: vi.fn((body: unknown) => {
-      res.body = body;
+      res.body = body as AnalysisRows;
       return res;
     }),
   };
@@ -109,9 +120,9 @@ describe("supplier profit check company scope", () => {
 
     expect(harness.query.mock.calls[1]?.[1]).toEqual([31, 4, 2]);
     expect(res.body).toHaveLength(2);
-    expect(res.body[0].stockItemId).toBe(7);
-    expect(res.body[0].proformaQty).toBe(3);
-    expect(res.body[1]).toMatchObject({
+    expect(res.body![0].stockItemId).toBe(7);
+    expect(res.body![0].proformaQty).toBe(3);
+    expect(res.body![1]).toMatchObject({
       stockItemId: -91,
       code: "LEGACY-1",
       proformaQty: 500,

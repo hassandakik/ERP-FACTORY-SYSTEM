@@ -99,8 +99,8 @@ interface Faults {
 }
 
 /** In-process stand-in for HTTPS that still enforces the event HMAC. */
-function cloudTransport(cloud: Pool, faults: Faults) {
-  return async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
+function cloudTransport(cloud: Pool, faults: Faults): typeof fetch {
+  const transport = async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
     faults.calls++;
     if (faults.wanDown) throw new TypeError("fetch failed: WAN down");
     verifyStageSignature(
@@ -121,6 +121,8 @@ function cloudTransport(cloud: Pool, faults: Faults) {
     }
     return { ok: true, status: 200, json: async () => result };
   };
+  // The relay only reads ok, status and json() from the response it gets back.
+  return transport as typeof fetch;
 }
 
 function evidence(localConfirmationId: number, bale: number, worker: number, requestId: string) {

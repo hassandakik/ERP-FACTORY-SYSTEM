@@ -11,7 +11,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState } from "./pageMocks";
 
-const sent = vi.hoisted(() => ({ calls: [] as Array<{ method: string; url: string; body?: any }> }));
+const sent = vi.hoisted(() => ({ calls: [] as Array<{ method: string; url: string; body?: unknown }> }));
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
 vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
@@ -47,7 +47,7 @@ beforeEach(() => {
   pageState.companyType = "factory";
   pageState.appMode = "factory";
   sent.calls.length = 0;
-  (global as any).fetch = vi.fn(async (url: string) => {
+  globalThis.fetch = vi.fn(async (url: RequestInfo | URL) => {
     const body = String(url).startsWith("/api/factory/attendance?")
       ? { workers, attendance: [record(1, "Present"), record(2, "Absent"), record(3, "Late")] }
       : [];

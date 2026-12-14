@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import type { NextFunction, Request, Response } from "express";
 import { createReadMicrocacheMiddleware } from "./readMicrocache";
+import { standIn } from "../../../tests/helpers/typed-route-capture-g4";
 
 function makeRequest(overrides: Record<string, unknown> = {}) {
   return {
@@ -54,17 +56,30 @@ function makeResponse(statusCode = 200) {
   };
 }
 
+type FakeRequest = ReturnType<typeof makeRequest>;
+type FakeResponse = ReturnType<typeof makeResponse>;
+
+/** Runs the middleware with the fakes standing in for express's request and response. */
+function invoke(
+  middleware: ReturnType<typeof createReadMicrocacheMiddleware>,
+  request: FakeRequest,
+  response: FakeResponse,
+  next: NextFunction
+) {
+  return middleware(standIn<Request>(request), standIn<Response>(response), next);
+}
+
 describe("read microcache edge cases", () => {
   it("returns 304 after an expired entry recomputes to the same representation", () => {
     let currentTime = 1_000;
     const middleware = createReadMicrocacheMiddleware({ ttlMs: 10, now: () => currentTime });
     const firstResponse = makeResponse();
-    middleware(makeRequest(), firstResponse, () => firstResponse.json({ total: 12 }));
+    invoke(middleware, makeRequest(), firstResponse, () => firstResponse.json({ total: 12 }));
 
     currentTime = 1_011;
     const secondResponse = makeResponse();
     const secondNext = vi.fn(() => secondResponse.json({ total: 12 }));
-    middleware(makeRequest({ headers: { "if-none-match": firstResponse.headers.ETag } }), secondResponse, secondNext);
+    invoke(middleware, makeRequest({ headers: { "if-none-match": firstResponse.headers.ETag } }), secondResponse, secondNext);
 
     expect(secondNext).toHaveBeenCalledOnce();
     expect(secondResponse.statusCode).toBe(304);
@@ -82,8 +97,8 @@ describe("read microcache edge cases", () => {
     const firstNext = vi.fn();
     const secondNext = vi.fn();
 
-    middleware(request, makeResponse(), firstNext);
-    middleware(request, makeResponse(), secondNext);
+    invoke(middleware, request, makeResponse(), firstNext);
+    invoke(middleware, request, makeResponse(), secondNext);
 
     expect(firstNext).toHaveBeenCalledOnce();
     expect(secondNext).toHaveBeenCalledOnce();
@@ -95,8 +110,8 @@ describe("read microcache edge cases", () => {
     const firstNext = vi.fn();
     const secondNext = vi.fn();
 
-    middleware(request, makeResponse(), firstNext);
-    middleware(request, makeResponse(), secondNext);
+    invoke(middleware, request, makeResponse(), firstNext);
+    invoke(middleware, request, makeResponse(), secondNext);
 
     expect(firstNext).toHaveBeenCalledOnce();
     expect(secondNext).toHaveBeenCalledOnce();

@@ -8,8 +8,19 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  pdf: vi.fn(async () => Buffer.from("%PDF")),
-  send: vi.fn(async () => ({ success: true })),
+  pdf: vi.fn(
+    async (
+      _groups: Array<{ bales: Array<{ productName: string }> }>,
+      _date: string,
+      _companyName: string,
+      _language: string
+    ) => Buffer.from("%PDF")
+  ),
+  send: vi.fn(
+    async (_chatId: string, _fileBuffer: Buffer, _fileName: string, _caption: string, _mimeType?: string) => ({
+      success: true,
+    })
+  ),
 }));
 vi.mock("../server/lib/workerBalesBilingualPdfGenerator", () => ({ generateBilingualWorkerBalesPdf: h.pdf }));
 vi.mock("../server/services/whatsappService", async (importOriginal) => ({
@@ -57,8 +68,8 @@ describe("Worker Matrix PDF language", () => {
       );
 
       const names = () =>
-        (h.pdf.mock.calls.at(-1)![0] as Array<{ bales: Array<{ productName: string }> }>)
-          .flatMap((group) => group.bales.map((entry) => entry.productName))
+        h.pdf.mock.calls
+          .at(-1)![0].flatMap((group) => group.bales.map((entry) => entry.productName))
           .sort();
 
       const arabic = await world.agent.post(SEND).send({ date: DATE, lang: "ar" });

@@ -151,7 +151,7 @@ describe("1. detectDoubleReservedDeduction (Model A false-positive fix)", () => 
         totalWeightKg: "1000",
         costPerKg: "2",
         totalCost: "2000",
-      } as any)
+      })
       .returning();
     await db.insert(schema.factoryMixBatchSources).values({
       mixBatchId: batch.id,
@@ -160,7 +160,7 @@ describe("1. detectDoubleReservedDeduction (Model A false-positive fix)", () => 
       weightKg: "1000", // fully reserved — this used to false-positive
       costPerKg: "2",
       totalCost: "2000",
-    } as any);
+    });
 
     const recon = await getRawMaterialReconciliation(ctx.companyId);
     const flagged = recon.doubleReservedDeductions.find((r) => r.containerId === container.id);
@@ -212,7 +212,7 @@ describe("2. Recalc confirmation-token full fingerprint", () => {
       currencyCode: "USD",
       fxRateToUsd: "1",
       fxRateConfirmed: true,
-    } as any);
+    });
 
     const after = await loadRecalcFingerprintInputs(ctx.companyId, container.id);
     const freshFingerprint = after ? computeRecalcFingerprint(after) : undefined;
@@ -251,7 +251,7 @@ describe("3. Supplier balance-by-currency reconciliation", () => {
       currencyCode: "EUR",
       fxRateToUsd: "1.1",
       amountUsd: "880",
-    } as any);
+    });
 
     const recon = await getRawMaterialReconciliation(ctx.companyId);
     const row = recon.supplierBalanceByCurrency.find((r) => r.supplierId === eurSupplier.id);

@@ -13,8 +13,14 @@ let agent: ReturnType<typeof request.agent>;
 let posUserAgent: ReturnType<typeof request.agent>;
 let posLocationId: number;
 
-function accountsFromResponse(body: any): any[] {
-  return Array.isArray(body) ? body : Array.isArray(body?.accounts) ? body.accounts : [];
+interface AccountRow {
+  code?: string;
+}
+
+function accountsFromResponse(body: unknown): AccountRow[] {
+  if (Array.isArray(body)) return body;
+  const accounts = (body as { accounts?: unknown } | null | undefined)?.accounts;
+  return Array.isArray(accounts) ? accounts : [];
 }
 
 async function loginAsTestUser() {
@@ -235,7 +241,7 @@ describe("Cross-Company Isolation", () => {
 
     try {
       const res = await agent.get("/api/accounts/all");
-      const codes = accountsFromResponse(res.body).map((account: any) => account.code);
+      const codes = accountsFromResponse(res.body).map((account) => account.code);
       expect(codes).not.toContain(uniqueCode);
     } finally {
       await db.delete(schema.ledgerAccounts).where(eq(schema.ledgerAccounts.id, otherAccount.id));

@@ -17,6 +17,10 @@ import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { computeCorrectContainerCost } from "../server/services/factory/raw-stock-recalc";
+import type { factoryContainers, factoryOffloadAdditionalCharges } from "@shared/schema";
+
+type FactoryContainer = typeof factoryContainers.$inferSelect;
+type AdditionalCharge = typeof factoryOffloadAdditionalCharges.$inferSelect;
 
 const TEST_PREFIX = "fxmulti";
 
@@ -55,7 +59,7 @@ afterAll(async () => {
 
 describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
   it("blends a EUR base cost with a CDF additional charge, each converted via its own explicit rate", () => {
-    const container: any = {
+    const container: Partial<FactoryContainer> = {
       currencyCode: "EUR",
       fxRateToUsd: "1.08",
       fxRateToUsdOffload: "1.08",
@@ -71,7 +75,7 @@ describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
       dutyStatus: "PENDING",
       dutyAmount: "0",
     };
-    const additionalCharges: any[] = [
+    const additionalCharges: Partial<AdditionalCharge>[] = [
       {
         amount: "50000",
         currencyCode: "CDF",
@@ -80,7 +84,7 @@ describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
       },
     ];
 
-    const result = computeCorrectContainerCost(container, additionalCharges, null);
+    const result = computeCorrectContainerCost(container as FactoryContainer, additionalCharges as AdditionalCharge[], null);
 
     expect(result.fxUnresolved).toBe(false);
     expect(result.totalUsd).toBeCloseTo(2719, 4);
@@ -89,7 +93,7 @@ describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
   });
 
   it("surfaces fxUnresolved instead of guessing rate=1 for a non-USD container with no confirmed rate", () => {
-    const container: any = {
+    const container: Partial<FactoryContainer> = {
       currencyCode: "EUR",
       fxRateToUsd: "1",
       fxRateToUsdOffload: null,
@@ -103,13 +107,13 @@ describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
       dutyAmount: "0",
     };
 
-    const result = computeCorrectContainerCost(container, [], null);
+    const result = computeCorrectContainerCost(container as FactoryContainer, [], null);
     expect(result.fxUnresolved).toBe(true);
     expect(result.totalUsd).toBe(0);
   });
 
   it("does not flag a genuinely-confirmed 1:1 peg as unresolved", () => {
-    const container: any = {
+    const container: Partial<FactoryContainer> = {
       currencyCode: "EUR",
       fxRateToUsd: "1",
       fxRateToUsdOffload: "1",
@@ -123,7 +127,7 @@ describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
       dutyAmount: "0",
     };
 
-    const result = computeCorrectContainerCost(container, [], null);
+    const result = computeCorrectContainerCost(container as FactoryContainer, [], null);
     expect(result.fxUnresolved).toBe(false);
     expect(result.totalUsd).toBeCloseTo(1500, 4);
   });

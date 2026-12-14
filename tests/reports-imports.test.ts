@@ -153,7 +153,8 @@ async function excelRows(query: string) {
   expect(response.status).toBe(200);
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(response.body as Buffer);
+  const { toArrayBuffer } = await import("../server/lib/bufferCompatibility");
+  await workbook.xlsx.load(toArrayBuffer(response.body));
   const sheet = workbook.getWorksheet("Statement")!;
   const rows: Array<{ particulars: string; balance: number | null; numFmt: string }> = [];
   let afterHeader = false;

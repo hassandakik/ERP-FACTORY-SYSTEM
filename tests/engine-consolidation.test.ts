@@ -64,11 +64,27 @@ const fakeApp = new Proxy(
   }
 ) as never;
 
-async function call(route: string, req: Record<string, unknown>) {
+/** The account statement JSON the statement routes answer with. */
+interface StatementBody {
+  customerId: number;
+  preNetBalance: number;
+  transactions: Array<{ debitAmount: string; creditAmount: string; notInLedger?: boolean; voucherId: number }>;
+  notInLedger: {
+    rows: Array<{ memoSource: string; debitAmount: string; creditAmount: string; notInLedger: boolean }>;
+    total: string;
+  };
+  balanceHistory: unknown;
+}
+type CustomerListBody = Array<{ id: number; balance: number }>;
+
+async function call<TBody = unknown>(
+  route: string,
+  req: Record<string, unknown>
+): Promise<{ statusCode: number; body: TBody }> {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
-  let body: any;
+  let body: unknown;
   const res = {
     status(code: number) {
       statusCode = code;
@@ -83,7 +99,7 @@ async function call(route: string, req: Record<string, unknown>) {
     locals: {} as Record<string, unknown>,
   };
   await handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res);
-  return { statusCode, body };
+  return { statusCode, body: body as TBody };
 }
 
 let erp: number;
@@ -468,11 +484,16 @@ describe("customer readers equal the engine", () => {
       customerId: c1,
       companyId: erp,
       pagination: { page: 1, limit: 50, offset: 0 },
-      dates: { rawStart: "2026-09-03", effectiveEndDate: "2026-09-30", asOfDate: "2026-09-30" },
+      dates: {
+        rawStart: "2026-09-03",
+        effectiveEndDate: "2026-09-30",
+        asOfDate: "2026-09-30",
+        businessDate: "2026-10-21",
+      },
     });
     expect(page).toMatchObject({ preNetBalance: 300, closingNetBalance: 250 });
 
-    const transactions = await call("GET /api/accounts/customer/:id/transactions", {
+    const transactions = await call<StatementBody>("GET /api/accounts/customer/:id/transactions", {
       params: { id: String(c1) },
       query: { startDate: "2026-09-03", endDate: "2026-09-30" },
     });
@@ -495,7 +516,7 @@ describe("customer readers equal the engine", () => {
   });
 
   it("a ledger linked to two customers shows its owner's statement", async () => {
-    const res = await call("GET /api/accounts/ledger/:id/transactions", {
+    const res = await call<StatementBody>("GET /api/accounts/ledger/:id/transactions", {
       params: { id: String(sharedLedger) },
       query: { endDate: "2026-09-30" },
     });
@@ -506,7 +527,7 @@ describe("customer readers equal the engine", () => {
 
 describe("amounts not yet in the ledger", () => {
   it("lists the factory POS credit sale and the unposted invoice as memo rows, outside the balance", async () => {
-    const res = await call("GET /api/accounts/customer/:id/transactions", {
+    const res = await call<StatementBody>("GET /api/accounts/customer/:id/transactions", {
       params: { id: String(fCustomer) },
       query: { endDate: "2026-09-30" },
     });
@@ -536,7 +557,7 @@ describe("amounts not yet in the ledger", () => {
     expect(memo.total).toBe("610.00");
 
     // With a start date, memo lines before it are reported apart; preNetBalance stays the ledger's.
-    const period = await call("GET /api/accounts/customer/:id/transactions", {
+    const period = await call<StatementBody>("GET /api/accounts/customer/:id/transactions", {
       params: { id: String(fCustomer) },
       query: { startDate: "2026-09-05", endDate: "2026-09-30" },
     });
@@ -549,7 +570,7 @@ describe("amounts not yet in the ledger", () => {
     expect(party).toMatchObject({ closing: "240.00", memoTotal: "610.00" });
 
     const session = { session: { factoryCompanyId: factory, currentCompanyId: factory } };
-    const list = await call("GET /api/factory/customers", session);
+    const list = await call<CustomerListBody>("GET /api/factory/customers", session);
     expect(list.body.find((c: { id: number }) => c.id === fCustomer)).toMatchObject({
       balance: 850,
       balanceSide: "Dr",
@@ -559,7 +580,7 @@ describe("amounts not yet in the ledger", () => {
       notInLedgerTotal: 610,
     });
 
-    const statement = await call("GET /api/factory/customers/:id/statement", {
+    const statement = await call<StatementBody>("GET /api/factory/customers/:id/statement", {
       ...session,
       params: { id: String(fCustomer) },
     });
@@ -569,7 +590,7 @@ describe("amounts not yet in the ledger", () => {
       ledgerBalance: 240,
       notInLedgerTotal: 610,
     });
-    const rows = statement.body.balanceHistory as Array<Record<string, any>>;
+    const rows = statement.body.balanceHistory as Array<Record<string, unknown>>;
     expect(rows.filter((row) => row.notInLedger)).toHaveLength(3);
     // The INV-GL journal is the posted invoice's row (with its cache row's id for notes).
     const posted = rows.find((row) => row.referenceType === "INVOICE" && row.referenceId === postedOrder);
@@ -635,7 +656,7 @@ describe("paginated customer balances with unfinalized container charges", () =>
       `CHARGE-PRE-${orderId}-${chargeId}`
     );
 
-    const unpaged = await call("GET /api/accounts/ledger/:id/transactions", {
+    const unpaged = await call<StatementBody>("GET /api/accounts/ledger/:id/transactions", {
       params: { id: String(fCustLedger) },
       query: { endDate: "2026-09-30" },
     });
@@ -671,7 +692,7 @@ describe("paginated customer balances with unfinalized container charges", () =>
     });
     expect(full.total).toBe(3);
     expect(full.transactions).toHaveLength(3);
-    expect(full.transactions.some((row: any) => row.voucherId === heldVoucherId)).toBe(false);
+    expect(full.transactions.some((row) => (row as { voucherId?: number }).voucherId === heldVoucherId)).toBe(false);
     expect(full).toMatchObject({
       periodDebitTotal: 340,
       periodCreditTotal: 100,
@@ -705,7 +726,7 @@ describe("paginated customer balances with unfinalized container charges", () =>
     });
     expect(stream.total).toBe(3);
     expect(stream.closingNetBalance).toBe(240);
-    expect(stream.transactions.some((row: any) => row.voucherId === heldVoucherId)).toBe(false);
+    expect(stream.transactions.some((row) => (row as { voucherId?: number }).voucherId === heldVoucherId)).toBe(false);
     expect(stream.nextCursor).not.toBeNull();
 
     const [party] = (await getPartyBalances(db, { companyId: factory, kind: "customer", ids: [fCustomer], memo: true }))
@@ -714,9 +735,9 @@ describe("paginated customer balances with unfinalized container charges", () =>
     // receivable shown by Factory Parties is 240 ledger + 610 memo = 850.
     expect(party.closing).toBe("4740.00");
     expect(Number(party.memoTotal)).toBe(610);
-    const customerList = await call("GET /api/factory/customers", {
+    const customerList = await call<CustomerListBody>("GET /api/factory/customers", {
       session: { currentCompanyId: factory, factoryCompanyId: factory },
     });
-    expect(customerList.body.find((c: { id: number }) => c.id === fCustomer).balance).toBe(850);
+    expect(customerList.body.find((c: { id: number }) => c.id === fCustomer)!.balance).toBe(850);
   });
 });

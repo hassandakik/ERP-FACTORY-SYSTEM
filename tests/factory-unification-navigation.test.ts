@@ -27,7 +27,7 @@ describe("Factory Phase 4 navigation presentation contract", () => {
     ).toEqual(["/factory/others?tab=sale-returns"]);
     expect(FACTORY_OTHERS_NAV_LINKS.every((item) => item.accessKey === "factory/production-report")).toBe(true);
     for (const item of FACTORY_OTHERS_NAV_LINKS) {
-      expect(factoryHubTabHideKey("/factory/others", item.url.split("tab=")[1])).toBe(item.hideKey);
+      expect(factoryHubTabHideKey("/factory/others", item.url.split("tab=")[1])).toBe("hideKey" in item ? item.hideKey : undefined);
     }
   });
   it("retains existing Factory hub tab hide keys and leaves unknown tabs unclassified", () => {

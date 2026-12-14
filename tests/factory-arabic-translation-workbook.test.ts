@@ -11,6 +11,7 @@ import {
   type TranslationCatalogProduct,
 } from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import { isXlsxCellLocked } from "./helpers/xlsxProtection";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const products: TranslationCatalogProduct[] = [
   {
@@ -39,7 +40,7 @@ describe("Factory Arabic translation workbook", () => {
   it("exports the exact template columns and preserves article codes as Excel text", async () => {
     const buffer = await createArabicTranslationTemplate(products);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const sheet = workbook.worksheets[0];
 
     expect(
@@ -309,7 +310,7 @@ describe("Factory Arabic translation workbook", () => {
     );
     const buffer = await createArabicTranslationErrorWorkbook(preview);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const sheet = workbook.worksheets[0];
     expect(sheet.getRow(2).getCell(2).value).toBe("UNKNOWN");
     expect(String(sheet.getRow(2).getCell(7).value)).toContain(

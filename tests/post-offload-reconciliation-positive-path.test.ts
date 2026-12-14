@@ -140,7 +140,12 @@ const harness = vi.hoisted(() => {
     return { rows: [], rowCount: 0 };
   });
 
-  return { queries, query, release, connect: vi.fn(async () => ({ query, release })) };
+  /** A pooled client as the reconciliation uses it: query text and parameters, then release. */
+  interface PooledClientDouble {
+    query: (text: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount: number | null }>;
+    release: () => void;
+  }
+  return { queries, query, release, connect: vi.fn(async (): Promise<PooledClientDouble> => ({ query, release })) };
 });
 
 vi.mock("../server/db", () => ({ pool: { connect: harness.connect } }));
