@@ -119,6 +119,11 @@ export const API = {
     rentalPayments: resource("/api/properties/rental/payments"),
     rentalBalanceSummary: resource("/api/properties/rental/payments?view=warehouse-balance-summary"),
   },
+  globalLedger: {
+    /** Prefix of the per-company account catalog and statement reads. */
+    root: resource("/api/global-ledger"),
+    companies: resource("/api/global-ledger/companies"),
+  },
   userPresence: {
     globalSummary: resource("/api/user-presence?view=global-summary"),
   },

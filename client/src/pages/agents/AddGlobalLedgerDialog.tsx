@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { drCrClass } from "@/lib/formatNumber";
 import type { GlobalAccount as Account, LedgerCompany } from "./useGlobalLedger";
+import { GlobalLedgerCompanySelect } from "./GlobalLedgerCompanySelect";
 
 interface AddGlobalLedgerDialogProps {
   companies: LedgerCompany[];
@@ -26,7 +27,10 @@ interface AddGlobalLedgerDialogProps {
 }
 
 export function AddGlobalLedgerDialog({
-  companies, companyId, onCompanyChange, loadError,
+  companies,
+  companyId,
+  onCompanyChange,
+  loadError,
   open,
   onOpenChange,
   search,
@@ -43,13 +47,12 @@ export function AddGlobalLedgerDialog({
           <DialogTitle>Add Account to Global Ledger</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <label className="block space-y-1 text-sm font-medium">
-            Company
-            <select className="w-full rounded-md border bg-background p-2" value={companyId} onChange={event => onCompanyChange(Number(event.target.value))}>
-              {companies.map(company => <option value={company.id} key={company.id}>{company.name}</option>)}
-            </select>
-          </label>
-          {loadError && <p role="alert" className="text-sm text-destructive">{loadError}</p>}
+          <GlobalLedgerCompanySelect companies={companies} companyId={companyId} onCompanyChange={onCompanyChange} />
+          {loadError && (
+            <p role="alert" className="text-sm text-destructive">
+              {loadError}
+            </p>
+          )}
           <SearchField
             value={search}
             onValueChange={onSearchChange}
