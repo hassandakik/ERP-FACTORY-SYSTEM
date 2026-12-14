@@ -19,10 +19,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=NEW.trade_id AND public.ic_linked_receipt_is_active(r.id))
       OR EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=NEW.trade_id AND r.request_key=NEW.receipt_generation)
       OR (EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=NEW.trade_id)
-        AND NEW.receipt_generation !~ '^[A-Za-z0-9._:-]{8,128}
-  RETURN NEW;
-END $function$
-)
+        AND NEW.receipt_generation !~ '^[A-Za-z0-9._:-]{8,128}$')
       OR (NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=NEW.trade_id)
         AND NEW.receipt_generation<>'') THEN
       RAISE EXCEPTION 'Local charge vouchers must belong to a new unreceived receipt generation';
@@ -40,7 +37,7 @@ DECLARE origin TEXT; historic_mode TEXT; historic_basis_id INTEGER; charge_gener
 BEGIN
   IF TG_OP<>'INSERT' THEN RAISE EXCEPTION 'Confirmed intercompany receipt cannot be edited or deleted'; END IF;
   SELECT * INTO t FROM intercompany_trades WHERE id=NEW.trade_id;
-  SELECT b.origin_kind INTO origin FROM intercompany_import_batch_containers bc JOIN intercompany_import_batches b ON b.id=bc.batch_id WHERE bc.trade_id=NEW.trade_id AND c.receipt_generation=charge_generation;
+  SELECT b.origin_kind INTO origin FROM intercompany_import_batch_containers bc JOIN intercompany_import_batches b ON b.id=bc.batch_id WHERE bc.trade_id=NEW.trade_id;
   IF origin='historical-po' THEN
     SELECT e.payload#>>'{manifest,periodicEvidence,mode}', (e.payload#>>'{manifest,periodicEvidence,purchaseAccountId}')::integer INTO historic_mode,historic_basis_id FROM intercompany_audit_events e WHERE e.event_type='properties-historical-otw-converted' AND e.event_key='properties-historical-otw:v1:'||t.physical_container_id AND e.source_company_id=t.source_company_id AND e.source_reference=t.id::text;
     IF NOT FOUND THEN RAISE EXCEPTION 'Historical receipt requires original conversion provenance'; END IF;
@@ -82,7 +79,7 @@ BEGIN
       OR NOT EXISTS (
         SELECT 1 FROM public.intercompany_import_batch_containers bc
         JOIN public.intercompany_import_batches b ON b.id=bc.batch_id
-        WHERE bc.trade_id=NEW.trade_id AND c.receipt_generation=charge_generation AND b.origin_kind='excel' AND b.state='confirmed'
+        WHERE bc.trade_id=NEW.trade_id AND b.origin_kind='excel' AND b.state='confirmed'
           AND b.source_company_id=t.source_company_id AND bc.destination_company_id=NEW.destination_company_id
           AND bc.physical_container_id=t.physical_container_id AND bc.confirmed_landed_cost=NEW.landed_cost
       )
