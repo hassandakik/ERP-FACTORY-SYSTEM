@@ -3,7 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Upload, RotateCcw, CheckCircle, Pencil, Trash2, X, Check } from "lucide-react";
+import { Loader2, Upload, Download, RotateCcw, CheckCircle, Pencil, Trash2, X, Check } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { downloadBlob } from "@/lib/downloadBlob";
 import { confirmAction } from "@/components/ConfirmHost";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
 import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
@@ -141,7 +144,7 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
   return (
     <div className="relative rounded-md overflow-hidden border bg-muted h-20 flex items-center justify-center">
       {/* Use small WebP preview for screen display when no custom image is uploaded.
-          Custom images use the original URL with stable ?t= cache key (now immutable-cached). */}
+          Custom images use the current full-resolution, database-backed URL. */}
       <img
         key={ts}
         src={c.hasCustom ? getLabelBannerImageUrl(c.slug, c.lastModified) : `/labels/previews/hmd-${c.slug}-preview.webp`}
@@ -159,6 +162,54 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
         </div>
       )}
     </div>
+  );
+}
+
+function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boolean }) {
+  const { toast } = useToast();
+  const [downloading, setDownloading] = useState(false);
+
+  async function handleDownload() {
+    setDownloading(true);
+    try {
+      // Download the full-resolution image, never the small preview thumbnail.
+      const response = await fetch(getLabelBannerImageUrl(c.slug, c.lastModified) + "&download=1", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(`Image unavailable (${response.status})`);
+      const blob = await response.blob();
+      const extension =
+        blob.type === "image/jpeg" ? "jpg" : blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : null;
+      if (!extension || !blob.size) throw new Error("The server did not return a valid banner image.");
+      downloadBlob(blob, `hmd-${c.slug}.${extension}`);
+    } catch (error) {
+      toast({
+        title: "Banner download failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      disabled={disabled || downloading || (!c.isDefault && !c.hasCustom)}
+      onClick={handleDownload}
+      data-testid={`button-download-banner-${c.slug}`}
+    >
+      {downloading ? (
+        <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
+      ) : (
+        <Download className="h-3.5 w-3.5 me-1.5" />
+      )}
+      {downloading ? "Downloading…" : "Download"}
+    </Button>
   );
 }
 
@@ -206,6 +257,7 @@ function BannerUploadControls({
         )}
         {isUploading ? "Uploading…" : "Upload"}
       </Button>
+      <BannerDownloadButton c={c} disabled={isBusy} />
       {c.hasCustom && (
         <Button
           size="sm"
