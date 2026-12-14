@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.10",
+    "date": "2026-12-14",
+    "changes": [
+      "Open Stock Query in a new tab from Sales Report MHD item names, keeping the current report open."
+    ]
+  },
+  {
     "version": "3.0.9",
     "date": "2026-12-14",
     "changes": [
