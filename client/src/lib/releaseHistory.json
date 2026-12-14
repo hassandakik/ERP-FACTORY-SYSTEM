@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.13",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a status audit for the layering/ratchet-debt and i18n/list-limit roadmap items: records that both previously-failing CI gates (raw-fetch layering and test-typecheck) are now green, and documents the remaining already-passing baseline cleanup and the safe patterns for it. Documentation only; no behavior changed."
+    ]
+  },
+  {
     "version": "3.0.12",
     "date": "2026-12-14",
     "changes": [
