@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.9",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix type errors in the open-items rental-filter and container-loading scan-audit test suites so they type-check again, clearing two outstanding test-typecheck gate failures. Test-only change; no application behavior affected."
+    ]
+  },
+  {
     "version": "3.0.8",
     "date": "2026-12-14",
     "changes": [
