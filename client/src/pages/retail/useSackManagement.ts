@@ -7,7 +7,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { canUseSackFactory, useSackOperatorAccess } from "./useSackOperatorAccess";
 import { useExternalSackDraft } from "./ExternalSackReceiptFields";
-import { base, useSackIntakeQueries, type Intake } from "./useSackIntakeQueries";
+import { base, useSackIntakeQueries } from "./useSackIntakeQueries";
 import { useSackIntakePosting } from "./useSackIntakePosting";
 import { validSackInvoiceBatch, type SackInvoiceBatch } from "./retailSackCommercialInvoice";
 type Access = ReturnType<typeof useSackOperatorAccess>;
@@ -51,7 +51,9 @@ function useSackDraft(
     onSuccess: (result) => {
       setError("");
       if (result.count) {
-        setImportNotice(`${result.count} sacks saved. New invoice imports record the supplier payable and pending inventory. Add each sack’s products separately.`);
+        setImportNotice(
+          `${result.count} sacks saved. New invoice imports record the supplier payable and pending inventory. Add each sack’s products separately.`
+        );
         void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
         void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
         void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
@@ -69,7 +71,17 @@ function useSackDraft(
     onError: (e) => setError(e.message),
   });
 
-  return { source, setSource, external, reservation, setReservation, save, invoiceBatch, setInvoiceBatch, importNotice };
+  return {
+    source,
+    setSource,
+    external,
+    reservation,
+    setReservation,
+    save,
+    invoiceBatch,
+    setInvoiceBatch,
+    importNotice,
+  };
 }
 function useSackReceiptAccess(companyId: number, access: Access, detail: Queries["detail"]) {
   const { companies } = useCompany();
@@ -135,7 +147,12 @@ export function useSackManagement(companyId: number, access: Access) {
     (draft.source === "factory"
       ? Boolean(chosen)
       : draft.invoiceBatch
-        ? access.postReceipt && Boolean(draft.external.fields.supplier && draft.external.fields.location && validSackInvoiceBatch(draft.invoiceBatch))
+        ? access.postReceipt &&
+          Boolean(
+            draft.external.fields.supplier &&
+            draft.external.fields.location &&
+            validSackInvoiceBatch(draft.invoiceBatch)
+          )
         : draft.external.ready);
   const postingBusy = [draft.save, posting.discard, posting.confirm, posting.reverse].some(
     (mutation) => mutation.isPending
