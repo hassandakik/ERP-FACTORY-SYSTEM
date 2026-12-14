@@ -70,7 +70,7 @@ const DETAILS = {
 
 // Spy on the workbook writer (no module mock): the export still builds its sheets.
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
-beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
 function openDetail() {
   return renderPage(<StockItemDetail />, {
@@ -90,7 +90,7 @@ async function keepOnly(page: Page, testId: string, label: string, value: string
   const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
   await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
   await page.user.click(await within(picker).findByRole("checkbox", { name: value }));
-  await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 }
 
 async function condition(page: Page, testId: string, label: string, operator: string, value: string) {

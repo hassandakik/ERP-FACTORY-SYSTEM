@@ -194,7 +194,7 @@ describe("Sales Report detail column filters", () => {
     const filter = await screen.findByRole("dialog", { name: "Location column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "Downtown Store" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByTestId("sales-report-lines-filtered")).toHaveTextContent(/2.*3/);
     expect(kpi("Total Qty")).toHaveTextContent("3");

@@ -86,7 +86,7 @@ describe("FX agent EUR statement", () => {
     const filter = await screen.findByRole("dialog", { name: "Particulars column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "EUR_SETTLEMENT 2" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByText(/Showing 1 of 3 operations/)).toBeInTheDocument();
     expect(screen.getByTestId("fx-agent-eur-summary")).toHaveTextContent("Transactions3");

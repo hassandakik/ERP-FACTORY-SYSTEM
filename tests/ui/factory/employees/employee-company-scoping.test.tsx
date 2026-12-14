@@ -278,7 +278,7 @@ describe("Employee list and detail are keyed to the company", () => {
     const picker = await screen.findByRole("dialog", { name: "Department column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "Sorting" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(screen.getByTestId("row-employee-5")).toBeInTheDocument();
     expect(screen.queryByTestId("row-employee-9")).toBeNull();
     expect(screen.getByTestId("factory-employee-directory-filtered")).toHaveTextContent("Showing 1 of 2");

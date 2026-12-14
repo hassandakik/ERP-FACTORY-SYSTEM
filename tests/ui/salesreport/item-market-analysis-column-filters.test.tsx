@@ -58,7 +58,7 @@ it("filters market rows by status without exposing money pickers", async () => {
   const filter = await screen.findByRole("dialog", { name: "Status column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "Strong" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   expect(screen.getByTestId("row-item-market-1-1")).toBeInTheDocument();
   expect(screen.queryByTestId("row-item-market-1-2")).toBeNull();

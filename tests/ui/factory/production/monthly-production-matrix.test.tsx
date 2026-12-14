@@ -70,7 +70,7 @@ describe("Monthly production matrix", () => {
     const picker = await screen.findByRole("dialog", { name: "Oct 2026 column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "40" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(matrixRows()).toEqual([
       ["Summer Mix A", "40", "25", "65"],
       ["Total produced (bales)", "1,240", "30", "1,270"],

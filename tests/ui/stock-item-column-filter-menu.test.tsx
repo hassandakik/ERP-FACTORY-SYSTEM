@@ -27,7 +27,7 @@ it("opens the accessible menu, chooses blanks/multiple values, debounces search,
   fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
   fireEvent.click(menu.getByRole("checkbox", { name: "(Blanks)" }));
   fireEvent.click(menu.getByRole("checkbox", { name: "Winter #2" }));
-  fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+  fireEvent.click(menu.getByRole("button", { name: "Apply" }));
   expect(apply).toHaveBeenLastCalledWith({ mode: "include", values: [null, "Winter #2"] });
   open();
   fireEvent.click(await screen.findByRole("button", { name: "Load more values" }));

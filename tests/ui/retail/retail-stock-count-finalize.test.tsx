@@ -163,7 +163,7 @@ describe("Retail stock count — review and finalize", () => {
     const picker = await screen.findByRole("dialog", { name: "Product column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "Linen Shirt · Zara · LS-1" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     const lines = screen.getAllByTestId("stock-count-line");
     expect(lines).toHaveLength(1);
@@ -245,7 +245,7 @@ describe("Retail stock count — review and finalize", () => {
     const picker = await screen.findByRole("dialog", { name: "Session column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "SC-0070" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() =>
       expect(page.api.callsTo("GET", PAGE).at(-1)?.query.get("headerFilters")).toContain('"session"')
     );

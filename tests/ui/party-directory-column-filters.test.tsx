@@ -18,7 +18,7 @@ async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dia
   const filter = await screen.findByRole("dialog", { name: dialog });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: value }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 }
 
 const customer = (id: number, legalName: string, balance: number) => ({
@@ -73,7 +73,7 @@ it("filters a customer statement by type and keeps balances and footers", async 
   ];
   const page = renderPage(
     <CompanyCustomersDialogSection
-      formatHistoricalBaseAmount={(amount: number) => `$${amount}`}
+      formatHistoricalBaseAmount={(amount: string | number | null | undefined) => `$${amount}`}
       ledgerTxns={txns as never}
       retailHistory={undefined}
       retailHistoryError={false}

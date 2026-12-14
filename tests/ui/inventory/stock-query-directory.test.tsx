@@ -29,7 +29,7 @@ describe("Stock Query redacted directory", () => {
     const picker = await screen.findByRole("dialog", { name: "Status column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "Inactive" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() => {
       const call = page.api
         .callsTo("GET", URL)

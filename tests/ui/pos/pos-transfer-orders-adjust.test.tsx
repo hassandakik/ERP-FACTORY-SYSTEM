@@ -189,7 +189,7 @@ describe("Viewing a transfer order", () => {
     const picker = await screen.findByRole("dialog", { name: "Item column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "Sugar 50kg" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(within(dialog).queryByText("Rice 25kg")).toBeNull();
     expect(within(dialog).getByText("Sugar 50kg")).toBeInTheDocument();
     expect(within(dialog).getByRole("row", { name: /Total/ })).toHaveTextContent("14.5");

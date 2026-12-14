@@ -16,7 +16,7 @@ async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dia
   const filter = await screen.findByRole("dialog", { name: dialog });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: value }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 }
 
 it("filters raw stock sources by category before grouping", async () => {

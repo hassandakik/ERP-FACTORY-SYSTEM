@@ -223,7 +223,7 @@ describe("Location Inventory – all stock", () => {
     const picker = await screen.findByRole("dialog", { name: "Stock Out Selling Price column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "5" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(within(dialog).getByTestId("row-sm-month-12")).toBeInTheDocument();
     expect(within(dialog).queryByTestId("row-sm-month-11")).toBeNull();
     expect(within(dialog).getByText("Total").closest("tr")).toHaveTextContent("6");
