@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/lib/labelHtml", () => ({
   A4_DESIGN_OPTIONS: [
-    { value: "blue", label: "Blue", color: "#165bb6", previewUrl: "/labels/previews/hmd-blue-preview.webp" },
+    { value: "blue", label: "Blue", color: "#165bb6", previewUrl: "" },
   ],
   setBannerTimestamps: fixture.setBannerTimestamps,
 }));
@@ -115,15 +115,15 @@ describe("useLabelDesignColors", () => {
       label: "Navy",
       color: "#123456",
       colorHex: "#123456",
-      previewUrl: "/labels/hmd-navy.jpg?t=123456&banner=v2",
+      previewUrl: "/labels/hmd-navy.jpg?t=123456&banner=v3",
       isDefault: false,
       hasCustom: true,
       lastModified: 123456,
     });
-    expect(result[1].previewUrl).toBe("/labels/previews/hmd-blue-preview.webp");
-    expect(result[2].previewUrl).toBe("/labels/hmd-royal.jpg?banner=v2");
-    expect(result[3].previewUrl).toBe("/labels/previews/hmd-indigo-preview.webp");
-    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ navy: 123456, blue: null, royal: null, indigo: null });
+    expect(result[1].previewUrl).toBe("");
+    expect(result[2].previewUrl).toBe("/labels/hmd-royal.jpg?banner=v3");
+    expect(result[3].previewUrl).toBe("");
+    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ navy: 123456, blue: null, royal: null, indigo: null }, ["blue", "indigo"]);
   });
 
   it("uses the static palette if the server response is not an array", async () => {
@@ -131,13 +131,13 @@ describe("useLabelDesignColors", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({ error: "unexpected" }) }));
     const values = await getQuery().queryFn();
     expect(values).toEqual([expect.objectContaining({ value: "blue", isDefault: true })]);
-    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ blue: null });
+    expect(fixture.setBannerTimestamps).not.toHaveBeenCalled();
   });
 
   it("preserves an intentionally empty server-provided palette", async () => {
     useLabelDesignColors();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue([]) }));
     expect(await getQuery().queryFn()).toEqual([]);
-    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({});
+    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({}, []);
   });
 });

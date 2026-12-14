@@ -27,8 +27,8 @@ function builtClientPath(): string {
   return distPath;
 }
 
-// These mutable image URLs must consult label_design_colors before any bundled file.
-const LABEL_BANNER_PATH = /^\/labels\/hmd-[a-z0-9-]+\.jpg$/i;
+// All label artwork is database-only. Never expose legacy files from a stale build.
+const LABEL_BANNER_PATH = /^\/labels(?:\/|$)/i;
 
 export function serveProductionStaticAssets(app: Express, distPath: string = builtClientPath()): void {
   // Serve static assets with cache control
@@ -63,20 +63,11 @@ export function serveProductionClient(app: Express, distPath: string = builtClie
   // API route otherwise returns HTTP 200 + <!DOCTYPE html>, breaking JSON readers.
   registerMissingApiJsonHandler(app);
 
-  // Only after the database-backed banner route declines a request may the
-  // bundled default be served. Never cache mutable artwork for a year.
-  const defaultBanners = express.static(distPath, {
-    etag: false,
-    lastModified: false,
-    setHeaders: (res) => res.setHeader("Cache-Control", "no-store"),
-  });
+  // Missing artwork (including retired preview URLs) must never fall back to a bundled file or SPA HTML.
   app.use((req, res, next) => {
     if (!LABEL_BANNER_PATH.test(req.path)) return next();
     res.setHeader("Cache-Control", "no-store");
-    return defaultBanners(req, res, (error) => {
-      if (error) return next(error);
-      res.status(404).end();
-    });
+    return res.status(404).end();
   });
 
   // Fallback to index.html with no-cache headers (SPA routing)

@@ -192,7 +192,7 @@ describe("label design colours", () => {
 });
 
 describe("label banner images", () => {
-  it("uploads, serves with cache headers and reverts a banner", async () => {
+  it("uploads, serves and clears a database-only banner", async () => {
     await withFactoryWorld(async (w) => {
       const slug = slugOf(w, "img");
       await create(w, { label: "Image", colorHex: "#123", slug });
@@ -231,10 +231,11 @@ describe("label banner images", () => {
       expect(reverted.body).toEqual({ slot: slug, hasCustom: false, lastModified: null });
       const [row] = await w.q(`SELECT image_data FROM label_design_colors WHERE slug = $1`, [slug]);
       expect(row.image_data).toBeNull();
+      expect((await w.agent.get(`/labels/hmd-${slug}.jpg`)).status).toBe(404);
     });
   });
 
-  it("falls through to static serving for unknown, plain and malformed images", async () => {
+  it("returns 404 for unknown, plain and malformed images", async () => {
     await withFactoryWorld(async (w) => {
       const plain = slugOf(w, "plain");
       await w.q(
@@ -247,7 +248,8 @@ describe("label banner images", () => {
         "/labels/hmd-UPPER.jpg",
       ]) {
         const res = await w.agent.get(path);
-        expect(res.headers["cache-control"] ?? "").not.toMatch(/max-age=600|immutable/);
+        expect(res.status).toBe(404);
+        expect(res.headers["cache-control"]).toBe("no-store");
       }
     });
   });

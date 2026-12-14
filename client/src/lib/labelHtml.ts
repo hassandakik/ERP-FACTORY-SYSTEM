@@ -1,14 +1,12 @@
 import { getPriorityScanLetter } from "@shared/priorityScanColors";
 import {
   formatLabelNum,
-  isBrandUrl,
   validatePriorityLabelColor,
   escapePriorityText,
   renderPriorityColorBox,
   priorityColorBoxCss,
   detailBlockCss,
   getDesignBannerUrl,
-  _getBannerNetworkUrl,
 } from "./labelHtmlHelpers";
 import type { LabelData, A4DesignColor } from "./labelHtmlHelpers";
 export {
@@ -33,12 +31,12 @@ const HMD_LOGO_BASE64 =
 // Session-level logo cache: logoId → base64 data URL.
 
 function getHeaderImage(code: string): string {
-  if (!code) return HMD_LOGO_BASE64;
-  if (code.startsWith("HMD11")) return _getBannerNetworkUrl("purple");
-  if (code.startsWith("HMD12")) return _getBannerNetworkUrl("green");
-  if (code.startsWith("HMD13")) return _getBannerNetworkUrl("gold");
-  if (code.startsWith("HMD14")) return _getBannerNetworkUrl("white");
-  return HMD_LOGO_BASE64;
+  if (!code) return "";
+  if (code.startsWith("HMD11")) return getDesignBannerUrl("purple");
+  if (code.startsWith("HMD12")) return getDesignBannerUrl("green");
+  if (code.startsWith("HMD13")) return getDesignBannerUrl("gold");
+  if (code.startsWith("HMD14")) return getDesignBannerUrl("white");
+  return "";
 }
 
 /** Preserve customer logos; print the default HMD logo without a gray image filter. */
@@ -99,9 +97,9 @@ export function generateCombinedLabelsHtml(labels: LabelData[], designColor?: A4
     validatePriorityLabelColor(label);
     const effectiveColor = label.designColor || designColor;
     const bannerUrl = effectiveColor ? getDesignBannerUrl(effectiveColor) : getHeaderImage(label.articleCode);
-    const hasBanner = effectiveColor || isBrandUrl(bannerUrl);
+    const hasBanner = Boolean(bannerUrl);
     const gapContent = hasBanner
-      ? `<div class="a4-preprint-gap"><img class="a4-banner-img" src="${bannerUrl}" alt="HMD" /></div>`
+      ? `<div class="a4-preprint-gap"><img class="a4-banner-img" src="${bannerUrl}" alt="" /></div>`
       : `<div class="a4-preprint-gap"></div>`;
 
     labelsHtml += `

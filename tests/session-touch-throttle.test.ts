@@ -150,12 +150,14 @@ describe("static files are served before the session middleware", () => {
     expect((await request(app).get("/api/ping")).status).toBe(200);
     expect(sessionCalls).toBe(1);
   });
-  it("consults the database banner route before bundled originals and never returns SPA HTML for missing banners", async () => {
+  it("serves database banners only, refusing leftover bundled files and retired previews", async () => {
     const dist = mkdtempSync(path.join(tmpdir(), "label-banner-priority-"));
     try {
       mkdirSync(path.join(dist, "labels"));
       writeFileSync(path.join(dist, "labels", "hmd-purple.jpg"), "old purple");
       writeFileSync(path.join(dist, "labels", "hmd-green.jpg"), "default green");
+      mkdirSync(path.join(dist, "labels", "previews"));
+      writeFileSync(path.join(dist, "labels", "previews", "hmd-green-preview.webp"), "old preview");
       const app = express();
       serveProductionStaticAssets(app, dist);
       app.get("/labels/hmd-:slug.jpg", (req, res, next) => {
@@ -163,12 +165,12 @@ describe("static files are served before the session middleware", () => {
         res.type("image/jpeg").set("Cache-Control", "no-store").send(Buffer.from("uploaded purple"));
       });
       serveProductionClient(app, dist);
-      const uploaded = await request(app).get("/labels/hmd-purple.jpg?t=123&banner=v2");
+      const uploaded = await request(app).get("/labels/hmd-purple.jpg?t=123&banner=v3");
       expect(uploaded.status).toBe(200);
       expect(uploaded.body.toString()).toBe("uploaded purple");
-      const fallback = await request(app).get("/labels/hmd-green.jpg?banner=v2");
-      expect(fallback.status).toBe(200);
-      expect(fallback.body.toString()).toBe("default green");
+      const fallback = await request(app).get("/labels/hmd-green.jpg?banner=v3");
+      expect(fallback.status).toBe(404);
+      expect((await request(app).get("/labels/previews/hmd-green-preview.webp")).status).toBe(404);
       expect(fallback.headers["cache-control"]).toBe("no-store");
       expect((await request(app).get("/labels/hmd-missing.jpg")).status).toBe(404);
     } finally {
