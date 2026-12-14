@@ -8063,5 +8063,395 @@
     "en": "Warehouse balance summary is unavailable.",
     "ar": "ملخص رصيد المستودع غير متاح.",
     "fr": "Le récapitulatif du solde de l’entrepôt n’est pas disponible."
+  },
+  {
+    "en": "Your personal Christmas Mode preference — controlled by the Developer master setting",
+    "ar": "تفضيلك الشخصي لوضع عيد الميلاد — يتحكم فيه إعداد المطوّر الرئيسي",
+    "fr": "Votre préférence personnelle du mode Noël — contrôlée par le réglage principal Développeur"
+  },
+  {
+    "en": "Show Christmas Mode on my account",
+    "ar": "إظهار وضع عيد الميلاد على حسابي",
+    "fr": "Afficher le mode Noël sur mon compte"
+  },
+  {
+    "en": "Focus container search",
+    "ar": "التركيز على البحث عن الحاويات",
+    "fr": "Activer la recherche de conteneurs"
+  },
+  {
+    "en": "Christmas Mode",
+    "ar": "وضع عيد الميلاد",
+    "fr": "Mode Noël"
+  },
+  {
+    "en": "Search containers, suppliers, trucks...",
+    "ar": "البحث عن الحاويات والموردين والشاحنات...",
+    "fr": "Rechercher conteneurs, fournisseurs, camions..."
+  },
+  {
+    "en": "Could not change Christmas Mode",
+    "ar": "تعذّر تغيير وضع عيد الميلاد",
+    "fr": "Impossible de modifier le mode Noël"
+  },
+  {
+    "en": "Additional point of sale tools",
+    "ar": "أدوات إضافية لنقطة البيع",
+    "fr": "Outils supplémentaires du point de vente"
+  },
+  {
+    "en": "More tools",
+    "ar": "أدوات إضافية",
+    "fr": "Plus d’outils"
+  },
+  {
+    "en": "Retail POS purchases and returns",
+    "ar": "مشتريات ومرتجعات نقطة بيع التجزئة",
+    "fr": "Achats et retours de la caisse détail"
+  },
+  {
+    "en": "Could not load Retail POS purchase history.",
+    "ar": "تعذّر تحميل سجل مشتريات نقطة بيع التجزئة.",
+    "fr": "Impossible de charger l’historique des achats de la caisse détail."
+  },
+  {
+    "en": "No Retail POS purchases or returns yet.",
+    "ar": "لا توجد مشتريات أو مرتجعات في نقطة بيع التجزئة بعد.",
+    "fr": "Aucun achat ni retour en caisse détail pour le moment."
+  },
+  {
+    "en": "Sale #${sale.id}",
+    "ar": "بيع رقم {{0}}",
+    "fr": "Vente n° {{0}}"
+  },
+  {
+    "en": "Return #${entry.id} (sale #${entry.saleId ?? \"—\"})",
+    "ar": "مرتجع رقم {{0}} (بيع رقم {{1}})",
+    "fr": "Retour n° {{0}} (vente n° {{1}})"
+  },
+  {
+    "en": "Add Customer",
+    "ar": "إضافة عميل",
+    "fr": "Ajouter un client"
+  },
+  {
+    "en": "Thank you for shopping!",
+    "ar": "شكرًا لتسوقكم!",
+    "fr": "Merci pour vos achats !"
+  },
+  {
+    "en": "Import commercial invoice by sack",
+    "ar": "استيراد الفاتورة التجارية حسب الكيس",
+    "fr": "Importer la facture commerciale par sac"
+  },
+  {
+    "en": "Reading invoice…",
+    "ar": "جارٍ قراءة الفاتورة…",
+    "fr": "Lecture de la facture…"
+  },
+  {
+    "en": "Clear invoice",
+    "ar": "مسح الفاتورة",
+    "fr": "Effacer la facture"
+  },
+  {
+    "en": "Enter a valid name and a unique barcode for each sack.",
+    "ar": "أدخل اسمًا صالحًا وباركودًا فريدًا لكل كيس.",
+    "fr": "Saisissez un nom valide et un code-barres unique pour chaque sac."
+  },
+  {
+    "en": "Invoice must be less than 10 MB",
+    "ar": "يجب أن يكون حجم الفاتورة أقل من 10 ميغابايت",
+    "fr": "La facture doit faire moins de 10 Mo"
+  },
+  {
+    "en": "Commercial invoice columns not found (Article Code, Product, Qty, Price/Bale, Total)",
+    "ar": "لم يتم العثور على أعمدة الفاتورة التجارية (رمز الصنف، المنتج، الكمية، السعر/البالة، الإجمالي)",
+    "fr": "Colonnes de la facture commerciale introuvables (Code article, Produit, Qté, Prix/balle, Total)"
+  },
+  {
+    "en": "Invoice number and ISO invoice date are required",
+    "ar": "رقم الفاتورة وتاريخها بصيغة ISO مطلوبان",
+    "fr": "Le numéro de facture et la date ISO de la facture sont requis"
+  },
+  {
+    "en": "Only finalized invoices can be used",
+    "ar": "يمكن استخدام الفواتير النهائية فقط",
+    "fr": "Seules les factures finalisées peuvent être utilisées"
+  },
+  {
+    "en": "Invoice item totals do not reconcile",
+    "ar": "إجماليات بنود الفاتورة غير متطابقة",
+    "fr": "Les totaux des lignes de la facture ne concordent pas"
+  },
+  {
+    "en": "Invalid bale line on row",
+    "ar": "سطر بالة غير صالح في الصف",
+    "fr": "Ligne de balle invalide à la ligne"
+  },
+  {
+    "en": "Commercial invoice exceeds import limits",
+    "ar": "الفاتورة التجارية تتجاوز حدود الاستيراد",
+    "fr": "La facture commerciale dépasse les limites d’importation"
+  },
+  {
+    "en": "Invoice bale lines or reconciled Totals row missing",
+    "ar": "أسطر البالات أو صف الإجماليات المطابق مفقودة في الفاتورة",
+    "fr": "Lignes de balles ou ligne Totaux rapprochée manquantes dans la facture"
+  },
+  {
+    "en": "Invoice subtotal does not reconcile",
+    "ar": "المجموع الفرعي للفاتورة غير متطابق",
+    "fr": "Le sous-total de la facture ne concorde pas"
+  },
+  {
+    "en": "Invoice grand total does not reconcile with goods and additional charges",
+    "ar": "الإجمالي العام للفاتورة لا يتطابق مع البضائع والرسوم الإضافية",
+    "fr": "Le total général de la facture ne concorde pas avec les marchandises et les frais supplémentaires"
+  },
+  {
+    "en": "Sack invoice totals do not reconcile",
+    "ar": "إجماليات فاتورة الأكياس غير متطابقة",
+    "fr": "Les totaux de la facture des sacs ne concordent pas"
+  },
+  {
+    "en": "${c.name} · Qty Sold",
+    "ar": "{{0}} · الكمية المباعة",
+    "fr": "{{0}} · Qté vendue"
+  },
+  {
+    "en": "${c.name} · Av Price",
+    "ar": "{{0}} · متوسط السعر",
+    "fr": "{{0}} · Prix moyen"
+  },
+  {
+    "en": "${c.name} · Profit",
+    "ar": "{{0}} · الربح",
+    "fr": "{{0}} · Bénéfice"
+  },
+  {
+    "en": "Related sales reports",
+    "ar": "تقارير المبيعات ذات الصلة",
+    "fr": "Rapports de ventes associés"
+  },
+  {
+    "en": "Item Replacement",
+    "ar": "استبدال الصنف",
+    "fr": "Remplacement d’article"
+  },
+  {
+    "en": "Could not load sales details",
+    "ar": "تعذّر تحميل تفاصيل المبيعات",
+    "fr": "Impossible de charger le détail des ventes"
+  },
+  {
+    "en": "Loading sales details…",
+    "ar": "جارٍ تحميل تفاصيل المبيعات…",
+    "fr": "Chargement du détail des ventes…"
+  },
+  {
+    "en": "Invalid sales report response",
+    "ar": "استجابة تقرير المبيعات غير صالحة",
+    "fr": "Réponse du rapport de ventes invalide"
+  },
+  {
+    "en": "Global Ledger",
+    "ar": "دفتر الأستاذ العام المشترك",
+    "fr": "Grand livre global"
+  },
+  {
+    "en": "Search name, account code, type or amount…",
+    "ar": "ابحث بالاسم أو رمز الحساب أو النوع أو المبلغ…",
+    "fr": "Rechercher par nom, code de compte, type ou montant…"
+  },
+  {
+    "en": "Add Account to Global Ledger",
+    "ar": "إضافة حساب إلى دفتر الأستاذ العام المشترك",
+    "fr": "Ajouter un compte au grand livre global"
+  },
+  {
+    "en": "Choose a company and add individual accounts to the shared ledger.",
+    "ar": "اختر شركة وأضف حسابات فردية إلى الدفتر المشترك.",
+    "fr": "Choisissez une société et ajoutez des comptes individuels au grand livre partagé."
+  },
+  {
+    "en": "Unable to add account.",
+    "ar": "تعذّرت إضافة الحساب.",
+    "fr": "Impossible d’ajouter le compte."
+  },
+  {
+    "en": "Global Ledger is unavailable in this workspace",
+    "ar": "دفتر الأستاذ العام المشترك غير متاح في مساحة العمل هذه",
+    "fr": "Le grand livre global n’est pas disponible dans cet espace de travail"
+  },
+  {
+    "en": "Unable to open Global Ledger",
+    "ar": "تعذّر فتح دفتر الأستاذ العام المشترك",
+    "fr": "Impossible d’ouvrir le grand livre global"
+  },
+  {
+    "en": "Opening Global Ledger…",
+    "ar": "جارٍ فتح دفتر الأستاذ العام المشترك…",
+    "fr": "Ouverture du grand livre global…"
+  },
+  {
+    "en": "Unable to load some accounts",
+    "ar": "تعذّر تحميل بعض الحسابات",
+    "fr": "Impossible de charger certains comptes"
+  },
+  {
+    "en": "Opening account statement…",
+    "ar": "جارٍ فتح كشف الحساب…",
+    "fr": "Ouverture du relevé de compte…"
+  },
+  {
+    "en": "No account selected",
+    "ar": "لم يتم اختيار أي حساب",
+    "fr": "Aucun compte sélectionné"
+  },
+  {
+    "en": "Some saved accounts are unavailable or no longer permitted.",
+    "ar": "بعض الحسابات المحفوظة غير متاحة أو لم تعد مسموحة.",
+    "fr": "Certains comptes enregistrés sont indisponibles ou ne sont plus autorisés."
+  },
+  {
+    "en": "Pick an account from the list to view its ledger statement.",
+    "ar": "اختر حسابًا من القائمة لعرض كشف دفتره.",
+    "fr": "Choisissez un compte dans la liste pour afficher son relevé."
+  },
+  {
+    "en": "Could not save selection",
+    "ar": "تعذّر حفظ الاختيار",
+    "fr": "Impossible d’enregistrer la sélection"
+  },
+  {
+    "en": "Shared account groups updated",
+    "ar": "تم تحديث مجموعات الحسابات المشتركة",
+    "fr": "Groupes de comptes partagés mis à jour"
+  },
+  {
+    "en": "Could not move account",
+    "ar": "تعذّر نقل الحساب",
+    "fr": "Impossible de déplacer le compte"
+  },
+  {
+    "en": "Previous selections shared",
+    "ar": "تمت مشاركة الاختيارات السابقة",
+    "fr": "Sélections précédentes partagées"
+  },
+  {
+    "en": "Remove account group",
+    "ar": "إزالة مجموعة الحسابات",
+    "fr": "Supprimer le groupe de comptes"
+  },
+  {
+    "en": "Global Ledger account groups",
+    "ar": "مجموعات حسابات دفتر الأستاذ العام المشترك",
+    "fr": "Groupes de comptes du grand livre global"
+  },
+  {
+    "en": "No groups yet.",
+    "ar": "لا توجد مجموعات بعد.",
+    "fr": "Aucun groupe pour le moment."
+  },
+  {
+    "en": "e.g. Transport agents",
+    "ar": "مثال: وكلاء النقل",
+    "fr": "p. ex. Agents de transport"
+  },
+  {
+    "en": "Account actions",
+    "ar": "إجراءات الحساب",
+    "fr": "Actions du compte"
+  },
+  {
+    "en": "Remove from Global Ledger",
+    "ar": "إزالة من دفتر الأستاذ العام المشترك",
+    "fr": "Retirer du grand livre global"
+  },
+  {
+    "en": "Filter by account group",
+    "ar": "التصفية حسب مجموعة الحسابات",
+    "fr": "Filtrer par groupe de comptes"
+  },
+  {
+    "en": "Search name, group, amount, company…",
+    "ar": "ابحث بالاسم أو المجموعة أو المبلغ أو الشركة…",
+    "fr": "Rechercher par nom, groupe, montant, société…"
+  },
+  {
+    "en": "Share your previous account selections?",
+    "ar": "هل تريد مشاركة اختيارات الحسابات السابقة؟",
+    "fr": "Partager vos sélections de comptes précédentes ?"
+  },
+  {
+    "en": "Resize Global Ledger account list",
+    "ar": "تغيير حجم قائمة حسابات دفتر الأستاذ العام المشترك",
+    "fr": "Redimensionner la liste des comptes du grand livre global"
+  },
+  {
+    "en": "Drag to resize; double-click to reset",
+    "ar": "اسحب لتغيير الحجم؛ انقر نقرًا مزدوجًا لإعادة التعيين",
+    "fr": "Faites glisser pour redimensionner ; double-cliquez pour réinitialiser"
+  },
+  {
+    "en": "The shared selection was not confirmed by the server.",
+    "ar": "لم يؤكد الخادم الاختيار المشترك.",
+    "fr": "La sélection partagée n’a pas été confirmée par le serveur."
+  },
+  {
+    "en": "Invalid account.",
+    "ar": "حساب غير صالح.",
+    "fr": "Compte invalide."
+  },
+  {
+    "en": "You cannot change shared selections.",
+    "ar": "لا يمكنك تغيير الاختيارات المشتركة.",
+    "fr": "Vous ne pouvez pas modifier les sélections partagées."
+  },
+  {
+    "en": "Invalid statement row",
+    "ar": "صف كشف غير صالح",
+    "fr": "Ligne de relevé invalide"
+  },
+  {
+    "en": "Incomplete statement totals",
+    "ar": "إجماليات الكشف غير مكتملة",
+    "fr": "Totaux du relevé incomplets"
+  },
+  {
+    "en": "Rename or delete location",
+    "ar": "إعادة تسمية الموقع أو حذفه",
+    "fr": "Renommer ou supprimer l’emplacement"
+  },
+  {
+    "en": "Could not update location",
+    "ar": "تعذّر تحديث الموقع",
+    "fr": "Impossible de mettre à jour l’emplacement"
+  },
+  {
+    "en": "Location management is not permitted.",
+    "ar": "إدارة المواقع غير مسموح بها.",
+    "fr": "La gestion des emplacements n’est pas autorisée."
+  },
+  {
+    "en": "Manage location",
+    "ar": "إدارة الموقع",
+    "fr": "Gérer l’emplacement"
+  },
+  {
+    "en": "Recent approval requests",
+    "ar": "طلبات الموافقة الأخيرة",
+    "fr": "Demandes d’approbation récentes"
+  },
+  {
+    "en": "Approval request cancelled",
+    "ar": "تم إلغاء طلب الموافقة",
+    "fr": "Demande d’approbation annulée"
+  },
+  {
+    "en": "Could not cancel approval request",
+    "ar": "تعذّر إلغاء طلب الموافقة",
+    "fr": "Impossible d’annuler la demande d’approbation"
   }
 ]
