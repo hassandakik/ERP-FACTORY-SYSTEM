@@ -29,6 +29,7 @@ export const linkedOffloadDaybookCte = `
         FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
       ) totals ON totals.bales > 0
       WHERE r.destination_company_id = $1
+        AND public.ic_linked_receipt_is_active(r.id)
         -- A held (status-only) suspension stays on its offload day, marked suspended.
         AND (effective.state='active' OR effective.hold)
         AND COALESCE(effective.posting_date, effective.held_posting_date) BETWEEN $2::date AND $3::date

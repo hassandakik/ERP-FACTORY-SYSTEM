@@ -51,7 +51,7 @@ export async function redatePeriodicLinkedReceiptTx(tx: DbTransaction, x: Reques
     FROM public.vouchers v
     WHERE v.company_id=${x.companyId} AND (v.id=${current.localChargeVoucherId}
       OR EXISTS (SELECT 1 FROM public.intercompany_receipt_local_charge_vouchers c
-        WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${x.companyId} AND c.voucher_id=v.id))
+        WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${x.companyId} AND c.voucher_id=v.id AND c.receipt_generation=${current.chargeGeneration}))
     ORDER BY v.id FOR UPDATE
   `)).rows;
   const verified = await tx.execute<{ ok: boolean }>(sql`
@@ -59,7 +59,7 @@ export async function redatePeriodicLinkedReceiptTx(tx: DbTransaction, x: Reques
     FROM public.intercompany_destination_receipts r
     LEFT JOIN public.vouchers v ON v.company_id=r.destination_company_id AND
       (v.id=r.local_charge_voucher_id OR EXISTS(SELECT 1 FROM public.intercompany_receipt_local_charge_vouchers c
-        WHERE c.trade_id=r.trade_id AND c.destination_company_id=r.destination_company_id AND c.voucher_id=v.id))
+        WHERE c.trade_id=r.trade_id AND c.destination_company_id=r.destination_company_id AND c.voucher_id=v.id AND c.receipt_generation=${current.chargeGeneration}))
     WHERE r.id=${x.receiptId} AND r.destination_company_id=${x.companyId}
     GROUP BY r.local_charge_total
   `);

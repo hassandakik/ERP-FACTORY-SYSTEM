@@ -8,6 +8,8 @@
  * identifiers for offloads; positive IDs continue to identify vouchers.
  */
 import { pool } from "../../db";
+import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { operationalHistoricalSupplierGlobalExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 
@@ -42,20 +44,39 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
     operationalHistoricalSupplierGlobalExclusionSql("v"),
   ];
   const offloadWhere: string[] = ["c.company_id = ANY($1::integer[])"];
+  // Use the same receipt lifecycle and ownership rules as the company Daybook.
+  const linkedDate = "COALESCE(effective.posting_date, effective.held_posting_date)";
+  const linkedWhere: string[] = [
+    "r.destination_company_id = ANY($1::integer[])",
+    "public.ic_linked_receipt_is_active(r.id)",
+    "(effective.state = 'active' OR effective.hold)",
+    "NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = c.id)",
+  ];
+  // A PO import already has a posted purchase voucher. Identify it via its
+  // actual company-scoped PO link, rather than inventing another transaction.
+  const importedPo = `v.voucher_type IN ('Purchase', 'PurchaseOrder') AND EXISTS (
+    SELECT 1 FROM purchase_orders po
+    WHERE po.voucher_id = v.id AND po.company_id = v.company_id AND po.container_id IS NOT NULL
+  )`;
 
   if (startDate) {
     const placeholder = bind(startDate);
     voucherWhere.push(`v.voucher_date >= ${placeholder}::date`);
     offloadWhere.push(`co.offloaded_at >= ${placeholder}::date`);
+    linkedWhere.push(`${linkedDate} >= ${placeholder}::date`);
   }
   if (endDate) {
     const placeholder = bind(endDate);
     voucherWhere.push(`v.voucher_date <= ${placeholder}::date`);
     offloadWhere.push(`co.offloaded_at < (${placeholder}::date + INTERVAL '1 day')`);
+    linkedWhere.push(`${linkedDate} <= ${placeholder}::date`);
   }
   if (voucherType && voucherType !== "all") {
-    if (voucherType === "Offload") {
+    if (voucherType === "Offload" || voucherType === "Offload PO") {
       voucherWhere.push("FALSE");
+    } else if (voucherType === "Import PO") {
+      voucherWhere.push(importedPo);
+      offloadWhere.push("FALSE");
     } else if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
       voucherWhere.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer')");
       offloadWhere.push("FALSE");
@@ -71,9 +92,11 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
   if (optional === "active") {
     voucherWhere.push("v.optional = FALSE");
     offloadWhere.push("co.optional = FALSE");
+    linkedWhere.push("effective.state = 'active'");
   } else if (optional === "optional") {
     voucherWhere.push("v.optional = TRUE");
     offloadWhere.push("co.optional = TRUE");
+    linkedWhere.push("effective.state = 'suspended'");
   }
   if (search?.trim()) {
     const pattern = bind(`%${search.trim()}%`);
@@ -82,6 +105,12 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
       v.voucher_number ILIKE ${pattern} OR v.description ILIKE ${pattern}
       OR REGEXP_REPLACE(LOWER(COALESCE(v.voucher_number,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern}
       OR REGEXP_REPLACE(LOWER(COALESCE(v.description,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern}
+      OR EXISTS (
+        SELECT 1 FROM purchase_orders po_search
+        WHERE po_search.voucher_id = v.id AND po_search.company_id = v.company_id
+        AND (po_search.po_number ILIKE ${pattern}
+          OR REGEXP_REPLACE(LOWER(COALESCE(po_search.po_number,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern})
+      )
       OR EXISTS (
         SELECT 1 FROM voucher_entries ve_search WHERE ve_search.voucher_id = v.id
         AND (ve_search.narration ILIKE ${pattern}
@@ -92,6 +121,23 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
       c.container_number ILIKE ${pattern} OR l.name ILIKE ${pattern}
       OR REGEXP_REPLACE(LOWER(COALESCE(c.container_number,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern}
       OR REGEXP_REPLACE(LOWER(COALESCE(l.name,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern}
+      OR EXISTS (
+        SELECT 1 FROM purchase_orders po_search
+        WHERE po_search.container_id = c.id AND po_search.company_id = c.company_id
+          AND (po_search.po_number ILIKE ${pattern}
+            OR REGEXP_REPLACE(LOWER(COALESCE(po_search.po_number,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern})
+      )
+    )`);
+    linkedWhere.push(`(
+      c.container_number ILIKE ${pattern} OR l.name ILIKE ${pattern}
+      OR REGEXP_REPLACE(LOWER(COALESCE(c.container_number,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern}
+      OR REGEXP_REPLACE(LOWER(COALESCE(l.name,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern}
+      OR EXISTS (
+        SELECT 1 FROM purchase_orders po_search
+        WHERE po_search.id = t.destination_po_id AND po_search.company_id = r.destination_company_id
+          AND (po_search.po_number ILIKE ${pattern}
+            OR REGEXP_REPLACE(LOWER(COALESCE(po_search.po_number,'')), '[^[:alnum:]]+', '', 'g') LIKE ${compactPattern})
+      )
     )`);
   }
 
@@ -103,6 +149,7 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
     "v.voucher_number NOT LIKE 'SP-OPNSTK-%'",
   );
 
+  const includeLinkedOffloads = !offloadWhere.includes("FALSE") && (await hasLinkedOffloadReadSchema());
   const cte = `
     WITH combined AS (
       SELECT
@@ -114,6 +161,7 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
         comp.name::text AS "companyName",
         v.voucher_number::text AS "voucherNumber",
         v.voucher_type::text AS "voucherType",
+        (${importedPo}) AS "isImportedPo",
         v.voucher_date::date AS "voucherDate",
         v.total_amount::text AS "totalAmount",
         v.currency::text AS currency,
@@ -139,6 +187,7 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
         comp.name::text AS "companyName",
         ('OFFLOAD-' || co.id)::text AS "voucherNumber",
         'Offload'::text AS "voucherType",
+        FALSE AS "isImportedPo",
         co.offloaded_at::date AS "voucherDate",
         COALESCE((
           SELECT SUM(coi.total_value) FROM container_offload_items coi
@@ -155,6 +204,38 @@ export async function getGlobalDaybookFeed(input: JournalInput) {
       INNER JOIN companies comp ON comp.id = c.company_id
       LEFT JOIN locations l ON l.id = co.location_id
       WHERE ${offloadWhere.join(" AND ")}
+      ${includeLinkedOffloads ? `
+      UNION ALL
+      SELECT
+        (-2147483648::double precision - r.id::double precision) AS id,
+        'offload'::text AS "entryType",
+        (-r.id)::double precision AS "offloadId",
+        c.id AS "containerId",
+        r.destination_company_id AS "companyId",
+        comp.name::text AS "companyName",
+        ('LINKED-OFFLOAD-' || r.id)::text AS "voucherNumber",
+        'Offload'::text AS "voucherType",
+        FALSE AS "isImportedPo",
+        ${linkedDate}::date AS "voucherDate",
+        totals.value::text AS "totalAmount",
+        'USD'::text AS currency,
+        (effective.state = 'suspended') AS optional,
+        (c.container_number || CASE WHEN l.name <> '' THEN ' — ' || l.name ELSE '' END)::text AS description,
+        NULL::timestamp AS "deletedAt",
+        NULL::text AS narration
+      FROM intercompany_destination_receipts r
+      JOIN intercompany_trades t ON t.id = r.trade_id AND t.state = 'active'
+        AND t.destination_company_id = r.destination_company_id AND t.relationship_id = r.relationship_id
+      JOIN containers c ON c.id = t.physical_container_id AND c.company_id = t.source_company_id
+      JOIN companies comp ON comp.id = r.destination_company_id
+      CROSS JOIN LATERAL (${linkedReceiptEffectiveSql}) effective
+      JOIN locations l ON l.id = r.location_id AND l.company_id = r.destination_company_id
+      JOIN LATERAL (
+        SELECT SUM(ri.quantity) AS bales, SUM(ri.value_moved) AS value
+        FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
+      ) totals ON totals.bales > 0
+      WHERE ${linkedWhere.join(" AND ")}
+      ` : ""}
     )`;
 
   const pageValues = [...values, limit, (page - 1) * limit];
