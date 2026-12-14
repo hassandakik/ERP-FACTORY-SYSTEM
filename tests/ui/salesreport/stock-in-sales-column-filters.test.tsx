@@ -34,7 +34,7 @@ const period = (periodKey: string, stockInQty: number) => ({
   periodEnd: `${periodKey}-28`,
 });
 
-function open(route: string, api: Parameters<typeof renderPage>[1]["api"]) {
+function open(route: string, api: NonNullable<Parameters<typeof renderPage>[1]>["api"]) {
   window.history.replaceState(null, "", route);
   return renderPage(<StockInSalesReport />, { route, role: "Admin", api });
 }
@@ -55,7 +55,7 @@ it("hides period rows by Stock In while the Total row keeps the summary", async 
   const filter = await screen.findByRole("dialog", { name: "Stock In column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "7" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   expect(screen.getByTestId("stock-in-sales-periods-filtered")).toHaveTextContent(/1.*2/);
   const total = screen.getByText("Total").closest("tr");
@@ -104,7 +104,7 @@ it("filters complete detail rows without offering money-column pickers", async (
   const filter = await screen.findByRole("dialog", { name: "Date column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "2026-11-03" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   expect(screen.getByText("Jeans")).toBeInTheDocument();
   expect(screen.queryByText("Shirt")).toBeNull();
@@ -113,13 +113,23 @@ it("filters complete detail rows without offering money-column pickers", async (
 it.each([
   ["incomplete snapshot", { ...completeDetail, total: 3 }],
   ["wrong company", { ...completeDetail, companyId: 2 }],
-  ["legacy truncated response", {
-    generatedAt: detailMetadata.generatedAt,
-    period: detailMetadata.period,
-    summary: detailMetadata.summary,
-    stockIn: { rows: [], total: 3, page: 1, limit: 1, totalPages: 3, truncated: true },
-    stockOut: { rows: completeDetail.items.map((item) => item.row), total: 2, page: 1, limit: 2, totalPages: 1, truncated: false },
-  }],
+  [
+    "legacy truncated response",
+    {
+      generatedAt: detailMetadata.generatedAt,
+      period: detailMetadata.period,
+      summary: detailMetadata.summary,
+      stockIn: { rows: [], total: 3, page: 1, limit: 1, totalPages: 3, truncated: true },
+      stockOut: {
+        rows: completeDetail.items.map((item) => item.row),
+        total: 2,
+        page: 1,
+        limit: 2,
+        totalPages: 1,
+        truncated: false,
+      },
+    },
+  ],
 ])("rejects %s instead of publishing partial details or column filters", async (_description, response) => {
   open(detailRoute, (api) => api.get("/api/reports/stock-in-sales/detail", response));
   expect(await screen.findByText("Unable to load details")).toBeInTheDocument();
@@ -170,7 +180,7 @@ it("filters every comparison item row by group before the item pages", async () 
   const filter = await screen.findByRole("dialog", { name: "Stock Group column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "Bottoms" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   expect(screen.getAllByText("Jeans").length).toBeGreaterThan(0);
   expect(screen.queryByText("Shirt")).toBeNull();
@@ -179,15 +189,24 @@ it("filters every comparison item row by group before the item pages", async () 
 const comparisonRoute = "/stock-in-sales-report?view=comparison&grouping=monthly&sideALocationId=1&sideBLocationId=2";
 function comparisonFixture(rowCount = 2) {
   const side = {
-    stockInQty: 3, stockInValue: 30, stockInAvgRate: 10, stockOutQty: 1,
-    totalSales: 20, costOfSales: 10, costProfit: 10, avgProfitPerBale: 10,
+    stockInQty: 3,
+    stockInValue: 30,
+    stockInAvgRate: 10,
+    stockOutQty: 1,
+    totalSales: 20,
+    costOfSales: 10,
+    costProfit: 10,
+    avgProfitPerBale: 10,
   };
   const set = { sideA: side, sideB: side, difference: side };
   return {
     generatedAt: "2026-12-10T00:00:00Z",
     summary: set,
     rows: ["2026-01", "2026-02"].map((periodKey) => ({
-      ...set, periodKey, periodStart: periodKey + "-01", periodEnd: periodKey + "-28",
+      ...set,
+      periodKey,
+      periodStart: periodKey + "-01",
+      periodEnd: periodKey + "-28",
     })),
     rowCount,
     itemRows: [],
@@ -203,7 +222,7 @@ it("filters the overall and period comparison independently without exposing mon
   let filter = await screen.findByRole("dialog", { name: "Metric column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "Stock Out Qty" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
   expect(within(overall).getByTestId("stock-comparison-overall-filtered")).toHaveTextContent(/1.*8/);
   expect(within(periods).getAllByRole("row")).toHaveLength(17);
 
@@ -211,7 +230,7 @@ it("filters the overall and period comparison independently without exposing mon
   filter = await screen.findByRole("dialog", { name: "Metric column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "Stock Out Qty" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
   expect(within(periods).getByTestId("stock-comparison-period-filtered")).toHaveTextContent(/2.*16/);
   expect(within(periods).getAllByRole("row")).toHaveLength(3);
   expect(within(periods).getByText("January 2026")).toBeInTheDocument();
@@ -222,7 +241,7 @@ it("filters the overall and period comparison independently without exposing mon
   filter = await screen.findByRole("dialog", { name: "Period column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "2026-02" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
   expect(within(periods).getAllByRole("row")).toHaveLength(2);
   expect(within(periods).queryByText("January 2026")).toBeNull();
 });

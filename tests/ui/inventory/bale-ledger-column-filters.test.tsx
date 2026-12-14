@@ -12,7 +12,7 @@ import { renderPage } from "../pageHarness";
 
 // Spy on the workbook writer (no module mock): the export still builds its sheets.
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
-beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
 const row = (
   productId: number,
@@ -74,7 +74,7 @@ describe("Bale ledger column filters", () => {
     const dialog = await picker(page, "product", "Product");
     await page.user.click(within(dialog).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(dialog).findByRole("checkbox", { name: "Shirts" }));
-    await page.user.click(within(dialog).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => expect(productRows()).toEqual(["row-product-1"]));
     expect(screen.getByTestId("bale-ledger-currentStock-filtered")).toHaveTextContent("Showing 1 of 3");

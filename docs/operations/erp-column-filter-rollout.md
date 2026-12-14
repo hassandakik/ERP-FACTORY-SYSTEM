@@ -656,3 +656,22 @@ The pressing report returns a server cutoff, stable detailed IDs and distinct gr
 - Dispatch order financial report: scoped trip, charge and generated PO file evidence controls affect only displayed cards. Financial charge and PO controls require ready financial schema. Audit events require all cursor pages, no placeholder/error, last-page completeness and distinct source/event IDs. No amount, account, actor, or reason facets. Original summary, integrity checks, signed documents and export requests are unchanged.
 - Pressing history: a changed report scope clears the previous snapshot request rather than resurrecting it when returning to an earlier scope.
 - Source changes only: no CI/manual runtime tests run for these changes. Existing release qualification and outstanding route discovery remain open.
+
+## Factory loading and dispatch scan routes
+
+The three scan routes (`/factory/sales/loading/new`, `/factory/invoices/:id/loading-scan`, `/factory/dispatch-batches/:batchId/rides/:rideId/scan`) are mutation workflows. Every table on them was reviewed, and only one is an immutable completed-history table.
+
+- **Qualified: Removed Bales log** on the container loading scan (`ScannedBalesPanel`). It reads `GET /api/factory/customer-orders/:id/bale-removals`, which resolves the order by the session company and returns every removal row with no limit or paging. It is an append-only audit log with no row actions. Reference, Article, Weight (number) and Removed on (local calendar date, matching the displayed time) filter the loaded rows. Removed by is an operator name and is not offered, as with the dispatch discrepancy findings. The removal-count badge keeps the full log count, and the rules reset when the order changes (scope `loading-removals:<orderId>`).
+- **Excluded (workflow):** the loaded-bale groups and cards (remove and exchange actions), the Excel import preview, the finalize dialog's proforma comparison, the proforma progress panel and its live scan counts, the invoice scan's remaining lines, the active session bale list and the session bale dialog (remove actions), and the dispatch ride's scanned bales (remove actions) and proforma sidebar (live progress).
+- **Excluded (mutation candidates):** the invoice scan's Loading Sessions history shows open sessions with a Resume action next to completed ones, so a filter could hide a resumable session during an active loading. It has one row per truck session per invoice and is not filtered. Its session and invoice exports are unchanged.
+
+Focused check: `tests/ui/container-loading-scan-audit-panel.test.tsx` (log filter; no operator facet; count keeps scope) and `tests/ui/factory-container-loading-scan-behavior.test.tsx` (unchanged scan behaviour).
+
+## Open-item reconciliation (ERP, Factory and Properties)
+
+`/accounting/open-items`, `/factory/accounting/open-items` and `/properties/accounting/open-items` render one screen (`AccountingOpenItems`). The Factory and Properties routes are Developer-only, and the endpoints require Admin, Owner or Developer. The screen has two tables, one per view.
+
+- **Qualified: rental due schedule** (Rentals area). It reads `GET /api/accounting/open-items/rentals?module&contractId&asOfDate`, which resolves the contract by the session company (or its linked company) and returns every due month from the contract start to the as-of date, with no limit or paging. Due month, Due date and Status filter the loaded rows. Expected, Paid and Unpaid are amounts and are not offered. The contract totals (expected, paid against due, outstanding, advance for other months) in the module's single currency stay on the full schedule, as does the existing Excel export. Rules reset when the module, contract ID or as-of date changes.
+- **Excluded (workflow): customer, supplier and Factory supplier matching panel.** Each charge and settlement row is a candidate for the Use and Unmatch actions that post or void matches. Hiding rows would hide mutation candidates during an active reconciliation, and its per-currency totals are settlement scope. The panel and its export are unchanged.
+
+Focused check: `tests/ui/accounting/open-items-rental-filters.test.tsx` (status filter, no amount facets, totals keep full scope, no writes).

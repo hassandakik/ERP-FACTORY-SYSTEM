@@ -89,7 +89,7 @@ async function applyRule(
   const filter = within(await screen.findByRole("dialog", { name: `${label} column filter` }));
   await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
   await page.user.click(filter.getByRole("checkbox", { name: value }));
-  await page.user.click(filter.getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(filter.getByRole("button", { name: "Apply" }));
 }
 
 describe("Bale product history — yearly overview", () => {

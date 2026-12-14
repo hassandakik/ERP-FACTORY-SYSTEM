@@ -130,7 +130,7 @@ describe("Retail sales history — search", () => {
     const picker = await screen.findByRole("dialog", { name: "Receipt column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "1001" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(searches(page).at(-1)?.headerFilters).toContain('"receipt"'));
     expect(await screen.findByText("Sale #1001")).toBeInTheDocument();
     expect(screen.queryByText("Sale #1002")).toBeNull();

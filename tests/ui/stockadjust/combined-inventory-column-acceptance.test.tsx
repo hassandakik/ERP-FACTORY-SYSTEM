@@ -80,8 +80,8 @@ async function selectOnly(page: ReturnType<typeof open>, id: string, label: stri
   const dialog = await screen.findByRole("dialog", { name: label + " column filter" });
   await page.user.click(within(dialog).getByRole("button", { name: "Deselect all" }));
   await page.user.type(within(dialog).getByRole("textbox", { name: "Search " + label + " values" }), option);
-  await page.user.click(await within(dialog).findByRole("checkbox", { name: option, exact: true }));
-  await page.user.click(within(dialog).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(await within(dialog).findByRole("checkbox", { name: option }));
+  await page.user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }
 async function cells() {
   const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {

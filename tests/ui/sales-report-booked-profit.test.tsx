@@ -157,7 +157,7 @@ describe("Sales Report period column filters", () => {
     const filter = await screen.findByRole("dialog", { name: "Type column filter" });
     await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await userEvent.click(within(filter).getByRole("checkbox", { name: "Cash" }));
-    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByTestId("row-sale-2026-11-27")).toBeInTheDocument();
     expect(screen.queryByTestId("row-sale-2026-11-28-credit")).toBeNull();

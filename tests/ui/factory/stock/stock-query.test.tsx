@@ -286,7 +286,7 @@ describe("Factory stock query column filters", () => {
     const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: value }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
   }
 
   it.each([

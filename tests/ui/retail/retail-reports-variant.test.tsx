@@ -200,7 +200,7 @@ describe("Retail variant reports", () => {
     const picker = await screen.findByRole("dialog", { name: "Color column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "Blue" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(within(table).queryByText("Denim Skirt")).toBeNull();
     expect(within(table).getByText("Linen Shirt")).toBeInTheDocument();
     expect(screen.getByTestId("retail-variant-stock-filtered")).toHaveTextContent("Showing 1 of 2");
@@ -230,7 +230,7 @@ describe("Retail variant reports", () => {
     const picker = await screen.findByRole("dialog", { name: "Style column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "Linen Shirt" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(within(table).queryByText("Denim Skirt")).toBeNull();
     expect(screen.getByTestId("retail-variant-sales-filtered")).toHaveTextContent("Showing 1 of 2");
     expect(screen.queryByTestId("retail-variant-sales-desktop-profit")).toBeNull();

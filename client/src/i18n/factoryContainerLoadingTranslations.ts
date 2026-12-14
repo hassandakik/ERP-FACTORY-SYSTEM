@@ -68,6 +68,11 @@ const factoryContainerLoadingTranslations = {
   reference: { en: "Reference", ar: "المرجع", fr: "Référence" },
   article: { en: "Article", ar: "الصنف", fr: "Article" },
   removedBy: { en: "Removed By", ar: "أزالها", fr: "Retiré par" },
+  noRemovedBalesMatch: {
+    en: "No removed bales match these filters.",
+    ar: "لا توجد بالات مُزالة تطابق هذه الفلاتر.",
+    fr: "Aucune balle retirée ne correspond à ces filtres.",
+  },
   time: { en: "Time", ar: "الوقت", fr: "Heure" },
   scannedBy: { en: "Scanned by {name}", ar: "تم المسح بواسطة {name}", fr: "Scanné par {name}" },
   scanned: { en: "Scanned", ar: "تم المسح", fr: "Scanné" },
