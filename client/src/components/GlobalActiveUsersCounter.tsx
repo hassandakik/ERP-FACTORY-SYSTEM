@@ -6,6 +6,16 @@ import { visibleTabInterval } from "@/lib/queryPolicies";
 
 type ActiveUser = { name: string | null; companyName: string | null };
 
+// Two fixed-width columns (data-mobile-matrix) fit the phone-sized popover, so the rows stay side by side.
+function HeaderCell({ children }: { children: string }) {
+  return (
+    <th scope="col" className="px-3 py-2 text-start font-medium">
+      {children}
+    </th>
+  );
+}
+const companyCellClass = "break-words px-3 py-2 text-muted-foreground";
+
 export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; role: string }) {
   const { data, isError, isPaused, refetch } = useQuery<ActiveUser[]>({
     // Do not reuse the company-specific Watch query or a different viewer's data.
@@ -71,25 +81,18 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           <p className="p-3 text-sm text-muted-foreground">No active users.</p>
         ) : (
           <div className="max-h-[min(24rem,50dvh)] overflow-y-auto">
-            {/* Two fixed-width columns fit the phone-sized popover, so the rows stay side by side. */}
             <table className="w-full table-fixed text-sm" data-mobile-matrix>
               <thead className="sticky top-0 bg-popover text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
-                    Name
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
-                    Company
-                  </th>
+                  <HeaderCell>Name</HeaderCell>
+                  <HeaderCell>Company</HeaderCell>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {activeUsers.map(({ name, companyName }, index) => (
                   <tr key={index}>
                     <td className="break-words px-3 py-2 font-medium">{name || "Name not set"}</td>
-                    <td className="break-words px-3 py-2 text-muted-foreground">
-                      {companyName || "No company selected"}
-                    </td>
+                    <td className={companyCellClass}>{companyName || "No company selected"}</td>
                   </tr>
                 ))}
               </tbody>
