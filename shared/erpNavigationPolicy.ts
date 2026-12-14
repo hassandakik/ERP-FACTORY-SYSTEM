@@ -69,6 +69,7 @@ export const ERP_ADMIN_OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([
 export const ERP_DEVELOPER_ADDITIONAL_ROUTES: ReadonlySet<string> = new Set(["/ai-validation", "/ai-command-center"]);
 
 export const ERP_RETAIL_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
+  "/global-ledger",
   "/tracking",
   "/transaction-journal",
   "/stock-transfer-order",
@@ -152,6 +153,7 @@ export function isErpNavigationItemVisible({
 
   if (!isErpRouteRoleAllowed(path, role)) return false;
   if (companyType === "retail" && isErpRetailHiddenPath(path)) return false;
+  if (path === "/global-ledger" && (companyType === "factory" || companyType === "factory_v2")) return false;
   if (path === "/tracking") return !isPOS;
   if (path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2") return false;
   if ((path === "/item-market-analysis" || path === "/bulk-stock-correction") && companyType !== "erp") return false;
