@@ -45,7 +45,7 @@ export function RetailInventoryOverview({
   const mutation = useMutation({
     mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
       if (!canManageLocations || !companyId) throw new Error("Location management is not permitted.");
-      const path = `/api/locations/${action.location.id}`;
+      const path = `${API.locations.list.path}/${action.location.id}`;
       if ("remove" in action) await apiRequest("DELETE", path);
       else await apiRequest("PATCH", path, { name: action.name });
     },
