@@ -1,6 +1,6 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useQuery } from "@tanstack/react-query";
-import { getAppDate } from "@/lib/queryClient";
+import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
@@ -45,11 +45,10 @@ export function usePropertyRentalOverview(
       "shop-rental-paid-kpi",
     ],
     queryFn: async () => {
-      const response = await fetch(
-        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`,
-        { credentials: "include" }
+      const response = await apiRequest(
+        "GET",
+        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`
       );
-      if (!response.ok) throw new Error("Failed to load posted rent expense");
       return response.json();
     },
     enabled: usesRentExpensePaidBasis,
@@ -80,13 +79,8 @@ export function usePropertyRentalOverview(
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
     queryKey: ["/api/properties/rental/payments", { companyId: selectedCompany?.id, view: "warehouse-balance-summary" }],
     enabled: showHistoricalPaid && !!selectedCompany?.id,
-    queryFn: async ({ signal }) => {
-      const response = await fetch("/api/properties/rental/payments?view=warehouse-balance-summary", {
-        credentials: "include",
-        cache: "no-store",
-        signal,
-      });
-      if (!response.ok) throw new Error("Failed to load current rent and cash balances");
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/properties/rental/payments?view=warehouse-balance-summary");
       return response.json();
     },
     staleTime: 0,
