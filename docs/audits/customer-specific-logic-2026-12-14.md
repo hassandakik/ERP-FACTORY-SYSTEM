@@ -19,11 +19,16 @@ The two largest apparent smells are **already config/data-driven and are not deb
   type** (`supplier_partner`) + base currency. These are the precedent pattern the rest should
   follow ("derive from data, not id").
 
-What genuinely remains is hardcoded **company ids, contract ids, and calendar dates**. There is
-**no per-company settings/flags table and no "exclude from reports" column anywhere in the
-schema** (verified 2026-12-14), so a clean "literal → existing lookup" swap is **not available**
-for any of the findings below. De-hardcoding the safe ones needs a new config mechanism (an owner
-design decision); the risky ones are load-bearing financial code whose tests encode the ids.
+What genuinely remains is hardcoded **company ids, contract ids, and calendar dates**. A
+per-company configuration home already exists — the `company_settings` table
+(`shared/schema/common.ts:159`), keyed uniquely by `companyId`, already holds company-specific
+flags (e.g. `posExcelImportEnabled`), account references (`parentCreditAccountId`,
+`spPosPayableAccountId`, `spPosProfitAccountId`) and a reporting baseline date
+(`spPosProfitBaselineDate`), read and written through `server/storage/accounting/intercompany.ts`.
+No *existing field* covers these specific report exceptions, so a clean "literal → existing field"
+swap is not available today — but de-hardcoding the safe findings should **add a field to
+`company_settings`** (a small migration + backfill), not design a new mechanism or registry. The
+risky findings are load-bearing financial code whose tests encode the ids.
 
 ## Findings
 
@@ -82,11 +87,15 @@ design decision); the risky ones are load-bearing financial code whose tests enc
   posting/accrual logic on a system that auto-deploys to production on merge, and their tests
   encode the ids. They belong to the accounting/rental area owner behind a designed config
   mechanism, not a mechanical sweep.
-- **Findings 1–2 (report-only): deferred pending a config decision.** A true data-driven fix
-  needs a new per-company reporting-exceptions mechanism (a flag/column or a registry) that does
-  not exist today. The pragmatic first step, when the owner wants it, is to narrow the literals'
-  blast radius into one documented registry before any schema work.
-- Existing conventions any future rework should defer to: `shared/companyRatePolicy.ts`
-  (currency/locale config), `parentCompanyId` / `linkedCompanyId` on companies/contracts
-  (relationships already in data), company-type gating (`supplier_partner`), and
-  `isGoldenCoastCompany` account-subtype lookup (the closest "derive from data" precedent).
+- **Findings 1–2 (report-only): deferred pending a config decision.** The de-hardcode is feasible
+  **without new infrastructure** — extend the existing `company_settings` table
+  (`shared/schema/common.ts:159`) with a nullable field (for example a management-report-excluded
+  account reference, or a boolean flag) and read it in the predicates, instead of designing a new
+  mechanism or registry. It remains an owner decision because it adds a schema column plus a
+  backfill, but it should extend `company_settings`, not duplicate it.
+- Existing conventions any future rework should defer to: the `company_settings` table
+  (`shared/schema/common.ts:159`, per-company config read/written via
+  `server/storage/accounting/intercompany.ts`), `shared/companyRatePolicy.ts` (currency/locale
+  config), `parentCompanyId` / `linkedCompanyId` on companies/contracts (relationships already in
+  data), company-type gating (`supplier_partner`), and `isGoldenCoastCompany` account-subtype
+  lookup (the closest "derive from data" precedent).
