@@ -2149,6 +2149,7 @@
           "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceChargesCard.tsx": 1,
           "client/src/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog.tsx": 1,
           "client/src/pages/factory/kpis/useFactoryKpisState.ts": 4,
+          "client/src/pages/factory/label-banners-settings/LabelBannerColorCard.tsx": 1,
           "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts": 6,
           "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareParts.tsx": 1,
