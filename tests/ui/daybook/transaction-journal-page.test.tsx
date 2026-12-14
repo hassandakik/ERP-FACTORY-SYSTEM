@@ -7,7 +7,7 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
 import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";
-import { JOURNAL, journalApi } from "./journalFixtures";
+import { JOURNAL, journalApi, jv } from "./journalFixtures";
 
 const open = (api: ReturnType<typeof journalApi>) => renderPage(<TransactionJournal />, { route: "/all-daybook", api });
 const lastQuery = (view: ReturnType<typeof open>) =>
@@ -65,6 +65,23 @@ describe("All Daybook (Transaction Journal)", () => {
     await view.user.click(screen.getByRole("button", { name: "Clear search" }));
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+  });
+
+  it("shows PO imports and linked offloads with their correct type and filter", async () => {
+    const imported = jv(104, "Purchase", "1000", 4, { isImportedPo: true });
+    const linked = jv(-2147483651, "Offload", "1000", 5, {
+      entryType: "offload", offloadId: -3, containerId: 99,
+    });
+    const view = open(journalApi({ ...JOURNAL, vouchers: [imported, linked], total: 2 }));
+    const purchase = (await within(await screen.findByRole("table")).findByText("Purchase for 104")).closest("tr")!;
+    expect(within(purchase).getByText("Import PO")).toBeInTheDocument();
+    expect(within(table()).getByText("Offload for -2147483651").closest("tr")).toHaveTextContent("Offload");
+    expect(within(table()).getByTestId("button-view-offload--3")).toBeInTheDocument();
+    await view.user.click(within(screen.getByTestId("type-chips")).getByRole("button", { name: "Import PO" }));
+    await waitFor(() => expect(lastQuery(view).voucherType).toBe("Import PO"));
+    await view.user.click(within(screen.getByTestId("type-chips")).getByRole("button", { name: "Offload" }));
+    await waitFor(() => expect(lastQuery(view).voucherType).toBe("Offload"));
+    expect(view.writes()).toEqual([]);
   });
 
   it("hides a row, saves that as a preference, and can bring it back", async () => {
