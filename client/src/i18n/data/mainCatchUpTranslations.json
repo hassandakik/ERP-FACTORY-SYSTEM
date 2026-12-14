@@ -8848,5 +8848,10 @@
     "en": "Historical USD amount unavailable",
     "ar": "المبلغ التاريخي بالدولار الأمريكي غير متاح",
     "fr": "Montant historique en USD indisponible"
+  },
+  {
+    "en": "Only the first 2,000 matching rows are shown. Narrow the report or the column filters to see the rest.",
+    "ar": "تُعرض أول 2,000 صف مطابق فقط. ضيّق التقرير أو عوامل تصفية الأعمدة لرؤية الباقي.",
+    "fr": "Seules les 2 000 premières lignes correspondantes sont affichées. Affinez le rapport ou les filtres de colonnes pour voir le reste."
   }
 ]
