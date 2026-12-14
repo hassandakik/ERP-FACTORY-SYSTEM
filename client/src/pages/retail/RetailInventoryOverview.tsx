@@ -81,7 +81,6 @@ export function RetailInventoryOverview({
       toast({ title: "Could not update location", description: error.message, variant: "destructive" });
     },
   });
-
   const metrics = [
     {
       label: "Stock units",
