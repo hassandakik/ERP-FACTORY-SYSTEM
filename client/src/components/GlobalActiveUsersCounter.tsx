@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 
-type ActiveUser = { username: string; companyName: string | null };
+type ActiveUser = { name: string | null; companyName: string | null };
 
 export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; role: string }) {
   const { data, isError, isPaused, refetch } = useQuery<ActiveUser[]>({
@@ -34,7 +34,11 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
   const label = count === undefined ? "Active users" : `${count} active users`;
 
   return (
-    <Popover onOpenChange={(open) => { if (open && !isPaused) void refetch(); }}>
+    <Popover
+      onOpenChange={(open) => {
+        if (open && !isPaused) void refetch();
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -70,14 +74,14 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
             <table className="w-full table-fixed text-sm">
               <thead className="sticky top-0 bg-popover text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">Username</th>
+                  <th scope="col" className="px-3 py-2 text-start font-medium">Name</th>
                   <th scope="col" className="px-3 py-2 text-start font-medium">Company</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {activeUsers.map(({ username, companyName }) => (
-                  <tr key={username}>
-                    <td className="break-words px-3 py-2 font-medium">{username}</td>
+                {activeUsers.map(({ name, companyName }, index) => (
+                  <tr key={index}>
+                    <td className="break-words px-3 py-2 font-medium">{name || "Name not set"}</td>
                     <td className="break-words px-3 py-2 text-muted-foreground">{companyName || "No company selected"}</td>
                   </tr>
                 ))}
