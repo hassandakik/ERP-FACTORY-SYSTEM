@@ -2,7 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RotateCcw } from "lucide-react";
-import { fmtMoneyCurrency, MONTH_NAMES } from "../utils";
+import { MONTH_NAMES } from "../utils";
+import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
@@ -30,6 +31,7 @@ export function LedgerViewSection({
   | "totalExpected"
   | "totalPaid"
 >) {
+  const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <div className="border rounded-md overflow-hidden">
       <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm" {...ledgerCards.tableProps}>
@@ -121,23 +123,35 @@ export function LedgerViewSection({
               </tr>
             );
           })}
-          <tr className="border-t-2 bg-muted/30 font-semibold">
-            <td className="px-3 py-2">
-              TOTALS <span className="font-normal text-[11px] text-muted-foreground">(as of today)</span>
-            </td>
-            <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
-            <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>
-            <td
-              className={`px-3 py-2 text-end tabular-nums ${balance > 0 ? "text-destructive-soft-foreground" : balance < 0 ? "text-success-soft-foreground" : ""}`}
-            >
-              {balance < 0
-                ? `${fmtMoneyCurrency(Math.abs(balance), contract.currency)} CR`
-                : fmtMoneyCurrency(balance, contract.currency)}
-            </td>
-            <td data-mobile-cell="hidden"></td>
-          </tr>
+          <RentalLedgerTotals {...{ totalExpected, totalPaid, balance, contract }} />
         </tbody>
       </MobileCardsTable>
     </div>
+  );
+}
+
+function RentalLedgerTotals({
+  totalExpected,
+  totalPaid,
+  balance,
+  contract,
+}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract">) {
+  const fmtMoneyCurrency = useRentalDisplayMoney();
+  return (
+    <tr className="border-t-2 bg-muted/30 font-semibold">
+      <td className="px-3 py-2">
+        TOTALS <span className="font-normal text-[11px] text-muted-foreground">(as of today)</span>
+      </td>
+      <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
+      <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>
+      <td
+        className={`px-3 py-2 text-end tabular-nums ${balance > 0 ? "text-destructive-soft-foreground" : balance < 0 ? "text-success-soft-foreground" : ""}`}
+      >
+        {balance < 0
+          ? `${fmtMoneyCurrency(Math.abs(balance), contract.currency)} CR`
+          : fmtMoneyCurrency(balance, contract.currency)}
+      </td>
+      <td data-mobile-cell="hidden"></td>
+    </tr>
   );
 }

@@ -379,17 +379,21 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
           {
             "pressing.confirmation.v1": {
               ...phase9PressingApplyHandler,
-              verify: async (tx: Pick<Client, "query">) => {
-                const { rows } = await tx.query("SELECT current_setting('app.current_company_id', true) AS scope");
-                expect(rows[0].scope).toBe("5");
+              verify: async (queryable) => {
+                const scope = await queryable.query(
+                  "SELECT current_setting('app.current_company_id', true) AS company_id"
+                );
+                expect(scope.rows[0].company_id).toBe(String(approval.companyId));
                 throw new Error("power loss");
               },
             },
           }
         )
       ).rejects.toThrow("power loss");
-      const rolledBackScope = await client.query("SELECT current_setting('app.current_company_id', true) AS scope");
-      expect(rolledBackScope.rows[0].scope || "").toBe("");
+      const rolledBackScope = await client.query(
+        "SELECT current_setting('app.current_company_id', true) AS company_id"
+      );
+      expect(rolledBackScope.rows[0].company_id || null).toBeNull();
       expect((await cloudAdmin.query("SELECT count(*)::int AS n FROM factory_pressing_confirmations")).rows[0].n).toBe(
         1
       );

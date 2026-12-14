@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./Daybook.tsx: state, queries and handlers for Daybook.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
@@ -91,35 +92,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     },
   });
 
-  const handleExportToExcel = async () => {
-    await exportDaybookSummary(await loadAllVouchers(), {
-      operationalFiltered: f.routineAccountingViewFiltered,
-      formatDisplayDate: f.formatDisplayDate,
-    });
-  };
-  const handleExportDetailedToExcel = async () => {
-    const detailRows = await exportDaybookDetail(await loadAllVouchers(), {
-      operationalFiltered: f.routineAccountingViewFiltered,
-      formatDisplayDate: f.formatDisplayDate,
-    });
-    f.toast({ title: "Export complete", description: `${detailRows.length} detail rows exported.` });
-  };
-
-  const runDaybookExport = async (exportAction: () => Promise<void>) => {
-    if (f.isExportingReport) return;
-    f.setIsExportingReport(true);
-    try {
-      await exportAction();
-    } catch (error) {
-      f.toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Unable to export the Daybook.",
-        variant: "destructive",
-      });
-    } finally {
-      f.setIsExportingReport(false);
-    }
-  };
+  const { handleExportToExcel, handleExportDetailedToExcel, runDaybookExport } = useDaybookExports(f, loadAllVouchers);
 
   return {
     retailPurchase: retailPurchase?.companyId === f.selectedCompany?.id ? retailPurchase : null,
@@ -226,3 +199,40 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
 }
 
 export type DaybookModel = ReturnType<typeof useDaybookModel>;
+
+type DaybookRowsModel = ReturnType<typeof useDaybookRows>;
+function useDaybookExports(f: DaybookRowsModel["f"], loadAllVouchers: DaybookRowsModel["loadAllVouchers"]) {
+  const projection = useUsdReportProjection();
+  const handleExportToExcel = async () => {
+    await exportDaybookSummary(await loadAllVouchers(), {
+      operationalFiltered: f.routineAccountingViewFiltered,
+      formatDisplayDate: f.formatDisplayDate,
+      projection,
+    });
+  };
+  const handleExportDetailedToExcel = async () => {
+    const detailRows = await exportDaybookDetail(await loadAllVouchers(), {
+      operationalFiltered: f.routineAccountingViewFiltered,
+      formatDisplayDate: f.formatDisplayDate,
+      projection,
+    });
+    f.toast({ title: "Export complete", description: `${detailRows.length} detail rows exported.` });
+  };
+
+  const runDaybookExport = async (exportAction: () => Promise<void>) => {
+    if (f.isExportingReport) return;
+    f.setIsExportingReport(true);
+    try {
+      await exportAction();
+    } catch (error) {
+      f.toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Unable to export the Daybook.",
+        variant: "destructive",
+      });
+    } finally {
+      f.setIsExportingReport(false);
+    }
+  };
+  return { handleExportToExcel, handleExportDetailedToExcel, runDaybookExport };
+}

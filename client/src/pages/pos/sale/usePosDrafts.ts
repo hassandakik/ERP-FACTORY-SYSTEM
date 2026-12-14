@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { API } from "@/lib/api/endpoints";
 import { useQuery } from "@tanstack/react-query";
-import { getErrorDetails } from "@shared/errorUtils";
-import { fetchPosDraft } from "@/lib/api/posSaleReads";
-import { posText } from "@/i18n/catalog/pos";
-import type { InventoryItem, PosAutoSaveState, PosDraftItem, PosDraftSummary } from "../pos-components/posTypes";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
+import type { InventoryItem, PosAutoSaveState, PosDraftSummary } from "../pos-components/posTypes";
+import { createPosDraftLoader } from "./posDraftLoader";
 import { usePosAutosave } from "../hooks/usePosAutosave";
 import { usePosDraftMutations } from "../hooks/usePosDraftMutations";
-import type { PosCart, PosDraftsHeader, PosSettlementController } from "./posSaleContracts";
+import type { PosCart, PosDraftsHeader, PosSettlementController, PosSaleCurrency } from "./posSaleContracts";
 import type { PosSaleSession } from "./usePosSaleSession";
 import type { PosDraftsDialogProps } from "../pos-components/POSDialogs";
 
@@ -18,8 +18,10 @@ export function usePosDrafts(input: {
   cart: PosCart;
   settlement: PosSettlementController;
   inventory: InventoryItem[];
+  currency: PosSaleCurrency;
 }) {
-  const { session, cart, settlement, inventory } = input;
+  const { session, cart, settlement, inventory, currency } = input;
+  const { draftCurrency, legacyCurrencyChoices, viewRef } = useDraftMoneyView(currency, session.locations.active?.id);
   const { toast, writesDisabled, editVoucherId } = session;
   const activeLocation = session.locations.active;
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -27,17 +29,7 @@ export function usePosDrafts(input: {
   const [lastAutosaved, setLastAutosaved] = useState<Date | null>(null);
   const lastSavedFingerprintRef = useRef<string>("");
   const autoSaveInProgressRef = useRef(false);
-  const autoSaveStateRef = useRef<PosAutoSaveState>({
-    activeLocation: null,
-    rows: [],
-    notes: "",
-    isCreditSale: false,
-    paymentAccountType: "",
-    paymentAccountId: null,
-    selectedCustomerId: null,
-    currentDraftId: null,
-    saveDraftIsPending: false,
-  });
+  const autoSaveStateRef = useRef<PosAutoSaveState>(emptyAutoSaveState());
 
   const { data: drafts = [], refetch: refetchDrafts } = useQuery<PosDraftSummary[]>({
     queryKey: activeLocation ? [`${API.pos.drafts.path}?locationId=${activeLocation.id}`] : [],
@@ -45,6 +37,7 @@ export function usePosDrafts(input: {
   });
 
   const content = {
+    draftCurrency,
     rows: cart.rows,
     notes: cart.notes,
     isCreditSale: settlement.isCreditSale,
@@ -70,7 +63,8 @@ export function usePosDrafts(input: {
     saveDraftIsPending: saveDraftMutation.isPending,
   });
 
-  useAttachTodaysDraft(drafts, currentDraftId, setCurrentDraftId);
+  // In a multi-currency shop, only explicitly opened drafts may be overwritten.
+  useAttachTodaysDraft(drafts, currentDraftId, setCurrentDraftId, legacyCurrencyChoices.length === 1);
 
   usePosAutosave({
     autoSaveStateRef,
@@ -83,24 +77,19 @@ export function usePosDrafts(input: {
     disabled: writesDisabled || !!editVoucherId,
   });
 
-  const loadDraft = async (draftId: number) => {
-    try {
-      const draft = await fetchPosDraft<PosDraftSummary>(draftId);
-      applyDraft(draft, settlement, cart, inventory);
-      setCurrentDraftId(draftId);
-      setDialogOpen(false);
-      toast({
-        title: posText("pos.usePosCheckout.draftLoaded"),
-        description: posText("pos.usePosCheckout.transactionHasBeenLoadedFromDraft"),
-      });
-    } catch (error) {
-      toast({
-        title: posText("pos.usePosCheckout.loadFailed"),
-        description: getErrorDetails(error).message || "Failed to load draft",
-        variant: "destructive",
-      });
-    }
-  };
+  const loadDraft = createPosDraftLoader({
+    autoSaveInProgressRef,
+    savePending: saveDraftMutation.isPending,
+    requestedLocation: activeLocation?.id,
+    viewRef,
+    inventory,
+    cart,
+    settlement,
+    lastSavedFingerprintRef,
+    setCurrentDraftId,
+    setDialogOpen,
+    toast,
+  });
 
   /** A new sale starts unattached to any draft. */
   const resetForNewSale = () => {
@@ -113,13 +102,19 @@ export function usePosDrafts(input: {
     drafts,
     lastAutosaved,
     onOpenDialog: () => setDialogOpen(true),
-    onUpdateDraft: writesDisabled ? undefined : () => saveDraftMutation.mutate(undefined),
+    onUpdateDraft: writesDisabled
+      ? undefined
+      : () => {
+          if (!autoSaveInProgressRef.current && !saveDraftMutation.isPending) saveDraftMutation.mutate(undefined);
+        },
   };
   const dialogProps: PosDraftsDialogProps = {
     open: dialogOpen,
     onOpenChange: setDialogOpen,
     drafts,
-    onLoad: (id) => void loadDraft(id),
+    onLoad: (id, source) => void loadDraft(id, source),
+    draftCurrency,
+    legacyCurrencyChoices,
     deleteDraft: deleteDraftMutation,
     allowDraftMutations: !writesDisabled,
   };
@@ -130,10 +125,11 @@ export function usePosDrafts(input: {
 function useAttachTodaysDraft(
   drafts: PosDraftSummary[],
   currentDraftId: number | null,
-  setCurrentDraftId: (id: number) => void
+  setCurrentDraftId: (id: number) => void,
+  enabled: boolean
 ) {
   useEffect(() => {
-    if (currentDraftId !== null) return;
+    if (!enabled || currentDraftId !== null) return;
     if (!Array.isArray(drafts) || drafts.length === 0) return;
     const todayUTC = new Date().toISOString().slice(0, 10);
     const todayDraft = drafts.find((d) => {
@@ -144,53 +140,35 @@ function useAttachTodaysDraft(
       return dateObj.toISOString().slice(0, 10) === todayUTC;
     });
     if (todayDraft) setCurrentDraftId(todayDraft.id);
-  }, [currentDraftId, drafts, setCurrentDraftId]);
+  }, [currentDraftId, drafts, setCurrentDraftId, enabled]);
 }
 
-/** Puts a loaded draft's settlement, note and lines on the screen. */
-function applyDraft(
-  draft: PosDraftSummary,
-  settlement: PosSettlementController,
-  cart: PosCart,
-  inventory: InventoryItem[]
-) {
-  if (draft.paymentAccountType) settlement.setPaymentAccountType(draft.paymentAccountType);
-  if (draft.paymentAccountId) settlement.setPaymentAccountId(String(draft.paymentAccountId));
-  settlement.setIsCreditSale(draft.isCreditSale || false);
-  if (draft.isCreditSale && draft.paymentAccountId) {
-    settlement.setSelectedCustomerId(String(draft.paymentAccountId));
-  }
-  cart.setNotes(draft.notes || "");
-  cart.setRows(draftRows(draft, inventory));
+function useDraftMoneyView(currency: PosSaleCurrency, locationId: number | undefined) {
+  const { baseCurrency, displayCurrency } = useCurrencyContext();
+  const draftCurrency = { activeCurrency: currency.activeCurrency, exchangeRate: currency.exchangeRate };
+  const legacyCurrencyChoices = Array.from(
+    new Set(
+      ["USD", baseCurrency, displayCurrency]
+        .filter((code): code is string => typeof code === "string")
+        .map(normalizeAccountingCurrencyAlias)
+        .filter(isSupportedAccountingCurrency)
+    )
+  );
+  const viewRef = useRef({ draftCurrency, legacyCurrencyChoices, locationId: locationId });
+  viewRef.current = { draftCurrency, legacyCurrencyChoices, locationId: locationId };
+  return { draftCurrency, legacyCurrencyChoices, viewRef };
 }
 
-/** A draft's lines as grid rows, plus the empty line the grid always ends with. */
-function draftRows(draft: PosDraftSummary, inventory: InventoryItem[]) {
-  const rows = (Array.isArray(draft.items) ? draft.items : []).map((item: PosDraftItem, index: number) => {
-    const rate = parseFloat(String(item.rate ?? 0));
-    const inventoryItem = inventory.find((i) => i.stockItemId === item.stockItemId);
-    return {
-      id: String(index + 1),
-      itemName: item.stockItemName ?? "",
-      stockItemCode: item.stockItemCode || "",
-      stockItemId: item.stockItemId,
-      quantity: parseFloat(String(item.quantity ?? 0)),
-      rate,
-      rateUSD: rate,
-      amount: parseFloat(String(item.amount ?? 0)),
-      configuredPrice: inventoryItem?.configuredPrice,
-    };
-  });
-  rows.push({
-    id: String(rows.length + 1),
-    itemName: "",
-    stockItemCode: "",
-    stockItemId: undefined,
-    quantity: 0,
-    rate: 0,
-    rateUSD: 0,
-    amount: 0,
-    configuredPrice: undefined,
-  });
-  return rows;
+function emptyAutoSaveState(): PosAutoSaveState {
+  return {
+    activeLocation: null,
+    rows: [],
+    notes: "",
+    isCreditSale: false,
+    paymentAccountType: "",
+    paymentAccountId: null,
+    selectedCustomerId: null,
+    currentDraftId: null,
+    saveDraftIsPending: false,
+  };
 }

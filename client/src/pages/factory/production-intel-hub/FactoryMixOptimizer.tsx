@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { MaterialRow, OptimizeSuggestion, BaleProduct, Supplier } from "./FactoryMixOptimizerTypes";
 import { labelled } from "../shared/factoryA11yProps";
 import { API } from "@/lib/api/endpoints";
@@ -259,7 +259,7 @@ export default function FactoryMixOptimizer() {
                       <div>
                         <p className="text-xs text-muted-foreground">Expected Cost/Bale</p>
                         <p className="font-mono font-medium" data-testid={`text-cost-${idx}`}>
-                          {formatUsd(suggestion.expectedCostPerBale, 2)}
+                          <ViewUsd value={suggestion.expectedCostPerBale} />
                         </p>
                       </div>
                       <div>
@@ -268,7 +268,7 @@ export default function FactoryMixOptimizer() {
                           className="font-mono font-medium text-success-soft-foreground"
                           data-testid={`text-profit-${idx}`}
                         >
-                          {formatUsd(suggestion.expectedProfit, 2)}
+                          <ViewUsd value={suggestion.expectedProfit} />
                         </p>
                       </div>
                     </div>

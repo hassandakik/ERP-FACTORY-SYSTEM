@@ -7653,6 +7653,13 @@
       "status": "transaction-order-dependency",
       "rationale": "reverseStockTx in correctLinkedReceipt.ts reverses each received stock line inside one transaction: it reverses inventory by exact value, re-reads the same inventory row FOR UPDATE to verify the exact pre-receipt quantity and value, restores the cost memory through setInventoryValuationTx and posts the reversal stock movement. The scanner sees only the locked read because the writes go through service helpers, so it reports a read-only loop.",
       "orderingDependency": "The FOR UPDATE read must follow this iteration's reverseInventoryByExactValue write and precede its setInventoryValuationTx and postStockMovementTx writes on the same row; preloading the rows before the loop would verify stale pre-reversal values and drop the row lock."
+    },
+    {
+      "id": "P6D-624d4ffc7066",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Freight statement handover validates each original trade against the newly inserted audit event.",
+      "orderingDependency": "The properties_freight_handover_ok call requires the event.id returned by the immediately preceding insert, the successor account, and each original trade ID. Any false result aborts the transaction before it returns the event; this is post-mutation integrity verification, not ordinary report hydration."
     }
   ]
 }

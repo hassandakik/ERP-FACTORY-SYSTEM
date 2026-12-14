@@ -40,6 +40,16 @@ describe("ERP Daybook Excel native amounts", () => {
     expect(ws.getCell("E6").numFmt).toContain('"$"');
   });
 
+  it("exports selected local summary amounts as numeric values with matching currency", async () => {
+    await exportDaybookSummary([voucher], {
+      ...options,
+      projection: { currencyCode: "ZMW", amount: (value) => Number(value) * 20 },
+    });
+    const ws = await reopenedWorkbook();
+    expect(ws.getCell("E6").value).toBe(25005);
+    expect(ws.getCell("E6").numFmt).toContain("K");
+  });
+
   it("preserves native currency, historical USD and rate as separate numeric cells", async () => {
     const detailed = {
       ...voucher,
@@ -64,5 +74,40 @@ describe("ERP Daybook Excel native amounts", () => {
     expect(ws.getCell("I6").numFmt).toContain('"$"');
     expect(ws.getCell("K6").value).toBe(0.9201234567);
     expect(ws.getCell("K6").numFmt).not.toContain("$");
+  });
+  it("adds labelled display columns from the historical base, else USD native amounts", async () => {
+    const zmw = {
+      currencyCode: "ZMW",
+      amount: (value: string | number | null | undefined) =>
+        value === "" || value == null ? null : Number(value) * 25,
+    };
+    const detailed = {
+      ...voucher,
+      entries: [
+        { accountName: "Base", transactionCurrency: "ZMW", transactionDebitAmount: "99", baseDebitAmount: "4" },
+        { accountName: "Usd", transactionCurrency: "USD", transactionDebitAmount: 3, transactionCreditAmount: "" },
+        { accountName: "Euro", transactionCurrency: "EUR", transactionDebitAmount: "8" },
+      ],
+    };
+    const rows = (await exportDaybookDetail([detailed], {
+      operationalFiltered: true,
+      formatDisplayDate: String,
+      projection: zmw,
+    })) as Array<Record<string, unknown>>;
+    expect(rows.map((row) => [row["Display Currency"], row["Display Debit"], row["Display Credit"]])).toEqual([
+      ["ZMW", 100, null],
+      ["ZMW", 75, null],
+      ["ZMW", null, null],
+    ]);
+    const spec = download.mock.calls[0][0] as UniversalExcelWorkbookSpec;
+    expect(JSON.stringify(spec)).toContain("Operational Detail Filtered");
+  });
+
+  it("keeps the USD detail workbook without display columns", async () => {
+    const rows = (await exportDaybookDetail([voucher], {
+      ...options,
+      projection: { currencyCode: "USD", amount: (value) => Number(value) },
+    })) as Array<Record<string, unknown>>;
+    for (const row of rows) expect(row).not.toHaveProperty("Display Currency");
   });
 });

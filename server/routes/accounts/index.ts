@@ -8,6 +8,7 @@
 import type { Express } from "express";
 import { registerGoldenCoastAccountsEquityPresentation } from "./golden-coast-equity-presentation";
 import { registerAccountListRoutes } from "./all";
+import { registerGlobalLedgerRoutes } from "./globalLedgerRoutes";
 import { registerAccountPayableRoutes } from "./payables";
 import { registerAccountLedgerListRoutes } from "./all-ledger";
 import { registerAccountVoucherSidebarRoutes } from "./voucher-sidebar";
@@ -17,6 +18,7 @@ import { registerAccountWhatsappRoutes } from "./whatsapp";
 export function registerAccountRoutes(app: Express) {
   registerGoldenCoastAccountsEquityPresentation(app);
   registerAccountListRoutes(app);
+  registerGlobalLedgerRoutes(app);
   registerAccountPayableRoutes(app);
   registerAccountLedgerListRoutes(app);
   registerAccountVoucherSidebarRoutes(app);

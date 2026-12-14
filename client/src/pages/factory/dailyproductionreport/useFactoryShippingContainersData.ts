@@ -59,39 +59,16 @@ export function useFactoryShippingContainersData({
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
   });
-  const activeRows = useMemo(() => activeQuery.data?.rows ?? [], [activeQuery.data]);
+  const activeRows = useMemo(() => activeQuery.data?.rows ?? [], [activeQuery.data?.rows]);
   const isLoading = activeQuery.isLoading;
   const activeError = activeQuery.isError;
   const activeComplete = activeQuery.data?.complete === true && !activeError;
 
-  const completedQuery = useQuery<CompleteOrderList<ShippingRow>>({
-    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-complete", selectedCompany?.role),
-    queryFn: ({ signal }) => readCompleteOrderSummary<ShippingRow>(LIST_KEY + "?isDone=true&pageSize=500", signal),
-    enabled: doneExpanded && Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-    staleTime: 60_000,
-  });
-  const doneComplete = completedQuery.data?.complete === true && !completedQuery.isError;
-  const useFallback = doneExpanded && (completedQuery.isError || completedQuery.data?.complete === false);
-  const {
-    data: donePageData,
-    isLoading: donePageLoading,
-    isError: donePageError,
-  } = useQuery<DonePage>({
-    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
-    queryFn: ({ signal }) => readShippingDonePage(donePage, signal),
-    enabled: useFallback && Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-  });
-  const completeDoneRows = doneComplete ? completedQuery.data?.rows : undefined;
-  const done = useMemo(
-    () => completeDoneRows?.slice((donePage - 1) * 100, donePage * 100) ?? donePageData?.rows ?? [],
-    [completeDoneRows, donePage, donePageData?.rows]
+  const { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError } = useCompletedShippingRows(
+    selectedCompany,
+    donePage,
+    doneExpanded
   );
-  const doneTotal = completeDoneRows?.length ?? donePageData?.total ?? 0;
-  const doneTotalPages = completeDoneRows ? Math.ceil(completeDoneRows.length / 100) : (donePageData?.totalPages ?? 0);
-  const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
-  const doneError = useFallback && donePageError;
 
   const { data: trackingData = [] } = useQuery<TrackingRow[]>({
     queryKey: companyQueryKey("/api/factory/invoice-container-tracking", selectedCompany?.id, selectedCompany?.role),
@@ -228,4 +205,40 @@ export function useFactoryShippingContainersData({
     deleteRowMutation,
     handleShippingInvoiceFileChange,
   };
+}
+
+function useCompletedShippingRows(
+  selectedCompany: NonNullable<ReturnType<typeof useOptionalCompany>>["selectedCompany"] | undefined,
+  donePage: number,
+  doneExpanded: boolean
+) {
+  const completedQuery = useQuery<CompleteOrderList<ShippingRow>>({
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-complete", selectedCompany?.role),
+    queryFn: ({ signal }) => readCompleteOrderSummary<ShippingRow>(LIST_KEY + "?isDone=true&pageSize=500", signal),
+    enabled: doneExpanded && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
+    staleTime: 60_000,
+  });
+  const doneComplete = completedQuery.data?.complete === true && !completedQuery.isError;
+  const useFallback = doneExpanded && (completedQuery.isError || completedQuery.data?.complete === false);
+  const {
+    data: donePageData,
+    isLoading: donePageLoading,
+    isError: donePageError,
+  } = useQuery<DonePage>({
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
+    queryFn: ({ signal }) => readShippingDonePage(donePage, signal),
+    enabled: useFallback && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
+  });
+  const completeDoneRows = doneComplete ? completedQuery.data?.rows : undefined;
+  const done = useMemo(
+    () => completeDoneRows?.slice((donePage - 1) * 100, donePage * 100) ?? donePageData?.rows ?? [],
+    [completeDoneRows, donePage, donePageData?.rows]
+  );
+  const doneTotal = completeDoneRows?.length ?? donePageData?.total ?? 0;
+  const doneTotalPages = completeDoneRows ? Math.ceil(completeDoneRows.length / 100) : (donePageData?.totalPages ?? 0);
+  const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
+  const doneError = useFallback && donePageError;
+  return { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError };
 }

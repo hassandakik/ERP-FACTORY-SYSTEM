@@ -2,6 +2,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TestUsdCurrencyProvider } from "./testCurrencyProvider";
 import type { SackProfitMetrics, SackProfitReport } from "../../shared/retailSackProfitability";
 import { RetailSackLocationInventory } from "../../client/src/pages/retail/RetailSackLocationInventory";
 import RetailSackProfitability from "../../client/src/pages/retail/RetailSackProfitability";
@@ -126,7 +127,11 @@ function mount(
     <RetailSackProfitability basePath="/retail/inventory" />
   );
   const ui = render(element, {
-    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <TestUsdCurrencyProvider>{children}</TestUsdCurrencyProvider>
+      </QueryClientProvider>
+    ),
   });
   return { ...ui, client };
 }

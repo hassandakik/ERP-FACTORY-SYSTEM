@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { BatchRow } from "./BatchRow";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 
 export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
   const {
@@ -93,7 +93,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-warning-soft-foreground"
                   data-testid="stat-pending"
                 >
-                  {formatUsd(stats.pending, 2)}
+                  <ViewUsd value={stats.pending} />
                 </p>
               </div>
             </div>
@@ -108,7 +108,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-success-soft-foreground"
                   data-testid="stat-paid"
                 >
-                  {formatUsd(stats.paid, 2)}
+                  <ViewUsd value={stats.paid} />
                 </p>
               </div>
             </div>
@@ -145,7 +145,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 data-testid="stat-projection-total"
                 aria-live="polite"
               >
-                {projectionTotal === undefined ? "—" : formatUsd(projectionTotal, 2)}
+                {projectionTotal === undefined ? "—" : <ViewUsd value={projectionTotal} />}
               </p>
             </div>
           </>

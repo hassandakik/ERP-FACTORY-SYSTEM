@@ -56,21 +56,6 @@ const currentMonthEnd = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, "0")}`;
 };
 
-/** Pre-fills the payroll dialog from the server preview: calculated pay and advance deduction per employee. */
-function seedPayrollFromPreview(preview: PayrollPreview[]) {
-  const initialAmounts: Record<number, string> = {};
-  const initialDeductions: Record<number, string> = {};
-  const rows: Record<number, PayrollPreview> = {};
-  for (const p of preview) {
-    rows[p.employeeId] = p;
-    const pay = parseFloat(p.calculatedPay);
-    const ded = parseFloat(p.deduction);
-    initialAmounts[p.employeeId] = pay > 0 ? pay.toFixed(2) : "";
-    initialDeductions[p.employeeId] = ded > 0 ? ded.toFixed(2) : "";
-  }
-  return { rows, initialAmounts, initialDeductions };
-}
-
 function groupEmployeesByDepartment(employees: Employee[]) {
   const map: Record<string, Employee[]> = {};
   for (const e of employees) {
@@ -95,30 +80,8 @@ export function useFactoryEmployeePayrollTabState() {
   const [deductions, setDeductions] = useState<Record<number, string>>({});
   const [previewRows, setPreviewRows] = useState<Record<number, PayrollPreview>>({});
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
-  const {
-    data: directory,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: companyQueryKey(
-      API.factory.employees.path,
-      selectedCompany?.id,
-      "payroll-directory",
-      selectedCompany?.role
-    ),
-    placeholderData: () => undefined,
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) =>
-      readEmployeeDirectory<Employee>(
-        API.factory.employees.path,
-        (url) => fetch(url, { credentials: "include", signal }),
-        signal
-      ),
-  });
-  const employeesData = useMemo(() => directory?.rows.filter((e) => e.active), [directory]);
-  const employees = useMemo(() => employeesData ?? [], [employeesData]);
-  const listComplete = directory?.complete === true && !isError;
+  const { employeesData, employees, listComplete, isLoading, isError, refetch } =
+    usePayrollEmployeeDirectory(selectedCompany);
   const { isLoading: previewLoading, refetch: refetchPreview } = useQuery<{ preview: PayrollPreview[] }>({
     queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
     queryFn: async () => {
@@ -141,7 +104,8 @@ export function useFactoryEmployeePayrollTabState() {
   const loadPreview = async () => {
     if (!selectedCompany?.id) return;
     const { data } = await refetchPreview();
-    const { rows, initialAmounts, initialDeductions } = seedPayrollFromPreview(data?.preview || []);
+    const preview = data?.preview || [];
+    const { rows, initialAmounts, initialDeductions } = indexPayrollPreview(preview);
     setPreviewRows(rows);
     setAmounts(initialAmounts);
     setDeductions(initialDeductions);
@@ -245,4 +209,46 @@ export function useFactoryEmployeePayrollTabState() {
     totalMonthlyBase,
     totalNet,
   };
+}
+
+function indexPayrollPreview(preview: PayrollPreview[]) {
+  const initialAmounts: Record<number, string> = {};
+  const initialDeductions: Record<number, string> = {};
+  const rows: Record<number, PayrollPreview> = {};
+  for (const p of preview) {
+    rows[p.employeeId] = p;
+    const pay = parseFloat(p.calculatedPay);
+    const ded = parseFloat(p.deduction);
+    initialAmounts[p.employeeId] = pay > 0 ? pay.toFixed(2) : "";
+    initialDeductions[p.employeeId] = ded > 0 ? ded.toFixed(2) : "";
+  }
+  return { rows, initialAmounts, initialDeductions };
+}
+
+function usePayrollEmployeeDirectory(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"]) {
+  const {
+    data: directory,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: companyQueryKey(
+      API.factory.employees.path,
+      selectedCompany?.id,
+      "payroll-directory",
+      selectedCompany?.role
+    ),
+    placeholderData: () => undefined,
+    enabled: Boolean(selectedCompany?.id),
+    queryFn: ({ signal }) =>
+      readEmployeeDirectory<Employee>(
+        API.factory.employees.path,
+        (url) => fetch(url, { credentials: "include", signal }),
+        signal
+      ),
+  });
+  const employeesData = useMemo(() => directory?.rows.filter((e) => e.active), [directory]);
+  const listComplete = directory?.complete === true && !isError;
+  const employees = useMemo(() => employeesData ?? [], [employeesData]);
+  return { employeesData, employees, listComplete, isLoading, isError, refetch };
 }

@@ -3,7 +3,8 @@ import { offloadItemDisplayName } from "@shared/offloadItemSort";
 import { ExternalLink, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChargeRow, formatAmount, formatNumber } from "./OffloadDetailChargeRow";
+import { ChargeRow, formatNumber } from "./OffloadDetailChargeRow";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { OffloadDetailData } from "@/pages/offload-detail/OffloadDetailChargeRow";
 import type { useOffloadDetailData } from "./useOffloadDetailData";
 import type { useOffloadDetailTotals } from "./useOffloadDetailTotals";
@@ -58,6 +59,7 @@ export function OffloadDetailItemsAndCharges({
   displayOffloadTotal: number;
   navigate: ReturnType<typeof useOffloadDetailData>["navigate"];
 }) {
+  const formatAmount = useCompactDisplayUsdFormatter();
   const itemHeaders = useLoadedTableColumnMenus(
     sortedItems,
     offloadItemColumns,
@@ -253,25 +255,37 @@ export function OffloadDetailItemsAndCharges({
         </div>
       </div>
 
-      <div className="border rounded-md p-4 flex items-center justify-between bg-muted/20">
-        <div>
-          <p className="text-sm text-muted-foreground">{copy.originalGrand}</p>
-          <p className="text-2xl font-semibold font-mono mt-0.5">{formatAmount(itemsTotal)}</p>
-          {offload.linkedReceipt &&
-            offload.liveLandedValue != null &&
-            Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (
-              <p className="mt-2 text-sm">Current landed total: {formatAmount(Number(offload.liveLandedValue))}</p>
-            )}
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => navigate(`/containers/${offload.containerId}`)}
-          data-testid="button-goto-container"
-        >
-          <ExternalLink className="w-4 h-4 me-2" />
-          Open Container
-        </Button>
-      </div>
+      <OffloadGrandSummary {...{ offload, copy, itemsTotal, navigate }} />
     </>
+  );
+}
+
+function OffloadGrandSummary({
+  offload,
+  copy,
+  itemsTotal,
+  navigate,
+}: Pick<Parameters<typeof OffloadDetailItemsAndCharges>[0], "offload" | "copy" | "itemsTotal" | "navigate">) {
+  const formatAmount = useCompactDisplayUsdFormatter();
+  return (
+    <div className="border rounded-md p-4 flex items-center justify-between bg-muted/20">
+      <div>
+        <p className="text-sm text-muted-foreground">{copy.originalGrand}</p>
+        <p className="text-2xl font-semibold font-mono mt-0.5">{formatAmount(itemsTotal)}</p>
+        {offload.linkedReceipt &&
+          offload.liveLandedValue != null &&
+          Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (
+            <p className="mt-2 text-sm">Current landed total: {formatAmount(Number(offload.liveLandedValue))}</p>
+          )}
+      </div>
+      <Button
+        variant="outline"
+        onClick={() => navigate(`/containers/${offload.containerId}`)}
+        data-testid="button-goto-container"
+      >
+        <ExternalLink className="w-4 h-4 me-2" />
+        Open Container
+      </Button>
+    </div>
   );
 }

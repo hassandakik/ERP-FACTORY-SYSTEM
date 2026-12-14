@@ -2,7 +2,8 @@ import { BadgeCheck, Boxes, FileCheck2, FileText, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CustomerOrder } from "./types";
 import { cn } from "@/lib/utils";
-import { formatUsd as formatUsdAmount } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { formatNumber } from "@/lib/format/numbers";
 
 const fmtNum = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
@@ -69,10 +70,7 @@ function Card({
   );
 }
 
-const formatUsd = (orders: CustomerOrder[]) => {
-  const amount = orders.reduce((sum, order) => sum + num(order.grandTotal), 0);
-  return formatUsdAmount(amount, 2);
-};
+const sumOrderValues = (orders: CustomerOrder[]) => orders.reduce((sum, order) => sum + num(order.grandTotal), 0);
 
 function caption(orders: CustomerOrder[]) {
   const bales = orders.reduce((total, order) => total + num(order.totalQtyBales), 0);
@@ -88,11 +86,13 @@ export function InvoiceDashboardMetrics({
   orders: CustomerOrder[];
   hideTotalsUsd: boolean;
 }) {
+  const projection = useUsdReportProjection();
+  const formatOrderValue = (rows: CustomerOrder[]) => formatProjectedUsd(projection, sumOrderValues(rows), 2);
   const loading = orders.filter((order) => order.status === "LOADING");
   const verified = orders.filter((order) => order.status === "VERIFIED" || order.status === "PENDING_VERIFICATION");
   const finalized = orders.filter((order) => order.status === "FINALIZED");
   // Financial amounts follow the same visible order set and respect the USD visibility toggle.
-  const displayValue = (statusOrders: CustomerOrder[]) => (hideTotalsUsd ? undefined : formatUsd(statusOrders));
+  const displayValue = (statusOrders: CustomerOrder[]) => (hideTotalsUsd ? undefined : formatOrderValue(statusOrders));
 
   return (
     <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 2xl:grid-cols-5" aria-label="Invoice summary metrics">
@@ -131,8 +131,8 @@ export function InvoiceDashboardMetrics({
       {!hideTotalsUsd && (
         <Card
           label="Total value"
-          value={formatUsd(orders)}
-          caption="Visible orders · USD"
+          value={formatOrderValue(orders)}
+          caption={`Visible orders · ${projection.currencyCode}`}
           icon={<Wallet className="h-5 w-5" />}
           tone="cyan"
         />

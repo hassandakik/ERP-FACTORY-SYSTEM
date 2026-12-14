@@ -13,6 +13,7 @@ import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+import { apiRequest } from "@/lib/queryClient";
 
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { closingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
@@ -63,8 +64,7 @@ export default function ClosingStockDetail() {
   const { data, isLoading, isError, refetch } = useQuery<ClosingStockDetailData>({
     queryKey: ["/api/reports/closing-stock-summary", groupId, "items", selectedCompany?.id],
     queryFn: async () => {
-      const response = await fetch(`/api/reports/closing-stock-summary/${groupId}/items`, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch closing stock items");
+      const response = await apiRequest("GET", `/api/reports/closing-stock-summary/${groupId}/items`);
       return response.json();
     },
     enabled: !!selectedCompany?.id && !!groupId,

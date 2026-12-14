@@ -1,27 +1,20 @@
+import { ERP_PHONE_LAYOUT_QUERY } from "@/hooks/use-erp-phone-layout";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ExcelDataTable, type ExcelColumn, type ScopedHeaderState } from "./data-table-excel";
-import { ERP_PHONE_LAYOUT_QUERY } from "@/lib/breakpoints";
 
 const viewport = { phone: false };
-// Drive the real phone-layout hook through the media query it reads.
-const realMatchMedia = window.matchMedia;
 beforeEach(() => {
-  window.matchMedia = ((query: string) => ({
+  vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
     media: query,
-    onchange: null,
     addEventListener: () => {},
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as typeof window.matchMedia;
-});
-afterEach(() => {
-  window.matchMedia = realMatchMedia;
+  }));
 });
 
 const rows = [
@@ -66,6 +59,7 @@ function harness(node: React.ReactNode) {
 afterEach(() => {
   cleanup();
   viewport.phone = false;
+  vi.unstubAllGlobals();
 });
 
 describe("shared ExcelDataTable", () => {

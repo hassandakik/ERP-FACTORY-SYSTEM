@@ -1,5 +1,5 @@
 import type { CSSProperties, RefObject } from "react";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatQuantity } from "@/lib/formatNumber";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { mixBatchTargetTranslation } from "@/i18n/mixBatchCategoryTargetTranslations";
@@ -20,8 +20,6 @@ interface MixBatchWhatsAppPreviewProps {
   allocations: Record<string, number> | null;
 }
 
-const formatMoney = (n: number): string => formatUsd(n, 2);
-const formatRate = (n: number): string => formatUsd(n, 4);
 const cell: CSSProperties = { padding: "8px 6px", borderBottom: "1px solid #334155" };
 
 /**
@@ -38,6 +36,9 @@ export function MixBatchWhatsAppPreview({
   suppliers,
   allocations,
 }: MixBatchWhatsAppPreviewProps) {
+  const displayAmount = useDisplayUsdFormatter();
+  const formatMoney = (n: number) => displayAmount(n, 2);
+  const formatRate = (n: number) => displayAmount(n, 4);
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof mixBatchTargetTranslation>[0], values?: Record<string, string | number>) =>
     mixBatchTargetTranslation(key, language, values);
@@ -186,34 +187,7 @@ export function MixBatchWhatsAppPreview({
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
-                <tr style={{ backgroundColor: "#293548", fontWeight: 800 }}>
-                  <td style={cell}>{tr("total")}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{formatQuantity(actualTotal)}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>
-                    {formatRate(actualTotal > 0 ? historicalTotal / actualTotal : 0)}
-                  </td>
-                  <td style={{ ...cell, textAlign: "right" }}>{formatMoney(historicalTotal)}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{hasTargets ? formatQuantity(targetTotal) : "—"}</td>
-                  <td
-                    style={{
-                      ...cell,
-                      textAlign: "right",
-                      fontWeight: 800,
-                      color:
-                        delta === null
-                          ? "#94a3b8"
-                          : delta < -0.0005
-                            ? "#f87171"
-                            : delta > 0.0005
-                              ? "#4ade80"
-                              : "#f9fafb",
-                    }}
-                  >
-                    {delta === null ? "—" : delta > 0 ? "+" + formatQuantity(delta) : formatQuantity(delta)}
-                  </td>
-                </tr>
-              </tfoot>
+              <MixBatchCategoryTotals {...{ actualTotal, historicalTotal, hasTargets, targetTotal, delta }} />
             </table>
           </section>
         );
@@ -231,5 +205,47 @@ export function MixBatchWhatsAppPreview({
         {!allocations && " " + tr("planMissing")}
       </div>
     </div>
+  );
+}
+
+function MixBatchCategoryTotals({
+  actualTotal,
+  historicalTotal,
+  hasTargets,
+  targetTotal,
+  delta,
+}: {
+  actualTotal: number;
+  historicalTotal: number;
+  hasTargets: boolean;
+  targetTotal: number;
+  delta: number | null;
+}) {
+  const displayAmount = useDisplayUsdFormatter();
+  const formatMoney = (n: number) => displayAmount(n, 2);
+  const formatRate = (n: number) => displayAmount(n, 4);
+  const { language } = useApplicationLanguage();
+  return (
+    <tfoot>
+      <tr style={{ backgroundColor: "#293548", fontWeight: 800 }}>
+        <td style={cell}>{mixBatchTargetTranslation("total", language)}</td>
+        <td style={{ ...cell, textAlign: "right" }}>{formatQuantity(actualTotal)}</td>
+        <td style={{ ...cell, textAlign: "right" }}>
+          {formatRate(actualTotal > 0 ? historicalTotal / actualTotal : 0)}
+        </td>
+        <td style={{ ...cell, textAlign: "right" }}>{formatMoney(historicalTotal)}</td>
+        <td style={{ ...cell, textAlign: "right" }}>{hasTargets ? formatQuantity(targetTotal) : "—"}</td>
+        <td
+          style={{
+            ...cell,
+            textAlign: "right",
+            fontWeight: 800,
+            color: delta === null ? "#94a3b8" : delta < -0.0005 ? "#f87171" : delta > 0.0005 ? "#4ade80" : "#f9fafb",
+          }}
+        >
+          {delta === null ? "—" : delta > 0 ? "+" + formatQuantity(delta) : formatQuantity(delta)}
+        </td>
+      </tr>
+    </tfoot>
   );
 }

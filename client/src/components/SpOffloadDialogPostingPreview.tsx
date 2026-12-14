@@ -1,7 +1,7 @@
 // Extracted from ./SpOffloadDialog.tsx
 import { Badge } from "@/components/ui/badge";
 import { FileText, TrendingDown, TrendingUp, Building2 } from "lucide-react";
-import { fmt2 } from "./SpOffloadLandedCharges";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
 
@@ -17,30 +17,7 @@ export function SpOffloadDialogPostingPreview({
   return (
     <>
       {sp.freshStartOtw ? (
-        <div
-          className="rounded-md border border-border bg-muted/20 p-3 space-y-2"
-          data-testid="fresh-start-phase8-offload-preview"
-        >
-          <p className="text-sm font-medium">Golden Coast Phase 8 — Accounting Preview</p>
-          <p className="text-xs text-muted-foreground">
-            One balanced journal transfers the existing Goods OTW amount into stock. Invoice freight and discount are
-            already included; no supplier or clearing charge is created again.
-          </p>
-          <div className="flex justify-between text-sm">
-            <span>Dr Stock on Floor</span>
-            <strong>{fmt2(costs.totalFinalCost)}</strong>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span>Cr Goods OTW</span>
-            <strong>{fmt2(costs.invoiceTotal)}</strong>
-          </div>
-          {costs.activeCharges.length > 0 && (
-            <div className="flex justify-between text-sm">
-              <span>Cr selected bank — additional charges only</span>
-              <strong>{fmt2(costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0))}</strong>
-            </div>
-          )}
-        </div>
+        <FreshStartOffloadPreview costs={costs} />
       ) : (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
@@ -75,11 +52,11 @@ export function SpOffloadDialogPostingPreview({
                     Dr
                   </Badge>
                 </span>
-                <span className="text-end tabular-nums font-semibold">{fmt2(costs.invoiceTotal)}</span>
+                <ViewUsdText className="text-end tabular-nums font-semibold" value={costs.invoiceTotal} />
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
                 <span className="min-w-0 wrap-anywhere ps-4">{costs.otwAcct?.name ?? "Goods OTW"} (Cr)</span>
-                <span className="text-end tabular-nums">{fmt2(costs.invoiceTotal)}</span>
+                <ViewUsdText className="text-end tabular-nums" value={costs.invoiceTotal} />
               </div>
             </div>
           </div>
@@ -104,13 +81,13 @@ export function SpOffloadDialogPostingPreview({
                     Dr
                   </Badge>
                 </span>
-                <span className="text-end tabular-nums font-semibold">{fmt2(costs.totalFinalCost)}</span>
+                <ViewUsdText className="text-end tabular-nums font-semibold" value={costs.totalFinalCost} />
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
                 <span className="min-w-0 wrap-anywhere ps-4">
                   {costs.costClrAcct?.name ?? "SP Cost Clearing"} — base supplier cost (Cr)
                 </span>
-                <span className="text-end tabular-nums">{fmt2(costs.totalBaseCost)}</span>
+                <ViewUsdText className="text-end tabular-nums" value={costs.totalBaseCost} />
               </div>
               {costs.invoiceCharges.map((c) => (
                 <div
@@ -120,7 +97,7 @@ export function SpOffloadDialogPostingPreview({
                   <span className="min-w-0 wrap-anywhere ps-4">
                     {costs.costClrAcct?.name ?? "Cost Clearing"} (Cr) — {c.description}
                   </span>
-                  <span className="text-end tabular-nums">{fmt2(c.amountUsd)}</span>
+                  <ViewUsdText className="text-end tabular-nums" value={c.amountUsd} />
                 </div>
               ))}
               {costs.activeCharges.map((c, idx) => {
@@ -151,7 +128,7 @@ export function SpOffloadDialogPostingPreview({
                     <span className="min-w-0 wrap-anywhere ps-4">
                       {creditLabel} (Cr){c.description ? ` — ${c.description}` : ""}
                     </span>
-                    <span className="text-end tabular-nums">{fmt2(amt)}</span>
+                    <ViewUsdText className="text-end tabular-nums" value={amt} />
                   </div>
                 );
               })}
@@ -190,7 +167,7 @@ export function SpOffloadDialogPostingPreview({
                         {c.description ? <span className="text-muted-foreground ms-1">— {c.description}</span> : null}
                       </span>
                       <span className="text-end tabular-nums font-semibold">
-                        {fmt2(parseFloat(c.amountUsd || "0"))}
+                        <ViewUsd value={parseFloat(c.amountUsd || "0")} />
                       </span>
                     </div>
                   );
@@ -202,7 +179,7 @@ export function SpOffloadDialogPostingPreview({
                       excluded from Net Position
                     </Badge>
                   </span>
-                  <span className="text-end tabular-nums">{fmt2(costs.totalAgentCharges)}</span>
+                  <ViewUsdText className="text-end tabular-nums" value={costs.totalAgentCharges} />
                 </div>
               </div>
             </div>
@@ -210,5 +187,36 @@ export function SpOffloadDialogPostingPreview({
         </div>
       )}
     </>
+  );
+}
+
+function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
+  return (
+    <div
+      className="rounded-md border border-border bg-muted/20 p-3 space-y-2"
+      data-testid="fresh-start-phase8-offload-preview"
+    >
+      <p className="text-sm font-medium">Golden Coast Phase 8 — Accounting Preview</p>
+      <p className="text-xs text-muted-foreground">
+        One balanced journal transfers the existing Goods OTW amount into stock. Invoice freight and discount are
+        already included; no supplier or clearing charge is created again.
+      </p>
+      <div className="flex justify-between text-sm">
+        <span>Dr Stock on Floor</span>
+        <ViewUsdText as="strong" value={costs.totalFinalCost} />
+      </div>
+      <div className="flex justify-between text-sm">
+        <span>Cr Goods OTW</span>
+        <ViewUsdText as="strong" value={costs.invoiceTotal} />
+      </div>
+      {costs.activeCharges.length > 0 && (
+        <div className="flex justify-between text-sm">
+          <span>Cr selected bank — additional charges only</span>
+          <strong>
+            <ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} />
+          </strong>
+        </div>
+      )}
+    </div>
   );
 }

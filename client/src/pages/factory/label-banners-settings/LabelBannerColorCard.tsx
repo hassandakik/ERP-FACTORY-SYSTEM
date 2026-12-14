@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { confirmAction } from "@/components/ConfirmHost";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
+import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
 import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
 
 type BannerState = ReturnType<typeof useLabelBannersSettingsState>;
@@ -144,17 +145,17 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
   return (
     <div className="relative rounded-md overflow-hidden border bg-muted h-20 flex items-center justify-center">
       {c.hasCustom ? (
-      <img
-        key={ts}
-        src={getLabelBannerImageUrl(c.slug, c.lastModified)}
-        alt={`${c.label} banner`}
-        className="w-full h-full object-cover"
-        loading="lazy"
-        onError={(e) => {
-          (e.target as HTMLImageElement).style.display = "none";
-        }}
-        data-testid={`img-banner-preview-${c.slug}`}
-      />
+        <img
+          key={ts}
+          src={getLabelBannerImageUrl(c.slug, c.lastModified)}
+          alt={`${c.label} banner`}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={(e) => {
+            (e.target as HTMLImageElement).style.display = "none";
+          }}
+          data-testid={`img-banner-preview-${c.slug}`}
+        />
       ) : (
         <span className="text-xs text-muted-foreground">No image uploaded</span>
       )}
@@ -174,17 +175,8 @@ function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boole
   async function handleDownload() {
     setDownloading(true);
     try {
-      // Download the full-resolution image, never the small preview thumbnail.
-      const response = await fetch(getLabelBannerImageUrl(c.slug, c.lastModified) + "&download=1", {
-        credentials: "include",
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`Image unavailable (${response.status})`);
-      const blob = await response.blob();
-      const extension =
-        blob.type === "image/jpeg" ? "jpg" : blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : null;
-      if (!extension || !blob.size) throw new Error("The server did not return a valid banner image.");
-      downloadBlob(blob, `hmd-${c.slug}.${extension}`);
+      const { blob, filename } = await fetchLabelBannerImage(c.slug, c.lastModified);
+      downloadBlob(blob, filename);
     } catch (error) {
       toast({
         title: "Banner download failed",
@@ -266,7 +258,13 @@ function BannerUploadControls({
           variant="ghost"
           disabled={isBusy}
           onClick={async () => {
-            if (await confirmAction({ title: "Remove uploaded banner image?", confirmText: "Remove image", tone: "destructive" })) {
+            if (
+              await confirmAction({
+                title: "Remove uploaded banner image?",
+                confirmText: "Remove image",
+                tone: "destructive",
+              })
+            ) {
               revertMutation.mutate(c.slug);
             }
           }}
