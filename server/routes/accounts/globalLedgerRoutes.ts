@@ -2,10 +2,10 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
 import { storage } from "../../storage";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { globalLedgerAccountKey, isGlobalLedgerCompanyType, parseGlobalLedgerAccountKey } from "@shared/globalLedgerPolicy";
+import { globalLedgerAccountKey, isGlobalLedgerCompanyType, isGlobalLedgerGroupId, parseGlobalLedgerAccountKey } from "@shared/globalLedgerPolicy";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { readSharedGlobalLedgerPins, setSharedGlobalLedgerPin } from "../../services/globalLedgerPins";
+import { changeSharedGlobalLedgerGroup, changeSharedGlobalLedgerPin, readSharedGlobalLedgerSelections } from "../../services/globalLedgerPins";
 import { loadAccountListBalances } from "./loadAccountListBalances";
 import { buildAccountListEntries } from "./buildAccountListEntries";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
@@ -43,12 +43,24 @@ function canManagePins(req: Request): boolean {
     !hasRolePermission(role, "restricted.create_only");
 }
 
+const accountKeySchema = z.string().max(80).refine(value => parseGlobalLedgerAccountKey(value)?.key === value, "Invalid account key");
+const groupIdSchema = z.string().refine(isGlobalLedgerGroupId, "Invalid group ID");
+const groupNameSchema = z.string().trim().min(1).max(80);
 const pinInput = {
   query: emptyQuery,
-  body: z.strictObject({
-    accountKey: z.string().max(80).refine(value => parseGlobalLedgerAccountKey(value)?.key === value, "Invalid account key"),
-    pinned: z.boolean(),
-  }),
+  body: z.strictObject({ accountKey: accountKeySchema, pinned: z.boolean(), groupId: groupIdSchema.nullable().optional() }),
+} satisfies RequestSchemas;
+const movePinInput = {
+  query: emptyQuery,
+  body: z.strictObject({ accountKey: accountKeySchema, groupId: groupIdSchema.nullable() }),
+} satisfies RequestSchemas;
+const groupInput = {
+  query: emptyQuery,
+  body: z.discriminatedUnion("action", [
+    z.strictObject({ action: z.literal("create"), name: groupNameSchema }),
+    z.strictObject({ action: z.literal("rename"), groupId: groupIdSchema, name: groupNameSchema }),
+    z.strictObject({ action: z.literal("remove"), groupId: groupIdSchema }),
+  ]),
 } satisfies RequestSchemas;
 
 async function allowed(req: Request): Promise<boolean> {
@@ -133,14 +145,18 @@ export function registerGlobalLedgerRoutes(app: Express) {
     try {
       const accessible = await accessibleFromActive(req);
       if (!accessible) return deny(res);
-      const candidates = (await readSharedGlobalLedgerPins()).filter(pin => accessible.has(pin.companyId));
+      const { pins, groups } = await readSharedGlobalLedgerSelections();
+      const candidates = pins.flatMap(pin => {
+        const identity = parseGlobalLedgerAccountKey(pin.accountKey);
+        return identity && accessible.has(identity.companyId) ? [{ pin, companyId: identity.companyId }] : [];
+      });
       const authorized = new Set<number>();
       for (const id of new Set(candidates.map(pin => pin.companyId))) {
         // The list is shared, but membership by itself never grants accounting
         // visibility. Apply the same source role and field permissions as statements.
         if (await withSource(req, id, accessible, {}, async () => true)) authorized.add(id);
       }
-      return res.json({ pins: candidates.filter(pin => authorized.has(pin.companyId)).map(pin => pin.key).sort() });
+      return res.json({ pins: candidates.filter(pin => authorized.has(pin.companyId)).map(item => item.pin), groups });
     } catch (error) { return fail(res, error); }
   });
 
@@ -149,7 +165,7 @@ export function registerGlobalLedgerRoutes(app: Express) {
     try {
       const accessible = await accessibleFromActive(req);
       if (!accessible || !canManagePins(req)) return deny(res);
-      const { accountKey, pinned } = validatedInput(req, pinInput).body;
+      const { accountKey, pinned, groupId } = validatedInput(req, pinInput).body;
       const pin = parseGlobalLedgerAccountKey(accountKey)!;
       const result = await withSource(req, pin.companyId, accessible, { balanceBasis: "book" }, async scoped => {
         if (!canManagePins(scoped)) return "denied";
@@ -163,12 +179,37 @@ export function registerGlobalLedgerRoutes(app: Express) {
         }
         // Removing a shared pin removes its display setting only, including
         // when the source account has already been archived.
-        await setSharedGlobalLedgerPin(accountKey, pinned);
-        return "saved";
+        return changeSharedGlobalLedgerPin(accountKey, { pinned, groupId });
       });
       if (result === null || result === "denied") return deny(res);
+      if (result === "missing-group") return res.status(404).json({ message: "This group no longer exists." });
       if (result === "missing") return res.status(404).json({ message: "Account is not available in this company." });
       return res.json({ accountKey, pinned, success: true });
+    } catch (error) { return fail(res, error); }
+  });
+
+  app.patch("/api/global-ledger/pins", requireAuth, validateRequest(movePinInput), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      const accessible = await accessibleFromActive(req);
+      if (!accessible || !canManagePins(req)) return deny(res);
+      const { accountKey, groupId } = validatedInput(req, movePinInput).body;
+      const pin = parseGlobalLedgerAccountKey(accountKey)!;
+      const result = await withSource(req, pin.companyId, accessible, {}, async scoped =>
+        canManagePins(scoped) ? changeSharedGlobalLedgerPin(accountKey, { groupId }) : "denied");
+      if (result === null || result === "denied") return deny(res);
+      if (result !== "saved") return res.status(404).json({ message: result === "missing-group" ? "This group no longer exists." : "This account is no longer on the Global Ledger." });
+      return res.json({ success: true });
+    } catch (error) { return fail(res, error); }
+  });
+
+  app.put("/api/global-ledger/groups", requireAuth, validateRequest(groupInput), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      if (!(await accessibleFromActive(req)) || !canManagePins(req)) return deny(res);
+      const result = await changeSharedGlobalLedgerGroup(validatedInput(req, groupInput).body);
+      if (result === "missing") return res.status(404).json({ message: "This group no longer exists." });
+      return res.json({ success: true });
     } catch (error) { return fail(res, error); }
   });
 

@@ -101,7 +101,7 @@ export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
   { match: "/api/transporter-statement", topics: ACCOUNTING },
   { match: "/api/transporter-entry-due-dates", topics: ACCOUNTING },
   { match: "/api/agent-accounts", topics: ACCOUNTING_REFERENCE },
-  { match: "/api/global-ledger/pins", topics: ACCOUNTING_REFERENCE },
+  { match: "/api/global-ledger", topics: ACCOUNTING_REFERENCE },
   { match: "/api/freight-accounts", topics: ACCOUNTING_REFERENCE },
   { match: "/api/intercompany-links", topics: ACCOUNTING_REFERENCE },
   { match: "/api/dashboard-cash-accounts", topics: DASHBOARD_ACCOUNTING },

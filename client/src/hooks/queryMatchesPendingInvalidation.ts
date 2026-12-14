@@ -67,7 +67,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/transporter-statement",
     "/api/transporter-entry",
     "/api/agent-accounts",
-    "/api/global-ledger/pins",
+    "/api/global-ledger",
     "/api/freight-accounts",
     "/api/intercompany",
     "/api/inter-company",
