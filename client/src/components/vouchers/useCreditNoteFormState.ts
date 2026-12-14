@@ -18,6 +18,7 @@ import {
   type StockItem,
 } from "./CreditNoteTabTypes";
 import { API } from "@/lib/api/endpoints";
+import { apiRequest } from "@/lib/queryClient";
 
 export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVoucherId"]) {
   const { toast } = useToast();
@@ -98,9 +99,12 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
         toCurrency: "ZMW",
         asOf: noteDate,
       });
-      const res = await fetch("/api/exchange-rates/latest?" + query.toString(), { credentials: "include" });
-      if (!res.ok) return null;
-      return res.json();
+      try {
+        const res = await apiRequest("GET", "/api/exchange-rates/latest?" + query.toString());
+        return res.json();
+      } catch {
+        return null;
+      }
     },
     enabled: !!selectedCompany?.id && noteCurrency === "ZMW" && !isEditMode && !!noteDate,
     staleTime: 0,
