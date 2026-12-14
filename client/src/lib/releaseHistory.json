@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a read-only audit of customer-specific (per-company/contract/date) logic in core: records that currency and Golden Coast handling are already correctly data-driven, and documents the remaining hardcoded tenant literals with a safe/risky disposition for the area owner. Documentation only; no code or posting behavior changed."
+    ]
+  },
+  {
     "version": "3.0.3",
     "date": "2026-12-14",
     "changes": [
