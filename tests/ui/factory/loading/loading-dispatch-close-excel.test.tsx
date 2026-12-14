@@ -100,7 +100,7 @@ describe("Dispatch close: no-cost Excel prompt", () => {
       { method: "POST", path: `${TRIP_URL}/close`, body: { confirm: true, fingerprint: "fp-close-1" } },
     ]);
     expect(download.click).toHaveBeenCalledOnce();
-    expect(download.click.mock.instances[0].getAttribute("download")).toMatch(/\.xlsx$/);
+    expect((download.click.mock.instances[0] as HTMLAnchorElement).getAttribute("download")).toMatch(/\.xlsx$/);
 
     const bytes = await readBlob(download.receive.mock.calls[0][0]);
     const workbook = new ExcelJS.Workbook();

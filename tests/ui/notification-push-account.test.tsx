@@ -2,7 +2,7 @@ import React from "react";
 import { createHash, webcrypto } from "node:crypto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@/lib/queryClient", () => ({
   apiRequest: async (method: string, url: string, body: unknown) => {
@@ -35,7 +35,8 @@ let client: QueryClient;
 let browserSubscription: PushSubscription | null;
 let deviceHashes: string[];
 let subscribeResponse: number;
-let network: ReturnType<typeof vi.fn>;
+type NetworkFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+let network: Mock<NetworkFn>;
 let subscribe: ReturnType<typeof vi.fn>;
 let permissionPrompt: ReturnType<typeof vi.fn>;
 
@@ -44,7 +45,7 @@ function json(body: unknown, status = 200) {
 }
 
 function makeSubscription(subscriptionEndpoint = endpoint): PushSubscription {
-  const subscription = {
+  const subscription: Partial<PushSubscription> = {
     endpoint: subscriptionEndpoint,
     unsubscribe: async () => {
       if (browserSubscription === subscription) browserSubscription = null;
@@ -54,8 +55,8 @@ function makeSubscription(subscriptionEndpoint = endpoint): PushSubscription {
       endpoint: subscriptionEndpoint,
       keys: { p256dh: vapidKey, auth: Buffer.alloc(16, 1).toString("base64url") },
     }),
-  } as PushSubscription;
-  return subscription;
+  };
+  return subscription as PushSubscription;
 }
 
 function signIn(id: string) {
@@ -113,7 +114,7 @@ beforeEach(() => {
     configurable: true,
     value: { getRegistration: async () => registration, ready: Promise.resolve(registration) },
   });
-  network = vi.fn(async (input: RequestInfo | URL) => {
+  network = vi.fn<NetworkFn>(async (input) => {
     const url = String(input);
     if (url === "/api/notifications/push/config") return json({ enabled: true, publicKey: vapidKey });
     if (url === "/api/notifications/push/devices") {
@@ -131,7 +132,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   client.clear();
-  delete (navigator as Partial<Navigator>).serviceWorker;
+  Reflect.deleteProperty(navigator, "serviceWorker");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

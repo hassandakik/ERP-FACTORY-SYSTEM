@@ -262,8 +262,10 @@ describe("GET /api/factory/raw-stock/history/:supplierId", () => {
     const res = await agent.get(`/api/factory/raw-stock/history/${supplierAId}`);
     expect(res.status).toBe(200);
     const batchEntry =
-      (res.body.entries || res.body.timeline || res.body).find?.((entry: any) => entry.batchId === batch.id) ??
-      (Array.isArray(res.body) ? res.body.find((entry: any) => entry.batchId === batch.id) : undefined);
+      (res.body.entries || res.body.timeline || res.body).find?.(
+        (entry: { batchId: number }) => entry.batchId === batch.id
+      ) ??
+      (Array.isArray(res.body) ? res.body.find((entry: { batchId: number }) => entry.batchId === batch.id) : undefined);
     expect(batchEntry).toBeTruthy();
     expect(batchEntry.costPerKg).toBeCloseTo(0.4, 4);
   });

@@ -207,7 +207,7 @@ describe("promotion storage", () => {
         },
         userId
       );
-      expect(later.description).toBe("Next month");
+      expect((later as RetailPromotionRow & { description?: string | null }).description).toBe("Next month");
       const old = await createRetailPromotion(
         companyId,
         { ...base, name: "Old", endsAt: "2026-01-01T00:00:00Z" },

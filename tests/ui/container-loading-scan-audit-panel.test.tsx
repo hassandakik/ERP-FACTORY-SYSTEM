@@ -47,7 +47,7 @@ const BALES: TestBale[] = [
 
 function buildModel(bales: TestBale[] = BALES): FactoryContainerLoadingScanModel {
   return {
-    tr: (key: any, params?: Record<string, string | number>) => translateFactoryContainerLoadingText(key, "en", params),
+    tr: (key: Parameters<typeof translateFactoryContainerLoadingText>[0], params?: Record<string, string | number>) => translateFactoryContainerLoadingText(key, "en", params),
     orderId: 77,
     bales,
     totalWeight: bales.reduce((sum, bale) => sum + Number(bale.weight || 0), 0),

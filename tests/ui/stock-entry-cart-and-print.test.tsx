@@ -106,7 +106,7 @@ describe("Factory stock entry", () => {
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(
-          ([, init]) => String((init as RequestInit | undefined)?.method).toUpperCase() === "POST"
+          ([, init]: unknown[]) => String((init as RequestInit | undefined)?.method).toUpperCase() === "POST"
         )
       ).toBe(true)
     );

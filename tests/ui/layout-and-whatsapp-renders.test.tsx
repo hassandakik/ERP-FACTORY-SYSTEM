@@ -18,7 +18,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { resolveWhatsAppPrompt, type WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import { renderWithProviders } from "./helpers";
+import type { JournalFormDialogs as JournalFormDialogsComponent } from "@/pages/vouchers/journalform/JournalFormDialogs";
+import { stubAs } from "../helpers/typed-stub-g1";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
+
+type JournalFormDialogsModel = Parameters<typeof JournalFormDialogsComponent>[0]["model"];
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
 vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
@@ -63,7 +67,7 @@ describe("layout shells", () => {
         addListener: vi.fn(),
         removeListener: vi.fn(),
         dispatchEvent: vi.fn(),
-      })) as any;
+      })) as typeof window.matchMedia;
     });
 
     afterEach(() => {
@@ -123,7 +127,7 @@ function DialogsHarness({
   isPending?: boolean;
 }) {
   const [waPendingPrompt, setWaPendingPrompt] = useState<WhatsAppPromptState>(initial);
-  const [JournalFormDialogs, setComponent] = useState<any>(null);
+  const [JournalFormDialogs, setComponent] = useState<typeof JournalFormDialogsComponent | null>(null);
   React.useEffect(() => {
     import("@/pages/vouchers/journalform/JournalFormDialogs").then((m) => setComponent(() => m.JournalFormDialogs));
   }, []);
@@ -142,7 +146,7 @@ function DialogsHarness({
   return (
     <>
       <button data-testid="simulate-save" onClick={() => setWaPendingPrompt(resolveWhatsAppPrompt(saveResponse))} />
-      <JournalFormDialogs model={model} />
+      <JournalFormDialogs model={stubAs<JournalFormDialogsModel>(model)} />
     </>
   );
 }

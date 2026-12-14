@@ -1,4 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import { stubAs } from "./helpers/typed-stub-g1";
+
+interface ResponseDouble {
+  statusCode: number;
+  body: unknown;
+  status?: (statusCode: number) => ResponseDouble;
+  json?: (body: unknown) => ResponseDouble;
+}
 
 const harness = vi.hoisted(() => ({
   storage: {
@@ -31,18 +40,18 @@ function req(
     user?: { id?: string; role?: string };
   } = {}
 ) {
-  return {
+  return stubAs<Request>({
     session: {
       userId: input.userId ?? "user-1",
       currentCompanyId: input.currentCompanyId ?? 10,
       currentRole: input.currentRole ?? "Manager",
     },
     user: input.user,
-  } as any;
+  });
 }
 
 function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined };
+  const res: ResponseDouble = { statusCode: 200, body: undefined };
   res.status = vi.fn((statusCode: number) => {
     res.statusCode = statusCode;
     return res;
@@ -206,17 +215,20 @@ describe("Phase 33E company access boundary", () => {
 
   it("serializes structured company errors without leaking unknown failures", () => {
     const structured = responseDouble();
-    sendCompanyAccessError(structured, new CompanyAccessError(403, "Denied", "COMPANY_ACCESS_DENIED"));
+    sendCompanyAccessError(
+      stubAs<Response>(structured),
+      new CompanyAccessError(403, "Denied", "COMPANY_ACCESS_DENIED")
+    );
     expect(structured.statusCode).toBe(403);
     expect(structured.body).toEqual({ message: "Denied", code: "COMPANY_ACCESS_DENIED" });
 
     const generic = responseDouble();
-    sendCompanyAccessError(generic, new Error("database unavailable"), 502);
+    sendCompanyAccessError(stubAs<Response>(generic), new Error("database unavailable"), 502);
     expect(generic.statusCode).toBe(502);
     expect(generic.body).toEqual({ message: "database unavailable", code: "COMPANY_CONTEXT_FAILED" });
 
     const nonError = responseDouble();
-    sendCompanyAccessError(nonError, "failure");
+    sendCompanyAccessError(stubAs<Response>(nonError), "failure");
     expect(nonError.statusCode).toBe(500);
     expect(nonError.body).toEqual({ message: "Request failed", code: "COMPANY_CONTEXT_FAILED" });
   });

@@ -7,11 +7,11 @@ import {
 } from "@/pages/git-containers/TrackingColumnFilters";
 import type { EnrichedContainerRow, OtwColId } from "@/pages/git-containers/gitContainerTypes";
 
-const activeCompanyRows = [{ containerNo: "LATE" }, { containerNo: "EARLY" }] as EnrichedContainerRow[];
+const activeCompanyRows = [{ containerNumber: "LATE" }, { containerNumber: "EARLY" }] as EnrichedContainerRow[];
 
 describe("Tracking header export scope", () => {
   it("does not mount the selected-company permission gate for mixed-company rows", () => {
-    const mixed = [...activeCompanyRows, { containerNo: "ANOTHER-COMPANY" } as EnrichedContainerRow];
+    const mixed = [...activeCompanyRows, { containerNumber: "ANOTHER-COMPANY" } as EnrichedContainerRow];
     expect(TrackingRowsExport({ rows: mixed, fields: ["container"], ready: true, allCompanies: true })).toBeNull();
   });
 

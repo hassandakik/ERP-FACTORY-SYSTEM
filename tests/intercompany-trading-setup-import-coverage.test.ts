@@ -78,6 +78,7 @@ async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: s
             rate: 5,
             lineTotal: 10,
             currency: "USD",
+            currencyExplicit: true,
             freight: 0,
             surcharge: 0,
             fumigation: 0,

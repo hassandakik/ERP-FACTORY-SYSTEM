@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import type { Request, RequestHandler, Response } from "express";
+import { createCapturingApp, standIn } from "./helpers/typed-route-capture-g4";
 
 const harness = vi.hoisted(() => ({
   query: vi.fn(),
@@ -9,26 +11,51 @@ vi.mock("../server/db", () => ({
 }));
 
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
 import { consolidateProfitSourceItems } from "../server/routes/supplier-profit-check/analysis-core";
 import { registerSupplierProfitExportRoutes } from "../server/routes/supplier-profit-check/export";
 
-type Handler = (req: any, res: any) => unknown;
+interface RouteRequest {
+  session?: Record<string, unknown>;
+  body?: unknown;
+  params?: Record<string, string>;
+}
+interface JsonResponseDouble {
+  statusCode: number;
+  body: unknown;
+  status: Mock<(statusCode: number) => JsonResponseDouble>;
+  json: Mock<(body: unknown) => JsonResponseDouble>;
+}
+interface WorkbookResponseDouble {
+  statusCode: number;
+  sent: Buffer | undefined;
+  setHeader: Mock<(name: string, value: unknown) => void>;
+  status: Mock<(statusCode: number) => WorkbookResponseDouble>;
+  json: Mock<(body: unknown) => void>;
+  send: Mock<(body: Buffer) => WorkbookResponseDouble>;
+}
+type Handler = (req: RouteRequest, res: JsonResponseDouble | WorkbookResponseDouble) => unknown;
+
+const allowAuth: RequestHandler = (_req, _res, next) => next();
+
+function asHandler(registered: unknown): Handler {
+  const handler = registered as RequestHandler;
+  return (req, res) => handler(standIn<Request>(req), standIn<Response>(res), () => undefined);
+}
 
 function routeHarness(): Handler {
   let handler: Handler | undefined;
-  const app: any = {
-    post: (_path: string, ...handlers: Handler[]) => {
-      handler = handlers.at(-1);
-    },
-  };
-  registerSupplierProfitAnalyzeRoutes(app, ((_req: any, _res: any, next: any) => next()) as any);
+  const app = createCapturingApp((method, _path, handlers) => {
+    if (method === "post") handler = asHandler(handlers.at(-1));
+  });
+  registerSupplierProfitAnalyzeRoutes(app, allowAuth);
   if (!handler) throw new Error("analyze route was not registered");
   return handler;
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: JsonResponseDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((statusCode: number) => {
@@ -49,18 +76,19 @@ function result(rows: unknown[]) {
 
 function exportRoutes() {
   const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (routePath: string, ...handlers: Handler[]) => routes.set(`GET ${routePath}`, handlers.at(-1)!),
-    post: (routePath: string, ...handlers: Handler[]) => routes.set(`POST ${routePath}`, handlers.at(-1)!),
-  };
-  registerSupplierProfitExportRoutes(app, ((_req: any, _res: any, next: any) => next()) as any);
+  const app = createCapturingApp((method, routePath, handlers) => {
+    if (method === "get" || method === "post") {
+      routes.set(`${method.toUpperCase()} ${routePath}`, asHandler(handlers.at(-1)));
+    }
+  });
+  registerSupplierProfitExportRoutes(app, allowAuth);
   return routes;
 }
 
 function workbookResponseHarness() {
-  const res: any = {
+  const res: WorkbookResponseDouble = {
     statusCode: 200,
-    sent: undefined as Buffer | undefined,
+    sent: undefined,
     setHeader: vi.fn(),
     status: vi.fn((statusCode: number) => {
       res.statusCode = statusCode;
@@ -118,7 +146,7 @@ describe("Supplier Profit Check integrity", () => {
       {
         session: { currentCompanyId: 4 },
         body: { supplierId: 2, sourceType: "proforma", proformaId: 31 },
-      } as any,
+      },
       res
     );
 
@@ -139,7 +167,7 @@ describe("Supplier Profit Check integrity", () => {
       {
         session: { currentCompanyId: 4 },
         body: { supplierId: 2, sourceType: "otw_containers", containerIds: [10, 11] },
-      } as any,
+      },
       res
     );
 
@@ -192,7 +220,7 @@ describe("Supplier Profit Check integrity", () => {
 
     expect(res.sent).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(res.sent!);
+    await workbook.xlsx.load(toArrayBuffer(res.sent!));
     const sheet = workbook.getWorksheet("Analysis")!;
     const totalsRow = sheet.getRow(sheet.rowCount);
 

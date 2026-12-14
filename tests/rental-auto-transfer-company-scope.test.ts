@@ -189,7 +189,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
 
     await mods.inRequest(companyA, () =>
       mods.runWithAutoTransferCounterparties([companyB], () =>
-        mods.db.transaction((tx) => mods.reverseAutoTransfersTx(tx, [paymentId]))
+        mods.db.transaction((tx) => mods.reverseAutoTransfersTx(tx, [paymentId], { reason: "rental-auto-transfer-test" }))
       )
     );
 
@@ -221,7 +221,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
 
     await mods.inRequest(companyA, async () =>
       mods.runWithAutoTransferCounterparties(await mods.counterpartiesForPayments(companyA, [paymentId]), () =>
-        mods.db.transaction((tx) => mods.reverseAutoTransfersTx(tx, [paymentId]))
+        mods.db.transaction((tx) => mods.reverseAutoTransfersTx(tx, [paymentId], { reason: "rental-auto-transfer-test" }))
       )
     );
     expect(await transferRows(paymentId)).toHaveLength(0);

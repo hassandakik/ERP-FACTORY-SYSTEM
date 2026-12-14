@@ -5,6 +5,45 @@
  */
 type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
 
+/** A row of a list in a route response, as the route tests read it. */
+export interface FakeRouteRow {
+  id: number;
+  code: string;
+  value: number;
+  [key: string]: unknown;
+}
+
+/**
+ * The JSON body a route answered with. Fields the route tests dereference are
+ * named; everything else stays `unknown`. Pass a type argument to `call` for a
+ * precise shape.
+ */
+export interface FakeRouteBody {
+  message?: string;
+  code?: string;
+  id: number;
+  planHash: string;
+  runId: number;
+  bales: FakeRouteRow[];
+  details: FakeRouteRow[];
+  totals: { total: string | number; finishedChange: string | number };
+  forUs: { accounts: FakeRouteRow[] };
+  [key: string]: unknown;
+}
+
+export interface FakeRouteRequest {
+  headers?: Record<string, string>;
+  session?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+interface FakeRouteResponse {
+  status(code: number): FakeRouteResponse;
+  json(value: unknown): FakeRouteResponse;
+  set(): FakeRouteResponse;
+  setHeader(): FakeRouteResponse;
+}
+
 export function createFakeRouteApp(fixture: () => { companyId: number; today: string }) {
   const routes = new Map<string, Handler[]>();
   const app = new Proxy(
@@ -18,20 +57,20 @@ export function createFakeRouteApp(fixture: () => { companyId: number; today: st
     }
   ) as never;
 
-  async function call(route: string, req: Record<string, any>) {
+  async function call<TBody = FakeRouteBody>(route: string, req: FakeRouteRequest) {
     const handlers = routes.get(route);
     if (!handlers) throw new Error(`route not registered: ${route}`);
     const { companyId, today } = fixture();
     const [method, path] = route.split(" ");
     let statusCode = 200;
-    let body: any;
-    const res: Record<string, any> = {
+    let body: TBody | undefined;
+    const res: FakeRouteResponse = {
       status(code: number) {
         statusCode = code;
         return res;
       },
       json(value: unknown) {
-        body = value;
+        body = value as TBody;
         return res;
       },
       set: () => res,
@@ -65,7 +104,7 @@ export function createFakeRouteApp(fixture: () => { companyId: number; today: st
       });
       if (index < handlers.length - 1 && !next) break;
     }
-    return { statusCode, body };
+    return { statusCode, body: body as TBody };
   }
 
   return { app, call };

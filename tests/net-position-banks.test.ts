@@ -125,7 +125,7 @@ async function call(route: string, req: Record<string, unknown>) {
     }
     await handler(request, res);
   };
-  const { currentCompanyId } = (request as { session: { currentCompanyId: number } }).session;
+  const { currentCompanyId } = req.session as { currentCompanyId: number };
   await asCompany(currentCompanyId, () => dispatch(0));
   return { statusCode, body, ended };
 }

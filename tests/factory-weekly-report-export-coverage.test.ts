@@ -4,6 +4,7 @@
  * the period filter with no matching weeks, an empty company, and an
  * unsupported format.
  */
+import type { Stream } from "node:stream";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
@@ -11,7 +12,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 
 const URL = "/api/factory/weekly-report/export";
 
-const binary = (res: any, callback: (error: Error | null, body: Buffer) => void) => {
+const binary = (res: Stream, callback: (error: Error | null, body: Buffer) => void) => {
   const chunks: Buffer[] = [];
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
   res.on("end", () => callback(null, Buffer.concat(chunks)));

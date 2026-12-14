@@ -4,15 +4,16 @@
  * links on deleted loadings are history. Exercise both workbook endpoints over
  * HTTP with real XLSX parsing inside a rolled-back PostgreSQL transaction.
  */
-import type { IncomingMessage } from "node:http";
+import type { Stream } from "node:stream";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const PRODUCT_NAME = "Export status cream 25KG";
 
-function binary(response: IncomingMessage, callback: (error: Error | null, body: Buffer) => void) {
+function binary(response: Stream, callback: (error: Error | null, body: Buffer) => void) {
   const chunks: Buffer[] = [];
   response.on("data", (chunk: Buffer) => chunks.push(chunk));
   response.on("end", () => callback(null, Buffer.concat(chunks)));
@@ -95,7 +96,7 @@ describe("location inventory export current-stock parity", () => {
       expect(response.status, response.text).toBe(200);
       expect(response.headers["content-type"]).toContain("spreadsheetml.sheet");
       const book = new ExcelJS.Workbook();
-      await book.xlsx.load(response.body as unknown as ExcelJS.Buffer);
+      await book.xlsx.load(toArrayBuffer(response.body));
 
       const summary = worksheetRows(book, "Stock Summary").filter((row) => row["Product Name"] === PRODUCT_NAME);
       expect.soft(summary).toHaveLength(1);

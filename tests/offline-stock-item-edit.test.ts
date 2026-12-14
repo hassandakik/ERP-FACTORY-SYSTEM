@@ -110,7 +110,7 @@ async function lastSequence(): Promise<number> {
   return Number(row.rows[0]?.n ?? 0);
 }
 
-async function asLan<T>(run: () => Promise<T>): Promise<T> {
+async function asLan<T>(run: () => PromiseLike<T>): Promise<T> {
   edge.config = LAN;
   try {
     return await run();

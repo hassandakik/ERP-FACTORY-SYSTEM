@@ -26,7 +26,11 @@ describe("full POS receipt edit protections", () => {
   it("locks original location, credit toggle and payment details on the desktop checkout strip", () => {
     render(
       <PosCheckoutStrip
-        sale={{ posUser: { role: "POS" } as any, editVoucherId: "123", isSpCompany: false }}
+        sale={{
+          posUser: { role: "POS" } as Parameters<typeof PosCheckoutStrip>[0]["sale"]["posUser"],
+          editVoucherId: "123",
+          isSpCompany: false,
+        }}
         location={{
           active: depot,
           all: [],
@@ -89,7 +93,7 @@ describe("full POS receipt edit protections", () => {
       exchangeRate: 20.8,
       saveMutation: { mutate },
       toast,
-    } as any;
+    };
     saveSale(params);
     expect(toast).not.toHaveBeenCalled();
     expect(mutate).toHaveBeenCalledWith(

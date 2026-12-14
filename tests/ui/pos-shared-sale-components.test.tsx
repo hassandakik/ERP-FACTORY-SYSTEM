@@ -5,6 +5,7 @@ import { MapPin } from "lucide-react";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { PosSidebar } from "@/app/PosSidebar";
+import type { ShellUser } from "@/app/shellUser";
 import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary } from "@/pages/pos/pos-components/PosCartGrid";
 import { PosCheckoutField, PosCheckoutPanel } from "@/pages/pos/pos-components/PosCheckoutPanel";
 import { PosSaleHeader, PosSaleSubmitButton } from "@/pages/pos/pos-components/PosSaleHeader";
@@ -117,7 +118,7 @@ describe("shared POS sale components", () => {
 });
 
 describe("POS sidebar on the shared shell", () => {
-  const user = { id: 1, username: "cashier", role: "POS", canAccessCustomers: true } as any;
+  const user: ShellUser & { canAccessCustomers: boolean } = { id: 1, username: "cashier", role: "POS", canAccessCustomers: true };
 
   function renderSidebar() {
     return renderWithProviders(

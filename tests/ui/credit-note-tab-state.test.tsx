@@ -85,7 +85,7 @@ function renderEditor(editVoucherId?: number) {
 
 const stockItem = (hook: Hook, id: number) => hook.filteredItems.find((item) => item.id === id)!;
 
-async function submit(hook: { current: Hook }, values: Partial<typeof formValues> = {}) {
+async function submit(hook: { current: Hook }, values: Partial<Parameters<Hook["onSubmit"]>[0]> = {}) {
   await act(async () => {
     await hook.current.onSubmit({ ...formValues, ...values });
   });

@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   location: "/factory/invoices/42/loading-scan",
-  downloadFromUrl: vi.fn(async () => "file"),
+  downloadFromUrl: vi.fn(async (_url: string, _options?: unknown) => "file"),
 }));
 vi.mock("wouter", async (importOriginal) => ({
   ...(await importOriginal<typeof import("wouter")>()),

@@ -29,7 +29,7 @@ const accounts = new Map<number, { debit: number; credit: number }>();
 const stock = new Map<number, { location: number; item: number }>();
 let sequence = 0;
 
-type Q = (text: string, values?: unknown[]) => Promise<{ rows: any[] }>;
+type Q = (text: string, values?: unknown[]) => Promise<{ rows: Array<{ id: number }> }>;
 async function transaction(work: (q: Q) => Promise<unknown>) {
   const client = await pool.connect();
   try {

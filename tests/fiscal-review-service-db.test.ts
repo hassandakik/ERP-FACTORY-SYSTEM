@@ -551,9 +551,9 @@ describe("fiscal signoffs and the reviewed close", () => {
       await voucher(client, w, "2025-02-01", [{ account: w.cashId, debit: 40 }]);
       const r = await readiness(w);
       await expectCode(sign(w, "ACCOUNTING", w.accountant, r.evidenceHash), "FISCAL_NOT_READY");
-      const error = await db
+      const error = (await db
         .transaction((tx) => ensureReviewedFiscalCloseTx(tx, { ...scope(w), evidenceHash: r.evidenceHash }))
-        .catch((e: unknown) => e as FiscalReviewError);
+        .catch((e: unknown) => e as FiscalReviewError)) as FiscalReviewError;
       expect(error.code).toBe("FISCAL_REVIEW_INCOMPLETE");
       expect(error.message).toBe(r.blockers.join("; "));
     });
@@ -583,9 +583,9 @@ describe("fiscal signoffs and the reviewed close", () => {
       }
       const r = await readiness(w);
       expect(r.reviewedCloseReady).toBe(false);
-      const error = await db
+      const error = (await db
         .transaction((tx) => ensureReviewedFiscalCloseTx(tx, { ...scope(w), evidenceHash }))
-        .catch((e: unknown) => e as FiscalReviewError);
+        .catch((e: unknown) => e as FiscalReviewError)) as FiscalReviewError;
       expect(error.message).toBe("Separate current Accounting and Owner signoffs are required");
     });
   });

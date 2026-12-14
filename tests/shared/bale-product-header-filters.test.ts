@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { activeBaleProductColumns, hiddenBaleProductColumns } from "@/pages/baleproducts/baleProductColumnHeaders";
+import type { FactoryBaleProduct } from "@shared/schema";
+import { stubAs } from "../helpers/typed-stub-g1";
+
+type BaleProductRow = FactoryBaleProduct & { filterCategory?: string };
 
 function product(id: number, overrides: Record<string, unknown> = {}) {
-  return {
+  return stubAs<BaleProductRow>({
     id,
     companyId: 7,
     articleCode: `HMD${String(id).padStart(5, "0")}`,
@@ -17,7 +21,7 @@ function product(id: number, overrides: Record<string, unknown> = {}) {
     sellingPrice: String(id + 10),
     active: true,
     ...overrides,
-  } as any;
+  });
 }
 
 describe("Factory Bale Products header filters", () => {

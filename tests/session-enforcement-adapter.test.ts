@@ -3,9 +3,10 @@ import {
   LAST_SEEN_WRITE_INTERVAL_MS,
   enforceRuntimeSession,
 } from "../server/services/security/sessionEnforcementAdapter";
+import { stubAs } from "./helpers/typed-stub-g1";
 
 function session(overrides: Record<string, unknown> = {}) {
-  return {
+  return stubAs<Parameters<typeof enforceRuntimeSession>[0]>({
     userId: "user-1",
     currentCompanyId: 10,
     createdAt: 1_000,
@@ -13,7 +14,7 @@ function session(overrides: Record<string, unknown> = {}) {
     absoluteExpiresAt: 500_000,
     credentialVersion: 0,
     ...overrides,
-  } as any;
+  });
 }
 
 describe("session enforcement adapter", () => {

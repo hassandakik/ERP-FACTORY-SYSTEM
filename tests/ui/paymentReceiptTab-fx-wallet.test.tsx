@@ -15,6 +15,9 @@ import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PaymentReceiptTab, type PaymentReceiptTabProps } from "@/components/vouchers/PaymentReceiptTab";
+import type { CombinedAccount } from "@/components/AccountAutocomplete";
+import type { Account } from "@/components/AccountSidebar";
+import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { renderWithProviders, stubFetch } from "./helpers";
 
 beforeAll(() => stubFetch());
@@ -33,9 +36,11 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   }),
 }));
 
-type Entry = { accountType: string; accountId: number; accountName: string; amount: string };
+type Entry = VoucherFormData["entries"][number];
+/** Fixture accounts carry balances as numbers or strings, as the sidebar and autocomplete sources do. */
+type FixtureAccount = Pick<CombinedAccount, "type" | "id" | "name" | "code"> & { balance: number | string };
 
-const ACCOUNTS = [
+const ACCOUNTS: FixtureAccount[] = [
   { id: 11, type: "supplier" as const, name: "AJ DUBAI", code: "S-11", balance: -1683833.84 },
   { id: 12, type: "ledger" as const, name: "Accrued Rent Payable", code: "L-12", balance: -48600 },
   { id: 13, type: "ledger" as const, name: "Access Cash", code: "L-13", balance: 173.86 },
@@ -59,17 +64,17 @@ const SUPPLIER_ROW: Entry = {
 type HarnessProps = Partial<PaymentReceiptTabProps> & {
   entries?: Entry[];
   notes?: string;
-  onSubmit?: (...args: any[]) => void;
+  onSubmit?: PaymentReceiptTabProps["onSubmit"];
 };
 
 /** Mounts the tab with a real react-hook-form instance; any tab prop can be overridden. */
 function Harness({ entries = [], notes = "", paymentAccountId = 0, onSubmit = vi.fn(), ...rest }: HarnessProps) {
-  const rows = entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
-  const form = useForm<any>({
+  const rows: Entry[] = entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
+  const form = useForm<VoucherFormData>({
     defaultValues: {
       voucherDate: new Date("2026-08-01T00:00:00"),
       paymentAccountId,
-      paymentAccountType: paymentAccountId > 0 ? "ledger" : "",
+      paymentAccountType: (paymentAccountId > 0 ? "ledger" : "") as VoucherFormData["paymentAccountType"],
       paymentAccountName: paymentAccountId > 0 ? "Access Cash" : "",
       optional: true,
       notes,
@@ -92,10 +97,10 @@ function Harness({ entries = [], notes = "", paymentAccountId = 0, onSubmit = vi
         paymentAccountType={watchedId > 0 ? "ledger" : ""}
         paymentAccountName={watchedName}
         accountBalance={173.86}
-        allAccounts={ACCOUNTS as any}
-        payFromAccounts={ACCOUNTS.filter((a) => a.type === "ledger") as any}
-        sidebarAccounts={ACCOUNTS as any}
-        filteredSidebarAccounts={ACCOUNTS as any}
+        allAccounts={ACCOUNTS as CombinedAccount[]}
+        payFromAccounts={ACCOUNTS.filter((a) => a.type === "ledger") as CombinedAccount[]}
+        sidebarAccounts={ACCOUNTS as Account[]}
+        filteredSidebarAccounts={ACCOUNTS as Account[]}
         sidebarSearchValue=""
         setSidebarSearchValue={vi.fn()}
         sidebarHighlightedIndex={0}

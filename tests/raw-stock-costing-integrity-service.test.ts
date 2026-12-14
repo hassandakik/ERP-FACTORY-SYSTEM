@@ -3,6 +3,7 @@ import {
   applyRawStockCostEventTx,
   RawStockCostingValidationError,
   type RawStockCostEventRequest,
+  type RawStockCostingAdapter,
   type RawStockCostResult,
   type RawStockCostState,
 } from "../server/services/factory/raw-stock-costing-integrity/rawStockCostingIntegrityService";
@@ -35,24 +36,32 @@ function state(overrides: Partial<RawStockCostState> = {}): RawStockCostState {
 
 function adapter(current: RawStockCostState, existing: RawStockCostResult | null = null) {
   const calls: string[] = [];
-  return {
-    calls,
-    impl: {
+  const impl: RawStockCostingAdapter = {
       findExisting: async () => {
         calls.push("findExisting");
         return existing;
       },
-      validateOwnership: async () => calls.push("validateOwnership"),
+      validateOwnership: async () => {
+        calls.push("validateOwnership");
+      },
       lockCurrentState: async () => {
         calls.push("lockCurrentState");
         return current;
       },
-      appendCostEvent: async () => calls.push("appendCostEvent"),
-      persistState: async () => calls.push("persistState"),
-      recordIdempotency: async () => calls.push("recordIdempotency"),
-      recordAudit: async () => calls.push("recordAudit"),
-    },
+      appendCostEvent: async () => {
+        calls.push("appendCostEvent");
+      },
+      persistState: async () => {
+        calls.push("persistState");
+      },
+      recordIdempotency: async () => {
+        calls.push("recordIdempotency");
+      },
+      recordAudit: async () => {
+        calls.push("recordAudit");
+      },
   };
+  return { calls, impl };
 }
 
 describe("factory raw-stock costing integrity", () => {

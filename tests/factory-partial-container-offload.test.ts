@@ -119,7 +119,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
-  await cleanupTestData(ctx);
+  await cleanupTestData(TEST_PREFIX);
   await closeTestServer();
 }, 30000);
 
@@ -159,7 +159,7 @@ describe("computeCorrectContainerCost — fixed total value rule", () => {
       status: "PARTIALLY_RECEIVED",
     });
 
-    const result = computeCorrectContainerCost(container as any, [], null);
+    const result = computeCorrectContainerCost(container, [], null);
     const fixedTotal = 20000 * 0.46 + 900;
     const expectedRate = fixedTotal / 10000;
     expect(result.costPerKg).toBeCloseTo(expectedRate, 5);
@@ -177,7 +177,7 @@ describe("computeCorrectContainerCost — fixed total value rule", () => {
       status: "OFFLOADED",
     });
 
-    const result = computeCorrectContainerCost(container as any, [], null);
+    const result = computeCorrectContainerCost(container, [], null);
     const expectedRate = (20000 * 0.46 + 900) / 20000;
     expect(result.costPerKg).toBeCloseTo(expectedRate, 5);
   });
@@ -203,9 +203,9 @@ describe("computeCorrectContainerCost — fixed total value rule", () => {
       status: "OFFLOADED",
     });
 
-    const r5k = computeCorrectContainerCost(container5k as any, [], null);
-    const r10k = computeCorrectContainerCost(container10k as any, [], null);
-    const r20k = computeCorrectContainerCost(container20k as any, [], null);
+    const r5k = computeCorrectContainerCost(container5k, [], null);
+    const r10k = computeCorrectContainerCost(container10k, [], null);
+    const r20k = computeCorrectContainerCost(container20k, [], null);
     const fixedTotal = 20000 * 0.46 + 900;
 
     expect(r5k.costPerKg).toBeCloseTo(fixedTotal / 5000, 5);
@@ -228,7 +228,7 @@ describe("computeCorrectContainerCost — fixed total value rule", () => {
       status: "PARTIALLY_RECEIVED",
     });
 
-    const result = computeCorrectContainerCost(container as any, [], null);
+    const result = computeCorrectContainerCost(container, [], null);
     const fixedTotal = 20000 * 0.4626 + 545;
     const expectedRate = fixedTotal / 14600;
     expect(result.costPerKg).toBeCloseTo(expectedRate, 5);
@@ -247,7 +247,7 @@ describe("GET /api/factory/raw-stock/available-containers", () => {
 
     const res = await agent.get("/api/factory/raw-stock/available-containers");
     expect(res.status).toBe(200);
-    const ids = (res.body as any[]).map((c: any) => c.id);
+    const ids = (res.body as Array<{ id: number }>).map((c) => c.id);
     expect(ids).toContain(partial.id);
     expect(ids).toContain(received.id);
     expect(ids).not.toContain(offloaded.id);

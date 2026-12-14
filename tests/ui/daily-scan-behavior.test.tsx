@@ -51,16 +51,18 @@ function bale(i: number, scanned: boolean) {
 beforeEach(() => {
   exported.workbook = null;
   api.apiRequest.mockReset();
-  (global as any).fetch = vi.fn(async (url: string) => ({
-    ok: true,
-    status: 200,
-    json: async () =>
-      String(url).startsWith("/api/factory/daily-bale-scans")
-        ? [bale(1, true), bale(2, false)]
-        : String(url) === "/api/excel-export/appearance"
-          ? { appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS, companyName: "Factory" }
-          : [],
-  }));
+  Object.assign(globalThis, {
+    fetch: vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () =>
+        String(url).startsWith("/api/factory/daily-bale-scans")
+          ? [bale(1, true), bale(2, false)]
+          : String(url) === "/api/excel-export/appearance"
+            ? { appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS, companyName: "Factory" }
+            : [],
+    })),
+  });
 });
 
 describe("Daily Scan", () => {
@@ -90,21 +92,23 @@ describe("Daily Scan", () => {
   });
 
   it("keeps in-stock bales above sold, pending, deleted, and dispatched bales", async () => {
-    (global as any).fetch = vi.fn(async (url: string) => ({
-      ok: true,
-      status: 200,
-      json: async () =>
-        String(url).startsWith("/api/factory/daily-bale-scans")
-          ? [
-              { ...bale(1, false), status: "sold" },
-              { ...bale(2, false), status: "loading", is_in_loading_order: true },
-              { ...bale(3, false), status: "in_stock" },
-              { ...bale(4, false), status: "dispatched" },
-              { ...bale(5, false), status: "in_stock" },
-              { ...bale(6, false), is_deleted: true },
-            ]
-          : [],
-    }));
+    Object.assign(globalThis, {
+      fetch: vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          String(url).startsWith("/api/factory/daily-bale-scans")
+            ? [
+                { ...bale(1, false), status: "sold" },
+                { ...bale(2, false), status: "loading", is_in_loading_order: true },
+                { ...bale(3, false), status: "in_stock" },
+                { ...bale(4, false), status: "dispatched" },
+                { ...bale(5, false), status: "in_stock" },
+                { ...bale(6, false), is_deleted: true },
+              ]
+            : [],
+      })),
+    });
 
     renderWithProviders(<DailyScan />);
     await screen.findByText("REF-3");

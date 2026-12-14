@@ -15,9 +15,13 @@
  *    access is pending, and a recovery state when it failed to load
  */
 import type { ReactNode } from "react";
+import type { ShellUser } from "@/app/shellUser";
+import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 
 /** Props of the stand-in components below that only render their children. */
 type ChildrenProps = { children?: ReactNode };
+/** The fields of the selected company the route gate reads. */
+type CompanyStub = { id: number; name: string; companyType: string };
 import React, { Suspense } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -142,7 +146,7 @@ describe("ErpRoutes access guard", () => {
 
   it("admits an Owner to Properties Analytics", async () => {
     const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
-    mountAt("/properties/analytics", <PropertiesRoutes user={{ role: "Owner" } as any} />);
+    mountAt("/properties/analytics", <PropertiesRoutes user={{ role: "Owner" }} />);
 
     expect(await screen.findByTestId("page-PropertiesAnalytics")).toBeInTheDocument();
   });
@@ -153,7 +157,7 @@ describe("ErpRoutes access guard", () => {
     try {
       // Properties reads the role from the selected company.
       companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "Owner" }, isLoading: false };
-      const owner = mountAt("/properties/my-settings", <PropertiesRoutes user={{ role: "Owner" } as any} />);
+      const owner = mountAt("/properties/my-settings", <PropertiesRoutes user={{ role: "Owner" }} />);
       expect(await screen.findByTestId("page-MySettings")).toBeInTheDocument();
       owner.unmount();
 
@@ -161,7 +165,7 @@ describe("ErpRoutes access guard", () => {
         selectedCompany: { id: 9, companyType: "properties", role: "ERP Tester" },
         isLoading: false,
       };
-      mountAt("/properties/my-settings", <PropertiesRoutes user={{ role: "ERP Tester" } as any} />);
+      mountAt("/properties/my-settings", <PropertiesRoutes user={{ role: "ERP Tester" }} />);
       await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
       expect(screen.queryByTestId("page-MySettings")).not.toBeInTheDocument();
     } finally {
@@ -180,19 +184,19 @@ describe("ErpRoutes access guard", () => {
         ["/properties/stock-query/123", "page-StockItemDetail"],
         ["/properties/import-stock-items", "page-ImportStockItems"],
       ] as const) {
-        const mounted = mountAt(path, <PropertiesRoutes user={{ role: "Owner" } as any} />);
+        const mounted = mountAt(path, <PropertiesRoutes user={{ role: "Owner" }} />);
         expect(await screen.findByTestId(page), path).toBeInTheDocument();
         mounted.unmount();
       }
 
       companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "User" }, isLoading: false };
-      const user = mountAt("/properties/stock", <PropertiesRoutes user={{ role: "Developer" } as any} />);
+      const user = mountAt("/properties/stock", <PropertiesRoutes user={{ role: "Developer" }} />);
       await waitFor(() => expect(user.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-StockHub")).not.toBeInTheDocument();
       user.unmount();
       const profit = mountAt(
         "/properties/supplier-profit-check",
-        <PropertiesRoutes user={{ role: "Developer" } as any} />
+        <PropertiesRoutes user={{ role: "Developer" }} />
       );
       await waitFor(() => expect(profit.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-SupplierProfitCheck")).not.toBeInTheDocument();
@@ -206,12 +210,12 @@ describe("ErpRoutes access guard", () => {
     const previous = companyState.current;
     try {
       companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "Admin" }, isLoading: false };
-      const repair = mountAt("/properties/balance-repair", <PropertiesRoutes user={{ role: "Admin" } as any} />);
+      const repair = mountAt("/properties/balance-repair", <PropertiesRoutes user={{ role: "Admin" }} />);
       expect(await screen.findByTestId("page-BalanceRepair")).toBeInTheDocument();
       repair.unmount();
 
       for (const legacy of ["/my-settings", "/balance-repair", "/properties/no-such-page"]) {
-        const { memory, unmount } = mountAt(legacy, <PropertiesRoutes user={{ role: "Admin" } as any} />);
+        const { memory, unmount } = mountAt(legacy, <PropertiesRoutes user={{ role: "Admin" }} />);
         expect(await screen.findByTestId("page-PropertiesDaybook")).toBeInTheDocument();
         expect(memory.history.at(-1), legacy).toBe("/properties/daybook");
         unmount();
@@ -284,7 +288,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     mountAt(
       "/factory/containers-hub",
-      <FactoryRoutes user={{ role: "Admin" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "Admin" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
 
     expect(await screen.findByTestId("page-FactoryContainersHub")).toBeInTheDocument();
@@ -294,14 +298,14 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     const admin = mountAt(
       "/my-settings",
-      <FactoryRoutes user={{ role: "Admin" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "Admin" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
     expect(await screen.findByTestId("page-MySettings")).toBeInTheDocument();
     admin.unmount();
 
     mountAt(
       "/my-settings",
-      <FactoryRoutes user={{ role: "ERP Tester" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "ERP Tester" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
     await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
     expect(screen.queryByTestId("page-MySettings")).not.toBeInTheDocument();
@@ -313,7 +317,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
       mountAt(
         "/factory/production-bonuses",
         <FactoryRoutes
-          user={{ role } as any}
+          user={{ role } as ShellUser}
           myAccess={{ ...access, hiddenCostFields }}
           factoryDefaultPage="/factory/dashboard"
         />
@@ -338,7 +342,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     const { memory } = mountAt(
       "/factory/pressing",
-      <FactoryRoutes user={{ role: "Admin" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "Admin" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
 
     expect(await screen.findByTestId("page-BaleStockEntry")).toBeInTheDocument();
@@ -349,7 +353,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     mountAt(
       "/factory/payroll-hub",
-      <FactoryRoutes user={{ role: "Admin" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "Admin" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
 
     expect(await screen.findByTestId("page-FactoryPayrollHub")).toBeInTheDocument();
@@ -374,7 +378,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
       for (const role of allowedRoles) {
         const allowed = mountAt(
           path,
-          <FactoryRoutes user={{ role } as any} myAccess={access} factoryDefaultPage="/factory/production-report" />
+          <FactoryRoutes user={{ role } as ShellUser} myAccess={access} factoryDefaultPage="/factory/production-report" />
         );
         expect(await screen.findByTestId(`page-${pageName}`)).toBeInTheDocument();
         allowed.unmount();
@@ -383,7 +387,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
       for (const role of deniedRoles) {
         const denied = mountAt(
           path,
-          <FactoryRoutes user={{ role } as any} myAccess={access} factoryDefaultPage="/factory/production-report" />
+          <FactoryRoutes user={{ role } as ShellUser} myAccess={access} factoryDefaultPage="/factory/production-report" />
         );
         expect(await screen.findByTestId("page-DailyProductionReport")).toBeInTheDocument();
         expect(denied.memory.history.at(-1)).toBe("/factory/production-report");
@@ -397,7 +401,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     mountAt(
       "/factory/account-groups",
-      <FactoryRoutes user={{ role: "Admin" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "Admin" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
 
     expect(await screen.findByTestId("page-AccountGroups")).toBeInTheDocument();
@@ -407,7 +411,7 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     mountAt(
       "/factory/account-groups",
-      <FactoryRoutes user={{ role: "Accountant" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes user={{ role: "Accountant" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
     );
 
     // Let lazy routes settle before asserting absence.
@@ -432,7 +436,7 @@ const appData = vi.hoisted(() => ({
 }));
 const companyState = vi.hoisted(() => ({
   current: {
-    selectedCompany: { id: 7, name: "Factory Co", companyType: "factory" } as any,
+    selectedCompany: { id: 7, name: "Factory Co", companyType: "factory" } as CompanyStub | null,
     isLoading: false,
   },
 }));
@@ -468,7 +472,7 @@ vi.mock("@/app/PosShell", () => ({ PosShell: () => <div data-testid="shell-pos" 
 vi.mock("@/app/PropertiesShell", () => ({ PropertiesShell: () => <div data-testid="shell-properties" /> }));
 
 describe("AuthenticatedApp route gate", () => {
-  const user = { id: "u1", username: "owner", role: "Admin" } as any;
+  const user = { id: "u1", username: "owner", role: "Admin" } as AuthenticatedUser;
 
   beforeEach(() => {
     companyState.current = {

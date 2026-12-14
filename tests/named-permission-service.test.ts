@@ -4,15 +4,14 @@ import {
   normalizePermissionList,
   replaceNamedPermissions,
 } from "../server/services/security/namedPermissionService";
+import type { SessionData } from "express-session";
+import type { DatabaseOrTransaction, DbTransaction } from "../server/db";
+import { stubAs } from "./helpers/typed-stub-g1";
 
 describe("named permission service", () => {
   it("normalizes, deduplicates, and sorts known permissions", () => {
     expect(
-      normalizePermissionList([
-        "security.anomalies.read",
-        " administration.repair ",
-        "security.anomalies.read",
-      ])
+      normalizePermissionList(["security.anomalies.read", " administration.repair ", "security.anomalies.read"])
     ).toEqual(["administration.repair", "security.anomalies.read"]);
   });
 
@@ -22,13 +21,15 @@ describe("named permission service", () => {
 
   it("keeps an explicitly hydrated same-company session without a database read", async () => {
     const db = { select: vi.fn() };
-    const session: any = {
+    const session = stubAs<SessionData>({
       userId: "user-1",
       currentCompanyId: 7,
       securityPermissions: ["administration.repair"],
-    };
+    });
 
-    await expect(hydrateSessionNamedPermissions(db, session)).resolves.toEqual(["administration.repair"]);
+    await expect(hydrateSessionNamedPermissions(stubAs<DatabaseOrTransaction>(db), session)).resolves.toEqual([
+      "administration.repair",
+    ]);
     expect(session.securityPermissionsCompanyId).toBe(7);
     expect(db.select).not.toHaveBeenCalled();
   });
@@ -37,14 +38,16 @@ describe("named permission service", () => {
     const where = vi.fn(async () => [{ permission: "security.anomalies.read" }]);
     const from = vi.fn(() => ({ where }));
     const db = { select: vi.fn(() => ({ from })) };
-    const session: any = {
+    const session = stubAs<SessionData>({
       userId: "user-2",
       currentCompanyId: 8,
       securityPermissionsCompanyId: 7,
       securityPermissions: ["administration.repair"],
-    };
+    });
 
-    await expect(hydrateSessionNamedPermissions(db, session)).resolves.toEqual(["security.anomalies.read"]);
+    await expect(hydrateSessionNamedPermissions(stubAs<DatabaseOrTransaction>(db), session)).resolves.toEqual([
+      "security.anomalies.read",
+    ]);
     expect(session.securityPermissionsCompanyId).toBe(8);
     expect(db.select).toHaveBeenCalledTimes(1);
   });
@@ -61,7 +64,7 @@ describe("named permission service", () => {
       insert: vi.fn(() => ({ values })),
     };
 
-    const result = await replaceNamedPermissions(tx, {
+    const result = await replaceNamedPermissions(stubAs<DbTransaction>(tx), {
       userId: "user-3",
       companyId: 9,
       permissions: ["security.permissions.manage", "administration.repair"],

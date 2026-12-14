@@ -44,7 +44,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__requestStormGuardInstalled;
+  delete (window as Window & { __requestStormGuardInstalled?: unknown }).__requestStormGuardInstalled;
   visibility = "visible";
   now = 1_000_000;
   vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -53,7 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  delete (window as any).__requestStormGuardInstalled;
+  delete (window as Window & { __requestStormGuardInstalled?: unknown }).__requestStormGuardInstalled;
   vi.restoreAllMocks();
 });
 

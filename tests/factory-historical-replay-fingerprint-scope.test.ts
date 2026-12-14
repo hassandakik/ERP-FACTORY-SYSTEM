@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { computeReplayFingerprint } from "../server/services/factory/historicalCostReplay";
+import type {
+  HistoricalReplayPreviewResult,
+  ReplayWriteScope,
+} from "../server/services/factory/historical-replay/types";
+import { stubAs } from "./helpers/typed-stub-g1";
 
 describe("Historical Replay fingerprint scope binding", () => {
   it("changes when an exact source ID changes", () => {
-    const preview: any = {
+    const preview = stubAs<HistoricalReplayPreviewResult>({
       summary: {},
       supplierRows: [],
       containerRows: [],
@@ -11,8 +16,8 @@ describe("Historical Replay fingerprint scope binding", () => {
       batchRows: [],
       authoritativeInputDigest: "digest",
       authoritativeInputCounts: {},
-    };
-    const scope: any = {
+    });
+    const scope: ReplayWriteScope = {
       supplierIds: [1],
       containerIdsToUpdate: [],
       rawStockIdsToUpdate: [],

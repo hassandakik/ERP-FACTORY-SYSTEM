@@ -30,7 +30,7 @@ vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks"))
 
 interface PageCase {
   name: string;
-  load: () => Promise<any>;
+  load: () => Promise<Record<string, unknown>>;
   landmark: string;
   factory?: boolean;
 }

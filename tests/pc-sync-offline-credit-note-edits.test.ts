@@ -219,7 +219,7 @@ describe("PC offline credit note edits: on the PC", () => {
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
   }, 120_000);
 
   afterAll(async () => {

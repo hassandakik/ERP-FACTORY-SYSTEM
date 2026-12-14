@@ -28,13 +28,13 @@ function json(body: unknown, status = 200): Response {
 beforeEach(() => {
   vi.resetModules();
   capture.mockClear();
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: unknown }).__csrfFetchPatched;
 });
 
 afterEach(async () => {
   (await import("@/lib/offline/connectivityState")).setKnownOffline(false);
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: unknown }).__csrfFetchPatched;
   vi.restoreAllMocks();
 });
 

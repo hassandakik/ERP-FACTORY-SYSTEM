@@ -8,20 +8,27 @@
  * refused while it is open.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OfflineColdStartTicket, OfflineReadGrant, OfflineReadSnapshot } from "../../client/src/lib/db";
+
+interface ScopedRow {
+  key: string;
+  companyId: number;
+  userId: string;
+}
 
 const store = vi.hoisted(() => ({
-  snapshots: new Map<string, any>(),
-  grants: new Map<string, any>(),
-  tickets: new Map<string, any>(),
+  snapshots: new Map<string, OfflineReadSnapshot>(),
+  grants: new Map<string, OfflineReadGrant>(),
+  tickets: new Map<string, OfflineColdStartTicket>(),
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<string, any>) => ({
+  const table = <T extends ScopedRow>(map: Map<string, T>) => ({
     get: async (key: string) => map.get(key),
-    put: async (row: any) => {
+    put: async (row: T) => {
       map.set(row.key, { ...row });
     },
-    bulkPut: async (rows: any[]) => {
+    bulkPut: async (rows: T[]) => {
       for (const row of rows) map.set(row.key, { ...row });
     },
     delete: async (key: string) => {
@@ -31,9 +38,9 @@ vi.mock("../../client/src/lib/db", () => {
       for (const key of keys) map.delete(key);
     },
     toArray: async () => [...map.values()].map((row) => ({ ...row })),
-    orderBy: (field: string) => ({
+    orderBy: (field: keyof T) => ({
       reverse: () => ({
-        toArray: async () => [...map.values()].map((row) => ({ ...row })).sort((a, b) => b[field] - a[field]),
+        toArray: async () => [...map.values()].map((row) => ({ ...row })).sort((a, b) => Number(b[field]) - Number(a[field])),
       }),
     }),
     where: () => ({
@@ -46,7 +53,7 @@ vi.mock("../../client/src/lib/db", () => {
   });
   return {
     db: {
-      transaction: async (_mode: string, _a: any, _b: any, cb: () => Promise<void>) => cb(),
+      transaction: async (_mode: string, _a: unknown, _b: unknown, cb: () => Promise<void>) => cb(),
       offlineReadSnapshots: table(store.snapshots),
       offlineReadGrants: table(store.grants),
       offlineColdStartTickets: table(store.tickets),
