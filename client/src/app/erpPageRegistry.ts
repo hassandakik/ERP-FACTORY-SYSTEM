@@ -35,6 +35,7 @@ export const ERP_PINNED_ITEMS: NavItem[] = [
   { title: "Tracking", url: "/tracking", icon: Ship },
   { title: "Dashboard", url: "/financial-overview", icon: LayoutDashboard },
   { title: "Agent Ledger", url: "/agents", icon: UserRound },
+  { title: "Global Ledger", url: "/global-ledger", icon: UserRound },
   { title: "Daybook", url: "/daybook", icon: Book },
   { title: "All Daybook", url: "/transaction-journal", icon: ScrollText },
   { title: "Vouchers", url: "/vouchers", icon: Receipt },
@@ -64,7 +65,6 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     color: NAV_COLOR.accounting,
     items: [
       { title: "Accounts", url: "/accounts", icon: Wallet },
-      { title: "Global Ledger", url: "/global-ledger", icon: UserRound },
       { title: "Cost Centers", url: "/cost-centers", icon: ListTree },
       { title: "Parties", url: "/parties", icon: Handshake },
       { title: "Payroll", url: "/payroll", icon: UserCheck },
