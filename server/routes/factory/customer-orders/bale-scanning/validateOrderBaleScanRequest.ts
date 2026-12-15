@@ -5,6 +5,7 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
 import { parseId } from "../../../../lib/parseId";
 import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
+import { canIgnoreProforma } from "./ignoreProformaApproval";
 import { storage } from "../../../../storage";
 import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
@@ -84,6 +85,19 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
         .status(400)
         .json({ message: "Cannot add bales to a V5 order that is already in PENDING_VERIFICATION" }),
     };
+  }
+
+  if (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true) {
+    const userId = req.session.userId;
+    if (!userId || !(await canIgnoreProforma({ companyId, orderId, userId }))) {
+      return {
+        done: true as const,
+        value: res.status(403).json({
+          code: "IGNORE_PROFORMA_APPROVAL_REQUIRED",
+          message: "Request Ignore Proforma approval for this container from a Factory Admin or Owner first.",
+        }),
+      };
+    }
   }
 
   const scanTrimmed = String(scanCode).trim();

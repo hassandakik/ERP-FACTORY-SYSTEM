@@ -78,6 +78,10 @@ vi.mock("@tanstack/react-query", () => ({
           hiddenCostFields: harness.allowEmptyContainer ? ["grant_loading_empty_container"] : [],
         },
       };
+    if (typeof root === "string" && root.endsWith("/ignore-proforma")) {
+      const canReview = ["Admin", "Owner"].includes(harness.currentRole);
+      return { data: { allowed: canReview, canReview, status: "none", pending: [] } };
+    }
     if (root === "/api/factory/customers") return { data: [{ id: 1, legalName: "Buyer One" }] };
     if (root === "/api/locations") return { data: [{ id: 11, name: "Dock" }] };
     if (root === "/api/factory/customer-proformas/capacity") {
