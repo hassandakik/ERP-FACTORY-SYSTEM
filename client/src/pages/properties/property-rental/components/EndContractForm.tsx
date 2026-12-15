@@ -18,6 +18,7 @@ import type { CashAccount, Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 4: END CONTRACT
@@ -55,7 +56,7 @@ function EndContractForm({
   // Returning tenant deposits is an outflow from the Properties cashbox,
   // never an implicit transfer to another company.
   const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+    apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (defaultCashboxId) setRefundAccountId((old) => old || String(defaultCashboxId));
   }, [defaultCashboxId]);
@@ -81,8 +82,8 @@ function EndContractForm({
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-      if (apiBase === "/api/properties/rental") {
-        queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+      if (apiBase === API.properties.rental.path) {
+        queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
       }
       onClose();
     },

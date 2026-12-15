@@ -44,6 +44,7 @@ describe("Shipping board: complete active list", () => {
     expect(screen.queryByTestId("button-export-shipping")).toBeNull();
     const before = activeReads(page).length;
     await page.user.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(activeReads(page).length).toBe(before + 1));
+    // Each read of an unconfirmed list re-reads once before giving up, so Retry makes two requests.
+    await waitFor(() => expect(activeReads(page).length).toBe(before + 2));
   });
 });

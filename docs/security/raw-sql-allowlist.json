@@ -2,22 +2,6 @@
   "description": "Manually reviewed raw SQL construction sites. Each entry is bound to a scanner fingerprint; see docs/security/raw-sql-audit.md. Never bulk-approve.",
   "entries": [
     {
-      "id": "000acae579fd2310b891",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "indirect-query-text",
-      "context": "getGlobalDaybookFeed",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts:105-160 cte template with voucherWhere/offloadWhere joins",
-          "validation": "Both arrays contain only literals, the code-owned exclusion helper output and bind() $n placeholders (:32-103)"
-        }
-      ],
-      "reason": "cte is code-owned SQL whose only dynamic parts are $n placeholders; page/limit are bound via pageValues (:160) with $${values.length+1/2} placeholders."
-    },
-    {
       "id": "004abb54b89a4224287b",
       "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "kind": "indirect-query-text",
@@ -3307,22 +3291,6 @@
       "reason": "Violation check interpolates a quoted table identity and the pg_get_constraintdef() CHECK expression from the committed manifest. adoptionDataChecks is only called by scripts/db/migrate.mjs:287 on planAdoption's statements, and the checks run inside BEGIN READ ONLY (migrate.mjs:289-302), so even a malformed check cannot modify data. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "3a0624e7d10dc2993126",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "query-text",
-      "context": "getGlobalDaybookFeed",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts:105-160 cte template with voucherWhere/offloadWhere joins",
-          "validation": "Both arrays contain only literals, the code-owned exclusion helper output and bind() $n placeholders (:32-103)"
-        }
-      ],
-      "reason": "cte is code-owned SQL with $n placeholders only; filter values are in values[]."
-    },
-    {
       "id": "3a18ca71b3740e220831",
       "path": "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts",
       "kind": "indirect-query-text",
@@ -4245,22 +4213,6 @@
         }
       ],
       "reason": "sql.raw receives code-owned predicate text built from constants and a literal alias."
-    },
-    {
-      "id": "4e55dce8c156da9420b0",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "query-text",
-      "context": "getGlobalDaybookFeed",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts:105-160 cte template with voucherWhere/offloadWhere joins",
-          "validation": "Both arrays contain only literals, the code-owned exclusion helper output and bind() $n placeholders (:32-103)"
-        }
-      ],
-      "reason": "cte is code-owned SQL with $n placeholders only; filter values are in values[]."
     },
     {
       "id": "4e9da624060d3e71ab54",
@@ -13404,6 +13356,334 @@
         }
       ],
       "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE."
+    },
+    {
+      "id": "97d146f832a8a2bbf020",
+      "path": "server/lib/columnHeaderSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "selectedSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "expression",
+          "source": "server/lib/columnHeaderSql.ts HeaderSqlColumns.expressions: code-owned constants (journalColumns in server/routes/global/globalDaybookFeed.ts, stockReportColumns/salesReportColumns in server/services/retail/retailVariantReports.ts)",
+          "validation": "field is checked by the shared column contract isField() before lookup; the expression text never comes from the request"
+        },
+        {
+          "expression": "bind(nonblank)",
+          "source": "server/lib/columnHeaderSql.ts HeaderBind callback supplied by the caller (pg $n placeholder or headerSqlForDrizzle token)",
+          "validation": "bind() returns only a placeholder token; the selected values are pushed to the parameter list, never into SQL text"
+        }
+      ],
+      "reason": "The column expression is a code-owned constant chosen by a contract-validated field; the selected header values travel only as one bound text[] parameter via bind()."
+    },
+    {
+      "id": "b1965bf5b302022d9b36",
+      "path": "server/lib/columnHeaderSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "columnFacetSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "expression",
+          "source": "server/lib/columnHeaderSql.ts HeaderSqlColumns.expressions: code-owned constants (journalColumns in server/routes/global/globalDaybookFeed.ts, stockReportColumns/salesReportColumns in server/services/retail/retailVariantReports.ts)",
+          "validation": "field is checked by the shared column contract isField() before lookup; the expression text never comes from the request"
+        },
+        {
+          "expression": "source",
+          "source": "callers in server/routes/global/globalDaybookFeed.ts and server/services/retail/retailVariantReports.ts pass the literal \"filtered\"",
+          "validation": "source is never derived from the request; both call sites pass a string literal CTE name"
+        },
+        {
+          "expression": "searchSql",
+          "source": "server/lib/columnHeaderSql.ts columnFacetSql: either the literal TRUE or a LIKE over the code-owned expression with bind(escaped search)",
+          "validation": "the user search text is escaped by escapeLikeLiteral and bound; only placeholders enter the text"
+        },
+        {
+          "expression": "bind(offset)",
+          "source": "server/lib/columnHeaderSql.ts parseFacetRequest validates headerOffset as /^\\d{1,7}$/",
+          "validation": "offset is a validated integer and is still bound as a parameter"
+        }
+      ],
+      "reason": "Facet SQL is built from a code-owned column expression, a code-owned CTE name and a LIKE predicate whose search text and offset are bound parameters; FACET_PAGE_SIZE is a numeric constant."
+    },
+    {
+      "id": "bfcb8db64454083ef479",
+      "path": "server/lib/columnHeaderSql.ts",
+      "kind": "sql.raw",
+      "context": "headerSqlForDrizzle",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "part",
+          "source": "server/lib/columnHeaderSql.ts headerSqlForDrizzle: text = build(bind) where build is columnHeaderWhere or columnFacetSql",
+          "validation": "odd parts (bound values) go through sql.param; only the even parts, which contain code-owned SQL and placeholders, are passed to sql.raw"
+        }
+      ],
+      "reason": "headerSqlForDrizzle splits SQL text built by columnHeaderWhere/columnFacetSql on a NUL token; even parts are that code-owned SQL and every bound value becomes a drizzle sql.param, so no value reaches sql.raw."
+    },
+    {
+      "id": "059a90fab294284464fc",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "assembled-sql-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/globalDaybookFeed.ts getGlobalDaybookFeed combined CTE (voucherWhere/offloadWhere/linkedWhere joins)",
+          "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders"
+        },
+        {
+          "expression": "where",
+          "source": "server/lib/columnHeaderSql.ts columnHeaderWhere over journalColumns with headers parsed by globalJournalColumnContract",
+          "validation": "headers are parsed by the contract (fields, kinds and operators allowlisted); every rule value is bound via bindHeader"
+        }
+      ],
+      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters."
+    },
+    {
+      "id": "166da37ea630d051edf3",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "indirect-query-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "filteredCte",
+          "source": "server/routes/global/globalDaybookFeed.ts runJournalQueries filteredCte (combined CTE + columnHeaderWhere)",
+          "validation": "only code-owned SQL and $n placeholders; rule values are parameters"
+        },
+        {
+          "expression": "columnHeaderOrder(journalColumns, headers)",
+          "source": "server/lib/columnHeaderSql.ts columnHeaderOrder: typed code-owned expression plus ASC or DESC",
+          "validation": "direction is mapped to a literal ASC/DESC; the field is contract-validated"
+        },
+        {
+          "expression": "bindHeader(limit)",
+          "source": "server/routes/global/globalDaybookFeed.ts JournalInput.limit parsed as an integer by the route",
+          "validation": "bound as a parameter; only $n enters the text"
+        },
+        {
+          "expression": "bindHeader((page - 1) * limit)",
+          "source": "server/routes/global/globalDaybookFeed.ts JournalInput.page/limit parsed as integers by the route",
+          "validation": "bound as a parameter; only $n enters the text"
+        }
+      ],
+      "reason": "The page query is the code-owned filtered CTE plus an ORDER BY from columnHeaderOrder (an allowlisted field expression and ASC/DESC only) and bound LIMIT/OFFSET placeholders."
+    },
+    {
+      "id": "6a7c38fc2adddbdea68b",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "query-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "filteredCte",
+          "source": "server/routes/global/globalDaybookFeed.ts runJournalQueries filteredCte (combined CTE + columnHeaderWhere)",
+          "validation": "only code-owned SQL and $n placeholders; rule values are parameters"
+        }
+      ],
+      "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
+    },
+    {
+      "id": "411c1e2a6764dbfd0cdb",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "query-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/globalDaybookFeed.ts getGlobalDaybookFeed combined CTE",
+          "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders"
+        }
+      ],
+      "reason": "The per-company summary reads the code-owned combined CTE with the toolbar-scope parameters only; header rules are deliberately not applied."
+    },
+    {
+      "id": "0b37d03df5b8af6bc02e",
+      "path": "server/services/retail/retailVariantReports.ts",
+      "kind": "sql.raw",
+      "context": "variantReportRows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "columnHeaderOrder(columns, request.headers)",
+          "source": "server/lib/columnHeaderSql.ts columnHeaderOrder over stockReportColumns/salesReportColumns",
+          "validation": "headers are parsed by retailStockReportContract/retailSalesReportContract in server/routes/retailReportingRoutes.ts; direction maps to ASC/DESC literals"
+        }
+      ],
+      "reason": "columnHeaderOrder returns only a code-owned typed column expression followed by literal ASC or DESC (or an empty string); the header field is validated by the Retail report contract."
+    },
+    {
+      "id": "946094864585b6fd2388",
+      "path": "tests/retail-variant-report-header-filters.test.ts",
+      "kind": "indirect-query-text",
+      "context": "one",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "tests/retail-variant-report-header-filters.test.ts callers of one(): literal INSERT ... RETURNING id statements",
+          "validation": "every caller passes a string literal; fixture values are bound via the values array"
+        }
+      ],
+      "reason": "Test helper running fixture INSERT statements written as string literals in this test file against a disposable database; values are bound parameters."
+    },
+    {
+      "id": "89a15960940c10f3fc91",
+      "path": "migrations/0082_reviewed_offload_replay.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "original_guard; PERFORM set_config('app.current_company_id',previous_scope,true)",
+          "source": "original_guard is pg_get_functiondef('public.ic_phase5_receipt_item_guard()'::regprocedure), read at the start of the same DO block (:123) before any data is changed; the trailing PERFORM is the next literal statement, which restores the caller's saved company scope.",
+          "validation": "The text must hash to the pinned sha256 4ed759de…23e4 (:124-127) or the migration raises 'Unexpected receipt policy'; nothing reassigns it before :319."
+        }
+      ],
+      "reason": "Restores the receipt item guard to its exact original definition after the reviewed in-place replay, so the temporary policy extension (:128) ends inside the same transaction. The executed text is the catalog's own function definition, verified against a pinned hash; no row data or request input can reach it."
+    },
+    {
+      "id": "79bec18416d6e1493a5a",
+      "path": "server/routes/vouchers/registerVoucherListRoutes.ts",
+      "kind": "sql.raw",
+      "context": "registerVoucherListRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "visibleVoucherChargeSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns"
+        }
+      ],
+      "reason": "sql.raw receives a code-owned predicate that hides permanently retired intercompany charge vouchers; no request value reaches it and every user filter in this query is bound."
+    },
+    {
+      "id": "d2ddb122397fc9f96c90",
+      "path": "server/routes/vouchers/voucherPaginationRoutes.ts",
+      "kind": "sql.raw",
+      "context": "registerVoucherPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "visibleVoucherChargeSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns"
+        }
+      ],
+      "reason": "sql.raw receives a code-owned predicate that hides permanently retired intercompany charge vouchers; no request value reaches it and every user filter in this query is bound."
+    },
+    {
+      "id": "8b9a11da825f553dcdce",
+      "path": "server/storage/accounting/voucherRecords.ts",
+      "kind": "sql.raw",
+      "context": "getVouchersByDateRange",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "visibleVoucherChargeSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns"
+        }
+      ],
+      "reason": "sql.raw receives a code-owned predicate that hides permanently retired intercompany charge vouchers; no request value reaches it and every user filter in this query is bound."
+    },
+    {
+      "id": "66dd3710a2b6d5615260",
+      "path": "server/services/intercompany/retiredLocalChargeDaybook.ts",
+      "kind": "assembled-sql-text",
+      "context": "visibleCharge",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:78-79, the only calls, with the literals \"v\" and \"vouchers\"",
+          "validation": "parameter typed as the literal union \"v\"|\"vouchers\"; not exported, so no other caller can pass a value"
+        }
+      ],
+      "reason": "The only interpolated token is the table alias, one of two literals; the rest of the predicate is literal SQL."
+    },
+    {
+      "id": "84f375f86dd56239342c",
+      "path": "server/services/intercompany/reversePeriodicLinkedReceiptTx.ts",
+      "kind": "sql.raw",
+      "context": "reversePeriodicLinkedReceiptTx",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "recordReversedChargeRemovalsSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:32, a literal INSERT … SELECT ending in `a.id = `",
+          "validation": "the drizzle sql template binds the new audit event id and companyId after it (:106-107), so only bound values follow the literal text"
+        }
+      ],
+      "reason": "Records Daybook removals for the charges of the just-written reversal event; the statement text is a literal constant and both values are bound parameters."
+    },
+    {
+      "id": "223a922526ccc6fca670",
+      "path": "tests/retired-local-charge.node.test.mjs",
+      "kind": "query-text",
+      "context": "visible",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "temp(visibleVoucherChargeSql)",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)"
+        }
+      ],
+      "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
+    },
+    {
+      "id": "474d9a8e38a5450be4b2",
+      "path": "tests/retired-local-charge.node.test.mjs",
+      "kind": "query-text",
+      "context": "automatic",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "temp(recordReversedChargeRemovalsSql)",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:32 literal INSERT … SELECT; the test appends a literal event id and binds the company as $1",
+          "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)"
+        }
+      ],
+      "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
+    },
+    {
+      "id": "fd9a3e0b29a4d3a4eecf",
+      "path": "tests/retired-local-charge.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "temp(visibleDaybookChargeSql)",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:78 visibleCharge(\"v\"), a literal CASE predicate",
+          "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)"
+        }
+      ],
+      "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
     }
   ]
 }

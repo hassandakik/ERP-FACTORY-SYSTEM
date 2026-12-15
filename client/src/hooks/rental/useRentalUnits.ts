@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { CashAccount, Unit } from "@/pages/properties/property-rental/types";
+import { API } from "@/lib/api/endpoints";
 
 /** Company-scoped read queries; the server remains authoritative for billing and posting. */
 export function useRentalUnits(apiBase: string, companyId: number | undefined, unitType: "WAREHOUSE" | "SHOP") {
@@ -15,11 +16,7 @@ export function useRentalUnits(apiBase: string, companyId: number | undefined, u
   });
 }
 
-export function useRentalCashAccounts(
-  apiBase: string,
-  companyId: number | undefined,
-  purpose?: "rent-payment"
-) {
+export function useRentalCashAccounts(apiBase: string, companyId: number | undefined, purpose?: "rent-payment") {
   return useQuery<CashAccount[]>({
     queryKey: [apiBase + "/cash-accounts", companyId, ...(purpose ? [purpose] : [])],
     queryFn: async () => {
@@ -35,13 +32,9 @@ export function useRentalCashAccounts(
 /** Only rent payment forms request all account types; guarantee pickers are unchanged. */
 export function useRentalPaymentAccounts(apiBase: string, fallbackAccounts: CashAccount[]) {
   const { selectedCompany } = useCompany();
-  const isProperties = apiBase === "/api/properties/rental";
-  const { data } = useRentalCashAccounts(
-    apiBase,
-    isProperties ? selectedCompany?.id : undefined,
-    "rent-payment"
-  );
-  return isProperties ? data ?? fallbackAccounts : fallbackAccounts;
+  const isProperties = apiBase === API.properties.rental.path;
+  const { data } = useRentalCashAccounts(apiBase, isProperties ? selectedCompany?.id : undefined, "rent-payment");
+  return isProperties ? (data ?? fallbackAccounts) : fallbackAccounts;
 }
 
 export function useWarehousePaidTotals(apiBase: string, companyId: number | undefined, enabled: boolean) {

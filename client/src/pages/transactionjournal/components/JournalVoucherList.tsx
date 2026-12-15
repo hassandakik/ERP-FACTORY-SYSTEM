@@ -24,6 +24,7 @@ import {
   RowActions,
   MobileCards,
 } from "./JournalVoucherListParts";
+import { JournalColumnFilters } from "./JournalColumnFilters";
 
 function DesktopTable({ model }: { model: TransactionJournalModel }) {
   const { hideAmounts, isLoading, visibleVouchers } = model;
@@ -270,6 +271,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
     <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white/90 shadow-sm dark:border-violet-400/20 dark:bg-slate-900/70">
       <ListHeader model={model} />
       <CardContent className="p-0">
+        <JournalColumnFilters model={model} />
         <DesktopTable model={model} />
         <MobileCards model={model} />
         <PaginationFooter model={model} />

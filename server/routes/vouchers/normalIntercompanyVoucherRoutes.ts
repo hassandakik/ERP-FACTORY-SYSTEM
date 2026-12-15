@@ -110,6 +110,22 @@ export function fail(res: Response, error: unknown) {
   });
 }
 
+/** Saves a linked transport edit; an unexpected failure is a reconciliation refusal with nothing saved. */
+async function respondToTransportEdit(res: Response, edit: () => Promise<unknown>, voucherId: number) {
+  try {
+    return res.json(await edit());
+  } catch (error) {
+    if (error instanceof NormalVoucherMirrorError || error instanceof z.ZodError || closedPeriodErrorResponse(error))
+      throw error;
+    logger.error("Transport revaluation failed", { voucherId, error });
+    return res.status(409).json({
+      code: "TRANSPORT_RECONCILIATION",
+      message:
+        "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
+    });
+  }
+}
+
 export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
   // Read-only match resolves the partner automatically from the selected
   // account, never from an editable client relationship selector.
@@ -264,16 +280,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
               "Edit this receipt in its receiving company online.",
               403
             );
-          try {
-            return res.json(await editLinkedTransport(access, voucherId, req.body));
-          } catch (error) {
-            if (error instanceof NormalVoucherMirrorError || error instanceof z.ZodError || closedPeriodErrorResponse(error)) throw error;
-            logger.error("Transport revaluation failed", { voucherId, error });
-            return res.status(409).json({
-              code: "TRANSPORT_RECONCILIATION",
-              message: "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
-            });
-          }
+          return respondToTransportEdit(res, () => editLinkedTransport(access, voucherId, req.body), voucherId);
         }
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_IMMUTABLE",

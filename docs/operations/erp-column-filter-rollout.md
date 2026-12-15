@@ -502,9 +502,11 @@ A focused check covers a Type rule with the unchanged Grand Total pill, the foot
 
 - `/voucher-detail/:voucherId`, `/properties/voucher-detail/:voucherId` and `/factory/voucher-detail/:voucherId` render one page. `/api/voucher-detail/:voucherId` returns every line of a voucher of the active company. The Items table (Purchase and Sales lines) filters Name of Item and Quantity; Rate and Amount are prices and costs and are not facets. The totals row is the document's server total and does not follow a rule. Rules are keyed by company and voucher.
 - The Ledger Entries table on the same page is the voucher's balancing journal: a filtered view would show debits and credits that do not balance, so it is excluded, as are the header facts and the intercompany status panel. The voucher document, prints and posted values are unchanged.
-- `/transaction-journal` (All Daybook): `/api/global/transactions` is read one server page at a time (at most 200 rows) across the authorized companies, so loaded-row rules would describe only the current page. It needs allowlisted header predicates in the server query, applied before the page and count, with an explicit native-currency field for amounts. Open. Its detail dialog panels show one voucher's lines and are excluded like the Ledger Entries table.
+- `/transaction-journal` (All Daybook): `/api/global/transactions` is read one server page at a time (at most 200 rows) across the authorized companies, so its header rules run on the server. Company, Voucher #, Type, Date, Currency and Description are allowlisted (`shared/globalJournalColumnHeaders.ts`). The rules are applied in a `filtered` CTE over the scoped voucher-and-offload union, before the page and the count. Facet values (`headerField`, `headerSearch`, `headerOffset`) come from the same filtered rows, ignoring the field's own rule. A header sort orders by that column first, then by the journal's company/type grouping. Amount is posted money in each row's own currency and is not offered; Currency is its own explicit column. The per-company debit/credit summary cards keep the toolbar scope. The phone and desktop layouts share one toolbar, and Clear removes every rule. Malformed rules return 400 with `INVALID_COLUMN_FILTERS`. Company access is unchanged: the rules only narrow the already-authorized company set. Its detail dialog panels show one voucher's lines and are excluded like the Ledger Entries table.
 
 A focused check covers an item rule on a purchase with unchanged document totals and no Rate or Amount pickers.
+
+Focused check (All Daybook): `tests/global-daybook-header-filters.test.ts` runs against a migrated PostgreSQL (rules before count and page, unchanged summary, date and text conditions across pages, facets, header sort, no amount field). `tests/ui/daybook/transaction-journal-column-filters.test.tsx` checks that the toolbar sends `headerFilters` on page 1 and that Clear removes it.
 
 ## ERP and Properties supplier directory and ledger
 
@@ -585,13 +587,61 @@ Focused checks: a Status rule on the Stock Bale List keeps only the reserved bal
 
 Focused checks: a Status rule on the month list keeps only the deleted bale while the month count stays 3; a Reference rule on the all-months list shows "1 of 3 bale(s)".
 
-### Retail variant stock and sales reports — partial group 11
+### Retail variant stock and sales reports
 
-Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are authenticated non-POS Retail reports; the route validates company and assigned/requested location before the company-scoped SQL. Contrary to the original discovery assumption, both SQL queries have a default 2,000-row limit. The UI only offers loaded-row column rules for responses strictly below that shared cap. At the cap, all returned rows remain visible, the screen explains the potential truncation, and no incomplete value pickers are offered. No server query semantics are changed.
+Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are authenticated non-POS Retail reports. The route validates the company and the assigned or requested location before the company-scoped SQL. Both queries keep their default 2,000-row limit, but column rules now run in that SQL before the limit:
 
-Stock columns: Brand, Style, Color, Size, Barcode, SKU, Quantity, Locations (exact displayed location summary), Last sale (local calendar date). Sales columns: Brand, Style, Color, Size, Barcode, Sold, Returned, Net. Monetary columns are excluded from the new pickers. Desktop header menus and the mobile filter toolbar share one rule state, scoped by company, effective company role, assigned location, report kind and toolbar query. A scope change remounts the rules; failed/placeholder report data is not filtered. Original CSV URL, monetary figures and dashboard KPIs are unchanged.
+- Each report query numbers its rows in the original order (`report_order`). A wrapper applies the `headerFilters` rules (and an optional header sort), then orders by `report_order` and applies the limit. A filtered report therefore returns the first 2,000 *matching* rows, not the matches inside the first 2,000.
+- Facet values (`headerField`, `headerSearch`, `headerOffset`; 75 per page) are read from the whole toolbar-scoped report with every other rule applied and no row limit.
+- Stock fields are Brand, Style, Color, Size, Barcode, SKU, Quantity, Locations (the displayed location summary) and Last sale. Last sale is compared as a calendar day in the browser's zone (`timeZone`, validated like Sales History). Sales fields are Brand, Style, Color, Size, Barcode, Sold, Returned and Net. Quantities compare as numbers.
+- Cost, selling price, stock value, net revenue, net cost and profit are money. They are not contract fields (`shared/retailVariantReportHeaders.ts`), so the server rejects a rule on them.
+- The rule state belongs to one report scope (company, role, assigned location, report kind and toolbar query). Changing any of them starts again with no rules. Desktop header menus and the phone filter toolbar share the state. When the rules match nothing, the menus stay on screen with "No rows match the column filters".
+- At the cap the screen says only the first 2,000 matching rows are shown; the menus stay usable to narrow further.
+- The CSV export keeps its original toolbar-scoped URL (it never followed column rules). Dashboard KPIs are unchanged.
+- The dashboard low/out/slow-stock and ranking tables are server top-N widgets (at most 50 rows, by design) and are an explicit exclusion: a rule there would filter the top N only, not find further matches.
 
-Remaining: server-side filtering for capped reports, explicit runtime permission and mobile parity replay, and separate qualification of bounded dashboard widgets. Focused UI source tests were authored for stock/sales filters, cap behavior, scope reset and unchanged CSV scope; not executed in this session. This is not full group 11 acceptance.
+Focused check: `tests/retail-variant-report-header-filters.test.ts` runs against a migrated PostgreSQL. It checks that rules and header sorts apply before the limit (`limit: 1` still finds the ruled row), that fractional quantities compare as numbers, that Last sale uses the browser's day (a 23:30 UTC sale matches the next day in Beirut only), that facets cover the uncapped report, and that money fields are not in either contract. `tests/ui/retail/retail-reports-variant.test.tsx` checks the `headerFilters`/`timeZone` request, the unchanged CSV URL, the reset on a toolbar change, the empty-rules state and the usable menus at the cap.
+
+### Group 8 closure: invoices, loadings, dispatch batches and dispatch report detail
+
+This closes group 8. Each table is qualified, or excluded with a reason.
+
+- **Invoice directories, proformas and invoice detail.** Covered by "Invoice and proforma directories", "Shipping directories and schedules" and "Verified/finalized invoice read views" above. The remaining invoice tables are excluded:
+  - Bale groups, scanner scans, missing-bale reconciliation, trip finance charges and the invoice charges card are mutation rows; a rule must not hide a row an operator is acting on.
+  - The proforma progress panel and the priority scan list are live scan workspaces; the priority order is meaningful.
+  - The price comparison has its own filter bar.
+  - The financial review and combined invoice are the sign/finalize flow.
+  - Pickers and dialogs are selection workflows, and the V5 editor is an editor.
+- **Loadings and pending invoices (`/factory/sales/loadings`, `/factory/sales/loading/pending`).** The complete-chain reader (`client/src/lib/readCompleteOrderSummary.ts`) now reads the whole chain once more when the first read is inconsistent (a changed total, a repeated ID or a short page). The stable second read is filtered.
+  - A list that changes during both reads keeps every received row visible, shows the incomplete warning and offers no facets. So does a list longer than 100 pages of 250 rows (the reader does not re-read it).
+  - This is the recorded bound; no rule ever runs on an unconfirmed list, so no server snapshot token is needed for correctness.
+- **Dispatch batches (`/factory/dispatch-batches`, `/factory/dispatch-batches/:id`).** The old directory is retired: the route renders the active loading scanner, which is a scan workflow. Batch detail (progress, closed-batch rides, developer scan audit) is covered under "Factory dispatch and production worker drilldowns".
+- **Dispatch report and overview detail (`/factory/sales/loading/dispatch/:orderId...`).**
+  - **Truck trips (new).** The table uses the complete, uncapped order-scoped `loading-dispatches` list. Rules cover Trip, Truck, Created (local day), Scanned bales, Weight (kg) and Status. They apply inside the chosen status tab; the tab counts keep the full list. Operator and driver names are people and are not offered.
+  - **Overview Charges tab (new).** The tab uses the complete order-overview charge list. Rules cover Charge, Ledger account, Applies to and Status. Amount is money and is not offered; the four summary cards keep every charge.
+  - **Excluded as bounded windows:** the report audit list (the last 40 entries), the lifecycle events (LIMIT 100) and the postings preview (the first 8). Each is a recent-activity window, not a complete list. The frozen closure articles live in the lifecycle confirmation dialog, which is part of the close workflow.
+
+Focused check: `tests/ui/factory/invoices/complete-order-summary.test.ts` covers the stable re-read, the twice-changing list and the page ceiling, and the 20 pending-loading/invoice/shipping UI files (695 tests) pass with it. `tests/ui/factory/loading/loading-dispatch-overview.test.tsx` filters truck trips inside a status tab with unchanged tab counts and no operator menu. `tests/ui/factory/loading/dispatch-overview-charges-filters.test.tsx` filters the Charges tab with no amount menu and unchanged summary cards.
+
+### Group 9 closure: production, workforce, payroll and pressing history
+
+This closes group 9. Each table not covered by an earlier group 9 section is now qualified, excluded, or recorded as a gap with the server work it needs.
+
+- **Production report, summary and comparison.** Covered by "Production comparison and dispatch read histories", "Workforce, insurance and production summary" and "Daily production, attendance and payroll history". The remaining tables are excluded:
+  - The daily production salary overview is a salary grid: every column after the worker is money or salary-derived.
+  - The recorded mix-batch details dialog shows one batch's lines inside a dialog.
+- **Monthly production matrix and drilldowns.** Runtime acceptance done: `tests/factory-monthly-production-drilldown-coverage.test.ts` drives the real Express app against a migrated PostgreSQL. It covers the workers aggregate, the condensed and detailed bale views, header rules and facets before pagination, validation, and the page-permission denial. `tests/factory-monthly-production-export-bales-coverage.test.ts` covers the export source the same way. The matrix UI suites (`tests/ui/factory/production/`) pass.
+- **Employees, workers and insurance.**
+  - **Advance repayments (new).** The Payroll Hub advances tab used to read the legacy array, which the server cuts at its ceiling. It now reads the complete structured page chain (`?page&limit=250`, at most 40 pages) and filters Worker, Loan Date, Repayment Date, Cash Account and Notes. Amount Paid is money and is not offered. The KPI cards and the export keep every repayment of the worker selection. An incomplete chain keeps every row visible and offers no filters.
+  - **Excluded:** the payroll detail dialog's daily attendance. It is one payroll period (at most one row per day) inside a dialog.
+- **Payroll routes.** There are no separate payroll report routes: `/factory/payroll-hub`, `/factory/worker-payroll`, `/factory/payroll` and `/factory/production-bonuses` render the directories and histories covered above. Access is unchanged: the advances, repayments and deductions APIs require the `factory/payroll-hub` page with the payroll-workers or workers-advances permission (`server/middleware/resolveCanonicalPageRequirement.ts`). No rule changes what a role can read.
+- **Stock entry, pressing and finalize.** Covered by "Pressing history". The scan-time pressing worker totals are excluded: they are a live ranked leaderboard shown to the workers themselves, so filtering would break the standings it exists to show.
+- **Recorded gaps** (no column rules today, and none may be added until the server can filter):
+  - Employee running statement dialog (`/api/accounts/employee/:id/transactions`): the bridge returns only the first 100 rows. It needs the same complete-chain client as the agent statement.
+  - Stock entry history (`/stock-entry-history`): infinite server paging of 100 rows per page (server cap 250). It needs server-side predicates, like Bales History.
+  - Sheets and sacks movement log: the server returns the latest 500 movements (2,000 maximum). It needs server-side predicates before the limit.
+
+Focused check: `tests/ui/factory/workforce/advance-repayment-filters.test.tsx` reads two structured pages, filters by worker with unchanged KPI cards and no amount menu, and offers no filters on a chain that never completes. The monthly production backend tests above pass against PostgreSQL (20 of 20 with the Retail and All Daybook header tests).
 
 ### Factory employee directory — partial group 9
 

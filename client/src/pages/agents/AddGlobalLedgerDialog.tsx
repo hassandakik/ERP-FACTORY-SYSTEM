@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass, formatCount } from "@/lib/formatNumber";
 import type { GlobalAccount as Account, LedgerCompany } from "./useGlobalLedger";
 
 interface Props {
@@ -181,7 +181,7 @@ export function AddGlobalLedgerDialog(props: Props) {
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            {availableAccounts.length.toLocaleString()} available accounts · A–Z
+            {formatCount(availableAccounts.length)} available accounts · A–Z
           </p>
         </div>
       </DialogContent>

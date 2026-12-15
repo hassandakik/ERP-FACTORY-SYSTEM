@@ -9,12 +9,33 @@ export interface CompleteOrderList<T> {
   complete: boolean;
 }
 
+type PageReader = (url: string, signal?: AbortSignal) => Promise<Response>;
+
+/** Pages of a list (250 rows each server-side) beyond which a list is never treated as complete. */
+const MAX_PAGES = 100;
+
+/**
+ * Reads the whole chain; when it is inconsistent (the list changed between
+ * pages) reads it once more from page 1. A list that changes during both reads,
+ * or is longer than MAX_PAGES pages, is returned incomplete: every received row
+ * stays visible and no facets are offered.
+ */
 export async function readCompleteOrderSummary<T extends { id: number }>(
   url: string,
   signal?: AbortSignal,
-  read: (url: string, signal?: AbortSignal) => Promise<Response> = (path, abort) =>
-    fetch(path, { credentials: "include", signal: abort, cache: "no-store" })
+  read: PageReader = (path, abort) => fetch(path, { credentials: "include", signal: abort, cache: "no-store" })
 ): Promise<CompleteOrderList<T>> {
+  const first = await readOrderSummaryChain<T>(url, signal, read);
+  if (first.complete || first.reachedCeiling) return { rows: first.rows, complete: first.complete };
+  const second = await readOrderSummaryChain<T>(url, signal, read);
+  return { rows: second.rows, complete: second.complete };
+}
+
+async function readOrderSummaryChain<T extends { id: number }>(
+  url: string,
+  signal: AbortSignal | undefined,
+  read: PageReader
+): Promise<CompleteOrderList<T> & { reachedCeiling?: boolean }> {
   const scope = captureCompanyReadSnapshot();
   assertCompanyReadSnapshot(scope);
   const rows: T[] = [];
@@ -27,7 +48,7 @@ export async function readCompleteOrderSummary<T extends { id: number }>(
     const parsed = Number(raw);
     return Number.isSafeInteger(parsed) ? parsed : null;
   };
-  for (let page = 1; page <= 100; page++) {
+  for (let page = 1; page <= MAX_PAGES; page++) {
     if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
     const pageUrl = page === 1 ? url : url + (url.includes("?") ? "&" : "?") + "page=" + page;
     assertCompanyReadSnapshot(scope);
@@ -65,5 +86,5 @@ export async function readCompleteOrderSummary<T extends { id: number }>(
     if (rows.length === total) return { rows, complete: true };
     if (items.length !== size) return { rows, complete: false };
   }
-  return { rows, complete: false };
+  return { rows, complete: false, reachedCeiling: true };
 }

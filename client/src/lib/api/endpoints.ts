@@ -47,6 +47,8 @@ export const API = {
   },
   accounts: {
     all: list("/api/accounts/all"),
+    /** Ledger account balances (query-key prefix). */
+    ledger: resource("/api/accounts/ledger"),
   },
   bankAccounts: {
     list: list("/api/bank-accounts"),
@@ -71,6 +73,13 @@ export const API = {
   },
   daybook: {
     root: resource("/api/daybook"),
+  },
+  globalTransactions: {
+    root: resource("/api/global/transactions"),
+  },
+  retailReporting: {
+    stock: resource("/api/retail/reporting/stock"),
+    variantSales: resource("/api/retail/reporting/variant-sales"),
   },
   debug: {
     importCycle: resource("/api/debug/import-cycle"),
@@ -103,6 +112,22 @@ export const API = {
   },
   offloads: {
     root: resource("/api/offloads"),
+  },
+  properties: {
+    /** Properties rental API base; also the apiBase that marks the Properties workspace. */
+    rental: resource("/api/properties/rental"),
+    rentalPayments: resource("/api/properties/rental/payments"),
+    rentalBalanceSummary: resource("/api/properties/rental/payments?view=warehouse-balance-summary"),
+  },
+  globalLedger: {
+    /** Prefix of the per-company account catalog and statement reads. */
+    root: resource("/api/global-ledger"),
+    companies: resource("/api/global-ledger/companies"),
+    pins: resource("/api/global-ledger/pins"),
+    groups: resource("/api/global-ledger/groups"),
+  },
+  userPresence: {
+    globalSummary: resource("/api/user-presence?view=global-summary"),
   },
   pendingBarcodes: {
     root: resource("/api/pending-barcodes"),
@@ -147,10 +172,20 @@ export const API = {
   reports: {
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
   },
+  /** Read families a cost revaluation can change; invalidation prefixes only. */
+  revaluedReadFamilies: {
+    reports: resource("/api/reports"),
+    stats: resource("/api/stats"),
+    stock: resource("/api/stock"),
+    sales: resource("/api/sales"),
+    dashboard: resource("/api/dashboard"),
+    accounts: resource("/api/accounts"),
+  },
   salesReport: {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    advanceRepayments: resource("/api/factory/advance-repayments"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
     categories: list("/api/factory/categories"),

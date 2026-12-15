@@ -13,10 +13,19 @@ import type { TripFilter } from "@/pages/factory/loading-dispatch/FactoryLoading
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { DispatchList } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { ChargeSummaryCards, overviewChargeColumns } from "./overviewChargeColumns";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 
 export type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
 export type Tab = "trips" | "charges" | "invoice";
+
+const NO_CHARGES: Overview["charges"] = [];
+/** The complete charge list once the overview has loaded. */
+function loadedCharges(finance: UseQueryResult<Overview, Error>) {
+  return finance.data ? finance.data.charges : NO_CHARGES;
+}
 
 export function FactoryLoadingDispatchOverviewTabs({
   activeTab,
@@ -55,6 +64,13 @@ export function FactoryLoadingDispatchOverviewTabs({
   financialProblem: boolean | undefined;
   compare: () => void;
 }) {
+  const chargeRules = useToolbarColumnRules(
+    loadedCharges(finance),
+    overviewChargeColumns,
+    `dispatch-simple-charges:${orderId}`,
+    "dispatch-simple-charges",
+    "Charge column filters"
+  );
   return (
     <Card className="overflow-hidden border-border bg-card shadow-sm">
       <CardContent className="p-0">
@@ -110,55 +126,10 @@ export function FactoryLoadingDispatchOverviewTabs({
                   <p className="text-sm text-muted-foreground">
                     Charges stay linked to their dispatch. Open a trip to add or change its charges.
                   </p>
-                  <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                    {(
-                      [
-                        ["Trip billable", finance.data.summary.billableCharges],
-                        ["Trip discounts", finance.data.summary.discounts],
-                        ["Original loading charges", finance.data.summary.originalOrderCharges],
-                        ["Internal costs", finance.data.summary.internalExpenses],
-                      ] as const
-                    ).map(([label, amount]) => (
-                      <div key={label} className="rounded-lg border border-border bg-muted/20 p-3">
-                        <p className="text-xs text-muted-foreground">{label}</p>
-                        <p className="mt-1 font-mono text-base font-semibold">$ {fmtAmount(amount)}</p>
-                      </div>
-                    ))}
-                  </div>
+                  <ChargeSummaryCards summary={finance.data.summary} />
+                  {chargeRules.controls}
                   {finance.data.charges.length ? (
-                    <div className="overflow-x-auto rounded-xl border border-border">
-                      <MobileCardsTable className="w-full min-w-[560px] text-start text-sm">
-                        <thead className="bg-muted/40 text-xs text-muted-foreground">
-                          <tr>
-                            <th className="p-3">Charge</th>
-                            <th className="p-3">Applies to</th>
-                            <th className="p-3">Status</th>
-                            <th className="p-3 text-end">Amount</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                          {finance.data.charges.map((charge) => (
-                            <tr key={charge.kind + "-" + charge.id}>
-                              <td className="p-3">
-                                <strong className="font-medium">{charge.name}</strong>
-                                <p className="text-xs text-muted-foreground">
-                                  {charge.accountName || charge.accountCode || "No ledger account"}
-                                </p>
-                              </td>
-                              <td className="p-3">
-                                {charge.dispatchNumber === null ? "Original loading" : "Trip #" + charge.dispatchNumber}
-                              </td>
-                              <td className="p-3">
-                                <Badge variant="outline">{charge.status.toLowerCase()}</Badge>
-                              </td>
-                              <td className="p-3 text-end font-mono">
-                                {charge.kind === "DISCOUNT" ? "− " : ""}$ {fmtAmount(charge.amount)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </MobileCardsTable>
-                    </div>
+                    <ChargesTable rows={chargeRules.filteredRows} noMatches={chargeRules.noMatches} />
                   ) : (
                     <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                       No charges recorded yet.
@@ -242,5 +213,45 @@ export function FactoryLoadingDispatchOverviewTabs({
         </Tabs>
       </CardContent>
     </Card>
+  );
+}
+
+/** Charge rows of the overview after column rules; the summary cards above keep every charge. */
+function ChargesTable({ rows, noMatches }: { rows: Overview["charges"]; noMatches: boolean }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border">
+      <MobileCardsTable className="w-full min-w-[560px] text-start text-sm">
+        <thead className="bg-muted/40 text-xs text-muted-foreground">
+          <tr>
+            <th className="p-3">Charge</th>
+            <th className="p-3">Applies to</th>
+            <th className="p-3">Status</th>
+            <th className="p-3 text-end">Amount</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((charge) => (
+            <tr key={charge.kind + "-" + charge.id}>
+              <td className="p-3">
+                <strong className="font-medium">{charge.name}</strong>
+                <p className="text-xs text-muted-foreground">
+                  {charge.accountName || charge.accountCode || "No ledger account"}
+                </p>
+              </td>
+              <td className="p-3">
+                {charge.dispatchNumber === null ? "Original loading" : "Trip #" + charge.dispatchNumber}
+              </td>
+              <td className="p-3">
+                <Badge variant="outline">{charge.status.toLowerCase()}</Badge>
+              </td>
+              <td className="p-3 text-end font-mono">
+                {charge.kind === "DISCOUNT" ? "− " : ""}$ {fmtAmount(charge.amount)}
+              </td>
+            </tr>
+          ))}
+          {noMatches && <NoMatches colSpan={4} />}
+        </tbody>
+      </MobileCardsTable>
+    </div>
   );
 }
