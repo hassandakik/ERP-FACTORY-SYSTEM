@@ -48,13 +48,9 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
         </DialogHeader>
         {link ? (
           <>
-            <input
-              aria-label="Catalog link"
-              className="w-full rounded border bg-background p-2"
-              value={link}
-              readOnly
-              onFocus={(event) => event.target.select()}
-            />
+            <p aria-label="Catalog link" className="w-full select-all break-all rounded border bg-background p-2">
+              {link}
+            </p>
             <div className="flex gap-2">
               <Button onClick={copyLink}>Copy link</Button>
               <Button asChild variant="outline">
