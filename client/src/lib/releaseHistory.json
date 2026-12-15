@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Match linked Eurogulf Lubumbashi stock codes to the original proforma codes in container comparisons and exports without changing stock records."
+    ]
+  },
+  {
     "version": "3.2.5",
     "date": "2026-12-15",
     "changes": [
