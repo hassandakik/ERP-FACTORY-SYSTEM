@@ -92,7 +92,9 @@ describe("company-revision mutation transport", () => {
 
   it("preserves a completed server write's real response when the UI changes company before it returns", async () => {
     let finishWrite!: (response: Response) => void;
-    const pendingWrite = new Promise<Response>((resolve) => { finishWrite = resolve; });
+    const pendingWrite = new Promise<Response>((resolve) => {
+      finishWrite = resolve;
+    });
     const network: Network = vi.fn(async (input) => {
       if (String(input) === "/api/csrf-token") return json({ csrfToken: "csrf" });
       return pendingWrite;
@@ -104,7 +106,9 @@ describe("company-revision mutation transport", () => {
     scope.rememberVerifiedServerCompanyRevision(12, "revision-A");
 
     const request = window.fetch("/api/vouchers", { method: "POST", body: "{}" });
-    await vi.waitFor(() => expect(network.mock.calls.filter(([input]) => String(input) === "/api/vouchers")).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(network.mock.calls.filter(([input]) => String(input) === "/api/vouchers")).toHaveLength(1)
+    );
 
     scope.beginCompanyCacheTransition();
     scope.activateCompanyCacheScope(13);
@@ -211,8 +215,12 @@ describe("global caches", () => {
       throw abortError();
     });
 
-    await client.queryClient.fetchQuery({ queryKey: ["/api/fails"], queryFn: failing, retry: false }).catch(() => undefined);
-    await client.queryClient.fetchQuery({ queryKey: ["/api/aborts"], queryFn: aborting, retry: false }).catch(() => undefined);
+    await client.queryClient
+      .fetchQuery({ queryKey: ["/api/fails"], queryFn: failing, retry: false })
+      .catch(() => undefined);
+    await client.queryClient
+      .fetchQuery({ queryKey: ["/api/aborts"], queryFn: aborting, retry: false })
+      .catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 80));
 
     expect(failing).toHaveBeenCalledTimes(1);

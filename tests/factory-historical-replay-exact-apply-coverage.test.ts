@@ -18,6 +18,9 @@ import {
   type ReplayQueryExecutor,
   type ReplayWriteScope,
 } from "../server/services/factory/historicalCostReplay";
+import type { applyExactHistoricalCostReplayV6 } from "../server/services/factory/historical-replay/exactApplyFinal";
+
+type ReplayCommit = NonNullable<Parameters<typeof applyExactHistoricalCostReplayV6>[0]["onCommit"]>;
 
 async function prepare(world: FactoryWorld, supplierIds: number[]) {
   const executor = world.client as ReplayQueryExecutor;
@@ -55,7 +58,7 @@ function applyParams(
     algorithmVersion: REPLAY_ALGORITHM_VERSION,
     issuedByUserId: world.userId,
     tokenHash: `hash-${world.tag}`,
-    onCommit: vi.fn(async () => undefined),
+    onCommit: vi.fn<ReplayCommit>(async () => undefined),
     ...overrides,
   };
 }
@@ -141,11 +144,7 @@ describe("exact historical replay apply against a stale supplier", () => {
       });
       expect(await readStaleReplayCosts(world.client, seeded)).toEqual(REPLAYED_COSTS);
       expect(params.onCommit).toHaveBeenCalledTimes(1);
-      const [, , snapshots] = params.onCommit.mock.calls[0] as [
-        unknown,
-        unknown,
-        { before: { bales: unknown[] }; after: { bales: unknown[] } },
-      ];
+      const [, , snapshots] = params.onCommit.mock.calls[0];
       expect(snapshots.before.bales).toHaveLength(1);
       expect(snapshots.after.bales).toHaveLength(1);
       expect(await consumedTokens(world)).toEqual([params.tokenHash]);

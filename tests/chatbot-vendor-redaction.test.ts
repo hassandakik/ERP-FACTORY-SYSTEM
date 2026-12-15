@@ -65,7 +65,8 @@ describe("cost redaction", () => {
   });
 
   it("builds the full-context prompt without cost-derived figures", () => {
-    const context = {
+    // Only the fields the restricted prompt reads, in a loose fixture shape.
+    const fixture: Record<string, unknown> = {
       dataFetchedAt: "2026-12-09T08:00:00Z",
       stockItems: [{}],
       locations: [{}],
@@ -104,8 +105,8 @@ describe("cost redaction", () => {
           profit: 555.55,
         },
       ],
-    } as ERPContext;
-    const prompt = buildRestrictedSystemPrompt(context);
+    };
+    const prompt = buildRestrictedSystemPrompt(fixture as ERPContext);
     expect(prompt).toContain("CD1|Cream dress|Dresses|4|$25|Main:4");
     expect(prompt).toContain("2026-12-08|S-1|CD1|Cream dress|Main|1|$25");
     for (const figure of ["61.23", "38.77", "512.34", "387.66", "3950", "987.65", "555.55"]) {

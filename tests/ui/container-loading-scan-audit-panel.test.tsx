@@ -15,7 +15,10 @@ import type { FactoryContainerLoadingScanModel } from "@/pages/factory/factoryco
 import type { OrderBale } from "@/pages/factory/factorycontainerloadingscan/types";
 import { translateFactoryContainerLoadingText } from "@/i18n/factoryContainerLoadingTranslations";
 
-type TestBale = Pick<OrderBale, "id" | "baleReference" | "baleName" | "articleCode" | "weight" | "scannedBy" | "scannedAt">;
+type TestBale = Pick<
+  OrderBale,
+  "id" | "baleReference" | "baleName" | "articleCode" | "weight" | "scannedBy" | "scannedAt"
+>;
 
 const BALES: TestBale[] = [
   {
@@ -51,7 +54,8 @@ type PanelModel = Partial<Omit<Model, MutationKey | "bales" | "orderedGroups">> 
 
 function buildModel(bales: TestBale[] = BALES): FactoryContainerLoadingScanModel {
   const model: PanelModel = {
-    tr: (key: Parameters<typeof translateFactoryContainerLoadingText>[0], params?: Record<string, string | number>) => translateFactoryContainerLoadingText(key, "en", params),
+    tr: (key: Parameters<typeof translateFactoryContainerLoadingText>[0], params?: Record<string, string | number>) =>
+      translateFactoryContainerLoadingText(key, "en", params),
     orderId: 77,
     bales,
     totalWeight: bales.reduce((sum, bale) => sum + Number(bale.weight || 0), 0),

@@ -12,6 +12,7 @@ import { freezeCanonicalInvoiceDocument, getCanonicalInvoiceDocument, buildCanon
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks, ledger, loadingWithBales } from "./helpers/dispatchFlowFixture";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const charges = (orderId: number | string) => `/api/factory/customer-orders/${orderId}/charges`;
 
@@ -186,7 +187,7 @@ describe("order charges", () => {
       });
       const excel = await buildCanonicalInvoiceExcel(current!);
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(excel.buffer as ArrayBuffer);
+      await workbook.xlsx.load(toArrayBuffer(excel.buffer));
       const cells: unknown[] = [];
       workbook.worksheets[0].eachRow((row) => row.eachCell((cell) => cells.push(cell.value)));
       expect(cells).toContain("New clearance");

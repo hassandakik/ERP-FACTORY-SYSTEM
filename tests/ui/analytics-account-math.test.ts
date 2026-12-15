@@ -121,7 +121,9 @@ describe("analytics account math", () => {
     ];
     expect(debitSignedBalance(assets[1])).toBe(-20);
     expect(calculateNetAccountTotal(assets)).toBe(80);
-    expect(calculateNetAccountTotal([account({ accountId: 11, type: "bank", balance: 50, balanceSide: "Cr" })])).toBe(-50);
+    expect(calculateNetAccountTotal([account({ accountId: 11, type: "bank", balance: 50, balanceSide: "Cr" })])).toBe(
+      -50
+    );
   });
 
   it("never confuses bank and fixed-asset IDs with ledger group IDs", () => {
@@ -152,34 +154,105 @@ describe("analytics account math", () => {
 
   it("hides internal inventory, transit and suspense rows from the Assets view and total", () => {
     const candidates = [
-      account({ accountId: 10, type: "ledger", code: "INVENTORY", name: "Inventory", accountType: "Asset", balance: 40.36 }),
       account({
-        accountId: 11, type: "ledger", code: "SP-PROFIT-ADJ-SUSPENSE", name: "SP Profit Correction Suspense",
-        accountType: "Asset", subType: "sp_profit_correction_suspense", balance: 9026.41,
+        accountId: 10,
+        type: "ledger",
+        code: "INVENTORY",
+        name: "Inventory",
+        accountType: "Asset",
+        balance: 40.36,
       }),
-      account({ accountId: 12, type: "ledger", code: "STOCK-OTW", name: "Stock OTW", accountType: "Asset", balance: 34498.20 }),
-      account({ accountId: 13, type: "ledger", code: "INVENTORY-ADJUSTMENT", name: "Inventory Adjustment", accountType: "Asset", balance: 5 }),
+      account({
+        accountId: 11,
+        type: "ledger",
+        code: "SP-PROFIT-ADJ-SUSPENSE",
+        name: "SP Profit Correction Suspense",
+        accountType: "Asset",
+        subType: "sp_profit_correction_suspense",
+        balance: 9026.41,
+      }),
+      account({
+        accountId: 12,
+        type: "ledger",
+        code: "STOCK-OTW",
+        name: "Stock OTW",
+        accountType: "Asset",
+        balance: 34498.2,
+      }),
+      account({
+        accountId: 13,
+        type: "ledger",
+        code: "INVENTORY-ADJUSTMENT",
+        name: "Inventory Adjustment",
+        accountType: "Asset",
+        balance: 5,
+      }),
       account({ accountId: 14, type: "bank", code: "B-1", name: "Bank", balance: 100 }),
       account({ accountId: 15, type: "fixedAsset", code: "F-1", name: "Vehicle", balance: 200 }),
-      account({ accountId: 16, type: "ledger", code: "LIABILITY", name: "Liability", accountType: "Liability", balance: 500 }),
-      account({ accountId: 19, type: "ledger", code: "PCT-GIT-13", name: "Goods in transit — Trading", accountType: "Asset", balance: 101560.50 }),
-      account({ accountId: 20, type: "ledger", code: "GOODS_IN_TRANSIT", name: "Renamed system account", accountType: "Asset", balance: 42 }),
-      account({ accountId: 21, type: "ledger", code: "IC-GIT-11", name: "Intercompany goods in transit", accountType: "Asset", balance: 10 }),
+      account({
+        accountId: 16,
+        type: "ledger",
+        code: "LIABILITY",
+        name: "Liability",
+        accountType: "Liability",
+        balance: 500,
+      }),
+      account({
+        accountId: 19,
+        type: "ledger",
+        code: "PCT-GIT-13",
+        name: "Goods in transit — Trading",
+        accountType: "Asset",
+        balance: 101560.5,
+      }),
+      account({
+        accountId: 20,
+        type: "ledger",
+        code: "GOODS_IN_TRANSIT",
+        name: "Renamed system account",
+        accountType: "Asset",
+        balance: 42,
+      }),
+      account({
+        accountId: 21,
+        type: "ledger",
+        code: "IC-GIT-11",
+        name: "Intercompany goods in transit",
+        accountType: "Asset",
+        balance: 10,
+      }),
     ];
     const visible = candidates.filter(isVisibleAnalyticsAssetAccount);
     expect(visible.map((acc) => acc.accountId)).toEqual([12, 13, 14, 15]);
-    expect(calculateAbsoluteTotal(visible)).toBeCloseTo(34803.20, 2);
-    expect(calculateAbsoluteTotal(visible.filter((acc) => acc.type === "ledger"))).toBeCloseTo(34503.20, 2);
+    expect(calculateAbsoluteTotal(visible)).toBeCloseTo(34803.2, 2);
+    expect(calculateAbsoluteTotal(visible.filter((acc) => acc.type === "ledger"))).toBeCloseTo(34503.2, 2);
 
     // Legacy records without the expected code still match their exact label/subtype.
-    expect(isVisibleAnalyticsAssetAccount(account({
-      accountId: 17, type: "ledger", code: "", name: "  SP   Profit Correction Suspense ",
-      accountType: "Asset", balance: 1,
-    }))).toBe(false);
-    expect(isVisibleAnalyticsAssetAccount(account({
-      accountId: 18, type: "ledger", code: "", name: "Another control ledger",
-      subType: "sp_profit_correction_suspense", accountType: "Asset", balance: 1,
-    }))).toBe(false);
+    expect(
+      isVisibleAnalyticsAssetAccount(
+        account({
+          accountId: 17,
+          type: "ledger",
+          code: "",
+          name: "  SP   Profit Correction Suspense ",
+          accountType: "Asset",
+          balance: 1,
+        })
+      )
+    ).toBe(false);
+    expect(
+      isVisibleAnalyticsAssetAccount(
+        account({
+          accountId: 18,
+          type: "ledger",
+          code: "",
+          name: "Another control ledger",
+          subType: "sp_profit_correction_suspense",
+          accountType: "Asset",
+          balance: 1,
+        })
+      )
+    ).toBe(false);
   });
 
   it("sums P&L sections flat, without deduplication", () => {

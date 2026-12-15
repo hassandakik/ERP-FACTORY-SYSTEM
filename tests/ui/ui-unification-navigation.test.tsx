@@ -31,9 +31,15 @@ vi.mock("@/pages/transporterstatement/TransporterStatement", () => ({ default: (
 vi.mock("@/pages/git-mockup/TabDetail", () => ({ TabDetail: () => "GIT detail panel" }));
 vi.mock("@/pages/git-mockup/TabTruckLocation", () => ({ TabTruckLocation: () => "GIT trucks panel" }));
 vi.mock("@/pages/git-mockup/TabAgentDuty", () => ({ TabAgentDuty: () => "GIT agents panel" }));
-vi.mock("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab", () => ({ default: () => "Overview tracking panel" }));
-vi.mock("@/pages/factory/dailyproductionreport/FactoryShippingContainers", () => ({ default: () => "Overview shipping panel" }));
-vi.mock("@/pages/factory/dailyproductionreport/FactoryStatusBuilder", () => ({ default: () => "Overview sheets panel" }));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab", () => ({
+  default: () => "Overview tracking panel",
+}));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryShippingContainers", () => ({
+  default: () => "Overview shipping panel",
+}));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryStatusBuilder", () => ({
+  default: () => "Overview sheets panel",
+}));
 vi.mock("@/pages/factory/dailyproductionreport/components/ProductionTabPanel", () => ({
   ProductionTabPanel: () => "Overview production panel",
 }));

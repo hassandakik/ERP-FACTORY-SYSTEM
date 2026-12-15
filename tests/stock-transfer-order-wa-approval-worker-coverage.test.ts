@@ -12,14 +12,20 @@ const hoisted = vi.hoisted(() => ({
   execute: null as null | ((batchId: number) => Promise<unknown>),
   queued: [] as number[],
 }));
-vi.mock("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution")>();
-  return {
-    ...real,
-    executeStockTransferOrderWaBatch: (batchId: number) =>
-      hoisted.execute ? hoisted.execute(batchId) : real.executeStockTransferOrderWaBatch(batchId),
-  };
-});
+vi.mock(
+  "../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution",
+  async (importOriginal) => {
+    const real =
+      await importOriginal<
+        typeof import("../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution")
+      >();
+    return {
+      ...real,
+      executeStockTransferOrderWaBatch: (batchId: number) =>
+        hoisted.execute ? hoisted.execute(batchId) : real.executeStockTransferOrderWaBatch(batchId),
+    };
+  }
+);
 vi.mock("../server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker", () => ({
   queueStockTransferOrderWaDeliveries: (batchId: number) => hoisted.queued.push(batchId),
 }));

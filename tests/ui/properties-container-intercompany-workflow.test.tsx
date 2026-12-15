@@ -157,7 +157,9 @@ describe("Properties container panel", () => {
     mocks.company = { id: 9, companyType: "properties", role: "Owner" };
     mocks.responses.set(LIFECYCLE, { trades: [] });
     mount();
-    expect(await screen.findByTestId("properties-no-linked-trade")).toHaveTextContent("No intercompany trade is linked");
+    expect(await screen.findByTestId("properties-no-linked-trade")).toHaveTextContent(
+      "No intercompany trade is linked"
+    );
     expect(screen.queryByRole("button", { name: "Import PO" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Import PO" })).not.toBeInTheDocument();
     cleanup();
@@ -183,10 +185,20 @@ type HeaderModelDouble = Partial<Omit<ContainerDetailErpViewModel, HeaderMutatio
 };
 
 describe("container header actions", () => {
-  const header = (isPropertiesContainer: boolean,linked=false,received=false) => {
+  const header = (isPropertiesContainer: boolean, linked = false, received = false) => {
     const m: HeaderModelDouble = {
       isPropertiesContainer,
-      linkedTrade:linked?{id:11,version:2,sourceCompanyId:9,destinationCompanyId:24,destinationView:!isPropertiesContainer,destinationPoId:5,received:received?{id:8,postingDate:"2026-06-20",locationId:3}:null}:undefined,
+      linkedTrade: linked
+        ? {
+            id: 11,
+            version: 2,
+            sourceCompanyId: 9,
+            destinationCompanyId: 24,
+            destinationView: !isPropertiesContainer,
+            destinationPoId: 5,
+            received: received ? { id: 8, postingDate: "2026-06-20", locationId: 3 } : null,
+          }
+        : undefined,
       canChangeExistingRecords: true,
       isDeveloper: true,
       containerSale: undefined,
@@ -209,7 +221,9 @@ describe("container header actions", () => {
       setPriceImportError: vi.fn(),
       setShowPriceImportDialog: vi.fn(),
     };
-    const v = { container: { id: 5, containerNumber: "MSCU1", status: received?"OFFLOADED":"OTW", importDate: "2026-06-01" } };
+    const v = {
+      container: { id: 5, containerNumber: "MSCU1", status: received ? "OFFLOADED" : "OTW", importDate: "2026-06-01" },
+    };
     render(
       <Router hook={memoryLocation({ path: "/containers/5" }).hook}>
         <ContainerErpHeader
@@ -233,13 +247,14 @@ describe("container header actions", () => {
     for (const id of editActions) expect(screen.getByTestId(id), id).toBeInTheDocument();
   });
 
-  it("retains the normal initial offload action for a linked ERP container but not destructive legacy actions",()=>{
-    header(false,true);
+  it("retains the normal initial offload action for a linked ERP container but not destructive legacy actions", () => {
+    header(false, true);
     expect(screen.getByTestId("button-offload-container")).toBeInTheDocument();
-    for(const id of editActions.filter(id=>id!=="button-offload-container"))expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    for (const id of editActions.filter((id) => id !== "button-offload-container"))
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
   });
-  it("does not offer duplicate receipt or legacy offload edits after a linked receipt",()=>{
-    header(false,true,true);
+  it("does not offer duplicate receipt or legacy offload edits after a linked receipt", () => {
+    header(false, true, true);
     expect(screen.queryByTestId("button-offload-container")).not.toBeInTheDocument();
     expect(screen.queryByTestId("button-edit-offload")).not.toBeInTheDocument();
     expect(screen.queryByTestId("button-reverse-offload")).not.toBeInTheDocument();

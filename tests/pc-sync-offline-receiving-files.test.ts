@@ -232,7 +232,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

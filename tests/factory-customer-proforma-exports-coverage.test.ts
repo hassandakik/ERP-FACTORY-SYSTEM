@@ -12,6 +12,7 @@ import type request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 /** Collect a binary response body (ZIP/PDF/XLSX) as a Buffer. */
 function binary(test: request.Test): request.Test {
@@ -56,7 +57,7 @@ const pdf = (agent: FactoryWorld["agent"], id: number | string) =>
 
 async function sheetText(body: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(body as ArrayBuffer);
+  await workbook.xlsx.load(toArrayBuffer(body));
   const sheet = workbook.getWorksheet("Proforma Invoice")!;
   const rows: string[][] = [];
   sheet.eachRow((row) => rows.push((row.values as unknown[]).slice(1).map((v) => (v == null ? "" : String(v)))));

@@ -19,20 +19,20 @@ function sellable(
   const setZeroStockAlert = vi.fn();
   const { result } = renderHook(() =>
     usePosRowCalculations({
-    rows: [],
-    activeRow: 0,
-    setRows: vi.fn(),
-    setSearchTerm: vi.fn(),
-    setZeroStockItem,
-    setZeroStockAlert,
-    lastSoldPrices: {},
-    activeCurrency: "USD",
-    exchangeRate: 1,
-    // The hook reads only canSellNegativeStock from either user.
-    authUser: authUser as AuthMe | undefined,
-    posUser: posUser as AuthMe | undefined,
-    focusCell: vi.fn(),
-  })
+      rows: [],
+      activeRow: 0,
+      setRows: vi.fn(),
+      setSearchTerm: vi.fn(),
+      setZeroStockItem,
+      setZeroStockAlert,
+      lastSoldPrices: {},
+      activeCurrency: "USD",
+      exchangeRate: 1,
+      // The hook reads only canSellNegativeStock from either user.
+      authUser: authUser as AuthMe | undefined,
+      posUser: posUser as AuthMe | undefined,
+      focusCell: vi.fn(),
+    })
   );
   const allowed = result.current.ensureItemSellable({
     code: "LB",

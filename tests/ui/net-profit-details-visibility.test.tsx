@@ -32,7 +32,14 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
         netPosition: 60 - state.gcPayable,
         stockAdjustmentNet: state.stockAdjustmentNet,
         forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
-        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }, ...(state.gcPayable ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value: state.gcPayable }] : [])] },
+        onUs: {
+          accounts: [
+            { name: "Customer liability", category: "Customers", value: 40 },
+            ...(state.gcPayable
+              ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value: state.gcPayable }]
+              : []),
+          ],
+        },
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
@@ -210,13 +217,24 @@ describe("Net Position details visibility", () => {
   it("reads the selected period for another ERP company, including zero profit", async () => {
     state.fromDate = "2026-12-01";
     state.toDate = "2026-12-08";
-    const fetch = vi.fn((url: string) => Promise.resolve(Response.json(url.includes("/indirect-expenses") ? { accounts: [], total: 0 } : { totals: { totalSales: 0, totalCost: 0, costProfit: 0 } })));
+    const fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(
+          url.includes("/indirect-expenses")
+            ? { accounts: [], total: 0 }
+            : { totals: { totalSales: 0, totalCost: 0, costProfit: 0 } }
+        )
+      )
+    );
     vi.stubGlobal("fetch", fetch);
     show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
     fireEvent.click(screen.getByText("Reconcile profit to Net Position"));
     const sales = await screen.findByTestId("erp-net-position-sales-profit");
     expect(sales).toHaveTextContent("Sales Cost Profit for the selected period");
-    const url = new URL(String(fetch.mock.calls.find(([path]) => String(path).includes("/api/sales-report/summary"))?.[0]), "https://erp.test");
+    const url = new URL(
+      String(fetch.mock.calls.find(([path]) => String(path).includes("/api/sales-report/summary"))?.[0]),
+      "https://erp.test"
+    );
     expect(url.searchParams.get("startDate")).toBe("2026-12-01");
     expect(url.searchParams.get("endDate")).toBe("2026-12-08");
   });

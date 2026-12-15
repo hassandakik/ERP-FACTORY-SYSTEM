@@ -68,12 +68,12 @@ async function deductionRow(id: number): Promise<DeductionRow | null> {
 const FAMILIES = [
   {
     label: "POST /api/payroll/workers/:id/deductions, DELETE /api/payroll/workers/:workerId/deductions/:id",
-    create: (id: number) => `/api/payroll/workers/${id}/deductions`,
+    create: (id: number | string) => `/api/payroll/workers/${id}/deductions`,
     remove: (workerIdArg: number, id: number) => `/api/payroll/workers/${workerIdArg}/deductions/${id}`,
   },
   {
     label: "POST /api/factory/workers/:id/deductions, DELETE /api/factory/workers/:workerId/deductions/:id",
-    create: (id: number) => `/api/factory/workers/${id}/deductions`,
+    create: (id: number | string) => `/api/factory/workers/${id}/deductions`,
     remove: (workerIdArg: number, id: number) => `/api/factory/workers/${workerIdArg}/deductions/${id}`,
   },
 ];
@@ -174,7 +174,7 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
 
     it("rejects a non-numeric worker id", async () => {
       const response = await agent
-        .post(family.create("abc" as number))
+        .post(family.create("abc"))
         .send({ amount: "10", deductionDate: "2026-05-04" });
       expect(response.status).toBe(400);
     });

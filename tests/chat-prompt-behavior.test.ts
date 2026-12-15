@@ -12,8 +12,12 @@ import {
 } from "../server/chat/prompts";
 import type { ERPContext } from "../server/chat/erpContext";
 
+/**
+ * A prompt fixture in the loose shape the prompt builder reads (numbers where
+ * the loader returns decimal strings, partial rows); it is not a loader result.
+ */
 function makeContext(overrides: Record<string, unknown> = {}): ERPContext {
-  return {
+  const fixture: Record<string, unknown> = {
     dataFetchedAt: "2026-09-15T10:30:00.000Z",
     inventory: [],
     locations: [],
@@ -70,7 +74,8 @@ function makeContext(overrides: Record<string, unknown> = {}): ERPContext {
     stockItemsWithInventory: [],
     recentSalesHistory: [],
     ...overrides,
-  } as ERPContext;
+  };
+  return fixture as ERPContext;
 }
 
 function richContext(): ERPContext {

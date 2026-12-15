@@ -65,19 +65,21 @@ describe("Cost Center panels when the server denies the page", () => {
 
   it("shows voucher allocations to a Developer", async () => {
     readCostCenterApi.mockResolvedValue({
-      entries: [{
-        entryId: 44,
-        accountName: "Fuel",
-        accountCode: "EXP",
-        accountType: "Expense",
-        costTreatment: "EXPENSE",
-        currency: "USD",
-        amountNative: "50",
-        amountBase: "50",
-        allocatedNative: "0",
-        allocatedBase: "0",
-        allocationCount: 0,
-      }],
+      entries: [
+        {
+          entryId: 44,
+          accountName: "Fuel",
+          accountCode: "EXP",
+          accountType: "Expense",
+          costTreatment: "EXPENSE",
+          currency: "USD",
+          amountNative: "50",
+          amountBase: "50",
+          allocatedNative: "0",
+          allocatedBase: "0",
+          allocationCount: 0,
+        },
+      ],
     });
     wrap(<VoucherCostCenters voucherId={12} />);
     expect(await screen.findByRole("region", { name: "Voucher cost center allocations" })).toBeInTheDocument();

@@ -195,12 +195,21 @@ vi.mock("@/lib/excelHelper", () => ({
   read: vi.fn(),
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, size: _s, variant: _v, ...props }: React.ComponentProps<"button"> & { size?: string; variant?: string }) => <button {...props}>{children}</button>,
+  Button: ({
+    children,
+    size: _s,
+    variant: _v,
+    ...props
+  }: React.ComponentProps<"button"> & { size?: string; variant?: string }) => <button {...props}>{children}</button>,
 }));
 vi.mock("@/components/ui/input", () => ({
-  Input: React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>((props, ref) => <input ref={ref} {...props} />),
+  Input: React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>((props, ref) => (
+    <input ref={ref} {...props} />
+  )),
 }));
-vi.mock("@/components/ui/textarea", () => ({ Textarea: (props: React.ComponentProps<"textarea">) => <textarea {...props} /> }));
+vi.mock("@/components/ui/textarea", () => ({
+  Textarea: (props: React.ComponentProps<"textarea">) => <textarea {...props} />,
+}));
 vi.mock("@/components/ui/badge", () => ({
   Badge: ({ children, ...props }: React.ComponentProps<"span">) => <span {...props}>{children}</span>,
 }));

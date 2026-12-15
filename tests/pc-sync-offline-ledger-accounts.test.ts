@@ -24,6 +24,7 @@ import {
   type Phase9LedgerAccountFields,
 } from "../server/edge/ledgerAccountEnvelope.mjs";
 import { createLedgerAccountTx } from "../server/routes/ledger/ledgerAccountCreate";
+import type { InsertLedgerAccount } from "@shared/schema";
 import { capturePcLedgerAccountCreateTx } from "../server/routes/ledger/ledgerAccountPcCapture";
 import { resolveConflict } from "../scripts/pc-sync/local/outbox.mjs";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
@@ -249,7 +250,7 @@ describe("PC offline ledger accounts: on the PC", () => {
   it("records the account in its own transaction and refuses a foreign-currency opening", async () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
-    const create = (input: Record<string, unknown>) =>
+    const create = (input: Pick<InsertLedgerAccount, "name"> & Partial<InsertLedgerAccount>) =>
       pcDb.transaction(async (tx) => {
         const row = await createLedgerAccountTx(
           tx,

@@ -44,7 +44,10 @@ vi.mock("../server/db", async (importOriginal) => {
 });
 
 import { pool } from "../server/db";
-import { enqueueTicketOverdueReminders, runTicketNotificationTick } from "../server/services/scheduler/ticketNotifications";
+import {
+  enqueueTicketOverdueReminders,
+  runTicketNotificationTick,
+} from "../server/services/scheduler/ticketNotifications";
 import { ticketDestinationUrl } from "../server/services/scheduler/ticketNotificationPolicy";
 
 const TAG = `tnc${Date.now().toString(36)}`;

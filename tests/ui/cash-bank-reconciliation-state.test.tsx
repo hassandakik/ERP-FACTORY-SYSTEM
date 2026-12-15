@@ -167,7 +167,13 @@ describe("importing a statement", () => {
     act(() => {
       result.current.setAccount("bank:3");
       result.current.setFile(new File(["x"], "s.csv"));
-      result.current.setPreview({ rowCount: 1, calculatedClosing: "0", suppliedClosing: "0", balanced: true, lines: [] });
+      result.current.setPreview({
+        rowCount: 1,
+        calculatedClosing: "0",
+        suppliedClosing: "0",
+        balanced: true,
+        lines: [],
+      });
     });
     await act(async () => {
       await result.current.importMutation.mutate();

@@ -24,7 +24,12 @@ function fieldFor(label: string) {
 describe("Retail product form", () => {
   it("uploads real photos and saves with a generated internal code, without SKU, URL or description fields", async () => {
     const page = renderPage(
-      <ProductEditor open onOpenChange={() => undefined} brands={[]} locations={[{ id: 1, code: "MAIN", name: "Main" }]} />,
+      <ProductEditor
+        open
+        onOpenChange={() => undefined}
+        brands={[]}
+        locations={[{ id: 1, code: "MAIN", name: "Main" }]}
+      />,
       {
         axe: AXE,
         api: (api) => {

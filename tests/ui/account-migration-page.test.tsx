@@ -106,9 +106,7 @@ describe("Account Migration move back", () => {
     );
     expect(await screen.findByText(/Active migrations/)).toBeInTheDocument();
     const pendingReads = () =>
-      fetchMock.mock.calls.filter(
-        ([url]) => url === "/api/admin/account-migration/pending"
-      ).length;
+      fetchMock.mock.calls.filter(([url]) => url === "/api/admin/account-migration/pending").length;
     const readsBefore = pendingReads();
     await user.click(await screen.findByRole("button", { name: /Move back to Rentals/ }));
     await user.click(await screen.findByRole("button", { name: "Confirm move back" }));

@@ -351,10 +351,10 @@ describe("small factory helpers", () => {
         expect(denied.sent.body).toMatchObject({ requiresAdminOverride: true });
       }
 
-      const [user] = await c.q(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
+      const [user] = await c.q<{ id: string }>(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
         `${c.tag.toLowerCase()}_hide`,
       ]);
-      const [bare] = await c.q(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
+      const [bare] = await c.q<{ id: string }>(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
         `${c.tag.toLowerCase()}_bare`,
       ]);
       await c.q(

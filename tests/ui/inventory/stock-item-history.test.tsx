@@ -11,7 +11,9 @@ import StockItemHistory from "@/pages/stock-item-history/StockItemHistory";
 import StockItemVouchers from "@/pages/stock-item-vouchers/StockItemVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
+const excel = vi.hoisted(() => ({
+  exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/operationalExcelExport", () => excel);
 
 const YEAR = new Date().getFullYear();

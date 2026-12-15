@@ -16,6 +16,7 @@ import {
   previewArabicTranslationImport,
   type TranslationCatalogProduct,
 } from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 async function bookWith(rows: ExcelJS.CellValue[][], headers: readonly string[] = ARABIC_TRANSLATION_TEMPLATE_HEADERS) {
   const book = new ExcelJS.Workbook();
@@ -39,6 +40,8 @@ const product = (patch: Partial<TranslationCatalogProduct>): TranslationCatalogP
 
 describe("parseArabicTranslationWorkbook", () => {
   it("reads every cell value shape and skips blank rows", async () => {
+    // A formula cell whose cached result is empty, as files from other tools carry.
+    const nullResult: unknown = null;
     const buffer = await bookWith([
       [
         { richText: [{ text: "A" }, { text: "1 " }] } as ExcelJS.CellValue,
@@ -54,7 +57,7 @@ describe("parseArabicTranslationWorkbook", () => {
         "",
         new Date("2026-01-02T00:00:00Z"),
         "",
-        { formula: "X", result: null } as ExcelJS.CellValue,
+        { formula: "X", result: nullResult as ExcelJS.CellFormulaValue["result"] },
         7,
       ],
     ]);
@@ -92,7 +95,7 @@ describe("createArabicTranslationTemplate", () => {
       product({ id: 4, articleCode: "D4", nameAr: "قبعة", categoryId: null }),
     ]);
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(buffer as ArrayBuffer);
+    await book.xlsx.load(toArrayBuffer(buffer));
     const sheet = book.worksheets[0];
     expect(sheet.getRow(2).getCell(1).value).toBe("");
     expect([2, 3, 4, 5].map((n) => sheet.getRow(n).getCell(7).value)).toEqual([

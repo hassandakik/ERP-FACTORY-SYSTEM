@@ -11,6 +11,15 @@ import {
   workbookWorkerStats,
   writeWorkbookBuffer,
 } from "../server/lib/exportWorker/workbookWorker";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+
+/**
+ * ExcelJS types image bytes with its own `Buffer` declaration (an ArrayBuffer
+ * stand-in); at runtime it reads a Node buffer.
+ */
+function isExcelImageBuffer(bytes: unknown): bytes is NonNullable<ExcelJS.Image["buffer"]> {
+  return Buffer.isBuffer(bytes);
+}
 
 const PIXEL_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -25,8 +34,10 @@ function sampleWorkbook() {
   sheet.getRow(1).font = { bold: true };
   sheet.mergeCells("D1:F1");
   sheet.getCell("D1").value = "Merged title";
+  const pixel = Buffer.from(PIXEL_PNG, "base64");
+  if (!isExcelImageBuffer(pixel)) throw new Error("expected a Node buffer");
   const image = workbook.addImage({
-    buffer: Buffer.from(PIXEL_PNG, "base64") as ArrayBuffer,
+    buffer: pixel,
     extension: "png",
   });
   sheet.addImage(image, "H2:I3");
@@ -35,7 +46,7 @@ function sampleWorkbook() {
 
 async function readBack(bytes: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(bytes as ArrayBuffer);
+  await workbook.xlsx.load(toArrayBuffer(bytes));
   const sheet = workbook.getWorksheet("Data")!;
   return {
     rows: sheet.rowCount,

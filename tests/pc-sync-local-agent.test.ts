@@ -404,7 +404,7 @@ describe("PC local copy: freshness and read-only server", () => {
         const app = express();
         app.use(buildSessionMiddleware());
         app.get("/touch", (req, res) => {
-          (req.session as Record<string, unknown>).touched = true;
+          Object.assign(req.session, { touched: true });
           res.end();
         });
         const res = await request(app).get("/touch");
@@ -427,7 +427,7 @@ describe("PC local copy: freshness and read-only server", () => {
       cloudApp.set("trust proxy", 1);
       cloudApp.use(buildSessionMiddleware());
       cloudApp.get("/touch", (req, res) => {
-        (req.session as Record<string, unknown>).touched = true;
+        Object.assign(req.session, { touched: true });
         res.end();
       });
       const res = await request(cloudApp).get("/touch").set("X-Forwarded-Proto", "https");

@@ -22,7 +22,11 @@ import {
   templateSectionWidth,
   validateStyleSampleWidth,
 } from "../shared/reportBuilder/importReview";
-import type { TemplateDefinition, TemplateSection, TemplateWorksheet } from "../shared/reportBuilder/templateDefinition";
+import type {
+  TemplateDefinition,
+  TemplateSection,
+  TemplateWorksheet,
+} from "../shared/reportBuilder/templateDefinition";
 import type { ImportedStyleSample } from "../shared/reportBuilder/worksheetFormatting";
 
 const col = (type?: string) => ({ key: "c", header: "C", type }) as UniversalExcelColumn;
@@ -110,7 +114,9 @@ describe("imported report template review", () => {
     ({ sections, formatting: { imported: { reviewedOmissions, samples } } }) as TemplateWorksheet;
 
   it("measures each section's width", () => {
-    expect([table, financial, label, formula].map((s) => templateSectionWidth(s as TemplateSection))).toEqual([2, 1, 3, 1]);
+    expect([table, financial, label, formula].map((s) => templateSectionWidth(s as TemplateSection))).toEqual([
+      2, 1, 3, 1,
+    ]);
     expect(validateStyleSampleWidth({ sourceColumns: [1, 2] } as ImportedStyleSample, 2)).toBe(true);
     expect(validateStyleSampleWidth({ sourceColumn: 512 } as ImportedStyleSample, 2)).toBe(false);
   });

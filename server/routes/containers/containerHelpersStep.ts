@@ -4,7 +4,7 @@ import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany
 import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
 import { eq, and, or, sql, like, ilike, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
-import type { DatabaseOrTransaction, DbTransaction } from "../../db";
+import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
 
 export async function containerHelpersStep({
@@ -24,7 +24,8 @@ export async function containerHelpersStep({
   dbOrTx: DatabaseOrTransaction;
   verifiedSubsidiaryCompanyId: number | undefined;
   legacyPoMatch: LegacyPoJournalMatch | undefined;
-  tx: DbTransaction;
+  /** Normally the caller's transaction; only `select` is used, so the pool-bound db also serves. */
+  tx: DatabaseOrTransaction;
 }) {
   // After enrollment no unverified global-parent lookup is safe. Explicit non-enrolled pairs remain supported.
   await assertLegacyPurchasingRepairAllowed(verifiedParentCompanyId && verifiedSubsidiaryCompanyId ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId] : [], tx);

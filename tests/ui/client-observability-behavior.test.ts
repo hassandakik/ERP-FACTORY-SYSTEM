@@ -31,10 +31,12 @@ beforeEach(() => {
   // Each fresh import installs window listeners; track them so a test's
   // listeners cannot report the next test's events.
   const add = window.addEventListener.bind(window);
-  vi.spyOn(window, "addEventListener").mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
-    addedListeners.push([type, listener]);
-    add(type, listener, options);
-  });
+  vi.spyOn(window, "addEventListener").mockImplementation(
+    (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      addedListeners.push([type, listener]);
+      add(type, listener, options);
+    }
+  );
   window.history.replaceState({}, "", "/vouchers?tab=journal");
 });
 

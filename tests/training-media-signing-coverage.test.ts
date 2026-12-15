@@ -127,10 +127,12 @@ describe("Vercel gateway grants", () => {
   it("signs the gateway call, caches media grants but never the manifest", async () => {
     process.env.TRAINING_MEDIA_GATEWAY_URL = GATEWAY;
     process.env.TRAINING_GATEWAY_READ_SECRET = "s".repeat(48);
-    const fetchStub = vi.fn<(url: string, init: { headers: Record<string, string> }) => Promise<Response>>(async (url) => {
-      const k = decodeURIComponent(url.split("key=")[1]);
-      return Response.json({ url: `${BLOB}/${k}?vercel-blob-delegation=d&vercel-blob-signature=s` });
-    });
+    const fetchStub = vi.fn<(url: string, init: { headers: Record<string, string> }) => Promise<Response>>(
+      async (url) => {
+        const k = decodeURIComponent(url.split("key=")[1]);
+        return Response.json({ url: `${BLOB}/${k}?vercel-blob-delegation=d&vercel-blob-signature=s` });
+      }
+    );
     vi.stubGlobal("fetch", fetchStub);
     const first = await authenticatedVercelTrainingObjectRequest(KEY, "bytes=0-1");
     expect(first?.headers).toEqual({ range: "bytes=0-1" });

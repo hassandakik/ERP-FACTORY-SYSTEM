@@ -45,7 +45,10 @@ function snapshot(overrides: Partial<PressingQueueSnapshot> = {}): PressingQueue
     confirmed: 1,
     rejected: 0,
     error: null,
-    items: [row("WAITING-1", "pending"), row("DONE-1", "confirmed", { receipt: { id: 42, weightKg: "45.500" } as PressingServerReceipt })],
+    items: [
+      row("WAITING-1", "pending"),
+      row("DONE-1", "confirmed", { receipt: { id: 42, weightKg: "45.500" } as PressingServerReceipt }),
+    ],
     ...overrides,
   };
 }

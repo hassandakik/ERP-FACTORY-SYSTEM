@@ -5,7 +5,9 @@
 import { screen, waitFor } from "@testing-library/react";
 import { CUSTOMERS_URL, CUSTOMER_HISTORY, openHistory, searches } from "./retail-history-page";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,

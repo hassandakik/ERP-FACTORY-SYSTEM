@@ -7,7 +7,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { SEARCH_URL, SALE, WALK_IN, openHistory, salesPage, searches } from "./retail-history-page";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,

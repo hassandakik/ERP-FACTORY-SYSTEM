@@ -20,6 +20,9 @@ import {
 } from "../server/services/accounting/centralPostingEngineHelpers";
 import { validateCentralPostingRequest } from "../server/services/accounting/centralPostingEngineParts";
 
+/** A NULL text column, which the declared type does not admit. */
+const missingText: unknown = null;
+
 function request(overrides: Partial<CentralPostingRequest> = {}): CentralPostingRequest {
   return {
     voucher: {
@@ -94,7 +97,7 @@ describe("validateCentralPostingRequest refusals", () => {
       creditTotal: "100",
     });
     expect(
-      validateCentralPostingRequest(request({ voucher: { ...unnumbered, voucherNumber: null as string } }))
+      validateCentralPostingRequest(request({ voucher: { ...unnumbered, voucherNumber: missingText as string } }))
     ).toEqual({ debitTotal: "100", creditTotal: "100" });
     expect(refusal(request({ voucher: { ...unnumbered, voucherNumber: "  " } })).message).toBe(
       "voucherNumber is required"

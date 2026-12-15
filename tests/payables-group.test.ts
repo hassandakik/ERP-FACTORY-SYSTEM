@@ -47,22 +47,21 @@ import { calculateGroupNetPosition, pairIntercompanyBalances } from "../server/h
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { normalizedLineFields } from "./helpers/normalizedVoucherLine";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import express, { type Request, type Response } from "express";
 
 const PREFIX = "w13pg";
 const AS_OF = "2026-09-30";
 
-type Handler = (req: unknown, res: unknown, next?: () => void) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-);
+const app = express();
+
+/** The part of Express's response the payables routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+  set(field: string, value?: string | string[]): JsonResponse;
+  setHeader(name: string, value: number | string | readonly string[]): JsonResponse;
+}
 
 type BalanceRow = { id: number };
 type SupplierListRow = { id: number; currencyBalances: unknown; operationalMemo: unknown };
@@ -73,12 +72,11 @@ type SupplierBalanceBody = {
 };
 type AlertsBody = { overdueCustomers: Array<{ customerId: number }> };
 
-async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
-  const handler = routes.get(route);
-  if (!handler) throw new Error(`route not registered: ${route}`);
+async function call<TBody = unknown>(route: string, req: RequestDouble) {
+  const handler = routeHandler(app, route);
   let statusCode = 200;
   let body: unknown;
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -90,7 +88,8 @@ async function call<TBody = unknown>(route: string, req: Record<string, unknown>
     set: () => res,
     setHeader: () => res,
   };
-  await handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res);
+  const request: RequestDouble = { params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req };
+  await handler(request as Request, res as Response, () => undefined);
   return { statusCode, body: body as TBody };
 }
 
@@ -363,11 +362,11 @@ beforeAll(async () => {
     [parent, child, icParent, icChild]
   );
 
-  registerAccountPayableRoutes(fakeApp);
-  registerSupplierBalanceSingleRoutes(fakeApp);
-  registerSupplierWithBalancesRoutes(fakeApp);
-  registerPosCustomerRoutes(fakeApp);
-  registerChatbotAlertRoutes(fakeApp);
+  registerAccountPayableRoutes(app);
+  registerSupplierBalanceSingleRoutes(app);
+  registerSupplierWithBalancesRoutes(app);
+  registerPosCustomerRoutes(app);
+  registerChatbotAlertRoutes(app);
 }, 60_000);
 
 afterAll(async () => {

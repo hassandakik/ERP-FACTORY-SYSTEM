@@ -164,7 +164,13 @@ describe("Factory stock item history", () => {
 });
 
 describe("Factory stock item detail column filters", () => {
-  async function condition(page: ReturnType<typeof openDetail>, testId: string, label: string, operator: string, value: string) {
+  async function condition(
+    page: ReturnType<typeof openDetail>,
+    testId: string,
+    label: string,
+    operator: string,
+    value: string
+  ) {
     await page.user.click(screen.getByTestId(testId));
     const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
     await page.user.click(within(picker).getByText("Filter by condition"));

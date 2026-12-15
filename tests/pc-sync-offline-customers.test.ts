@@ -474,7 +474,7 @@ describe("PC offline customers: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 7 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 7 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

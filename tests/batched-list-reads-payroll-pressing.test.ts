@@ -92,7 +92,7 @@ describe("pressing batches list", () => {
       const b3 = await bale(older, "IN_STOCK");
       const b4 = await bale(older, "PENDING");
 
-      let body: Array<{ batch: { id: number }; bales: Array<{ id: number }>; pendingCount: number }> = [];
+      let body: Array<{ batch: { id: number }; bales: Array<{ id: number }>; pendingCount: number; finalizedCount: number }> = [];
       const issued = await recordWorldQueries(w.client, async () => {
         body = (await w.agent.get("/api/pressing-batches").expect(200)).body;
       });
@@ -101,7 +101,7 @@ describe("pressing batches list", () => {
           row.batch.id,
           row.bales.map((b) => b.id),
           row.pendingCount,
-          (row as { finalizedCount: number }).finalizedCount,
+          row.finalizedCount,
         ])
       ).toEqual([
         [newer, [b2], 0, 1],

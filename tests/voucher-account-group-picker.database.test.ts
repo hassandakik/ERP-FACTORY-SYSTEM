@@ -93,7 +93,10 @@ async function readFiltered(handler: Handler, companyId: number, query: Record<s
 }
 
 async function callFiltered(handler: Handler, companyId: number, query: Record<string, string> = {}) {
-  return (await readFiltered(handler, companyId, query)) as { items: Array<{ id: number; code?: string }>; total: number };
+  return (await readFiltered(handler, companyId, query)) as {
+    items: Array<{ id: number; code?: string }>;
+    total: number;
+  };
 }
 
 async function call(path: string, companyId: number, query: Record<string, string> = {}) {

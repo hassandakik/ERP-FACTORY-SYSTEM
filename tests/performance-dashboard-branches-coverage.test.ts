@@ -6,6 +6,7 @@
  * are stubbed at their module boundaries.
  */
 import type { Request, Response } from "express";
+import type { RequestDouble } from "./helpers/routeCapture";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -41,40 +42,46 @@ const sample = (over: Partial<Sample>): Sample => ({
   ...over,
 });
 
+/** The part of Express's response the dashboard writes to. */
+interface SendResponse {
+  status(code: number): SendResponse;
+  json(body: unknown): SendResponse;
+  type(t: string): SendResponse;
+  send(body: unknown): SendResponse;
+}
+
 function fakeRes() {
-  const res = {
-    statusCode: 0,
-    body: undefined as unknown,
-    contentType: "",
-    status(code: number) {
-      res.statusCode = code;
+  const recorded = { statusCode: 0, body: undefined as unknown, contentType: "" };
+  const res: SendResponse = {
+    status(code) {
+      recorded.statusCode = code;
       return res;
     },
-    json(body: unknown) {
-      res.body = body;
+    json(body) {
+      recorded.body = body;
       return res;
     },
-    type(t: string) {
-      res.contentType = t;
+    type(t) {
+      recorded.contentType = t;
       return res;
     },
-    send(body: unknown) {
-      res.body = body;
+    send(body) {
+      recorded.body = body;
       return res;
     },
   };
-  return res;
+  return { res, recorded };
 }
 const call = (method: string, path: string, who: { session?: string; user?: string } = {}) => {
-  const res = fakeRes();
-  const req = {
+  const { res, recorded } = fakeRes();
+  const req: RequestDouble = {
     method,
     path,
     session: who.session ? { currentRole: who.session } : undefined,
     user: who.user ? { role: who.user } : undefined,
-  } as Request;
-  const handled = handlePerformanceDashboard(req, res as Response);
-  return { handled, res };
+  };
+  const handled = handlePerformanceDashboard(req as Request, res as Response);
+  return { handled, res: recorded };
 };
 
 beforeEach(() => {

@@ -114,12 +114,20 @@ describe("Factory floor on phones", () => {
   });
 
   it("stacks the loading scanner and keeps wide strips scrollable", async () => {
-    await mountPage(() => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"), "FactoryContainerLoadingScan", true);
+    await mountPage(
+      () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"),
+      "FactoryContainerLoadingScan",
+      true
+    );
     expect(screen.getByTestId("factory-container-loading-page")).toBeInTheDocument();
     expectSomeElement("flex min-h-0 min-w-0 flex-1 flex-col gap-4 xl:flex-row");
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"), "FactoryBaleRelabeling", true);
+    await mountPage(
+      () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"),
+      "FactoryBaleRelabeling",
+      true
+    );
     expectClasses(screen.getByTestId("relabeling-progress-strip"), "overflow-x-auto");
     cleanup();
 

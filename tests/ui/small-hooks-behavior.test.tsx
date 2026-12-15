@@ -255,7 +255,10 @@ describe("useIsMobile", () => {
             removeEventListener: vi.fn((_type, fn) => listeners.delete(fn)),
           }),
     };
-    vi.stubGlobal("matchMedia", vi.fn(() => mql));
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => mql)
+    );
     return { mql, emit: (value: boolean) => listeners.forEach((fn) => fn({ matches: value })), listeners };
   }
 

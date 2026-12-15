@@ -24,7 +24,7 @@ const run = (input: Partial<StepInput>) =>
     dbOrTx: db,
     verifiedSubsidiaryCompanyId: undefined,
     legacyPoMatch: undefined,
-    tx: db as StepInput["tx"],
+    tx: db,
     ...input,
   });
 

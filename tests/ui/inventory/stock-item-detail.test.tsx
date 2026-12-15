@@ -66,7 +66,9 @@ const DETAILS = {
   ],
 };
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
+const excel = vi.hoisted(() => ({
+  exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/operationalExcelExport", () => excel);
 
 function openDetail(options: RenderPageOptions & { route?: string } = {}) {

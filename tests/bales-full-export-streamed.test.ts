@@ -215,7 +215,7 @@ describe("GET /api/factory/bales/export-names.xlsx", () => {
       expect([second.getCell(4).value, second.getCell(6).value]).toEqual(["Shirts", "Name 2"]);
       expect((second.getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFF3F4F6");
       // ExcelJS keeps the protection settings on the worksheet but does not type them.
-      expect((sheet as { sheetProtection: unknown }).sheetProtection).toMatchObject({ sheet: true });
+      expect(Reflect.get(sheet, "sheetProtection")).toMatchObject({ sheet: true });
 
       const baleReads = issued.filter((sql) => /^select .* from "factory_bales"/i.test(sql));
       expect(baleReads.length).toBe(2);

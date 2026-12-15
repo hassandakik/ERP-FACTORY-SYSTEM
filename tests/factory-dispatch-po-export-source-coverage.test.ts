@@ -19,7 +19,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 
 type Tx = Parameters<typeof loadPostedTripPoSourceTx>[0];
-const tx = db as Tx;
+const tx: Tx = db;
 
 async function posted(w: FactoryWorld) {
   const { orderId, bales } = await loadingWithBales(w, ["100.00", "50.00"]);

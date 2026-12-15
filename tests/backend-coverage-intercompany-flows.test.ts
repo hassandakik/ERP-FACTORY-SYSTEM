@@ -365,9 +365,11 @@ describe("Phase 19 intercompany flows", () => {
       companyId: fixture.ctx.companyId,
       grandTotal: "1000.00",
     } as typeof schema.containers.$inferSelect;
+    // A purchase order with no supplier (legacy rows carry NULL).
+    const noSupplier: unknown = null;
     const purchaseOrders = [
       {
-        supplierId: null,
+        supplierId: noSupplier as number,
         itemsTotal: "900.00",
         freight: "100.00",
         otherCharges: "0",

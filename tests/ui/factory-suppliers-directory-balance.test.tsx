@@ -106,14 +106,12 @@ describe("Factory supplier directory balance", () => {
         client={new QueryClient({ defaultOptions: { queries: { queryFn: () => new Promise(() => undefined) } } })}
       >
         <FactorySuppliersDirectory
-          model={
-            model([
-              supplier(1, "Owed Supplier", "41627.10"),
-              supplier(2, "Overpaid Supplier", "-250.50"),
-              supplier(3, "Settled Supplier", "0.004"),
-              supplier(4, "Unpriced Supplier", null, { usdEquivalentMissingRates: ["GBP"] }),
-            ])
-          }
+          model={model([
+            supplier(1, "Owed Supplier", "41627.10"),
+            supplier(2, "Overpaid Supplier", "-250.50"),
+            supplier(3, "Settled Supplier", "0.004"),
+            supplier(4, "Unpriced Supplier", null, { usdEquivalentMissingRates: ["GBP"] }),
+          ])}
         />
       </QueryClientProvider>
     );

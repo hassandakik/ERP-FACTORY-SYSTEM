@@ -326,7 +326,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
-      (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+      Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
       next();
     });
     const connect = async () => ({

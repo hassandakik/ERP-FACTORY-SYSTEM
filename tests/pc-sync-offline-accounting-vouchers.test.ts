@@ -32,14 +32,23 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let localRef = 1_000_000_000;
 
+/** One voucher line as the PC sends it: a ledger, customer or supplier line. */
+interface EntryInput {
+  ledgerAccountId?: number;
+  customerId?: number;
+  debitAmount: string;
+  creditAmount: string;
+}
+
 function sale(description: string, debit: string, credit: string, extra: Record<string, unknown> = {}) {
+  const entries: EntryInput[] = [
+      { ledgerAccountId: ctx.cashAccountId, debitAmount: debit, creditAmount: "0" },
+    { ledgerAccountId: ctx.salesAccountId, debitAmount: "0", creditAmount: credit },
+  ];
   return {
     clientRequestId: randomUUID(),
     voucher: { voucherType: "Sales", voucherDate: new Date().toISOString().slice(0, 10), description, ...extra },
-    entries: [
-      { ledgerAccountId: ctx.cashAccountId, debitAmount: debit, creditAmount: "0" },
-      { ledgerAccountId: ctx.salesAccountId, debitAmount: "0", creditAmount: credit },
-    ],
+    entries,
   };
 }
 
@@ -171,7 +180,7 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
-      (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+      Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
       next();
     });
     app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect));

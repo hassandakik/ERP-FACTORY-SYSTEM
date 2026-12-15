@@ -57,7 +57,9 @@ beforeEach(() => {
     findOperation: vi.fn<VoucherLifecycleAdapter["findOperation"]>(track("findOperation", null)),
     lockVoucher: vi.fn<VoucherLifecycleAdapter["lockVoucher"]>(track("lockVoucher", snapshot(10))),
     createReversal: vi.fn<VoucherLifecycleAdapter["createReversal"]>(track("createReversal", snapshot(11))),
-    reverseLinkedEffects: vi.fn<VoucherLifecycleAdapter["reverseLinkedEffects"]>(track("reverseLinkedEffects", undefined)),
+    reverseLinkedEffects: vi.fn<VoucherLifecycleAdapter["reverseLinkedEffects"]>(
+      track("reverseLinkedEffects", undefined)
+    ),
     markReversed: vi.fn<VoucherLifecycleAdapter["markReversed"]>(track("markReversed", undefined)),
     recordOperation: vi.fn<VoucherLifecycleAdapter["recordOperation"]>(track("recordOperation", undefined)),
     createReplacement: vi.fn<NonNullable<VoucherLifecycleAdapter["createReplacement"]>>(
@@ -162,7 +164,12 @@ describe("reverseVoucherTx", () => {
   });
 
   it("rejects recorded replay evidence for a different voucher or operation", async () => {
-    const existing: LifecycleResult = { originalVoucherId: 10, reversalVoucherId: 11, state: "REVERSED", idempotent: false };
+    const existing: LifecycleResult = {
+      originalVoucherId: 10,
+      reversalVoucherId: 11,
+      state: "REVERSED",
+      idempotent: false,
+    };
     const overrides: Partial<LifecycleResult>[] = [
       { originalVoucherId: 99 },
       { reversalVoucherId: 10 },
@@ -332,9 +339,7 @@ describe("replaceVoucherTx", () => {
       state: "REPLACED",
       idempotent: false,
     });
-    await expect(
-      replaceVoucherTx(adapter, replaceRequest({}, { actor: undefined }))
-    ).resolves.toMatchObject({
+    await expect(replaceVoucherTx(adapter, replaceRequest({}, { actor: undefined }))).resolves.toMatchObject({
       idempotent: true,
       replacementVoucherId: 12,
     });

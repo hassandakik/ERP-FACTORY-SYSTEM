@@ -1,12 +1,7 @@
 const AUTH_KEY = /user|role|permission|access|\bcan|can[A-Z_]|company|factory|location|station|account|credential/i;
 
 type AuthorizationValue =
-  | string
-  | number
-  | boolean
-  | null
-  | AuthorizationValue[]
-  | { [key: string]: AuthorizationValue };
+  string | number | boolean | null | AuthorizationValue[] | { [key: string]: AuthorizationValue };
 
 function authorizationValue(value: unknown): AuthorizationValue | undefined {
   if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {

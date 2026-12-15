@@ -10,7 +10,9 @@ import { respond } from "../pageHarness";
 import type { RenderPageOptions } from "../pageHarness";
 import { APPLE, COAT, openLocationInventory, PEAR, SHOP, stockRow } from "./locationInventoryPage";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
+const excel = vi.hoisted(() => ({
+  exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/operationalExcelExport", () => excel);
 
 const SHOP_APPLE = stockRow({

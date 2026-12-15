@@ -7,7 +7,9 @@ import { screen, waitFor } from "@testing-library/react";
 import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import { openDashboard } from "./retail-dashboard-page";
 
-const mocks = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: mocks.exportOperationalWorkbook }));
 
 function exported() {

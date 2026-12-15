@@ -28,14 +28,16 @@ export interface PriorTripPoExport {
   exportedByUserId: string;
   preview: Record<string, unknown>;
 }
-const query = async (tx: DbTransaction, value: ReturnType<typeof sql>) => resultRows(await tx.execute(value));
+/** These readers only run raw SQL, so any executor (a transaction or the pool-bound db) serves. */
+type ExecuteTx = Pick<DbTransaction, "execute">;
+const query = async (tx: ExecuteTx, value: ReturnType<typeof sql>) => resultRows(await tx.execute(value));
 const idNumber = (input: unknown, label: string): number => {
   const n = Number(input);
   if (!Number.isSafeInteger(n) || n < 1) throw new TripPoExportError("PO_RECORD_INVALID", label + " is invalid");
   return n;
 };
 export async function loadPostedTripPoSourceTx(
-  tx: DbTransaction, scope: TripPoScope, lock = false
+  tx: ExecuteTx, scope: TripPoScope, lock = false
 ): Promise<PostedTripPoSource> {
   // Caller must acquire order -> dispatch -> financial locks in this order.
   // Physical source can subsequently be closed/finalized; the frozen snapshots
@@ -173,7 +175,7 @@ export async function loadPostedTripPoSourceTx(
   };
 }
 export async function findTripPoExportTx(
-  tx: DbTransaction, scope: TripPoScope, financialId: number
+  tx: ExecuteTx, scope: TripPoScope, financialId: number
 ): Promise<PriorTripPoExport | null> {
   const found = await query(tx, sql`
     SELECT id,snapshot_revision AS "revision",source_fingerprint AS "sourceFingerprint",

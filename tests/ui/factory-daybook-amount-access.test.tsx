@@ -8,9 +8,7 @@ import { respond, type FakeHandler } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
 // A spy on the real export module (no vi.mock) records each workbook request.
-const exportOperationalWorkbook = vi
-  .spyOn(operationalExcelExport, "exportOperationalWorkbook")
-  .mockResolvedValue([]);
+const exportOperationalWorkbook = vi.spyOn(operationalExcelExport, "exportOperationalWorkbook").mockResolvedValue([]);
 
 const date = "2026-11-11";
 const entry = {
