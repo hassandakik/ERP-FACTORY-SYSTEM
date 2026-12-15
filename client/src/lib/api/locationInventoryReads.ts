@@ -65,7 +65,7 @@ export async function fetchAllLocationInventory<T>(): Promise<T[]> {
   // Fetch the first page at the maximum allowed page size.
   const PAGE_SIZE = 5000;
   const first = await readJsonOrThrowText<T[] | { data: T[]; totalPages?: number }>(
-    `${PATHS.inventory}?page=1&pageSize=${PAGE_SIZE}`
+    `${PATHS.inventory}?page=1&pageSize=${PAGE_SIZE}&valuation=financial`
   );
 
   // Legacy non-paginated response — return as-is.
@@ -78,7 +78,7 @@ export async function fetchAllLocationInventory<T>(): Promise<T[]> {
   const remaining = await Promise.all(
     Array.from({ length: totalPages - 1 }, (_, i) => i + 2).map(async (page) => {
       const d = await readJsonOrThrowText<T[] | { data?: T[] }>(
-        `${PATHS.inventory}?page=${page}&pageSize=${PAGE_SIZE}`
+        `${PATHS.inventory}?page=${page}&pageSize=${PAGE_SIZE}&valuation=financial`
       );
       return Array.isArray(d) ? d : (d.data ?? []);
     })

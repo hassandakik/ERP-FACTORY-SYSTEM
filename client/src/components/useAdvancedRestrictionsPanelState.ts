@@ -30,8 +30,7 @@ export function useAdvancedRestrictionsPanelState({
   const { data: allPermissions = [], isLoading } = useQuery<RolePermissionRecord[]>({
     queryKey: ["/api/settings/role-permissions", companyId],
     queryFn: async () => {
-      const res = await fetch(`/api/settings/role-permissions?companyId=${companyId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load permissions");
+      const res = await apiRequest("GET", `/api/settings/role-permissions?companyId=${companyId}`);
       return res.json();
     },
     enabled: !!companyId,

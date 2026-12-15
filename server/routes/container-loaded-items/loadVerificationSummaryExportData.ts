@@ -12,6 +12,7 @@ import {
 } from "@shared/schema";
 import { verifyContainerOwnership } from "./_helpers";
 import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
+import { readVerificationDestinationCodes } from "./readVerificationDestinationCodes";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { apiError } from "@shared/i18n/serverMessages";
 
@@ -58,7 +59,9 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
 
   const { map: aliasMap, names: stockItemNames } = await buildAliasMap(companyId);
 
+  const destinationCodes = await readVerificationDestinationCodes(containerId, companyId, proforma.destinationCompanyId, loadedItemsList);
   const comparison = compareProformaToLoaded({
+    destinationCodes,
     proformaLines: proformaLinesList,
     loadedItems: loadedItemsList,
     aliasMap,

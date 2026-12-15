@@ -1,3 +1,4 @@
+import { recordReversedChargeRemovalsSql } from "./retiredLocalChargeDaybook";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
@@ -94,12 +95,17 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
     receiptReversalVoucherId: null, localReversalVoucherId: null, retiredVoucherIds: retired,
     noSupplierOrIntercompanyPaymentReversed: true,
   };
-  const written = await tx.execute(sql`
+  const written = await tx.execute<{ id: number }>(sql`
     INSERT INTO public.intercompany_audit_events
       (event_key,relationship_id,source_company_id,actor_user_id,event_type,source_reference,payload)
     VALUES (${"ic-linked-receipt-reversed:" + receiptId},${current.relationshipId},${current.sourceCompanyId},
       ${actor.userId},'intercompany-linked-receipt-reversed',${String(receiptId)},${JSON.stringify(payload)}::jsonb)
     RETURNING id`);
   if (written.rows.length !== 1) refuse("The permanent reversal could not be audited.");
+  if (retired.length) {
+    const removed = await tx.execute(sql`${sql.raw(recordReversedChargeRemovalsSql)}${written.rows[0].id}
+      AND v.company_id = ${companyId} ON CONFLICT (event_key) DO NOTHING RETURNING id`);
+    if (removed.rows.length !== retired.length) refuse("Could not retire all reversed charge vouchers.");
+  }
   return { state: "reversed" as const, version: held.version, postingDate: null, reversed: true };
 }

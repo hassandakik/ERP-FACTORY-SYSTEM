@@ -1,3 +1,4 @@
+import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockView.tsx
 import type { ReactNode } from "react";
 import type { CombinedInventoryField } from "./combinedInventoryColumnFilters";
@@ -114,7 +115,7 @@ export function CombinedStockViewContent({
           </td>
           <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
           <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">
-            {formatAmount(filteredCombinedRows.reduce((s, r) => s + r.totalValue, 0))}
+            {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
           </td>
         </tr>
       </tfoot>

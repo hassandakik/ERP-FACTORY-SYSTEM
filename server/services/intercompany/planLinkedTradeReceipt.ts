@@ -29,7 +29,8 @@ export function exactDestinationReceiptPlan(
     lineTotal: string;
   }>,
   expectedGoods: string,
-  landedCost: string
+  landedCost: string,
+  purchaseDiscount = "0"
 ): Phase5ReceivedStockLine[] {
   if (!lines.length || lines.length > 3000) throw new Error("Verified destination purchase lines are missing");
   const group = new Map<number, { qty: ReturnType<typeof exactPositiveQuantity>; goods: ReturnType<typeof cents> }>();
@@ -55,11 +56,19 @@ export function exactDestinationReceiptPlan(
   requireCostEqual("Destination PO goods", totalGoods, cents(expectedGoods));
   const cost = cents(landedCost);
   if (!cost.gt(0) || totalGoods.lte(0)) throw new Error("Confirmed landed cost and goods must be positive");
+  const discount = cents(purchaseDiscount);
+  const netGoods = totalGoods.minus(discount);
+  const chargePool = cost.minus(netGoods);
+  if (discount.lt(0) || netGoods.lt(0) || chargePool.lt(0)) {
+    throw new Error("Confirmed receipt charges and purchase discount do not reconcile");
+  }
   const sorted = [...group.entries()].sort((a, b) => a[0] - b[0]);
-  const amounts = allocateByWeights(
-    cost,
-    sorted.map((row) => row[1].goods)
-  );
+  // A supplier discount reduces merchandise by value; freight and local
+  // handling charges belong to the physical quantity, regardless of price.
+  const goods = sorted.map(([, row]) => row.goods);
+  const discountedGoods = discount.isZero() ? goods : allocateByWeights(netGoods, goods);
+  const charges = allocateByWeights(chargePool, sorted.map(([, row]) => row.qty));
+  const amounts = discountedGoods.map((goodsValue, i) => goodsValue.plus(charges[i]));
   requireCostEqual("Receipt cost allocation", sumMoney(amounts), cost);
   return sorted.map(([stockItemId, totals], i) => ({
     stockItemId,
@@ -153,7 +162,8 @@ export async function planLinkedTradeReceipt(
   const rows = exactDestinationReceiptPlan(
     data.destination.lines,
     data.destination.po.itemsTotal ?? "0",
-    data.imported.confirmedLandedCost ?? "0"
+    data.imported.confirmedLandedCost ?? "0",
+    data.destination.po.discount ?? "0"
   );
   const items = await tx
     .select()

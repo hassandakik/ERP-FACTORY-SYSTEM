@@ -3742,22 +3742,6 @@
       "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
     },
     {
-      "id": "40c181d4e74beeb52709",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "assembled-sql-text",
-      "context": "getGlobalDaybookFeed",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "voucherWhere.join(\" AND \")",
-          "source": "server/routes/global/globalDaybookFeed.ts:37-103 voucherWhere: literals, operationalHistoricalSupplierGlobalExclusionSql(\"v\") and bind()-generated $n fragments",
-          "validation": "startDate/endDate/voucherType/currency/search go through bind() (:32-35); optional/voucherType comparisons only choose literals; helper alias typed \"v\"|\"vouchers\""
-        }
-      ],
-      "reason": "All voucherWhere entries are literals, a constant-built exclusion predicate or $n placeholders; every JournalInput filter is bound."
-    },
-    {
       "id": "4158f11017773eead9b9",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
       "kind": "indirect-query-text",
@@ -4896,27 +4880,6 @@
       "reason": "source.fromSql at line 42 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
     },
     {
-      "id": "5a2427760de20f5dd1d9",
-      "path": "server/routes/accounts/accountTransactionRoutes.ts",
-      "kind": "query-text",
-      "context": "registerAccountTransactionRoutes.readAgentLedgerTransactions",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
-          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:19 called at server/routes/accounts/accountTransactionRoutes.ts:133 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :74); ledgerAccountId = parseInt(req.params.id) (:53, NaN rejected :55)",
-          "validation": "companyId/ledgerAccountId are only compared (!==) against HADI_ERP_RENT_MERGE constants (hadiRentExpenseConsolidation.ts:25-28); interpolated text is the two literals plus frozen numeric constants 881/1"
-        },
-        {
-          "expression": "bfCompanyFilter",
-          "source": "server/routes/accounts/accountTransactionRoutes.ts:123-127 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
-          "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
-        }
-      ],
-      "reason": "The request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated; the only text is literals, frozen constants and a $n placeholder."
-    },
-    {
       "id": "5a56aa16f54146f25df2",
       "path": "server/services/reports/agingReport.ts",
       "kind": "sql.raw",
@@ -6015,22 +5978,6 @@
         }
       ],
       "reason": "All four pieces are literals/constants or literal predicates with $n placeholders; mode only toggles between two code-owned strings."
-    },
-    {
-      "id": "6fb1412376d756429d35",
-      "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "<module>",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "linkedReceiptEffectiveSql",
-          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
-          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
-        }
-      ],
-      "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
     },
     {
       "id": "701a7c30c2fb108bbdd5",
@@ -12247,22 +12194,6 @@
       "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary) and placeholder()-generated $n text for limit/offset; no request value is interpolated."
     },
     {
-      "id": "eaf28ec91bc4c41d4f8a",
-      "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
-      "kind": "query-text",
-      "context": "registerHistoricalSupplierReferenceRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:195",
-          "validation": "Alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ (partyLineRules.ts:133) and column typed PartyTargetColumn sliced from the as-const NON_CUSTOMER_TARGET_COLUMNS (partyLineRules.ts:32-39)"
-        }
-      ],
-      "reason": "The fragment is '<alias>.<col> IS NULL' joined over a code-owned const column list with a literal alias; no request value reaches it."
-    },
-    {
       "id": "eb0c1ecf55592d54eaab",
       "path": "server/services/scheduler/scheduledWhatsAppDelivery.ts",
       "kind": "query-text",
@@ -13383,6 +13314,96 @@
         }
       ],
       "reason": "Query object is built only with drizzle's parameterising sql tag in this test; all fixture values are bound. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "01401b1a6189a49e1a02",
+      "path": "server/routes/accounts/accountTransactionRoutes.ts",
+      "kind": "query-text",
+      "context": "readAgentLedgerTransactions",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
+          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:20 called at server/routes/accounts/accountTransactionRoutes.ts:101 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :57); ledgerAccountId = parseInt(req.params.id) (:36, NaN rejected :38)",
+          "validation": "assertSqlColumnRef/assertBindPlaceholder guard the two literals; companyId/ledgerAccountId are only compared (!==) against frozen HADI_ERP_RENT_MERGE constants, so the interpolated text is the literals plus constants 881/1"
+        },
+        {
+          "expression": "bfCompanyFilter",
+          "source": "server/routes/accounts/accountTransactionRoutes.ts:92-95 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
+          "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
+        }
+      ],
+      "reason": "Same reviewed brought-forward balance query after readAgentLedgerTransactions moved to a top-level export; the request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated."
+    },
+    {
+      "id": "27ac4cdc256cd0e7b2c2",
+      "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
+      "kind": "query-text",
+      "context": "readAgentSupplierTransactions",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
+          "source": "server/services/accounting/balances/partyLineRules.ts:136 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:199",
+          "validation": "Alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ (partyLineRules.ts:137) and column typed PartyTargetColumn sliced from the as-const NON_CUSTOMER_TARGET_COLUMNS (partyLineRules.ts:33)"
+        }
+      ],
+      "reason": "Same reviewed supplier brought-forward query after the handler moved into readAgentSupplierTransactions; the fragment is '<alias>.<col> IS NULL' over a code-owned const column list with a literal alias and no request value."
+    },
+    {
+      "id": "73faa2606c02a091ba65",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "assembled-sql-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "voucherWhere.join(\" AND \")",
+          "source": "server/routes/global/globalDaybookFeed.ts:39-91 voucherWhere: literals, operationalHistoricalSupplierGlobalExclusionSql(\"v\"), the literal importedPo predicate and bind()-generated $n fragments",
+          "validation": "startDate/endDate/voucherType/currency/search go through bind() (:34-37); optional/voucherType comparisons only choose literals; helper alias typed \"v\"|\"vouchers\""
+        },
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level template literal in server/services/intercompany/linkedReceiptEffectiveSql.ts:6 with no interpolation (no ${} placeholders).",
+          "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
+        }
+      ],
+      "reason": "All voucherWhere entries are literals, a constant-built exclusion predicate or $n placeholders, and the linked-receipt projection is a constant; every JournalInput filter is bound."
+    },
+    {
+      "id": "56f94860ea3e5b7330e2",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "assembled-sql-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level template literal in server/services/intercompany/linkedReceiptEffectiveSql.ts:6 with no interpolation (no ${} placeholders).",
+          "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
+        }
+      ],
+      "reason": "The linked-offload UNION branch reuses the one constant linked-receipt lifecycle projection in a correlated LATERAL join; its filters come from linkedWhere, whose values are bound."
+    },
+    {
+      "id": "3730ae4b742303252ce0",
+      "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level template literal in server/services/intercompany/linkedReceiptEffectiveSql.ts:6 with no interpolation (no ${} placeholders).",
+          "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE."
     }
   ]
 }
