@@ -239,7 +239,12 @@ describe("moving-average chronology", () => {
       consumptionKg: 50,
     };
     expect(sortEvents([consumption, receipt]).sorted.map((event) => event.stableId)).toEqual([1, 2]);
-    expect(sortEvents([{ ...receipt, createdAt: 0 }, { ...consumption, createdAt: 0 }]).ambiguous).toBe(true);
+    expect(
+      sortEvents([
+        { ...receipt, createdAt: 0 },
+        { ...consumption, createdAt: 0 },
+      ]).ambiguous
+    ).toBe(true);
   });
 
   it("preserves negative stock and floors only old quantity in the next receipt", async () => {
@@ -274,7 +279,7 @@ describe("moving-average chronology", () => {
           canonicalRateUsd: 3,
         },
       ],
-      150,
+      150
     );
     expect(result.expectedRateAtBatch.get(40)).toBe(2);
     expect(result.replayRemainingKg).toBe(150);
@@ -398,7 +403,7 @@ describe("exact token scope", () => {
       [1],
       preview(),
       { includeCompletedBatches: false, includeFinalizedBales: false },
-      scope(),
+      scope()
     );
     expect(
       computeReplayFingerprint(
@@ -406,8 +411,8 @@ describe("exact token scope", () => {
         [1],
         preview("digest-b"),
         { includeCompletedBatches: false, includeFinalizedBales: false },
-        scope(),
-      ),
+        scope()
+      )
     ).not.toBe(base);
     expect(
       computeReplayFingerprint(
@@ -415,8 +420,8 @@ describe("exact token scope", () => {
         [1],
         preview(),
         { includeCompletedBatches: true, includeFinalizedBales: false },
-        scope(),
-      ),
+        scope()
+      )
     ).not.toBe(base);
   });
 });
@@ -426,7 +431,7 @@ describe("finalized bale classification", () => {
     let queryText = "";
     const result = await classifyReplayBalesForBatches(
       {
-        query: async <T,>(query: string, params?: unknown[]) => {
+        query: async <T>(query: string, params?: unknown[]) => {
           queryText = query;
           expect(params).toEqual([7, [40]]);
           const rows: unknown[] = [
@@ -437,7 +442,7 @@ describe("finalized bale classification", () => {
         },
       },
       7,
-      [40],
+      [40]
     );
     expect(result.availableIds).toEqual([50]);
     expect(result.finalizedIds).toEqual([51]);
@@ -478,7 +483,7 @@ describe("prepared client state", () => {
         frozenOptions: { includeCompletedBatches: true, includeFinalizedBales: false },
         algorithmVersion: REPLAY_ALGORITHM_VERSION,
         fingerprint: "fp",
-      }),
+      })
     ).toBe(true);
 
     expect(
@@ -487,7 +492,7 @@ describe("prepared client state", () => {
         supplierIds: [999],
         includeCompletedBatches: false,
         includeFinalizedBales: true,
-      }),
+      })
     ).toEqual({
       dryRun: false,
       confirmationToken: "signed",
@@ -504,7 +509,7 @@ describe("prepared client state", () => {
       freezeHistoricalReplayApplyRequest("POST", HISTORICAL_REPLAY_APPLY_PATH, {
         confirmationToken: "signed-after-reload",
         supplierIds: [999],
-      }),
+      })
     ).toEqual({ dryRun: false, confirmationToken: "signed-after-reload" });
   });
 });

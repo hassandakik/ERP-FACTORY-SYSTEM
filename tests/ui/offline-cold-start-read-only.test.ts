@@ -40,7 +40,8 @@ vi.mock("../../client/src/lib/db", () => {
     toArray: async () => [...map.values()].map((row) => ({ ...row })),
     orderBy: (field: keyof T) => ({
       reverse: () => ({
-        toArray: async () => [...map.values()].map((row) => ({ ...row })).sort((a, b) => Number(b[field]) - Number(a[field])),
+        toArray: async () =>
+          [...map.values()].map((row) => ({ ...row })).sort((a, b) => Number(b[field]) - Number(a[field])),
       }),
     }),
     where: () => ({

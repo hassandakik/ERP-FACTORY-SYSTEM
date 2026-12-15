@@ -152,10 +152,12 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           </span>
           <span className="text-xs text-muted-foreground">Total Qty</span>
         </div>
-        {costFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
-          <span className="text-sm font-semibold font-mono text-primary">{formatAmount(totals.combinedValue)}</span>
-          <span className="text-xs text-muted-foreground">Total Value</span>
-        </div>}
+        {costFieldsAllowed && (
+          <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+            <span className="text-sm font-semibold font-mono text-primary">{formatAmount(totals.combinedValue)}</span>
+            <span className="text-xs text-muted-foreground">Total Value</span>
+          </div>
+        )}
       </div>
 
       {/* Filter row */}
@@ -209,9 +211,19 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
 
       {!filtersReady && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{filterLoadError ? "Some inventory data could not be loaded. Column filters are disabled for incomplete results." : "Column filters require the complete inventory and OTW report."}</span>
+          <span>
+            {filterLoadError
+              ? "Some inventory data could not be loaded. Column filters are disabled for incomplete results."
+              : "Column filters require the complete inventory and OTW report."}
+          </span>
           {!inventoryComplete && (
-            <Button type="button" variant="outline" size="sm" onClick={loadAllInventory} disabled={loadingFullInventory}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={loadAllInventory}
+              disabled={loadingFullInventory}
+            >
               {loadingFullInventory ? "Loading all inventory…" : "Load all inventory for filters"}
             </Button>
           )}

@@ -50,9 +50,20 @@ export function ShippingAvailabilityTable() {
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const canFilter = !isLoading && !isError && !adding && !editing;
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]);
-  const rules = useToolbarColumnRules(canFilter ? activeRows : [], availabilityColumns, scope, "shipping-availability", "Availability filters");
-  const archiveRules = useToolbarColumnRules(!isLoading && !isError ? archivedRows : [], archivedAvailabilityColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]), "shipping-availability-archive", "Archived availability filters");
+  const rules = useToolbarColumnRules(
+    canFilter ? activeRows : [],
+    availabilityColumns,
+    scope,
+    "shipping-availability",
+    "Availability filters"
+  );
+  const archiveRules = useToolbarColumnRules(
+    !isLoading && !isError ? archivedRows : [],
+    archivedAvailabilityColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]),
+    "shipping-availability-archive",
+    "Archived availability filters"
+  );
 
   return (
     <div className="space-y-3">
@@ -87,7 +98,9 @@ export function ShippingAvailabilityTable() {
         {expanded && (
           <div className="overflow-x-auto">
             <div className="px-3 pt-2">{rules.controls}</div>
-            {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>}
+            {rules.noMatches && (
+              <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>
+            )}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               <TableHeader>
                 <TableRow>
@@ -108,7 +121,14 @@ export function ShippingAvailabilityTable() {
                     </TableCell>
                   </TableRow>
                 ) : isError ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-6 text-destructive">Could not load availability. <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button></TableCell></TableRow>
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-6 text-destructive">
+                      Could not load availability.{" "}
+                      <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                        Retry
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ) : activeRows.length === 0 && !adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
@@ -169,7 +189,9 @@ export function ShippingAvailabilityTable() {
           ) : (
             <div className="overflow-x-auto">
               <div className="px-3 pt-2">{archiveRules.controls}</div>
-              {archiveRules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>}
+              {archiveRules.noMatches && (
+                <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>
+              )}
               <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
                 <TableHeader>
                   <TableRow>

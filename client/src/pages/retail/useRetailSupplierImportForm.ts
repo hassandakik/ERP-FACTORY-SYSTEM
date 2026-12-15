@@ -24,7 +24,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
-const { t } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const { open, onOpenChange } = props;
   const { selectedCompany } = useCompany();
@@ -169,7 +169,8 @@ const { t } = useModuleTranslation(retailCatalog);
     void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
     toast({
       title: result.replayed ? "Purchase already recorded" : "Supplier stock received",
-      description: result.voucherId ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`
+      description: result.voucherId
+        ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`
         : `Stock receipt #${result.operationId} · ${result.currency} 0 · no accounting posting required`,
     });
   };

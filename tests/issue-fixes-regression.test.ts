@@ -246,7 +246,8 @@ describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer p
   });
 
   it("weightKgFromContainer reflects only THIS container's contribution, not the full batch weight", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
+    const { cascadeContainerCostChange } =
+      await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
 
     const result = await db.transaction(async (tx) => {
       return cascadeContainerCostChange(

@@ -86,7 +86,12 @@ export function RetailVariantReports({
 
   const endpoint = kind === "stock" ? "/api/retail/reporting/stock" : "/api/retail/reporting/variant-sales";
   const reportScope = JSON.stringify([companyKey, role, assignedLocation ?? null, kind, query]);
-  const { data: rows = [], isLoading, isError, isPlaceholderData } = useQuery<Array<StockRow | SalesRow>>({
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+    isPlaceholderData,
+  } = useQuery<Array<StockRow | SalesRow>>({
     queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null],
     queryFn: ({ signal }) => getJson(`${endpoint}?${query}`, signal),
     placeholderData: () => undefined,
@@ -219,4 +224,3 @@ export function RetailVariantReports({
     </Card>
   );
 }
-

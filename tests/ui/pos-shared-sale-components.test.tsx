@@ -118,7 +118,12 @@ describe("shared POS sale components", () => {
 });
 
 describe("POS sidebar on the shared shell", () => {
-  const user: ShellUser & { canAccessCustomers: boolean } = { id: 1, username: "cashier", role: "POS", canAccessCustomers: true };
+  const user: ShellUser & { canAccessCustomers: boolean } = {
+    id: 1,
+    username: "cashier",
+    role: "POS",
+    canAccessCustomers: true,
+  };
 
   function renderSidebar() {
     return renderWithProviders(

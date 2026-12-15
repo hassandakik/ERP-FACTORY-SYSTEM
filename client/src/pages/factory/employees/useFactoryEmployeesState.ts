@@ -75,19 +75,27 @@ export function useFactoryEmployeesState() {
     refetch,
   } = useQuery<{ rows: Employee[]; complete: boolean }>({
     // Keep completeness metadata separate from the shared array cache used by payroll pickers.
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "directory", selectedCompany?.role ?? null),
+    queryKey: companyQueryKey(
+      API.factory.employees.path,
+      selectedCompany?.id,
+      "directory",
+      selectedCompany?.role ?? null
+    ),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(
-      API.factory.employees.path,
-      (path) => factoryApiRequest("GET", path),
-      signal,
-    ),
+    queryFn: ({ signal }) =>
+      readEmployeeDirectory<Employee>(API.factory.employees.path, (path) => factoryApiRequest("GET", path), signal),
   });
   const employeesData = isPlaceholderData ? undefined : directory?.rows;
   const employees = employeesData ?? [];
   const employeeListComplete = !isError && !isPlaceholderData && directory?.complete === true;
-  const employeeFilterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, search, statusFilter, departmentFilter]);
+  const employeeFilterScope = JSON.stringify([
+    selectedCompany?.id,
+    selectedCompany?.role,
+    search,
+    statusFilter,
+    departmentFilter,
+  ]);
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const res = await factoryApiRequest("POST", API.factory.employees.path, data);
@@ -98,7 +106,9 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
       toast({ title: "Employee created" });
       setCreateOpen(false);
       setFormData({ ...emptyForm });
@@ -120,7 +130,9 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (emp: Employee) => {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
       });
@@ -144,7 +156,9 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
       toast({ title: "Contract ended", description: "Employee has been deactivated" });
       setEndingContractEmployee(null);
     },
@@ -165,7 +179,9 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
       toast({ title: "Employee reactivated" });
     },
     onError: (e: ClientErrorLike) => {
@@ -185,7 +201,9 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
       setRecalcConfirmOpen(false);
       setRecalcResult(data);
       setRecalcResultOpen(true);

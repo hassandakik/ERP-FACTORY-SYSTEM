@@ -194,10 +194,7 @@ describe("ErpRoutes access guard", () => {
       await waitFor(() => expect(user.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-StockHub")).not.toBeInTheDocument();
       user.unmount();
-      const profit = mountAt(
-        "/properties/supplier-profit-check",
-        <PropertiesRoutes user={{ role: "Developer" }} />
-      );
+      const profit = mountAt("/properties/supplier-profit-check", <PropertiesRoutes user={{ role: "Developer" }} />);
       await waitFor(() => expect(profit.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-SupplierProfitCheck")).not.toBeInTheDocument();
     } finally {
@@ -305,7 +302,11 @@ describe("FactoryRoutes with mocked user/access props", () => {
 
     mountAt(
       "/my-settings",
-      <FactoryRoutes user={{ role: "ERP Tester" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes
+        user={{ role: "ERP Tester" } as ShellUser}
+        myAccess={access}
+        factoryDefaultPage="/factory/dashboard"
+      />
     );
     await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
     expect(screen.queryByTestId("page-MySettings")).not.toBeInTheDocument();
@@ -378,7 +379,11 @@ describe("FactoryRoutes with mocked user/access props", () => {
       for (const role of allowedRoles) {
         const allowed = mountAt(
           path,
-          <FactoryRoutes user={{ role } as ShellUser} myAccess={access} factoryDefaultPage="/factory/production-report" />
+          <FactoryRoutes
+            user={{ role } as ShellUser}
+            myAccess={access}
+            factoryDefaultPage="/factory/production-report"
+          />
         );
         expect(await screen.findByTestId(`page-${pageName}`)).toBeInTheDocument();
         allowed.unmount();
@@ -387,7 +392,11 @@ describe("FactoryRoutes with mocked user/access props", () => {
       for (const role of deniedRoles) {
         const denied = mountAt(
           path,
-          <FactoryRoutes user={{ role } as ShellUser} myAccess={access} factoryDefaultPage="/factory/production-report" />
+          <FactoryRoutes
+            user={{ role } as ShellUser}
+            myAccess={access}
+            factoryDefaultPage="/factory/production-report"
+          />
         );
         expect(await screen.findByTestId("page-DailyProductionReport")).toBeInTheDocument();
         expect(denied.memory.history.at(-1)).toBe("/factory/production-report");
@@ -411,7 +420,11 @@ describe("FactoryRoutes with mocked user/access props", () => {
     const { FactoryRoutes } = await import("@/components/FactoryRoutes");
     mountAt(
       "/factory/account-groups",
-      <FactoryRoutes user={{ role: "Accountant" } as ShellUser} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+      <FactoryRoutes
+        user={{ role: "Accountant" } as ShellUser}
+        myAccess={access}
+        factoryDefaultPage="/factory/dashboard"
+      />
     );
 
     // Let lazy routes settle before asserting absence.

@@ -10,7 +10,12 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const hs = useERPRunPayrollStateModel();
 
   const payRunMutation = useMutation({
-    mutationFn: async ({ runId, accountId, currency, exchangeRate }: { runId: number; accountId: string } & PayrollPaymentFx) => {
+    mutationFn: async ({
+      runId,
+      accountId,
+      currency,
+      exchangeRate,
+    }: { runId: number; accountId: string } & PayrollPaymentFx) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
         action: "pay",

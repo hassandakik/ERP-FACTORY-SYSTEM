@@ -263,11 +263,10 @@ describe("fiscal close sign-offs", () => {
   it("allows one revocation with a named revoker and a real reason, and no second one", async () => {
     await withRollback(async (client) => {
       const row = await seedRow(client, "accounting_fiscal_review_signoffs", signoff);
-      const revoke = (by: string, reason: string): [string, unknown[]] =>
-        [
-          "UPDATE accounting_fiscal_review_signoffs SET revoked_at = now(), revoked_by = $2, revoke_reason = $3 WHERE id = $1 RETURNING id",
-          [row.id, by, reason],
-        ];
+      const revoke = (by: string, reason: string): [string, unknown[]] => [
+        "UPDATE accounting_fiscal_review_signoffs SET revoked_at = now(), revoked_by = $2, revoke_reason = $3 WHERE id = $1 RETURNING id",
+        [row.id, by, reason],
+      ];
 
       await expectRefused(client, ...revoke("owner", "too short"), {
         code: CHECK_VIOLATION,
@@ -409,11 +408,10 @@ describe("unified release reviews", () => {
   it("allows one revocation with a named revoker and a real reason, and no second one", async () => {
     await withRollback(async (client) => {
       const row = await seedRow(client, "accounting_unified_release_reviews", review);
-      const revoke = (by: string, reason: string): [string, unknown[]] =>
-        [
-          "UPDATE accounting_unified_release_reviews SET revoked_at = now(), revoked_by = $2, revoke_reason = $3 WHERE id = $1 RETURNING id",
-          [row.id, by, reason],
-        ];
+      const revoke = (by: string, reason: string): [string, unknown[]] => [
+        "UPDATE accounting_unified_release_reviews SET revoked_at = now(), revoked_by = $2, revoke_reason = $3 WHERE id = $1 RETURNING id",
+        [row.id, by, reason],
+      ];
 
       await expectRefused(client, ...revoke("cfo", "short"), {
         code: CHECK_VIOLATION,

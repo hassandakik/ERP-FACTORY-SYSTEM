@@ -38,7 +38,11 @@ interface PageCase {
 }
 
 const PAGES: PageCase[] = [
-  { name: "AccountTransfer", load: () => import("@/pages/account-transfer/AccountTransfer"), landmark: "combobox-from-account" },
+  {
+    name: "AccountTransfer",
+    load: () => import("@/pages/account-transfer/AccountTransfer"),
+    landmark: "combobox-from-account",
+  },
   {
     name: "AccountingCreate",
     load: () => import("@/pages/accountingcreate/AccountingCreate"),
@@ -47,7 +51,11 @@ const PAGES: PageCase[] = [
     sweep: true,
   },
   { name: "Accounts", load: () => import("@/pages/accounts/Accounts"), landmark: "button-account-groups", sweep: true },
-  { name: "AnalyticsLegacy", load: () => import("@/pages/analytics/AnalyticsLegacy"), landmark: "select-analytics-section" },
+  {
+    name: "AnalyticsLegacy",
+    load: () => import("@/pages/analytics/AnalyticsLegacy"),
+    landmark: "select-analytics-section",
+  },
   {
     name: "BarcodeLookup",
     load: () => import("@/pages/barcodelookup/BarcodeLookup"),
@@ -60,7 +68,12 @@ const PAGES: PageCase[] = [
     landmark: "period-filter-closing-stock",
     sweep: true,
   },
-  { name: "Containers", load: () => import("@/pages/containers-page/Containers"), landmark: "button-export-dropdown", sweep: true },
+  {
+    name: "Containers",
+    load: () => import("@/pages/containers-page/Containers"),
+    landmark: "button-export-dropdown",
+    sweep: true,
+  },
   {
     name: "ContainersPage",
     load: () => import("@/pages/containers-page/ContainersPage"),
@@ -88,15 +101,29 @@ const PAGES: PageCase[] = [
     showsRows: true,
     sweep: true,
   },
-  { name: "OffloadItemSearch", load: () => import("@/pages/stock-hub/OffloadItemSearch"), landmark: "input-item-search" },
-  { name: "SalesReport", load: () => import("@/pages/sales-report/SalesReport"), landmark: "button-export-dropdown", sweep: true },
+  {
+    name: "OffloadItemSearch",
+    load: () => import("@/pages/stock-hub/OffloadItemSearch"),
+    landmark: "input-item-search",
+  },
+  {
+    name: "SalesReport",
+    load: () => import("@/pages/sales-report/SalesReport"),
+    landmark: "button-export-dropdown",
+    sweep: true,
+  },
   {
     name: "SalesReportLegacy",
     load: () => import("@/pages/sales-report/SalesReportLegacy"),
     landmark: "button-export-dropdown",
     sweep: true,
   },
-  { name: "SalesToolsHub", load: () => import("@/pages/sales-tools-hub/SalesToolsHub"), landmark: "tab-transfers", sweep: true },
+  {
+    name: "SalesToolsHub",
+    load: () => import("@/pages/sales-tools-hub/SalesToolsHub"),
+    landmark: "tab-transfers",
+    sweep: true,
+  },
   { name: "Settings", load: () => import("@/pages/settings/Settings"), landmark: "button-add-user", sweep: true },
   {
     name: "SmartStockTransferOrderPage",
@@ -117,7 +144,12 @@ const PAGES: PageCase[] = [
     landmark: "button-back-stock-in-sales",
     sweep: true,
   },
-  { name: "StockItemHistory", load: () => import("@/pages/stock-item-history/StockItemHistory"), landmark: "period-filter", sweep: true },
+  {
+    name: "StockItemHistory",
+    load: () => import("@/pages/stock-item-history/StockItemHistory"),
+    landmark: "period-filter",
+    sweep: true,
+  },
   { name: "StockQuery", load: () => import("@/pages/StockQuery"), landmark: "input-stock-search", showsRows: true },
   {
     name: "SupplierProfitCheck",

@@ -161,7 +161,11 @@ export function useStockEntryTabScanning({
   });
 
   const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);
-  const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
+  const { options: activeLocations } = useFactoryOperationalLocations(
+    locations,
+    selectedLocationId,
+    setSelectedLocationId
+  );
 
   useEffect(() => {
     const active = document.activeElement;

@@ -70,7 +70,11 @@ export function ContainerErpHeader({
           View Offload
         </Button>
       )}
-      {m.linkedTrade?.received&&<span className="text-sm text-muted-foreground">Received {m.formatDisplayDate(m.linkedTrade.received.postingDate)}</span>}
+      {m.linkedTrade?.received && (
+        <span className="text-sm text-muted-foreground">
+          Received {m.formatDisplayDate(m.linkedTrade.received.postingDate)}
+        </span>
+      )}
       {/* Actions dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -104,41 +108,57 @@ export function ContainerErpHeader({
             <FileText className="w-4 h-4 me-2" />
             Verify
           </DropdownMenuItem>
-          {!m.isPropertiesContainer && (!m.linkedTrade || (m.linkedTrade.destinationView && m.linkedTrade.saleAvailable && v.container.status === "OFFLOADED")) && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
-            <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
-              <HandCoins className="w-4 h-4 me-2" />
-              Sell Container
-            </DropdownMenuItem>
-          )}
-          {!m.isPropertiesContainer && m.canChangeExistingRecords && (m.linkedTrade?v.container.status==="OTW":v.container.status!=="OFFLOADED") && (
-            <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
-              <Truck className="w-4 h-4 me-2" />
-              Offload Container
-            </DropdownMenuItem>
-          )}
-          {!m.isPropertiesContainer && m.linkedTrade?.destinationView && m.linkedTrade.correctionAvailable && m.canChangeExistingRecords && v.container.status==="OFFLOADED" && (
-            <DropdownMenuItem onClick={()=>m.setShowOffloadDialog(true)} data-testid="button-correct-linked-offload">
-              <Edit className="w-4 h-4 me-2" /> Edit / Reverse Linked Offload
-            </DropdownMenuItem>
-          )}
-          {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && v.container.status === "OFFLOADED" && (
-            <>
-              <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
-                <Edit className="w-4 h-4 me-2" />
-                Edit Offload
+          {!m.isPropertiesContainer &&
+            (!m.linkedTrade ||
+              (m.linkedTrade.destinationView && m.linkedTrade.saleAvailable && v.container.status === "OFFLOADED")) &&
+            !m.containerSale &&
+            m.canCreate("POST", "/api/container-sales") && (
+              <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
+                <HandCoins className="w-4 h-4 me-2" />
+                Sell Container
               </DropdownMenuItem>
+            )}
+          {!m.isPropertiesContainer &&
+            m.canChangeExistingRecords &&
+            (m.linkedTrade ? v.container.status === "OTW" : v.container.status !== "OFFLOADED") && (
+              <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
+                <Truck className="w-4 h-4 me-2" />
+                Offload Container
+              </DropdownMenuItem>
+            )}
+          {!m.isPropertiesContainer &&
+            m.linkedTrade?.destinationView &&
+            m.linkedTrade.correctionAvailable &&
+            m.canChangeExistingRecords &&
+            v.container.status === "OFFLOADED" && (
               <DropdownMenuItem
-                onClick={() =>
-                  m.setPendingDelete(() => () => m.reverseOffloadMutation.mutate(parseInt(m.containerId!)))
-                }
-                disabled={m.reverseOffloadMutation.isPending}
-                data-testid="button-reverse-offload"
+                onClick={() => m.setShowOffloadDialog(true)}
+                data-testid="button-correct-linked-offload"
               >
-                <RotateCcw className="w-4 h-4 me-2" />
-                Reverse Offload
+                <Edit className="w-4 h-4 me-2" /> Edit / Reverse Linked Offload
               </DropdownMenuItem>
-            </>
-          )}
+            )}
+          {!m.isPropertiesContainer &&
+            !m.linkedTrade &&
+            m.canChangeExistingRecords &&
+            v.container.status === "OFFLOADED" && (
+              <>
+                <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
+                  <Edit className="w-4 h-4 me-2" />
+                  Edit Offload
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    m.setPendingDelete(() => () => m.reverseOffloadMutation.mutate(parseInt(m.containerId!)))
+                  }
+                  disabled={m.reverseOffloadMutation.isPending}
+                  data-testid="button-reverse-offload"
+                >
+                  <RotateCcw className="w-4 h-4 me-2" />
+                  Reverse Offload
+                </DropdownMenuItem>
+              </>
+            )}
         </DropdownMenuContent>
       </DropdownMenu>
 

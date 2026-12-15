@@ -3,7 +3,7 @@
  *
  * Extracted from PostOffloadDialog.tsx during the Phase 4 god-file split.
  */
-import {queryClient} from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 
 export function invalidateChargeQueries(containerId: number) {

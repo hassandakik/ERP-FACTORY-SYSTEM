@@ -40,10 +40,20 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "withdrawal-directory", selectedCompany?.role),
+    queryKey: companyQueryKey(
+      API.factory.employees.path,
+      selectedCompany?.id,
+      "withdrawal-directory",
+      selectedCompany?.role
+    ),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(API.factory.employees.path, (url) => fetch(url, { credentials: "include", signal }), signal),
+    queryFn: ({ signal }) =>
+      readEmployeeDirectory<Employee>(
+        API.factory.employees.path,
+        (url) => fetch(url, { credentials: "include", signal }),
+        signal
+      ),
   });
   const employeesData = directory?.rows;
   const listComplete = directory?.complete === true && !isError;
@@ -85,7 +95,9 @@ export function useFactoryEmployeeWithdrawalsTabState() {
       toast({ title: "Withdrawal recorded" });
       setSingleOpen(false);
       setSingleForm({ employeeId: "", amount: "", date: today(), cashAccountId: "", notes: "" });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -122,7 +134,9 @@ export function useFactoryEmployeeWithdrawalsTabState() {
       setBulkOpen(false);
       setBulkAmounts({});
       setBulkForm({ date: today(), cashAccountId: "", notes: "" });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+      });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });

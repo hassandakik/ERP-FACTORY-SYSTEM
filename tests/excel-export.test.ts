@@ -335,8 +335,7 @@ describe("SP Sales Form — seeded Shoes row", () => {
     const qtyCell = ws.getRow(shoesRow).getCell(E_DATE_START);
     expect(qtyCell.value).not.toBeNull();
     // Value may be stored as a number or as a formula-object with result
-    const actual =
-      typeof qtyCell.value === "object" ? (resultOf(qtyCell.value) ?? qtyCell.value) : qtyCell.value;
+    const actual = typeof qtyCell.value === "object" ? (resultOf(qtyCell.value) ?? qtyCell.value) : qtyCell.value;
     expect(Number(actual)).toBe(10); // exactly the seeded qty_sold
   });
 

@@ -11,7 +11,10 @@ import {
 import { screenFeedLiveHub } from "../services/screenFeedLiveHub";
 
 import { beginScreenWatch, endScreenWatch } from "../services/screenWatchAuditService";
-import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remote-support-runtime/remoteSupportRuntime";
+import {
+  isRemoteSupportEnabled,
+  recordRemoteSupportMetric,
+} from "../services/remote-support-runtime/remoteSupportRuntime";
 import {
   LIVE_STATUS_REFRESH_MS,
   LIVE_HEARTBEAT_MS,

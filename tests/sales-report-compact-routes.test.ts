@@ -123,12 +123,18 @@ function clientRequestedSalesReportUrls(): string[] {
   // Split pages keep part of their source in extracted siblings.
   const family = (relativePath: string) => readModuleFamily(path.join(repoRoot, relativePath));
   const pageSources: Array<[string, string]> = [
-    ["client/src/pages/sales-report/SalesReportLegacy.tsx", family("client/src/pages/sales-report/SalesReportLegacy.tsx")],
+    [
+      "client/src/pages/sales-report/SalesReportLegacy.tsx",
+      family("client/src/pages/sales-report/SalesReportLegacy.tsx"),
+    ],
     [
       "client/src/pages/salesreportdetail/useSalesReportDetailModel.ts",
       family("client/src/pages/salesreportdetail/useSalesReportDetailModel.ts"),
     ],
-    ["client/src/pages/sales-report-comparison/SalesReportComparison.tsx", family("client/src/pages/sales-report-comparison/SalesReportComparison.tsx")],
+    [
+      "client/src/pages/sales-report-comparison/SalesReportComparison.tsx",
+      family("client/src/pages/sales-report-comparison/SalesReportComparison.tsx"),
+    ],
   ];
 
   const urls = new Set<string>();

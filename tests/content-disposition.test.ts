@@ -4,11 +4,7 @@
  * value is always Latin-1/ASCII-safe (Node throws ERR_INVALID_CHAR otherwise),
  * while full Unicode still survives via the RFC 5987 filename* parameter.
  */
-import {
-  sanitiseFilename,
-  buildSafeFilename,
-  contentDisposition,
-} from "../server/lib/contentDisposition";
+import { sanitiseFilename, buildSafeFilename, contentDisposition } from "../server/lib/contentDisposition";
 
 const isAscii = (s: string) => Array.from(s).every((ch) => (ch.codePointAt(0) ?? 0) <= 0x7f);
 
@@ -18,7 +14,7 @@ describe("sanitiseFilename", () => {
   });
 
   it("strips quotes, backslashes, and apostrophes", () => {
-    expect(sanitiseFilename('O\'Br"ien\\file')).toBe("OBrienfile");
+    expect(sanitiseFilename("O'Br\"ien\\file")).toBe("OBrienfile");
   });
 
   it("strips filesystem- and header-unsafe characters", () => {

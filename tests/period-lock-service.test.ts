@@ -68,18 +68,13 @@ describe("period locking integrity", () => {
         version: 2,
       }),
     });
-    const result = await assertPeriodOpenTx(
-      tx,
-      { companyId: 1, domain: "factory", effectiveDate: "2026-06-15" },
-      a,
-      {
-        allowed: true,
-        sourceType: "approved-repair",
-        sourceId: "repair-22",
-        idempotencyKey: "repair-22:period-override",
-        actor: { userId: 5, username: "admin", reason: "Approved historical correction" },
-      }
-    );
+    const result = await assertPeriodOpenTx(tx, { companyId: 1, domain: "factory", effectiveDate: "2026-06-15" }, a, {
+      allowed: true,
+      sourceType: "approved-repair",
+      sourceId: "repair-22",
+      idempotencyKey: "repair-22:period-override",
+      actor: { userId: 5, username: "admin", reason: "Approved historical correction" },
+    });
     expect(result.overridden).toBe(true);
     expect(a.findExistingOverride).toHaveBeenCalledBefore(vi.mocked(a.recordOverride));
     expect(a.recordOverride).toHaveBeenCalledTimes(1);
@@ -97,18 +92,13 @@ describe("period locking integrity", () => {
       }),
       findExistingOverride: vi.fn().mockResolvedValue(true),
     });
-    await assertPeriodOpenTx(
-      tx,
-      { companyId: 1, domain: "accounting", effectiveDate: "2026-06-01" },
-      a,
-      {
-        allowed: true,
-        sourceType: "reversal",
-        sourceId: "voucher-1",
-        idempotencyKey: "voucher-1:override",
-        actor: { reason: "Approved reversal" },
-      }
-    );
+    await assertPeriodOpenTx(tx, { companyId: 1, domain: "accounting", effectiveDate: "2026-06-01" }, a, {
+      allowed: true,
+      sourceType: "reversal",
+      sourceId: "voucher-1",
+      idempotencyKey: "voucher-1:override",
+      actor: { reason: "Approved reversal" },
+    });
     expect(a.recordOverride).not.toHaveBeenCalled();
     expect(a.recordAudit).not.toHaveBeenCalled();
   });

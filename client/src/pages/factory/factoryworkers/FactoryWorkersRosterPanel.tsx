@@ -200,11 +200,14 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
 
         {(isPhone || columnMenus.active) && (
           <div className="flex flex-wrap items-center gap-1" aria-label="Worker column filters">
-            {isPhone && workerRosterFields.map((field) => <span key={field}>{columnMenus.render(field, "mobile")}</span>)}
+            {isPhone &&
+              workerRosterFields.map((field) => <span key={field}>{columnMenus.render(field, "mobile")}</span>)}
             {columnMenus.active && (
               <>
                 <span className="text-xs text-muted-foreground">{filteredWorkers.length} matching workers</span>
-                <Button variant="ghost" size="sm" onClick={columnMenus.clear}>Clear column filters</Button>
+                <Button variant="ghost" size="sm" onClick={columnMenus.clear}>
+                  Clear column filters
+                </Button>
               </>
             )}
           </div>

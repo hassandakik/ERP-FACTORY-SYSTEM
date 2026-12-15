@@ -121,7 +121,10 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                       ) : (
                         <div className="flex items-center gap-1">
                           <span className="font-mono text-sm" data-testid={`text-charge-amount-${charge.id}`}>
-                            {formatNumber(Number(charge.amount || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                            {formatNumber(Number(charge.amount || 0), {
+                              minimumFractionDigits: 0,
+                              maximumFractionDigits: 2,
+                            })}
                           </span>
                           {canEditAmount && (
                             <Button

@@ -13,7 +13,11 @@ import { allocateDutyEstimate } from "../server/services/reportBuilder/report-ge
 import { prepareOperationalDataset } from "../server/services/reportBuilder/report-generation/operationalDataset";
 import { prepareLayoutTable } from "../server/services/reportBuilder/report-generation/layoutTable";
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/source-engine/sourceCatalog";
 
 const day = "2026-11-24";

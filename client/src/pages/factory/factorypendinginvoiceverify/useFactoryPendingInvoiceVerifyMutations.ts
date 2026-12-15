@@ -156,7 +156,8 @@ export function useFactoryPendingInvoiceVerifyMutations({
       const saved = source === "saved-agreed";
       toast({
         title: saved ? "Saved agreed prices applied" : "Proforma prices applied",
-        description: `${repriced} bale${repriced !== 1 ? "s" : ""} updated` +
+        description:
+          `${repriced} bale${repriced !== 1 ? "s" : ""} updated` +
           (saved && data?.retainedPerKg ? `; ${data.retainedPerKg} per-kg bale(s) retained their proforma rate` : "") +
           (saved && data?.unmatched ? `; ${data.unmatched} bale(s) without a saved price left unchanged` : "") +
           (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
@@ -180,7 +181,8 @@ export function useFactoryPendingInvoiceVerifyMutations({
       const updated = data?.updated ?? data?.repriced ?? 0;
       toast({
         title: "Production Prices Applied",
-        description: `${updated} bale(s) updated` +
+        description:
+          `${updated} bale(s) updated` +
           (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
       });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
@@ -200,7 +202,8 @@ export function useFactoryPendingInvoiceVerifyMutations({
       const updated = data?.updated ?? data?.repriced ?? 0;
       toast({
         title: "Selling Prices Applied",
-        description: `${updated} bale(s) updated` +
+        description:
+          `${updated} bale(s) updated` +
           (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
       });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });

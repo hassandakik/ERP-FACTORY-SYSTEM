@@ -27,7 +27,11 @@ function EmployeeForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell icon={Users} title="New employee" description="Save employee details and choose whether they work in the warehouse or on the shop floor.">
+    <CreateFormShell
+      icon={Users}
+      title="New employee"
+      description="Save employee details and choose whether they work in the warehouse or on the shop floor."
+    >
       <Form {...form}>
         <form
           noValidate
@@ -105,7 +109,9 @@ function EmployeeForm({
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone <span className="text-muted-foreground font-normal">(optional)</span></FormLabel>
+                  <FormLabel>
+                    Phone <span className="text-muted-foreground font-normal">(optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="Contact number" type="tel" data-testid="input-phone" />
                   </FormControl>
@@ -120,14 +126,11 @@ function EmployeeForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
-                  <FormDescription>Positive = Credit (owed to employee). Negative = Debit (employee advance).</FormDescription>
+                  <FormDescription>
+                    Positive = Credit (owed to employee). Negative = Debit (employee advance).
+                  </FormDescription>
                   <FormControl>
-                    <NumericInput
-                      {...field}
-                      step="0.01"
-                      placeholder="0.00"
-                      data-testid="input-opening-balance"
-                    />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

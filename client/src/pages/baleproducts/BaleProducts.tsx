@@ -39,7 +39,13 @@ export default function BaleProducts() {
 }
 
 /** `embedded` hides the page title when rendered as the Bale Products tab of the Bales hub. */
-export function BaleProductsContent({ embedded = false, catalogView }: { embedded?: boolean; catalogView?: Parameters<typeof useBaleProductsModel>[0] }) {
+export function BaleProductsContent({
+  embedded = false,
+  catalogView,
+}: {
+  embedded?: boolean;
+  catalogView?: Parameters<typeof useBaleProductsModel>[0];
+}) {
   const model = useBaleProductsModel(catalogView);
   const [showColors, setShowColors] = useState(false);
   const mhd = useFactoryMhdView();
@@ -111,7 +117,10 @@ export function BaleProductsContent({ embedded = false, catalogView }: { embedde
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Make Your Order</DropdownMenuLabel>
-            <DropdownMenuItem onClick={voidAsync(() => handleExportExcel("selling"))} data-testid="menu-export-selling-price">
+            <DropdownMenuItem
+              onClick={voidAsync(() => handleExportExcel("selling"))}
+              data-testid="menu-export-selling-price"
+            >
               <FileSpreadsheet className="h-4 w-4 me-2" />
               Selling Price
             </DropdownMenuItem>

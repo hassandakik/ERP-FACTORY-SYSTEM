@@ -5,7 +5,9 @@ import { resultRows } from "../../../lib/queryResult";
 import { MoneyDecimal } from "../../../lib/money";
 import { isJnah27, jnah27 } from "../../../services/factory/jnahDispatch27PriceAmendment";
 import {
-  TripPoExportError, type FrozenTripPoBale, type FrozenTripPoCharge,
+  TripPoExportError,
+  type FrozenTripPoBale,
+  type FrozenTripPoCharge,
   type PostedTripPoSource,
 } from "./loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 
@@ -37,40 +39,55 @@ const idNumber = (input: unknown, label: string): number => {
   return n;
 };
 export async function loadPostedTripPoSourceTx(
-  tx: ExecuteTx, scope: TripPoScope, lock = false
+  tx: ExecuteTx,
+  scope: TripPoScope,
+  lock = false
 ): Promise<PostedTripPoSource> {
   // Caller must acquire order -> dispatch -> financial locks in this order.
   // Physical source can subsequently be closed/finalized; the frozen snapshots
   // must not be reconstructed from mutable customer_order_bales or live scans.
-  const [o] = await query(tx, sql`
+  const [o] = await query(
+    tx,
+    sql`
     SELECT id, status, deleted_at AS "deletedAt" FROM customer_orders
      WHERE company_id=${scope.companyId} AND id=${scope.orderId}
      ${lock ? sql`FOR UPDATE` : sql``}
-  `);
+  `
+  );
   if (isJnah27(scope)) {
-    const [amendment] = await query(tx, sql`
+    const [amendment] = await query(
+      tx,
+      sql`
       SELECT id FROM factory_dispatch_financial_events
        WHERE company_id=${scope.companyId} AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
          AND event_type=${jnah27.event} LIMIT 1
-    `);
+    `
+    );
     if (amendment) {
-      throw new TripPoExportError("PO_ALREADY_RECEIVED",
-        "Jnah already received PO-2024-0116553. This Factory-only correction must not be exported or imported again.");
+      throw new TripPoExportError(
+        "PO_ALREADY_RECEIVED",
+        "Jnah already received PO-2024-0116553. This Factory-only correction must not be exported or imported again."
+      );
     }
   }
   if (!o || o.deletedAt || o.status === "CANCELLED") {
     throw new TripPoExportError("PO_ORDER_UNAVAILABLE", "Original Factory loading is unavailable");
   }
-  const [trip] = await query(tx, sql`
+  const [trip] = await query(
+    tx,
+    sql`
     SELECT id, status FROM factory_loading_dispatches
      WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
        AND id=${scope.dispatchId}
      ${lock ? sql`FOR UPDATE` : sql``}
-  `);
+  `
+  );
   if (!trip || trip.status !== "CLOSED") {
     throw new TripPoExportError("PO_TRIP_NOT_CLOSED", "Only a physically closed Factory truck can produce a PO file");
   }
-  const [f] = await query(tx, sql`
+  const [f] = await query(
+    tx,
+    sql`
     SELECT id, status, posting_revision AS "revision", snapshot_revision AS "snapshotRevision",
            source_fingerprint AS "sourceFingerprint", currency,
            goods_subtotal::text AS "goodsSubtotal",
@@ -81,43 +98,63 @@ export async function loadPostedTripPoSourceTx(
      WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
        AND dispatch_id=${scope.dispatchId}
      ${lock ? sql`FOR UPDATE` : sql``}
-  `);
+  `
+  );
   if (!f || (f.status !== "POSTED" && f.status !== "CONSOLIDATED")) {
-    throw new TripPoExportError("PO_TRIP_NOT_FINANCIALLY_POSTED",
-      "Financially finalize this trip before exporting its ERP purchase order");
+    throw new TripPoExportError(
+      "PO_TRIP_NOT_FINANCIALLY_POSTED",
+      "Financially finalize this trip before exporting its ERP purchase order"
+    );
   }
   const financialId = idNumber(f.id, "Trip financial record");
   const revision = idNumber(f.revision, "Trip financial revision");
   if (revision !== Number(f.snapshotRevision)) {
-    throw new TripPoExportError("PO_SNAPSHOT_MISMATCH", "Financially posted revision has no matching frozen barcode evidence");
+    throw new TripPoExportError(
+      "PO_SNAPSHOT_MISMATCH",
+      "Financially posted revision has no matching frozen barcode evidence"
+    );
   }
-  const [posted] = await query(tx, sql`
+  const [posted] = await query(
+    tx,
+    sql`
     SELECT source_fingerprint AS "sourceFingerprint",amount::text,voucher_ids AS "voucherIds"
       FROM factory_dispatch_trip_postings
      WHERE financial_id=${financialId} AND company_id=${scope.companyId}
        AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
        AND kind='POST' AND posting_revision=${revision} LIMIT 1
-  `);
-  if (!posted || String(posted.sourceFingerprint) !== String(f.sourceFingerprint) ||
-      new MoneyDecimal(String(posted.amount)).cmp(new MoneyDecimal(String(f.customerTotal))) !== 0 ||
-      !Array.isArray(posted.voucherIds)) {
+  `
+  );
+  if (
+    !posted ||
+    String(posted.sourceFingerprint) !== String(f.sourceFingerprint) ||
+    new MoneyDecimal(String(posted.amount)).cmp(new MoneyDecimal(String(f.customerTotal))) !== 0 ||
+    !Array.isArray(posted.voucherIds)
+  ) {
     throw new TripPoExportError("PO_POSTING_UNVERIFIED", "Original trip accounting posting evidence is incomplete");
   }
   // Do not export a trip whose recorded source voucher was removed: financial
   // status alone cannot establish a valid supplier invoice source.
-  const ids = posted.voucherIds.map(v => idNumber(v, "Posted voucher ID"));
+  const ids = posted.voucherIds.map((v) => idNumber(v, "Posted voucher ID"));
   if (ids.length) {
-    const [voucherStatus] = await query(tx, sql`
+    const [voucherStatus] = await query(
+      tx,
+      sql`
       SELECT COUNT(*)::int AS count FROM vouchers
        WHERE company_id=${scope.companyId}
-         AND id IN (${sql.join(ids.map(v => sql`${v}`), sql`,`)})
+         AND id IN (${sql.join(
+           ids.map((v) => sql`${v}`),
+           sql`,`
+         )})
          AND deleted_at IS NULL AND COALESCE(optional, FALSE)=FALSE
-    `);
+    `
+    );
     if (Number(voucherStatus?.count) !== ids.length) {
       throw new TripPoExportError("PO_POSTED_VOUCHER_MISSING", "Trip accounting vouchers are not all live");
     }
   }
-  const bales = await query(tx, sql`
+  const bales = await query(
+    tx,
+    sql`
     SELECT bale_id AS "baleId",article_code AS "articleCode",product_name AS "productName",
            weight_kg::text AS "weightKg",line_total::text AS "lineTotal"
       FROM factory_dispatch_trip_financial_bales
@@ -125,8 +162,11 @@ export async function loadPostedTripPoSourceTx(
        AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
        AND snapshot_revision=${revision}
      ORDER BY bale_id
-  `);
-  const charges = await query(tx, sql`
+  `
+  );
+  const charges = await query(
+    tx,
+    sql`
     SELECT id,name,kind,amount::text,currency,erp_charge_type AS "erpChargeType",
            locked_at AS "lockedAt"
       FROM factory_dispatch_trip_charges
@@ -134,11 +174,17 @@ export async function loadPostedTripPoSourceTx(
        AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
        AND revision=${revision}
      ORDER BY id
-  `);
-  if (charges.some(c => c.lockedAt == null)) {
-    throw new TripPoExportError("PO_CHARGES_NOT_FROZEN", "Financial charge revision has unlocked entries; posting must be reconciled");
+  `
+  );
+  if (charges.some((c) => c.lockedAt == null)) {
+    throw new TripPoExportError(
+      "PO_CHARGES_NOT_FROZEN",
+      "Financial charge revision has unlocked entries; posting must be reconciled"
+    );
   }
-  const [duplicates] = await query(tx, sql`
+  const [duplicates] = await query(
+    tx,
+    sql`
     SELECT b.bale_id
       FROM factory_dispatch_trip_financial_bales b
       JOIN factory_dispatch_trip_financials f
@@ -148,36 +194,59 @@ export async function loadPostedTripPoSourceTx(
        AND b.snapshot_revision=f.snapshot_revision
        AND f.status IN ('POSTED','CONSOLIDATED')
      GROUP BY b.bale_id HAVING COUNT(DISTINCT f.dispatch_id) > 1 LIMIT 1
-  `);
+  `
+  );
   if (duplicates) {
-    throw new TripPoExportError("PO_OVERLAPPING_TRIP_BALES",
-      "A bale is financially allocated to more than one trip; resolve this before exporting");
+    throw new TripPoExportError(
+      "PO_OVERLAPPING_TRIP_BALES",
+      "A bale is financially allocated to more than one trip; resolve this before exporting"
+    );
   }
   return {
-    companyId: scope.companyId, orderId: scope.orderId, dispatchId: scope.dispatchId,
-    financialId, revision,
+    companyId: scope.companyId,
+    orderId: scope.orderId,
+    dispatchId: scope.dispatchId,
+    financialId,
+    revision,
     status: String(f.status) as "POSTED" | "CONSOLIDATED",
     sourceFingerprint: String(f.sourceFingerprint),
-    currency: String(f.currency), goodsSubtotal: String(f.goodsSubtotal),
+    currency: String(f.currency),
+    goodsSubtotal: String(f.goodsSubtotal),
     billableChargesTotal: String(f.billableChargesTotal),
-    discountTotal: String(f.discountTotal), customerTotal: String(f.customerTotal),
-    bales: bales.map(v => ({
-      baleId: idNumber(v.baleId, "Bale ID"),
-      articleCode: String(v.articleCode), productName: String(v.productName),
-      weightKg: String(v.weightKg), lineTotal: String(v.lineTotal),
-    } satisfies FrozenTripPoBale)),
-    charges: charges.map(c => ({
-      id: idNumber(c.id, "Financial charge ID"), name: String(c.name),
-      kind: String(c.kind) as "BILLABLE" | "INTERNAL" | "DISCOUNT",
-      amount: String(c.amount), currency: String(c.currency),
-      erpChargeType: c.erpChargeType == null ? null : String(c.erpChargeType) as FrozenTripPoCharge["erpChargeType"],
-    } satisfies FrozenTripPoCharge)),
+    discountTotal: String(f.discountTotal),
+    customerTotal: String(f.customerTotal),
+    bales: bales.map(
+      (v) =>
+        ({
+          baleId: idNumber(v.baleId, "Bale ID"),
+          articleCode: String(v.articleCode),
+          productName: String(v.productName),
+          weightKg: String(v.weightKg),
+          lineTotal: String(v.lineTotal),
+        }) satisfies FrozenTripPoBale
+    ),
+    charges: charges.map(
+      (c) =>
+        ({
+          id: idNumber(c.id, "Financial charge ID"),
+          name: String(c.name),
+          kind: String(c.kind) as "BILLABLE" | "INTERNAL" | "DISCOUNT",
+          amount: String(c.amount),
+          currency: String(c.currency),
+          erpChargeType:
+            c.erpChargeType == null ? null : (String(c.erpChargeType) as FrozenTripPoCharge["erpChargeType"]),
+        }) satisfies FrozenTripPoCharge
+    ),
   };
 }
 export async function findTripPoExportTx(
-  tx: ExecuteTx, scope: TripPoScope, financialId: number
+  tx: ExecuteTx,
+  scope: TripPoScope,
+  financialId: number
 ): Promise<PriorTripPoExport | null> {
-  const found = await query(tx, sql`
+  const found = await query(
+    tx,
+    sql`
     SELECT id,snapshot_revision AS "revision",source_fingerprint AS "sourceFingerprint",
            export_fingerprint AS "exportFingerprint",supplier_code AS "supplierCode",
            po_number AS "poNumber",erp_container_number AS "containerNumber",
@@ -186,18 +255,30 @@ export async function findTripPoExportTx(
      WHERE financial_id=${financialId} AND company_id=${scope.companyId}
        AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
      ORDER BY id LIMIT 2
-  `);
+  `
+  );
   if (found.length > 1) {
-    throw new TripPoExportError("PO_MULTIPLE_EXPORTS", "Multiple exports already exist for one trip; accounting review required");
+    throw new TripPoExportError(
+      "PO_MULTIPLE_EXPORTS",
+      "Multiple exports already exist for one trip; accounting review required"
+    );
   }
   const e = found[0];
-  return e ? {
-    id: idNumber(e.id, "Export ID"), revision: Number(e.revision),
-    sourceFingerprint: String(e.sourceFingerprint), exportFingerprint: String(e.exportFingerprint),
-    supplierCode: String(e.supplierCode), poNumber: String(e.poNumber),
-    containerNumber: String(e.containerNumber), exportedAt: String(e.exportedAt),
-    exportedByUserId: String(e.exportedByUserId),
-    preview: e.preview && typeof e.preview === "object" && !Array.isArray(e.preview)
-      ? e.preview as Record<string, unknown> : {},
-  } : null;
+  return e
+    ? {
+        id: idNumber(e.id, "Export ID"),
+        revision: Number(e.revision),
+        sourceFingerprint: String(e.sourceFingerprint),
+        exportFingerprint: String(e.exportFingerprint),
+        supplierCode: String(e.supplierCode),
+        poNumber: String(e.poNumber),
+        containerNumber: String(e.containerNumber),
+        exportedAt: String(e.exportedAt),
+        exportedByUserId: String(e.exportedByUserId),
+        preview:
+          e.preview && typeof e.preview === "object" && !Array.isArray(e.preview)
+            ? (e.preview as Record<string, unknown>)
+            : {},
+      }
+    : null;
 }

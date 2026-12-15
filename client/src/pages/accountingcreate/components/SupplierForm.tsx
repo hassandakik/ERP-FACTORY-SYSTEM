@@ -26,7 +26,11 @@ function SupplierForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell icon={Truck} title="New supplier" description="Add a supplier to your accounts, ready for purchases and payments.">
+    <CreateFormShell
+      icon={Truck}
+      title="New supplier"
+      description="Add a supplier to your accounts, ready for purchases and payments."
+    >
       <Form {...form}>
         <form
           noValidate
@@ -54,7 +58,9 @@ function SupplierForm({
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone <span className="font-normal text-muted-foreground">(optional)</span></FormLabel>
+                  <FormLabel>
+                    Phone <span className="font-normal text-muted-foreground">(optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input {...field} type="tel" placeholder="Contact number" data-testid="input-phone" />
                   </FormControl>
@@ -70,12 +76,7 @@ function SupplierForm({
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <NumericInput
-                      {...field}
-                      step="0.01"
-                      placeholder="0.00"
-                      data-testid="input-opening-balance"
-                    />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

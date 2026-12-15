@@ -118,11 +118,7 @@ describe("Program 5 end-to-end security model", () => {
 
   it("fails closed on a cross-company request before mutation or asset access", () => {
     expect(
-      decideExplicitCompanyContext(
-        { currentCompanyId: 7, factoryCompanyId: 7 } as SessionData,
-        [8],
-        true
-      )
+      decideExplicitCompanyContext({ currentCompanyId: 7, factoryCompanyId: 7 } as SessionData, [8], true)
     ).toEqual({ allowed: false, companyId: 7, code: "COMPANY_CONTEXT_MISMATCH" });
   });
 });

@@ -63,8 +63,10 @@ let usdContainer: number;
 let customerId: number;
 let supervisorId: string;
 
-const one = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows[0] as T;
+const all = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows as T[];
 
 async function setCutover(active: boolean) {
   await pool.query(`DELETE FROM gl_inventory_cutovers WHERE company_id = $1`, [companyId]);
@@ -142,16 +144,16 @@ beforeAll(async () => {
     )
   ).id;
   locationId = (
-    await one<{ id: number }>(`INSERT INTO locations (company_id, code, name) VALUES ($1, $2::varchar, $2::text) RETURNING id`, [
-      companyId,
-      `${PREFIX}-LOC`,
-    ])
+    await one<{ id: number }>(
+      `INSERT INTO locations (company_id, code, name) VALUES ($1, $2::varchar, $2::text) RETURNING id`,
+      [companyId, `${PREFIX}-LOC`]
+    )
   ).id;
   customerId = (
-    await one<{ id: number }>(`INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2::varchar, $2::text) RETURNING id`, [
-      companyId,
-      `${PREFIX}-CUST`,
-    ])
+    await one<{ id: number }>(
+      `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2::varchar, $2::text) RETURNING id`,
+      [companyId, `${PREFIX}-CUST`]
+    )
   ).id;
   productId = (
     await one<{ id: number }>(

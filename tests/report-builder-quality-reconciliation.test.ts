@@ -7,8 +7,15 @@ import type { PlannedCell, WorksheetPlan } from "../shared/reportBuilder/workshe
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/report-generation/qualityWorkbook";
-import { reconcileDataset, reconcilePlan } from "../server/services/reportBuilder/report-generation/qualityReconciliation";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  reconcileDataset,
+  reconcilePlan,
+} from "../server/services/reportBuilder/report-generation/qualityReconciliation";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 // Independent tamper checks for reconcilePlan: every restructured section and
 // source verifier must still turn a wrong value into the same issue code.

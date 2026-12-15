@@ -21,13 +21,18 @@ interface FactoryWorkerDetailModelProps {
 }
 
 type BaleRow = NonNullable<FactoryWorkerDetailModelProps["model"]["bales"]>[number];
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const baleColumns = defineLoadedTableColumns(
   ["code", "product", "weight", "status", "date"] as const,
   { code: "Bale Code", product: "Product", weight: "Weight KG", status: "Status", date: "Date" },
   { code: "text", product: "text", weight: "number", status: "text", date: "date" },
-  { code: (r: BaleRow) => r.baleCode || null, product: (r: BaleRow) => r.productName || null,
-    weight: (r: BaleRow) => String(r.weightKg ?? ""), status: (r: BaleRow) => r.status || null, date: (r: BaleRow) => day(r.finalizedAt) }
+  {
+    code: (r: BaleRow) => r.baleCode || null,
+    product: (r: BaleRow) => r.productName || null,
+    weight: (r: BaleRow) => String(r.weightKg ?? ""),
+    status: (r: BaleRow) => r.status || null,
+    date: (r: BaleRow) => day(r.finalizedAt),
+  }
 );
 
 export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailModelProps) {
@@ -52,8 +57,13 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
     canChangeExistingRecords,
   } = model;
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(balesLoading || !showBales ? [] : bales ?? [], baleColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, startDate, endDate, balesLoading]), "worker-bale-history", "Bale history filters");
+  const rules = useToolbarColumnRules(
+    balesLoading || !showBales ? [] : (bales ?? []),
+    baleColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, startDate, endDate, balesLoading]),
+    "worker-bale-history",
+    "Bale history filters"
+  );
   return (
     <>
       {showDocuments && (
@@ -221,7 +231,9 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
               ) : bales?.length ? (
                 <div className="table-responsive">
                   {rules.controls}
-                  {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No bales match the column filters.</p>}
+                  {rules.noMatches && (
+                    <p className="p-3 text-sm text-muted-foreground">No bales match the column filters.</p>
+                  )}
                   <Table mobileLayout="cards">
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>

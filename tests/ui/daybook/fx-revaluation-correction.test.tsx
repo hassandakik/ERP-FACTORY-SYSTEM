@@ -49,10 +49,18 @@ const preview = (over: Record<string, unknown> = {}) => ({
 
 function open(api: RenderPageOptions["api"], sameDateByDefault = false) {
   const onOpenChange = vi.fn();
-  const page = renderPage(<FxRevaluationCorrectionDialog open onOpenChange={onOpenChange} voucher={VOUCHER} sameDateByDefault={sameDateByDefault} />, {
-    role: "Accountant",
-    api,
-  });
+  const page = renderPage(
+    <FxRevaluationCorrectionDialog
+      open
+      onOpenChange={onOpenChange}
+      voucher={VOUCHER}
+      sameDateByDefault={sameDateByDefault}
+    />,
+    {
+      role: "Accountant",
+      api,
+    }
+  );
   return { page, onOpenChange, dialog: screen.getByRole("dialog", { name: "Correct FX Revaluation" }) };
 }
 
@@ -97,9 +105,12 @@ describe("FX revaluation correction dialog", () => {
     const cash = line({ accountName: "Zambia cash", currency: "ZMW" });
     const { page, dialog } = open((api) => {
       let calls = 0;
-      api.get(PREVIEW_URL, () => preview({ targetDate: "2026-11-30", lines: [
-        calls++ === 0 ? cash : { ...cash, adjustmentUsd: "10.25", manuallyOverridden: true },
-      ] }));
+      api.get(PREVIEW_URL, () =>
+        preview({
+          targetDate: "2026-11-30",
+          lines: [calls++ === 0 ? cash : { ...cash, adjustmentUsd: "10.25", manuallyOverridden: true }],
+        })
+      );
       api.post(CORRECT_URL, { reversalVoucherNumber: "FXR-0013", correctedVoucherNumber: "FXR-0014" });
     }, true);
     expect(within(dialog).getByLabelText("Correct accounting date")).toHaveValue("2026-11-30");
@@ -111,10 +122,16 @@ describe("FX revaluation correction dialog", () => {
     await page.user.click(within(dialog).getByRole("button", { name: "Recalculate edited amounts" }));
     await waitFor(() => expect(confirmButton()).toBeEnabled());
     await page.user.click(confirmButton());
-    await waitFor(() => expect(page.sent("POST", CORRECT_URL)).toEqual([{
-      targetDate: "2026-11-30", previewKey: "pk-1", reason: "Manual USD FX revaluation adjustment",
-      amountOverrides: [{ accountKind: "bank", accountId: 5, adjustmentUsd: "10.25" }],
-    }]));
+    await waitFor(() =>
+      expect(page.sent("POST", CORRECT_URL)).toEqual([
+        {
+          targetDate: "2026-11-30",
+          previewKey: "pk-1",
+          reason: "Manual USD FX revaluation adjustment",
+          amountOverrides: [{ accountKind: "bank", accountId: 5, adjustmentUsd: "10.25" }],
+        },
+      ])
+    );
   });
 
   it("shows blockers and refuses to post a blocked preview", async () => {

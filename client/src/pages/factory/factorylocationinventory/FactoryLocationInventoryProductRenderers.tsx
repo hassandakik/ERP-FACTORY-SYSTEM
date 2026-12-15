@@ -115,7 +115,11 @@ export function createFactoryLocationProductRenderers(
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-muted-foreground">Bales: </span>
             <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
-            {!proformaMode && !!prod.lostCount && <Badge variant="outline" className="text-warning-soft-foreground">{prod.lostCount} lost · {availableBales} available</Badge>}
+            {!proformaMode && !!prod.lostCount && (
+              <Badge variant="outline" className="text-warning-soft-foreground">
+                {prod.lostCount} lost · {availableBales} available
+              </Badge>
+            )}
           </div>
           <div className="text-end">
             <span className="text-muted-foreground">Wt/Bale: </span>

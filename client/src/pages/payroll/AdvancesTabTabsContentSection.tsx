@@ -119,7 +119,31 @@ export function AdvancesTabTabsContentSection({
           </Table>
         </div>
       )}
-      {!deductionsLoading && <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-muted-foreground"><span>{workerDeductions.length} deductions · Page {activeDeductionPage} / {deductionPages}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={activeDeductionPage <= 1} onClick={() => setDeductionPage(activeDeductionPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={activeDeductionPage >= deductionPages} onClick={() => setDeductionPage(activeDeductionPage + 1)}>Next</Button></div></div>}
+      {!deductionsLoading && (
+        <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-muted-foreground">
+          <span>
+            {workerDeductions.length} deductions · Page {activeDeductionPage} / {deductionPages}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={activeDeductionPage <= 1}
+              onClick={() => setDeductionPage(activeDeductionPage - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={activeDeductionPage >= deductionPages}
+              onClick={() => setDeductionPage(activeDeductionPage + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </TabsContent>
   );
 }

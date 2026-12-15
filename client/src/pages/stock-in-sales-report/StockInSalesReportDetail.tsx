@@ -1,4 +1,8 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "../stock-ledger/stockReportColumnMenus";
 import { completeStockFlowRows } from "./stockFlowColumnScope";
 import type { StockAdjustmentRow } from "./StockInSalesReportDetailModel";
 import { useLocation } from "wouter";
@@ -19,7 +23,12 @@ const ADJUSTMENT_COLUMNS: StockReportColumn<StockAdjustmentRow>[] = [
   { id: "date", label: "Date", kind: "date", value: (r) => r.activityDate?.slice(0, 10) || null },
   { id: "voucher", label: "Voucher", kind: "text", value: (r) => r.voucherNumber },
   { id: "type", label: "Type", kind: "text", value: (r) => r.adjustmentType },
-  { id: "direction", label: "Direction", kind: "text", value: (r) => r.direction === "In" ? "Stock In" : "Stock Out" },
+  {
+    id: "direction",
+    label: "Direction",
+    kind: "text",
+    value: (r) => (r.direction === "In" ? "Stock In" : "Stock Out"),
+  },
   { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
   { id: "item", label: "Item", kind: "text", value: (r) => r.stockItemName },
   { id: "qty", label: "Qty", kind: "number", value: (r) => r.quantity },
@@ -31,8 +40,12 @@ export default function StockInSalesReportDetail() {
   const [, navigate] = useLocation();
   const m = useStockInSalesReportDetailModel();
   const adjustmentsComplete = completeStockFlowRows(m.data?.adjustments) && !m.isLoading && !m.isFetching && !m.isError;
-  const adjustmentMenus = useStockReportColumnMenus(adjustmentsComplete ? m.adjustmentRows : [], ADJUSTMENT_COLUMNS,
-    JSON.stringify([m.filterScope, adjustmentsComplete]), "stock-flow-adjustments");
+  const adjustmentMenus = useStockReportColumnMenus(
+    adjustmentsComplete ? m.adjustmentRows : [],
+    ADJUSTMENT_COLUMNS,
+    JSON.stringify([m.filterScope, adjustmentsComplete]),
+    "stock-flow-adjustments"
+  );
   const visibleAdjustments = adjustmentsComplete ? adjustmentMenus.filteredRows : m.adjustmentRows;
 
   if (!m.startDate || !m.endDate) {
@@ -166,21 +179,39 @@ export default function StockInSalesReportDetail() {
                 {formatNumber(m.adjustmentTotals.outQty, 0)}
               </span>
             </div>
-            {adjustmentsComplete ? <StockReportColumnControls menus={adjustmentMenus} /> : !m.isLoading && <p className="text-xs text-muted-foreground">Column filters require the complete adjustment report.</p>}
+            {adjustmentsComplete ? (
+              <StockReportColumnControls menus={adjustmentMenus} />
+            ) : (
+              !m.isLoading && (
+                <p className="text-xs text-muted-foreground">Column filters require the complete adjustment report.</p>
+              )
+            )}
             <div className="overflow-hidden rounded-xl border">
               <div className="max-h-[420px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 <Table className="min-w-[1050px]" mobileLayout="cards">
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead>{adjustmentsComplete ? adjustmentMenus.render("date", "desktop") : "Date"}</TableHead>
-                      <TableHead>{adjustmentsComplete ? adjustmentMenus.render("voucher", "desktop") : "Voucher"}</TableHead>
+                      <TableHead>
+                        {adjustmentsComplete ? adjustmentMenus.render("voucher", "desktop") : "Voucher"}
+                      </TableHead>
                       <TableHead>{adjustmentsComplete ? adjustmentMenus.render("type", "desktop") : "Type"}</TableHead>
-                      <TableHead>{adjustmentsComplete ? adjustmentMenus.render("direction", "desktop") : "Direction"}</TableHead>
-                      <TableHead>{adjustmentsComplete ? adjustmentMenus.render("location", "desktop") : "Location"}</TableHead>
+                      <TableHead>
+                        {adjustmentsComplete ? adjustmentMenus.render("direction", "desktop") : "Direction"}
+                      </TableHead>
+                      <TableHead>
+                        {adjustmentsComplete ? adjustmentMenus.render("location", "desktop") : "Location"}
+                      </TableHead>
                       <TableHead>{adjustmentsComplete ? adjustmentMenus.render("item", "desktop") : "Item"}</TableHead>
-                      <TableHead className="text-end">{adjustmentsComplete ? adjustmentMenus.render("qty", "desktop") : "Qty"}</TableHead>
-                      <TableHead className="text-end">{adjustmentsComplete ? adjustmentMenus.render("rate", "desktop") : "Rate"}</TableHead>
-                      <TableHead className="text-end">{adjustmentsComplete ? adjustmentMenus.render("value", "desktop") : "Value"}</TableHead>
+                      <TableHead className="text-end">
+                        {adjustmentsComplete ? adjustmentMenus.render("qty", "desktop") : "Qty"}
+                      </TableHead>
+                      <TableHead className="text-end">
+                        {adjustmentsComplete ? adjustmentMenus.render("rate", "desktop") : "Rate"}
+                      </TableHead>
+                      <TableHead className="text-end">
+                        {adjustmentsComplete ? adjustmentMenus.render("value", "desktop") : "Value"}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -195,7 +226,9 @@ export default function StockInSalesReportDetail() {
                     ) : visibleAdjustments.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
-                          {adjustmentMenus.active ? "No adjustments match the column filters." : "No stock adjustments found."}
+                          {adjustmentMenus.active
+                            ? "No adjustments match the column filters."
+                            : "No stock adjustments found."}
                         </TableCell>
                       </TableRow>
                     ) : (

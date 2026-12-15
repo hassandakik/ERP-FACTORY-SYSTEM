@@ -198,10 +198,7 @@ export function FactoryPendingInvoiceVerifySection({
           <Package className="h-4 w-4 text-warning-soft-foreground" />
         </CardHeader>
         <CardContent>
-          <div
-            className="text-2xl font-bold text-warning-soft-foreground"
-            data-testid="text-total-not-loaded-bales"
-          >
+          <div className="text-2xl font-bold text-warning-soft-foreground" data-testid="text-total-not-loaded-bales">
             {totalNotLoadedBales} bales
           </div>
         </CardContent>
@@ -212,10 +209,7 @@ export function FactoryPendingInvoiceVerifySection({
           <Truck className="h-4 w-4 text-warning-soft-foreground" />
         </CardHeader>
         <CardContent>
-          <div
-            className="text-2xl font-bold text-warning-soft-foreground"
-            data-testid="text-total-not-loaded-weight"
-          >
+          <div className="text-2xl font-bold text-warning-soft-foreground" data-testid="text-total-not-loaded-weight">
             {fmtNum(totalNotLoadedWeight)} kg
           </div>
         </CardContent>

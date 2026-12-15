@@ -125,8 +125,10 @@ async function hasPreviouslyPostedPartnerLink(tx: DbTransaction, policy: Policy,
 
 /** Registered cutover identity first, then a previously posted import. */
 async function hasVerifiedPartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
-  return await hasRegisteredResalePartnerLink(tx, policy, supplierId) ||
-    await hasPreviouslyPostedPartnerLink(tx, policy, supplierId);
+  return (
+    (await hasRegisteredResalePartnerLink(tx, policy, supplierId)) ||
+    (await hasPreviouslyPostedPartnerLink(tx, policy, supplierId))
+  );
 }
 
 export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
@@ -240,8 +242,9 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       (s) => s.id === p.destinationSupplierId && s.companyId === p.destinationCompanyId && s.active && !s.deletedAt
     );
     assert(
-      partner && (normalizedName(partner.legalName) === normalizedName(source.name) ||
-        await hasVerifiedPartnerLink(tx, p, partner.id)),
+      partner &&
+        (normalizedName(partner.legalName) === normalizedName(source.name) ||
+          (await hasVerifiedPartnerLink(tx, p, partner.id))),
       "Destination supplier must be the source Properties company"
     );
   }

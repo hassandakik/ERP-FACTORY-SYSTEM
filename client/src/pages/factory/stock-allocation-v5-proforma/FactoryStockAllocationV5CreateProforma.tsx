@@ -32,10 +32,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
     refetchOnWindowFocus: false,
   });
 
-  const articleRows = useMemo(
-    () => toFactoryProformaAllocationArticles(query.data?.rows ?? []),
-    [query.data?.rows]
-  );
+  const articleRows = useMemo(() => toFactoryProformaAllocationArticles(query.data?.rows ?? []), [query.data?.rows]);
 
   if (isCreateOnly) {
     return (
@@ -75,7 +72,12 @@ export default function FactoryStockAllocationV5CreateProforma() {
           <AlertTriangle className="h-4 w-4" />
           {query.error.message}
         </p>
-        <Button variant="outline" onClick={voidAsync(() => query.refetch())} disabled={query.isFetching} className="w-fit">
+        <Button
+          variant="outline"
+          onClick={voidAsync(() => query.refetch())}
+          disabled={query.isFetching}
+          className="w-fit"
+        >
           <RefreshCw className="me-2 h-4 w-4" /> Retry
         </Button>
       </div>

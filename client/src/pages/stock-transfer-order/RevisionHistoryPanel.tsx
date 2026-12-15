@@ -121,9 +121,12 @@ export function RevisionHistoryPanel({
                 </div>
 
                 {revision.items && revision.items.length > 0 && (
-                  <RevisionHistoryLines rows={revision.items} scope={JSON.stringify([transferId, revision.id])}
+                  <RevisionHistoryLines
+                    rows={revision.items}
+                    scope={JSON.stringify([transferId, revision.id])}
                     readOnly={revision.status ? revision.status !== "pending" : !revision.optional}
-                    formatNumber={formatNumber} />
+                    formatNumber={formatNumber}
+                  />
                 )}
               </div>
             ))

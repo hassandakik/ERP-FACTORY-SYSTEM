@@ -74,7 +74,12 @@ export function useAdvancesTabData() {
 
   const workerDeductionsBase =
     appMode === "factory" ? "/api/factory/worker-deductions" : "/api/payroll/worker-deductions";
-  const { data: workerDeductionsData = [], isLoading: deductionsLoading, isError: deductionsFailed, error: deductionsError } = useQuery<
+  const {
+    data: workerDeductionsData = [],
+    isLoading: deductionsLoading,
+    isError: deductionsFailed,
+    error: deductionsError,
+  } = useQuery<
     {
       id: number;
       workerId: number;
@@ -88,9 +93,22 @@ export function useAdvancesTabData() {
     queryKey: [workerDeductionsBase, selectedCompany?.id],
     queryFn: async ({ signal }) => {
       if (!selectedCompany?.id) return [];
-      if (appMode === "factory") return readCompleteWorkerDeductions<{ id: number; workerId: number; workerName?: string; deductionDate?: string; reason?: string | null; amount?: string; applied?: boolean }>(selectedCompany.id, signal);
-      const res = await fetch(`${workerDeductionsBase}?companyId=${selectedCompany.id}`, { credentials: "include", signal });
-      if (!res.ok || res.headers.get("X-Has-More") === "true") throw new Error("Complete worker deductions are unavailable");
+      if (appMode === "factory")
+        return readCompleteWorkerDeductions<{
+          id: number;
+          workerId: number;
+          workerName?: string;
+          deductionDate?: string;
+          reason?: string | null;
+          amount?: string;
+          applied?: boolean;
+        }>(selectedCompany.id, signal);
+      const res = await fetch(`${workerDeductionsBase}?companyId=${selectedCompany.id}`, {
+        credentials: "include",
+        signal,
+      });
+      if (!res.ok || res.headers.get("X-Has-More") === "true")
+        throw new Error("Complete worker deductions are unavailable");
       return res.json();
     },
     enabled: !!selectedCompany,

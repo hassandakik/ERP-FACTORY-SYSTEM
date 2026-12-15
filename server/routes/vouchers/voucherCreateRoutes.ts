@@ -20,7 +20,10 @@ import {
   type VoucherWithEntriesCreateInput,
 } from "../../services/accounting/voucher/voucherWithEntriesCreate";
 import { RequestRefusal, sendRequestRefusal } from "../../lib/requestRefusal";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  erpRequestSourceId,
+  sessionPostingActor,
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   validateManualVoucherEntryAmounts,
   type ValidatedManualVoucherTotals,

@@ -41,15 +41,20 @@ export function BulkPaymentDialog({
   bankAccountsLoading,
 }: BulkPaymentDialogProps) {
   const fx = usePayrollPaymentCurrency(form.watch("date"), open);
-  const hasNative = selectedPayments.some(p => p.nativeSalary != null);
+  const hasNative = selectedPayments.some((p) => p.nativeSalary != null);
   const missingSalaryRate = hasNative && fx.rate == null;
   const nativeInput = hasNative && fx.currency === "ZMW" && fx.rate != null;
   const amountFor = (payment: (typeof selectedPayments)[number]) => {
-    if (payment.nativeSalary != null && fx.rate != null) return nativeInput ? new Decimal(payment.nativeSalary) : new Decimal(payment.nativeSalary).div(fx.rate).toDecimalPlaces(2);
+    if (payment.nativeSalary != null && fx.rate != null)
+      return nativeInput
+        ? new Decimal(payment.nativeSalary)
+        : new Decimal(payment.nativeSalary).div(fx.rate).toDecimalPlaces(2);
     const base = new Decimal(payment.amount || "0");
     return nativeInput ? base.times(fx.rate!).toDecimalPlaces(2) : base;
   };
-  const displayTotal = hasNative ? selectedPayments.reduce((sum,p) => sum.plus(amountFor(p)), new Decimal(0)).toNumber() : totalAmount;
+  const displayTotal = hasNative
+    ? selectedPayments.reduce((sum, p) => sum.plus(amountFor(p)), new Decimal(0)).toNumber()
+    : totalAmount;
   const displayCurrency = nativeInput ? "ZMW" : "USD";
   const { formatTransactionAmount } = useCurrencyContext();
 
@@ -59,7 +64,8 @@ export function BulkPaymentDialog({
         <DialogHeader>
           <DialogTitle>Process Bulk Payment</DialogTitle>
           <DialogDescription>
-            Pay {selectedPayments.length} workers - Total amount: {formatTransactionAmount(displayTotal, displayCurrency)}
+            Pay {selectedPayments.length} workers - Total amount:{" "}
+            {formatTransactionAmount(displayTotal, displayCurrency)}
           </DialogDescription>
         </DialogHeader>
 
@@ -73,7 +79,9 @@ export function BulkPaymentDialog({
                   <span>
                     {worker?.firstName} {worker?.lastName} ({worker?.code})
                   </span>
-                  <span className="font-mono">{formatTransactionAmount(amountFor(payment).toFixed(2), displayCurrency)}</span>
+                  <span className="font-mono">
+                    {formatTransactionAmount(amountFor(payment).toFixed(2), displayCurrency)}
+                  </span>
                 </div>
               );
             })}
@@ -85,9 +93,21 @@ export function BulkPaymentDialog({
         </div>
 
         <Form {...form}>
-          <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => { if (!fx.blocked && !missingSalaryRate) mutation.mutate({ ...data, ...fx.payload }); }))} className="space-y-4">
+          <form
+            noValidate
+            onSubmit={voidAsync(
+              form.handleSubmit((data) => {
+                if (!fx.blocked && !missingSalaryRate) mutation.mutate({ ...data, ...fx.payload });
+              })
+            )}
+            className="space-y-4"
+          >
             <PayrollCurrencyControl fx={fx} amount={displayTotal} input={nativeInput ? "native" : "usd"} />
-            {missingSalaryRate && <p className="text-sm text-destructive">An approved exchange rate is required for the native salaries on this payment date.</p>}
+            {missingSalaryRate && (
+              <p className="text-sm text-destructive">
+                An approved exchange rate is required for the native salaries on this payment date.
+              </p>
+            )}
             <FormField
               control={form.control}
               name="paymentAccountType"
@@ -175,7 +195,11 @@ export function BulkPaymentDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={mutation.isPending || fx.blocked || missingSalaryRate} data-testid="button-submit-bulk">
+              <Button
+                type="submit"
+                disabled={mutation.isPending || fx.blocked || missingSalaryRate}
+                data-testid="button-submit-bulk"
+              >
                 {mutation.isPending ? "Processing..." : `Pay ${selectedPayments.length} Workers`}
               </Button>
             </div>

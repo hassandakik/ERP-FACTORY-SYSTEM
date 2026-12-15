@@ -48,7 +48,15 @@ export function WithdrawalDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => { if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload }); }))} className="space-y-4">
+          <form
+            noValidate
+            onSubmit={voidAsync(
+              form.handleSubmit((data) => {
+                if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload });
+              })
+            )}
+            className="space-y-4"
+          >
             <PayrollCurrencyControl fx={fx} amount={form.watch("amount")} input="native" />
             <FormField
               control={form.control}
@@ -57,12 +65,7 @@ export function WithdrawalDialog({
                 <FormItem>
                   <FormLabel>Amount ({fx.currency})</FormLabel>
                   <FormControl>
-                    <NumericInput
-                      step="0.01"
-                      placeholder="0.00"
-                      {...field}
-                      data-testid="input-withdrawal-amount"
-                    />
+                    <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-withdrawal-amount" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

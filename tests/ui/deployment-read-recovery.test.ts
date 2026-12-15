@@ -11,7 +11,11 @@ const delay = async () => undefined;
 
 describe("deployment read recovery", () => {
   it("retries a GET export through a sequence of gateway errors", async () => {
-    const send = vi.fn().mockResolvedValueOnce(gateway()).mockResolvedValueOnce(gateway(503)).mockResolvedValueOnce(ok());
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(gateway())
+      .mockResolvedValueOnce(gateway(503))
+      .mockResolvedValueOnce(ok());
     const result = await recoverDeploymentRead({ send, method: "GET", pathname: "/api/export", delay });
     expect(await result.text()).toBe("report");
     expect(send).toHaveBeenCalledTimes(3);

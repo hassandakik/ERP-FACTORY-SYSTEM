@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { requireAuth, requireLogin } from "../../auth";
-import { publishRemoteMouseCommandResult, subscribeRemoteMouseResults } from "../../services/remote-control-command/remoteControlCommandService";
+import {
+  publishRemoteMouseCommandResult,
+  subscribeRemoteMouseResults,
+} from "../../services/remote-control-command/remoteControlCommandService";
 import {
   getRemoteControlSession,
   isRemoteControlControllerRole,

@@ -253,7 +253,8 @@ function GuaranteeForm({
             <div className="flex items-center justify-between gap-2 flex-wrap bg-destructive/10 rounded-md p-2">
               <p className="text-xs font-medium text-destructive">
                 This will reverse {guaranteeAppliedPayments.length} payment(s) totalling $
-                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you sure?
+                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you
+                sure?
               </p>
               <div className="flex gap-2">
                 <Button

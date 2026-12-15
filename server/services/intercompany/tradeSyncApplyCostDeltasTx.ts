@@ -47,7 +47,7 @@ export async function applyCostDeltasTx(
     actorUserId: string;
     /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
     chargeEvidenceReference?: string | null;
-    historicalAdjustmentEvidence?:string;
+    historicalAdjustmentEvidence?: string;
     poDeltas: {
       poId: number;
       goods: Decimal;
@@ -61,10 +61,23 @@ export async function applyCostDeltasTx(
   const goodsDelta = sumMoney(input.poDeltas.map((x) => x.goods));
   const chargesDelta = sumMoney(input.poDeltas.map((x) => x.charge));
   const totalDelta = goodsDelta.plus(chargesDelta);
-  const historical=data.originKind==="historical-po";
-  if(historical&&((process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"goods-adjustment"))||!input.historicalAdjustmentEvidence||input.historicalAdjustmentEvidence.trim().length<8||!data.historicalReceiptBasis||!chargesDelta.isZero()||data.source.length!==1))rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
-  const destinationBasisId=historical&&data.historicalReceiptBasis?.mode==="historical-periodic"?data.historicalReceiptBasis.accountId:p.destinationGitAccountId;
-  if(!destinationBasisId)rejectEdit("Destination accounting basis unavailable");
+  const historical = data.originKind === "historical-po";
+  if (
+    historical &&
+    ((process.env.NODE_ENV !== "test" &&
+      !hasCommittedHistoricalLifecycleAuthority(tx, data.trade.id, "goods-adjustment")) ||
+      !input.historicalAdjustmentEvidence ||
+      input.historicalAdjustmentEvidence.trim().length < 8 ||
+      !data.historicalReceiptBasis ||
+      !chargesDelta.isZero() ||
+      data.source.length !== 1)
+  )
+    rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
+  const destinationBasisId =
+    historical && data.historicalReceiptBasis?.mode === "historical-periodic"
+      ? data.historicalReceiptBasis.accountId
+      : p.destinationGitAccountId;
+  if (!destinationBasisId) rejectEdit("Destination accounting basis unavailable");
   const before = fullPoCost(data.destination.po);
   const after = before.plus(totalDelta);
   if (!after.gt(0)) rejectEdit("Confirmed landed cost must stay positive");
@@ -106,7 +119,7 @@ export async function applyCostDeltasTx(
       actor: { userId: input.actorUserId, reason: input.reason },
       lines,
     });
-    if(historical&&voucher.replayed)rejectEdit("Historical adjustment already posted without revision evidence");
+    if (historical && voucher.replayed) rejectEdit("Historical adjustment already posted without revision evidence");
     vouchers.push(voucher.voucher.id);
     const update: Partial<typeof purchaseOrders.$inferInsert> = {};
     if (!change.goods.isZero()) {
@@ -122,7 +135,7 @@ export async function applyCostDeltasTx(
       update[field] = value.toFixed(2);
       update.chargesEdited = true;
     }
-    if(historical)await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
+    if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
   }
   if (!totalDelta.isZero()) {
@@ -177,7 +190,8 @@ export async function applyCostDeltasTx(
         actor: { userId: input.actorUserId, reason: input.reason },
         lines: step.lines,
       });
-      if(historical&&posted.replayed)rejectEdit("Historical linked adjustment already posted without revision evidence");
+      if (historical && posted.replayed)
+        rejectEdit("Historical linked adjustment already posted without revision evidence");
       vouchers.push(posted.voucher.id);
     }
   }
@@ -196,9 +210,9 @@ export async function applyCostDeltasTx(
       update[field] = value.toFixed(2);
       update.chargesEdited = true;
     }
-    if(historical)await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
+    if (historical) await assertTransactionCompanyScope(tx, data.trade.destinationCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, data.destination.po.id));
-    if(historical)await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
+    if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
     await tx
       .update(containers)
       .set({

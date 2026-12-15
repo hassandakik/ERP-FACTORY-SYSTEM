@@ -28,9 +28,11 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
 
         <Form {...form}>
           <form
-            onSubmit={voidAsync(form.handleSubmit((data) => {
-              if (canCreateProduct) createMutation.mutate(data);
-            }))}
+            onSubmit={voidAsync(
+              form.handleSubmit((data) => {
+                if (canCreateProduct) createMutation.mutate(data);
+              })
+            )}
             className="space-y-4"
             noValidate
           >
@@ -141,10 +143,17 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                 <FormItem>
                   <FormLabel>Source</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Choose or type a source" list="create-product-sources" data-testid="input-source" />
+                    <Input
+                      {...field}
+                      placeholder="Choose or type a source"
+                      list="create-product-sources"
+                      data-testid="input-source"
+                    />
                   </FormControl>
                   <datalist id="create-product-sources">
-                    {sources.map((source) => <option key={source} value={source} />)}
+                    {sources.map((source) => (
+                      <option key={source} value={source} />
+                    ))}
                   </datalist>
                   <FormMessage />
                 </FormItem>

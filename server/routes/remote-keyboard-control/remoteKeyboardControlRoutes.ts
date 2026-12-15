@@ -10,7 +10,10 @@ import {
   subscribeRemoteKeyboardResults,
 } from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
 import { getRemoteControlSession } from "../../services/remote-control-session/remoteControlSessionService";
-import { remoteSupportCommandAuditDetails, writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
+import {
+  remoteSupportCommandAuditDetails,
+  writeRemoteSupportAudit,
+} from "../../services/remote-support-audit/remoteSupportAuditService";
 import {
   enqueueRemoteSupportCommandAudit,
   isRemoteSupportCommandAuditAccepting,

@@ -49,12 +49,14 @@ const FRAME_KEY = screenFeedStoreKey(WATCHED_USER_ID, undefined);
 function appForWatcher() {
   const app = express();
   app.use((req, _res, next) => {
-    Object.assign(req, { session: {
-      userId: "1",
-      username: "watcher",
-      currentRole: "Manager",
-      currentCompanyId: 1,
-    } });
+    Object.assign(req, {
+      session: {
+        userId: "1",
+        username: "watcher",
+        currentRole: "Manager",
+        currentCompanyId: 1,
+      },
+    });
     next();
   });
   registerScreenFeedTransportHardening(app);

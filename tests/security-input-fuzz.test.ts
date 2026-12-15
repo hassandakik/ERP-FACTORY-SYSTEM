@@ -49,7 +49,12 @@ describe("security boundary property fuzzing", () => {
           const result = sanitizeDownloadFileName(value);
           expect(result).not.toBeNull();
           expect(result).not.toMatch(/[\\/]/);
-          expect(Array.from(result ?? "").some((ch) => { const code = ch.codePointAt(0) ?? 0; return code <= 0x1f || code === 0x7f; })).toBe(false);
+          expect(
+            Array.from(result ?? "").some((ch) => {
+              const code = ch.codePointAt(0) ?? 0;
+              return code <= 0x1f || code === 0x7f;
+            })
+          ).toBe(false);
           expect(result?.length).toBeGreaterThan(0);
           expect(result?.length).toBeLessThanOrEqual(180);
           expect(result).not.toBe(".");

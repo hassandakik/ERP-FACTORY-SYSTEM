@@ -134,8 +134,12 @@ export function useProductEditorState({
     setDraft((current) => {
       let changed = false;
       const variants = current.variants.map((variant) => {
-        if (variant.id !== undefined || variant.stocks[0]?.locationId !== "" ||
-            variant.stocks.some((stock) => stock.locationId === mainLocationId)) return variant;
+        if (
+          variant.id !== undefined ||
+          variant.stocks[0]?.locationId !== "" ||
+          variant.stocks.some((stock) => stock.locationId === mainLocationId)
+        )
+          return variant;
         changed = true;
         return {
           ...variant,
@@ -151,7 +155,14 @@ export function useProductEditorState({
   const uploadVariantImages = variantImageUploader(draftState);
 
   const brandOptions = [...new Map([...createdBrands, ...brands].map((brand) => [brand.id, brand])).values()];
-  const saveMutation = useSaveProductMutation({ draft, brands: brandOptions, hideInitialStock, product, toast, onOpenChange });
+  const saveMutation = useSaveProductMutation({
+    draft,
+    brands: brandOptions,
+    hideInitialStock,
+    product,
+    toast,
+    onOpenChange,
+  });
 
   const updateVariant = (index: number, patch: Partial<DraftVariant>) => {
     setDraft((current) => ({

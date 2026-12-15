@@ -109,7 +109,23 @@ export function useFactoryFinalizedSaleReturnsState() {
   });
   const historyQuery = useQuery<ReturnHistory[]>({
     queryKey: companyQueryKey(api + "/history", selectedCompany?.id, "complete-history"),
-    queryFn: async ({ signal }) => (await readCompleteHistory<ReturnHistory>(api + "/history", selectedCompany!.id, row => JSON.stringify([row.returnBatch, row.orderId, row.invoiceNumber, row.containerNumber, row.articleCode, row.productName]), signal)).items,
+    queryFn: async ({ signal }) =>
+      (
+        await readCompleteHistory<ReturnHistory>(
+          api + "/history",
+          selectedCompany!.id,
+          (row) =>
+            JSON.stringify([
+              row.returnBatch,
+              row.orderId,
+              row.invoiceNumber,
+              row.containerNumber,
+              row.articleCode,
+              row.productName,
+            ]),
+          signal
+        )
+      ).items,
     enabled: !!selectedCompany?.id,
   });
 
@@ -172,7 +188,7 @@ export function useFactoryFinalizedSaleReturnsState() {
     result,
     invoices,
     detail,
-    history: historyQuery.isError ? [] : historyQuery.data ?? [],
+    history: historyQuery.isError ? [] : (historyQuery.data ?? []),
     historyQuery,
     groups,
     chosen,

@@ -25,7 +25,11 @@ function StockGroupForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell icon={FolderTree} title="New stock group" description="Organize stock items into an easy-to-find group.">
+    <CreateFormShell
+      icon={FolderTree}
+      title="New stock group"
+      description="Organize stock items into an easy-to-find group."
+    >
       <Form {...form}>
         <form
           noValidate
@@ -61,7 +65,9 @@ function StockGroupForm({
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">The stock group code will match the name automatically (up to 50 characters).</p>
+          <p className="text-xs text-muted-foreground">
+            The stock group code will match the name automatically (up to 50 characters).
+          </p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create group" />
         </form>
       </Form>

@@ -69,7 +69,8 @@ type HarnessProps = Partial<PaymentReceiptTabProps> & {
 
 /** Mounts the tab with a real react-hook-form instance; any tab prop can be overridden. */
 function Harness({ entries = [], notes = "", paymentAccountId = 0, onSubmit = vi.fn(), ...rest }: HarnessProps) {
-  const rows: Entry[] = entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
+  const rows: Entry[] =
+    entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
   const form = useForm<VoucherFormData>({
     defaultValues: {
       voucherDate: new Date("2026-08-01T00:00:00"),

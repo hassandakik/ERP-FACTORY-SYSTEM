@@ -14,9 +14,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
 const money = (value: string | undefined) => {
   const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed)
-    ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : "—";
+  return Number.isFinite(parsed) ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 };
 
 export default function FactoryLoadingDispatchFinance(props: Props) {
@@ -44,10 +42,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
   } = useFactoryLoadingDispatchFinanceState(props);
 
   return (
-    <Card
-      className="border-border bg-white dark:bg-card"
-      data-testid="dispatch-trip-financial-preview"
-    >
+    <Card className="border-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-preview">
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Trip finances</h3>

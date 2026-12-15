@@ -16,7 +16,7 @@ import { API } from "@/lib/api/endpoints";
 export function usePurchaseOrderEditData() {
   const [, erpParams] = useRoute("/purchase-orders/:id/edit");
   const [, propertiesParams] = useRoute("/properties/purchase-orders/:id/edit");
-  const params=erpParams??propertiesParams;
+  const params = erpParams ?? propertiesParams;
   const [, navigate] = useLocation();
   const handleBack = useBackToParent();
   const { toast } = useToast();
@@ -25,12 +25,12 @@ export function usePurchaseOrderEditData() {
   const { selectedCompany } = useCompany();
   const isFactory = selectedCompany?.companyType === "factory" || selectedCompany?.companyType === "factory_v2";
 
-  const linkedSaveKey=useRef<{fingerprint:string;key:string}|null>(null);
-  const [adjustmentReason,setAdjustmentReason]=useState("");
-  const [adjustmentReference,setAdjustmentReference]=useState("");
-  const [adjustmentConfirmed,setAdjustmentConfirmed]=useState(false);
-  const [freightCreditorSelection,setFreightCreditorSelection]=useState("");
-  const [freightCreditorConfirmed,setFreightCreditorConfirmed]=useState(false);
+  const linkedSaveKey = useRef<{ fingerprint: string; key: string } | null>(null);
+  const [adjustmentReason, setAdjustmentReason] = useState("");
+  const [adjustmentReference, setAdjustmentReference] = useState("");
+  const [adjustmentConfirmed, setAdjustmentConfirmed] = useState(false);
+  const [freightCreditorSelection, setFreightCreditorSelection] = useState("");
+  const [freightCreditorConfirmed, setFreightCreditorConfirmed] = useState(false);
   const [poNumber, setPoNumber] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [status, setStatus] = useState("Open");
@@ -124,7 +124,8 @@ export function usePurchaseOrderEditData() {
     setFreightOwnAccountId(po.freightOwnAccountId ?? null);
     setFreightParentAccountId(po.freightParentAccountId ?? null);
     setAdjustmentConfirmed(false);
-    setFreightCreditorSelection("");setFreightCreditorConfirmed(false);
+    setFreightCreditorSelection("");
+    setFreightCreditorConfirmed(false);
   }, [po]);
 
   const updateMutation = useMutation({
@@ -143,51 +144,124 @@ export function usePurchaseOrderEditData() {
       freightOwnAccountId?: number | null;
       freightParentAccountId?: number | null;
     }) => {
-      const linked=po?.linkedEdit;
-      if(!linked)return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
-      if(!linked.editable||!po||!adjustmentReason.trim())throw new Error("Verified open linked PO and adjustment evidence required");
-      const historical=linked.originKind==="historical-po";
-      const sameAmount=(a:unknown,b:unknown)=>Number(a??0)===Number(b??0);
-      if(data.poNumber!==po.poNumber||data.currency!==po.currency||data.status!==po.status||
-        (!historical&&["freight","surcharge","fumigation","documentCharges","discount","otherCharges"].some(k=>!sameAmount(data[k as keyof typeof data],po[k as keyof PurchaseOrder])))||
-        (data.freightPaidBy??"supplier")!==(po.freightPaidBy??"supplier")||
-        (data.freightOwnAccountId??null)!==(po.freightOwnAccountId??null)||(data.freightParentAccountId??null)!==(po.freightParentAccountId??null))
+      const linked = po?.linkedEdit;
+      if (!linked) return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
+      if (!linked.editable || !po || !adjustmentReason.trim())
+        throw new Error("Verified open linked PO and adjustment evidence required");
+      const historical = linked.originKind === "historical-po";
+      const sameAmount = (a: unknown, b: unknown) => Number(a ?? 0) === Number(b ?? 0);
+      if (
+        data.poNumber !== po.poNumber ||
+        data.currency !== po.currency ||
+        data.status !== po.status ||
+        (!historical &&
+          ["freight", "surcharge", "fumigation", "documentCharges", "discount", "otherCharges"].some(
+            (k) => !sameAmount(data[k as keyof typeof data], po[k as keyof PurchaseOrder])
+          )) ||
+        (data.freightPaidBy ?? "supplier") !== (po.freightPaidBy ?? "supplier") ||
+        (data.freightOwnAccountId ?? null) !== (po.freightOwnAccountId ?? null) ||
+        (data.freightParentAccountId ?? null) !== (po.freightParentAccountId ?? null)
+      )
         throw new Error("Linked PO number, status, currency and original payer identity are protected.");
-      if(historical&&(!linked.freightContext||!linked.freightContext.freightEditable&&!sameAmount(data.freight,po.freight)))throw new Error("Migrate the original freight account to Properties before changing its freight.");
-      const original=new Map(po.items.map(item=>[item.id,item]));
-      const links=new Map(linked.rows.map(row=>[row.localLineId,row.lineLinkId]));
-      if(data.items.length!==linked.rows.length||new Set(data.items.map(item=>item.id)).size!==linked.rows.length)
+      if (
+        historical &&
+        (!linked.freightContext || (!linked.freightContext.freightEditable && !sameAmount(data.freight, po.freight)))
+      )
+        throw new Error("Migrate the original freight account to Properties before changing its freight.");
+      const original = new Map(po.items.map((item) => [item.id, item]));
+      const links = new Map(linked.rows.map((row) => [row.localLineId, row.lineLinkId]));
+      if (
+        data.items.length !== linked.rows.length ||
+        new Set(data.items.map((item) => item.id)).size !== linked.rows.length
+      )
         throw new Error("Every original linked line must be retained exactly once");
-      const lines=data.items.map(item=>{
-        const old=original.get(item.id),link=item.id===undefined?undefined:links.get(item.id);
-        if(!old||!link)throw new Error("Every original linked line must be retained exactly once");
+      const lines = data.items.map((item) => {
+        const old = original.get(item.id),
+          link = item.id === undefined ? undefined : links.get(item.id);
+        if (!old || !link) throw new Error("Every original linked line must be retained exactly once");
         const changed = item.stockItemId !== old.stockItemId || (historical && item.itemName !== old.itemName);
-        if(changed && !item.stockItemId)
-          throw new Error(historical?"Select a verified historical article from the stock picker":"Select a verified replacement product on an open imported PO");
-        if (linkedLineAmount(item.quantity, item.rate) === null) throw new Error("Enter positive quantities with at most three decimals and nonnegative USD rates with at most two decimals.");
+        if (changed && !item.stockItemId)
+          throw new Error(
+            historical
+              ? "Select a verified historical article from the stock picker"
+              : "Select a verified replacement product on an open imported PO"
+          );
+        if (linkedLineAmount(item.quantity, item.rate) === null)
+          throw new Error(
+            "Enter positive quantities with at most three decimals and nonnegative USD rates with at most two decimals."
+          );
         // Historical corrections record the selected article name; open imported
         // POs keep the original description and only replace the product.
-        return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:changed&&historical?item.itemName:old.itemName,
-          ...(changed ? {replacementStockItemId:item.stockItemId!} : {})};
+        return {
+          lineLinkId: link,
+          quantity: item.quantity,
+          rate: item.rate,
+          itemName: changed && historical ? item.itemName : old.itemName,
+          ...(changed ? { replacementStockItemId: item.stockItemId! } : {}),
+        };
       });
-      if(linked.originKind==="historical-po"&&(!adjustmentConfirmed||adjustmentReference.trim().length<5||adjustmentReason.trim().length<8))
+      if (
+        linked.originKind === "historical-po" &&
+        (!adjustmentConfirmed || adjustmentReference.trim().length < 5 || adjustmentReason.trim().length < 8)
+      )
         throw new Error("Confirm the real supplier adjustment document and evidence before saving");
-      const charges=Object.fromEntries(["freight","surcharge","fumigation","documentCharges","discount","otherCharges"].map(field=>{
-        const raw=String(data[field as keyof typeof data]??"").trim()||"0";
-        if(historical&&!/^\d+(?:\.\d{1,2})?$/.test(raw))throw new Error("Enter nonnegative USD charges with at most two decimal places");
-        return [field,raw];
-      }));
-      const currentCreditor=linked.freightContext?.payer==="supplier"?"supplier":String(linked.freightContext?.successorAccountId??"");
-      const changingFreight=historical&&freightCreditorSelection!==""&&freightCreditorSelection!==currentCreditor;
-      if(changingFreight&&(!freightCreditorConfirmed||!linked.freightContext?.freightEditable||
-        (freightCreditorSelection!=="supplier"&&!linked.freightContext.creditorChoices?.some(a=>String(a.id)===freightCreditorSelection))))
-        throw new Error("Choose an eligible Properties freight creditor and confirm the reviewed full unpaid freight amount");
-      const freightPayerChange=changingFreight?{creditor:freightCreditorSelection==="supplier"?{payer:"supplier",accountId:null}:{payer:"parent",accountId:Number(freightCreditorSelection)},confirmedUnpaidFreight:true}:undefined;
-      const payload={expectedVersion:linked.version,reason:adjustmentReason.trim(),lines,
-        ...(historical?{charges,supplierAdjustmentReference:adjustmentReference.trim(),documentEvidence:adjustmentReason.trim(),confirmedNewSupplierAdjustment:true,...(freightPayerChange?{freightPayerChange}:{})}:{})};
-      const fingerprint=JSON.stringify([linked.tradeId,payload]);
-      if(linkedSaveKey.current?.fingerprint!==fingerprint)linkedSaveKey.current={fingerprint,key:crypto.randomUUID()};
-      return apiRequest("PATCH",`/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,{...payload,requestKey:linkedSaveKey.current.key},false,180000);
+      const charges = Object.fromEntries(
+        ["freight", "surcharge", "fumigation", "documentCharges", "discount", "otherCharges"].map((field) => {
+          const raw = String(data[field as keyof typeof data] ?? "").trim() || "0";
+          if (historical && !/^\d+(?:\.\d{1,2})?$/.test(raw))
+            throw new Error("Enter nonnegative USD charges with at most two decimal places");
+          return [field, raw];
+        })
+      );
+      const currentCreditor =
+        linked.freightContext?.payer === "supplier"
+          ? "supplier"
+          : String(linked.freightContext?.successorAccountId ?? "");
+      const changingFreight =
+        historical && freightCreditorSelection !== "" && freightCreditorSelection !== currentCreditor;
+      if (
+        changingFreight &&
+        (!freightCreditorConfirmed ||
+          !linked.freightContext?.freightEditable ||
+          (freightCreditorSelection !== "supplier" &&
+            !linked.freightContext.creditorChoices?.some((a) => String(a.id) === freightCreditorSelection)))
+      )
+        throw new Error(
+          "Choose an eligible Properties freight creditor and confirm the reviewed full unpaid freight amount"
+        );
+      const freightPayerChange = changingFreight
+        ? {
+            creditor:
+              freightCreditorSelection === "supplier"
+                ? { payer: "supplier", accountId: null }
+                : { payer: "parent", accountId: Number(freightCreditorSelection) },
+            confirmedUnpaidFreight: true,
+          }
+        : undefined;
+      const payload = {
+        expectedVersion: linked.version,
+        reason: adjustmentReason.trim(),
+        lines,
+        ...(historical
+          ? {
+              charges,
+              supplierAdjustmentReference: adjustmentReference.trim(),
+              documentEvidence: adjustmentReason.trim(),
+              confirmedNewSupplierAdjustment: true,
+              ...(freightPayerChange ? { freightPayerChange } : {}),
+            }
+          : {}),
+      };
+      const fingerprint = JSON.stringify([linked.tradeId, payload]);
+      if (linkedSaveKey.current?.fingerprint !== fingerprint)
+        linkedSaveKey.current = { fingerprint, key: crypto.randomUUID() };
+      return apiRequest(
+        "PATCH",
+        `/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,
+        { ...payload, requestKey: linkedSaveKey.current.key },
+        false,
+        180000
+      );
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
@@ -195,12 +269,20 @@ export function usePurchaseOrderEditData() {
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       if (po?.containerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
-      if(po?.linkedEdit){
-        void queryClient.invalidateQueries({predicate:q=>typeof q.queryKey[0]==="string"&&(/^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(q.queryKey[0]))});
-        void queryClient.invalidateQueries({queryKey:["/api/containers/active"]});
-        void queryClient.invalidateQueries({queryKey:["/api/intercompany-container-trading/linked-trades"]});
-        navigate((selectedCompany?.companyType==="properties"?"/properties":"")+"/containers/"+po.containerId);
-      }else navigate("/daybook");
+      if (po?.linkedEdit) {
+        void queryClient.invalidateQueries({
+          predicate: (q) =>
+            typeof q.queryKey[0] === "string" &&
+            /^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(
+              q.queryKey[0]
+            ),
+        });
+        void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
+        navigate(
+          (selectedCompany?.companyType === "properties" ? "/properties" : "") + "/containers/" + po.containerId
+        );
+      } else navigate("/daybook");
     },
     onError: (mutationError: ClientErrorLike) => {
       if (mutationError?._handledGlobally) return;
@@ -243,8 +325,16 @@ export function usePurchaseOrderEditData() {
     },
   });
   return {
-    adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
-    freightCreditorSelection,setFreightCreditorSelection,freightCreditorConfirmed,setFreightCreditorConfirmed,
+    adjustmentReason,
+    setAdjustmentReason,
+    adjustmentReference,
+    setAdjustmentReference,
+    adjustmentConfirmed,
+    setAdjustmentConfirmed,
+    freightCreditorSelection,
+    setFreightCreditorSelection,
+    freightCreditorConfirmed,
+    setFreightCreditorConfirmed,
     navigate,
     handleBack,
     toast,

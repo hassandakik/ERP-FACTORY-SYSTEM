@@ -61,14 +61,24 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
     mutationFn: async (data: z.infer<typeof saleFormSchema>) => {
       const linked = d.containerData?.linkedTrade;
       if (linked) {
-        if (!linked.destinationView || !linked.received || !linked.saleAvailable) throw new Error("Verified receiving company sale required");
-        const containerCost = sumLinkedAmounts([linked.received.landedCost ?? "0", linked.received.localChargeTotal ?? "0"]);
+        if (!linked.destinationView || !linked.received || !linked.saleAvailable)
+          throw new Error("Verified receiving company sale required");
+        const containerCost = sumLinkedAmounts([
+          linked.received.landedCost ?? "0",
+          linked.received.localChargeTotal ?? "0",
+        ]);
         const totalAmount = containerCost === null ? null : sumLinkedAmounts([containerCost, data.commission || "0"]);
         if (containerCost === null || totalAmount === null) throw new Error("Enter exact USD cents");
         await apiRequest("POST", API.containerSales.root.path, {
-          containerId: Number(d.containerId), customerId: Number(data.customerId), saleDate: data.saleDate,
-          containerCost, commission: data.commission || "0", commissionAccountId: data.commissionAccountId ? Number(data.commissionAccountId) : undefined,
-          totalAmount, currency: "USD", linkedTrade: { tradeId: linked.id, expectedVersion: linked.version, receiptId: linked.received.id },
+          containerId: Number(d.containerId),
+          customerId: Number(data.customerId),
+          saleDate: data.saleDate,
+          containerCost,
+          commission: data.commission || "0",
+          commissionAccountId: data.commissionAccountId ? Number(data.commissionAccountId) : undefined,
+          totalAmount,
+          currency: "USD",
+          linkedTrade: { tradeId: linked.id, expectedVersion: linked.version, receiptId: linked.received.id },
         });
         return;
       }

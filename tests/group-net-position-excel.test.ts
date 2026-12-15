@@ -23,8 +23,18 @@ describe("Group Net Position Excel", () => {
         additionalElimination: 0,
         pairs: [],
         differences: [
-          { label: "Intercompany difference: unmatched receivable", value: 60, category: "Intercompany difference", side: "forUs" },
-          { label: "Intercompany difference: unmatched payable", value: 25, category: "Intercompany difference", side: "onUs" },
+          {
+            label: "Intercompany difference: unmatched receivable",
+            value: 60,
+            category: "Intercompany difference",
+            side: "forUs",
+          },
+          {
+            label: "Intercompany difference: unmatched payable",
+            value: 25,
+            category: "Intercompany difference",
+            side: "onUs",
+          },
         ],
         note: "Intercompany balances are eliminated in pairs.",
       },

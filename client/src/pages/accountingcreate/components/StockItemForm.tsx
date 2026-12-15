@@ -33,9 +33,12 @@ function StockItemForm({
     queryKey: [API.stockGroups.list.path],
   });
 
-
   return (
-    <CreateFormShell icon={Package} title="New stock item" description="Create the item first; stock quantity and cost are recorded when stock is received.">
+    <CreateFormShell
+      icon={Package}
+      title="New stock item"
+      description="Create the item first; stock quantity and cost are recorded when stock is received."
+    >
       <Form {...form}>
         <form
           noValidate
@@ -141,7 +144,9 @@ function StockItemForm({
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">Quantity, opening value and reorder settings are not part of item creation. Stock starts at zero.</p>
+          <p className="text-xs text-muted-foreground">
+            Quantity, opening value and reorder settings are not part of item creation. Stock starts at zero.
+          </p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create item" />
         </form>
       </Form>

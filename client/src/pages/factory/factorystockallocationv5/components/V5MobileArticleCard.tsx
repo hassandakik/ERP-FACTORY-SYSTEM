@@ -63,11 +63,7 @@ function V5MobileStats({ row, isShortage }: { row: Row; isShortage: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-2 text-xs">
       <V5MobileStat label="Stock Available" value={row.stockAvailable} className="text-success-soft-foreground" />
-      <V5MobileStat
-        label="Expected to Load"
-        value={row.expectedToLoad}
-        className="text-warning-soft-foreground"
-      />
+      <V5MobileStat label="Expected to Load" value={row.expectedToLoad} className="text-warning-soft-foreground" />
       <V5MobileStat label="Total Loaded" value={row.totalLoaded} className="text-blue-600 dark:text-blue-400" />
       <V5MobileStat
         label="Available Balance"
@@ -147,8 +143,12 @@ function V5MobileContainerProgress({ container }: { container: OpenContainer }) 
   return (
     <span className="tabular-nums">
       {container.loadedQty}/{container.expectedQty}
-      {container.remainingQty > 0 && <span className="ms-1 text-warning-soft-foreground">-{container.remainingQty}</span>}
-      {container.remainingQty === 0 && container.expectedQty > 0 && <span className="ms-1 text-success-soft-foreground">✓</span>}
+      {container.remainingQty > 0 && (
+        <span className="ms-1 text-warning-soft-foreground">-{container.remainingQty}</span>
+      )}
+      {container.remainingQty === 0 && container.expectedQty > 0 && (
+        <span className="ms-1 text-success-soft-foreground">✓</span>
+      )}
     </span>
   );
 }

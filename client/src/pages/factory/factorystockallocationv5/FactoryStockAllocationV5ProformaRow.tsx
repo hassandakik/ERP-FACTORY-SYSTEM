@@ -110,7 +110,9 @@ export function FactoryStockAllocationV5ProformaRow({
                     variant="outline"
                     className="h-5 px-2 text-[11px]"
                     data-testid={`button-v5-edit-draft-${proforma.proformaId}`}
-                    onClick={voidAsync(() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows))}
+                    onClick={voidAsync(() =>
+                      model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows)
+                    )}
                   >
                     <Pencil className="h-2.5 w-2.5 me-1" />
                     Edit Draft Qty
@@ -136,7 +138,9 @@ export function FactoryStockAllocationV5ProformaRow({
                   <span className="text-muted-foreground tabular-nums">
                     {c.loadedQty}/{c.expectedQty}
                     {c.remainingQty > 0 && <span className="text-warning-soft-foreground ms-1">-{c.remainingQty}</span>}
-                    {c.remainingQty === 0 && c.expectedQty > 0 && <span className="text-success-soft-foreground ms-1">✓</span>}
+                    {c.remainingQty === 0 && c.expectedQty > 0 && (
+                      <span className="text-success-soft-foreground ms-1">✓</span>
+                    )}
                   </span>
                   {recordChanges.allowed && (c.status === "DRAFT" || c.status === "LOADING") && (
                     <button

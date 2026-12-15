@@ -28,7 +28,12 @@ export async function containerHelpersStep({
   tx: DatabaseOrTransaction;
 }) {
   // After enrollment no unverified global-parent lookup is safe. Explicit non-enrolled pairs remain supported.
-  await assertLegacyPurchasingRepairAllowed(verifiedParentCompanyId && verifiedSubsidiaryCompanyId ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId] : [], tx);
+  await assertLegacyPurchasingRepairAllowed(
+    verifiedParentCompanyId && verifiedSubsidiaryCompanyId
+      ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId]
+      : [],
+    tx
+  );
   const parentCompanyId = verifiedParentCompanyId ?? (await storage.getParentCompanyId());
   if (!parentCompanyId) return { done: true as const, value: { found: false, updated: false, amount: amountStr } };
 

@@ -80,11 +80,21 @@ export function useAgentLedger(
       ? "fixed-asset"
       : (selectedAccount.type || "").toLowerCase().replace(/[\s_]+/g, "-")
     : null;
-  const completeStatement = useQuery<{ transactions: Transaction[]; opening: { balance: number; notInLedgerBefore?: string } }>({
-    queryKey: selectedAccount ? [
-      `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions`,
-      { companyId: selectedCompany?.id, startDate: periodFilter.fromDate, endDate: periodFilter.toDate, history: "complete" },
-    ] : [],
+  const completeStatement = useQuery<{
+    transactions: Transaction[];
+    opening: { balance: number; notInLedgerBefore?: string };
+  }>({
+    queryKey: selectedAccount
+      ? [
+          `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions`,
+          {
+            companyId: selectedCompany?.id,
+            startDate: periodFilter.fromDate,
+            endDate: periodFilter.toDate,
+            history: "complete",
+          },
+        ]
+      : [],
     queryFn: async ({ signal }) => {
       if (!selectedAccount || !selectedCompany?.id) throw new Error("Select an account and company");
       const params = new URLSearchParams();
@@ -92,24 +102,53 @@ export function useAgentLedger(
       if (periodFilter.toDate) params.set("endDate", periodFilter.toDate);
       const url = `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions?${params}`;
       type Row = { kind: "posted" | "memo"; row: Transaction; memoIndex: number | null };
-      type Metadata = { opening: { balance: number; notInLedgerBefore?: string }; postedCount: number; memoCount: number };
-      const { items, metadata } = await readCompleteHistory<Row, Metadata>(url, selectedCompany.id, entry => {
-        if (entry.kind === "memo" && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex! >= 0) return "memo:" + entry.memoIndex;
-        if (entry.kind === "posted" && Number.isSafeInteger(Number(entry.row?.entryId)) && Number(entry.row.entryId) !== 0) return "posted:" + entry.row.entryId;
-        throw new Error("Invalid statement row");
-      }, signal);
-      const posted = items.filter(entry => entry.kind === "posted").map(entry => entry.row);
-      const memo = items.filter(entry => entry.kind === "memo").map(entry => entry.row);
-      if (!metadata || !Number.isFinite(metadata.opening?.balance) || metadata.postedCount !== posted.length || metadata.memoCount !== memo.length)
+      type Metadata = {
+        opening: { balance: number; notInLedgerBefore?: string };
+        postedCount: number;
+        memoCount: number;
+      };
+      const { items, metadata } = await readCompleteHistory<Row, Metadata>(
+        url,
+        selectedCompany.id,
+        (entry) => {
+          if (entry.kind === "memo" && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex! >= 0)
+            return "memo:" + entry.memoIndex;
+          if (
+            entry.kind === "posted" &&
+            Number.isSafeInteger(Number(entry.row?.entryId)) &&
+            Number(entry.row.entryId) !== 0
+          )
+            return "posted:" + entry.row.entryId;
+          throw new Error("Invalid statement row");
+        },
+        signal
+      );
+      const posted = items.filter((entry) => entry.kind === "posted").map((entry) => entry.row);
+      const memo = items.filter((entry) => entry.kind === "memo").map((entry) => entry.row);
+      if (
+        !metadata ||
+        !Number.isFinite(metadata.opening?.balance) ||
+        metadata.postedCount !== posted.length ||
+        metadata.memoCount !== memo.length
+      )
         throw new Error("Incomplete statement totals");
-      return { transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }), opening: metadata.opening };
+      return {
+        transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }),
+        opening: metadata.opening,
+      };
     },
     enabled: !!selectedAccount && !!selectedCompany?.id,
     staleTime: 0,
     refetchOnMount: "always",
   });
-  const transactionsQuery = { ...completeStatement, data: completeStatement.isError ? undefined : completeStatement.data?.transactions };
-  const openingBalanceQuery = { ...completeStatement, data: completeStatement.isError ? undefined : completeStatement.data?.opening };
+  const transactionsQuery = {
+    ...completeStatement,
+    data: completeStatement.isError ? undefined : completeStatement.data?.transactions,
+  };
+  const openingBalanceQuery = {
+    ...completeStatement,
+    data: completeStatement.isError ? undefined : completeStatement.data?.opening,
+  };
 
   const addMutation = useMutation({
     mutationFn: async (account: Account) => {

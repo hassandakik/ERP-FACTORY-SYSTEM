@@ -14,7 +14,9 @@ type SavedRecord = Record<string, unknown> & { personId: number };
 type SentBody = { records: SavedRecord[] } & Record<string, unknown>;
 const sent = vi.hoisted(() => ({ calls: [] as Array<{ path: string; body: SentBody }> }));
 const linkControl = vi.hoisted(() => ({
-  Real: null as null | (typeof import("@/pages/factory/productiontargets/ProductionWorkerLinkControl"))["ProductionWorkerLinkControl"],
+  Real: null as
+    | null
+    | (typeof import("@/pages/factory/productiontargets/ProductionWorkerLinkControl"))["ProductionWorkerLinkControl"],
 }));
 vi.mock("@/lib/factoryApi", () => ({
   factoryApiRequest: vi.fn(async (method: string, path: string, body?: unknown) => {

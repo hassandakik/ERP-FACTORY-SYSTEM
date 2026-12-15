@@ -175,7 +175,12 @@ describe("axe scan: content and status", () => {
           actionLabel="New invoice"
           onAction={() => undefined}
         />
-        <ErrorState title="Could not load invoices" description="Try again." actionLabel="Retry" onAction={() => undefined} />
+        <ErrorState
+          title="Could not load invoices"
+          description="Try again."
+          actionLabel="Retry"
+          onAction={() => undefined}
+        />
       </div>
     );
     await expectNoAxeViolations(document.body);
@@ -230,7 +235,6 @@ describe("axe scan: content and status", () => {
     );
     await expectNoAxeViolations(document.body);
   });
-
 });
 
 describe("axe scan: form controls", () => {

@@ -30,7 +30,12 @@ export function useShippingAvailabilityTableState() {
     details: "",
   });
 
-  const { data: rows = [], isLoading, isError, refetch } = useQuery<AvailRow[]>({
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<AvailRow[]>({
     queryKey: companyQueryKey(AVAIL_KEY, selectedCompany?.id, selectedCompany?.role),
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,

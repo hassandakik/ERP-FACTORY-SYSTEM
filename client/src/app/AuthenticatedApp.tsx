@@ -64,8 +64,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
   if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
-  if (routeState.decision.kind === "redirect")
-    return <AppWorkspaceRedirect to={routeState.decision.to} />;
+  if (routeState.decision.kind === "redirect") return <AppWorkspaceRedirect to={routeState.decision.to} />;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />

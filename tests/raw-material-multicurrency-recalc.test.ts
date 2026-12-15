@@ -84,7 +84,11 @@ describe("Multi-currency raw-material cost recomputation (decimal.js)", () => {
       },
     ];
 
-    const result = computeCorrectContainerCost(container as FactoryContainer, additionalCharges as AdditionalCharge[], null);
+    const result = computeCorrectContainerCost(
+      container as FactoryContainer,
+      additionalCharges as AdditionalCharge[],
+      null
+    );
 
     expect(result.fxUnresolved).toBe(false);
     expect(result.totalUsd).toBeCloseTo(2719, 4);

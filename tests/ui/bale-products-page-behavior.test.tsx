@@ -142,14 +142,17 @@ vi.mock("@shared/factoryProductSearch", () => ({
 }));
 vi.mock("@/pages/baleproducts/utils", () => ({ hmdLogoPath: "/logo.png" }));
 vi.mock("@/pages/baleproducts/components/EmptyState", () => ({
-  EmptyState: ({ onCreateClick }: { onCreateClick?: () => void }) => <button onClick={onCreateClick}>Create first product</button>,
+  EmptyState: ({ onCreateClick }: { onCreateClick?: () => void }) => (
+    <button onClick={onCreateClick}>Create first product</button>
+  ),
 }));
 vi.mock("@/components/CreateBaleProductDialog", () => ({
   CreateBaleProductDialog: ({ open }: { open?: boolean }) =>
     open ? <div data-testid="create-product-dialog">Create product dialog</div> : null,
 }));
 vi.mock("@/components/AdminAuthDialog", () => ({
-  AdminAuthDialog: ({ open }: { open?: boolean }) => (open ? <div data-testid="admin-auth-dialog">Admin auth</div> : null),
+  AdminAuthDialog: ({ open }: { open?: boolean }) =>
+    open ? <div data-testid="admin-auth-dialog">Admin auth</div> : null,
 }));
 vi.mock("@/components/ConfirmationDialog", () => ({ DeleteConfirmDialog: () => null }));
 
@@ -179,7 +182,11 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuSeparator: () => <hr />,
 }));
 vi.mock("@/components/ui/checkbox", () => ({
-  Checkbox: ({ checked, onCheckedChange, ...props }: ComponentProps<"input"> & { checked?: boolean; onCheckedChange?: (checked: boolean) => void }) => (
+  Checkbox: ({
+    checked,
+    onCheckedChange,
+    ...props
+  }: ComponentProps<"input"> & { checked?: boolean; onCheckedChange?: (checked: boolean) => void }) => (
     <input type="checkbox" checked={Boolean(checked)} onChange={() => onCheckedChange?.(!checked)} {...props} />
   ),
 }));

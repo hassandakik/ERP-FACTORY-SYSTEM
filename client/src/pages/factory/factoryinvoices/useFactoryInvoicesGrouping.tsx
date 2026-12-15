@@ -160,10 +160,7 @@ export function useFactoryInvoicesGrouping({
       case "PENDING_VERIFICATION":
       case "VERIFIED":
         return (
-          <Badge
-            variant="outline"
-            className="border-success-soft-border text-success-soft-foreground"
-          >
+          <Badge variant="outline" className="border-success-soft-border text-success-soft-foreground">
             Verified
           </Badge>
         );

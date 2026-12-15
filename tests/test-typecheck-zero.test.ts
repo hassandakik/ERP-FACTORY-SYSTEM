@@ -15,7 +15,10 @@ describe("test type-check zero rule", () => {
   });
 
   it("fails on a single type error: there is no baseline", () => {
-    const verdict = evaluate({ status: 2, output: "tests/a.test.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'." });
+    const verdict = evaluate({
+      status: 2,
+      output: "tests/a.test.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.",
+    });
     expect(verdict).toMatchObject({ ok: false, reason: "type-errors", total: 1 });
   });
 

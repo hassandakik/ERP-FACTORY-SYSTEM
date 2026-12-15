@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
+import {
+  normalizeFactoryPriceCode,
+  applyFactoryPriceSuggestions,
+  resolveFactoryBalePrice,
+} from "@shared/factoryPriceFallback";
 import type {
   ExistingLine,
   ProformaData,
@@ -134,8 +138,15 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       priceScopeRef.current = scope;
     }
     if (!productsQuery.data || (customerId && destination.trim() && !customerPriceListQuery.isSuccess)) return;
-    const existingCodes = new Set((proformaQuery.data?.lines ?? []).map((line) => normalizeFactoryPriceCode(line.articleCode)));
-    const agreements = new Map((customerPriceListQuery.data ?? []).map((row) => [normalizeFactoryPriceCode(row.article_code), row.price_per_bale]));
+    const existingCodes = new Set(
+      (proformaQuery.data?.lines ?? []).map((line) => normalizeFactoryPriceCode(line.articleCode))
+    );
+    const agreements = new Map(
+      (customerPriceListQuery.data ?? []).map((row) => [
+        normalizeFactoryPriceCode(row.article_code),
+        row.price_per_bale,
+      ])
+    );
     const products = productMap();
     const suggestions: Record<string, string> = {};
     for (const row of articleRows) {
@@ -143,16 +154,32 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       if (existingCodes.has(key)) continue;
       const product = products.get(key);
       const price = resolveFactoryBalePrice({
-        agreedPrice: agreements.get(key) ?? agreements.get(normalizeFactoryPriceCode(product?.articleCode)) ?? agreements.get(normalizeFactoryPriceCode(product?.code)),
+        agreedPrice:
+          agreements.get(key) ??
+          agreements.get(normalizeFactoryPriceCode(product?.articleCode)) ??
+          agreements.get(normalizeFactoryPriceCode(product?.code)),
         sellingPrice: product?.sellingPrice,
       });
       if (price) suggestions[row.articleCode] = price;
     }
-    const previous = Object.fromEntries(Object.entries(suggestedPricesRef.current)
-      .filter(([code]) => !existingCodes.has(normalizeFactoryPriceCode(code))));
+    const previous = Object.fromEntries(
+      Object.entries(suggestedPricesRef.current).filter(([code]) => !existingCodes.has(normalizeFactoryPriceCode(code)))
+    );
     setPrices((prev) => applyFactoryPriceSuggestions(prev, previous, suggestions));
     suggestedPricesRef.current = suggestions;
-  }, [open, initialized, proformaId, customerId, destination, productsQuery.data, customerPriceListQuery.data, customerPriceListQuery.isSuccess, proformaQuery.data, productMap, articleRows]);
+  }, [
+    open,
+    initialized,
+    proformaId,
+    customerId,
+    destination,
+    productsQuery.data,
+    customerPriceListQuery.data,
+    customerPriceListQuery.isSuccess,
+    proformaQuery.data,
+    productMap,
+    articleRows,
+  ]);
 
   // Reset when dialog closes/reopens
   useEffect(() => {
@@ -330,4 +357,3 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     toast,
   };
 }
-

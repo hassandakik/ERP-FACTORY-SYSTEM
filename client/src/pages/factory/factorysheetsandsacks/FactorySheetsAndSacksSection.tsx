@@ -47,10 +47,7 @@ export function FactorySheetsAndSacksSection({
           className="h-9 rounded-xl border-border bg-background"
         />
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger
-            aria-label="Filter item type"
-            className="h-9 w-36 rounded-xl border-border bg-background"
-          >
+          <SelectTrigger aria-label="Filter item type" className="h-9 w-36 rounded-xl border-border bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

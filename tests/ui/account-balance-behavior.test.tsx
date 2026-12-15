@@ -16,9 +16,9 @@ function respond(routes: Record<string, unknown>) {
   const calls: string[] = [];
   Object.assign(globalThis, {
     fetch: vi.fn(async (url: string) => {
-    calls.push(url);
-    const body = routes[url];
-    return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
+      calls.push(url);
+      const body = routes[url];
+      return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
     }),
   });
   return calls;

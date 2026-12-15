@@ -330,17 +330,8 @@ async function rewriteSaleDaybookTx(tx: DbTx, edit: FactoryPosSaleEdit) {
 
 /** Step 6: the customer balance rows of a credit sale. */
 async function replaceCustomerBalanceTx(tx: DbTx, edit: FactoryPosSaleEdit) {
-  const {
-    companyId,
-    saleId,
-    existingSale,
-    txDate,
-    currencyCode,
-    parsedCustomerId,
-    isCredit,
-    depositAmt,
-    totalAmount,
-  } = edit;
+  const { companyId, saleId, existingSale, txDate, currencyCode, parsedCustomerId, isCredit, depositAmt, totalAmount } =
+    edit;
   // Step 6: Replace customer balance entries. The old ones always go, so an
   // edit from credit to cash (or to another customer) leaves no stale debt.
   await removeFactoryPosCustomerBalancesTx(tx, companyId, saleId);

@@ -60,7 +60,9 @@ function LedgerAccountForm({
   const { data: allLedgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
     queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
     queryFn: async () => {
-      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : API.ledgerAccounts.list.path;
+      const url = selectedCompany?.id
+        ? `/api/ledger-accounts?companyId=${selectedCompany.id}`
+        : API.ledgerAccounts.list.path;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch accounts");
       return res.json();
@@ -72,7 +74,11 @@ function LedgerAccountForm({
   const [parentGroupOpen, setParentGroupOpen] = useState(false);
 
   return (
-    <CreateFormShell icon={BookOpen} title="New ledger account" description="Create an account with the correct type, grouping, and optional opening balance.">
+    <CreateFormShell
+      icon={BookOpen}
+      title="New ledger account"
+      description="Create an account with the correct type, grouping, and optional opening balance."
+    >
       <Form {...form}>
         <form
           noValidate
@@ -82,7 +88,9 @@ function LedgerAccountForm({
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
             <div className="md:col-span-2 border-b border-border/70 pb-3">
               <h3 className="text-sm font-semibold">Account details</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Name and classify this ledger account; the code is generated automatically.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Name and classify this ledger account; the code is generated automatically.
+              </p>
             </div>
             <FormField
               control={form.control}
@@ -226,8 +234,12 @@ function LedgerAccountForm({
             />
 
             <div className="md:col-span-2 border-b border-border/70 pb-3 pt-2">
-              <h3 className="text-sm font-semibold">Opening balance <span className="font-normal text-muted-foreground">(optional)</span></h3>
-              <p className="mt-1 text-xs text-muted-foreground">Leave this as zero for a new account. Choose debit or credit only when entering an existing balance.</p>
+              <h3 className="text-sm font-semibold">
+                Opening balance <span className="font-normal text-muted-foreground">(optional)</span>
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Leave this as zero for a new account. Choose debit or credit only when entering an existing balance.
+              </p>
             </div>
             <FormField
               control={form.control}
@@ -236,12 +248,7 @@ function LedgerAccountForm({
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <NumericInput
-                      {...field}
-                      step="0.01"
-                      placeholder="0.00"
-                      data-testid="input-opening-balance"
-                    />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

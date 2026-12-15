@@ -115,8 +115,6 @@ describe("mix-batch costing integrity", () => {
   it("rejects duplicate supplier components", async () => {
     const changed = request();
     changed.components[1].supplierId = 10;
-    await expect(createMixBatchCostTx({}, changed, adapter())).rejects.toBeInstanceOf(
-      MixBatchCostingValidationError
-    );
+    await expect(createMixBatchCostTx({}, changed, adapter())).rejects.toBeInstanceOf(MixBatchCostingValidationError);
   });
 });

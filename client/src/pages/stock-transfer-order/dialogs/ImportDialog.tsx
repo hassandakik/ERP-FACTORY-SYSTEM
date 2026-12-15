@@ -26,11 +26,7 @@ function ImportRowStatus({ status }: { status: ImportPreviewRow["status"] }) {
   if (status === "ok") return <Check className="h-4 w-4 text-success-soft-foreground mx-auto" />;
   if (status === "remove") return <AlertCircle className="h-4 w-4 text-destructive mx-auto" />;
   if (status === "not_found") return <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto" />;
-  return (
-    <span className="text-xs bg-success-soft text-success-soft-foreground px-1.5 py-0.5 rounded-full">
-      +New
-    </span>
-  );
+  return <span className="text-xs bg-success-soft text-success-soft-foreground px-1.5 py-0.5 rounded-full">+New</span>;
 }
 
 export function ImportDialog({

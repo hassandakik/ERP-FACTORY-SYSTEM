@@ -127,7 +127,11 @@ export function useAccountsLegacyStatementSharing() {
   });
 
   const [statementReceipt, setStatementReceipt] = useState<{
-    target: string; url: string; accountType: string; messageId: string; senderInstanceId: string;
+    target: string;
+    url: string;
+    accountType: string;
+    messageId: string;
+    senderInstanceId: string;
   } | null>(null);
   const toast = d.toast;
   useEffect(() => {
@@ -140,7 +144,13 @@ export function useAccountsLegacyStatementSharing() {
       attempts++;
       try {
         const { url, accountType, messageId, senderInstanceId } = statementReceipt;
-        const response = await apiRequest("POST", url, { accountType, receipt: { messageId, senderInstanceId } }, false, 15_000);
+        const response = await apiRequest(
+          "POST",
+          url,
+          { accountType, receipt: { messageId, senderInstanceId } },
+          false,
+          15_000
+        );
         const result = await response.json();
         if (cancelled) return;
         if (result.deliveryStatus === "delivered" || result.deliveryStatus === "read") {
@@ -149,26 +159,39 @@ export function useAccountsLegacyStatementSharing() {
           return;
         }
         if (result.deliveryStatus === "failed" || result.deliveryStatus === "yellowCard") {
-          toast({ title: "WhatsApp delivery failed or paused", description: "Check the configured GREEN API instance and recipient. Message ID: " + messageId, variant: "destructive" });
+          toast({
+            title: "WhatsApp delivery failed or paused",
+            description: "Check the configured GREEN API instance and recipient. Message ID: " + messageId,
+            variant: "destructive",
+          });
           setStatementReceipt(null);
           return;
         }
         if (result.deliveryStatus === "sent" && attempts === 1) {
-          toast({ title: "Statement sent to WhatsApp", description: "Delivery to the recipient is not confirmed yet." });
+          toast({
+            title: "Statement sent to WhatsApp",
+            description: "Delivery to the recipient is not confirmed yet.",
+          });
         }
       } catch {
         // A failed receipt check never initiates another send.
       }
       if (cancelled) return;
       if (attempts >= 6) {
-        toast({ title: "WhatsApp delivery not yet confirmed", description: "Check GREEN API before resending. Message ID: " + statementReceipt.messageId });
+        toast({
+          title: "WhatsApp delivery not yet confirmed",
+          description: "Check GREEN API before resending. Message ID: " + statementReceipt.messageId,
+        });
         setStatementReceipt(null);
         return;
       }
       timer = setTimeout(voidAsync(check), 20_000);
     };
     timer = setTimeout(voidAsync(check), 5_000);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [statementReceipt, waTargetKey, toast]);
 
   const sendWaStatementMutation = useMutation({
@@ -183,13 +206,23 @@ export function useAccountsLegacyStatementSharing() {
       const res = await apiRequest("POST", url, { accountType: selectedAccountType, startDate, endDate });
       if (!res.ok) throw new Error((await res.json()).message || "Send failed");
       const result = await res.json();
-      if (result.success !== true || result.deliveryStatus !== "accepted") throw new Error("WhatsApp did not confirm queue acceptance");
+      if (result.success !== true || result.deliveryStatus !== "accepted")
+        throw new Error("WhatsApp did not confirm queue acceptance");
       return { result, url, target: waTargetKey, accountType: selectedAccountType };
     },
     onSuccess: ({ result, url, target, accountType }) => {
-      d.toast({ title: "Statement queued by WhatsApp", description: "Delivery is being checked. Do not resend while pending." });
+      d.toast({
+        title: "Statement queued by WhatsApp",
+        description: "Delivery is being checked. Do not resend while pending.",
+      });
       if (typeof result.messageId === "string" && typeof result.senderInstanceId === "string") {
-        setStatementReceipt({ target, url, accountType, messageId: result.messageId, senderInstanceId: result.senderInstanceId });
+        setStatementReceipt({
+          target,
+          url,
+          accountType,
+          messageId: result.messageId,
+          senderInstanceId: result.senderInstanceId,
+        });
       }
     },
     onError: (err: ClientErrorLike) => {

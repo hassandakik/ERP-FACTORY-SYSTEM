@@ -23,9 +23,12 @@ function LocationForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
-
   return (
-    <CreateFormShell icon={MapPin} title="New location" description="Add a warehouse, shop, or storage location to your current company.">
+    <CreateFormShell
+      icon={MapPin}
+      title="New location"
+      description="Add a warehouse, shop, or storage location to your current company."
+    >
       <Form {...form}>
         <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => onSubmit(data)))} className="space-y-6">
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
@@ -42,11 +45,11 @@ function LocationForm({
                 </FormItem>
               )}
             />
-
-
           </div>
 
-          <p className="text-xs text-muted-foreground">This location will automatically belong to your current company.</p>
+          <p className="text-xs text-muted-foreground">
+            This location will automatically belong to your current company.
+          </p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create location" />
         </form>
       </Form>

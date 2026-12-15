@@ -14,7 +14,11 @@ import {
   isRecordedLiveRateObservation,
 } from "./historicalSalesCostRepairEngineReplay";
 import { reverseHistoricalSalesRepairMovement } from "./historicalSalesCostRepairEngineReverse";
-import { MONEY_TOLERANCE, QTY_TOLERANCE, legacyInverseNotUniqueBlock } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  MONEY_TOLERANCE,
+  QTY_TOLERANCE,
+  legacyInverseNotUniqueBlock,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { compareMovementMutationDescending } from "./historicalSalesCostRepairEvidence";
 import {
   stateForZeroOpening,
@@ -22,7 +26,10 @@ import {
   replayMergedSourceLocationForward,
 } from "./historicalSalesCostRepairRecoveryHelpers";
 import type { HistoricalSalesRepairMovement } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import type { HistoricalMergeRow, RepairCheck } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import type {
+  HistoricalMergeRow,
+  RepairCheck,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import type { buildPriorCanonicalCostMemoryRateHints } from "./historicalSalesCostRepairEvidence";
 import type { historicalSalesCostRepairRecoveryStep } from "./historicalSalesCostRepairRecoveryStep";
 

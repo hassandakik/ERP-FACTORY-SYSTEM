@@ -37,14 +37,18 @@ export default function EditProformaV5Drawer(props: Props) {
               <Boxes className="hidden h-9 w-9 shrink-0 rounded-lg bg-success-soft p-2 text-success-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Qty / Container</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-success-soft-foreground">{m.totalQty.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-success-soft-foreground">
+                  {m.totalQty.toLocaleString()}
+                </p>
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-3 rounded-xl border border-warning-soft-border bg-amber-500/[0.07] p-3.5 shadow-sm">
               <Scale className="hidden h-9 w-9 shrink-0 rounded-lg bg-warning-soft p-2 text-warning-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Total KG</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-warning-soft-foreground">{m.totalKg.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-warning-soft-foreground">
+                  {m.totalKg.toLocaleString()}
+                </p>
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5 shadow-sm">
@@ -58,7 +62,9 @@ export default function EditProformaV5Drawer(props: Props) {
               <AlertTriangle className="hidden h-9 w-9 shrink-0 rounded-lg bg-destructive-soft p-2 text-destructive-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Shortages</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-destructive-soft-foreground">{m.warningCount.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-destructive-soft-foreground">
+                  {m.warningCount.toLocaleString()}
+                </p>
               </div>
             </div>
           </div>

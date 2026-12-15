@@ -1,9 +1,5 @@
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
-import {
-  TrackingColumnFilter,
-  TrackingRowsExport,
-  visibleTrackingHeaderFields,
-} from "./TrackingColumnFilters";
+import { TrackingColumnFilter, TrackingRowsExport, visibleTrackingHeaderFields } from "./TrackingColumnFilters";
 import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
 import { Button } from "@/components/ui/button";

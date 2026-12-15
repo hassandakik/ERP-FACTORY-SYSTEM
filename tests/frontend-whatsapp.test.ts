@@ -210,7 +210,9 @@ describe("Typed statement prompt identity", () => {
   it("retains a normal account family and rejects an unsupported one", () => {
     const prompt = { prompt: true, accountId: 101, month: "2026-12" };
     expect(resolveWhatsAppPrompt({ whatsapp: { ...prompt, accountType: "employee" } })).toEqual({
-      accountId: 101, accountType: "employee", month: "2026-12",
+      accountId: 101,
+      accountType: "employee",
+      month: "2026-12",
     });
     expect(resolveWhatsAppPrompt({ whatsapp: { ...prompt, accountType: "fixedAsset" } })).toMatchObject({
       accountType: "fixed-asset",

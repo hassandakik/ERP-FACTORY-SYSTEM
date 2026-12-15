@@ -3,12 +3,7 @@ import request from "supertest";
 import { eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
-import {
-  cleanupTestData,
-  closeTestServer,
-  seedTestData,
-  type TestContext,
-} from "./setup";
+import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "xlsexp";
 
@@ -29,9 +24,7 @@ async function login(): Promise<void> {
   });
   expect(loginResponse.status).toBe(200);
 
-  const companyResponse = await agent
-    .post("/api/auth/set-company")
-    .send({ companyId: ctx.companyId });
+  const companyResponse = await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
   expect(companyResponse.status).toBe(200);
 }
 
@@ -131,14 +124,12 @@ beforeAll(async () => {
 }, 90_000);
 
 afterAll(async () => {
-  await pool.query(
-    "DELETE FROM factory_bale_products WHERE id = ANY($1::int[])",
-    [[bilingualProductId, englishOnlyProductId, deletedProductId, otherProductId].filter(Boolean)]
-  );
-  await pool.query(
-    "DELETE FROM factory_categories WHERE id = ANY($1::int[])",
-    [[categoryId, otherCategoryId].filter(Boolean)]
-  );
+  await pool.query("DELETE FROM factory_bale_products WHERE id = ANY($1::int[])", [
+    [bilingualProductId, englishOnlyProductId, deletedProductId, otherProductId].filter(Boolean),
+  ]);
+  await pool.query("DELETE FROM factory_categories WHERE id = ANY($1::int[])", [
+    [categoryId, otherCategoryId].filter(Boolean),
+  ]);
   if (otherCompanyId) {
     await db.delete(schema.companies).where(eq(schema.companies.id, otherCompanyId));
   }
@@ -153,9 +144,7 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("searches Arabic category text and returns bilingual display fields", async () => {
-    const response = await agent
-      .get("/api/factory/bale-products")
-      .query({ lang: "ar", q: "حقائب وأحزمة" });
+    const response = await agent.get("/api/factory/bale-products").query({ lang: "ar", q: "حقائب وأحزمة" });
 
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(2);
@@ -182,9 +171,7 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("keeps article-code lookup language-neutral and defaults display to English", async () => {
-    const response = await agent
-      .get("/api/factory/bale-products")
-      .query({ q: "hmd10014" });
+    const response = await agent.get("/api/factory/bale-products").query({ q: "hmd10014" });
 
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(1);
@@ -199,9 +186,7 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("uses English and then article code as Arabic fallbacks", async () => {
-    const response = await agent
-      .get(`/api/factory/bale-products/${englishOnlyProductId}`)
-      .query({ lang: "ar" });
+    const response = await agent.get(`/api/factory/bale-products/${englishOnlyProductId}`).query({ lang: "ar" });
 
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
@@ -215,9 +200,7 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("searches and resolves categories in either language", async () => {
-    const response = await agent
-      .get("/api/factory/categories")
-      .query({ lang: "ar", q: "حقائب" });
+    const response = await agent.get("/api/factory/categories").query({ lang: "ar", q: "حقائب" });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual([
@@ -233,9 +216,7 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("preserves the legacy raw response contract when explicitly requested", async () => {
-    const response = await agent
-      .get("/api/factory/bale-products")
-      .query({ legacy: "1" });
+    const response = await agent.get("/api/factory/bale-products").query({ legacy: "1" });
 
     expect(response.status).toBe(200);
     const product = response.body.find((row: { id: number }) => row.id === bilingualProductId);
@@ -246,15 +227,11 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("preserves historical detail access while keeping deleted products out of lists", async () => {
-    const listResponse = await agent
-      .get("/api/factory/bale-products")
-      .query({ q: "HMD19999", lang: "ar" });
+    const listResponse = await agent.get("/api/factory/bale-products").query({ q: "HMD19999", lang: "ar" });
     expect(listResponse.status).toBe(200);
     expect(listResponse.body).toEqual([]);
 
-    const detailResponse = await agent
-      .get(`/api/factory/bale-products/${deletedProductId}`)
-      .query({ lang: "ar" });
+    const detailResponse = await agent.get(`/api/factory/bale-products/${deletedProductId}`).query({ lang: "ar" });
     expect(detailResponse.status).toBe(200);
     expect(detailResponse.body).toMatchObject({
       id: deletedProductId,
@@ -264,9 +241,7 @@ describe("Factory bilingual catalog API", () => {
   });
 
   it("never exposes a product from another Factory company", async () => {
-    const response = await agent
-      .get(`/api/factory/bale-products/${otherProductId}`)
-      .query({ lang: "ar" });
+    const response = await agent.get(`/api/factory/bale-products/${otherProductId}`).query({ lang: "ar" });
 
     expect(response.status).toBe(404);
   });

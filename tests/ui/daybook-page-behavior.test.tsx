@@ -210,7 +210,9 @@ vi.mock("@/components/PaginationBar", () => ({
   PaginationBar: ({ total }: { total: number }) => <div data-testid="pagination-total">{total}</div>,
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button>,
+  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/tabs", () => ({
   Tabs: ({ children }: Kids) => <div>{children}</div>,
@@ -222,11 +224,16 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: Kids) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: Kids) => <>{children}</>,
   DropdownMenuContent: ({ children }: Kids) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick }: Kids & { onClick?: () => void }) => <button onClick={onClick}>{children}</button>,
+  DropdownMenuItem: ({ children, onClick }: Kids & { onClick?: () => void }) => (
+    <button onClick={onClick}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/alert-dialog", () => ({
-  AlertDialog: ({ children, open }: Kids & { open?: boolean }) => (open ? <div data-testid="delete-dialog">{children}</div> : null),
-  AlertDialogAction: ({ children, onClick }: Kids & { onClick?: () => void }) => <button onClick={onClick}>{children}</button>,
+  AlertDialog: ({ children, open }: Kids & { open?: boolean }) =>
+    open ? <div data-testid="delete-dialog">{children}</div> : null,
+  AlertDialogAction: ({ children, onClick }: Kids & { onClick?: () => void }) => (
+    <button onClick={onClick}>{children}</button>
+  ),
   AlertDialogCancel: ({ children }: Kids) => <button>{children}</button>,
   AlertDialogContent: ({ children }: Kids) => <div>{children}</div>,
   AlertDialogDescription: ({ children }: Kids) => <div>{children}</div>,
@@ -279,8 +286,7 @@ vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
   }: {
     open: boolean;
     selectedVoucher?: { voucherNumber?: string } | null;
-  }) =>
-    open ? <div data-testid="details-dialog">{selectedVoucher?.voucherNumber}</div> : null,
+  }) => (open ? <div data-testid="details-dialog">{selectedVoucher?.voucherNumber}</div> : null),
 }));
 vi.mock("@/pages/daybook/VoucherEditDialog", () => ({
   VoucherEditDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="edit-dialog">edit voucher</div> : null),
