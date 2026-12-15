@@ -18,6 +18,13 @@ import { defined } from "@shared/defined";
 
 const PAGE_SIZE = 100;
 
+function selectedCompanies<T extends { id: number }>(companies: T[], destinationCompanyId: number | undefined) {
+  if (destinationCompanyId !== undefined && !companies.some((company) => company.id === destinationCompanyId)) {
+    throw new TradingImportError(403, "The requested ERP company is not authorized for Properties trading");
+  }
+  return companies.filter((company) => destinationCompanyId === undefined || company.id === destinationCompanyId);
+}
+
 /**
  * Discovery only, scoped to the same verified owner/developer pairs as the
  * Properties importer. A classification must never be accepted as a posting
@@ -33,12 +40,7 @@ export async function listExistingPoReview(input: {
   const { sourceCompanyId, userId, role, destinationCompanyId, afterId } = input;
   const destinations = await eligibleDestinations(sourceCompanyId, userId, role);
   const companies = destinations.map(({ id, name, baseCurrency }) => ({ id, name, baseCurrency }));
-  if (destinationCompanyId !== undefined && !companies.some((company) => company.id === destinationCompanyId)) {
-    throw new TradingImportError(403, "The requested ERP company is not authorized for Properties trading");
-  }
-  const selected = companies.filter(
-    (company) => destinationCompanyId === undefined || company.id === destinationCompanyId
-  );
+  const selected = selectedCompanies(companies, destinationCompanyId);
   const ids = selected.map((company) => company.id);
   const empty = { sourceCompanyId, companies, rows: [], nextAfterId: null };
   if (ids.length === 0) return empty;

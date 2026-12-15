@@ -146,6 +146,16 @@ export function valueZmwPurchaseAtLockedRate(input: {
   };
 }
 
+/** Each original Kwacha PO charge field and the USD field converted from it. */
+const LINKED_ZMW_CHARGES: ReadonlyArray<readonly [string, string]> = [
+  ["nativeFreight", "freight"],
+  ["nativeSurcharge", "surcharge"],
+  ["nativeFumigation", "fumigation"],
+  ["nativeDocumentCharges", "documentCharges"],
+  ["nativeDiscount", "discount"],
+  ["nativeOtherCharges", "otherCharges"],
+];
+
 /**
  * Called by generic PO storage before its transaction, so no ZMW cost can be
  * accepted with missing metadata or mismatched company-approved rate.
@@ -186,15 +196,7 @@ export async function assertPreparedZmwPurchaseCost(
   ) {
     throw new HttpError(409, "Original native purchase line count is missing");
   }
-  const required = [
-    "nativeFreight",
-    "nativeSurcharge",
-    "nativeFumigation",
-    "nativeDocumentCharges",
-    "nativeDiscount",
-    "nativeOtherCharges",
-  ];
-  if (required.some((key) => input[key] == null)) {
+  if (LINKED_ZMW_CHARGES.some(([key]) => input[key] == null)) {
     throw new HttpError(409, "Original ZMW PO charges are missing");
   }
   // Sum of individually rounded base lines can legitimately differ from
@@ -207,15 +209,7 @@ export async function assertPreparedZmwPurchaseCost(
     .plus("0.005");
   // Every USD line is rounded independently to cents; any larger variance
   // indicates an incorrect conversion or a Kwacha-as-USD financial value.
-  const linkedCharges: Array<[string, string]> = [
-    ["nativeFreight", "freight"],
-    ["nativeSurcharge", "surcharge"],
-    ["nativeFumigation", "fumigation"],
-    ["nativeDocumentCharges", "documentCharges"],
-    ["nativeDiscount", "discount"],
-    ["nativeOtherCharges", "otherCharges"],
-  ];
-  for (const [nativeField, baseField] of linkedCharges) {
+  for (const [nativeField, baseField] of LINKED_ZMW_CHARGES) {
     const originalCharge = nonNegative(input[nativeField], nativeField);
     const usdCharge = nonNegative(input[baseField], baseField);
     if (usdCharge.minus(originalCharge.div(rate)).abs().gt("0.05")) {

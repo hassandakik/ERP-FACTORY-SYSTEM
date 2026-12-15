@@ -41,6 +41,28 @@ export type {
   DoubleReservedCheckResult,
 } from "./rawMaterialReconciliationTypes";
 
+/** Containers that reference a supplier belonging to another company. */
+function containerSupplierContamination(
+  containers: Iterable<{ id: number; companyId: number; supplierId: number | null; containerNumber: string }>,
+  supplierCompanyById: Map<number, number>
+): CrossCompanyContaminationRow[] {
+  const rows: CrossCompanyContaminationRow[] = [];
+  for (const c of containers) {
+    const supplierCompanyId = c.supplierId ? supplierCompanyById.get(c.supplierId) : undefined;
+    if (supplierCompanyId !== undefined && supplierCompanyId !== c.companyId) {
+      rows.push({
+        table: "factory_containers",
+        rowId: c.id,
+        rowCompanyId: c.companyId,
+        referencedEntity: `supplier #${c.supplierId}`,
+        referencedCompanyId: supplierCompanyId,
+        detail: `Container ${c.containerNumber} (company ${c.companyId}) references supplier #${c.supplierId} which belongs to company ${supplierCompanyId}`,
+      });
+    }
+  }
+  return rows;
+}
+
 export async function getRawMaterialReconciliation(companyId: number): Promise<RawMaterialReconciliation> {
   const rmr1 = await rawMaterialReconciliationStep({ companyId });
   const {
@@ -106,19 +128,7 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
     .from(factorySuppliers);
   const supplierCompanyById = new Map<number, number>(allSuppliersEverywhere.map((s) => [s.id, s.companyId]));
 
-  for (const c of allContainersById.values()) {
-    const supplierCompanyId = c.supplierId ? supplierCompanyById.get(c.supplierId) : undefined;
-    if (supplierCompanyId !== undefined && supplierCompanyId !== c.companyId) {
-      crossCompanyContamination.push({
-        table: "factory_containers",
-        rowId: c.id,
-        rowCompanyId: c.companyId,
-        referencedEntity: `supplier #${c.supplierId}`,
-        referencedCompanyId: supplierCompanyId,
-        detail: `Container ${c.containerNumber} (company ${c.companyId}) references supplier #${c.supplierId} which belongs to company ${supplierCompanyId}`,
-      });
-    }
-  }
+  crossCompanyContamination.push(...containerSupplierContamination(allContainersById.values(), supplierCompanyById));
 
   const allRawStockCompanyCheck = await db
     .select({

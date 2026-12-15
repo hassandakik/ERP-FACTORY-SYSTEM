@@ -17,6 +17,31 @@ import type { DbTransaction } from "../../db";
 import type { loadCancellableTrade } from "./loadCancellableTrade";
 import { type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 
+function replayedCancellation(
+  fresh: typeof intercompanyTrades.$inferSelect,
+  oldCancel: typeof intercompanyTradeCancellations.$inferSelect,
+  input: CancelIntercompanyTradeInput,
+  fingerprint: string
+) {
+  if (
+    fresh.state !== "canceled" ||
+    oldCancel.requestKey !== input.requestKey ||
+    oldCancel.requestFingerprint !== fingerprint
+  ) {
+    rejectEdit("Already canceled with different evidence. No second reversal is permitted", "IC_CANCEL_REPLAY");
+  }
+  return {
+    done: true as const,
+    value: {
+      tradeId: input.tradeId,
+      canceled: true,
+      replayed: true,
+      cancellationId: oldCancel.id,
+      releasedCredit: oldCancel.releasedCredit,
+    },
+  };
+}
+
 export async function lockAndReleaseCancelledTrade(
   { trade, fingerprint }: Pick<Awaited<ReturnType<typeof loadCancellableTrade>>, "trade" | "fingerprint">,
   tx: DbTransaction,
@@ -36,25 +61,7 @@ export async function lockAndReleaseCancelledTrade(
     .select()
     .from(intercompanyTradeCancellations)
     .where(eq(intercompanyTradeCancellations.tradeId, input.tradeId));
-  if (oldCancel) {
-    if (
-      fresh.state !== "canceled" ||
-      oldCancel.requestKey !== input.requestKey ||
-      oldCancel.requestFingerprint !== fingerprint
-    ) {
-      rejectEdit("Already canceled with different evidence. No second reversal is permitted", "IC_CANCEL_REPLAY");
-    }
-    return {
-      done: true as const,
-      value: {
-        tradeId: input.tradeId,
-        canceled: true,
-        replayed: true,
-        cancellationId: oldCancel.id,
-        releasedCredit: oldCancel.releasedCredit,
-      },
-    };
-  }
+  if (oldCancel) return replayedCancellation(fresh, oldCancel, input, fingerprint);
   if (fresh.state !== "active" || fresh.version !== input.expectedVersion) {
     rejectEdit("Trade changed or is no longer active; refresh before cancellation", "IC_CANCEL_STALE");
   }

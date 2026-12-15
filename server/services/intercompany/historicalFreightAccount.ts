@@ -27,6 +27,14 @@ type Manifest = {
   sourcePoId: number;
   destinationPoId: number;
 };
+function originalFreightOwner(m: Manifest) {
+  const e = m.periodicEvidence;
+  return e?.mode === "legacy-subsidiary-periodic"
+    ? e.originalParentCompanyId
+    : e?.mode === "legacy-periodic"
+      ? m.originalPo.companyId
+      : null;
+}
 export function originalFreightIdentity(payload: unknown, tradeId: number, containerId: number) {
   const p = payload as { manifestDigest?: string; tradeId?: number; manifest?: Manifest };
   const m = p?.manifest;
@@ -48,12 +56,7 @@ export function originalFreightIdentity(payload: unknown, tradeId: number, conta
     };
   const e = m.periodicEvidence,
     accountId = e?.freightAccountId;
-  const owner =
-    e?.mode === "legacy-subsidiary-periodic"
-      ? e.originalParentCompanyId
-      : e?.mode === "legacy-periodic"
-        ? m.originalPo.companyId
-        : null;
+  const owner = originalFreightOwner(m);
   if (
     m.originalPo.freightPaidBy !== "parent" ||
     !e ||

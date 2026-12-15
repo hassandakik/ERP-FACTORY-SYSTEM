@@ -36,6 +36,23 @@ export interface MixSourceEditReview {
   warnings: string[];
 }
 
+/** The suppliers to price (recorded and proposed) and the proposed weight per supplier and per source batch. */
+function proposedSourceWeights(proposed: MixEditSelection, recordedSupplierIds: Iterable<number>) {
+  const supplierIds = [
+    ...new Set([
+      ...recordedSupplierIds,
+      ...proposed.supplierSources.map((item) => defined(item.supplierId, "proposed supplier id")),
+    ]),
+  ].sort((a, b) => a - b);
+  const proposedSuppliers = new Map(
+    proposed.supplierSources.map((s) => [defined(s.supplierId, "proposed supplier id"), toMoney(s.weightKg)])
+  );
+  const proposedBatches = new Map(
+    proposed.batchSources.map((s) => [defined(s.sourceBatchId, "proposed source batch id"), toMoney(s.weightKg)])
+  );
+  return { supplierIds, proposedSuppliers, proposedBatches };
+}
+
 export async function prepareMixSourceEditReview(
   executor: DatabaseOrTransaction,
   companyId: number,
@@ -107,18 +124,7 @@ export async function prepareMixSourceEditReview(
       "This mix has dependent bale, pressing, consumption or downstream mix records; reconcile them before editing sources."
     );
   }
-  const supplierIds = [
-    ...new Set([
-      ...oldBySupplier.keys(),
-      ...proposed.supplierSources.map((item) => defined(item.supplierId, "proposed supplier id")),
-    ]),
-  ].sort((a, b) => a - b);
-  const proposedSuppliers = new Map(
-    proposed.supplierSources.map((s) => [defined(s.supplierId, "proposed supplier id"), toMoney(s.weightKg)])
-  );
-  const proposedBatches = new Map(
-    proposed.batchSources.map((s) => [defined(s.sourceBatchId, "proposed source batch id"), toMoney(s.weightKg)])
-  );
+  const { supplierIds, proposedSuppliers, proposedBatches } = proposedSourceWeights(proposed, oldBySupplier.keys());
   let estimatedCost = new MoneyDecimal(0);
   let costAvailable = true;
 

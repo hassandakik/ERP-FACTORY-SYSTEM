@@ -34,6 +34,46 @@ function addDays(day: string, offset: number): string {
 const money = (amount: number) => amount.toFixed(2);
 const rate = (amount: number) => amount.toFixed(4);
 
+/** A saved review's payment state wins, then its decision, then the live day row. */
+function bonusStatus(saved: StoredReview | undefined, current: TargetBonusRow): ProductionTargetBonusStatus {
+  if (saved?.paymentStatus === "POSTED") return "POSTED";
+  if (saved?.paymentStatus === "REVERSED") return "VOIDED";
+  if (saved?.decision === "approved") return "APPROVED";
+  if (saved?.decision === "rejected") return "REJECTED";
+  return current.extraBales > 0 && (current.ratePerBale ?? 0) > 0 ? "PENDING" : "DRAFT";
+}
+
+/** The payment evidence reported for a POSTED bonus; empty otherwise. */
+function postedPayment(status: ProductionTargetBonusStatus, saved: StoredReview | undefined) {
+  const posted = status === "POSTED" && saved ? saved : null;
+  return {
+    postedAt: posted ? posted.postedAt : null,
+    paymentVoucherId: posted ? Number(posted.verifiedVoucherId) : null,
+    paymentVoucherNumber: null,
+    paymentAccountNameSnapshot: posted ? posted.accountName : null,
+  };
+}
+
+/** A saved review as a day row, for a review whose operational day row changed. */
+function savedReviewRow(saved: StoredReview): TargetBonusRow {
+  return {
+    date: saved.date,
+    workerId: Number(saved.workerId),
+    workerName: saved.name,
+    category: "",
+    linkGroupId: null,
+    targetBales: Number(saved.target),
+    producedBales: Number(saved.produced),
+    extraBales: Number(saved.extra),
+    ratePerBale: Number(saved.rate),
+    proposedAmount: Number(saved.amount),
+    status: saved.decision,
+    reviewedBy: null,
+    reviewedAt: saved.reviewedAt,
+    lockedAmount: Number(saved.amount),
+  };
+}
+
 /** Report only verified posted vouchers as paid. Reversed claims stay VOIDED. */
 export async function loadProductionTargetBonusHistory({
   companyId,
@@ -79,18 +119,7 @@ export async function loadProductionTargetBonusHistory({
     const saved = byKey.get(key);
     if (saved?.paymentStatus === "POSTED" && (!saved.verifiedVoucherId || !saved.accountName || !saved.postedAt))
       throw new Error("Posted bonus lacks matching voucher/account evidence");
-    const status: ProductionTargetBonusStatus =
-      saved?.paymentStatus === "POSTED"
-        ? "POSTED"
-        : saved?.paymentStatus === "REVERSED"
-          ? "VOIDED"
-          : saved?.decision === "approved"
-            ? "APPROVED"
-            : saved?.decision === "rejected"
-              ? "REJECTED"
-              : current.extraBales > 0 && (current.ratePerBale ?? 0) > 0
-                ? "PENDING"
-                : "DRAFT";
+    const status = bonusStatus(saved, current);
     rows.push({
       id: saved ? Number(saved.id) : pendingId--,
       companyId,
@@ -106,10 +135,7 @@ export async function loadProductionTargetBonusHistory({
       amount: money(saved ? Number(saved.amount) : current.proposedAmount),
       status,
       approvedAt: saved?.decision === "approved" ? saved.reviewedAt : null,
-      postedAt: status === "POSTED" && saved ? saved.postedAt : null,
-      paymentVoucherId: status === "POSTED" && saved ? Number(saved.verifiedVoucherId) : null,
-      paymentVoucherNumber: null,
-      paymentAccountNameSnapshot: status === "POSTED" && saved ? saved.accountName : null,
+      ...postedPayment(status, saved),
       productionSnapshotId: companyId + ":" + current.date + ":" + current.workerId,
     });
   }
@@ -125,22 +151,7 @@ export async function loadProductionTargetBonusHistory({
   // A saved review must remain reportable if its operational day row changed.
   for (const saved of stored) {
     if (seen.has(saved.date + ":" + saved.workerId)) continue;
-    add({
-      date: saved.date,
-      workerId: Number(saved.workerId),
-      workerName: saved.name,
-      category: "",
-      linkGroupId: null,
-      targetBales: Number(saved.target),
-      producedBales: Number(saved.produced),
-      extraBales: Number(saved.extra),
-      ratePerBale: Number(saved.rate),
-      proposedAmount: Number(saved.amount),
-      status: saved.decision,
-      reviewedBy: null,
-      reviewedAt: saved.reviewedAt,
-      lockedAmount: Number(saved.amount),
-    });
+    add(savedReviewRow(saved));
   }
   return rows;
 }

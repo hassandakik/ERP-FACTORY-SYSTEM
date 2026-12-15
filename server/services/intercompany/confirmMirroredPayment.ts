@@ -125,6 +125,32 @@ export async function rehearseHistoricalMirroredPaymentTx(
   return applyMirroredPaymentTx(tx, input, actor, pair, reviewed, "rehearsal");
 }
 
+/** A repeated request key replays its confirmed payment, or is refused if it named another payment. */
+async function replayedPaymentTx(
+  tx: DbTransaction,
+  duplicate: typeof intercompanyContainerPayments.$inferSelect,
+  relationshipId: number,
+  fingerprint: string
+) {
+  if (
+    duplicate.relationshipId !== relationshipId ||
+    duplicate.status !== "confirmed" ||
+    duplicate.requestFingerprint !== fingerprint
+  ) {
+    rejectEdit("Payment key already belongs to a different transaction", "IC_PAYMENT_REPLAY");
+  }
+  await assertPairedPaymentJournalsTx(tx, duplicate);
+  const available = await paymentAvailableTx(tx, duplicate.id);
+  return {
+    paymentId: duplicate.id,
+    usdAmount: duplicate.baseAmount,
+    sourceVoucherId: duplicate.sourceReceiptVoucherId,
+    destinationVoucherId: duplicate.destinationPaymentVoucherId,
+    unallocatedCredit: available.toFixed(2),
+    replayed: true,
+  };
+}
+
 async function applyMirroredPaymentTx(
   tx: DbTransaction,
   input: MirroredPaymentInput,
@@ -139,25 +165,7 @@ async function applyMirroredPaymentTx(
     .select()
     .from(intercompanyContainerPayments)
     .where(eq(intercompanyContainerPayments.requestKey, input.requestKey));
-  if (duplicate) {
-    if (
-      duplicate.relationshipId !== input.relationshipId ||
-      duplicate.status !== "confirmed" ||
-      duplicate.requestFingerprint !== fingerprint
-    ) {
-      rejectEdit("Payment key already belongs to a different transaction", "IC_PAYMENT_REPLAY");
-    }
-    await assertPairedPaymentJournalsTx(tx, duplicate);
-    const available = await paymentAvailableTx(tx, duplicate.id);
-    return {
-      paymentId: duplicate.id,
-      usdAmount: duplicate.baseAmount,
-      sourceVoucherId: duplicate.sourceReceiptVoucherId,
-      destinationVoucherId: duplicate.destinationPaymentVoucherId,
-      unallocatedCredit: available.toFixed(2),
-      replayed: true,
-    };
-  }
+  if (duplicate) return replayedPaymentTx(tx, duplicate, input.relationshipId, fingerprint);
   const fresh = await activePaymentPairTx(tx, pair.id);
   await checkAccount(tx, fresh.sourceCompanyId, input.sourceReceiptAccount);
   await checkAccount(tx, fresh.destinationCompanyId, input.destinationPaymentAccount);

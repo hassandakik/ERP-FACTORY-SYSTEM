@@ -118,6 +118,12 @@ function normalizeDraftEdit(body: DraftEditBody, draft: FxWalletDraft): string |
   return null;
 }
 
+// Which voucher PATCH route the request came through.
+function draftMutationRoute(baseUrl: string): "optional" | "payment-receipt" | "other" {
+  if (baseUrl.endsWith("/optional")) return "optional";
+  return baseUrl.endsWith("/payment-receipt") ? "payment-receipt" : "other";
+}
+
 /**
  * Optional on/off for FX agent wallet payments on the voucher PATCH routes.
  *
@@ -133,11 +139,7 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
   const cid = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
   const id = Number(req.params.id);
   if (!cid || !Number.isSafeInteger(id) || id < 1) return next();
-  const route = req.baseUrl.endsWith("/optional")
-    ? "optional"
-    : req.baseUrl.endsWith("/payment-receipt")
-      ? "payment-receipt"
-      : "other";
+  const route = draftMutationRoute(req.baseUrl);
   const wantsOptional = req.body?.optional === true;
   try {
     const draft = await loadFxWalletDraft(cid, id);

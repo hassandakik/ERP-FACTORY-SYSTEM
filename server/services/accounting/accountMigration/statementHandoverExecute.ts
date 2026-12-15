@@ -23,6 +23,7 @@ import {
 import { previewStatementHandoverTx, type StatementHandoverInput } from "./statementHandoverPreview";
 import { recordFreightStatementHandoverTx } from "./statementHandoverFreight";
 import { relinkHandoverTx } from "./statementHandoverLinks";
+import { withOpeningLine } from "./statementHandoverOpeningLine";
 import { defined } from "@shared/defined";
 
 export const STATEMENT_HANDOVER_ACTION = "ACCOUNT_STATEMENT_HANDOVER";
@@ -245,16 +246,7 @@ export async function executeStatementHandoverTx(
     throw new AccountMigrationConflict("The clearing pair did not move by equal and opposite amounts.");
   }
   const successorCurrencies = currencyTotals(await liveLines(tx, dest, successor.id, successorCustomerId));
-  const expected = { ...d.perCurrency };
-  if (opening) {
-    const usd = expected.USD ?? { native: "0.00", base: "0.00", lines: 0 };
-    const add = toMoney(d.balance.masterOpening);
-    expected.USD = {
-      native: toMoney(usd.native).plus(add).toFixed(2),
-      base: toMoney(usd.base).plus(add).toFixed(2),
-      lines: usd.lines + 1,
-    };
-  }
+  const expected = withOpeningLine(d.perCurrency, opening ? d.balance.masterOpening : null);
   if (JSON.stringify(successorCurrencies) !== JSON.stringify(expected)) {
     throw new AccountMigrationConflict("Per-currency totals of the successor differ from the original statement.");
   }

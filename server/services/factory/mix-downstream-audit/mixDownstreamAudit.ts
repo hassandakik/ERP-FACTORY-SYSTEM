@@ -126,6 +126,23 @@ export function summarizePhase5MixDownstream(
   };
 }
 
+/** The report from one snapshot; each aggregate query returns exactly one row. */
+function summarizeSnapshot(
+  companyId: number,
+  batches: DbBatchLine[],
+  totals: DbBaleTotals | undefined,
+  ledger: DbLedgerState | undefined,
+  sales: DbSaleLinks | undefined
+): Phase5DownstreamReconciliation {
+  return summarizePhase5MixDownstream(
+    companyId,
+    batches,
+    defined(totals, "bale totals row"),
+    defined(ledger, "ledger state row"),
+    defined(sales, "sale links row")
+  );
+}
+
 /** All queries share one repeatable-read, tenant-scoped, strictly read-only snapshot. */
 export async function getPhase5MixDownstreamReconciliation(companyId: number): Promise<Phase5DownstreamReconciliation> {
   if (!Number.isSafeInteger(companyId) || companyId <= 0) throw new Error("Factory company is required");
@@ -205,13 +222,7 @@ export async function getPhase5MixDownstreamReconciliation(companyId: number): P
       )
     ).rows;
     if (batches.length > 50000) throw new Error("Phase 5 mix reconciliation exceeded safe batch bound");
-    const report = summarizePhase5MixDownstream(
-      companyId,
-      batches,
-      defined(totals, "bale totals row"),
-      defined(ledger, "ledger state row"),
-      defined(sales, "sale links row")
-    );
+    const report = summarizeSnapshot(companyId, batches, totals, ledger, sales);
     await client.query("COMMIT");
     open = false;
     return report;

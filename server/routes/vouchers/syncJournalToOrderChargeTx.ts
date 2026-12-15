@@ -5,6 +5,7 @@ import type { DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
 import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { recalculateOrderTotals } from "../factory/helpers/_helpers";
+import { journalCustomerLedgerCredits } from "./journalCustomerLedgerCredits";
 import { toMoney } from "../../lib/money";
 
 export const postingDependencies = createDatabasePostingDependencies();
@@ -26,17 +27,13 @@ export async function syncJournalToOrderChargeTx(
   voucherId: number,
   actor: { userId?: string | null; username?: string | null }
 ): Promise<void> {
-  const customerId = savedEntries.find((entry) => entry.customerId !== null)?.customerId;
-  if (customerId === null || customerId === undefined) return;
+  const journal = journalCustomerLedgerCredits(savedEntries);
+  if (!journal) return;
+  const { customerId } = journal;
 
-  const ledgerCreditEntries = savedEntries.filter(
-    (entry) => entry.ledgerAccountId !== null && entry.customerId === null && toMoney(entry.creditAmount).gt(0)
-  );
-
-  for (const ledgerEntry of ledgerCreditEntries) {
+  for (const ledgerEntry of journal.credits) {
     const newAmount = toMoney(ledgerEntry.creditAmount).toDecimalPlaces(2);
     const ledgerAccountId = ledgerEntry.ledgerAccountId;
-    if (ledgerAccountId === null) continue;
     if (!newAmount.gt(0)) continue;
 
     let matchingCharges: Array<{

@@ -60,6 +60,7 @@ import {
   planHashOf,
   type Executor,
   type LegacyLinePlan,
+  type LegacyRateSource,
   type LegacyRepairPlan,
   type LegacyRow,
   type ApplyFactoryFxRepairOptions,
@@ -75,6 +76,11 @@ export {
   type LegacyRepairPlan,
   type ApplyFactoryFxRepairOptions,
 } from "./factoryFxLegacyRepairHelpers";
+
+function datedRateSource(datedRate: Decimal | null, dated: FactoryFxRateOnDate | null): LegacyRateSource | null {
+  if (!datedRate || !dated) return null;
+  return dated.source === "manual" ? "dated-manual" : "dated-auto";
+}
 
 function classify(row: LegacyRow, dated: FactoryFxRateOnDate | null, useFixedHistoricalRates: boolean): LegacyLinePlan {
   const debit = toMoney(row.debit_amount ?? 0);
@@ -94,15 +100,7 @@ function classify(row: LegacyRow, dated: FactoryFxRateOnDate | null, useFixedHis
     voucherDate: row.voucher_date,
     currency: row.currency,
     rate: rate.toFixed(10),
-    rateSource: fixedRate
-      ? "approved-fixed"
-      : own
-        ? "line"
-        : datedRate && dated
-          ? dated.source === "manual"
-            ? "dated-manual"
-            : "dated-auto"
-          : null,
+    rateSource: fixedRate ? "approved-fixed" : own ? "line" : datedRateSource(datedRate, dated),
     rateEffectiveDate: datedRate && dated ? dated.effectiveDate : null,
     target: targetOf(row),
     side,

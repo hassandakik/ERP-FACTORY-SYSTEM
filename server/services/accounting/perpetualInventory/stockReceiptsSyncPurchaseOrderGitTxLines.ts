@@ -14,6 +14,22 @@ function cumulativeShare(total: Decimal, through: Decimal): Decimal {
   return through.gte(1) ? total : total.times(through).toDecimalPlaces(2);
 }
 
+/** The charges dated inside an offload's window, summed per ledger account. */
+function chargesByAccount(
+  charges: Array<{ ledger_account_id: number; voucher_date: string; amount: string }>,
+  window: (chargeDate: string) => boolean
+): Map<number, Decimal> {
+  const ownCharges = new Map<number, Decimal>();
+  for (const charge of charges) {
+    if (!window(charge.voucher_date)) continue;
+    ownCharges.set(
+      charge.ledger_account_id,
+      (ownCharges.get(charge.ledger_account_id) ?? zero()).plus(toMoney(charge.amount))
+    );
+  }
+  return ownCharges;
+}
+
 /** Each offload's stock-in lines from what it received, its share of transit and its own charges. */
 export async function stockInOffloadLinesTx(
   tx: DbTransaction,
@@ -54,14 +70,7 @@ export async function stockInOffloadLinesTx(
 
     const window = (chargeDate: string) =>
       (previousDate === null || chargeDate > previousDate) && (last || date === null || chargeDate <= date);
-    const ownCharges = new Map<number, Decimal>();
-    for (const charge of charges) {
-      if (!window(charge.voucher_date)) continue;
-      ownCharges.set(
-        charge.ledger_account_id,
-        (ownCharges.get(charge.ledger_account_id) ?? zero()).plus(toMoney(charge.amount))
-      );
-    }
+    const ownCharges = chargesByAccount(charges, window);
     previousDate = date ?? previousDate;
     const chargeTotal = [...ownCharges.values()].reduce((sum, amount) => sum.plus(amount), zero());
     const residual = value.minus(transit).minus(chargeTotal);

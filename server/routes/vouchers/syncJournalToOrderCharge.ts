@@ -5,6 +5,7 @@ import { recalculateOrderTotals } from "../factory/helpers/_helpers";
 import { customerBalances, customerOrderCharges, customerOrders } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
+import { journalCustomerLedgerCredits } from "./journalCustomerLedgerCredits";
 
 /**
  * Transaction-currency debit and credit totals of a journal request. Amounts
@@ -58,18 +59,13 @@ export async function syncJournalToOrderCharge(
   }>,
   voucherId?: number
 ) {
-  const customerId = savedEntries.find((e) => e.customerId !== null)?.customerId;
-  if (customerId === null || customerId === undefined) return;
+  const journal = journalCustomerLedgerCredits(savedEntries);
+  if (!journal || journal.credits.length === 0) return;
+  const { customerId } = journal;
 
-  const ledgerCrEntries = savedEntries.filter(
-    (e) => e.ledgerAccountId !== null && e.customerId === null && toMoney(e.creditAmount).greaterThan(0)
-  );
-  if (ledgerCrEntries.length === 0) return;
-
-  for (const ledgerEntry of ledgerCrEntries) {
+  for (const ledgerEntry of journal.credits) {
     const newAmount = toMoney(ledgerEntry.creditAmount);
     const ledgerAccountId = ledgerEntry.ledgerAccountId;
-    if (ledgerAccountId === null) continue;
     if (newAmount.lessThanOrEqualTo(0)) continue;
 
     let matchingCharges: { id: number; orderId: number; amount: string; chargeType: string }[] = [];

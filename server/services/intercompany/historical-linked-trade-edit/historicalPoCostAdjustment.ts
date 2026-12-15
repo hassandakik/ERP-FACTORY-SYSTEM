@@ -1,14 +1,20 @@
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { containerCharges, containers, intercompanyImportBatchContainers, purchaseOrders } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
-import { postErpVoucherTx, type ErpVoucherLine } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { MoneyDecimal, sumMoney } from "../../../lib/money";
 import { cents, fullPoCost, signedPair, requireCostEqual } from "../payment-core/tradeRevisionMath";
 import { readHistoricalFreightContext } from "../historicalFreightAccount";
-import type { TradeData, EditIdentity } from "../tradeSyncLoadTradeTx";
+import type { TradeData } from "../tradeSyncLoadTradeTx";
 import { prepareFreightReallocationTx, type HistoricalFreightPayerChange } from "../historicalFreightReallocation";
 import { normalizeFreightCreditor } from "@shared/historicalFreightReallocation";
+import {
+  historicalPostingTargets,
+  historicalVoucherPoster,
+  postHistoricalFreightTx,
+  postHistoricalResaleTx,
+  type HistoricalPostingInput,
+} from "./historicalPoCostAdjustmentPosting";
 
 export const historicalChargeFields = [
   "freight",
@@ -189,48 +195,19 @@ export async function applyHistoricalCostAdjustmentTx(
   tx: DbTransaction,
   data: TradeData,
   prepared: Prepared,
-  input: {
-    revisionId: number;
-    postingDate: string;
-    reason: string;
-    actor: EditIdentity;
-  }
+  input: HistoricalPostingInput
 ) {
-  const { plan, freight } = prepared,
-    p = data.policy,
+  const { plan } = prepared,
     source = data.source[0].po;
   const supplierDelta = cents(plan.supplierDelta),
     freightDelta = cents(plan.freightDelta),
     total = cents(plan.totalDelta);
   const sourceId = data.trade.sourceCompanyId,
     destId = data.trade.destinationCompanyId;
-  const purchase = p.sourcePurchaseAccountId,
-    receivable = p.sourceReceivableAccountId,
-    sales = p.sourceSalesAccountId,
-    cost = p.sourceCostAccountId;
-  const basis =
-    data.historicalReceiptBasis?.mode === "historical-periodic"
-      ? data.historicalReceiptBasis.accountId
-      : p.destinationGitAccountId;
-  if (!basis || !purchase || !receivable || !sales || !cost || !p.destinationSupplierId)
-    throw new Error("Verified historical posting targets required");
+  const targets = historicalPostingTargets(data),
+    purchase = targets.purchase;
   const vouchers: number[] = [];
-  const post = async (companyId: number, key: string, lines: ErpVoucherLine[]) => {
-    if (!lines.length) return;
-    const v = await postErpVoucherTx(tx, {
-      companyId,
-      voucherType: "Journal",
-      voucherDate: input.postingDate,
-      currency: "USD",
-      sourceModule: "INTERCOMPANY_CONTAINER",
-      description: "Linked PO adjustment " + data.physical.containerNumber + " — " + key,
-      source: { type: "ic-historical-cost-v" + prepared.evidence.version + "-" + key, id: input.revisionId },
-      actor: { userId: input.actor.actorUserId, reason: input.reason },
-      lines,
-    });
-    if (v.replayed) throw new Error("Historical revision posting already exists without its completed revision");
-    vouchers.push(v.voucher.id);
-  };
+  const post = historicalVoucherPoster(tx, data, prepared, input, vouchers);
   if (!supplierDelta.isZero())
     await post(
       sourceId,
@@ -242,57 +219,8 @@ export async function applyHistoricalCostAdjustmentTx(
         "External supplier cost adjustment"
       )
     );
-  if (prepared.evidence.version === 3) {
-    for (const leg of prepared.evidence.freightLegs)
-      await post(
-        sourceId,
-        "freight-" + leg.accountId,
-        signedPair(
-          { ledgerAccountId: purchase },
-          { ledgerAccountId: leg.accountId },
-          cents(leg.amount),
-          "Reviewed Properties freight creditor adjustment"
-        )
-      );
-  } else if (!freightDelta.isZero()) {
-    if (!freight.successorAccountId || !freight.handoverEventId)
-      throw new Error("Verified migrated freight creditor required");
-    const verified = await tx.execute<{ ok: boolean }>(
-      sql`SELECT public.properties_freight_handover_ok(${freight.handoverEventId},${data.trade.id},${freight.successorAccountId}) AS ok`
-    );
-    if (verified.rows[0]?.ok !== true) throw new Error("Freight creditor mapping changed");
-    await post(
-      sourceId,
-      "freight",
-      signedPair(
-        { ledgerAccountId: purchase },
-        { ledgerAccountId: freight.successorAccountId },
-        freightDelta,
-        "Migrated Properties freight creditor adjustment"
-      )
-    );
-  }
-  if (!total.isZero()) {
-    await post(
-      sourceId,
-      "resale",
-      signedPair({ ledgerAccountId: receivable }, { ledgerAccountId: sales }, total, "At-cost linked resale adjustment")
-    );
-    await post(sourceId, "net-cost", [
-      ...signedPair({ ledgerAccountId: cost }, { ledgerAccountId: purchase }, total, "Release revised cost"),
-      ...signedPair({ ledgerAccountId: sales }, { ledgerAccountId: cost }, total, "Net internal profit at cost"),
-    ]);
-    await post(
-      destId,
-      "destination",
-      signedPair(
-        { ledgerAccountId: basis },
-        { supplierId: p.destinationSupplierId },
-        total,
-        "Mirrored destination purchase adjustment"
-      )
-    );
-  }
+  await postHistoricalFreightTx(tx, data, prepared, post, { purchase, freightDelta });
+  await postHistoricalResaleTx(data, post, targets, total);
   const patch = { ...plan.after, itemsTotal: plan.goods, chargesEdited: true };
   await assertTransactionCompanyScope(tx, sourceId);
   await tx

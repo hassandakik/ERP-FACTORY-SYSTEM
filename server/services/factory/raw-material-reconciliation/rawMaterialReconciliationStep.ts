@@ -91,15 +91,12 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
   const exposureBySupplier = new Map<number, SupplierCurrencyExposureRow>();
   function bumpExposure(supplierId: number | null, currencyCode: string, nativeAmount: number, resolved: boolean) {
     if (!supplierId) return;
-    let row = exposureBySupplier.get(supplierId);
-    if (!row) {
-      row = {
-        supplierId,
-        supplierName: supplierNameById.get(supplierId) || "Unknown Supplier",
-        byCurrency: {},
-      };
-      exposureBySupplier.set(supplierId, row);
-    }
+    const row: SupplierCurrencyExposureRow = exposureBySupplier.get(supplierId) ?? {
+      supplierId,
+      supplierName: supplierNameById.get(supplierId) || "Unknown Supplier",
+      byCurrency: {},
+    };
+    exposureBySupplier.set(supplierId, row);
     if (!row.byCurrency[currencyCode]) {
       row.byCurrency[currencyCode] = { resolvedNative: 0, unresolvedNative: 0, unresolvedCount: 0 };
     }
@@ -174,17 +171,14 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
     }
   >();
   function getBalanceAcc(supplierId: number) {
-    let acc = balanceBySupplier.get(supplierId);
-    if (!acc) {
-      acc = {
-        grossNative: new Map(),
-        paymentsNative: new Map(),
-        usdGrossResolved: 0,
-        usdPayments: 0,
-        hasUnresolvedFx: false,
-      };
-      balanceBySupplier.set(supplierId, acc);
-    }
+    const acc = balanceBySupplier.get(supplierId) ?? {
+      grossNative: new Map<string, number>(),
+      paymentsNative: new Map<string, number>(),
+      usdGrossResolved: 0,
+      usdPayments: 0,
+      hasUnresolvedFx: false,
+    };
+    balanceBySupplier.set(supplierId, acc);
     return acc;
   }
   function addGross(supplierId: number | null, cc: string, nativeAmount: number, usdAmount: number | null) {

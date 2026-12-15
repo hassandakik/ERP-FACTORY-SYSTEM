@@ -74,6 +74,18 @@ const sendUploadedPdfInput = {
     .optional(),
 } satisfies RequestSchemas;
 
+// Why a generated invoice PDF must not be sent, or null when it looks sound.
+function invoicePdfProblem(pdfBuffer: Buffer | null | undefined, pageCount: number, itemCount: number) {
+  const pdfSize = pdfBuffer?.length ?? 0;
+  const validHeader = pdfBuffer && pdfBuffer.slice(0, 4).toString("ascii") === "%PDF";
+  const maxReasonablePages = Math.ceil(itemCount / 20) + 4;
+  if (!pdfBuffer || pdfSize < 1000 || !validHeader) return "PDF generation failed: invalid or empty PDF";
+  if (pageCount > maxReasonablePages) {
+    return `PDF page count (${pageCount}) is excessive for ${itemCount} items — aborting WhatsApp send`;
+  }
+  return null;
+}
+
 async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
   try {
@@ -155,16 +167,9 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
     });
 
     const pdfSize = pdfBuffer?.length ?? 0;
-    const validHeader = pdfBuffer && pdfBuffer.slice(0, 4).toString("ascii") === "%PDF";
-    const maxReasonablePages = Math.ceil(itemCount / 20) + 4;
-    if (!pdfBuffer || pdfSize < 1000 || !validHeader) {
-      res.status(500).json({ message: "PDF generation failed: invalid or empty PDF" });
-      return;
-    }
-    if (pageCount > maxReasonablePages) {
-      res.status(500).json({
-        message: `PDF page count (${pageCount}) is excessive for ${itemCount} items — aborting WhatsApp send`,
-      });
+    const pdfProblem = invoicePdfProblem(pdfBuffer, pageCount, itemCount);
+    if (pdfProblem || !pdfBuffer) {
+      res.status(500).json({ message: pdfProblem });
       return;
     }
 

@@ -34,6 +34,23 @@ import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import { defined } from "@shared/defined";
 
+// A standalone voucher's total_amount is always historical USD, including when
+// its user-facing header is entered in Kwacha.
+function historicalVoucherBaseTotal(totalAmount: string, headerCurrency: string, approvedHeaderRate: string | null) {
+  return headerCurrency === "ZMW"
+    ? new Decimal(totalAmount)
+        .div(new Decimal(defined(approvedHeaderRate, "approved ZMW voucher rate")))
+        .toDecimalPlaces(6)
+        .toFixed(6)
+    : totalAmount;
+}
+
+// The header rate stored on the voucher: the approved Kwacha rate, else the company's current rate.
+function storedHeaderRate(headerCurrency: string, approvedHeaderRate: string | null, exchangeRate: unknown) {
+  if (headerCurrency === "ZMW") return approvedHeaderRate ?? undefined;
+  return exchangeRate == null ? undefined : String(exchangeRate);
+}
+
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
  * look for order charges linked to that ledger account for that customer.
@@ -113,15 +130,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         headerCurrency,
         req.body.exchangeRate
       );
-      // A standalone voucher's total_amount is always historical USD,
-      // including when its user-facing header is entered in Kwacha.
-      const historicalBaseTotal =
-        headerCurrency === "ZMW"
-          ? new Decimal(totalAmount)
-              .div(new Decimal(defined(approvedHeaderRate, "approved ZMW voucher rate")))
-              .toDecimalPlaces(6)
-              .toFixed(6)
-          : totalAmount;
+      const historicalBaseTotal = historicalVoucherBaseTotal(totalAmount, headerCurrency, approvedHeaderRate);
       const voucher = await storage.createVoucher({
         companyId,
         voucherNumber: String(req.body.voucherNumber),
@@ -136,12 +145,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         locationId: Number.isInteger(req.body.locationId) ? req.body.locationId : undefined,
         locationName: textField(req.body.locationName),
         effectiveDate: textField(req.body.effectiveDate) ?? null,
-        exchangeRate:
-          headerCurrency === "ZMW"
-            ? (approvedHeaderRate ?? undefined)
-            : exchangeRate == null
-              ? undefined
-              : String(exchangeRate),
+        exchangeRate: storedHeaderRate(headerCurrency, approvedHeaderRate, exchangeRate),
         sourceModule: "ERP",
         postingSource: infrastructurePostingIdentity(
           "manual-voucher",

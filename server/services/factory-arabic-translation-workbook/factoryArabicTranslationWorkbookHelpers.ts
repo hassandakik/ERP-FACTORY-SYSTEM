@@ -109,7 +109,11 @@ export function cellText(cell: ExcelJS.Cell): string {
   if (["string", "number", "boolean"].includes(typeof value)) return clean(value);
   if (value instanceof Date) return value.toISOString();
   if (typeof value !== "object") return clean(value);
+  return objectCellText(value);
+}
 
+// Rich text, formula and hyperlink cells: their text, result or plain text.
+function objectCellText(value: Exclude<Extract<ExcelJS.CellValue, object>, Date>): string {
   if ("richText" in value && Array.isArray(value.richText)) {
     return value.richText
       .map((part) => (typeof part === "object" && part ? clean(part.text) : ""))

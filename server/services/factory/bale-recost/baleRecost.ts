@@ -41,6 +41,35 @@ export interface BaleRecostResult {
   plan: BaleRecostPlan;
 }
 
+/** The re-cost journal: WIP and finished goods against the factory revaluation account. */
+function recostJournalLines(totals: BaleRecostPlan["totals"], accounts: Map<string, number>) {
+  const wip = toMoney(totals.wipChange);
+  const finished = toMoney(totals.finishedChange);
+  const total = wip.plus(finished);
+  const zero = new MoneyDecimal(0);
+  const side = (amount: Decimal) => ({
+    debit: amount.isPositive() ? amount : zero,
+    credit: amount.isNegative() ? amount.negated() : zero,
+  });
+  return [
+    {
+      ledgerAccountId: defined(accounts.get("FACTORY_WIP"), "FACTORY_WIP system account"),
+      ...side(wip),
+      narration: "Open mixes re-costed in USD",
+    },
+    {
+      ledgerAccountId: defined(accounts.get("FACTORY_FINISHED_GOODS"), "FACTORY_FINISHED_GOODS system account"),
+      ...side(finished),
+      narration: "Unsold bales re-costed in USD",
+    },
+    {
+      ledgerAccountId: defined(accounts.get("FACTORY_REVALUATION"), "FACTORY_REVALUATION system account"),
+      ...side(total.negated()),
+      narration: "Factory stock revaluation: reviewed bale re-cost",
+    },
+  ];
+}
+
 /**
  * Applies the reviewed plan (see the module comment). Throws BaleRecostRefusal
  * when the plan changed or is empty, and the closed-period error when today is
@@ -117,19 +146,11 @@ export async function applyBaleRecost(
 
     let voucherId: number | null = null;
     if (plan.perpetual && !(await isSupplierPartnerCompany(tx, companyId))) {
-      const wip = toMoney(plan.totals.wipChange);
-      const finished = toMoney(plan.totals.finishedChange);
-      const total = wip.plus(finished);
-      const zero = new MoneyDecimal(0);
       const accounts = await systemAccountIdsTx(tx, companyId, [
         "FACTORY_WIP",
         "FACTORY_FINISHED_GOODS",
         "FACTORY_REVALUATION",
       ]);
-      const side = (amount: Decimal) => ({
-        debit: amount.isPositive() ? amount : zero,
-        credit: amount.isNegative() ? amount.negated() : zero,
-      });
       const number = factoryRecostVoucherNumber(companyId, run.id);
       voucherId = await postLinkedJournalTx(tx, {
         companyId,
@@ -137,23 +158,7 @@ export async function applyBaleRecost(
         voucherDate: date,
         description: ["Factory bale re-cost", number].join(" - "),
         identity: { sourceType: "factory-bale-recost", sourceId: run.id },
-        lines: [
-          {
-            ledgerAccountId: defined(accounts.get("FACTORY_WIP"), "FACTORY_WIP system account"),
-            ...side(wip),
-            narration: "Open mixes re-costed in USD",
-          },
-          {
-            ledgerAccountId: defined(accounts.get("FACTORY_FINISHED_GOODS"), "FACTORY_FINISHED_GOODS system account"),
-            ...side(finished),
-            narration: "Unsold bales re-costed in USD",
-          },
-          {
-            ledgerAccountId: defined(accounts.get("FACTORY_REVALUATION"), "FACTORY_REVALUATION system account"),
-            ...side(total.negated()),
-            narration: "Factory stock revaluation: reviewed bale re-cost",
-          },
-        ],
+        lines: recostJournalLines(plan.totals, accounts),
       });
       if (voucherId !== null) {
         await tx.execute(sql`UPDATE factory_bale_recost_runs SET voucher_id = ${voucherId} WHERE id = ${run.id}`);

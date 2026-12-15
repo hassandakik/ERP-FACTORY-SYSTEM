@@ -24,6 +24,8 @@ import {
   type NetPositionPartyOptions,
 } from "./netPositionPartiesHelpers";
 
+import { erpPayrollBalance } from "./netPositionPayrollBalance";
+
 export async function loadNetPositionPartyBalances(companyId: number, options: NetPositionPartyOptions) {
   const { asOf, codes } = options;
   const forUs: NetPositionPartyLine[] = [];
@@ -185,9 +187,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       } else {
         // A dated report must never use today's mutable payroll cache.
         // The balance engine has already applied the voucher cutoff and opening side.
-        const payrollBalance = options.canonicalErpPayroll
-          ? round2(value.negated().toNumber())
-          : round2(toMoney((party.id == null ? undefined : types.get(party.id))?.currentBalance).toNumber());
+        const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
         if (payrollBalance > 0) {
           onUs.push({
             name: party.name,

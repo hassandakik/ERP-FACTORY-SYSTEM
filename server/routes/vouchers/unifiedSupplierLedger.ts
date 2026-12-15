@@ -77,6 +77,18 @@ async function evidenceBroughtForward(supplierId: number, companyId: number, sta
   return toMoney(result.rows[0]?.net ?? 0);
 }
 
+function companiesById<T extends { id: number }>(rows: ReadonlyArray<T | null | undefined>): Map<number, T> {
+  const companyMap = new Map<number, T>();
+  for (const company of rows) if (company) companyMap.set(company.id, company);
+  return companyMap;
+}
+
+function byTransactionDate(a: SupplierStatementTransaction, b: SupplierStatementTransaction): number {
+  const dateA = a.date ? new Date(a.date).getTime() : 0;
+  const dateB = b.date ? new Date(b.date).getTime() : 0;
+  return dateA - dateB;
+}
+
 export async function buildUnifiedSupplierLedger(input: {
   supplierId: number;
   companyIds: readonly number[];
@@ -89,8 +101,7 @@ export async function buildUnifiedSupplierLedger(input: {
     storage.getSupplierById(supplierId),
     Promise.all(companyIds.map((companyId) => storage.getCompanyById(companyId))),
   ]);
-  const companyMap = new Map<number, NonNullable<(typeof companyRows)[number]>>();
-  for (const company of companyRows) if (company) companyMap.set(company.id, company);
+  const companyMap = companiesById(companyRows);
 
   const transactions: SupplierStatementTransaction[] = [];
   let opening = new MoneyDecimal(0);
@@ -135,11 +146,7 @@ export async function buildUnifiedSupplierLedger(input: {
   }
 
   // Oldest first for the running balance.
-  transactions.sort((a, b) => {
-    const dateA = a.date ? new Date(a.date).getTime() : 0;
-    const dateB = b.date ? new Date(b.date).getTime() : 0;
-    return dateA - dateB;
-  });
+  transactions.sort(byTransactionDate);
 
   const result: SupplierStatementRow[] = [];
   if (!opening.isZero()) {

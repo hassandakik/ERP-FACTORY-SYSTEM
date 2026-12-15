@@ -30,6 +30,105 @@ function records<T>(value: unknown): T[] {
   throw new Error("Linked journal evidence query did not return rows");
 }
 
+function assertLinkedChargeEvidence(charges: unknown): asserts charges is Plan["charges"] {
+  if (
+    !Array.isArray(charges) ||
+    charges.length > 100 ||
+    charges.some(
+      (c) =>
+        !c ||
+        typeof c !== "object" ||
+        typeof c.kind !== "string" ||
+        typeof c.amount !== "string" ||
+        !Number.isSafeInteger(c.creditAccountId) ||
+        c.creditAccountId <= 0
+    )
+  ) {
+    throw new Error("Malformed linked charge evidence");
+  }
+}
+
+async function linkedJournalTx(
+  tx: CompanyScopedTransaction,
+  companyId: number,
+  voucherId: number | null,
+  kind: string,
+  expected: { date: string; sourceId: string; allowedCompensationId: number | null }
+) {
+  if (voucherId === null) return null;
+  const headers = records<JournalHeader>(
+    await tx.execute(sql`
+    SELECT v.id, v.company_id AS "companyId", COALESCE(v.effective_date,v.voucher_date)::text AS date,
+      v.total_amount::text AS total, v.voucher_type AS type, v.currency, v.source_module AS "sourceModule", v.description,
+      (v.deleted_at IS NULL AND NOT v.optional AND NOT v.is_hidden AND v.posted_by_engine
+        AND v.voucher_date=${expected.date}::date AND COALESCE(v.exchange_rate,1)=1
+        AND v.reversal_of_voucher_id IS NULL
+        AND NOT EXISTS(SELECT 1 FROM public.vouchers rev WHERE rev.company_id=v.company_id AND rev.reversal_of_voucher_id=v.id)
+        AND NOT EXISTS(SELECT 1 FROM public.accounting_posting_requests p
+          WHERE p.company_id=v.company_id AND p.source_type='ic-linked-receipt-compensation'
+            AND p.source_id LIKE (v.id::text || ':%')
+            AND p.voucher_id IS DISTINCT FROM ${expected.allowedCompensationId}::int)
+      ) AS available
+    FROM public.vouchers v
+    JOIN public.accounting_posting_requests p ON p.voucher_id=v.id AND p.company_id=v.company_id
+      AND p.source_type=${kind} AND p.source_id=${expected.sourceId}
+      AND p.idempotency_key=${kind + ":" + expected.sourceId}
+    WHERE v.company_id=${companyId} AND v.id=${voucherId}
+    FOR UPDATE OF v
+  `)
+  );
+  if (headers.length !== 1) throw new Error("Original linked voucher posting cannot be verified");
+  const lines = records<JournalLine>(
+    await tx.execute(sql`
+    SELECT v.ledger_account_id AS "ledgerAccountId", a.code, a.account_type AS "accountType",
+      COALESCE(v.debit_amount,0)::numeric(20,2)::text AS debit, COALESCE(v.credit_amount,0)::numeric(20,2)::text AS credit,
+      v.company_id AS "companyId", (a.active AND a.deleted_at IS NULL) AS active, v.narration,
+      (v.ledger_account_id IS NOT NULL AND a.id IS NOT NULL AND v.bank_account_id IS NULL AND
+        v.fixed_asset_id IS NULL AND v.supplier_id IS NULL AND v.employee_id IS NULL AND
+        v.customer_id IS NULL AND v.factory_supplier_id IS NULL AND
+        v.transaction_currency='USD' AND v.historical_exchange_rate=1 AND v.rate_convention='IDENTITY' AND
+        v.transaction_debit_amount=COALESCE(v.debit_amount,0) AND v.transaction_credit_amount=COALESCE(v.credit_amount,0) AND
+        v.base_debit_amount=COALESCE(v.debit_amount,0) AND v.base_credit_amount=COALESCE(v.credit_amount,0)
+      ) AS "ledgerOnly"
+    FROM public.voucher_entries v JOIN public.ledger_accounts a ON a.id=v.ledger_account_id AND a.company_id=v.company_id
+    WHERE v.voucher_id=${voucherId} AND v.company_id=${companyId}
+    ORDER BY v.id
+    FOR UPDATE OF v,a
+  `)
+  );
+  const candidate = { ...headers[0], lines };
+  // Count all visible destination lines; a non-ledger line must not disappear from the proof.
+  const [count] = records<{ n: number }>(
+    await tx.execute(sql`
+    SELECT count(*)::int AS n FROM public.voucher_entries WHERE voucher_id=${voucherId} AND company_id=${companyId}
+  `)
+  );
+  if (count?.n !== lines.length) throw new Error("Original linked voucher has unsupported posting targets");
+  return candidate;
+}
+
+function linkedLocalSteps(receipt: Receipt, split: { position: number; voucherId: number }[]) {
+  return split.length
+    ? split.map((row) => ({
+        key: "local" as const,
+        position: row.position,
+        id: row.voucherId as number | null,
+        source: "ic-linked-local-offload-charge",
+        sourceId: `${receipt.tradeId}:${row.position}${receipt.chargeGeneration ? ":" + receipt.chargeGeneration : ""}`,
+      }))
+    : receipt.localVoucherId === null
+      ? []
+      : [
+          {
+            key: "local" as const,
+            position: 0,
+            id: receipt.localVoucherId as number | null,
+            source: "ic-linked-local-offload-charges",
+            sourceId: String(receipt.tradeId),
+          },
+        ];
+}
+
 export async function loadLinkedReceiptCorrectionJournalsTx(
   tx: CompanyScopedTransaction,
   request: { companyId: number; receiptId: number },
@@ -72,81 +171,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
   );
   if (found.length !== 1) throw new Error("Linked receipt has no verified original accounting evidence");
   const receipt = found[0];
-  if (
-    !Array.isArray(receipt.charges) ||
-    receipt.charges.length > 100 ||
-    receipt.charges.some(
-      (c) =>
-        !c ||
-        typeof c !== "object" ||
-        typeof c.kind !== "string" ||
-        typeof c.amount !== "string" ||
-        !Number.isSafeInteger(c.creditAccountId) ||
-        c.creditAccountId <= 0
-    )
-  ) {
-    throw new Error("Malformed linked charge evidence");
-  }
-  async function journal(
-    voucherId: number | null,
-    kind: string,
-    expected = {
-      date: receipt.date,
-      sourceId: String(receipt.tradeId),
-      allowedCompensationId: null as number | null,
-    }
-  ) {
-    if (voucherId === null) return null;
-    const headers = records<JournalHeader>(
-      await tx.execute(sql`
-      SELECT v.id, v.company_id AS "companyId", COALESCE(v.effective_date,v.voucher_date)::text AS date,
-        v.total_amount::text AS total, v.voucher_type AS type, v.currency, v.source_module AS "sourceModule", v.description,
-        (v.deleted_at IS NULL AND NOT v.optional AND NOT v.is_hidden AND v.posted_by_engine
-          AND v.voucher_date=${expected.date}::date AND COALESCE(v.exchange_rate,1)=1
-          AND v.reversal_of_voucher_id IS NULL
-          AND NOT EXISTS(SELECT 1 FROM public.vouchers rev WHERE rev.company_id=v.company_id AND rev.reversal_of_voucher_id=v.id)
-          AND NOT EXISTS(SELECT 1 FROM public.accounting_posting_requests p
-            WHERE p.company_id=v.company_id AND p.source_type='ic-linked-receipt-compensation'
-              AND p.source_id LIKE (v.id::text || ':%')
-              AND p.voucher_id IS DISTINCT FROM ${expected.allowedCompensationId}::int)
-        ) AS available
-      FROM public.vouchers v
-      JOIN public.accounting_posting_requests p ON p.voucher_id=v.id AND p.company_id=v.company_id
-        AND p.source_type=${kind} AND p.source_id=${expected.sourceId}
-        AND p.idempotency_key=${kind + ":" + expected.sourceId}
-      WHERE v.company_id=${companyId} AND v.id=${voucherId}
-      FOR UPDATE OF v
-    `)
-    );
-    if (headers.length !== 1) throw new Error("Original linked voucher posting cannot be verified");
-    const lines = records<JournalLine>(
-      await tx.execute(sql`
-      SELECT v.ledger_account_id AS "ledgerAccountId", a.code, a.account_type AS "accountType",
-        COALESCE(v.debit_amount,0)::numeric(20,2)::text AS debit, COALESCE(v.credit_amount,0)::numeric(20,2)::text AS credit,
-        v.company_id AS "companyId", (a.active AND a.deleted_at IS NULL) AS active, v.narration,
-        (v.ledger_account_id IS NOT NULL AND a.id IS NOT NULL AND v.bank_account_id IS NULL AND
-          v.fixed_asset_id IS NULL AND v.supplier_id IS NULL AND v.employee_id IS NULL AND
-          v.customer_id IS NULL AND v.factory_supplier_id IS NULL AND
-          v.transaction_currency='USD' AND v.historical_exchange_rate=1 AND v.rate_convention='IDENTITY' AND
-          v.transaction_debit_amount=COALESCE(v.debit_amount,0) AND v.transaction_credit_amount=COALESCE(v.credit_amount,0) AND
-          v.base_debit_amount=COALESCE(v.debit_amount,0) AND v.base_credit_amount=COALESCE(v.credit_amount,0)
-        ) AS "ledgerOnly"
-      FROM public.voucher_entries v JOIN public.ledger_accounts a ON a.id=v.ledger_account_id AND a.company_id=v.company_id
-      WHERE v.voucher_id=${voucherId} AND v.company_id=${companyId}
-      ORDER BY v.id
-      FOR UPDATE OF v,a
-    `)
-    );
-    const candidate = { ...headers[0], lines };
-    // Count all visible destination lines; a non-ledger line must not disappear from the proof.
-    const [count] = records<{ n: number }>(
-      await tx.execute(sql`
-      SELECT count(*)::int AS n FROM public.voucher_entries WHERE voucher_id=${voucherId} AND company_id=${companyId}
-    `)
-    );
-    if (count?.n !== lines.length) throw new Error("Original linked voucher has unsupported posting targets");
-    return candidate;
-  }
+  assertLinkedChargeEvidence(receipt.charges);
   // One Payment per local charge (by position), or the receipt's single legacy journal.
   const split = records<{ position: number; voucherId: number }>(
     await tx.execute(sql`
@@ -156,25 +181,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     ORDER BY c.position
   `)
   ).map((row) => ({ position: Number(row.position), voucherId: Number(row.voucherId) }));
-  const localSteps = split.length
-    ? split.map((row) => ({
-        key: "local" as const,
-        position: row.position,
-        id: row.voucherId as number | null,
-        source: "ic-linked-local-offload-charge",
-        sourceId: `${receipt.tradeId}:${row.position}${receipt.chargeGeneration ? ":" + receipt.chargeGeneration : ""}`,
-      }))
-    : receipt.localVoucherId === null
-      ? []
-      : [
-          {
-            key: "local" as const,
-            position: 0,
-            id: receipt.localVoucherId as number | null,
-            source: "ic-linked-local-offload-charges",
-            sourceId: String(receipt.tradeId),
-          },
-        ];
+  const localSteps = linkedLocalSteps(receipt, split);
   // Lock linked vouchers in id order to avoid inconsistent lock ordering.
   const steps = [
     {
@@ -186,8 +193,8 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     },
     ...localSteps,
   ].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
-  let receiptDoc: Awaited<ReturnType<typeof journal>> = null;
-  const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof journal>>>>();
+  let receiptDoc: Awaited<ReturnType<typeof linkedJournalTx>> = null;
+  const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof linkedJournalTx>>>>();
   for (const step of steps) {
     const match = suspension?.journals.find((row) => row.originalVoucherId === step.id);
     if (
@@ -199,7 +206,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
         match.replacementVoucherId !== null)
     )
       throw new Error("Missing suspension journal chain");
-    const doc = await journal(step.id, step.source, {
+    const doc = await linkedJournalTx(tx, companyId, step.id, step.source, {
       date: receipt.date,
       sourceId: step.sourceId,
       allowedCompensationId: match?.compensationVoucherId ?? null,
@@ -243,7 +250,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
         "suspension journal"
       );
       const id = match.compensationVoucherId;
-      const compensation = await journal(id, "ic-linked-receipt-compensation", {
+      const compensation = await linkedJournalTx(tx, companyId, id, "ic-linked-receipt-compensation", {
         date: suspension.correctionDate,
         sourceId: `${original.id}:${request.receiptId}:2`,
         allowedCompensationId: null,

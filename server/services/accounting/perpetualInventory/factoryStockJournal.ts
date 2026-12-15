@@ -46,6 +46,7 @@ import { db } from "../../../db";
 import { isClosedPeriodError } from "../../../lib/closedPeriodError";
 import { logger } from "../../../lib/logger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { spreadByShare } from "./factoryStockJournalShares";
 import { companyClosedThrough, isDateInClosedPeriod, runInCompanyPostingScope } from "../scheduledPostingScope";
 import { systemAccountIdsTx, type LinkedJournalLine } from "./linkedJournal";
 import {
@@ -227,16 +228,7 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
       add(importCostAccountId, rest);
       continue;
     }
-    // Spread by share; the last account takes the rounding remainder.
-    let allocated: Decimal = new MoneyDecimal(0);
-    expensed.forEach((row, index) => {
-      const share =
-        index === expensed.length - 1
-          ? rest.minus(allocated)
-          : rest.times(toMoney(row.amount)).dividedBy(total).toDecimalPlaces(2);
-      allocated = allocated.plus(share);
-      add(row.ledger_account_id, share);
-    });
+    spreadByShare(expensed, rest, total, add);
   }
   return receiptCreditLines(credits, transitAccountId);
 }

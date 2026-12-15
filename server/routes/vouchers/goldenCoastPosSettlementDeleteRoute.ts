@@ -74,6 +74,17 @@ async function currentCompanySettlementMarkers(companyId: number, clientSaleId?:
     .filter((row) => !clientSaleId || isExactClientPrefix(row.sourceId, clientSaleId));
 }
 
+function sourceSaleAnchor(markers: SettlementMarker[], clientSaleId: string) {
+  return (
+    markers
+      .map((marker) => ({ marker, parsed: parseSettlementSourceId(marker.sourceId) }))
+      // Any surviving settlement marker proves the source-sale lifecycle.
+      // This matters after an admin has already removed the cash pair and
+      // only a payable reclassification marker remains.
+      .find((item) => item.parsed?.clientSaleId === clientSaleId) ?? null
+  );
+}
+
 async function handleGoldenCoastPosDelete(req: Request, res: Response, next: NextFunction): Promise<void> {
   const startedAt = Date.now();
   const voucherId = Number(req.params.id);
@@ -118,14 +129,7 @@ async function handleGoldenCoastPosDelete(req: Request, res: Response, next: Nex
     );
     const selectedMarker = currentMarkers.find((marker) => marker.voucherId === voucherId) ?? null;
     const selectedMarkerSource = selectedMarker ? parseSettlementSourceId(selectedMarker.sourceId) : null;
-    const sourceAnchor = sourceSaleCandidate
-      ? (currentMarkers
-          .map((marker) => ({ marker, parsed: parseSettlementSourceId(marker.sourceId) }))
-          // Any surviving settlement marker proves the source-sale lifecycle.
-          // This matters after an admin has already removed the cash pair and
-          // only a payable reclassification marker remains.
-          .find((item) => item.parsed?.clientSaleId === possibleSourceClientSaleId) ?? null)
-      : null;
+    const sourceAnchor = sourceSaleCandidate ? sourceSaleAnchor(currentMarkers, possibleSourceClientSaleId) : null;
 
     const manualCashTransferDelete = Boolean(selectedMarkerSource && isCashTransferRole(selectedMarkerSource.role));
     const sourcePosDelete = Boolean(sourceSaleCandidate && sourceAnchor);

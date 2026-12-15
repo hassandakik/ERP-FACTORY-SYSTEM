@@ -12,9 +12,22 @@ import {
   stockEntryBaleCost,
 } from "../bale-cost-basis/baleCostBasis";
 import { resolveMixSourcePricingBasis } from "../mixSourcePricingBasis";
-import { fixed, type BaleRecostPlan, type RecostBaleLine, type RecostMixLine } from "./baleRecostTypes";
+import { fixed, type BaleRecostPlan, type RecostBaleLine, type RecostMixLine, type SourceRow } from "./baleRecostTypes";
 import { loadBaleRecostInputs } from "./loadBaleRecostInputs";
 import { defined } from "@shared/defined";
+
+/** Each source of a valued mix at its resolved USD rate. */
+function recostSourceLines(sources: SourceRow[], sourceRate: Map<number, Decimal | null>) {
+  return sources.map((source) => {
+    const newRate = defined(sourceRate.get(source.id), "mix source USD rate");
+    return {
+      id: source.id,
+      oldCostPerKg: fixed(toMoney(source.cost_per_kg)),
+      newCostPerKg: fixed(newRate),
+      newTotalCost: fixed(toMoney(source.weight_kg).times(newRate)),
+    };
+  });
+}
 
 /** The plan, computed inside `tx` (read-only). */
 export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Promise<BaleRecostPlan> {
@@ -70,15 +83,7 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
       unvalued.push({ source: "factory_mix_batches", id: mixId, reason: "a source has no USD rate" });
       continue;
     }
-    const sources = (sourcesByMix.get(mixId) ?? []).map((source) => {
-      const newRate = defined(sourceRate.get(source.id), "mix source USD rate");
-      return {
-        id: source.id,
-        oldCostPerKg: fixed(toMoney(source.cost_per_kg)),
-        newCostPerKg: fixed(newRate),
-        newTotalCost: fixed(toMoney(source.weight_kg).times(newRate)),
-      };
-    });
+    const sources = recostSourceLines(sourcesByMix.get(mixId) ?? [], sourceRate);
     const oldRate = toMoney(mix.cost_per_kg);
     const sourcesChange = sources.some((source) => source.oldCostPerKg !== source.newCostPerKg);
     if (fixed(oldRate) === fixed(rate) && !sourcesChange) continue;

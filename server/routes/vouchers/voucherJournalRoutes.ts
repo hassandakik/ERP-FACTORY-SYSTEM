@@ -49,6 +49,21 @@ export function registerVoucherJournalRoutes(app: Express) {
   registerVoucherJournalEditRoutes(app);
 }
 
+// Only a posted Kwacha voucher locks its currency and rate on edit; the
+// existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
+function journalEditCurrency(
+  priorVoucher: { currency: string | null; exchangeRate: string | null },
+  currency: string | null | undefined,
+  exchangeRate: string | number | null | undefined
+) {
+  const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
+  const vCurrencyPatch = priorIsZmw ? "ZMW" : (currency as string | undefined) || "USD";
+  const vRateRawPatch = priorIsZmw
+    ? String(priorVoucher.exchangeRate)
+    : (exchangeRate as string | number | undefined) || null;
+  return { vCurrencyPatch, vRateRawPatch };
+}
+
 function registerVoucherJournalEditRoutes(app: Express) {
   // Update Journal voucher with all entries in one batch
   app.patch(
@@ -74,13 +89,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
           mainAccountTypePatch,
           priorVoucher,
         } = await validateJournalVoucherEdit({ userId: _uid, companyId: _cid, idParam: req.params.id, body: req.body });
-        // Only a posted Kwacha voucher locks its currency and rate on edit; the
-        // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
-        const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
-        const vCurrencyPatch = priorIsZmw ? "ZMW" : (currency as string | undefined) || "USD";
-        const vRateRawPatch = priorIsZmw
-          ? String(priorVoucher.exchangeRate)
-          : (exchangeRate as string | number | undefined) || null;
+        const { vCurrencyPatch, vRateRawPatch } = journalEditCurrency(priorVoucher, currency, exchangeRate);
         const cfaPerUsdPatch = journalRate(vCurrencyPatch, vRateRawPatch);
 
         // Calculate total debits and credits in transaction currency

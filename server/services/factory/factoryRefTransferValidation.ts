@@ -7,13 +7,19 @@ import {
 } from "@shared/factoryRefStockTransfer";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
-import { toMoney } from "../../lib/money";
 import { committedFactoryBaleIds } from "./shared/factoryBaleCommitments";
+import {
+  baleItemCodes,
+  baleItemCoder,
+  groupBy,
+  markInventoryShortfalls,
+  stockItemDemand,
+  transferCandidate,
+  transferLocations,
+  type TransferCandidate,
+} from "./factoryRefTransferValidationRows";
 
-export type TransferCandidate = FactoryTransferRow & {
-  stockItemId?: number;
-  updatedAt?: string;
-};
+export type { TransferCandidate };
 export interface TransferValidation {
   source: { id: number; name: string };
   destination: { id: number; name: string };
@@ -29,6 +35,26 @@ export function publicTransferRow({
   error,
 }: TransferCandidate): FactoryTransferRow {
   return { reference, baleId, articleCode, productName, weightKg, error };
+}
+
+/** The live catalogue products of the bales (none when no bale names one). */
+async function loadBaleProductsTx(tx: DbTransaction, companyId: number, productIds: number[]) {
+  return productIds.length
+    ? await tx
+        .select({
+          id: factoryBaleProducts.id,
+          articleCode: factoryBaleProducts.articleCode,
+          code: factoryBaleProducts.code,
+        })
+        .from(factoryBaleProducts)
+        .where(
+          and(
+            eq(factoryBaleProducts.companyId, companyId),
+            inArray(factoryBaleProducts.id, productIds),
+            isNull(factoryBaleProducts.deletedAt)
+          )
+        )
+    : [];
 }
 
 /** Re-run this inside the posting transaction, after taking the factory loading
@@ -56,9 +82,7 @@ export async function validateFactoryRefTransfer(
     )
     .orderBy(asc(locations.id));
   const owned = lock ? await locationQuery.for("share") : await locationQuery;
-  const source = owned.find((location) => location.id === sourceLocationId);
-  const destination = owned.find((location) => location.id === destinationLocationId);
-  if (!source || !destination) throw new HttpError(400, "Select active locations within this factory company.");
+  const { source, destination } = transferLocations(owned, sourceLocationId, destinationLocationId);
 
   const refs = [...new Set(input.references.map(factoryTransferRef))];
   const baleQuery = tx
@@ -87,84 +111,27 @@ export async function validateFactoryRefTransfer(
   const bales = lock ? await baleQuery.for("update") : await baleQuery;
   const ids = bales.map((bale) => bale.id);
   const productIds = [...new Set(bales.flatMap((bale) => (bale.productId === null ? [] : [bale.productId])))];
-  const products = productIds.length
-    ? await tx
-        .select({
-          id: factoryBaleProducts.id,
-          articleCode: factoryBaleProducts.articleCode,
-          code: factoryBaleProducts.code,
-        })
-        .from(factoryBaleProducts)
-        .where(
-          and(
-            eq(factoryBaleProducts.companyId, companyId),
-            inArray(factoryBaleProducts.id, productIds),
-            isNull(factoryBaleProducts.deletedAt)
-          )
-        )
-    : [];
-  const productMap = new Map(products.map((product) => [product.id, product]));
-  const itemCode = (bale: (typeof bales)[number]) => {
-    const product = bale.productId === null ? null : productMap.get(bale.productId);
-    return bale.productId === null ? bale.articleCode || bale.baleCode : product?.articleCode || product?.code;
-  };
-  const codes = [
-    ...new Set(
-      bales.flatMap((bale) => {
-        const code = itemCode(bale);
-        return code ? [code] : [];
-      })
-    ),
-  ];
+  const products = await loadBaleProductsTx(tx, companyId, productIds);
+  const itemCode = baleItemCoder(products);
+  const codes = baleItemCodes(bales, itemCode);
   const items = codes.length
     ? await tx
         .select({ id: stockItems.id, code: stockItems.code })
         .from(stockItems)
         .where(and(eq(stockItems.companyId, companyId), eq(stockItems.active, true), inArray(stockItems.code, codes)))
     : [];
-  const byCode = new Map<string, number[]>();
-  for (const item of items) byCode.set(item.code, [...(byCode.get(item.code) ?? []), item.id]);
+  const byCode = new Map(
+    [...groupBy(items, (item) => item.code)].map(([code, group]) => [code, group.map((item) => item.id)])
+  );
 
   const reserved = await committedFactoryBaleIds(tx, companyId, ids);
 
-  const byRef = new Map<string, typeof bales>();
-  for (const bale of bales) {
-    const key = factoryTransferRef(bale.referenceNumber);
-    byRef.set(key, [...(byRef.get(key) ?? []), bale]);
-  }
-  const seen = new Set<string>();
-  const rows: TransferCandidate[] = input.references.map((raw) => {
-    const reference = factoryTransferRef(raw);
-    if (seen.has(reference)) return { reference, error: "Duplicate REF code" };
-    seen.add(reference);
-    const matches = byRef.get(reference) ?? [];
-    if (!matches.length)
-      return { reference, error: "Factory bale REF not found (independent REF SACs are not supported)" };
-    if (matches.length !== 1) return { reference, error: "Ambiguous REF code" };
-    const bale = matches[0];
-    const row: TransferCandidate = {
-      reference: bale.referenceNumber,
-      baleId: bale.id,
-      articleCode: bale.articleCode,
-      productName: bale.productName,
-      weightKg: bale.weightKg,
-      updatedAt: bale.updatedAt.toISOString(),
-    };
-    if (bale.deletedAt || bale.status !== "IN_STOCK") return { ...row, error: "Unavailable: " + bale.status };
-    if (bale.locationId !== sourceLocationId) return { ...row, error: "Wrong source location" };
-    if (reserved.has(bale.id)) return { ...row, error: "Bale is allocated to a customer loading" };
-    if (bale.quantity !== 1) return { ...row, error: "Not an individually tracked one-unit bale" };
-    const mapped = byCode.get(itemCode(bale) ?? "") ?? [];
-    if (mapped.length !== 1) return { ...row, error: "Missing or ambiguous linked inventory item" };
-    return { ...row, stockItemId: mapped[0] };
-  });
+  const byRef = groupBy(bales, (bale) => factoryTransferRef(bale.referenceNumber));
+  const context = { seen: new Set<string>(), byRef, reserved, byCode, itemCode, sourceLocationId };
+  const rows: TransferCandidate[] = input.references.map((raw) => transferCandidate(raw, context));
 
   // Check aggregate SKU demand rather than each row in isolation.
-  const counts = new Map<number, number>();
-  for (const row of rows)
-    if (!row.error && row.stockItemId) {
-      counts.set(row.stockItemId, (counts.get(row.stockItemId) ?? 0) + 1);
-    }
+  const counts = stockItemDemand(rows);
   const inventoryQuery = counts.size
     ? tx
         .select({
@@ -183,16 +150,6 @@ export async function validateFactoryRefTransfer(
         .orderBy(asc(inventory.stockItemId), asc(inventory.locationId))
     : null;
   const balances = inventoryQuery ? (lock ? await inventoryQuery.for("update") : await inventoryQuery) : [];
-  const balance = new Map(balances.map((item) => [item.stockItemId + ":" + item.locationId, toMoney(item.quantity)]));
-  for (const row of rows) {
-    if (row.error || !row.stockItemId) continue;
-    const available = balance.get(row.stockItemId + ":" + sourceLocationId);
-    const incoming = balance.get(row.stockItemId + ":" + destinationLocationId);
-    if (!available || available.lt(counts.get(row.stockItemId) ?? 0)) {
-      row.error = "Insufficient linked source inventory for this product";
-    } else if (incoming?.isNegative()) {
-      row.error = "Destination inventory has a shortage; reconcile before transferring";
-    }
-  }
+  markInventoryShortfalls(rows, balances, counts, { sourceLocationId, destinationLocationId });
   return { source, destination, rows };
 }

@@ -27,6 +27,27 @@ export interface HistoricalInventorySnapshot {
   warnings: string[];
 }
 
+/** The CONSUME events of the mix sources that drew on a known raw-stock key. */
+function consumeEvents(
+  sources: Array<{ key: string | null; day: string; recorded_at: string; stable_id: number; kg: string }>
+): Event[] {
+  return sources.flatMap((r) =>
+    r.key == null
+      ? []
+      : [
+          {
+            key: r.key,
+            kind: "CONSUME" as const,
+            day: r.day,
+            recordedAt: r.recorded_at,
+            stableId: Number(r.stable_id),
+            kg: r.kg,
+            usdRate: null,
+          },
+        ]
+  );
+}
+
 /**
  * Record-time and business-time filters apply to every individual receipt,
  * ADD/DEDUCT, and mix source. The cumulative factory_raw_stock.used_kg and
@@ -186,21 +207,7 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
       usdRate: r.usd_rate,
       basis: r.basis,
     })),
-    ...sources.flatMap((r) =>
-      r.key == null
-        ? []
-        : [
-            {
-              key: r.key,
-              kind: "CONSUME" as const,
-              day: r.day,
-              recordedAt: r.recorded_at,
-              stableId: Number(r.stable_id),
-              kg: r.kg,
-              usdRate: null,
-            },
-          ]
-    ),
+    ...consumeEvents(sources),
   ];
   const replay = replayHistoricalRawEvents(events);
   const warnings = new Set(replay.warnings);

@@ -1,33 +1,19 @@
-import { LinkedReceiptCorrectionBlocked } from "./LinkedReceiptCorrectionBlocked";
 import type { DbTransaction } from "../../db";
 import {
   suspendPeriodicLinkedReceiptStockTx,
   restorePeriodicLinkedReceiptStockTx,
-  type PeriodicHoldStock,
 } from "./periodicLinkedReceiptStockHoldTx";
 import { sql } from "drizzle-orm";
 import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
 import { linkedReceiptEffectiveSql } from "./linkedReceiptEffectiveSql";
-
-type Current = {
-  tradeId: number;
-  relationshipId: number;
-  sourceCompanyId: number;
-  containerId: number;
-  originalPostingDate: string;
-  locationId: number;
-  basis: string;
-  state: "active" | "suspended";
-  version: number;
-  hold: boolean;
-  postingDate: string | null;
-  heldPostingDate: string | null;
-  localChargeVoucherId: number | null;
-  chargeGeneration: string | null;
-  chargedExcelReceipt: boolean;
-  heldOptionalVoucherIds: unknown;
-  stockHold: { stockApplied?: boolean; stockDay?: string; stock?: PeriodicHoldStock[] } | null;
-};
+import {
+  assertHoldReason,
+  assertHoldStateCurrent,
+  assertRestorableHold,
+  holdBasics,
+  suspendHoldAllowed,
+  type Current,
+} from "./holdLinkedReceiptState";
 
 function rowsOf<T>(result: unknown): T[] {
   if (result && typeof result === "object" && "rows" in result && Array.isArray(result.rows)) return result.rows as T[];
@@ -76,6 +62,39 @@ export async function loadLinkedReceiptHoldStateTx(
   return { ...found[0], version: Number(found[0].version) };
 }
 
+// Local charge vouchers follow the hold: optional while suspended, posted
+// again on restore. Only vouchers this hold made optional are flipped back.
+// Generic voucher editors refuse intercompany vouchers; this dedicated linked
+// workflow flips only this receipt's own local charge voucher, inside an open
+// period, and records the voucher ids in the immutable lifecycle event.
+async function flipLocalChargeVouchersTx(
+  tx: DbTransaction,
+  input: { companyId: number },
+  ids: number[],
+  optional: boolean
+) {
+  for (const id of ids) {
+    const [voucher] = rowsOf<{ date: string }>(
+      await tx.execute(sql`
+        SELECT voucher_date::text AS date FROM public.vouchers WHERE id=${id} AND company_id=${input.companyId}`)
+    );
+    if (!voucher) throw new Error("Local charge voucher not found");
+    await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId},${voucher.date}::date)`);
+  }
+  if (!ids.length) return;
+  await tx.execute(sql`SELECT set_config('app.linked_receipt_hold_voucher_ids',${ids.join(",")},true)`);
+  const updated = rowsOf(
+    await tx.execute(sql`UPDATE public.vouchers SET optional=${optional}
+      WHERE company_id=${input.companyId} AND optional=${!optional} AND deleted_at IS NULL
+        AND id IN (${sql.join(
+          ids.map((id) => sql`${id}`),
+          sql`, `
+        )}) RETURNING id`)
+  );
+  await tx.execute(sql`SELECT set_config('app.linked_receipt_hold_voucher_ids','',true)`);
+  if (updated.length !== ids.length) throw new Error("Local charge voucher changed; refresh and try again");
+}
+
 /**
  * Suspend / Restore hold. The container returns to Tracking while suspended
  * and its own local charge vouchers become optional. Historical-periodic
@@ -94,95 +113,17 @@ export async function holdLinkedReceiptTx(
     actor: { userId: string; reason: string };
   }
 ) {
-  if (!input.actor.userId?.trim() || input.actor.reason.trim().length < 3 || input.actor.reason.length > 1000) {
-    throw new Error("A reason is required");
-  }
+  assertHoldReason(input.actor);
   const current = await loadLinkedReceiptHoldStateTx(tx, input);
-  if (current.chargedExcelReceipt) {
-    throw new LinkedReceiptCorrectionBlocked(
-      "LINKED_RECEIPT_HOLD_STATE",
-      "This offload has capitalized local charges. Stock and its payment vouchers must be corrected together."
-    );
-  }
-  if (current.version !== input.expectedVersion)
-    throw new LinkedReceiptCorrectionBlocked(
-      "LINKED_RECEIPT_HOLD_STATE",
-      "Linked receipt changed; refresh the offload and try again"
-    );
-  if (
-    input.expectedPostingDate &&
-    input.expectedPostingDate !== (current.postingDate ?? current.heldPostingDate ?? current.originalPostingDate)
-  ) {
-    throw new LinkedReceiptCorrectionBlocked(
-      "LINKED_RECEIPT_HOLD_STATE",
-      "The linked offload date changed; refresh the offload and try again"
-    );
-  }
+  assertHoldStateCurrent(current, input);
   let transition: Record<string, unknown>;
   const version = current.version + 1;
   const periodic = current.basis === "historical-periodic";
   const alreadyStockHeld = current.stockHold?.stockApplied === true;
-  const stockInput = input.businessDate
-    ? {
-        companyId: input.companyId,
-        receiptId: input.receiptId,
-        day: input.businessDate,
-        version,
-        locationId: current.locationId,
-        actor: input.actor,
-      }
-    : null;
-  const priorHeldIds = Array.isArray(current.heldOptionalVoucherIds)
-    ? current.heldOptionalVoucherIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0)
-    : [];
-  const base = {
-    mode: "hold",
-    version,
-    receiptId: input.receiptId,
-    tradeId: current.tradeId,
-    destinationCompanyId: input.companyId,
-    originalPostingDate: current.originalPostingDate,
-    reason: input.actor.reason,
-    stock: [],
-    journals: [],
-  };
-  // Local charge vouchers follow the hold: optional while suspended, posted
-  // again on restore. Only vouchers this hold made optional are flipped back.
-  // Generic voucher editors refuse intercompany vouchers; this dedicated linked
-  // workflow flips only this receipt's own local charge voucher, inside an open
-  // period, and records the voucher ids in the immutable lifecycle event.
-  const flip = async (ids: number[], optional: boolean) => {
-    for (const id of ids) {
-      const [voucher] = rowsOf<{ date: string }>(
-        await tx.execute(sql`
-        SELECT voucher_date::text AS date FROM public.vouchers WHERE id=${id} AND company_id=${input.companyId}`)
-      );
-      if (!voucher) throw new Error("Local charge voucher not found");
-      await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId},${voucher.date}::date)`);
-    }
-    if (!ids.length) return;
-    await tx.execute(sql`SELECT set_config('app.linked_receipt_hold_voucher_ids',${ids.join(",")},true)`);
-    const updated = rowsOf(
-      await tx.execute(sql`UPDATE public.vouchers SET optional=${optional}
-      WHERE company_id=${input.companyId} AND optional=${!optional} AND deleted_at IS NULL
-        AND id IN (${sql.join(
-          ids.map((id) => sql`${id}`),
-          sql`, `
-        )}) RETURNING id`)
-    );
-    await tx.execute(sql`SELECT set_config('app.linked_receipt_hold_voucher_ids','',true)`);
-    if (updated.length !== ids.length) throw new Error("Local charge voucher changed; refresh and try again");
-  };
+  const { stockInput, priorHeldIds, base } = holdBasics(input, current, version);
+  const flip = (ids: number[], optional: boolean) => flipLocalChargeVouchersTx(tx, input, ids, optional);
   if (input.action === "suspend") {
-    const completingOldHold = periodic && current.state === "suspended" && current.hold && !alreadyStockHeld;
-    if (current.state !== "active" && !completingOldHold)
-      throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE", "This linked offload is already suspended");
-    if (periodic && (!stockInput || (current.version > 1 && !current.hold))) {
-      throw new LinkedReceiptCorrectionBlocked(
-        "LINKED_RECEIPT_HOLD_STATE",
-        "This periodic receipt requires a current stock-hold date and compatible lifecycle"
-      );
-    }
+    const completingOldHold = suspendHoldAllowed(current, periodic, stockInput, alreadyStockHeld);
     const held = completingOldHold ? current.heldPostingDate : (current.postingDate ?? current.originalPostingDate);
     if (!held) throw new Error("Original held date is missing");
     const stock = periodic && stockInput ? await suspendPeriodicLinkedReceiptStockTx(tx, stockInput) : [];
@@ -209,14 +150,9 @@ export async function holdLinkedReceiptTx(
       ...(periodic && stockInput ? { stock, stockApplied: true, stockDay: stockInput.day } : {}),
     };
   } else {
-    if (current.state !== "suspended" || !current.hold || !current.heldPostingDate) {
-      throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE", "This linked offload is not on hold");
-    }
+    assertRestorableHold(current, periodic, stockInput, alreadyStockHeld);
     const held = priorHeldIds;
     const pastStock = current.stockHold;
-    if (alreadyStockHeld && (!periodic || !stockInput || !pastStock?.stockDay || !Array.isArray(pastStock.stock))) {
-      throw new Error("The archived inventory hold cannot be restored");
-    }
     const stock =
       alreadyStockHeld && stockInput && pastStock?.stockDay && pastStock.stock
         ? await restorePeriodicLinkedReceiptStockTx(tx, stockInput, { day: pastStock.stockDay, stock: pastStock.stock })

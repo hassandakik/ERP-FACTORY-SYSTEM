@@ -28,6 +28,16 @@ function splitCents(totalCents: number, count: number): number[] {
   return Array.from({ length: count }, (_, index) => base + (remainder > 0 && index >= remainderStart ? 1 : 0));
 }
 
+/** Members with a valid worker ID, the first entry of each worker kept. */
+function validMembersById(members: ProductionBonusMemberSnapshot[]): Map<number, ProductionBonusMemberSnapshot> {
+  const membersById = new Map<number, ProductionBonusMemberSnapshot>();
+  for (const member of members) {
+    if (!Number.isInteger(member.workerId) || member.workerId <= 0 || membersById.has(member.workerId)) continue;
+    membersById.set(member.workerId, member);
+  }
+  return membersById;
+}
+
 /**
  * Calculate a deterministic, cents-safe production bonus preview.
  *
@@ -52,11 +62,7 @@ export function calculateProductionBonusPreview(input: {
   const poolCents = input.bonusEnabled ? Math.max(0, Math.round(extraBales * rate * 100 + Number.EPSILON)) : 0;
   const bonusPool = moneyFromCents(poolCents);
 
-  const membersById = new Map<number, ProductionBonusMemberSnapshot>();
-  for (const member of input.members) {
-    if (!Number.isInteger(member.workerId) || member.workerId <= 0 || membersById.has(member.workerId)) continue;
-    membersById.set(member.workerId, member);
-  }
+  const membersById = validMembersById(input.members);
   const members = [...membersById.values()].sort((a, b) => a.workerId - b.workerId);
 
   if (poolCents === 0 || members.length === 0) {

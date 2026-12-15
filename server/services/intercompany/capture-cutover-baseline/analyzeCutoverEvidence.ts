@@ -1,11 +1,39 @@
 import type { collectCutoverDocuments } from "./collectCutoverDocuments";
 import type { collectCutoverCompanyControls } from "../payment-core/collectCutoverCompanyControls";
-import { exactAmount, historicalParentLinks, supplierIdentityCandidates } from "../payment-core/cutoverAuditCore";
+import { historicalParentLinks } from "../payment-core/cutoverAuditCore";
 import { buildHistoricalOtwGroupPreflight } from "./historicalOtwGroupPreflight";
-import { defined } from "@shared/defined";
+import { supplierEvidenceRow, type CutoverIssue } from "./cutoverSupplierEvidence";
 
 type Documents = Awaited<ReturnType<typeof collectCutoverDocuments>>;
 type Controls = Awaited<ReturnType<typeof collectCutoverCompanyControls>>;
+
+/** Why a PO group's container is, or is not, an OTW conversion candidate. */
+function containerScope(
+  c: Documents["physical"][number] | undefined,
+  containerId: number,
+  pos: Documents["pos"],
+  seen: {
+    receiptContainers: Set<number>;
+    soldContainers: Set<number>;
+    linkedContainers: Set<number>;
+    erpCompanyId: number;
+  }
+): string {
+  if (!c) return "missing-container";
+  if (c.deleted) return "deleted";
+  if (c.companyId !== seen.erpCompanyId) return "other-owner";
+  if (
+    seen.receiptContainers.has(containerId) ||
+    seen.soldContainers.has(containerId) ||
+    c.offloadDate ||
+    c.status !== "OTW"
+  )
+    return "history-only";
+  if (seen.linkedContainers.has(containerId)) return "already-linked";
+  return pos.some((po) => po.companyId !== seen.erpCompanyId || po.status !== "Open")
+    ? "mixed-or-closed-po"
+    : "otw-review";
+}
 
 export function analyzeCutoverEvidence(input: {
   documents: Documents;
@@ -32,139 +60,9 @@ export function analyzeCutoverEvidence(input: {
     rows.push(line);
     tagged.set(line.supplierId, rows);
   }
-  const issues: Array<{ code: string; supplierId?: number; companyId?: number; voucherId?: number; detail: string }> =
-    [];
-  const supplierRows = [...source, ...target].map((supplier) => {
-    const lines = tagged.get(supplier.id) ?? [];
-    for (const line of lines) {
-      const voucher = voucherById.get(line.voucherId);
-      if (!voucher || voucher.companyId !== line.companyId)
-        issues.push({
-          code: "supplier-entry-owner-mismatch",
-          supplierId: supplier.id,
-          companyId: line.companyId,
-          voucherId: line.voucherId,
-          detail: "Tagged supplier entry does not have matching original voucher ownership",
-        });
-    }
-    const companyRows = controls
-      .map((control) => {
-        const official = control.ledger.find((row) => row.kind === "supplier" && row.id === supplier.id);
-        const opening = official?.masterOpening ?? "0.00";
-        const owned = lines.filter((line) => {
-          const voucher = voucherById.get(line.voucherId);
-          return (
-            voucher &&
-            line.companyId === voucher.companyId &&
-            voucher.companyId === control.companyId &&
-            !voucher.deletedAt &&
-            !voucher.optional &&
-            (voucher.effectiveDate ?? voucher.voucherDate) <= asOf &&
-            line.ledgerAccountId === null &&
-            line.bankAccountId === null &&
-            line.fixedAssetId === null
-          );
-        });
-        let movement = exactAmount("0");
-        let debit = exactAmount("0");
-        let credit = exactAmount("0");
-        const currencyTotals = new Map<
-          string,
-          { debit: ReturnType<typeof exactAmount>; credit: ReturnType<typeof exactAmount> }
-        >();
-        for (const line of owned) {
-          const voucher = defined(voucherById.get(line.voucherId), "owned line voucher");
-          const dr = exactAmount(line.baseDebitAmount ?? line.debitAmount ?? "0");
-          const cr = exactAmount(line.baseCreditAmount ?? line.creditAmount ?? "0");
-          movement = movement.plus(dr).minus(cr);
-          debit = debit.plus(dr);
-          credit = credit.plus(cr);
-          const currency = (line.transactionCurrency ?? voucher.currency).toUpperCase();
-          if (
-            currency !== "USD" &&
-            (!line.historicalExchangeRate ||
-              !line.rateConvention ||
-              line.baseDebitAmount === null ||
-              line.baseCreditAmount === null ||
-              line.transactionDebitAmount === null ||
-              line.transactionCreditAmount === null)
-          ) {
-            issues.push({
-              code: "unresolved-fx",
-              supplierId: supplier.id,
-              companyId: control.companyId,
-              voucherId: voucher.id,
-              detail: "Native and historical base evidence incomplete",
-            });
-          }
-          const totals = currencyTotals.get(currency) ?? { debit: exactAmount("0"), credit: exactAmount("0") };
-          totals.debit = totals.debit.plus(
-            exactAmount(line.transactionDebitAmount ?? (currency === "USD" ? (line.debitAmount ?? "0") : "0"))
-          );
-          totals.credit = totals.credit.plus(
-            exactAmount(line.transactionCreditAmount ?? (currency === "USD" ? (line.creditAmount ?? "0") : "0"))
-          );
-          currencyTotals.set(currency, totals);
-        }
-        const recomputed = exactAmount(opening).plus(movement).toFixed(2);
-        const canonical = official?.historicalBaseClosing ?? "0.00";
-        if (recomputed !== canonical)
-          issues.push({
-            code: "supplier-balance-mismatch",
-            supplierId: supplier.id,
-            companyId: control.companyId,
-            detail: `Evidence ${recomputed}; canonical ${canonical}`,
-          });
-        if (official?.openingSideAssumed)
-          issues.push({
-            code: "assumed-opening-side",
-            supplierId: supplier.id,
-            companyId: control.companyId,
-            detail: "Opening side needs evidence",
-          });
-        if (
-          control.companyId === supplier.companyId &&
-          supplier.openingCurrency &&
-          supplier.openingCurrency !== "USD" &&
-          (!supplier.openingNativeAmount || !supplier.openingHistoricalRate || !supplier.openingBaseAmount)
-        ) {
-          issues.push({
-            code: "unresolved-opening-fx",
-            supplierId: supplier.id,
-            companyId: control.companyId,
-            detail: "Native supplier opening evidence incomplete",
-          });
-        }
-        return {
-          companyId: control.companyId,
-          opening,
-          debit: debit.toFixed(6),
-          credit: credit.toFixed(6),
-          recomputed,
-          canonical,
-          evidenceLineIds: owned.map((line) => line.id),
-          byCurrency: [...currencyTotals]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([currency, totals]) => ({
-              currency,
-              debit: totals.debit.toFixed(6),
-              credit: totals.credit.toFixed(6),
-            })),
-        };
-      })
-      .filter((row) => row.companyId === supplier.companyId || row.evidenceLineIds.length || row.canonical !== "0.00");
-    const total = companyRows.reduce((sum, row) => sum.plus(exactAmount(row.canonical)), exactAmount("0")).toFixed(2);
-    return {
-      supplierId: supplier.id,
-      ownerCompanyId: supplier.companyId,
-      name: supplier.name,
-      code: supplier.code,
-      balanceByPostingCompany: companyRows,
-      total,
-      taggedEntryIds: lines.map((line) => line.id),
-      matchCandidates: supplier.companyId === erpCompanyId ? supplierIdentityCandidates(supplier, target) : [],
-    };
-  });
+  const issues: CutoverIssue[] = [];
+  const evidence = { voucherById, asOf, issues, controls, tagged, target, erpCompanyId };
+  const supplierRows = [...source, ...target].map((supplier) => supplierEvidenceRow(evidence, supplier));
   const parentLinks = historicalParentLinks(d.pos, d.parentMarkers, d.voucherRows);
   const receiptContainers = new Set(d.receipts.map((receipt) => receipt.containerId));
   const soldContainers = new Set(d.sales.map((sale) => sale.containerId));
@@ -180,22 +78,12 @@ export function analyzeCutoverEvidence(input: {
     .filter(([, pos]) => pos.some((po) => po.companyId === erpCompanyId))
     .map(([containerId, pos]) => {
       const c = physical.get(containerId);
-      const reason = !c
-        ? "missing-container"
-        : c.deleted
-          ? "deleted"
-          : c.companyId !== erpCompanyId
-            ? "other-owner"
-            : receiptContainers.has(containerId) ||
-                soldContainers.has(containerId) ||
-                c.offloadDate ||
-                c.status !== "OTW"
-              ? "history-only"
-              : linkedContainers.has(containerId)
-                ? "already-linked"
-                : pos.some((po) => po.companyId !== erpCompanyId || po.status !== "Open")
-                  ? "mixed-or-closed-po"
-                  : "otw-review";
+      const reason = containerScope(c, containerId, pos, {
+        receiptContainers,
+        soldContainers,
+        linkedContainers,
+        erpCompanyId,
+      });
       return { containerId, containerNumber: c?.containerNumber ?? null, poIds: pos.map((po) => po.id), scope: reason };
     })
     .sort((a, b) => a.containerId - b.containerId);
