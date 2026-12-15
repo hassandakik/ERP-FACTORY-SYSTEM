@@ -31,8 +31,9 @@ it("saves an external invoice in its original currency using the entered currenc
   }
   enter("Supplier", "1");
   enter("Receiving location", "2");
-  enter("Sack reference", "S-001");
+  enter("Sack barcode / reference", "S-001");
   enter("Supplier invoice reference", "INV-1");
+  enter("Sack item name", "Mixed cotton");
   enter("Invoice currency", "ZMW");
   enter("Total sack cost (ZMW)", "4650.50");
   const button = screen.getByRole("button", { name: "Save" });

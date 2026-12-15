@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.3.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Open Stock Query in a new tab from Sales Report MHD item names, keeping the current report open.",
+      "Global Ledger account and group dialogs and the sack invoice import table now use the shared table and form dialogs, with Arabic and French translations for the new Global Ledger and sack invoice messages."
+    ]
+  },
+  {
     "version": "3.3.5",
     "date": "2026-12-15",
     "changes": [
