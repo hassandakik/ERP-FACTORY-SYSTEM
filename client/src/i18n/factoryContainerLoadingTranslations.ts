@@ -25,7 +25,7 @@ const factoryContainerLoadingTranslations = {
   ignoreApprovalPending: { en: "Approval pending", ar: "بانتظار الموافقة", fr: "Approbation en attente" },
   ignoreApprovalReview: { en: "Ignore Proforma approval requests", ar: "طلبات الموافقة على تجاهل البروفرما", fr: "Demandes d’approbation pour ignorer la proforma" },
   ignoreApprove: { en: "Approve", ar: "موافقة", fr: "Approuver" },
-  ignoreReject: { en: "Reject", ar: "رفض", fr: "Refuser" },
+  ignoreReject: { en: "Reject", ar: "رفض", fr: "Rejeter" },
   ignoreApprovalUnavailable: { en: "Unable to check Ignore Proforma approval.", ar: "تعذر التحقق من الموافقة على تجاهل البروفرما.", fr: "Impossible de vérifier l’approbation." },
   ignoreApprovalRejected: { en: "Approval rejected. Click Ignore Proforma to request again.", ar: "تم رفض الموافقة. اضغط على تجاهل البروفرما لإعادة الطلب.", fr: "Approbation refusée. Cliquez pour demander à nouveau." },
   ignoreProformaOnTitle: {
