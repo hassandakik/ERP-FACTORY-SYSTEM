@@ -23,6 +23,8 @@ export function CombinedStockView(props: CombinedStockViewProps) {
 }
 
 function CombinedStockViewScoped({
+  showZeroStock,
+  setShowZeroStock,
   allInventoryLoading,
   filteredCombinedRows: baseRows,
   allInventoryData,
@@ -181,6 +183,15 @@ function CombinedStockViewScoped({
               Clear column filters
             </Button>
           )}
+          <Button
+            type="button"
+            variant={showZeroStock ? "default" : "outline"}
+            aria-pressed={showZeroStock}
+            onClick={() => setShowZeroStock(!showZeroStock)}
+            data-testid="button-combined-zero-stock"
+          >
+            {showZeroStock ? "Hide 0 Stock" : "Show 0 Stock"}
+          </Button>
           <CombinedStockExcelExport
             rows={filteredCombinedRows}
             visibleLocations={visibleLocations}

@@ -1,9 +1,37 @@
 [
   {
-    "version": "3.2.10",
+    "version": "3.3.2",
     "date": "2026-12-15",
     "changes": [
       "Hide fully canceled linked offloads from Stock Movement without hiding their corrected replacements or changing stock balances."
+    ]
+  },
+  {
+    "version": "3.3.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Include the latest edited sale in the reviewed offload recalculation."
+    ]
+  },
+  {
+    "version": "3.3.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Show or hide zero-stock items in the By Location inventory table and its export."
+    ]
+  },
+  {
+    "version": "3.2.11",
+    "date": "2026-12-15",
+    "changes": [
+      "Register the reviewed offload correction for deployment."
+    ]
+  },
+  {
+    "version": "3.2.10",
+    "date": "2026-12-15",
+    "changes": [
+      "Recalculate reviewed original linked receipts, transfers, sold costs and remaining stock by bale quantity while retaining voucher numbers and audit history."
     ]
   },
   {
