@@ -1,9 +1,23 @@
 [
   {
-    "version": "3.3.7",
+    "version": "3.3.9",
     "date": "2026-12-15",
     "changes": [
       "Add an ERP compatibility check for future HMD AI connector integrations."
+    ]
+  },
+  {
+    "version": "3.3.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Transport payment edits now follow corrected offload dates, restored stock, replaced transfers, repeated sale lines and mixed stock adjustments."
+    ]
+  },
+  {
+    "version": "3.3.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Editing a linked periodic offload transport payment recalculates bale costs, stock value and profit on supported sales in the same transaction."
     ]
   },
   {
