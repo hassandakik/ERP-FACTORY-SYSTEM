@@ -45,9 +45,11 @@ function call(
     body,
     session: { currentCompanyId: companyId, currentRole: role ?? undefined },
   };
-  return containerFreightWriteRoutesStep({ req: req as Request, res: res as Response }).then(
-    (result) => ({ result, status, payload })
-  );
+  return containerFreightWriteRoutesStep({ req: req as Request, res: res as Response }).then((result) => ({
+    result,
+    status,
+    payload,
+  }));
 }
 
 interface PoSeed {

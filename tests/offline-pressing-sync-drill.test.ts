@@ -167,10 +167,7 @@ async function captureScan(lanUrl: string, local: number, bale: number, worker: 
   try {
     await client.query("BEGIN");
     await insertLanScan(client, local, 5);
-    await capturePhase9PressingTx(
-      drizzle(client),
-      evidence(local, bale, worker, uuidFor(local))
-    );
+    await capturePhase9PressingTx(drizzle(client), evidence(local, bale, worker, uuidFor(local)));
     await client.query(commit ? "COMMIT" : "ROLLBACK");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

@@ -45,7 +45,10 @@ interface JsonResponse {
 
 describe("monthly salary summary", () => {
   it("prorates salary and transport exactly", async () => {
-    const handler = routeHandler(appWithRoutes(registerEmployeeAttendanceRoutes), "GET /api/factory/monthly-salary-summary");
+    const handler = routeHandler(
+      appWithRoutes(registerEmployeeAttendanceRoutes),
+      "GET /api/factory/monthly-salary-summary"
+    );
     let body: { workerBreakdown: unknown[]; employeeBreakdown: unknown[] } = {
       workerBreakdown: [],
       employeeBreakdown: [],
@@ -57,7 +60,10 @@ describe("monthly salary summary", () => {
         return res;
       },
     };
-    const req: RequestDouble = { query: { date: "2026-09-30", includeBreakdown: "true" }, session: { currentCompanyId: 7 } };
+    const req: RequestDouble = {
+      query: { date: "2026-09-30", includeBreakdown: "true" },
+      session: { currentCompanyId: 7 },
+    };
     await handler(req as Request, res as Response, () => undefined);
 
     expect(body.workerBreakdown).toEqual([

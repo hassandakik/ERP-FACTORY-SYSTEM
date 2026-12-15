@@ -221,7 +221,8 @@ function fakeRes() {
 function normalize(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value, (key, v) => {
-      if (["companyId", "id", "accountId", "partyId", "generatedAt", "ledgerAccountId", "periodMovement"].includes(key)) return undefined;
+      if (["companyId", "id", "accountId", "partyId", "generatedAt", "ledgerAccountId", "periodMovement"].includes(key))
+        return undefined;
       if (typeof v === "string") return v.replace(new RegExp(`${PREFIX.toUpperCase()}[A-Z]+`, "g"), "<code>");
       return v;
     })
@@ -277,7 +278,11 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
         if (label === "erp") {
           // Include insurance in every ERP profile, not only live.
           // Verify independently pinned financial amounts and all report paths.
-          for (const [date, assets, liabilities] of [["2026-03-31", 1680.65, 465], ["2026-04-30", 1800.65, 585], [null, 1800.65, 585]] as const) {
+          for (const [date, assets, liabilities] of [
+            ["2026-03-31", 1680.65, 465],
+            ["2026-04-30", 1800.65, 585],
+            [null, 1800.65, 585],
+          ] as const) {
             const live = await liveFigures(companyId, date);
             const excel = await excelFigures(companyId, date);
             expect(live.forUs).toMatchObject({ total: assets });
@@ -290,7 +295,9 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
             if (date) {
               const historical = await calculateNetPositionAsOf(companyId, date);
               expect(historical).toMatchObject({ forUsTotal: assets, onUsTotal: liabilities, netPosition: 1215.65 });
-              expect(historical.onUsLines).toEqual(expect.arrayContaining([expect.objectContaining({ label: "Insurance payable", value: 35 })]));
+              expect(historical.onUsLines).toEqual(
+                expect.arrayContaining([expect.objectContaining({ label: "Insurance payable", value: 35 })])
+              );
             }
           }
           return;
@@ -305,9 +312,16 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
     const normalized = normalize(actual);
     const pinned = JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>;
     if (shouldUpdate) {
-      fs.writeFileSync(PIN_PATH, `${JSON.stringify({ ...pinned, ...(normalized as Record<string, unknown>) }, null, 2)}\n`);
+      fs.writeFileSync(
+        PIN_PATH,
+        `${JSON.stringify({ ...pinned, ...(normalized as Record<string, unknown>) }, null, 2)}\n`
+      );
     }
-    const nonErp = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>).filter(([key]) => !key.startsWith("erp:")));
+    const nonErp = Object.fromEntries(
+      Object.entries(JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>).filter(
+        ([key]) => !key.startsWith("erp:")
+      )
+    );
     expect(normalized).toEqual(nonErp);
   }, 60_000);
 });

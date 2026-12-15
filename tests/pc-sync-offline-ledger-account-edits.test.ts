@@ -142,9 +142,9 @@ describe("PC offline ledger account edits: in the cloud", () => {
     expect(() => editEnvelope(1, { parentId: { before: null, after: 1_000_000_001 } })).toThrow(
       "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
     );
-    expect(() =>
-      editEnvelope(1, { deletedAt: { before: null, after: "x" } } as Phase9LedgerAccountChanges)
-    ).toThrow("PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID");
+    expect(() => editEnvelope(1, { deletedAt: { before: null, after: "x" } } as Phase9LedgerAccountChanges)).toThrow(
+      "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
+    );
   });
 });
 

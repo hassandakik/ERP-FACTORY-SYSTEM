@@ -272,8 +272,7 @@ describe("PC offline suppliers: on the PC", () => {
   it("records a create and an edit in their own transactions, and refuses a stock group or code edit", async () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
-    const tx = (run: (t: DbTransaction) => Promise<unknown>) =>
-      pcDb.transaction((t) => run(t));
+    const tx = (run: (t: DbTransaction) => Promise<unknown>) => pcDb.transaction((t) => run(t));
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = (await tx(async (t) => {
@@ -349,10 +348,12 @@ describe("PC offline suppliers: on the PC", () => {
     const unrelated = await add("pending", "voucher.purchase.v1", { entries: [{ supplierId: 42 }] });
 
     // A merge is offered for a held supplier too; a discard refuses its dependents.
-    await expect(resolveConflict(local, null, purchase, "approve", {
+    await expect(
+      resolveConflict(local, null, purchase, "approve", {
         // outbox.mjs is JavaScript: its `mergeInto = null` default is inferred as null-only.
         mergeInto: 5 as number | null,
-      } as Parameters<typeof resolveConflict>[4])).rejects.toMatchObject({
+      } as Parameters<typeof resolveConflict>[4])
+    ).rejects.toMatchObject({
       code: "PC_SYNC_CONFLICT_NOT_FOUND",
     });
     expect(await resolveConflict(local, null, held, "discard")).toEqual({

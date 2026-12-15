@@ -252,11 +252,7 @@ describe("PC offline ledger accounts: on the PC", () => {
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
     const create = (input: Pick<InsertLedgerAccount, "name"> & Partial<InsertLedgerAccount>) =>
       pcDb.transaction(async (tx) => {
-        const row = await createLedgerAccountTx(
-          tx,
-          { companyId: 7, accountType: "Expense", ...input },
-          pcActor
-        );
+        const row = await createLedgerAccountTx(tx, { companyId: 7, accountType: "Expense", ...input }, pcActor);
         await capturePcLedgerAccountCreateTx(tx, row, pcActor);
         return row;
       });

@@ -19,7 +19,6 @@ type InventorySnapshot = {
 
 type CountRow = { count: string | number };
 
-
 async function resetInventory(locationId: number, stockItemId: number): Promise<void> {
   await db.execute(
     sql`DELETE FROM inventory_negative_layers WHERE location_id = ${locationId} AND stock_item_id = ${stockItemId}`

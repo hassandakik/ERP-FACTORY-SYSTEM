@@ -15,7 +15,9 @@ export interface AuthenticatedRequest extends Request {
 
 export { HttpError };
 
-export function getAuthenticatedUserId(request: { user?: Pick<NonNullable<AuthenticatedRequest["user"]>, "id"> }): string {
+export function getAuthenticatedUserId(request: {
+  user?: Pick<NonNullable<AuthenticatedRequest["user"]>, "id">;
+}): string {
   const userId = request.user?.id;
   if (!userId) {
     throw HttpError.coded(401, "NOT_AUTHENTICATED");

@@ -42,7 +42,7 @@ interface EntryInput {
 
 function sale(description: string, debit: string, credit: string, extra: Record<string, unknown> = {}) {
   const entries: EntryInput[] = [
-      { ledgerAccountId: ctx.cashAccountId, debitAmount: debit, creditAmount: "0" },
+    { ledgerAccountId: ctx.cashAccountId, debitAmount: debit, creditAmount: "0" },
     { ledgerAccountId: ctx.salesAccountId, debitAmount: "0", creditAmount: credit },
   ];
   return {

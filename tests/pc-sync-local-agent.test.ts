@@ -294,7 +294,7 @@ describe("PC local copy: cloud connection", () => {
   it("refuses a plain-http cloud address and paths outside the API", () => {
     expect(() => createCloudClient("http://example.com")).toThrow("PC_SYNC_CLOUD_URL_INSECURE");
     const client = createCloudClient("https://example.com", {
-      fetch: (() => Promise.reject(new Error("no"))),
+      fetch: () => Promise.reject(new Error("no")),
     });
     return expect(client.get("//evil.example/api/x")).rejects.toMatchObject({ code: "PC_SYNC_CLOUD_PATH_INVALID" });
   });

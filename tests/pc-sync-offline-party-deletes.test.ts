@@ -36,12 +36,7 @@ async function digest(kind: PartyKind, id: number) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9PartySnapshotTx(
-      drizzle(client, { schema }),
-      kind,
-      ctx.companyId,
-      id
-    );
+    const value = await phase9PartySnapshotTx(drizzle(client, { schema }), kind, ctx.companyId, id);
     await client.query("ROLLBACK");
     return value!;
   } finally {
@@ -244,9 +239,9 @@ describe("PC offline customer and supplier deletes: on the PC", () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ kind: "supplier.delete.v1", local_ref: 81 });
       expect(rows[0].envelope).toMatchObject({ supplierId: 81, beforeSha256: expected });
-      await expect(
-        pcDb.transaction((t) => pcPartyDeleteSnapshotTx(t, "customer", 7, 999))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcPartyDeleteSnapshotTx(t, "customer", 7, 999))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

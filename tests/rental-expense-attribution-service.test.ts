@@ -46,19 +46,19 @@ interface World {
 let world: World;
 let log: Array<{ text: string; params: unknown[] }>;
 const tx = await transactionOver((text, params) => {
-    log.push({ text, params });
-    const pick = (): Row[] => {
-      if (text.includes("FROM property_contracts")) return world.contract;
-      if (text.includes("client_request_key=")) return world.previous;
-      if (text.includes("AS posted_cost_usd")) return world.voucher;
-      if (text.includes("reversal_of_voucher_id=") && text.includes("LIMIT 1")) return world.reversal;
-      if (text.includes("AS total")) return world.allocated;
-      if (text.includes("INSERT INTO accounting_rental_expense_links")) return world.inserted;
-      if (text.includes("AS source_status")) return world.links;
-      if (text.includes("NULL::text AS voucher_number")) return world.link;
-      return [];
-    };
-    return { rows: pick() };
+  log.push({ text, params });
+  const pick = (): Row[] => {
+    if (text.includes("FROM property_contracts")) return world.contract;
+    if (text.includes("client_request_key=")) return world.previous;
+    if (text.includes("AS posted_cost_usd")) return world.voucher;
+    if (text.includes("reversal_of_voucher_id=") && text.includes("LIMIT 1")) return world.reversal;
+    if (text.includes("AS total")) return world.allocated;
+    if (text.includes("INSERT INTO accounting_rental_expense_links")) return world.inserted;
+    if (text.includes("AS source_status")) return world.links;
+    if (text.includes("NULL::text AS voucher_number")) return world.link;
+    return [];
+  };
+  return { rows: pick() };
 });
 const actor = { userId: "u1", username: "landlord" };
 const request = (over: Row = {}) =>

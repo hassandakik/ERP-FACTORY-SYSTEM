@@ -156,10 +156,7 @@ function binaryParser(res: Stream, callback: (error: Error | null, body: Buffer)
 
 /** The statement worksheet's rows as [particulars, balance cell] pairs below the header. */
 async function excelRows(query: string) {
-  const response = await agent
-    .get(`/api/accounts/statement/export-excel?${query}`)
-    .buffer(true)
-    .parse(binaryParser);
+  const response = await agent.get(`/api/accounts/statement/export-excel?${query}`).buffer(true).parse(binaryParser);
   expect(response.status).toBe(200);
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
@@ -379,10 +376,7 @@ describe("2: statement exports open at the engine's period opening", () => {
 
   it("the PDF refuses another company's account", async () => {
     expect((await agent.get(`/api/accounts/bank/${ids.BANK_B}/statement-pdf`)).status).toBe(404);
-    const own = await agent
-      .get(`/api/accounts/bank/${ids.BANK}/statement-pdf`)
-      .buffer(true)
-      .parse(binaryParser);
+    const own = await agent.get(`/api/accounts/bank/${ids.BANK}/statement-pdf`).buffer(true).parse(binaryParser);
     expect(own.status).toBe(200);
   }, 30_000);
 });

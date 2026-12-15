@@ -136,7 +136,7 @@ beforeEach(() => {
   statements = [];
   respond = () => undefined;
   contextReads = 0;
-  vi.spyOn(pool, "connect").mockImplementation((async () => recordingClient()));
+  vi.spyOn(pool, "connect").mockImplementation(async () => recordingClient());
 });
 
 afterEach(() => {

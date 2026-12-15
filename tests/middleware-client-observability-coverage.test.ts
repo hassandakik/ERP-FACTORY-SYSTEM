@@ -25,7 +25,8 @@ function fakeReq(overrides: {
   body?: unknown;
   ip?: string;
 }): Request {
-  const session: Record<string, unknown> | undefined = "session" in overrides ? overrides.session : { userId: ++nextUser };
+  const session: Record<string, unknown> | undefined =
+    "session" in overrides ? overrides.session : { userId: ++nextUser };
   const req: RequestDouble = {
     method: overrides.method ?? "POST",
     path: overrides.path ?? ENDPOINT,
@@ -41,14 +42,14 @@ function fakeReq(overrides: {
 
 function fakeRes(): FakeRes {
   const res = { statusCode: 0, payload: undefined } as FakeRes;
-  res.status = ((code: number) => {
+  res.status = (code: number) => {
     res.statusCode = code;
     return res;
-  });
-  res.json = ((body: unknown) => {
+  };
+  res.json = (body: unknown) => {
     res.payload = body;
     return res;
-  });
+  };
   return res;
 }
 
@@ -102,7 +103,9 @@ describe("handleClientObservability", () => {
     expect(send(fakeReq({ session: undefined, body: { message: "x" } })).res.statusCode).toBe(401);
     expect(send(fakeReq({ session: { userId: "abc" }, body: { message: "x" } })).res.statusCode).toBe(401);
     expect(send(fakeReq({ session: { userId: -3 }, body: { message: "x" } })).res.statusCode).toBe(401);
-    const viaUser = send(fakeReq({ session: {}, user: { id: String(++nextUser) }, ip: "10.9.9.9", body: { message: "u" } }));
+    const viaUser = send(
+      fakeReq({ session: {}, user: { id: String(++nextUser) }, ip: "10.9.9.9", body: { message: "u" } })
+    );
     expect(viaUser.res.statusCode).toBe(202);
   });
 

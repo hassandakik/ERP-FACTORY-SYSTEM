@@ -78,7 +78,10 @@ describe("factory POS sale create", () => {
       prepareFactoryPosSale({
         companyId: 7,
         userId: null,
-        body: { items: [{ productName: "Sack", quantity: 1, unitPrice: "25.00", refSacReference: "REFSAC-1" }], currencyCode: "USD" },
+        body: {
+          items: [{ productName: "Sack", quantity: 1, unitPrice: "25.00", refSacReference: "REFSAC-1" }],
+          currencyCode: "USD",
+        },
         session: NO_SESSION,
         clientDate: "2026-12-01",
         refSac: {

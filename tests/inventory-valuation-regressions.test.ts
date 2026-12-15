@@ -109,10 +109,9 @@ describe("inventory valuation regression guards", () => {
         (${ctx.companyId}, ${ctx.locationId}, ${stockItemId}, 5, 60.47, 'legacy-shortage', NULL)
     `);
 
-    await reverseSale(
-      { id: voucherId, companyId: ctx.companyId, locationId: ctx.locationId },
-      [{ id: 800001, stockItemId, quantity: "5", costPrice: "66.65" }]
-    );
+    await reverseSale({ id: voucherId, companyId: ctx.companyId, locationId: ctx.locationId }, [
+      { id: 800001, stockItemId, quantity: "5", costPrice: "66.65" },
+    ]);
 
     const state = await readInventory(ctx.locationId, stockItemId);
     expect(Number(state.inventory.quantity)).toBe(21);
@@ -146,16 +145,7 @@ describe("inventory valuation regression guards", () => {
 
     for (let i = 0; i < 2; i += 1) {
       await reverseSale(voucher, [saleLine]);
-      await adjustInventory(
-        db,
-        ctx.locationId,
-        stockItemId,
-        -7,
-        ctx.companyId,
-        undefined,
-        "pos-sale",
-        voucher.id
-      );
+      await adjustInventory(db, ctx.locationId, stockItemId, -7, ctx.companyId, undefined, "pos-sale", voucher.id);
     }
 
     const state = await readInventory(ctx.locationId, stockItemId);
@@ -195,16 +185,7 @@ describe("inventory valuation regression guards", () => {
     expect(Number(state.inventory.average_rate)).toBeCloseTo(66.65, 2);
     expect(state.layers).toHaveLength(0);
 
-    await adjustInventory(
-      db,
-      ctx.locationId,
-      stockItemId,
-      -5,
-      ctx.companyId,
-      undefined,
-      "pos-sale",
-      voucher.id
-    );
+    await adjustInventory(db, ctx.locationId, stockItemId, -5, ctx.companyId, undefined, "pos-sale", voucher.id);
 
     state = await readInventory(ctx.locationId, stockItemId);
     expect(Number(state.inventory.quantity)).toBe(-3);
@@ -245,16 +226,7 @@ describe("inventory valuation regression guards", () => {
     expect(Number(state.inventory.quantity)).toBe(-5);
     expect(totalLayerQty(state.layers)).toBe(5);
 
-    await adjustInventory(
-      db,
-      ctx.locationId,
-      stockItemId,
-      -5,
-      ctx.companyId,
-      undefined,
-      "pos-sale",
-      voucher.id
-    );
+    await adjustInventory(db, ctx.locationId, stockItemId, -5, ctx.companyId, undefined, "pos-sale", voucher.id);
 
     state = await readInventory(ctx.locationId, stockItemId);
     expect(Number(state.inventory.quantity)).toBe(-10);
@@ -285,29 +257,11 @@ describe("inventory valuation regression guards", () => {
         (${ctx.companyId}, ${ctx.locationId}, ${stockItemId}, 5, 60.47, 'legacy-shortage', NULL)
     `);
 
-    await adjustInventory(
-      db,
-      ctx.locationId,
-      stockItemId,
-      -7,
-      ctx.companyId,
-      undefined,
-      "pos-sale",
-      voucher.id
-    );
+    await adjustInventory(db, ctx.locationId, stockItemId, -7, ctx.companyId, undefined, "pos-sale", voucher.id);
 
     for (let i = 0; i < 2; i += 1) {
       await reverseSale(voucher, [saleLine]);
-      await adjustInventory(
-        db,
-        ctx.locationId,
-        stockItemId,
-        -7,
-        ctx.companyId,
-        undefined,
-        "pos-sale",
-        voucher.id
-      );
+      await adjustInventory(db, ctx.locationId, stockItemId, -7, ctx.companyId, undefined, "pos-sale", voucher.id);
     }
 
     await adjustInventory(db, ctx.locationId, stockItemId, 7, ctx.companyId, 66.65);
@@ -342,16 +296,7 @@ describe("inventory valuation regression guards", () => {
     `);
 
     await reverseSale(voucher, [saleLine]);
-    await adjustInventory(
-      db,
-      ctx.locationId,
-      stockItemId,
-      -1,
-      ctx.companyId,
-      undefined,
-      "pos-sale",
-      voucher.id
-    );
+    await adjustInventory(db, ctx.locationId, stockItemId, -1, ctx.companyId, undefined, "pos-sale", voucher.id);
 
     const state = await readInventory(ctx.locationId, stockItemId);
     expect(Number(state.inventory.quantity)).toBe(18);

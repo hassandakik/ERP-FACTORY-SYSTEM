@@ -42,7 +42,9 @@ export async function resolveBrand(
 export async function validateLocations(
   executor: RetailQueryExecutor,
   companyId: number,
-  input: { variants: ReadonlyArray<{ stocks: ReadonlyArray<Pick<RetailVariantWrite["stocks"][number], "locationId">> }> }
+  input: {
+    variants: ReadonlyArray<{ stocks: ReadonlyArray<Pick<RetailVariantWrite["stocks"][number], "locationId">> }>;
+  }
 ) {
   const ids = [...new Set(input.variants.flatMap((variant) => variant.stocks.map((stock) => stock.locationId)))];
   if (!ids.length) return;

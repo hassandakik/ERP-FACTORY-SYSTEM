@@ -72,7 +72,7 @@ vi.mock("../server/db", async () => {
         const name = getTableName(table);
         // The subsidiary PO's INTERCO-PARENT voucher in the parent company.
         if (name === "vouchers") return chain(h.parentCompanyId ? [{ id: 90, totalAmount: "1.00" }] : []);
-        if (name === "properties_purchasing_enrollments") return chain(h.enrolled ? [{id:7}] : []);
+        if (name === "properties_purchasing_enrollments") return chain(h.enrolled ? [{ id: 7 }] : []);
         const q = chain(name === "voucher_entries" ? entries : []);
         (q as Record<string, unknown>).innerJoin = () => q;
         return q;
@@ -125,7 +125,10 @@ describe("purchase order freight sync", () => {
       const { code } = await syncParentVoucher();
       expect(code).toBe(409);
       expect(h.writes).toEqual([]);
-    } finally {h.enrolled=false;h.parentCompanyId=null;}
+    } finally {
+      h.enrolled = false;
+      h.parentCompanyId = null;
+    }
   });
   it("writes the voucher from exact PO totals", async () => {
     const { body } = await syncParentVoucher();

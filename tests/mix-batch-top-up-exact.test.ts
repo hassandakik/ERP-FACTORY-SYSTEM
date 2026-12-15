@@ -90,7 +90,10 @@ interface RecordingResponse {
 }
 
 async function patch(body: Record<string, unknown>) {
-  const handler = routeHandler(appWithRoutes(registerFactoryMixBatchTopUpRoutes), "POST /api/factory/mix-batches/:id/top-up");
+  const handler = routeHandler(
+    appWithRoutes(registerFactoryMixBatchTopUpRoutes),
+    "POST /api/factory/mix-batches/:id/top-up"
+  );
   const recorded: { statusCode: number; body: unknown } = { statusCode: 200, body: undefined };
   const res: RecordingResponse = {
     status: (code) => {

@@ -16,8 +16,16 @@ import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBui
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
-import { applyArithmetic, boundedAmount, checked } from "../server/services/reportBuilder/report-generation/formulaArithmetic";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  applyArithmetic,
+  boundedAmount,
+  checked,
+} from "../server/services/reportBuilder/report-generation/formulaArithmetic";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const usd = { kind: "currency", code: "USD" } as const;

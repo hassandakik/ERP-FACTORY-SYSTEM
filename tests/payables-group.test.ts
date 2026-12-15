@@ -88,7 +88,13 @@ async function call<TBody = unknown>(route: string, req: RequestDouble) {
     set: () => res,
     setHeader: () => res,
   };
-  const request: RequestDouble = { params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req };
+  const request: RequestDouble = {
+    params: {},
+    query: {},
+    headers: { "x-client-date": "2026-10-08" },
+    body: {},
+    ...req,
+  };
   await handler(request as Request, res as Response, () => undefined);
   return { statusCode, body: body as TBody };
 }
@@ -409,7 +415,9 @@ describe("ERP supplier balances on the engine (A1)", () => {
     const parentStats = await supplierService.stats(parent);
     expect(parentStats.some((row) => row.id === childOwnSupplier)).toBe(false);
 
-    const childPayables = await call<BalanceRow[]>("GET /api/accounts/payables", { session: { currentCompanyId: child } });
+    const childPayables = await call<BalanceRow[]>("GET /api/accounts/payables", {
+      session: { currentCompanyId: child },
+    });
     expect(childPayables.body.find((row) => row.id === supplier)).toMatchObject({
       balance: 50,
       postedFromOtherCompany: true,

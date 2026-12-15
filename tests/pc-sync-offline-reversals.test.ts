@@ -59,11 +59,7 @@ async function digest(voucherId: number) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9AnyVoucherSnapshotTx(
-      drizzle(client, { schema }),
-      ctx.companyId,
-      voucherId
-    );
+    const value = await phase9AnyVoucherSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId);
     await client.query("ROLLBACK");
     return value!;
   } finally {
@@ -241,9 +237,9 @@ describe("PC offline reversals: on the PC", () => {
         mode: "reverse",
         reversal: { reversalDate: today(), reason: "duplicate", description: null },
       });
-      await expect(
-        pcDb.transaction((t) => pcReversalSnapshotTx(t, 7, 999))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcReversalSnapshotTx(t, 7, 999))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

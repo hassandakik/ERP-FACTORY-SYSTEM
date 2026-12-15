@@ -370,9 +370,9 @@ describe("Cloud replay of payment edits and deletes", () => {
         (row: { localVoucherId: number }) => row.localVoucherId === lanVoucherId
       );
       await client.query("SAVEPOINT closed_create");
-      expect(
-        await conflictCode(phase9PaymentApplyHandler.apply(client, wrap<CreatedPayload>(created)))
-      ).toBe(PHASE9_PERIOD_CLOSED);
+      expect(await conflictCode(phase9PaymentApplyHandler.apply(client, wrap<CreatedPayload>(created)))).toBe(
+        PHASE9_PERIOD_CLOSED
+      );
       await client.query("ROLLBACK TO SAVEPOINT closed_create");
       const edit = editEvent({ origin: "cloud", voucherId }, voucherId, before, "75");
       await client.query("SAVEPOINT closed_edit");

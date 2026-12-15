@@ -24,7 +24,10 @@ const PREFIX = `pic${Date.now().toString(36)}`;
 let companyId: number;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("perpetual-cutover-test", work);
 
-type MaintenanceQuery = <TRow extends QueryResultRow = Record<string, unknown>>(text: string, values?: unknown[]) => Promise<{ rows: TRow[] }>;
+type MaintenanceQuery = <TRow extends QueryResultRow = Record<string, unknown>>(
+  text: string,
+  values?: unknown[]
+) => Promise<{ rows: TRow[] }>;
 
 async function maintenance(work: (q: MaintenanceQuery) => Promise<void>) {
   const client = await pool.connect();

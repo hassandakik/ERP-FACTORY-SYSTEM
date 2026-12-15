@@ -37,7 +37,10 @@ describe("factory location inventory", () => {
       factory_bales: [bale(1, "0.1"), bale(2, "0.2")],
       factory_bale_products: [{ id: 1, name: "Sacks", articleCode: "S-1", productionPrice: "0.1", sellingPrice: "1" }],
     };
-    const handler = routeHandler(appWithRoutes(registerFactoryLocationInventoryRoutes), "GET /api/factory/location-inventory/:locationId");
+    const handler = routeHandler(
+      appWithRoutes(registerFactoryLocationInventoryRoutes),
+      "GET /api/factory/location-inventory/:locationId"
+    );
     let body: { totalWeight: number; totalCost: number; quantity: number }[] = [];
     // An error answer (status(...).json(...)) is not recorded.
     const ignored: JsonResponse = { status: () => ignored, json: () => ignored };

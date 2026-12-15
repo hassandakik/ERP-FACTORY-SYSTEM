@@ -47,7 +47,10 @@ interface JsonResponse {
 
 describe("location monthly summary", () => {
   it("closes an emptied stock at zero quantity, value and rate", async () => {
-    const handler = routeHandler(appWithRoutes(registerLocationMonthlySummaryRoutes), "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary");
+    const handler = routeHandler(
+      appWithRoutes(registerLocationMonthlySummaryRoutes),
+      "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary"
+    );
     let body: { monthlyData: Array<Record<string, number>> } | undefined;
     const res: JsonResponse = {
       status: () => res,
@@ -67,7 +70,10 @@ describe("location monthly summary", () => {
   });
 
   it("refuses a stock item from another company", async () => {
-    const handler = routeHandler(appWithRoutes(registerLocationMonthlySummaryRoutes), "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary");
+    const handler = routeHandler(
+      appWithRoutes(registerLocationMonthlySummaryRoutes),
+      "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary"
+    );
     let status = 200;
     let body: unknown;
     const res: JsonResponse = {

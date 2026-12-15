@@ -43,7 +43,10 @@ describe("import-cycle diagnostics", () => {
       [], // employees
       [] // loans accounts
     );
-    const handler = routeHandler(appWithRoutes(registerImportCycleDiagnosticRoutes), "GET /api/stats/import-cycle-diagnostics");
+    const handler = routeHandler(
+      appWithRoutes(registerImportCycleDiagnosticRoutes),
+      "GET /api/stats/import-cycle-diagnostics"
+    );
     let body: { issues: Array<{ id: string; impact: number; description: string }>; summary: { totalImpact: number } } =
       { issues: [], summary: { totalImpact: 0 } };
     const res: JsonResponse = {

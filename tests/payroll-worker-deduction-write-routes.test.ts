@@ -173,9 +173,7 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
     });
 
     it("rejects a non-numeric worker id", async () => {
-      const response = await agent
-        .post(family.create("abc"))
-        .send({ amount: "10", deductionDate: "2026-05-04" });
+      const response = await agent.post(family.create("abc")).send({ amount: "10", deductionDate: "2026-05-04" });
       expect(response.status).toBe(400);
     });
   });

@@ -50,7 +50,10 @@ interface JsonResponse {
 
 describe("location monthly detail", () => {
   it("values credit-note and sale lines exactly", async () => {
-    const handler = routeHandler(appWithRoutes(registerLocationMonthlyDetailRoutes), "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-detail");
+    const handler = routeHandler(
+      appWithRoutes(registerLocationMonthlyDetailRoutes),
+      "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-detail"
+    );
     let body: { inTransactions: Array<Record<string, unknown>>; outTransactions: Array<Record<string, unknown>> } = {
       inTransactions: [],
       outTransactions: [],

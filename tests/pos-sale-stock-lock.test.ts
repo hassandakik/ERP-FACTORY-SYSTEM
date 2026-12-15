@@ -31,7 +31,14 @@ function sale(world: FactoryWorld, stockItemId: number, saleQty: number, canSell
       world.locationId,
       {
         item: { stockItemId, quantity: saleQty, rate: 5 },
-        inventoryRecord: { id: 0, locationId: world.locationId, stockItemId, quantity: "1", averageRate: "2", itemName: "Last unit" },
+        inventoryRecord: {
+          id: 0,
+          locationId: world.locationId,
+          stockItemId,
+          quantity: "1",
+          averageRate: "2",
+          itemName: "Last unit",
+        },
         currentQty: 1,
         saleQty,
         newQty: 1 - saleQty,

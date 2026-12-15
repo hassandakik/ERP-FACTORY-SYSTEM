@@ -98,7 +98,13 @@ async function call(route: string, req: RequestDouble & { session: { currentComp
     setHeader: () => res,
   };
   const { currentCompanyId } = req.session;
-  const request: RequestDouble = { params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req };
+  const request: RequestDouble = {
+    params: {},
+    query: {},
+    headers: { "x-client-date": "2026-10-08" },
+    body: {},
+    ...req,
+  };
   await asCompany(currentCompanyId, async () => handler(request as Request, res as Response, () => undefined));
   return { statusCode, body: body as NetPositionBody };
 }
@@ -268,8 +274,11 @@ beforeAll(async () => {
     "2026-09-04"
   );
 
-  await pool.query(`INSERT INTO salary_advances (company_id, employee_id, advance_date, amount, remaining_balance, voucher_id, fully_paid)
-    VALUES ($1, $2, '2026-09-04', 40, 40, $3, false)`, [erp, workerId, advanceVoucher]);
+  await pool.query(
+    `INSERT INTO salary_advances (company_id, employee_id, advance_date, amount, remaining_balance, voucher_id, fully_paid)
+    VALUES ($1, $2, '2026-09-04', 40, 40, $3, false)`,
+    [erp, workerId, advanceVoucher]
+  );
 
   // ── Factory: a customer with an unposted invoice, a POS credit sale and a pending order ──
   const fCash = await ledger(factory, "FCASH", "Asset");
@@ -402,7 +411,8 @@ describe("net position party lines equal the engine", () => {
     // The CUST ledger is rolled into the customer, never listed on its own.
     expect(
       body.forUs.accounts.some(
-        (account: { id?: number; name: string }) => account.id === customerLedgerId && account.name.includes("Customer Account")
+        (account: { id?: number; name: string }) =>
+          account.id === customerLedgerId && account.name.includes("Customer Account")
       )
     ).toBe(false);
     // A current cache cannot be a historical memo either.

@@ -92,11 +92,7 @@ async function digest(voucherId: number): Promise<string> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9PurchaseSnapshotTx(
-      drizzle(client, { schema }),
-      ctx.companyId,
-      voucherId
-    );
+    const value = await phase9PurchaseSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId);
     await client.query("ROLLBACK");
     return value!;
   } finally {
@@ -324,9 +320,9 @@ describe("PC offline container purchase edits: on the PC", () => {
           items: [{ stockItemId: 4, itemName: "bale", quantity: "3", rate: "2.5" }],
         },
       });
-      await expect(
-        pcDb.transaction((t) => pcPurchaseEditSnapshotTx(t, 7, 1_000_000_009))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcPurchaseEditSnapshotTx(t, 7, 1_000_000_009))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

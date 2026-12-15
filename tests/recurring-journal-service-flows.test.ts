@@ -446,16 +446,15 @@ describe("lookups", () => {
 });
 
 describe("runRecurringJournal early exits and failures", () => {
-  const recurring = (over: Row = {}) =>
-    ({
-      id: 90,
-      companyId: 3,
-      active: true,
-      timezone: "UTC",
-      nextRunDate: "2026-10-31",
-      endDate: null,
-      ...over,
-    });
+  const recurring = (over: Row = {}) => ({
+    id: 90,
+    companyId: 3,
+    active: true,
+    timezone: "UTC",
+    nextRunDate: "2026-10-31",
+    endDate: null,
+    ...over,
+  });
   const idle = { posted: false, replayed: false, voucherId: null, scheduledFor: "2026-10-31" };
   /** The scheduler's candidate row; the run re-reads and locks the recurrence before acting on it. */
   const scheduled = (): RecurringJournal => ({

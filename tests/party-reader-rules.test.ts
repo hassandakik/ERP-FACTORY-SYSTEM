@@ -357,7 +357,6 @@ beforeAll(async () => {
     "2026-09-05",
     { deleted: true }
   );
-
 }, 60_000);
 
 afterAll(async () => {
@@ -505,11 +504,7 @@ describe("/api/accounts/all period", () => {
       query: { startDate: "2026-09-04", endDate: "2026-09-30" },
       headers: { "x-client-date": "2026-10-08" },
     };
-    await serveAccountListForCompany(
-      req as Request,
-      res as Response,
-      erpCompanyId
-    );
+    await serveAccountListForCompany(req as Request, res as Response, erpCompanyId);
     const cashRow = body.accounts.find((a) => a.accountId === cash && a.type === "ledger");
     // 1000 + 50 before the start; + 20 + 30 in the period.
     expect(cashRow).toMatchObject({ openingBalance: 1050, openingBalanceSide: "Dr", balance: "1100.00" });

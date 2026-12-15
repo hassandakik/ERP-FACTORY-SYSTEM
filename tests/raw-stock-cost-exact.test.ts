@@ -27,7 +27,8 @@ vi.mock("../server/routes/factory/helpers/_helpers", () => ({
 // door's own request builder turns the route's lines into the stored entries,
 // which are recorded instead of posted.
 vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/factory/factory-voucher-posting/factoryVoucherPosting")>();
+  const actual =
+    await importOriginal<typeof import("../server/services/factory/factory-voucher-posting/factoryVoucherPosting")>();
   return {
     ...actual,
     postFactoryVoucherTx: async (_tx: unknown, input: Parameters<typeof actual.buildFactoryVoucherRequest>[0]) => {

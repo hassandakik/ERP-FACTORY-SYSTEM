@@ -58,9 +58,7 @@ describe("retail brand, location and barcode guards", () => {
         )
       );
       expect((await resolveBrand(db, a.companyId, { brandId })).name).toBe("Acme");
-      await expect(resolveBrand(db, b.companyId, { brandId })).rejects.toThrow(
-        "Brand not found for this company"
-      );
+      await expect(resolveBrand(db, b.companyId, { brandId })).rejects.toThrow("Brand not found for this company");
       const created = await resolveBrand(db, b.companyId, { brandName: "  Fresh  " });
       expect(created).toMatchObject({ companyId: b.companyId, name: "Fresh" });
       const again = await resolveBrand(db, b.companyId, { brandName: "fresh" });
@@ -105,9 +103,9 @@ describe("retail brand, location and barcode guards", () => {
       await expect(assertUniqueBarcodes(db, a.companyId, [{ barcode: "BC-1" }])).rejects.toThrow(
         "Barcode already exists: BC-1"
       );
-      await expect(
-        assertUniqueBarcodes(db, a.companyId, [{ id: variantId + 999, barcode: "BC-1" }])
-      ).rejects.toThrow("Barcode already exists: BC-1");
+      await expect(assertUniqueBarcodes(db, a.companyId, [{ id: variantId + 999, barcode: "BC-1" }])).rejects.toThrow(
+        "Barcode already exists: BC-1"
+      );
       const other = await company(client);
       await expect(assertUniqueBarcodes(db, other.companyId, [{ barcode: "BC-1" }])).resolves.toBeUndefined();
     });

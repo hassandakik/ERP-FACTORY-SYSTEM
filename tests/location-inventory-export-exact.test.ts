@@ -59,7 +59,10 @@ interface ExportResponse {
 describe("location inventory export", () => {
   it("rounds summary weights half up from the exact total", async () => {
     const ExcelJS = (await import("exceljs")).default;
-    const handler = routeHandler(appWithRoutes(registerFactoryLocationInventoryExportRoutes), "GET /api/factory/location-inventory/export/all");
+    const handler = routeHandler(
+      appWithRoutes(registerFactoryLocationInventoryExportRoutes),
+      "GET /api/factory/location-inventory/export/all"
+    );
     h.d = {
       products: [{ id: 1, categoryId: 1, productionPrice: "10" }],
       bales: [

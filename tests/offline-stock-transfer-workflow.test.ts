@@ -63,7 +63,11 @@ let seq = 0;
 /** The cloud apply handler contract every replayed stream follows. */
 interface ApplyHandler<TEvent, TResult extends { outcome: string; cloudRef: number }> {
   authorize(client: PoolClient, event: TEvent): Promise<void>;
-  apply(client: PoolClient, event: TEvent, context: { overrideConflicts: readonly string[]; siteId: string }): Promise<TResult>;
+  apply(
+    client: PoolClient,
+    event: TEvent,
+    context: { overrideConflicts: readonly string[]; siteId: string }
+  ): Promise<TResult>;
   verify(client: PoolClient, event: TEvent, result: TResult): Promise<boolean>;
 }
 
@@ -353,12 +357,8 @@ describe("Cloud replay of transfer changes", () => {
         });
         return wrap(payload, payload.localEditId);
       };
-      expect((await replay(client, phase9StockTransferFinalizeApplyHandler, make())).outcome).toBe(
-        "cloud-applied"
-      );
-      expect((await replay(client, phase9StockTransferFinalizeApplyHandler, make())).outcome).toBe(
-        "already-present"
-      );
+      expect((await replay(client, phase9StockTransferFinalizeApplyHandler, make())).outcome).toBe("cloud-applied");
+      expect((await replay(client, phase9StockTransferFinalizeApplyHandler, make())).outcome).toBe("already-present");
     });
   });
 
@@ -389,11 +389,7 @@ describe("Cloud replay of transfer changes", () => {
       return wrap(payload, payload.localRevisionId);
     };
     await inRolledBackTx(async (client) => {
-      const created = await replay(
-        client,
-        phase9StockTransferRevisionApplyHandler,
-        revisionEvent(888_001, 5)
-      );
+      const created = await replay(client, phase9StockTransferRevisionApplyHandler, revisionEvent(888_001, 5));
       await markApplied(client, "stock.transfer-revision.v1", 888_001, created.cloudRef);
       const reviewPayload = phase9StockTransferRevisionReviewEnvelope({
         ...actor(),

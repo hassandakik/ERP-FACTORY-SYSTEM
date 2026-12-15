@@ -37,14 +37,14 @@ const fixtures = (original: string, reordered = false) => {
 };
 const request = (digest: string, fullGroup = true) =>
   ({
-  role: "Developer",
-  userId: "9",
-  propertiesCompanyId: 10,
-  erpCompanyId: 11,
-  asOf: "2026-12-08",
-  reviewEvidence: "Synthetic original journals reviewed",
-  otw: { baselineDigest: digest, containerIds: [42], mappings: [] as Input["otw"]["mappings"], fullGroup },
-  parent: { baselineDigest: digest },
+    role: "Developer",
+    userId: "9",
+    propertiesCompanyId: 10,
+    erpCompanyId: 11,
+    asOf: "2026-12-08",
+    reviewEvidence: "Synthetic original journals reviewed",
+    otw: { baselineDigest: digest, containerIds: [42], mappings: [] as Input["otw"]["mappings"], fullGroup },
+    parent: { baselineDigest: digest },
   }) as Input;
 
 /** Injected collaborators: a synthetic baseline and plan builders, no database. */
@@ -55,24 +55,33 @@ async function fakeDeps() {
   });
   const deps = {
     withPropertiesCutoverAuditScope: <T>(_input: AuditInput, run: (ids: number[]) => Promise<T>) => run([10, 11]),
-    transaction: <T>(run: (tx: DbTransaction) => Promise<T>, _config?: Parameters<Deps["transaction"]>[1]) =>
-      run(tx),
+    transaction: <T>(run: (tx: DbTransaction) => Promise<T>, _config?: Parameters<Deps["transaction"]>[1]) => run(tx),
     loadPropertiesCutoverBaselineTx: async (
       ..._args: Parameters<Deps["loadPropertiesCutoverBaselineTx"]>
     ): Promise<{ digest: string; data: Evidence }> => {
       throw new Error("no baseline queued");
     },
-    previouslyTransferredSupplierIds: async (..._args: Parameters<Deps["previouslyTransferredSupplierIds"]>): Promise<number[]> => [],
-    previouslyConvertedContainerIds: async (..._args: Parameters<Deps["previouslyConvertedContainerIds"]>): Promise<number[]> => [],
+    previouslyTransferredSupplierIds: async (
+      ..._args: Parameters<Deps["previouslyTransferredSupplierIds"]>
+    ): Promise<number[]> => [],
+    previouslyConvertedContainerIds: async (
+      ..._args: Parameters<Deps["previouslyConvertedContainerIds"]>
+    ): Promise<number[]> => [],
     planners: {
-      freezePropertiesPhase2ReviewFromBaseline: (..._args: Parameters<Planners["freezePropertiesPhase2ReviewFromBaseline"]>): Pick<Plan<"freezePropertiesPhase2ReviewFromBaseline">, "digest"> => ({
+      freezePropertiesPhase2ReviewFromBaseline: (
+        ..._args: Parameters<Planners["freezePropertiesPhase2ReviewFromBaseline"]>
+      ): Pick<Plan<"freezePropertiesPhase2ReviewFromBaseline">, "digest"> => ({
         digest: "frozen",
       }),
-      prepareSupplierTransferPlan: (..._args: Parameters<Planners["prepareSupplierTransferPlan"]>): {
+      prepareSupplierTransferPlan: (
+        ..._args: Parameters<Planners["prepareSupplierTransferPlan"]>
+      ): {
         digest: string;
         data: Pick<Plan<"prepareSupplierTransferPlan">["data"], "signedTransferTotal">;
       } => ({ digest: "supplier", data: { signedTransferTotal: "0.00" } }),
-      prepareHistoricalOtwPlan: (..._args: Parameters<Planners["prepareHistoricalOtwPlan"]>): {
+      prepareHistoricalOtwPlan: (
+        ..._args: Parameters<Planners["prepareHistoricalOtwPlan"]>
+      ): {
         digest: string;
         data: Pick<
           Plan<"prepareHistoricalOtwPlan">["data"],
@@ -94,7 +103,9 @@ async function fakeDeps() {
           supplierIdsToTransfer: [],
         },
       }),
-      preparePropertiesParentCutoverPlan: (..._args: Parameters<Planners["preparePropertiesParentCutoverPlan"]>): {
+      preparePropertiesParentCutoverPlan: (
+        ..._args: Parameters<Planners["preparePropertiesParentCutoverPlan"]>
+      ): {
         digest: string;
         data: Pick<
           Plan<"preparePropertiesParentCutoverPlan">["data"],
@@ -102,7 +113,10 @@ async function fakeDeps() {
         > & {
           tradingSetup: {
             digest: string;
-            data: Pick<Plan<"preparePropertiesParentCutoverPlan">["data"]["tradingSetup"]["data"], "heldReasons" | "counts">;
+            data: Pick<
+              Plan<"preparePropertiesParentCutoverPlan">["data"]["tradingSetup"]["data"],
+              "heldReasons" | "counts"
+            >;
           };
         };
       } => ({

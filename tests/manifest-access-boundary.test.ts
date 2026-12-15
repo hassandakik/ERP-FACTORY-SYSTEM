@@ -322,9 +322,9 @@ describe("rule resolution", () => {
     expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { permission: ["mod_unknown"] })]))).toThrow(
       RouteAccessManifestError
     );
-    expect(
-      () => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: unknownScope })]))
-    ).toThrow(RouteAccessManifestError);
+    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: unknownScope })]))).toThrow(
+      RouteAccessManifestError
+    );
     expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: [unknownPolicy] })]))).toThrow(
       RouteAccessManifestError
     );
@@ -441,7 +441,8 @@ describe("role and permission decisions on the committed manifest", () => {
   it("opens the all-company export center to Developer and fully authorized Admin only", async () => {
     harness.storage.getAllCompanies.mockResolvedValue([{ id: 10 }, { id: 11 }]);
     harness.storage.getUserCompaniesWithRoles.mockResolvedValue([
-      { companyId: 10, role: "Admin" }, { companyId: 11, role: "Admin" },
+      { companyId: 10, role: "Admin" },
+      { companyId: 11, role: "Admin" },
     ]);
     for (const role of ROLES) {
       const outcome = await send(committed, { method: "POST", path: "/api/export/start", role });
@@ -457,8 +458,14 @@ describe("role and permission decisions on the committed manifest", () => {
     }
     for (const membership of [
       [{ companyId: 10, role: "Admin" }],
-      [{ companyId: 10, role: "Admin" }, { companyId: 11, role: "View Only" }],
-      [{ companyId: 10, role: "Admin" }, { companyId: 11, role: "Admin", assignedLocationId: 3 }],
+      [
+        { companyId: 10, role: "Admin" },
+        { companyId: 11, role: "View Only" },
+      ],
+      [
+        { companyId: 10, role: "Admin" },
+        { companyId: 11, role: "Admin", assignedLocationId: 3 },
+      ],
     ]) {
       harness.storage.getUserCompaniesWithRoles.mockResolvedValue(membership);
       const denied = await send(committed, { path: "/api/export/settings", role: "Admin" });

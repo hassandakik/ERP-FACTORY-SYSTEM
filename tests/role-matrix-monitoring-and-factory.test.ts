@@ -65,9 +65,7 @@ describe("factory voucher voiding, priority position and cost visibility per rol
     expect(canManagePriorityPosition(req(role))).toBe(privileged);
     if (privileged) {
       // Privileged roles always see costs without reading the profile.
-      expect(await getUserHideAllCosts({ session: { userId: "x", currentRole: role } } as Request)).toBe(
-        false
-      );
+      expect(await getUserHideAllCosts({ session: { userId: "x", currentRole: role } } as Request)).toBe(false);
     }
   });
 });

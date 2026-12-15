@@ -184,7 +184,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const offloadId = randomUUID();
       const renameId = randomUUID();
       await pcDb.transaction(async (tx) => {
-                expect(await phase9AttachmentFileRefTx(tx, 1_000_000_050)).toEqual({
+        expect(await phase9AttachmentFileRefTx(tx, 1_000_000_050)).toEqual({
           origin: "lan",
           localFileId: 1_000_000_050,
         });

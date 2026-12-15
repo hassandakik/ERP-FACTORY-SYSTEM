@@ -50,32 +50,29 @@ function stubDatabase(options: {
 }) {
   const requestedLocationIds: number[] = [];
 
-  dbStub.select.mockImplementation(
-    (fields?: Record<string, unknown>) =>
-      ({
-        from: (table: unknown) => ({
-          where: (condition: unknown) => {
-            if (table === locations) {
-              // Drizzle hides the bound id inside the condition, so recover it
-              // from the serialized comparison rather than guessing.
-              const id = extractComparedId(condition);
-              requestedLocationIds.push(id);
-              const row = options.locationRows[id];
-              return Promise.resolve(row ? [row] : []);
-            }
-            if (table === companies) {
-              return Promise.resolve([{ transferWaGroupChatId: options.companyGroupChatId ?? null }]);
-            }
-            if (table === stockItems) {
-              return Promise.resolve([{ id: 5, name: "Bale Wrap", uom: "kg" }]);
-            }
-            throw new Error(`Unexpected table read in sendTransferWhatsApp: ${String(table)}`);
-          },
-        }),
-        // `fields` is unused by the stub but kept so the call shape matches.
-        _fields: fields,
-      })
-  );
+  dbStub.select.mockImplementation((fields?: Record<string, unknown>) => ({
+    from: (table: unknown) => ({
+      where: (condition: unknown) => {
+        if (table === locations) {
+          // Drizzle hides the bound id inside the condition, so recover it
+          // from the serialized comparison rather than guessing.
+          const id = extractComparedId(condition);
+          requestedLocationIds.push(id);
+          const row = options.locationRows[id];
+          return Promise.resolve(row ? [row] : []);
+        }
+        if (table === companies) {
+          return Promise.resolve([{ transferWaGroupChatId: options.companyGroupChatId ?? null }]);
+        }
+        if (table === stockItems) {
+          return Promise.resolve([{ id: 5, name: "Bale Wrap", uom: "kg" }]);
+        }
+        throw new Error(`Unexpected table read in sendTransferWhatsApp: ${String(table)}`);
+      },
+    }),
+    // `fields` is unused by the stub but kept so the call shape matches.
+    _fields: fields,
+  }));
 
   return { requestedLocationIds };
 }

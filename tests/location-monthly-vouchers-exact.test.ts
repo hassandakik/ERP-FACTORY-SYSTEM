@@ -48,7 +48,10 @@ import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/route
 type Row = { closingQty: number; closingRate: number; closingValue: number };
 
 async function ledger() {
-  const handler = routeHandler(appWithRoutes(registerLocationMonthlyVoucherRoutes), "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month");
+  const handler = routeHandler(
+    appWithRoutes(registerLocationMonthlyVoucherRoutes),
+    "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
+  );
   let body: { transactions: Row[] } | undefined;
   // An error answer (status(...).json(...)) is not recorded.
   const ignored: JsonResponse = { status: () => ignored, json: () => ignored };

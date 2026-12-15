@@ -25,7 +25,9 @@ vi.mock("../server/storage", () => ({
 vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
   loadBalanceRows: async () => [],
 }));
-vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({ companyStockValue: async () => "0.555" }));
+vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({
+  companyStockValue: async () => "0.555",
+}));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: unknown) => {
@@ -65,7 +67,10 @@ interface JsonResponse {
 
 describe("import cycle balance", () => {
   it("reports the exact unreconciled difference and writes no plug", async () => {
-    const handler = routeHandler(appWithRoutes(registerImportCycleBalanceRoutes), "GET /api/stats/import-cycle-balance");
+    const handler = routeHandler(
+      appWithRoutes(registerImportCycleBalanceRoutes),
+      "GET /api/stats/import-cycle-balance"
+    );
     let body:
       | {
           netImportCycleBalance: number;

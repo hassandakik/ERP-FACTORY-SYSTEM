@@ -452,7 +452,11 @@ databaseDescribe("FX monetary valuation (database)", () => {
         status: () => res,
         setHeader: () => res,
       };
-      const req: RequestDouble = { query, headers: { "x-client-date": TODAY }, session: { currentCompanyId: companyId } };
+      const req: RequestDouble = {
+        query,
+        headers: { "x-client-date": TODAY },
+        session: { currentCompanyId: companyId },
+      };
       await serveAccountListForCompany(req as Request, res as Response, companyId);
       return body as { accounts: AccountListRow[] };
     }

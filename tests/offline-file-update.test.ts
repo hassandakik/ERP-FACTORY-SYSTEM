@@ -32,7 +32,10 @@ import {
   phase9AttachmentUpdateEnvelope,
   type Phase9AttachmentPlacement,
 } from "../server/edge/attachmentEnvelope.mjs";
-import { type Phase9AttachmentUpdateEvent, phase9AttachmentUpdateApplyHandler } from "../server/edge/attachmentUpdateApply";
+import {
+  type Phase9AttachmentUpdateEvent,
+  phase9AttachmentUpdateApplyHandler,
+} from "../server/edge/attachmentUpdateApply";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

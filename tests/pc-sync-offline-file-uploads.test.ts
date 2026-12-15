@@ -189,9 +189,7 @@ describe("PC offline file uploads: on the PC", () => {
       const pcDb = drizzle(local, { schema });
       const bytes = Buffer.from("local upload");
       const kept = randomUUID();
-      await pcDb.transaction((tx) =>
-        capturePhase9AttachmentTx(tx, evidence(kept, 1_000_000_811, bytes))
-      );
+      await pcDb.transaction((tx) => capturePhase9AttachmentTx(tx, evidence(kept, 1_000_000_811, bytes)));
       const row = await local.query("SELECT kind, status, local_ref FROM pc_local.outbox WHERE operation_id = $1", [
         kept,
       ]);

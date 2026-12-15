@@ -76,10 +76,13 @@ describe("previewSharedChargeAllocation", () => {
         { tradeIds: "x", amount: "10" },
       ];
       for (const input of bad) {
-        const body = { sourceCompanyId: w.sourceCompanyId, ...input } as Parameters<typeof previewSharedChargeAllocation>[0];
-        await expect(
-          previewSharedChargeAllocation(body, w.identity())
-        ).rejects.toMatchObject({ code: "IC_CHARGE_INPUT", status: 422 });
+        const body = { sourceCompanyId: w.sourceCompanyId, ...input } as Parameters<
+          typeof previewSharedChargeAllocation
+        >[0];
+        await expect(previewSharedChargeAllocation(body, w.identity())).rejects.toMatchObject({
+          code: "IC_CHARGE_INPUT",
+          status: 422,
+        });
       }
       await expect(
         previewSharedChargeAllocation(

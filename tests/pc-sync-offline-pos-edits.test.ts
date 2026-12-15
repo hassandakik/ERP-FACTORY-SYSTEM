@@ -272,7 +272,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const editId = randomUUID();
       const cancelId = randomUUID();
       await pcDb.transaction(async (tx) => {
-                const { kind: _edit, ...editEvidence } = editEnvelope(editId, sale);
+        const { kind: _edit, ...editEvidence } = editEnvelope(editId, sale);
         await capturePhase9PosSaleEditTx(tx, editEvidence);
         await capturePhase9PosSaleCancelTx(tx, {
           ...actor(cancelId, sale.date),

@@ -106,9 +106,7 @@ describe("PC offline transfer changes: in the cloud", () => {
     );
     expect(created.status, JSON.stringify(created.body)).toBe(200);
     const cloudTransfer = Number(created.body.cloudRef);
-    const before = await db.transaction((tx) =>
-      phase9TransferSnapshotTx(tx, ctx.companyId, cloudTransfer)
-    );
+    const before = await db.transaction((tx) => phase9TransferSnapshotTx(tx, ctx.companyId, cloudTransfer));
     expect(before).not.toBeNull();
 
     const operationId = randomUUID();
@@ -166,7 +164,7 @@ describe("PC offline transfer changes: on the PC", () => {
     try {
       const pcDb = drizzle(local, { schema });
       await pcDb.transaction(async (tx) => {
-                expect(await phase9TransferRefTx(tx, 1_000_000_123)).toEqual({ origin: "lan", localTransferId: 1_000_000_123 });
+        expect(await phase9TransferRefTx(tx, 1_000_000_123)).toEqual({ origin: "lan", localTransferId: 1_000_000_123 });
         expect(await phase9TransferRefTx(tx, 55)).toEqual({ origin: "cloud", transferId: 55 });
         expect(await phase9RevisionRefTx(tx, 1_000_000_124)).toEqual({ origin: "lan", localRevisionId: 1_000_000_124 });
         expect(await phase9RevisionRefTx(tx, 56)).toEqual({ origin: "cloud", revisionId: 56 });
@@ -181,7 +179,7 @@ describe("PC offline transfer changes: on the PC", () => {
         lines: [{ stockItemId: 7, sourceLocationId: 1, quantity: "3.000" }],
       };
       await pcDb.transaction(async (tx) => {
-                await capturePhase9StockTransferFinalizeTx(tx, {
+        await capturePhase9StockTransferFinalizeTx(tx, {
           ...actor(finalizeId),
           transfer: { origin: "lan", localTransferId: 1_000_000_123 },
           before,

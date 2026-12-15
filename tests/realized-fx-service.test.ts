@@ -423,7 +423,10 @@ describe("recognizeRealizedFxTx", () => {
     }
     // A caller that omits the reason entirely (the field is required by the type).
     const withoutReason = { companyId: 3, matchId: 7, actor } as Parameters<typeof recognizeRealizedFxTx>[1];
-    expect(await fxError(recognizeRealizedFxTx((await matchTx(match())).tx, withoutReason))).toEqual(["FX_REASON_REQUIRED", expect.any(String)]);
+    expect(await fxError(recognizeRealizedFxTx((await matchTx(match())).tx, withoutReason))).toEqual([
+      "FX_REASON_REQUIRED",
+      expect.any(String),
+    ]);
     const done = await recognize((await matchTx(match({ realized_record_id: 1, recognition_voucher_id: 88 }))).tx);
     expect(done).toMatchObject({ voucherId: 88, replayed: true, preview: { status: "recognized" } });
     expect(h.post).not.toHaveBeenCalled();
