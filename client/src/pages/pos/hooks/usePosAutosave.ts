@@ -106,6 +106,14 @@ function prepareAutoSave(s: PosAutoSaveState) {
   return { validItems, fields, fingerprint };
 }
 
+/** Partial lines are deliberately omitted by autosave. They still need a leave prompt. */
+export function hasUnsavedSale(state: PosAutoSaveState, savedFingerprint: string): boolean {
+  const started = state.rows.filter((row) => row.stockItemId || row.itemName || row.quantity || row.rate);
+  if (!started.length && !state.notes.trim()) return false;
+  const prepared = prepareAutoSave(state);
+  return !prepared || started.length !== prepared.validItems.length || prepared.fingerprint !== savedFingerprint;
+}
+
 async function persistAutoSave(
   s: PosAutoSaveState,
   locationId: number,

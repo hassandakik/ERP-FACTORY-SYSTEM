@@ -7,11 +7,18 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import type { InventoryItem, PosAutoSaveState, PosDraftSummary } from "../pos-components/posTypes";
 import { createPosDraftLoader } from "./posDraftLoader";
-import { usePosAutosave } from "../hooks/usePosAutosave";
+import { hasUnsavedSale, usePosAutosave } from "../hooks/usePosAutosave";
 import { usePosDraftMutations } from "../hooks/usePosDraftMutations";
 import type { PosCart, PosDraftsHeader, PosSettlementController, PosSaleCurrency } from "./posSaleContracts";
 import type { PosSaleSession } from "./usePosSaleSession";
 import type { PosDraftsDialogProps } from "../pos-components/POSDialogs";
+
+function useLocationDrafts(activeLocation: PosSaleSession["locations"]["active"]) {
+  return useQuery<PosDraftSummary[]>({
+    queryKey: activeLocation ? [`${API.pos.drafts.path}?locationId=${activeLocation.id}`] : [],
+    enabled: !!activeLocation,
+  });
+}
 
 export function usePosDrafts(input: {
   session: PosSaleSession;
@@ -31,11 +38,7 @@ export function usePosDrafts(input: {
   const autoSaveInProgressRef = useRef(false);
   const autoSaveStateRef = useRef<PosAutoSaveState>(emptyAutoSaveState());
 
-  const { data: drafts = [], refetch: refetchDrafts } = useQuery<PosDraftSummary[]>({
-    queryKey: activeLocation ? [`${API.pos.drafts.path}?locationId=${activeLocation.id}`] : [],
-    enabled: !!activeLocation,
-  });
-
+  const { data: drafts = [], refetch: refetchDrafts } = useLocationDrafts(activeLocation);
   const content = {
     draftCurrency,
     rows: cart.rows,
@@ -118,7 +121,8 @@ export function usePosDrafts(input: {
     deleteDraft: deleteDraftMutation,
     allowDraftMutations: !writesDisabled,
   };
-  return { header, dialogProps, resetForNewSale };
+  const hasUnsavedDraft = () => hasUnsavedSale(autoSaveStateRef.current, lastSavedFingerprintRef.current);
+  return { header, dialogProps, resetForNewSale, hasUnsavedDraft };
 }
 
 /** Auto-attach to today's draft. */

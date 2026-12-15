@@ -1,0 +1,50 @@
+const openOverlays = [
+  "dialog[open]",
+  '[role="dialog"]:not([data-state="closed"])',
+  '[role="alertdialog"]:not([data-state="closed"])',
+  '[role="menu"]:not([data-state="closed"])',
+  '[role="listbox"]:not([data-state="closed"])',
+  '[role="combobox"][aria-expanded="true"]',
+  '[aria-haspopup]:not([aria-haspopup="false"])[aria-expanded="true"]',
+  '[data-radix-popper-content-wrapper] [data-state="open"]',
+  '[data-radix-select-viewport]:not([data-state="closed"])',
+  "[cmdk-dialog]",
+  '[data-escape-overlay="open"]',
+].join(",");
+
+function visibleOverlay(element: Element) {
+  if (
+    element.closest('[hidden], [inert], [aria-hidden="true"], [data-state="closed"][role="dialog"], dialog:not([open])')
+  )
+    return false;
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
+  }
+  return true;
+}
+
+/** Let the top control's own Escape handler run, including Radix portals and native dialogs. */
+export function hasAnyOpenDialog(): boolean {
+  if (typeof document === "undefined") return false;
+  if (
+    typeof CSS !== "undefined" &&
+    CSS.supports?.("selector(:popover-open)") &&
+    document.querySelector(":popover-open")
+  )
+    return true;
+  return Array.from(document.querySelectorAll(openOverlays)).some(visibleOverlay);
+}
+
+export function ignoredEscape(event: KeyboardEvent) {
+  return (
+    event.key !== "Escape" ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  );
+}

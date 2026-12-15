@@ -1,11 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  classifyRealtimeWrite,
-  shouldEmitWriteInvalidation,
-  type RealtimeWriteInvalidation,
-} from "@shared/realtimeInvalidation";
 
-type Listener = (change: RealtimeWriteInvalidation) => void;
+type Listener = (method: string, path: string) => void;
 const listeners = new WeakMap<QueryClient, Set<Listener>>();
 
 export function onWorkspaceWrite(client: QueryClient, listener: Listener) {
@@ -19,8 +14,6 @@ export function onWorkspaceWrite(client: QueryClient, listener: Listener) {
 // request body, consume a response stream, or wait for a WebSocket echo.
 export function notifyWorkspaceWrite(client: QueryClient, method: string, path: string, response: Response) {
   const current = listeners.get(client);
-  if (!current?.size || !response.ok || response.status === 202 || !shouldEmitWriteInvalidation(method, path)) return;
-  const change = classifyRealtimeWrite(path, undefined);
-  if (!change.topics?.length) return;
-  for (const listener of current) listener(change);
+  if (!current?.size || !response.ok || response.status === 202) return;
+  for (const listener of current) listener(method, path);
 }

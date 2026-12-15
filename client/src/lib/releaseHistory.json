@@ -5,7 +5,8 @@
     "changes": [
       "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab.",
       "Return to recent workspace pages with filters, selections, expanded rows and table scroll positions intact.",
-      "Refresh affected records and totals in the background when you return to a recent page after an edit."
+      "Refresh affected records and totals in the background when you return to a recent page after an edit.",
+      "Esc dismisses one open layer at a time and asks before leaving an editor with unsaved changes."
     ]
   },
   {

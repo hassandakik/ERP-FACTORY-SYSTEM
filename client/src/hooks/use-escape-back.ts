@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useRef } from "react";
-import { canGoBackToPreviousErpLocation, goBackToPreviousErpLocation, hasScopedWorkspaceHistory } from "@/lib/erp-navigation-history";
+import { hasAnyOpenDialog, ignoredEscape } from "@/lib/escape-overlays";
+import { hasUnsavedEdits } from "@/lib/escape-guards";
+import { useCallback, useLayoutEffect, useRef } from "react";
+import {
+  canGoBackToPreviousErpLocation,
+  goBackToPreviousErpLocation,
+  hasScopedWorkspaceHistory,
+} from "@/lib/erp-navigation-history";
 
 type EscapeHandler = () => void;
 export type EscapePriority = "app" | "page" | "layer";
-type RegisteredHandler = { callback: EscapeHandler; priority: EscapePriority; order: number };
+type RegisteredHandler = { callback: EscapeHandler; confirm: EscapeHandler; priority: EscapePriority; order: number };
 
 const escapeHandlers: RegisteredHandler[] = [];
 let nextOrder = 0;
@@ -11,20 +17,6 @@ let listenerAttached = false;
 
 export function hasActiveEscapeHandler(): boolean {
   return escapeHandlers.length > 0;
-}
-
-/** Only visible open overlays should block navigation; mounted but closed portals do not. */
-function hasAnyOpenDialog(): boolean {
-  return !!document.querySelector(
-    '[role="dialog"][data-state="open"], ' +
-      '[role="alertdialog"][data-state="open"], ' +
-      '[role="menu"][data-state="open"], ' +
-      '[role="listbox"]:not([data-state="closed"]), ' +
-      '[role="combobox"][aria-expanded="true"], ' +
-      '[data-radix-popper-content-wrapper] [data-state="open"], ' +
-      '[data-radix-select-viewport]:not([data-state="closed"]), ' +
-      "[cmdk-dialog]:not([hidden])"
-  );
 }
 
 function activeHandler(priority: EscapePriority): RegisteredHandler | undefined {
@@ -38,19 +30,11 @@ function consumeEscape(event: KeyboardEvent, callback?: EscapeHandler): true {
   return true;
 }
 
-function isIgnoredEscape(event: KeyboardEvent): boolean {
-  return event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing;
-}
-
 function focusedEditableElement(): HTMLElement | null {
   const activeElement = document.activeElement as HTMLElement | null;
   if (!activeElement) return null;
   const editableTag = ["INPUT", "TEXTAREA", "SELECT"].includes(activeElement.tagName);
   return editableTag || activeElement.isContentEditable ? activeElement : null;
-}
-
-function isBackGuardActive(): boolean {
-  return typeof window.__escBackGuard === "function" && window.__escBackGuard();
 }
 
 /** Returns true when the event has been fully resolved by a layer or guard step. */
@@ -66,14 +50,18 @@ function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | unde
     focusedEditableElement()?.blur();
     return consumeEscape(event);
   }
-  if (!isBackGuardActive()) return false;
-  if (app) consumeEscape(event, app.callback);
-  return true;
+  if (!hasUnsavedEdits()) return false;
+  return consumeEscape(event, app?.confirm);
 }
 
 function handleDocumentEscape(event: KeyboardEvent) {
   // The control that owns an open overlay must receive Escape first.
-  if (isIgnoredEscape(event) || hasAnyOpenDialog()) return;
+  if (ignoredEscape(event)) return;
+  if (event.repeat) {
+    consumeEscape(event);
+    return;
+  }
+  if (hasAnyOpenDialog()) return;
 
   const app = activeHandler("app");
   if (resolveLayerOrGuard(event, app)) return;
@@ -97,13 +85,13 @@ function handleDocumentEscape(event: KeyboardEvent) {
 
 function attachListener() {
   if (listenerAttached || typeof document === "undefined") return;
-  document.addEventListener("keydown", handleDocumentEscape, { capture: true });
+  window.addEventListener("keydown", handleDocumentEscape, { capture: true });
   listenerAttached = true;
 }
 
 function detachListenerWhenUnused() {
   if (!listenerAttached || escapeHandlers.length > 0 || typeof document === "undefined") return;
-  document.removeEventListener("keydown", handleDocumentEscape, { capture: true });
+  window.removeEventListener("keydown", handleDocumentEscape, { capture: true });
   listenerAttached = false;
 }
 
@@ -112,9 +100,14 @@ function detachListenerWhenUnused() {
  * identity changes during rerenders. Use layer for inline detail views that
  * should close before navigating, and app for the root back fallback.
  */
-export function useEscapeBack(onBack: (() => void) | null, options: { priority?: EscapePriority } = {}) {
+export function useEscapeBack(
+  onBack: (() => void) | null,
+  options: { priority?: EscapePriority; confirm?: EscapeHandler } = {}
+) {
   const callbackRef = useRef(onBack);
   callbackRef.current = onBack;
+  const confirmRef = useRef(options.confirm);
+  confirmRef.current = options.confirm;
   const priority = options.priority ?? "page";
   // A new callback must not change priority or mount order; only the
   // enabled/disabled state does, so the effect keys on this boolean.
@@ -124,10 +117,11 @@ export function useEscapeBack(onBack: (() => void) | null, options: { priority?:
     callbackRef.current?.();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     const registration: RegisteredHandler = {
       callback: stableHandler,
+      confirm: () => (confirmRef.current ?? stableHandler)(),
       priority,
       order: ++nextOrder,
     };

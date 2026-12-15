@@ -1,3 +1,4 @@
+import { useWorkspaceRefresh } from "@/hooks/use-workspace-refresh";
 import { useLayoutEffect } from "react";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { useErpScrollRestoration } from "./useErpScrollRestoration";
@@ -13,6 +14,7 @@ export function useWorkspaceNavigationHistory(
   user: { id: string | number; role?: string | null },
   company: { id: string | number } | null | undefined
 ): void {
+  useWorkspaceRefresh();
   const navigationScope = company ? `${user.id}:${company.id}` : null;
   const userRole = user.role;
   useLayoutEffect(() => {

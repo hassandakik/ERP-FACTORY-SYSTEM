@@ -1,4 +1,5 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useVoucherEditGuard } from "./useVoucherEditGuard";
+import { useId, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -84,7 +85,7 @@ export function VoucherActionBar({
   className,
 }: VoucherActionBarProps) {
   const isPhone = useErpPhoneLayout();
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useVoucherEditGuard(saving);
   const backToParent = useVoucherEditCancel(isEditing);
   const cancel = isEditing ? (onCancel ?? backToParent) : undefined;
   const keys = voucherShortcutLabels();

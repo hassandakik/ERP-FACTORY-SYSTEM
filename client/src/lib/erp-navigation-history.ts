@@ -1,3 +1,4 @@
+import { hasUnsavedEdits, REQUEST_LEAVE } from "./escape-guards";
 import { isRecord } from "@shared/typeGuards";
 import type { ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
 import {
@@ -144,18 +145,23 @@ function handleTrackedPopState(event: PopStateEvent): void {
   pendingRegions = pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null;
 }
 
+function unmodifiedClick(event: MouseEvent) {
+  return event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
+
 function handleLegacyBackClick(event: MouseEvent): void {
-  if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!unmodifiedClick(event)) return;
   const target = event.target;
   if (!(target instanceof Element)) return;
   const backControl = target.closest(ERP_BACK_CONTROL_SELECTOR);
   if (!backControl || !canGoBackToPreviousErpLocation()) return;
-  if (window.__escBackGuard?.()) return;
+  if (backControl.closest('[role="dialog"], [role="alertdialog"], dialog[open]')) return;
 
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation();
-  goBackToPreviousErpLocation();
+  if (hasUnsavedEdits()) window.dispatchEvent(new Event(REQUEST_LEAVE));
+  else goBackToPreviousErpLocation();
 }
 
 /**

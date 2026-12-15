@@ -20,15 +20,15 @@ export function AppLeaveConfirmDialog({ open, onOpenChange, onConfirm }: AppLeav
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Leave this page?</AlertDialogTitle>
+          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
           <AlertDialogDescription>
-            You have an ongoing sale. Leaving now will lose your unsaved changes.
+            Your changes on this page haven’t been saved. You can keep editing or discard them and go back.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-leave">Cancel</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-leave">Keep editing</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} data-testid="button-confirm-leave">
-            Leave
+            Discard changes
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

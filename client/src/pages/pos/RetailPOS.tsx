@@ -1,3 +1,4 @@
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,12 @@ import { RetailPOSPosCheckoutPanel } from "./RetailPOSPosCheckoutPanel";
 import { RetailPOSMobileCartBar } from "./RetailPOSMobileCartBar";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+
+function useGuardedRetailSale() {
+  const sale = useRetailPOSState();
+  useUnsavedEdits(sale.cart.length > 0 || Boolean(sale.notes?.trim()), sale.saleMutation.isPending);
+  return sale;
+}
 
 export default function RetailPOS() {
   const { t: mt } = useModuleTranslation(posCatalog);
@@ -68,7 +75,7 @@ export default function RetailPOS() {
     settings,
     total,
     units,
-  } = useRetailPOSState();
+  } = useGuardedRetailSale();
   const { t } = useApplicationLanguage();
   const [editRate, setEditRate] = useState(false);
 

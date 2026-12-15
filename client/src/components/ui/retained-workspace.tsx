@@ -1,4 +1,3 @@
-import { useWorkspaceRefresh } from "@/hooks/use-workspace-refresh";
 import { useRetainedScroll } from "@/hooks/use-retained-scroll";
 import { Activity, useInsertionEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -91,7 +90,6 @@ function VisitList({ children, entry, main }: Props & { entry: string; main: HTM
 }
 
 export function RetainedWorkspace({ children }: Props) {
-  useWorkspaceRefresh();
   const entry = useActiveVisit();
   const [marker, setMarker] = useState<HTMLTemplateElement | null>(null);
   const main = marker?.parentElement;
