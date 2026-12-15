@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.5.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore the Ignore Proforma approval request button by declaring the protected Factory approval endpoints in the production access manifest."
+    ]
+  },
+  {
     "version": "3.5.0",
     "date": "2026-12-15",
     "changes": [
