@@ -94,3 +94,43 @@ export function restoreWorkspaceScroll(main: HTMLElement, snapshots: ScrollRegio
   }
   return ready;
 }
+
+// On a retained visit the pixels are already restored. Keep the same visible
+// record in place if a background response inserts or resizes preceding rows.
+// Never replay a stale offset after the operator takes control.
+export function followRestoredRows(main: HTMLElement, snapshots: ScrollRegionSnapshot[]) {
+  if (!snapshots.some((item) => item.anchor)) return;
+  const available = regions(main);
+  const targets = snapshots.flatMap(({ key, top, anchor }) => {
+    const node = available.get(key);
+    if (!node || !anchor || top === 0 || differs(node.scrollTop, top)) return [];
+    return [{ node, anchor, row: ownedRows(node).find((candidate) => rowKey(candidate) === anchor.key) }];
+  });
+  if (!targets.length) return;
+
+  function align() {
+    for (const target of targets) {
+      const { node, anchor } = target;
+      if (!node.isConnected) continue;
+      if (!target.row?.isConnected || rowKey(target.row) !== anchor.key) {
+        target.row = ownedRows(node).find((candidate) => rowKey(candidate) === anchor.key);
+      }
+      if (!target.row || !visible(target.row)) continue;
+      const delta = target.row.getBoundingClientRect().top - node.getBoundingClientRect().top - anchor.offset;
+      if (differs(delta, 0)) node.scrollTop += delta;
+    }
+  }
+
+  const observer = new MutationObserver(align);
+  const inputs = ["wheel", "touchstart", "pointerdown", "keydown"];
+  const timer = window.setTimeout(stop, 10000);
+  function stop() {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    for (const event of inputs) window.removeEventListener(event, stop, true);
+  }
+  for (const event of inputs) window.addEventListener(event, stop, { capture: true, passive: true });
+  observer.observe(main, { subtree: true, childList: true, characterData: true });
+  align();
+  return stop;
+}

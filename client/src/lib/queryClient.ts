@@ -1,3 +1,4 @@
+import { notifyWorkspaceWrite } from "./workspace-write";
 import { installPermissionRevalidationListener } from "./permissionRevalidation";
 import {
   addCompanyMutationHeaders,
@@ -161,6 +162,7 @@ if (
         }
       }
       try {
+        if (writeScope) notifyWorkspaceWrite(referenceMutationQueryClient, method, pathname, response);
         await applyReferenceMutationResponse({
           client: referenceMutationQueryClient,
           method,

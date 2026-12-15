@@ -2,7 +2,7 @@ import { useActiveVisit } from "@/lib/workspace-visit";
 import { restoredBeforePaint } from "@/hooks/use-retained-scroll";
 import { useLayoutEffect } from "react";
 import { consumeErpScrollRestore, consumeWorkspaceScrollRegions } from "@/lib/erp-navigation-history";
-import { restoreWorkspaceScroll } from "@/lib/workspace-scroll-snapshot";
+import { followRestoredRows, restoreWorkspaceScroll } from "@/lib/workspace-scroll-snapshot";
 
 /** Restore after delayed shell/data mounts and virtual row materialization. */
 export function useErpScrollRestoration(currentLocation: string): void {
@@ -11,7 +11,7 @@ export function useErpScrollRestoration(currentLocation: string): void {
     const top = consumeErpScrollRestore();
     const saved = consumeWorkspaceScrollRegions();
     const root = document.getElementById("main-content");
-    if (root && restoredBeforePaint(root, entry)) return;
+    if (root && restoredBeforePaint(root, entry)) return followRestoredRows(root, saved ?? []);
     const snapshots = saved ?? (top === null ? null : [{ key: "main", top, left: 0 }]);
     const deadline = performance.now() + 10000;
     let frame = 0;
