@@ -21,11 +21,10 @@
     },
     "byDisposition": {
       "auto-verified": 757,
-      "reviewed": 761,
-      "UNRESOLVED": 8
+      "reviewed": 769
     },
     "userControlledValidated": 1,
-    "unresolved": 8
+    "unresolved": 0
   },
   "findings": [
     {
@@ -11568,17 +11567,19 @@
       "context": "registerVoucherListRoutes",
       "dynamicInputs": [
         {
-          "expression": "visibleVoucherChargeSql"
+          "expression": "visibleVoucherChargeSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "sql.raw receives a code-owned predicate that hides permanently retired intercompany charge vouchers; no request value reaches it and every user filter in this query is bound."
     },
     {
       "findingId": "RSQL-0510",
@@ -11614,17 +11615,19 @@
       "context": "registerVoucherPaginationRoutes",
       "dynamicInputs": [
         {
-          "expression": "visibleVoucherChargeSql"
+          "expression": "visibleVoucherChargeSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "sql.raw receives a code-owned predicate that hides permanently retired intercompany charge vouchers; no request value reaches it and every user filter in this query is bound."
     },
     {
       "findingId": "RSQL-0512",
@@ -17691,17 +17694,19 @@
       "context": "visibleCharge",
       "dynamicInputs": [
         {
-          "expression": "alias"
+          "expression": "alias",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:78-79, the only calls, with the literals \"v\" and \"vouchers\"",
+          "validation": "parameter typed as the literal union \"v\"|\"vouchers\"; not exported, so no other caller can pass a value"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "parameter typed as the literal union \"v\"|\"vouchers\"; not exported, so no other caller can pass a value",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "The only interpolated token is the table alias, one of two literals; the rest of the predicate is literal SQL."
     },
     {
       "findingId": "RSQL-0809",
@@ -17713,17 +17718,19 @@
       "context": "reversePeriodicLinkedReceiptTx",
       "dynamicInputs": [
         {
-          "expression": "recordReversedChargeRemovalsSql"
+          "expression": "recordReversedChargeRemovalsSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:32, a literal INSERT … SELECT ending in `a.id = `",
+          "validation": "the drizzle sql template binds the new audit event id and companyId after it (:106-107), so only bound values follow the literal text"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "the drizzle sql template binds the new audit event id and companyId after it (:106-107), so only bound values follow the literal text",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "Records Daybook removals for the charges of the just-written reversal event; the statement text is a literal constant and both values are bound parameters."
     },
     {
       "findingId": "RSQL-0810",
@@ -20250,17 +20257,19 @@
       "context": "getVouchersByDateRange",
       "dynamicInputs": [
         {
-          "expression": "visibleVoucherChargeSql"
+          "expression": "visibleVoucherChargeSql",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "alias param typed \"v\"|\"vouchers\" and only called with those literals (:78-79); the body is literal SQL over voucher, receipt and audit-event columns",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "sql.raw receives a code-owned predicate that hides permanently retired intercompany charge vouchers; no request value reaches it and every user filter in this query is bound."
     },
     {
       "findingId": "RSQL-0928",
@@ -31772,17 +31781,19 @@
       "context": "visible",
       "dynamicInputs": [
         {
-          "expression": "temp(visibleVoucherChargeSql)"
+          "expression": "temp(visibleVoucherChargeSql)",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:79 visibleCharge(\"vouchers\"), a module constant built once at load from a literal CASE predicate",
+          "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
     },
     {
       "findingId": "RSQL-1452",
@@ -31794,17 +31805,19 @@
       "context": "automatic",
       "dynamicInputs": [
         {
-          "expression": "temp(recordReversedChargeRemovalsSql)"
+          "expression": "temp(recordReversedChargeRemovalsSql)",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:32 literal INSERT … SELECT; the test appends a literal event id and binds the company as $1",
+          "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
     },
     {
       "findingId": "RSQL-1453",
@@ -31816,17 +31829,19 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "temp(visibleDaybookChargeSql)"
+          "expression": "temp(visibleDaybookChargeSql)",
+          "source": "server/services/intercompany/retiredLocalChargeDaybook.ts:78 visibleCharge(\"v\"), a literal CASE predicate",
+          "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "temp() only rewrites the literal schema prefix public. to pg_temp. (:30)",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
     },
     {
       "findingId": "RSQL-1454",
