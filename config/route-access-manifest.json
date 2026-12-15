@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2635,
+  "routeCount": 2636,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /shared-stock/data#1","guards":"<anonymous> > <anonymous>","auth":"signed-token","companyScope":"none","roles":"any","permission":"none"},
@@ -1778,6 +1778,7 @@
     {"id":"PATCH /api/vouchers/:id/transfer#2","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_accounting"],"policies":["permissions-v2","shared-factory-access","company-resource"]},
     {"id":"POST /api/vouchers/:id/finalize#2","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_accounting"],"policies":["permissions-v2","shared-factory-access","company-resource"]},
     {"id":"POST /api/stock-transfers/:id/approve#1","guards":"requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_transfer_stock"],"policies":["permissions-v2","shared-factory-access"]},
+    {"id":"POST /api/stock-transfers/sales-drafts/confirm#1","guards":"requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_transfer_stock"],"policies":["permissions-v2","shared-factory-access"]},
     {"id":"GET /api/stock-transfers/sales-drafts#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_transfer_stock"],"policies":["shared-factory-access"]},
     {"id":"POST /api/stock-transfers/sales-drafts#1","guards":"requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_transfer_stock"],"policies":["permissions-v2","shared-factory-access"]},
     {"id":"PATCH /api/stock-transfers/sales-drafts#1","guards":"requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_transfer_stock"],"policies":["permissions-v2","shared-factory-access"]},

@@ -115,6 +115,42 @@ function EditorPanel({ initial }: { initial: Catalog }) {
     }
   }
 
+  async function confirmOrder(supplier: number) {
+    if (busy || dirty || summary.problem) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await apiRequest("POST", endpoint + "/confirm", {
+        source: data.source,
+        orderId: draft.id,
+        expectedVersion: draft.version,
+        requestKey: draft.requestKey,
+        supplier,
+      });
+      const receipt = await response.json();
+      setMessage("Transfer confirmed · OTW PO " + receipt.poNumber + " · Awaiting resale.");
+      try {
+        const next = await fetchCatalog(data.source);
+        setData(next);
+        setDraft(newDraft(next));
+      } catch {
+        const next = { ...data, inventory: [], drafts: data.drafts.filter((d) => d.id !== draft.id) };
+        setData(next);
+        setDraft(newDraft(next));
+        setError("Transfer posted. Refresh inventory before starting another order.");
+      }
+    } catch (e) {
+      setError(
+        e instanceof Error && /^(403|409)/.test(e.message)
+          ? e.message
+          : "Could not verify confirmation. Check the OTW list and refresh before retrying.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save() {
     if (summary.problem || busy || !dirty) return;
     setBusy(true);
@@ -136,7 +172,13 @@ function EditorPanel({ initial }: { initial: Catalog }) {
     try {
       const response = await apiRequest(draft.version ? "PATCH" : "POST", endpoint, body);
       const result: { number: string; version: number; savedValue: string | null } = await response.json();
-      const next = { ...draft, savedValue: result.savedValue, number: result.number, version: result.version, requestKey: crypto.randomUUID() };
+      const next = {
+        ...draft,
+        savedValue: result.savedValue,
+        number: result.number,
+        version: result.version,
+        requestKey: crypto.randomUUID(),
+      };
       setDraft(next);
       setDirty(false);
       setData({ ...data, drafts: [{ ...next, lines: summary.lines }, ...data.drafts.filter((d) => d.id !== next.id)] });
@@ -266,7 +308,14 @@ function EditorPanel({ initial }: { initial: Catalog }) {
           </details>
         )}
         {data.canReview && draft.version > 0 && !dirty && (
-          <SourcePreview data={data} draft={draft} problem={!!summary.problem} currentValue={summary.amount} />
+          <SourcePreview
+            key={draft.id + ":" + draft.version}
+            onConfirm={confirmOrder}
+            data={data}
+            draft={draft}
+            problem={!!summary.problem}
+            currentValue={summary.amount}
+          />
         )}
         {summary.problem && <p className="mt-2 text-sm text-muted-foreground">{summary.problem}</p>}
         {error && (

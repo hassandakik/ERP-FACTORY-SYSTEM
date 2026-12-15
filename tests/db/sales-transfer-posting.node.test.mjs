@@ -170,7 +170,25 @@ test("atomic periodic source posting and OTW boundary", async (t) => {
     await unchanged();
   });
   await t.test("one balanced voucher with exact source relief, no second local receipt", async () => {
-    const result = await confirm();
+    await assert.rejects(confirm(902), /Properties owner/);
+    await db.query("INSERT INTO user_company_roles(company_id,user_id,role) VALUES (902,'kol-test','Owner')");
+    await assert.rejects(confirm(901), /active supplier/);
+    await db.query("UPDATE stock_items SET uom='piece' WHERE id=902");
+    await assert.rejects(confirm(902), /alias and unit/);
+    await db.query("UPDATE stock_items SET uom='bale' WHERE id=902");
+    await unchanged();
+    const result = await confirm(902);
+    assert.deepEqual(
+      await rows(
+        `SELECT p.supplier_id,p.status,c.status AS shipment,c.grand_total,p.native_line_count
+    FROM purchase_orders p JOIN containers c ON c.id=p.container_id WHERE p.id=$1`,
+        [result.poId],
+      ),
+      [{ supplier_id: 902, status: "Open", shipment: "OTW", grand_total: "86.67", native_line_count: 3 }],
+    );
+    assert.equal((await rows("SELECT FROM po_line_items WHERE round(quantity*rate,2)<>line_total")).length, 0);
+    assert.equal((await rows("SELECT FROM intercompany_trades")).length, 0);
+    assert.equal((await confirm(902)).poId, result.poId);
     assert.equal(result.state, "properties_otw");
     assert.equal(result.replayed, false);
     assert.deepEqual(await rows("SELECT location_id,quantity,total_value FROM inventory ORDER BY location_id"), [

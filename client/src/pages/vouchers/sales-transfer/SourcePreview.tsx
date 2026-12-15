@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Catalog, Draft } from "@shared/salesTransferDraft";
 
 interface PreviewProps {
@@ -5,9 +6,14 @@ interface PreviewProps {
   draft: Draft;
   currentValue: string;
   problem: boolean;
+  onConfirm: (supplier: number) => void;
 }
 
-export function SourcePreview({ data, draft, currentValue, problem }: PreviewProps) {
+export function SourcePreview({ data, draft, currentValue, problem, onConfirm }: PreviewProps) {
+  const [partner, setPartner] = useState(0);
+  const choices = data.poSuppliers?.filter((s) => s.company === draft.properties) ?? [];
+  const company = data.properties.find((c) => c.id === draft.properties);
+  const selected = choices.find((s) => s.id === partner);
   const snapshot = data.drafts.find((d) => d.id === draft.id);
   const supplier = data.suppliers.find((s) => s.id === draft.supplier);
   if (!snapshot || snapshot.version !== draft.version || !supplier) {
@@ -42,9 +48,55 @@ export function SourcePreview({ data, draft, currentValue, problem }: PreviewPro
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
-        Inventory decrease of USD {snapshot.savedValue}. No voucher has been posted. Confirmation requires the linked
-        Properties OTW purchase order.
+        Confirming deducts USD {snapshot.savedValue} from inventory and creates one OTW PO in {company?.name}. Resale
+        and offloading remain pending.
       </p>
+      {choices.length ? (
+        <>
+          <label className="block">
+            Properties PO supplier
+            <select
+              aria-label="Properties PO supplier"
+              className="mt-1 block min-h-11 w-full rounded-md border bg-background px-2"
+              value={partner}
+              onChange={(e) => setPartner(Number(e.target.value))}
+            >
+              <option value={0}>Select supplier</option>
+              {choices.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={!selected}
+            className="min-h-11 rounded-md bg-primary px-4 text-primary-foreground disabled:opacity-50"
+            onClick={() => {
+              if (
+                selected &&
+                window.confirm(
+                  "Post " +
+                    draft.number +
+                    " for USD " +
+                    snapshot.savedValue +
+                    " and create an OTW PO in " +
+                    company?.name +
+                    " for " +
+                    selected.name +
+                    "?",
+                )
+              )
+                onConfirm(selected.id);
+            }}
+          >
+            Confirm transfer and create OTW PO
+          </button>
+        </>
+      ) : (
+        <p>To confirm, check your Properties admin or owner access and active suppliers.</p>
+      )}
     </section>
   );
 }

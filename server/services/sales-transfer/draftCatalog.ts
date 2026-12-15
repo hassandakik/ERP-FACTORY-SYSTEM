@@ -78,6 +78,21 @@ export async function draftOptions(tx: PoolClient, scope: DraftScope) {
 
 export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<Catalog> {
   const options = await draftOptions(tx, scope);
+  if (options.canReview) {
+    const { rows } = await tx.query<{ company: number }>(
+      `SELECT company_id AS company FROM user_company_roles
+    WHERE user_id=$1 AND company_id=ANY($2::int[]) AND role IN ('Admin','Owner') AND assigned_location_id IS NULL`,
+      [scope.userId, options.properties.map((p) => p.id)],
+    );
+    const ids = rows.map((r) => r.company);
+    await tx.query("SELECT set_config('app.authorized_company_ids',$1,true)", [ids.join(",")]);
+    const partners = await tx.query<Choice & { company: number }>(
+      `SELECT id,company_id AS company,concat(code,' · ',legal_name) AS name
+      FROM suppliers WHERE company_id=ANY($1::int[]) AND active AND deleted_at IS NULL ORDER BY legal_name,id`,
+      [ids],
+    );
+    Object.assign(options, { poSuppliers: partners.rows });
+  }
   const { rows: drafts } = await tx.query<Catalog["drafts"][number]>(
     `
     SELECT o.id,o.order_number AS number,o.entire_location_id AS entire,
@@ -98,9 +113,10 @@ export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<C
     [scope.source, scope.privileged, scope.userId, scope.companies, scope.locationId, options.canReview],
   );
   const inventory = await inventoryRows(tx, scope);
-  if (!scope.costs) for (const row of inventory) {
-    row.value = null;
-    row.storedRate = null;
-  }
+  if (!scope.costs)
+    for (const row of inventory) {
+      row.value = null;
+      row.storedRate = null;
+    }
   return { ...options, drafts, inventory };
 }

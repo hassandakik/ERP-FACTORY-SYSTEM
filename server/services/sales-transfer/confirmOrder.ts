@@ -1,3 +1,4 @@
+import { prepareProperties } from "./propertiesOtw";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
@@ -136,14 +137,18 @@ export async function confirmSalesTransfer(
   client: PoolClient,
   scope: DraftScope,
   input: Confirmation,
-  handoff: PropertiesHandoff,
+  target: PropertiesHandoff | number,
 ) {
   return drizzle(client, { schema }).transaction(
     async (tx) => {
       await assertTransactionCompanyScope(tx, scope.source);
       await authorizedApprover(client, scope);
+      const handoff =
+        typeof target === "number"
+          ? await prepareProperties(client, scope, input.orderId, input.expectedVersion, target)
+          : target;
       const command = await approvedSnapshot(client, scope, input, handoff.items);
-      return appendSalesTransferTx(client, command, {
+      const result = await appendSalesTransferTx(client, command, {
         authorize: (_, cmd) => cmd.actorId === scope.userId && cmd.route.source === scope.source,
         post: async () => {
           const links = await postSourceTx(client, tx, scope, command);
@@ -153,6 +158,17 @@ export async function confirmSalesTransfer(
           return [...links, { stage: "properties" as const, po_id: poId }];
         },
       });
+      const {
+        rows: [receipt],
+      } = await client.query<{ poId: number; poNumber: string }>(
+        `
+      SELECT p.id AS "poId",p.po_number AS "poNumber" FROM sales_transfer_links l
+      JOIN purchase_orders p ON p.id=l.po_id WHERE l.order_id=$1 AND l.version=$2
+      AND l.stage='properties' AND p.company_id=$3`,
+        [input.orderId, result.version, command.route.properties],
+      );
+      if (!receipt) throw new DraftError("Missing Properties purchase order.");
+      return { ...result, ...receipt };
     },
     { isolationLevel: "serializable" },
   );

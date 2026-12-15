@@ -26,6 +26,7 @@ export type Draft = {
   note: string;
 };
 export type Catalog = {
+  poSuppliers?: (Choice & { company: number })[];
   canReview: boolean;
   source: number;
   currency: string;

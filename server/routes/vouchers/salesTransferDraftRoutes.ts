@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { confirmSalesTransfer } from "../../services/sales-transfer/confirmOrder";
 import type { Express, Request, Response } from "express";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -37,14 +39,40 @@ async function scopeFor(req: Request): Promise<DraftScope | null> {
   };
 }
 
-async function handleDraft(req: Request, res: Response) {
+const confirmation = {
+  body: z.strictObject({
+    source: z.number().int().positive(),
+    orderId: z.uuid(),
+    expectedVersion: z.number().int().positive(),
+    requestKey: z.uuid(),
+    supplier: z.number().int().positive().max(2147483647),
+  }),
+};
+
+async function handleDraft(req: Request, res: Response, confirm = false) {
   res.setHeader("Cache-Control", "private, no-store");
   const scope = await scopeFor(req);
   if (!scope) return res.status(403).json({ message: "Sales transfer access is required." });
-  if (req.method !== "GET" && (req.method === "POST") !== (validatedInput(req, draftInput).body.version === 0))
+  if (
+    !confirm &&
+    req.method !== "GET" &&
+    (req.method === "POST") !== (validatedInput(req, draftInput).body.version === 0)
+  )
     return res.status(409).json({ message: "Use the current draft version." });
   const client = await pool.connect();
   try {
+    if (confirm) {
+      const { source, supplier, ...input } = validatedInput(req, confirmation).body;
+      if (!scope.costs || !scope.canReview || scope.source !== source)
+        return res.status(403).json({ message: "Review access required." });
+      const receipt = await confirmSalesTransfer(
+        client,
+        scope,
+        { ...input, reason: "Confirm transfer to Properties supplier " + supplier },
+        supplier,
+      );
+      return res.json(receipt);
+    }
     await client.query("BEGIN");
     const result =
       req.method === "GET"
@@ -71,6 +99,14 @@ async function handleDraft(req: Request, res: Response) {
 }
 
 export function registerSalesTransferDraftRoutes(app: Express) {
+  app.post(
+    "/api/stock-transfers/sales-drafts/confirm",
+    requireAuth,
+    requireNonPOS,
+    requireActionAccess("act_transfer_stock"),
+    validateRequest(confirmation),
+    async (req, res) => handleDraft(req, res, true),
+  );
   app.get(
     "/api/stock-transfers/sales-drafts",
     requireAuth,
