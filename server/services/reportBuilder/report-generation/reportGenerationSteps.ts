@@ -83,7 +83,7 @@ export async function applyValidationVerdict(
   plan: WorksheetPlan,
   output: RenderedReport
 ): Promise<void> {
-  if (!run.grant.validateGenerated) throw new Error("Expected report validation gate to be defined");
+  if (!run.grant.validateGenerated) throw new Error("report_validation_gate_missing");
   const verdict = await run.grant.validateGenerated({
     command: structuredClone(run.command),
     snapshot: outcome.snapshot,

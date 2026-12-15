@@ -12,7 +12,7 @@ import {
   reviewedCurrentContainer,
   verifyCorrectedSubsidiaryLocal,
   verifySingleSubsidiaryTransfer,
-} from "./historicalSubsidiaryCorrections";
+} from "./historicalPurchaseSubsidiaryCorrections";
 
 export type { HistoricalParentProof };
 /** Exact, read-only proof of the original periodic purchase. Not a posting plan. */

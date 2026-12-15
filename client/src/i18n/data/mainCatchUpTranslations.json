@@ -9008,5 +9008,10 @@
     "en": "This local payment was already reversed. Its audit history is preserved.",
     "ar": "تم عكس هذه الدفعة المحلية بالفعل. سجل التدقيق الخاص بها محفوظ.",
     "fr": "Ce paiement local a déjà été annulé. Son historique d’audit est conservé."
+  },
+  {
+    "en": "The proforma is still loading. Try again in a moment.",
+    "ar": "لا تزال الفاتورة المبدئية قيد التحميل. حاول مرة أخرى بعد لحظة.",
+    "fr": "La proforma est encore en cours de chargement. Réessayez dans un instant."
   }
 ]

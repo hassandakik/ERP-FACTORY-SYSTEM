@@ -106,7 +106,7 @@
       "fr": "{{0}}Entrées d ' essai retirées des calculs"
     },
     {
-      "en": "${bale!.referenceNumber}: ${Number(bale!.weightKg).toFixed(3)} kg → ${parseFloat(newWeight).toFixed(3)} kg. Updated in bale, loads, invoices, and orders.",
+      "en": "${target.referenceNumber}: ${Number(target.weightKg).toFixed(3)} kg → ${parseFloat(newWeight).toFixed(3)} kg. Updated in bale, loads, invoices, and orders.",
       "ar": "{{0}}: {{1}}kg →{{2}}كيلوغرام. مُستكملة في البغل والحمولات والفواتير والأوامر",
       "fr": "{{0}}: {{1}}kg →{{2}}kg. Mise à jour en balles, chargements, factures et commandes."
     },
@@ -771,7 +771,7 @@
       "fr": "{{0}}compte{{1}}exportés avec succès."
     },
     {
-      "en": "${selectedItem!.name} added to proforma",
+      "en": "${added.name} added to proforma",
       "ar": "{{0}}مضافا إليها",
       "fr": "{{0}}ajouté au formulaire"
     },

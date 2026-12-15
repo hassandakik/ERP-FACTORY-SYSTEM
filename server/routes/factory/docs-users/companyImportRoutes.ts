@@ -42,7 +42,7 @@ import { voidAsync } from "@shared/voidAsync";
 /** Reads multer's error code and message without assuming the error's shape. */
 function readUploadError(err: unknown): { code: unknown; message: unknown } {
   if (typeof err !== "object" || err === null) return { code: undefined, message: undefined };
-  return { code: "code" in err ? err.code : undefined, message: "message" in err ? err.message : undefined };
+  return { code: "code" in err ? err.code : undefined, message: err instanceof Error ? err.message : undefined };
 }
 
 /** Phase 19 C (F7/DI10): Admin/Owner (Developer passes); the import was sign-in only. */

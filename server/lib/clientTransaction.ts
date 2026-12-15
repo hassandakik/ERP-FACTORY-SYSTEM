@@ -39,7 +39,7 @@ import type { DbTransaction } from "../db";
 const runtimeTables = extractTablesRelationalConfig(schema, createTableRelationsHelpers);
 const runtimeConfig = { fullSchema: schema, schema: runtimeTables.tables, tableNamesMap: runtimeTables.tableNamesMap };
 const { fullSchema, schema: typedTables, tableNamesMap } = drizzle.mock({ schema })._;
-if (!typedTables) throw new Error("drizzle did not build a relational schema config for @shared/schema.");
+if (!typedTables) throw new Error("client_transaction_schema_config_missing");
 const typedConfig = { fullSchema, schema: typedTables, tableNamesMap };
 
 export function clientTransaction(client: NodePgClient): DbTransaction {
@@ -55,6 +55,6 @@ export function clientTransaction(client: NodePgClient): DbTransaction {
   void database.transaction(async (tx) => {
     captured = tx;
   });
-  if (!captured) throw new Error("clientTransaction: drizzle did not supply a transaction handle synchronously.");
+  if (!captured) throw new Error("client_transaction_handle_not_synchronous");
   return captured;
 }
