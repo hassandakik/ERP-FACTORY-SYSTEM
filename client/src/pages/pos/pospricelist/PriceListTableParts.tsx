@@ -18,17 +18,17 @@ import { posCatalog } from "@/i18n/catalog/pos";
  */
 function PriceEditor({
   model,
+  editingItem,
   testIdSuffix,
   width,
 }: {
   model: PosPriceListModel;
+  editingItem: NonNullable<PosPriceListModel["editingItem"]>;
   testIdSuffix: string;
   width: string;
 }) {
   const { t } = useModuleTranslation(posCatalog);
 
-  const editingItem = model.editingItem;
-  if (!editingItem) return null;
   const isSaving = model.updatePriceMutation.isPending;
   return (
     <div className="flex items-center justify-end gap-1">
@@ -85,11 +85,17 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
     <>
       {model.visibleMasters.map((m) => {
         const price = model.masterPriceFor(item, m.id);
-        const isEditing = editingItem?.stockItemId === item.stockItemId && editingItem?.locationId === m.id;
+        const editing =
+          editingItem?.stockItemId === item.stockItemId && editingItem.locationId === m.id ? editingItem : null;
         return (
           <TableCell key={m.id} className="text-end">
-            {isEditing ? (
-              <PriceEditor model={model} testIdSuffix={`${item.stockItemId}-${m.id}`} width="w-24" />
+            {editing ? (
+              <PriceEditor
+                model={model}
+                editingItem={editing}
+                testIdSuffix={`${item.stockItemId}-${m.id}`}
+                width="w-24"
+              />
             ) : (
               <div
                 className={cn(
@@ -119,11 +125,11 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
   const { t } = useModuleTranslation(posCatalog);
 
   const { canEditPrices: canEdit, editingItem, formatAmount, selectedLocationId } = model;
-  const isEditing = editingItem?.stockItemId === item.stockItemId;
+  const editing = editingItem?.stockItemId === item.stockItemId ? editingItem : null;
   return (
     <TableCell className="text-end">
-      {isEditing ? (
-        <PriceEditor model={model} testIdSuffix={`${item.stockItemId}`} width="w-28" />
+      {editing ? (
+        <PriceEditor model={model} editingItem={editing} testIdSuffix={`${item.stockItemId}`} width="w-28" />
       ) : (
         <div
           className={cn(
