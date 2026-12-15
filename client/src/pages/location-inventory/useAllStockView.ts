@@ -9,6 +9,8 @@ import type { InventoryItem } from "./locationInventoryTypes";
 
 export type AllStockViewState = Pick<
   CombinedStockViewProps,
+  | "showZeroStock"
+  | "setShowZeroStock"
   | "allInventoryLoading"
   | "filteredCombinedRows"
   | "allInventoryData"
@@ -28,6 +30,7 @@ export type AllStockViewState = Pick<
 
 /** Lives with the page so the expensive read keeps its cache observer while the view is hidden. */
 export function useAllStockView(companyId: number | undefined, showAllStock: boolean): AllStockViewState {
+  const [showZeroStock, setShowZeroStock] = useLocationInventoryView("allStockShowZeroStock", false);
   const [allStockGroupFilter, setAllStockGroupFilter] = useLocationInventoryView<string>("allStockGroupFilter", "");
   const [allStockSearchTerm, setAllStockSearchTerm] = useLocationInventoryView("allStockSearchTerm", "");
   const [allStockLocationFilter, setAllStockLocationFilter] = useLocationInventoryView<string>(
@@ -59,6 +62,7 @@ export function useAllStockView(companyId: number | undefined, showAllStock: boo
   const allInventoryData = Array.isArray(allInventoryRaw) ? allInventoryRaw : [];
 
   const { allInventoryLocations, allInventoryGroups, filteredCombinedRows } = useCombinedStockRows({
+    showZeroStock,
     allInventoryData,
     allStockGroupFilter,
     allStockCategoryFilter,
@@ -67,6 +71,8 @@ export function useAllStockView(companyId: number | undefined, showAllStock: boo
   });
 
   return {
+    showZeroStock,
+    setShowZeroStock,
     allInventoryLoading,
     filteredCombinedRows,
     allInventoryData,

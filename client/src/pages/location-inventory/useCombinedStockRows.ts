@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { CombinedStockRow, InventoryItem } from "./locationInventoryTypes";
 
 interface UseCombinedStockRowsParams {
+  showZeroStock?: boolean;
   allInventoryData: InventoryItem[];
   allStockGroupFilter: string;
   allStockCategoryFilter: string[];
@@ -11,6 +12,7 @@ interface UseCombinedStockRowsParams {
 }
 
 export function useCombinedStockRows({
+  showZeroStock = false,
   allInventoryData,
   allStockGroupFilter,
   allStockCategoryFilter,
@@ -41,7 +43,7 @@ export function useCombinedStockRows({
     const itemMap = new Map<number, CombinedStockAccumulator>();
     allInventoryData.forEach((item) => {
       const qty = parseFloat(item.quantity || "0");
-      if (qty === 0) return;
+      if (!showZeroStock && qty === 0) return;
       if (!itemMap.has(item.stockItemId)) {
         itemMap.set(item.stockItemId, {
           stockItemId: item.stockItemId,
@@ -71,7 +73,7 @@ export function useCombinedStockRows({
       ...row,
       avgCost: row.totalQty > 0 ? row.weightedCostSum / row.totalQty : 0,
     }));
-  }, [allInventoryData]);
+  }, [allInventoryData, showZeroStock]);
 
   const filteredCombinedRows = useMemo(() => {
     return combinedStockRows
@@ -88,7 +90,8 @@ export function useCombinedStockRows({
           if (!allStockCategoryFilter.includes(rowCatId)) return false;
         }
         if (allStockLocationFilter) {
-          if ((row.qtyByLocationName[allStockLocationFilter] || 0) === 0) return false;
+          const quantity = row.qtyByLocationName[allStockLocationFilter];
+          if (quantity == null || (!showZeroStock && quantity === 0)) return false;
         }
         if (allStockSearchTerm) {
           return searchAny(allStockSearchTerm, row.stockItemName, row.stockItemCode);
@@ -98,7 +101,7 @@ export function useCombinedStockRows({
       .sort(
         (a, b) => a.stockGroupName.localeCompare(b.stockGroupName) || a.stockItemName.localeCompare(b.stockItemName)
       );
-  }, [combinedStockRows, allStockGroupFilter, allStockCategoryFilter, allStockLocationFilter, allStockSearchTerm]);
+  }, [combinedStockRows, showZeroStock, allStockGroupFilter, allStockCategoryFilter, allStockLocationFilter, allStockSearchTerm]);
 
   return { allInventoryLocations, allInventoryGroups, filteredCombinedRows };
 }
