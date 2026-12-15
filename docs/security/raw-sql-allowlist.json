@@ -815,7 +815,7 @@
       "reason": "Reviewed 2026-12-11: transaction-level sale_totals groups the company-scoped filtered CTE by voucher; array_agg uses the fixed total_sales column. All filter values are passed separately through bind(), which emits only positional $n placeholders."
     },
     {
-      "id": "0ee46eb8c72e4659d21b",
+      "id": "e33cf36e2490d1faa705",
       "path": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailSupplierReceiptDaybookCteForUser",
@@ -828,7 +828,7 @@
           "validation": "fixed SQL plus a `$n` placeholder"
         },
         {
-          "expression": "conditions.filter(condition => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
+          "expression": "conditions.filter((condition) => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
           "source": "only caller passes voucherConditions from daybookPaginationRoutes.ts: literals, code-owned helper output and bind() placeholders (same list reviewed under daybookBaseCtes)",
           "validation": "search, amounts, types and locations are bound values; filtering a literal and joining with literal AND adds no input"
         }
@@ -10086,7 +10086,7 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "id": "c27f8b62e4ffa35bb5fd",
+      "id": "5d37b42844beb108ac2c",
       "path": "server/routes/voucher/retailTransferDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailTransferDaybookCte",

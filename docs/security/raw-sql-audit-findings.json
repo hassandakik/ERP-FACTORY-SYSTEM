@@ -11319,7 +11319,7 @@
       "findingId": "RSQL-0501",
       "id": "0f0978e4fff95824350d",
       "path": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
-      "line": 12,
+      "line": 13,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "retailSupplierReceiptDaybookCteForUser",
@@ -11341,9 +11341,9 @@
     },
     {
       "findingId": "RSQL-0502",
-      "id": "0ee46eb8c72e4659d21b",
+      "id": "e33cf36e2490d1faa705",
       "path": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
-      "line": 14,
+      "line": 16,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "retailSupplierReceiptDaybookCteForUser",
@@ -11354,7 +11354,7 @@
           "validation": "fixed SQL plus a `$n` placeholder"
         },
         {
-          "expression": "conditions.filter(condition => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
+          "expression": "conditions.filter((condition) => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
           "source": "only caller passes voucherConditions from daybookPaginationRoutes.ts: literals, code-owned helper output and bind() placeholders (same list reviewed under daybookBaseCtes)",
           "validation": "search, amounts, types and locations are bound values; filtering a literal and joining with literal AND adds no input"
         }
@@ -11394,7 +11394,7 @@
     },
     {
       "findingId": "RSQL-0504",
-      "id": "c27f8b62e4ffa35bb5fd",
+      "id": "5d37b42844beb108ac2c",
       "path": "server/routes/voucher/retailTransferDaybookSql.ts",
       "line": 26,
       "category": "assembled-sql-text",
