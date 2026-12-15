@@ -92,8 +92,7 @@ const TRACKING_COLUMNS: DataTableColumnInput<InvoiceContainerRow>[] = [
   },
   {
     id: "cost",
-    header: <CostHeader />,
-    label: "Cost",
+    header: "Cost",
     numeric: true,
     className: "text-sm",
     cellProps: (row) => ({ "data-testid": `text-cost-${row.id}` }),
@@ -145,8 +144,10 @@ const TRACKING_COLUMNS: DataTableColumnInput<InvoiceContainerRow>[] = [
 ];
 
 /** Cost is shown in the viewing currency; the stored USD amount is unchanged. */
-function CostHeader() {
-  return <>Cost ({useUsdReportProjection().currencyCode})</>;
+function trackingColumns(currencyCode: string): DataTableColumnInput<InvoiceContainerRow>[] {
+  return TRACKING_COLUMNS.map((column) =>
+    column.id === "cost" ? { ...column, header: `Cost (${currencyCode})` } : column
+  );
 }
 
 function exportColumns(
@@ -263,7 +264,7 @@ export default function FactoryContainerTracking() {
           rows={visible}
           rowKey={(row) => row.id}
           rowProps={(row) => ({ "data-testid": `row-container-tracking-${row.id}` })}
-          columns={TRACKING_COLUMNS}
+          columns={trackingColumns(projection.currencyCode)}
         />
       )}
     </div>
