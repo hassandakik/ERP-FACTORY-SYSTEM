@@ -45,7 +45,9 @@ vi.mock("../server/services/factory/rawStockOffload/offloadStockTx", () => ({
 vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => ({
   registerRawStockReverseOffloadRoute: () => {},
 }));
-vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
+  postFactoryVoucherTx: vi.fn(),
+}));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => {} }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => {} }));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
@@ -137,7 +139,13 @@ beforeEach(() => {
 describe("Factory notification helper contracts", () => {
   it("makes every registered Factory event available for recipient configuration", () => {
     const configured = new Set(EVENT_TYPES.map(({ id }) => id));
-    const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("FACTORY_"));
+    // Approval events go to recipients fixed by the approval rule (Factory Admins and Owners for a
+    // request, the requester for a decision), not to configured recipients. Each is listed by name.
+    const fixedRecipientEvents = new Set<string>([NOTIFICATION_EVENT_TYPES.FACTORY_IGNORE_PROFORMA_APPROVAL]);
+    for (const event of fixedRecipientEvents) expect(configured.has(event)).toBe(false);
+    const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter(
+      (event) => event.startsWith("FACTORY_") && !fixedRecipientEvents.has(event)
+    );
     expect(registered.length).toBeGreaterThan(0);
     for (const event of registered) expect(configured.has(event)).toBe(true);
   });
