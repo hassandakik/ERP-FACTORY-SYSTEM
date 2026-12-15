@@ -1,3 +1,4 @@
+import { financialErpStockRowValue } from "@shared/financialErpStockValue";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { CombinedStockRow, InventoryItem } from "./locationInventoryTypes";
@@ -63,11 +64,11 @@ export function useCombinedStockRows({
       const locName = item.locationName || "";
       row.qtyByLocationName[locName] = (row.qtyByLocationName[locName] || 0) + qty;
       row.totalQty += qty;
-      const avgRate = parseFloat(item.averageRate || "0");
-      const signedValue = qty * avgRate;
-      row.weightedCostSum += signedValue;
-      // Match Net Position: negative stock must reduce stock value, not add to it.
-      row.totalValue += signedValue;
+      const value = financialErpStockRowValue(qty, item.totalValue, item.excludedFromFinancialStock);
+      // Net Position counts the saved value, including signed shortage cost.
+      // Average rate is a display value, not the source of stock valuation.
+      row.totalValue = value.plus(row.totalValue).toNumber();
+      row.weightedCostSum = row.totalValue;
     });
     return [...itemMap.values()].map((row) => ({
       ...row,
@@ -101,7 +102,14 @@ export function useCombinedStockRows({
       .sort(
         (a, b) => a.stockGroupName.localeCompare(b.stockGroupName) || a.stockItemName.localeCompare(b.stockItemName)
       );
-  }, [combinedStockRows, showZeroStock, allStockGroupFilter, allStockCategoryFilter, allStockLocationFilter, allStockSearchTerm]);
+  }, [
+    combinedStockRows,
+    showZeroStock,
+    allStockGroupFilter,
+    allStockCategoryFilter,
+    allStockLocationFilter,
+    allStockSearchTerm,
+  ]);
 
   return { allInventoryLocations, allInventoryGroups, filteredCombinedRows };
 }
