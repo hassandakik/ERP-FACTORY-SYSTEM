@@ -172,6 +172,15 @@ export const API = {
   reports: {
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
   },
+  /** Read families a cost revaluation can change; invalidation prefixes only. */
+  revaluedReadFamilies: {
+    reports: resource("/api/reports"),
+    stats: resource("/api/stats"),
+    stock: resource("/api/stock"),
+    sales: resource("/api/sales"),
+    dashboard: resource("/api/dashboard"),
+    accounts: resource("/api/accounts"),
+  },
   salesReport: {
     summary: resource("/api/sales-report/summary"),
   },
