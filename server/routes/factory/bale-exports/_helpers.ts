@@ -1,4 +1,5 @@
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
+import { defined } from "@shared/defined";
 /**
  * Shared state and helpers for the factoryBaleExportRoutes routes.
  *
@@ -28,16 +29,21 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
   if (sortedWks.length > 0) openBals.set(sortedWks[0], firstOpen);
   for (let i = 0; i < sortedWks.length; i++) {
     const wk = sortedWks[i];
-    const op = openBals.get(wk)!;
+    const op = defined(openBals.get(wk), "week opening balances");
     const cl = new Map<WrCatKey, number>();
     for (const ck of allCKs)
-      cl.set(ck, (op.get(ck) || 0) + (weekSI.get(wk)!.get(ck) || 0) - (weekCons.get(wk)!.get(ck) || 0));
+      cl.set(
+        ck,
+        (op.get(ck) || 0) +
+          (defined(weekSI.get(wk), "week stock-in").get(ck) || 0) -
+          (defined(weekCons.get(wk), "week consumption").get(ck) || 0)
+      );
     if (i < sortedWks.length - 1) openBals.set(sortedWks[i + 1], cl);
   }
   const displayWks = periodStart
     ? sortedWks.filter((wk) => {
-        const dates = weekMap.get(wk)!;
-        return dates[dates.length - 1] >= periodStart! || _wrMondayOfWeek(dates[0]) >= periodStart!;
+        const dates = defined(weekMap.get(wk), "week dates");
+        return dates[dates.length - 1] >= periodStart || _wrMondayOfWeek(dates[0]) >= periodStart;
       })
     : sortedWks;
 
@@ -63,7 +69,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     row++;
   }
   for (const wk of displayWks) {
-    const dates = weekMap.get(wk)!;
+    const dates = defined(weekMap.get(wk), "week dates");
     const monDate = _wrMondayOfWeek(dates[0]);
     const monD = new Date(monDate + "T00:00:00");
     const days: string[] = [];
@@ -104,10 +110,10 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     hRow.height = 28;
     styleFactoryOperationalWorkbook(wb, [{ name: "Weekly Report", headerRow: row }]);
     row++;
-    const op = openBals.get(wk)!;
-    const sm = weekSI.get(wk)!;
+    const op = defined(openBals.get(wk), "week opening balances");
+    const sm = defined(weekSI.get(wk), "week stock-in");
     const activeCKs = allCKs
-      .filter((ck) => (weekCons.get(wk)!.get(ck) || 0) > 0.001 || (sm.get(ck) || 0) > 0.001)
+      .filter((ck) => (defined(weekCons.get(wk), "week consumption").get(ck) || 0) > 0.001 || (sm.get(ck) || 0) > 0.001)
       .sort((a, b) => (catBalMap.get(a)?.name || "").localeCompare(catBalMap.get(b)?.name || ""));
     let wtB = 0,
       wtSI = 0,
@@ -115,11 +121,11 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
       wtR = 0;
     const wtD = days.map(() => 0);
     for (const ck of activeCKs) {
-      const info = catBalMap.get(ck)!;
+      const info = defined(catBalMap.get(ck), "category balance");
       const ob = op.get(ck) || 0;
       const si = sm.get(ck) || 0;
       const dv = days.map((d) => consByDate.get(d)?.get(ck) || 0);
-      const tot = weekCons.get(wk)!.get(ck) || 0;
+      const tot = defined(weekCons.get(wk), "week consumption").get(ck) || 0;
       const rem = ob + si - tot;
       wtB += ob;
       wtSI += si;

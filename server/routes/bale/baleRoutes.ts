@@ -9,6 +9,7 @@ import { LabelPrintRequestError, registerBaleCrudRoutes } from "./registerBaleCr
 import { registerBaleReprintAndSettingsRoutes } from "./registerBaleReprintAndSettingsRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -140,7 +141,8 @@ export function registerBaleRoutes(app: Express) {
         ];
         const { prepareAutomaticPriorityPrintBatchTx } =
           await import("../factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
-        const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
+        const { PRIORITY_SCAN_LOCK_NAMESPACE } =
+          await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const actorName = String(req.session.username || req.session.userId || "automatic");
         const actorId = req.session.userId == null ? null : String(req.session.userId);
 
@@ -183,7 +185,7 @@ export function registerBaleRoutes(app: Express) {
             // If the bale already has a reference number (assigned by stock-entry),
             // reuse it — do NOT generate a new one or we'll collide with factory_bales unique constraint.
             if (bale.productionBaleId) {
-              const baleCompanyId = ownerById.get(Number(bale.productionBaleId))!;
+              const baleCompanyId = defined(ownerById.get(Number(bale.productionBaleId)), "physical bale owner");
               const [existingBale] = await tx
                 .select({ referenceNumber: factoryBales.referenceNumber })
                 .from(factoryBales)

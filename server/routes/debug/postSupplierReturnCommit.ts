@@ -17,6 +17,7 @@ import { ReturnError, type Candidate } from "./erpSupplierReturnCandidates";
 import type { Request } from "express";
 import type { DbTransaction } from "../../db";
 import type { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";
+import { defined } from "@shared/defined";
 
 const movementAdapter = createDatabaseStockMovementAdapter();
 
@@ -28,11 +29,12 @@ export async function postSupplierReturnCommit(
   parsedReturnDay: Date,
   requestedTotal: string | null
 ) {
+  const returnDate = defined(body.returnDate, "validated return date");
   const [batch] = resultRows<{ id: number }>(
     await tx.execute(sql`
           INSERT INTO erp_supplier_return_batches
             (company_id,request_key,return_date,file_name,reason,created_by_user_id,created_by_name)
-          VALUES (${companyId},${body.requestKey!},${body.returnDate!},${String(body.fileName ?? "").slice(0, 250)},
+          VALUES (${companyId},${defined(body.requestKey, "validated request key")},${returnDate},${String(body.fileName ?? "").slice(0, 250)},
             ${String(body.reason ?? "").slice(0, 1000)},${String(req.session.userId ?? "")},${String(req.session.username ?? "")})
           RETURNING id
         `)
@@ -69,7 +71,7 @@ export async function postSupplierReturnCommit(
               (batch_id,company_id,offload_item_id,offload_id,container_id,supplier_id,
                stock_item_id,location_id,article_code,item_name,quantity,supplier_credit_usd,inventory_reduction_usd)
             VALUES (${batch.id},${companyId},${source.offloadItemId},${source.offloadId},${source.containerId},
-              ${source.supplierId!},${source.stockItemId},${source.locationId},${source.code},${source.name},
+              ${defined(source.supplierId, "matched source supplier")},${source.stockItemId},${source.locationId},${source.code},${source.name},
               ${qty.toFixed(3)},0,0)
             RETURNING id
           `)
@@ -134,13 +136,17 @@ export async function postSupplierReturnCommit(
     const voucher = await postFactoryVoucherTx(tx, {
       companyId,
       voucherType: "Journal",
-      voucherDate: body.returnDate!,
+      voucherDate: returnDate,
       description: note,
       sourceModule: "ERP",
       source: { sourceType: "erp-supplier-return", sourceId: String(returnLine.id) },
       voucherNumber: `SUP-RETURN-${companyId}-${returnLine.id}`,
       lines: [
-        { supplierId: source.supplierId!, debit: supplierCredit, narration: `Supplier credit: ${note}` },
+        {
+          supplierId: defined(source.supplierId, "matched source supplier"),
+          debit: supplierCredit,
+          narration: `Supplier credit: ${note}`,
+        },
         {
           ledgerAccountId: inventoryAccount.id,
           credit: inventoryValue,

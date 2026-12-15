@@ -69,8 +69,9 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
       const profileMap = new Map(profiles.map((profile) => [profile.userId, profile]));
       const accessMap = new Map<string, string[]>();
       access.forEach((entry) => {
-        if (!accessMap.has(entry.userId)) accessMap.set(entry.userId, []);
-        accessMap.get(entry.userId)!.push(entry.pageKey);
+        const pages = accessMap.get(entry.userId);
+        if (pages) pages.push(entry.pageKey);
+        else accessMap.set(entry.userId, [entry.pageKey]);
       });
 
       const result = visibleUsers.map(({ companyRole, ...user }) => {

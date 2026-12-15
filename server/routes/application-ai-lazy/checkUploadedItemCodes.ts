@@ -152,14 +152,16 @@ export async function checkUploadedItemCodes(
     } else {
       seenInFile.add(lower);
 
-      if (primaryMap.has(lower)) {
+      const primary = primaryMap.get(lower);
+      const aliasItemId = aliasMap.get(lower);
+      if (primary) {
         found++;
         status = "Found (primary)";
-        detail = primaryMap.get(lower)!.name ?? "";
-      } else if (aliasMap.has(lower)) {
+        detail = primary.name ?? "";
+      } else if (aliasItemId !== undefined) {
         found++;
         status = "Found (alias)";
-        const itemId = aliasMap.get(lower)!;
+        const itemId = aliasItemId;
         const item = dbPrimary.find((i) => i.id === itemId);
         detail = item ? `Alias of: ${item.name}` : "Alias";
       } else {

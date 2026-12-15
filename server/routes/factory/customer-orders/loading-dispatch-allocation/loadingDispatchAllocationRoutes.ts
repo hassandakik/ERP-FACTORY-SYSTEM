@@ -26,6 +26,7 @@ import { readSource } from "./loadingDispatchAllocationRoutesReadSource";
 import { buildOverview } from "./loadingDispatchAllocationRoutesBuildOverview";
 import { z } from "zod";
 import { emptyQuery, positiveIntParam, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 // No client sends this today. parsePlan keeps its own INVALID_* answers for
 // duplicate codes, negative or fractional quantities and bad bale ids.
@@ -171,7 +172,7 @@ export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
           const countSelected = () => {
             const m = new Map<string, number>();
             for (const id of chosen) {
-              const article = loadedById.get(id)!.articleCode;
+              const article = defined(loadedById.get(id), "chosen loaded bale").articleCode;
               m.set(article, (m.get(article) ?? 0) + 1);
             }
             return m;
@@ -244,7 +245,10 @@ export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
                AND dispatch_id = ${dispatchId}
           `);
           for (const line of plan.lines) {
-            const entry = overview.articles.find((a) => a.articleCode === line.articleCode)!;
+            const entry = defined(
+              overview.articles.find((a) => a.articleCode === line.articleCode),
+              "validated loading article"
+            );
             await tx.execute(sql`
               INSERT INTO factory_loading_dispatch_expected_articles
                 (company_id, order_id, dispatch_id, article_code,

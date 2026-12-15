@@ -101,14 +101,18 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const remaining = toMoney(r.receivedKg as string)
       .minus(toMoney(r.usedKg as string))
       .toNumber();
-    if (catBalMap.has(ck)) {
-      catBalMap.get(ck)!.currentBalance += remaining;
+    const bal = catBalMap.get(ck);
+    if (bal) {
+      bal.currentBalance += remaining;
     } else {
       catBalMap.set(ck, { name: catName, currentBalance: remaining });
     }
     const dateStr = (r.offloadedAt as Date).toISOString().slice(0, 10);
-    if (!stockInByDate.has(dateStr)) stockInByDate.set(dateStr, new Map());
-    const dm = stockInByDate.get(dateStr)!;
+    let dm = stockInByDate.get(dateStr);
+    if (!dm) {
+      dm = new Map();
+      stockInByDate.set(dateStr, dm);
+    }
     dm.set(ck, plusMoney(dm.get(ck) || 0, r.receivedKg as string));
   }
 
@@ -138,8 +142,9 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const isAdd = adj.type === "ADD";
 
     // Keep catBalMap in sync: ADD increases free stock, REMOVE decreases it
-    if (catBalMap.has(ck)) {
-      catBalMap.get(ck)!.currentBalance += isAdd ? kg : -kg;
+    const bal = catBalMap.get(ck);
+    if (bal) {
+      bal.currentBalance += isAdd ? kg : -kg;
     } else {
       catBalMap.set(ck, { name: catName, currentBalance: isAdd ? kg : -kg });
     }
@@ -147,13 +152,19 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const dateStr = _wrDateOnly(adj.date);
     if (isAdd) {
       // Treat manual ADD the same as receiving container stock
-      if (!stockInByDate.has(dateStr)) stockInByDate.set(dateStr, new Map());
-      const dm = stockInByDate.get(dateStr)!;
+      let dm = stockInByDate.get(dateStr);
+      if (!dm) {
+        dm = new Map();
+        stockInByDate.set(dateStr, dm);
+      }
       dm.set(ck, (dm.get(ck) || 0) + kg);
     } else {
       // Treat manual REMOVE as consumption on that date
-      if (!manualRemoveByDate.has(dateStr)) manualRemoveByDate.set(dateStr, new Map());
-      const dm = manualRemoveByDate.get(dateStr)!;
+      let dm = manualRemoveByDate.get(dateStr);
+      if (!dm) {
+        dm = new Map();
+        manualRemoveByDate.set(dateStr, dm);
+      }
       dm.set(ck, (dm.get(ck) || 0) + kg);
     }
   }
@@ -214,8 +225,12 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const effectiveCatId = r.catIdViaContainer as number | null;
     const ck = getCatKey(effectiveCatId);
     const catName = getCatName(effectiveCatId);
-    if (!consumptionByDate.has(dateStr)) consumptionByDate.set(dateStr, new Map());
-    consumptionByDate.get(dateStr)!.set(ck, (consumptionByDate.get(dateStr)!.get(ck) || 0) + rawWeight);
+    let dm = consumptionByDate.get(dateStr);
+    if (!dm) {
+      dm = new Map();
+      consumptionByDate.set(dateStr, dm);
+    }
+    dm.set(ck, (dm.get(ck) || 0) + rawWeight);
     if (!catBalMap.has(ck)) {
       catBalMap.set(ck, { name: catName, currentBalance: 0 });
     }

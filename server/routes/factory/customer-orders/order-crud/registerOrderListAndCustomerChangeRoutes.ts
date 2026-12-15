@@ -23,6 +23,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 // The handler's parseId keeps its own "Valid order and customer IDs required" check.
 const changeCustomerInput = {
@@ -65,45 +66,51 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
             .from(customers)
             .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
           if (!target) throw new HttpError(404, "Target customer not found in this company");
-          return reassignPostedDispatchesTx(tx, {
-            companyId,
-            orderId,
-            userId: req.session.userId!,
-            username: req.session.username || req.session.userId!,
-          }, order.customerId, customerId, async () => {
-            await tx.execute(
-              sql`DELETE FROM customer_order_expected_lines WHERE company_id = ${companyId} AND order_id = ${orderId}`
-            );
-            // Extras are priced for the old customer; never carry them to a new one.
-            await tx.execute(sql`DELETE FROM customer_order_extra_expected_lines
+          return reassignPostedDispatchesTx(
+            tx,
+            {
+              companyId,
+              orderId,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
+            },
+            order.customerId,
+            customerId,
+            async () => {
+              await tx.execute(
+                sql`DELETE FROM customer_order_expected_lines WHERE company_id = ${companyId} AND order_id = ${orderId}`
+              );
+              // Extras are priced for the old customer; never carry them to a new one.
+              await tx.execute(sql`DELETE FROM customer_order_extra_expected_lines
             WHERE company_id = ${companyId} AND order_id = ${orderId}`);
-            const [written] = await tx
-              .update(customerOrders)
-              .set({
-                customerId,
-                proformaIdUsed: null,
-                updatedAt: new Date(),
-              })
-              .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
-              .returning();
-            await logAudit(
-              {
-                userId: req.session.userId!,
-                username: req.session.username || req.session.userId!,
-                companyId,
-                action: "update",
-                tableName: "factory_customer_orders",
-                recordId: orderId,
-                recordIdentifier: orderAuditIdentifier(order, orderId),
-                changes: {
-                  customerId: { old: order.customerId, new: customerId },
-                  proformaIdUsed: { old: order.proformaIdUsed, new: null },
+              const [written] = await tx
+                .update(customerOrders)
+                .set({
+                  customerId,
+                  proformaIdUsed: null,
+                  updatedAt: new Date(),
+                })
+                .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
+                .returning();
+              await logAudit(
+                {
+                  userId: getSessionUserId(req),
+                  username: req.session.username || getSessionUserId(req),
+                  companyId,
+                  action: "update",
+                  tableName: "factory_customer_orders",
+                  recordId: orderId,
+                  recordIdentifier: orderAuditIdentifier(order, orderId),
+                  changes: {
+                    customerId: { old: order.customerId, new: customerId },
+                    proformaIdUsed: { old: order.proformaIdUsed, new: null },
+                  },
                 },
-              },
-              tx
-            );
-            return written;
-          });
+                tx
+              );
+              return written;
+            }
+          );
         });
         res.json(updated);
       } catch (error: unknown) {

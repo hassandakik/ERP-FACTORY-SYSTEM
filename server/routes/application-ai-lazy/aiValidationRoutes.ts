@@ -14,6 +14,7 @@ import {
   type SuggestedFix,
   type ValidationResult,
 } from "./checkUploadedItemCodes";
+import { defined } from "@shared/defined";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -104,8 +105,9 @@ async function runDuplicateNameCheck(
     const raw = String(row[nameCol] ?? "").trim();
     if (!raw) return;
     const norm = normalizeName(raw);
-    if (!groups.has(norm)) groups.set(norm, []);
-    groups.get(norm)!.push({ row: idx + 2, original: raw });
+    const group = groups.get(norm);
+    if (group) group.push({ row: idx + 2, original: raw });
+    else groups.set(norm, [{ row: idx + 2, original: raw }]);
   });
 
   const errors: ValidationItem[] = [];
@@ -247,13 +249,15 @@ export function registerAiValidationRoutes(app: Express) {
 
       switch (validationType) {
         case "item_code_check": {
-          const rows = await parseFile(f1!.buffer, f1!.originalname);
-          result = await runItemCodeCheck(companyId, rows, f1!.originalname);
+          const file = defined(f1, "required validation file");
+          const rows = await parseFile(file.buffer, file.originalname);
+          result = await runItemCodeCheck(companyId, rows, file.originalname);
           break;
         }
         case "duplicate_name_check": {
-          const rows = await parseFile(f1!.buffer, f1!.originalname);
-          result = await runDuplicateNameCheck(companyId, rows, f1!.originalname);
+          const file = defined(f1, "required validation file");
+          const rows = await parseFile(file.buffer, file.originalname);
+          result = await runDuplicateNameCheck(companyId, rows, file.originalname);
           break;
         }
         default:

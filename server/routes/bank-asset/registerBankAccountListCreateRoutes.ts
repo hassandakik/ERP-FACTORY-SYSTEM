@@ -10,6 +10,7 @@ import { storage } from "../../storage";
 import { buildAuditChanges } from "../../services/audit";
 import { logAudit } from "../helpers/_helpers";
 import { createBankAccountInput } from "./bankAccountRoutesSchemas";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export const BANK_ACCOUNT_AUDIT_FIELDS = [
   "name",
@@ -42,12 +43,13 @@ export function registerBankAccountListCreateRoutes(app: Express) {
 
   app.post("/api/bank-accounts", requireAuth, validateRequest(createBankAccountInput), async (req, res) => {
     try {
-      if (!req.session.currentCompanyId) {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
 
       // The account belongs to the active company; a companyId in the body is ignored.
-      const parsed = insertBankAccountSchema.parse({ ...req.body, companyId: req.session.currentCompanyId });
+      const parsed = insertBankAccountSchema.parse({ ...req.body, companyId: companyId });
 
       // Check for duplicate code
       const existing = await storage.getBankAccountByCode(parsed.code);
@@ -69,7 +71,7 @@ export function registerBankAccountListCreateRoutes(app: Express) {
 
       // Validate linked ledger is Bank or Cash type
       if (parsed.linkedLedgerId) {
-        const allLedgers = await storage.getAllLedgerAccounts(req.session.currentCompanyId!);
+        const allLedgers = await storage.getAllLedgerAccounts(companyId);
         const linkedLedger = allLedgers.find((l) => l.id === parsed.linkedLedgerId);
 
         if (!linkedLedger) {
@@ -88,9 +90,9 @@ export function registerBankAccountListCreateRoutes(app: Express) {
         const [created] = await tx.insert(bankAccounts).values(parsed).returning();
         await logAudit(
           {
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
-            companyId: req.session.currentCompanyId!,
+            companyId,
             action: "create",
             tableName: "bank_accounts",
             recordId: created.id,

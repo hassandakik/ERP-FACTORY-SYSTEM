@@ -18,6 +18,7 @@ import {
   factoryAdvanceRepayments,
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.post(
@@ -123,8 +124,8 @@ export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: Requ
 
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: existing.status === "PAID" ? "update" : "delete",
               tableName: "factory_payrolls",

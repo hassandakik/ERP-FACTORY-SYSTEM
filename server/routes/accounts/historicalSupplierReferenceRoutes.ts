@@ -62,32 +62,32 @@ function searchableEntryText(entry: {
  * decides anything here.
  */
 export const readAgentSupplierTransactions = async (req: Request, res: Response) => {
-    try {
-      const supplierId = parseInt(req.params.id);
-      if (isNaN(supplierId)) {
-        return res.status(400).json({ message: "Invalid supplier ID" });
-      }
+  try {
+    const supplierId = parseInt(req.params.id);
+    if (isNaN(supplierId)) {
+      return res.status(400).json({ message: "Invalid supplier ID" });
+    }
 
-      // One end-date rule with the balance engine (wave 17 A, statementWindow.ts):
-      // an explicit endDate cuts the statement; without one it lists
-      // everything posted, like the supplier's balance, and flags the lines
-      // dated after the server's business date. It used to stop at the
-      // client's today, so the statement did not foot to the balance.
-      const { rawStart, effectiveEndDate, asOfDate, businessDate } = statementWindow(req);
+    // One end-date rule with the balance engine (wave 17 A, statementWindow.ts):
+    // an explicit endDate cuts the statement; without one it lists
+    // everything posted, like the supplier's balance, and flags the lines
+    // dated after the server's business date. It used to stop at the
+    // client's today, so the statement did not foot to the balance.
+    const { rawStart, effectiveEndDate, asOfDate, businessDate } = statementWindow(req);
 
-      const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : undefined;
-      const filterCompanyId = await authorizeCompanyIdParam(req, requestedCompanyId);
-      // Fail closed on every path that cannot resolve a company, not only on a
-      // companyId that was asked for and refused. authorizeCompanyIdParam falls
-      // back to req.session.currentCompanyId, which is null for a session that
-      // has not selected a company yet, and the balance below reads vouchers
-      // with raw SQL: without a company marker that sum would span every
-      // company this supplier trades with.
-      if (filterCompanyId === null) {
-        return res.status(403).json({ message: "No access to this company" });
-      }
+    const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : undefined;
+    const filterCompanyId = await authorizeCompanyIdParam(req, requestedCompanyId);
+    // Fail closed on every path that cannot resolve a company, not only on a
+    // companyId that was asked for and refused. authorizeCompanyIdParam falls
+    // back to req.session.currentCompanyId, which is null for a session that
+    // has not selected a company yet, and the balance below reads vouchers
+    // with raw SQL: without a company marker that sum would span every
+    // company this supplier trades with.
+    if (filterCompanyId === null) {
+      return res.status(403).json({ message: "No access to this company" });
+    }
 
-      return await sendAgentStatementHistory(req, res, filterCompanyId, "supplier", supplierId, async () => {
+    return await sendAgentStatementHistory(req, res, filterCompanyId, "supplier", supplierId, async () => {
       const baseTransactions = await storage.getVoucherEntriesBySupplier(
         supplierId,
         filterCompanyId,
@@ -121,7 +121,7 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
 
           const containers = await Promise.all(purchaseOrders.map((po) => storage.getContainerById(po.containerId)));
           const containerById = new Map(
-            containers.filter(Boolean).map((container) => [container!.id, container!] as const)
+            containers.flatMap((container) => (container ? [[container.id, container] as const] : []))
           );
 
           for (const po of purchaseOrders) {
@@ -217,25 +217,26 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
           : null;
 
       const flagged = flagFutureDated(transactions, businessDate);
-      return         statementResponse(flagged.rows, {
-          openingBalance: engine?.openingBalance ?? 0,
-          openingBalanceSide: engine?.openingBalanceSide ?? "Cr",
-          periodOpeningBalance: engine?.periodOpeningBalance ?? 0,
-          preNetBalance,
-          asOfDate,
-          startDate: rawStart ?? null,
-          endDate: effectiveEndDate ?? null,
-          businessDate,
-          futureDatedCount: flagged.futureDatedCount,
-        })
-      ;
+      return statementResponse(flagged.rows, {
+        openingBalance: engine?.openingBalance ?? 0,
+        openingBalanceSide: engine?.openingBalanceSide ?? "Cr",
+        periodOpeningBalance: engine?.periodOpeningBalance ?? 0,
+        preNetBalance,
+        asOfDate,
+        startDate: rawStart ?? null,
+        endDate: effectiveEndDate ?? null,
+        businessDate,
+        futureDatedCount: flagged.futureDatedCount,
+      });
     });
-    } catch (error: unknown) {
-      if (sendAgentStatementHistoryError(res, error)) return;
-      return res.status(500).json({ message: getErrorMessage(error) });
-    }
+  } catch (error: unknown) {
+    if (sendAgentStatementHistoryError(res, error)) return;
+    return res.status(500).json({ message: getErrorMessage(error) });
+  }
 };
 
 export function registerHistoricalSupplierReferenceRoutes(app: Express) {
-  app.get("/api/accounts/supplier/:id/transactions", requireAuth, (req, res) => readAgentSupplierTransactions(req, res));
+  app.get("/api/accounts/supplier/:id/transactions", requireAuth, (req, res) =>
+    readAgentSupplierTransactions(req, res)
+  );
 }

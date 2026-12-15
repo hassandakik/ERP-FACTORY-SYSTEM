@@ -10,6 +10,7 @@ import { parseId } from "../../lib/parseId";
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { storage } from "../../storage";
 import { logAudit } from "../helpers/_helpers";
+import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerPurchaseOrderDeleteRoute(app: Express): void {
   // Delete a purchase order (Admin only)
@@ -26,7 +27,7 @@ export function registerPurchaseOrderDeleteRoute(app: Express): void {
           return res.status(400).json({ message: "Invalid purchase order ID" });
         }
 
-        const existingPO = await storage.getPurchaseOrderByIdForCompany(id, req.session.currentCompanyId!);
+        const existingPO = await storage.getPurchaseOrderByIdForCompany(id, getSessionCompanyId(req));
         if (!existingPO) {
           return res.status(404).json({ message: "Purchase order not found" });
         }
@@ -42,9 +43,9 @@ export function registerPurchaseOrderDeleteRoute(app: Express): void {
         await storage.deletePurchaseOrder(id, sessionRetirementActor(req), async (tx) => {
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
-              companyId: req.session.currentCompanyId!,
+              companyId: req.session.currentCompanyId,
               action: "delete",
               tableName: "purchase_orders",
               recordId: existingPO.id,

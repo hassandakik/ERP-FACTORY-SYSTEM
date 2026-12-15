@@ -161,9 +161,9 @@ export function compareFactoryLoadingDispatch(input: {
       const status: ComparisonArticleRow["status"] =
         expectedQty === null
           ? "UNPLANNED"
-          : missingQty! > 0 && extraQty > 0
+          : (missingQty ?? 0) > 0 && extraQty > 0
             ? "BOTH"
-            : missingQty! > 0
+            : (missingQty ?? 0) > 0
               ? "MISSING"
               : extraQty > 0
                 ? "EXTRA"

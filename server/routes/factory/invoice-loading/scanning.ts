@@ -1,5 +1,6 @@
 import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
+import { defined } from "@shared/defined";
 /**
  * factoryInvoiceLoadingRoutes: InvoiceLoadingScan endpoints.
  *
@@ -75,7 +76,12 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           return res.status(400).json({ message: "This loading session is cancelled" });
 
         const locationPolicy = await factoryOperationalLocationPolicy(req);
-        if (locationPolicy.restricted && (locationPolicy.allowedLocationId === null || (session.locationId !== null && !operationalLocationAllowed(locationPolicy, session.locationId)))) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
+        if (
+          locationPolicy.restricted &&
+          (locationPolicy.allowedLocationId === null ||
+            (session.locationId !== null && !operationalLocationAllowed(locationPolicy, session.locationId)))
+        )
+          return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         const invoiceId = session.invoiceId;
 
         // Validate invoice still finalized
@@ -104,7 +110,9 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           .where(
             and(
               eq(factoryBales.companyId, companyId),
-              locationPolicy.restricted ? eq(factoryBales.erpLocationId, locationPolicy.allowedLocationId!) : undefined,
+              locationPolicy.restricted
+                ? eq(factoryBales.erpLocationId, defined(locationPolicy.allowedLocationId, "allowed location"))
+                : undefined,
               not(inArray(factoryBales.status, ["DELETED", "REMOVED", "LOST"])),
               or(
                 sql`LOWER(${factoryBales.referenceNumber}) = ${scanLower}`,
@@ -119,7 +127,8 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
         }
 
         const bale = baleMatches[0];
-        if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId)) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
+        if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId))
+          return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
 
         // Validate bale belongs to this exact invoice (via customer_order_bales).
         // Only select the two core columns (order_id, bale_id) that have always

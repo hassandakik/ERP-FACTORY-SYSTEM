@@ -22,7 +22,10 @@ import { factoryContainers, factoryDaybookEntries, factoryContainerOtherCharges,
 import { eq, and, sql, ilike, ne } from "drizzle-orm";
 import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Express) {
   // Preview and apply are both administrative repair operations. Developer is
@@ -97,16 +100,18 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
           });
         }
         for (const row of nonUsdTableCharges) {
-          if (!grouped.has(row.containerId)) {
-            grouped.set(row.containerId, {
+          let group = grouped.get(row.containerId);
+          if (!group) {
+            group = {
               containerId: row.containerId,
               containerNumber: row.containerNumber || String(row.containerId),
               currentCurrency: row.currencyCode,
               amount: "0",
               charges: [],
-            });
+            };
+            grouped.set(row.containerId, group);
           }
-          grouped.get(row.containerId)!.charges.push({
+          group.charges.push({
             id: row.id,
             description: row.description,
             amount: row.amount,

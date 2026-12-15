@@ -85,13 +85,21 @@ export async function summaryData(scope: Scope, filters: Filters) {
   >();
   function getCenter(co: number, cc: number) {
     const k = key(co, cc);
-    if (!centerAmounts.has(k)) centerAmounts.set(k, { expense: "0", inventoryCost: "0", budget: "0", entries: 0 });
-    return centerAmounts.get(k)!;
+    let center = centerAmounts.get(k);
+    if (!center) {
+      center = { expense: "0", inventoryCost: "0", budget: "0", entries: 0 };
+      centerAmounts.set(k, center);
+    }
+    return center;
   }
   function getMonth(month: string) {
     const m = month.slice(0, 7);
-    if (!byMonth.has(m)) byMonth.set(m, { month: m, expense: "0", inventoryCost: "0", budget: "0", unallocated: "0" });
-    return byMonth.get(m)!;
+    let entry = byMonth.get(m);
+    if (!entry) {
+      entry = { month: m, expense: "0", inventoryCost: "0", budget: "0", unallocated: "0" };
+      byMonth.set(m, entry);
+    }
+    return entry;
   }
   for (const row of rows) {
     const amt = toMoney(row.amountUsd);
@@ -110,16 +118,18 @@ export async function summaryData(scope: Scope, filters: Filters) {
     if (isExpense) mon.expense = toMoney(mon.expense).plus(amt).toFixed(6);
     else mon.inventoryCost = toMoney(mon.inventoryCost).plus(amt).toFixed(6);
     const k = row.companyId + ":" + (row.accountId ?? "factory");
-    if (!byAccount.has(k))
-      byAccount.set(k, {
+    let v = byAccount.get(k);
+    if (!v) {
+      v = {
         companyId: row.companyId,
         accountId: row.accountId,
         accountName: row.accountName,
         expense: "0",
         inventoryCost: "0",
         entries: 0,
-      });
-    const v = byAccount.get(k)!;
+      };
+      byAccount.set(k, v);
+    }
     if (isExpense) v.expense = toMoney(v.expense).plus(amt).toFixed(6);
     else v.inventoryCost = toMoney(v.inventoryCost).plus(amt).toFixed(6);
     v.entries += row.entryCount;
@@ -179,8 +189,9 @@ export async function summaryData(scope: Scope, filters: Filters) {
     if (!node) continue;
     const root = rootOf(node),
       k = key(center.companyId, root.costCenterId);
-    if (!departments.has(k))
-      departments.set(k, {
+    let d = departments.get(k);
+    if (!d) {
+      d = {
         companyId: center.companyId,
         companyName: center.companyName,
         costCenterId: root.costCenterId,
@@ -191,8 +202,9 @@ export async function summaryData(scope: Scope, filters: Filters) {
         budget: "0",
         entries: 0,
         members: 0,
-      });
-    const d = departments.get(k)!;
+      };
+      departments.set(k, d);
+    }
     d.expense = toMoney(d.expense).plus(center.expense).toFixed(6);
     d.inventoryCost = toMoney(d.inventoryCost).plus(center.inventoryCost).toFixed(6);
     d.budget = toMoney(d.budget).plus(center.budget).toFixed(6);

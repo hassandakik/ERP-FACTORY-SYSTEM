@@ -8,7 +8,14 @@ import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { stockItems, containerOffloads, containerOffloadItems, poLineItems, containers, intercompanyTrades } from "@shared/schema";
+import {
+  stockItems,
+  containerOffloads,
+  containerOffloadItems,
+  poLineItems,
+  containers,
+  intercompanyTrades,
+} from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
@@ -31,24 +38,36 @@ export function registerContainerDocumentsRoutes(app: Express) {
       // Match container detail visibility: an active destination may export its
       // own resale PO, never the Properties supplier or source-company costs.
       const hasTradeTable = await hasIntercompanyTradesTable();
-      const [container] = await db.select().from(containers)
-        .where(containerDetailVisibilityCondition(containerId, companyId, hasTradeTable)).limit(1);
+      const [container] = await db
+        .select()
+        .from(containers)
+        .where(containerDetailVisibilityCondition(containerId, companyId, hasTradeTable))
+        .limit(1);
       if (!container) return res.status(404).json({ message: "Container not found" });
 
       const destinationView = container.companyId !== companyId;
       const companyPOs = await storage.getPurchaseOrdersByContainerForCompany(containerId, companyId);
       let purchaseOrders = companyPOs;
       if (destinationView) {
-        const linked = await db.select({ destinationPoId: intercompanyTrades.destinationPoId })
+        const linked = await db
+          .select({ destinationPoId: intercompanyTrades.destinationPoId })
           .from(intercompanyTrades)
-          .where(and(
-            eq(intercompanyTrades.physicalContainerId, containerId),
-            eq(intercompanyTrades.sourceCompanyId, container.companyId),
-            eq(intercompanyTrades.destinationCompanyId, companyId),
-            eq(intercompanyTrades.state, "active")
-          )).limit(2);
+          .where(
+            and(
+              eq(intercompanyTrades.physicalContainerId, containerId),
+              eq(intercompanyTrades.sourceCompanyId, container.companyId),
+              eq(intercompanyTrades.destinationCompanyId, companyId),
+              eq(intercompanyTrades.state, "active")
+            )
+          )
+          .limit(2);
         if (linked.length !== 1) {
-          return res.status(linked.length > 1 ? 409 : 404).json({ message: linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found" });
+          return res
+            .status(linked.length > 1 ? 409 : 404)
+            .json({
+              message:
+                linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found",
+            });
         }
         purchaseOrders = companyPOs.filter((po) => po.id === linked[0].destinationPoId);
         if (purchaseOrders.length !== 1) return res.status(404).json({ message: "Container not found" });
@@ -63,7 +82,14 @@ export function registerContainerDocumentsRoutes(app: Express) {
       const poIds = purchaseOrders.map((po) => po.id);
       const [[offloadRecord], allPoLineItems] = await Promise.all([
         // Legacy offloads belong to the physical owner, not the destination.
-        destinationView ? [] : db.select().from(containerOffloads).where(eq(containerOffloads.containerId, containerId)).limit(1).execute(),
+        destinationView
+          ? []
+          : db
+              .select()
+              .from(containerOffloads)
+              .where(eq(containerOffloads.containerId, containerId))
+              .limit(1)
+              .execute(),
         poIds.length > 0 ? db.select().from(poLineItems).where(inArray(poLineItems.poId, poIds)).execute() : [],
       ]);
 
@@ -80,7 +106,12 @@ export function registerContainerDocumentsRoutes(app: Express) {
           ? db
               .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
               .from(stockItems)
-              .where(and(inArray(stockItems.id, poStockIds), destinationView ? eq(stockItems.companyId, companyId) : undefined))
+              .where(
+                and(
+                  inArray(stockItems.id, poStockIds),
+                  destinationView ? eq(stockItems.companyId, companyId) : undefined
+                )
+              )
               .execute()
           : [],
       ]);
@@ -98,9 +129,10 @@ export function registerContainerDocumentsRoutes(app: Express) {
       const stockMap = new Map([...poStockRows, ...offloadStockRows].map((s) => [s.id, s]));
       const lineItemsByPO = new Map<number, typeof allPoLineItems>();
       for (const li of allPoLineItems) {
-        const arr = lineItemsByPO.get(li.poId!) || [];
+        const poId = li.poId;
+        const arr = lineItemsByPO.get(poId) || [];
         arr.push(li);
-        lineItemsByPO.set(li.poId!, arr);
+        lineItemsByPO.set(poId, arr);
       }
 
       const posWithItems = purchaseOrders.map((po) => {
@@ -157,9 +189,13 @@ export function registerContainerDocumentsRoutes(app: Express) {
 
       // Derive destination amounts only from its authorized local PO.
       const destinationItems = sumMoney(purchaseOrders.map((po) => po.itemsTotal));
-      const destinationCharges = sumMoney(purchaseOrders.map((po) =>
-        sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]).minus(toMoney(po.discount))
-      ));
+      const destinationCharges = sumMoney(
+        purchaseOrders.map((po) =>
+          sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]).minus(
+            toMoney(po.discount)
+          )
+        )
+      );
       const exportData = {
         exportDate: new Date().toISOString(),
         container: {
@@ -170,7 +206,11 @@ export function registerContainerDocumentsRoutes(app: Express) {
           importDate: container.importDate,
           itemsTotal: !includeCosts ? null : destinationView ? destinationItems.toFixed(2) : container.itemsTotal,
           chargesTotal: !includeCosts ? null : destinationView ? destinationCharges.toFixed(2) : container.chargesTotal,
-          grandTotal: !includeCosts ? null : destinationView ? destinationItems.plus(destinationCharges).toFixed(2) : container.grandTotal,
+          grandTotal: !includeCosts
+            ? null
+            : destinationView
+              ? destinationItems.plus(destinationCharges).toFixed(2)
+              : container.grandTotal,
           itemName: destinationView ? null : container.itemName,
           ratePerKg: includeCosts && !destinationView ? container.ratePerKg : null,
           totalKg: destinationView ? null : container.totalKg,

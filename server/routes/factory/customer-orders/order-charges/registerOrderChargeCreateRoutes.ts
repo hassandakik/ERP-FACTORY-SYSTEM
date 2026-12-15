@@ -212,9 +212,10 @@ export function registerOrderChargeCreateRoutes(app: Express) {
           const voucherRef = order.invoiceNumber || `ORD-${orderId}`;
           for (const charge of actionableCharges) {
             let resolvedId = charge.ledgerAccountId ?? null;
-            if (!resolvedId && charge.name) {
+            const chargeName = charge.name;
+            if (!resolvedId && chargeName) {
               const match = allLedgerAccounts.find(
-                (a) => a.name.trim().toLowerCase() === charge.name!.trim().toLowerCase()
+                (a) => a.name.trim().toLowerCase() === chargeName.trim().toLowerCase()
               );
               if (match) {
                 resolvedId = match.id;

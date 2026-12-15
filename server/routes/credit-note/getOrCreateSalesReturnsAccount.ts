@@ -7,6 +7,7 @@ import type { LockedPosCurrency } from "../../services/pos/posZmwRatePolicy";
 import { ledgerAccounts } from "@shared/schema";
 import { and, eq, ilike, or } from "drizzle-orm";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
+import { defined } from "@shared/defined";
 
 export type CreditNoteItemInput = {
   stockItemId?: unknown;
@@ -60,7 +61,7 @@ export function normEntryAmounts(
   const dStr = toInventoryDecimal(debit).toFixed(6);
   const cStr = toInventoryDecimal(credit).toFixed(6);
   const foreign = nativeRefund?.currency === "ZMW";
-  const rate = foreign ? nativeRefund!.exchangeRate! : "1";
+  const rate = foreign ? defined(nativeRefund?.exchangeRate, "locked ZMW refund rate") : "1";
   try {
     const norm = normalizeVoucherEntryAmounts({
       transactionCurrency: foreign ? "ZMW" : "USD",

@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, gt, ne, notExists, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -175,8 +175,8 @@ export function registerUserPresenceRoutes(app: Express) {
   app.patch("/api/user-presence", requireAuth, validateRequest(updatePresenceInput), async (req, res) => {
     const { route, type } = validatedInput(req, updatePresenceInput).body;
     const sessionId = req.sessionID;
-    const userId = req.user!.id;
-    const username = req.user!.username;
+    const userId = getAuthenticatedUserId(req);
+    const username = req.user?.username ?? "";
     const companyId = sessionCompanyId(req);
     const sessionCompanyName = req.session.currentCompanyName || null;
     const role = req.session.currentRole || null;

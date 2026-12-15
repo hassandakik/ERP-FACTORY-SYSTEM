@@ -36,7 +36,7 @@ export function buildRemainingLoadingPlan(
       previous.expectedQty += qty;
     } else {
       grouped.set(code, {
-        articleCode: line.articleCode!.trim(),
+        articleCode: (line.articleCode || "").trim(),
         productName: line.productName,
         expectedQty: qty,
         proformaLineId: line.proformaLineId,

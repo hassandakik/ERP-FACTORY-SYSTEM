@@ -2,6 +2,7 @@
 import type { Request, Response } from "express";
 import { weeklyReportStep } from "./weeklyReportStep";
 import { computeWeeklyReportBalances } from "./computeWeeklyReportBalances";
+import { defined } from "@shared/defined";
 
 export async function exportWeeklyReportExcel(req: Request, res: Response) {
   const weeklyInputs = await weeklyReportStep({ req, res });
@@ -41,7 +42,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
     }
 
     for (const wk of displayWeekKeys) {
-      const dates = weekMap.get(wk)!;
+      const dates = defined(weekMap.get(wk), "week dates");
       const monDate = mondayOfWeek(dates[0]);
       const monD = new Date(monDate + "T00:00:00");
       const weekDaysMoSa: string[] = [];
@@ -92,14 +93,16 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       headerRow.height = 28;
       row++;
 
-      const opening = openingBalances.get(wk)!;
-      const sMap = weekStockIn.get(wk)!;
+      const opening = defined(openingBalances.get(wk), "week opening balances");
+      const sMap = defined(weekStockIn.get(wk), "week stock-in");
 
       // Active categories this week: only include categories with actual activity
       // (stock-in or consumption). Categories with only a carry-over balance are hidden.
       const activeCats = allCatKeys
         .filter((ck) => {
-          return (weekConsumption.get(wk)!.get(ck) || 0) > 0.001 || (sMap.get(ck) || 0) > 0.001;
+          return (
+            (defined(weekConsumption.get(wk), "week consumption").get(ck) || 0) > 0.001 || (sMap.get(ck) || 0) > 0.001
+          );
         })
         .sort((a, b) => (catBalMap.get(a)?.name || "").localeCompare(catBalMap.get(b)?.name || ""));
 
@@ -110,12 +113,12 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       const weekTotalByDay = weekDaysMoSa.map(() => 0);
 
       for (const ck of activeCats) {
-        const info = catBalMap.get(ck)!;
+        const info = defined(catBalMap.get(ck), "category balance");
         const openBal = opening.get(ck) || 0;
         const stockIn = sMap.get(ck) || 0;
         const dayVals = weekDaysMoSa.map((d) => consumptionByDate.get(d)?.get(ck) || 0);
         // Use authoritative weekConsumption (includes all 7 days) for TOTAL and REMAINS
-        const total = weekConsumption.get(wk)!.get(ck) || 0;
+        const total = defined(weekConsumption.get(wk), "week consumption").get(ck) || 0;
         const remains = openBal + stockIn - total;
 
         weekTotalBalance += openBal;

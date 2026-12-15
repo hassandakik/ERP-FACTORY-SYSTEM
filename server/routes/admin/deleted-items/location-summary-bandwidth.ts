@@ -114,14 +114,17 @@ export async function handleLocationSummaryBandwidthProfile(req: Request, res: R
           items: [],
         };
         groups.set(groupId, group);
-        itemsByGroup.set(groupId, new Map());
+      }
+      let groupItems = itemsByGroup.get(groupId);
+      if (!groupItems) {
+        groupItems = new Map();
+        itemsByGroup.set(groupId, groupItems);
       }
 
       const groupCell = group.locationData[locationId] ?? emptyCell();
       addCell(groupCell, quantity, value);
       group.locationData[locationId] = groupCell;
 
-      const groupItems = itemsByGroup.get(groupId)!;
       let item = groupItems.get(itemId);
       if (!item) {
         item = {

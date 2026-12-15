@@ -2,6 +2,7 @@
 import { toMoney } from "../../../lib/money";
 import type { Response } from "express";
 import type { weeklyReportStep, CatKey } from "./weeklyReportStep";
+import { defined } from "@shared/defined";
 
 type WeeklyReportStepResult = Awaited<ReturnType<typeof weeklyReportStep>>;
 
@@ -42,15 +43,22 @@ export async function computeWeeklyReportBalances({
     const dateStr = (r.offloadedAt as Date).toISOString().slice(0, 10);
     const ck = getCatKey(r.categoryId as number | null);
     const catName = getCatName(r.categoryId as number | null);
-    if (!consumptionByDate.has(dateStr)) consumptionByDate.set(dateStr, new Map());
-    consumptionByDate.get(dateStr)!.set(ck, (consumptionByDate.get(dateStr)!.get(ck) || 0) + gap);
+    let dm = consumptionByDate.get(dateStr);
+    if (!dm) {
+      dm = new Map();
+      consumptionByDate.set(dateStr, dm);
+    }
+    dm.set(ck, (dm.get(ck) || 0) + gap);
     if (!catBalMap.has(ck)) catBalMap.set(ck, { name: catName, currentBalance: 0 });
   }
 
   // 5c. Merge manual REMOVE adjustments into consumptionByDate
   for (const [dateStr, catMap] of manualRemoveByDate) {
-    if (!consumptionByDate.has(dateStr)) consumptionByDate.set(dateStr, new Map());
-    const dm = consumptionByDate.get(dateStr)!;
+    let dm = consumptionByDate.get(dateStr);
+    if (!dm) {
+      dm = new Map();
+      consumptionByDate.set(dateStr, dm);
+    }
     for (const [ck, kg] of catMap) {
       dm.set(ck, (dm.get(ck) || 0) + kg);
     }
@@ -61,11 +69,12 @@ export async function computeWeeklyReportBalances({
   const weekMap = new Map<string, string[]>();
   for (const d of allDates) {
     const wk = isoWeekKey(d);
-    if (!weekMap.has(wk)) weekMap.set(wk, []);
-    weekMap.get(wk)!.push(d);
+    const dates = weekMap.get(wk);
+    if (dates) dates.push(d);
+    else weekMap.set(wk, [d]);
   }
   const sortedWeekKeys = [...weekMap.keys()].sort();
-  for (const wk of sortedWeekKeys) weekMap.get(wk)!.sort();
+  for (const dates of weekMap.values()) dates.sort();
 
   if (sortedWeekKeys.length === 0) {
     if (format === "excel") {
@@ -89,7 +98,7 @@ export async function computeWeeklyReportBalances({
   for (const wk of sortedWeekKeys) {
     const cMap = new Map<CatKey, number>();
     const sMap = new Map<CatKey, number>();
-    for (const d of weekMap.get(wk)!) {
+    for (const d of defined(weekMap.get(wk), "week dates")) {
       for (const [ck, kg] of consumptionByDate.get(d) || new Map()) cMap.set(ck, (cMap.get(ck) || 0) + kg);
       for (const [ck, kg] of stockInByDate.get(d) || new Map()) sMap.set(ck, (sMap.get(ck) || 0) + kg);
     }
@@ -104,8 +113,10 @@ export async function computeWeeklyReportBalances({
   const totalStockInAll = new Map<CatKey, number>();
   const totalConsumptionAll = new Map<CatKey, number>();
   for (const wk of sortedWeekKeys) {
-    for (const [ck, v] of weekStockIn.get(wk)!) totalStockInAll.set(ck, (totalStockInAll.get(ck) || 0) + v);
-    for (const [ck, v] of weekConsumption.get(wk)!) totalConsumptionAll.set(ck, (totalConsumptionAll.get(ck) || 0) + v);
+    for (const [ck, v] of defined(weekStockIn.get(wk), "week stock-in"))
+      totalStockInAll.set(ck, (totalStockInAll.get(ck) || 0) + v);
+    for (const [ck, v] of defined(weekConsumption.get(wk), "week consumption"))
+      totalConsumptionAll.set(ck, (totalConsumptionAll.get(ck) || 0) + v);
   }
 
   const openingBalances = new Map<string, Map<CatKey, number>>();
@@ -119,12 +130,14 @@ export async function computeWeeklyReportBalances({
   openingBalances.set(sortedWeekKeys[0], firstOpening);
   for (let i = 0; i < sortedWeekKeys.length; i++) {
     const wk = sortedWeekKeys[i];
-    const opening = openingBalances.get(wk)!;
+    const opening = defined(openingBalances.get(wk), "week opening balances");
     const closing = new Map<CatKey, number>();
     for (const ck of allCatKeys) {
       closing.set(
         ck,
-        (opening.get(ck) || 0) + (weekStockIn.get(wk)!.get(ck) || 0) - (weekConsumption.get(wk)!.get(ck) || 0)
+        (opening.get(ck) || 0) +
+          (defined(weekStockIn.get(wk), "week stock-in").get(ck) || 0) -
+          (defined(weekConsumption.get(wk), "week consumption").get(ck) || 0)
       );
     }
     closingBalances.set(wk, closing);
@@ -135,12 +148,12 @@ export async function computeWeeklyReportBalances({
   // We include a week if ANY of its activity dates falls on or after the period start.
   const displayWeekKeys = periodStart
     ? sortedWeekKeys.filter((wk) => {
-        const dates = weekMap.get(wk)!;
+        const dates = defined(weekMap.get(wk), "week dates");
         // Include the week if its LAST recorded date is >= period start,
         // OR if the week's Monday falls within the period (handles partially-started weeks)
         const lastDate = dates[dates.length - 1];
         const monDate = mondayOfWeek(dates[0]);
-        return lastDate >= periodStart! || monDate >= periodStart!;
+        return lastDate >= periodStart || monDate >= periodStart;
       })
     : sortedWeekKeys;
 

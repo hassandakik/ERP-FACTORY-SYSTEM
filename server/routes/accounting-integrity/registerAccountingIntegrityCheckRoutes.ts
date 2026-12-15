@@ -18,6 +18,7 @@ import { runAccountingIntegrityDiagnostic } from "../../services/accounting/inte
 import { buildAccountingIntegritySummary } from "../../services/accounting/integrity/accountingIntegritySummary";
 import { buildTrialBalance } from "../../services/accounting/integrity/trialBalance";
 import { planFactoryFxLegacyRepair } from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /** Accounts whose type differs from a recognised type only by case or spaces. */
 async function miscasedAccounts(companyId: number) {
@@ -122,7 +123,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
           if (created.length > 0) {
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "create",
@@ -176,9 +177,11 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
         const fixable = (await miscasedAccounts(companyId)).filter((account) => account.canonicalType !== null);
         await db.transaction(async (tx) => {
           for (const account of fixable) {
+            const accountType = account.canonicalType;
+            if (accountType === null) continue;
             await tx
               .update(ledgerAccounts)
-              .set({ accountType: account.canonicalType! })
+              .set({ accountType })
               .where(
                 and(
                   eq(ledgerAccounts.companyId, companyId),
@@ -191,7 +194,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
           if (fixable.length > 0) {
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "update",

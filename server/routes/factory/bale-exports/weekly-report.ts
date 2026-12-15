@@ -11,6 +11,7 @@ import { requireAuth } from "../../../auth";
 import path from "path";
 import fs from "fs";
 import { exportWeeklyReportExcel } from "./exportWeeklyReportExcel";
+import { defined } from "@shared/defined";
 
 export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -85,7 +86,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
             }
           }
 
-          const dates = weekMap.get(wk)!;
+          const dates = defined(weekMap.get(wk), "week dates");
           const monDate = mondayOfWeek(dates[0]);
           const monD = new Date(monDate + "T00:00:00");
           const weekDaysMoSa: string[] = [];
@@ -133,10 +134,12 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
             .lineTo(30 + colWidths.reduce((a, b) => a + b, 0), lineY)
             .stroke();
 
-          const opening = openingBalances.get(wk)!;
-          const sMap = weekStockIn.get(wk)!;
+          const opening = defined(openingBalances.get(wk), "week opening balances");
+          const sMap = defined(weekStockIn.get(wk), "week stock-in");
           const activeCats = allCatKeys
-            .filter((ck) => (weekConsumption.get(wk)!.get(ck) || 0) > 0 || (sMap.get(ck) || 0) > 0)
+            .filter(
+              (ck) => (defined(weekConsumption.get(wk), "week consumption").get(ck) || 0) > 0 || (sMap.get(ck) || 0) > 0
+            )
             .sort((a, b) => (catBalMap.get(a)?.name || "").localeCompare(catBalMap.get(b)?.name || ""));
 
           let weekTotalBalance = 0,
@@ -148,12 +151,12 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
           doc.font("Helvetica").fontSize(7);
 
           for (const ck of activeCats) {
-            const info = catBalMap.get(ck)!;
+            const info = defined(catBalMap.get(ck), "category balance");
             const openBal = opening.get(ck) || 0;
             const stockIn = sMap.get(ck) || 0;
             const dayVals = weekDaysMoSa.map((d) => consumptionByDate.get(d)?.get(ck) || 0);
             // Use authoritative weekConsumption (includes all 7 days) for TOTAL and REMAINS
-            const total = weekConsumption.get(wk)!.get(ck) || 0;
+            const total = defined(weekConsumption.get(wk), "week consumption").get(ck) || 0;
             const remains = openBal + stockIn - total;
             weekTotalBalance += openBal;
             weekTotalStockIn += stockIn;

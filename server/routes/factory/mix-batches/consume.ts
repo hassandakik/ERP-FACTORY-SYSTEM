@@ -22,6 +22,7 @@ import {
   requireMixLifecycleUsage,
   validateMixLifecycleUsageRequest,
 } from "../../../services/factory/mixLifecycle";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerFactoryMixBatchConsumeRoutes(app: Express) {
   app.post(
@@ -104,8 +105,8 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
                 .where(eq(factoryMixBatches.id, batchId));
               await logAudit(
                 {
-                  userId: req.session.userId!,
-                  username: req.session.username || req.session.userId!,
+                  userId: getSessionUserId(req),
+                  username: req.session.username || getSessionUserId(req),
                   companyId,
                   action: "update",
                   tableName: "factory_mix_batches",
@@ -185,8 +186,8 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
 
               await logAudit(
                 {
-                  userId: req.session.userId!,
-                  username: req.session.username || req.session.userId!,
+                  userId: getSessionUserId(req),
+                  username: req.session.username || getSessionUserId(req),
                   companyId,
                   action: "update",
                   tableName: "factory_mix_batches",
@@ -205,8 +206,8 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
               );
               await logAudit(
                 {
-                  userId: req.session.userId!,
-                  username: req.session.username || req.session.userId!,
+                  userId: getSessionUserId(req),
+                  username: req.session.username || getSessionUserId(req),
                   companyId,
                   action: "create",
                   tableName: "factory_mix_batches",

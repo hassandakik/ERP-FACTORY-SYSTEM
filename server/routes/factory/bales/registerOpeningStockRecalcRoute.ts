@@ -64,8 +64,9 @@ export function registerOpeningStockRecalcRoute(app: Express) {
     const obBySupplier = new Map<number, typeof obRawStocks>();
     for (const r of obRawStocks) {
       if (r.supplierId == null) continue;
-      if (!obBySupplier.has(r.supplierId)) obBySupplier.set(r.supplierId, []);
-      obBySupplier.get(r.supplierId)!.push(r);
+      const supplierRows = obBySupplier.get(r.supplierId);
+      if (supplierRows) supplierRows.push(r);
+      else obBySupplier.set(r.supplierId, [r]);
     }
 
     let totalAllocatedKg = 0;

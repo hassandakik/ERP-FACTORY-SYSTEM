@@ -17,6 +17,7 @@ import {
   type PostedTripPoSource,
   type TripPoArticle,
 } from "./loadingDispatchPoExportModelHelpers";
+import { defined } from "@shared/defined";
 export {
   TripPoExportError,
   normalizePoArticleCode,
@@ -130,14 +131,14 @@ export function suggestedErpPoCharges(source: PostedTripPoSource): {
       if (!(TRIP_PO_CHARGE_KEYS as readonly string[]).includes(key)) {
         refuse("PO_CHARGE_UNSUPPORTED", "Unsupported ERP PO charge type on a finalized Factory trip");
       }
-      amounts.set(key, amounts.get(key)!.plus(amount));
+      amounts.set(key, defined(amounts.get(key), "PO charge total").plus(amount));
     } else if (charge.kind === "BILLABLE") {
       unmappedBillableCharges.push({ id: charge.id, name: charge.name, amount: amount.toFixed(2) });
     } else if (charge.kind !== "INTERNAL") {
       refuse("PO_CHARGE_UNSUPPORTED", "Unknown Factory charge classification");
     }
   }
-  for (const key of TRIP_PO_CHARGE_KEYS) value[key] = amounts.get(key)!.toFixed(2);
+  for (const key of TRIP_PO_CHARGE_KEYS) value[key] = defined(amounts.get(key), "PO charge total").toFixed(2);
   const internalExpenseTotal = sumMoney(
     source.charges.filter((c) => c.kind === "INTERNAL").map((c) => c.amount)
   ).toFixed(2);
@@ -179,9 +180,10 @@ export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExpo
   if (!choice.charges || typeof choice.charges !== "object" || Array.isArray(choice.charges)) {
     refuse("PO_CHARGES_REVIEW_REQUIRED", "Review the ERP supplier invoice charges", 400);
   }
+  const rateOf = (articleCode: string) => defined(rateMap.get(articleCode), "ERP rate for " + articleCode);
   const charges = {} as ErpPoCharges;
   for (const key of TRIP_PO_CHARGE_KEYS) charges[key] = cents(choice.charges[key], "ERP " + key + " charge");
-  const goods = sumMoney(articles.map((a) => new MoneyDecimal(rateMap.get(a.articleCode)!).times(a.quantity)));
+  const goods = sumMoney(articles.map((a) => new MoneyDecimal(rateOf(a.articleCode)).times(a.quantity)));
   const chargeTotal = new MoneyDecimal(charges.freight)
     .plus(charges.surcharge)
     .plus(charges.fumigation)
@@ -199,7 +201,7 @@ export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExpo
     Item_Barcode: item.articleCode,
     Item_Name: item.itemName,
     Quantity: item.quantity,
-    Rate: Number(rateMap.get(item.articleCode)!),
+    Rate: Number(rateOf(item.articleCode)),
     Currency: "USD",
     Freight: index === 0 ? Number(charges.freight) : 0,
     Surcharge: index === 0 ? Number(charges.surcharge) : 0,
@@ -207,7 +209,7 @@ export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExpo
     Discount: index === 0 ? Number(charges.discount) : 0,
     Document_Charges: index === 0 ? Number(charges.documentCharges) : 0,
   }));
-  const rates = articles.map((a) => ({ articleCode: a.articleCode, rate: rateMap.get(a.articleCode)! }));
+  const rates = articles.map((a) => ({ articleCode: a.articleCode, rate: rateOf(a.articleCode) }));
   const fingerprintInput = {
     format: "ERP-PO-IMPORT-v1",
     version: 1,

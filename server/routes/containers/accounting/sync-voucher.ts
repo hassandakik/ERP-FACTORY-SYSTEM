@@ -16,6 +16,7 @@ import { toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import { failSyncVoucher, finishSyncVoucher, syncVoucherInput, syncVoucherStep1 } from "./sync-voucherSteps";
+import { defined } from "@shared/defined";
 
 export function registerContainerSyncVoucherRoutes(app: Express) {
   app.post(
@@ -276,7 +277,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
               hasParentFreight
                 ? {
                     freightAmount: poFreight,
-                    freightParentAccountId: poFreightParentAccountId!,
+                    freightParentAccountId: defined(poFreightParentAccountId, "parent freight account"),
                     subsidiaryCompanyId: po.companyId,
                   }
                 : undefined

@@ -53,7 +53,8 @@ export function registerContainerEtaRoutes(app: Express) {
     validateRequest(trackingImportInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
         if (isExistingRecordReadOnlyRole(req.session.currentRole ?? req.user?.role)) {
@@ -92,7 +93,7 @@ export function registerContainerEtaRoutes(app: Express) {
 
             // Resolve local or actively linked parent physical container. Tracking
             // edits are written once to that shared row (no mirrored copies).
-            const selectedCompanyId = req.session.currentCompanyId!;
+            const selectedCompanyId = companyId;
             const candidates = await db
               .select()
               .from(containers)

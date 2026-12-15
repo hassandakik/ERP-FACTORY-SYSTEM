@@ -62,7 +62,8 @@ function createSalesQuery(startDate: string, endDate: string): QuerySales {
   const salesCache = new Map<string, SalesTotals>();
   return async (locId: number, srcCompanyId: number) => {
     const cacheKey = `${srcCompanyId}|${locId}`;
-    if (salesCache.has(cacheKey)) return salesCache.get(cacheKey)!;
+    const cached = salesCache.get(cacheKey);
+    if (cached) return cached;
     const conds = [
       eq(vouchers.companyId, srcCompanyId),
       eq(vouchers.locationId, locId),

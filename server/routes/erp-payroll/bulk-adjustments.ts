@@ -1,6 +1,11 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
+import {
+  payrollPaymentRate,
+  payrollPaymentLines,
+  payrollPaymentMeta,
+} from "../../services/payroll/payrollPaymentCurrency";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
+import { defined } from "@shared/defined";
 /**
  * payrollRoutes: PayrollBulkAdjustment endpoints.
  *
@@ -34,7 +39,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
     validateRequest(bulkBonusInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -49,7 +55,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         }
 
         // Filter out empty/zero amounts and employees outside this company
-        const validBonuses = await postableAdjustments(bonuses, req.session.currentCompanyId);
+        const validBonuses = await postableAdjustments(bonuses, companyId);
 
         if (validBonuses.length === 0) {
           return res.status(400).json({ message: "No valid bonus amounts provided" });
@@ -60,7 +66,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           .select({ employeeId: employeeGroupMembers.employeeId, groupName: employeeGroups.name })
           .from(employeeGroupMembers)
           .innerJoin(employeeGroups, eq(employeeGroupMembers.employeeGroupId, employeeGroups.id))
-          .where(and(eq(employeeGroups.companyId, req.session.currentCompanyId!), eq(employeeGroups.active, true)));
+          .where(and(eq(employeeGroups.companyId, companyId), eq(employeeGroups.active, true)));
         const bonusEmpGroupMap = new Map<number, string>();
         for (const row of bonusGroupMemberships) {
           if (!bonusEmpGroupMap.has(row.employeeId)) bonusEmpGroupMap.set(row.employeeId, row.groupName);
@@ -78,7 +84,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           const grp = (bonusEmpGroupMap.get(b.employee.id) || "").trim() || "__default__";
           bonusByGroup.set(grp, (bonusByGroup.get(grp) ?? toMoney(0)).plus(b.amount));
         }
-        const freshAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+        const freshAccounts = await storage.getAllLedgerAccounts(companyId);
         const bonusGroupDebits: ErpVoucherLine[] = [];
         for (const [grp, grpTotal] of bonusByGroup) {
           const isDefault = grp === "__default__";
@@ -92,7 +98,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           let bonusAccount = freshAccounts.find((a) => a.code === bonusCode);
           if (!bonusAccount) {
             bonusAccount = await storage.createLedgerAccount({
-              companyId: req.session.currentCompanyId!,
+              companyId,
               code: bonusCode,
               name: bonusName,
               accountType: "Indirect Expense",
@@ -116,7 +122,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
             amount: bonus.amount.toNumber(),
           }));
           const { voucher } = await postEmployeeVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate: date,
             description: notes || `Bulk bonus deposit for ${validBonuses.length} employees`,
@@ -135,7 +141,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         });
 
         // Get updated balances for all employees
-        const updatedBonusResults = await attachUpdatedEmployeeBalances(req.session.currentCompanyId!, results);
+        const updatedBonusResults = await attachUpdatedEmployeeBalances(companyId, results);
 
         res.json({
           voucher,
@@ -156,7 +162,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
     validateRequest(bulkWithdrawInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -170,17 +177,19 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           return res.status(400).json({ message: "Date, account type, and account are required" });
         }
 
-        const fxRate = await payrollPaymentRate(req.session.currentCompanyId, date, req.body.currency, req.body.exchangeRate);
+        const fxRate = await payrollPaymentRate(companyId, date, req.body.currency, req.body.exchangeRate);
 
         // Filter out empty/zero amounts and validate
-        const validWithdrawals = await postableAdjustments(withdrawals, req.session.currentCompanyId);
+        const validWithdrawals = await postableAdjustments(withdrawals, companyId);
 
         if (validWithdrawals.length === 0) {
           return res.status(400).json({ message: "No valid withdrawal amounts provided" });
         }
 
         // Calculate total amount
-        const totalAmount = sumMoney(validWithdrawals.map((w) => fxRate ? w.amount.div(fxRate) : w.amount)).toDecimalPlaces(2).toNumber();
+        const totalAmount = sumMoney(validWithdrawals.map((w) => (fxRate ? w.amount.div(fxRate) : w.amount)))
+          .toDecimalPlaces(2)
+          .toNumber();
 
         // Get payment account (bank or cash)
         let paymentAccount;
@@ -188,14 +197,9 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           [paymentAccount] = await db
             .select()
             .from(bankAccounts)
-            .where(
-              and(
-                eq(bankAccounts.id, parseInt(paymentAccountId)),
-                eq(bankAccounts.companyId, req.session.currentCompanyId!)
-              )
-            );
+            .where(and(eq(bankAccounts.id, parseInt(paymentAccountId)), eq(bankAccounts.companyId, companyId)));
         } else {
-          const allAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+          const allAccounts = await storage.getAllLedgerAccounts(companyId);
           paymentAccount = allAccounts.find((a) => a.id === parseInt(paymentAccountId));
         }
 
@@ -207,8 +211,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         // Resolve the payment ledger account before posting so a 404 never leaves
         // an empty voucher header behind.
         const paymentAccountId_num = parseInt(paymentAccountId);
-        const allAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
-        let paymentLedgerAccount;
+        const allAccounts = await storage.getAllLedgerAccounts(companyId);
+        let paymentLedgerAccount: LedgerAccount | undefined;
 
         if (paymentAccountType === "bank" && !fxRate) {
           // For bank accounts, find the corresponding ledger account
@@ -238,23 +242,29 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
             amount: fxRate ? withdrawal.amount.div(fxRate).toDecimalPlaces(2).toNumber() : withdrawal.amount.toNumber(),
           }));
           const { voucher } = await postEmployeeVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate: date,
             description: notes || `Bulk withdrawal for ${validWithdrawals.length} employees`,
             ...payrollPaymentMeta(fxRate),
-            lines: payrollPaymentLines([
-              {
-                ...(fxRate && paymentAccountType === "bank" ? { bankAccountId: paymentAccountId_num } : { ledgerAccountId: paymentLedgerAccount!.id }),
-                credit: sumMoney(validWithdrawals.map((w) => w.amount)),
-                narration: `Bulk withdrawal - ${validWithdrawals.length} employees`,
-              },
-              ...validWithdrawals.map((withdrawal) => ({
-                employeeId: withdrawal.employee.id,
-                debit: withdrawal.amount,
-                narration: `Withdrawal for ${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
-              })),
-            ], fxRate, "native"),
+            lines: payrollPaymentLines(
+              [
+                {
+                  ...(fxRate && paymentAccountType === "bank"
+                    ? { bankAccountId: paymentAccountId_num }
+                    : { ledgerAccountId: defined(paymentLedgerAccount, "payment ledger account").id }),
+                  credit: sumMoney(validWithdrawals.map((w) => w.amount)),
+                  narration: `Bulk withdrawal - ${validWithdrawals.length} employees`,
+                },
+                ...validWithdrawals.map((withdrawal) => ({
+                  employeeId: withdrawal.employee.id,
+                  debit: withdrawal.amount,
+                  narration: `Withdrawal for ${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
+                })),
+              ],
+              fxRate,
+              "native"
+            ),
             source: { type: "employee-withdrawal-bulk", id: requestSourceId },
             actor: sessionPostingActor(req, "Bulk withdrawal"),
           });
@@ -262,7 +272,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         });
 
         // Get updated balances for all employees
-        const updatedWithdrawResults = await attachUpdatedEmployeeBalances(req.session.currentCompanyId!, results);
+        const updatedWithdrawResults = await attachUpdatedEmployeeBalances(companyId, results);
 
         res.json({
           voucher,

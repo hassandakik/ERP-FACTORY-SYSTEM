@@ -111,9 +111,10 @@ export function registerContainerPurchaseOrderRoutes(app: Express) {
       }
       const lineItemsByPO = new Map<number, typeof allLineItems>();
       for (const li of allLineItems) {
-        const arr = lineItemsByPO.get(li.poId!) || [];
+        const poId = li.poId;
+        const arr = lineItemsByPO.get(poId) || [];
         arr.push(li);
-        lineItemsByPO.set(li.poId!, arr);
+        lineItemsByPO.set(poId, arr);
       }
 
       const posWithItems = purchaseOrders.map((po) => {

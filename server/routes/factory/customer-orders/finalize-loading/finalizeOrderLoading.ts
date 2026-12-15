@@ -7,6 +7,7 @@ import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";
 import { prepareLoadingFinalizationTx } from "./prepareLoadingFinalizationTx";
 import { writeLoadingFinalizationTx } from "./writeLoadingFinalizationTx";
+import { defined } from "@shared/defined";
 
 export async function finalizeOrderLoading(
   {
@@ -112,10 +113,11 @@ export async function finalizeOrderLoading(
             status: "ACTIVE",
           })
           .returning();
+        const carriedOverProformaId = defined(carriedOverProforma, "carried-over proforma").id;
 
         await tx.insert(customerProformaLines).values(
           remainingLines.map(({ line, quantity }) => ({
-            proformaId: carriedOverProforma!.id,
+            proformaId: carriedOverProformaId,
             articleCode: line.articleCode,
             productName: line.productName,
             quantity,

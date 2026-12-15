@@ -119,8 +119,12 @@ export async function buildWorkersAttendanceReport(
   // Build per-worker attendance map: { workerId → { isoDate → status } }
   const workerAttMap = new Map<number, Map<string, string>>();
   for (const r of attRecords) {
-    if (!workerAttMap.has(r.workerId)) workerAttMap.set(r.workerId, new Map());
-    workerAttMap.get(r.workerId)!.set(r.date, r.status);
+    let byDate = workerAttMap.get(r.workerId);
+    if (!byDate) {
+      byDate = new Map();
+      workerAttMap.set(r.workerId, byDate);
+    }
+    byDate.set(r.date, r.status);
   }
 
   // An inactive worker remains absent from their deactivation date through

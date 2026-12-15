@@ -23,12 +23,13 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 export function registerPoImportBackfillRoute(app: Express) {
   app.post("/api/po-import/backfill", requireAuth, validateRequest(poImportBackfillInput), async (req, res) => {
     try {
-      if (!req.session.currentCompanyId) {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
 
       // Get all POs without voucher IDs
-      const allPOs = await storage.getAllPurchaseOrders(req.session.currentCompanyId!);
+      const allPOs = await storage.getAllPurchaseOrders(companyId);
       const posWithoutVouchers = allPOs.filter((po) => !po.voucherId);
 
       if (posWithoutVouchers.length === 0) {
@@ -39,10 +40,10 @@ export function registerPoImportBackfillRoute(app: Express) {
       }
 
       // Get or create "Purchases" ledger account for double-entry bookkeeping
-      let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", req.session.currentCompanyId!);
+      let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", companyId);
       if (!purchasesAccount) {
         purchasesAccount = await storage.createLedgerAccount({
-          companyId: req.session.currentCompanyId!,
+          companyId,
           code: "PURCHASES",
           name: "Purchases",
           accountType: "Expense",
@@ -53,7 +54,7 @@ export function registerPoImportBackfillRoute(app: Express) {
       }
 
       // Get all containers to lookup import dates
-      const allContainers = await storage.getAllContainers(req.session.currentCompanyId!);
+      const allContainers = await storage.getAllContainers(companyId);
       const containerMap = new Map(allContainers.map((c) => [c.id, c]));
 
       let backfilledCount = 0;
@@ -70,14 +71,14 @@ export function registerPoImportBackfillRoute(app: Express) {
           // Dr Purchases (expense) / Cr the supplier (payable).
           const narration = `PO ${po.poNumber} - Container ${container.containerNumber} (Backfilled)`;
           const { voucher: created } = await postFactoryVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Purchase",
             voucherDate: container.importDate,
             description: `${container.containerNumber} ${backfillSupplier?.legalName || "Unknown Supplier"}`,
             sourceModule: "ERP",
             source: {
               sourceType: "po-import-backfill",
-              sourceId: `${req.session.currentCompanyId!}:${po.id}`,
+              sourceId: `${companyId}:${po.id}`,
               phase: "purchase",
             },
             lines: [

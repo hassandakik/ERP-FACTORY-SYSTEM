@@ -27,11 +27,15 @@ import {
   postPreCutoverOffloadMovementTx,
   syncContainerStockInTx,
 } from "../../../services/accounting/perpetualInventory/stockReceipts";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   assertNoLinkedSupplierReturnsTx,
   OffloadLinkedSupplierReturnError,
 } from "../../../services/containers/offload-lifecycle/assertNoLinkedSupplierReturnsTx";
+import { getSessionCompanyId } from "../../../lib/requestContext";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -56,7 +60,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
         if (containerId === null || isNaN(containerId))
           return res.status(400).json({ message: "Invalid container ID" });
 
-        const container = await storage.getContainerByIdForCompany(containerId, req.session.currentCompanyId!);
+        const container = await storage.getContainerByIdForCompany(containerId, getSessionCompanyId(req));
         if (!container) return res.status(404).json({ message: "Container not found" });
         if (container.companyId !== req.session.currentCompanyId) {
           return res.status(403).json({ message: "Access denied: Container belongs to a different company" });
@@ -72,14 +76,37 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           .limit(1);
 
         if (!offloadRecord) {
-          await db.transaction(async tx => {
-            const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
-            if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-            const [freshOffload] = await tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).for("update");
-            if (freshOffload) throw new ContainerOffloadLifecycleError("Offload record changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-            const policy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
-            if (policy.enrolled) throw new ContainerOffloadLifecycleError("Verified Factory offload evidence is missing; reconcile before reversal",409,"PROPERTIES_RECEIPT_HELD");
-            await tx.update(containers).set({status:"OTW",offloadDate:null}).where(eq(containers.id,containerId));
+          await db.transaction(async (tx) => {
+            const [locked] = await tx
+              .select()
+              .from(containers)
+              .where(and(eq(containers.id, containerId), eq(containers.companyId, container.companyId)))
+              .for("update");
+            if (!locked || locked.status !== "OFFLOADED")
+              throw new ContainerOffloadLifecycleError(
+                "Container changed during reverse",
+                409,
+                "CONTAINER_OFFLOAD_CHANGED"
+              );
+            const [freshOffload] = await tx
+              .select({ id: containerOffloads.id })
+              .from(containerOffloads)
+              .where(eq(containerOffloads.containerId, containerId))
+              .for("update");
+            if (freshOffload)
+              throw new ContainerOffloadLifecycleError(
+                "Offload record changed during reverse",
+                409,
+                "CONTAINER_OFFLOAD_CHANGED"
+              );
+            const policy = await assertPropertiesLocalReceivingTx(tx, container.companyId, containerId);
+            if (policy.enrolled)
+              throw new ContainerOffloadLifecycleError(
+                "Verified Factory offload evidence is missing; reconcile before reversal",
+                409,
+                "PROPERTIES_RECEIPT_HELD"
+              );
+            await tx.update(containers).set({ status: "OTW", offloadDate: null }).where(eq(containers.id, containerId));
           });
           return res.json({ message: "Container status reversed to OTW (no offload record to clean up)" });
         }
@@ -90,15 +117,37 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           (offloadRecord.offloadedAt ? new Date(offloadRecord.offloadedAt).toISOString().slice(0, 10) : null);
 
         await db.transaction(async (tx) => {
-          const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
-          if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-          const [freshOffload] = await tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).for("update");
+          const [locked] = await tx
+            .select()
+            .from(containers)
+            .where(and(eq(containers.id, containerId), eq(containers.companyId, container.companyId)))
+            .for("update");
+          if (!locked || locked.status !== "OFFLOADED")
+            throw new ContainerOffloadLifecycleError(
+              "Container changed during reverse",
+              409,
+              "CONTAINER_OFFLOAD_CHANGED"
+            );
+          const [freshOffload] = await tx
+            .select({ id: containerOffloads.id })
+            .from(containerOffloads)
+            .where(eq(containerOffloads.containerId, containerId))
+            .for("update");
           if (!freshOffload || freshOffload.id !== offloadRecord.id || locked.offloadDate !== container.offloadDate) {
-            throw new ContainerOffloadLifecycleError("Offload record changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
+            throw new ContainerOffloadLifecycleError(
+              "Offload record changed during reverse",
+              409,
+              "CONTAINER_OFFLOAD_CHANGED"
+            );
           }
-          const receiptPolicy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
+          const receiptPolicy = await assertPropertiesLocalReceivingTx(tx, container.companyId, containerId);
           const verifiedChargeIds = receiptPolicy.enrolled
-            ? await verifiedLocalOffloadChargeVoucherIdsTx(tx,container.companyId,containerId,container.containerNumber)
+            ? await verifiedLocalOffloadChargeVoucherIdsTx(
+                tx,
+                container.companyId,
+                containerId,
+                container.containerNumber
+              )
             : null;
           // Fail before any stock or voucher changes when a supplier return
           // still points to this offload. Never break its accounting audit.
@@ -158,10 +207,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             }
             await tx.delete(containerOffloadItems).where(eq(containerOffloadItems.offloadId, offloadRecord.id));
           } else {
-            const pos = await storage.getPurchaseOrdersByContainerForCompany(
-              containerId,
-              req.session.currentCompanyId!
-            );
+            const pos = await storage.getPurchaseOrdersByContainerForCompany(containerId, getSessionCompanyId(req));
             const allLineItems = [];
             for (const po of pos) allLineItems.push(...(await storage.getLineItemsByPO(po.id)));
 
@@ -215,13 +261,16 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           // runs removed their entries and hid the voucher but left the durable
           // accounting posting identity behind. Cleaning both active and stale
           // shells here makes the next offload a genuinely new posting cycle.
-          const containerVouchers = verifiedChargeIds !== null ? verifiedChargeIds.map(id=>({id})) : await tx
-            .select()
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, req.session.currentCompanyId!),
-                sql`(
+          const containerVouchers =
+            verifiedChargeIds !== null
+              ? verifiedChargeIds.map((id) => ({ id }))
+              : await tx
+                  .select()
+                  .from(vouchers)
+                  .where(
+                    and(
+                      eq(vouchers.companyId, getSessionCompanyId(req)),
+                      sql`(
                   (
                     LOWER(${vouchers.description}) LIKE LOWER(${"%container " + (container.containerNumber || "") + "%"})
                     AND (
@@ -236,28 +285,30 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                   OR ${vouchers.voucherNumber} LIKE ${"SP-STOCK-ERP-" + containerId + "-%"}
                   OR ${vouchers.voucherNumber} LIKE ${"SP-AGENT-SETTLE-" + containerId + "-%"}
                 )`
-              )
-            );
+                    )
+                  );
 
           // Wave 16 (A): retired — soft-deleted with their lines (they used to be
           // stripped of them), audited, numbers and posting identities released,
           // so the next offload is a new posting cycle.
           await retireVouchersTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId: getSessionCompanyId(req),
             voucherIds: containerVouchers.map((voucher) => voucher.id),
             reason: "container-offload-recalc-reverse",
             actor: sessionRetirementActor(req),
           });
 
-          const hadiSpVouchers = receiptPolicy.enrolled ? [] : await tx
-            .select()
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, 1),
-                sql`${vouchers.voucherNumber} LIKE ${"SP-AGENT-ERP-" + containerId + "-%"}`
-              )
-            );
+          const hadiSpVouchers = receiptPolicy.enrolled
+            ? []
+            : await tx
+                .select()
+                .from(vouchers)
+                .where(
+                  and(
+                    eq(vouchers.companyId, 1),
+                    sql`${vouchers.voucherNumber} LIKE ${"SP-AGENT-ERP-" + containerId + "-%"}`
+                  )
+                );
           await retireVouchersTx(tx, {
             companyId: 1,
             voucherIds: hadiSpVouchers.map((voucher) => voucher.id),
@@ -288,7 +339,8 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
 
         res.json({ success: true, message: "Container offload reversed successfully" });
       } catch (error: unknown) {
-        if (error instanceof ContainerOffloadLifecycleError) return res.status(error.status).json({code:error.code,message:error.message});
+        if (error instanceof ContainerOffloadLifecycleError)
+          return res.status(error.status).json({ code: error.code, message: error.message });
         if (error instanceof OffloadLinkedSupplierReturnError) {
           return res.status(error.status).json({ code: error.code, message: error.message });
         }

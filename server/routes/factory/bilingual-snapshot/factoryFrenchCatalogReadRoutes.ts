@@ -6,6 +6,7 @@ import { resolveFactoryCategoryName, resolveFactoryProductLanguage } from "@shar
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
 import { getErrorMessage } from "../../../lib/httpHandlers";
+import { defined } from "@shared/defined";
 
 function factoryCompanyId(req: Request): number | null {
   const value = Number(req.session?.factoryCompanyId);
@@ -35,11 +36,14 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
       const filters = [eq(factoryCategories.companyId, companyId), isNull(factoryCategories.deletedAt)];
       if (query) {
         filters.push(
-          or(
-            punctuationInsensitiveSearch(factoryCategories.name, query),
-            punctuationInsensitiveSearch(factoryCategories.nameAr, query),
-            punctuationInsensitiveSearch(factoryCategories.nameFr, query)
-          )!
+          defined(
+            or(
+              punctuationInsensitiveSearch(factoryCategories.name, query),
+              punctuationInsensitiveSearch(factoryCategories.nameAr, query),
+              punctuationInsensitiveSearch(factoryCategories.nameFr, query)
+            ),
+            "search condition"
+          )
         );
       }
       const rows = await db
@@ -69,18 +73,21 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
       const filters = [eq(factoryBaleProducts.companyId, companyId), isNull(factoryBaleProducts.deletedAt)];
       if (query) {
         filters.push(
-          or(
-            punctuationInsensitiveSearch(factoryBaleProducts.articleCode, query),
-            punctuationInsensitiveSearch(factoryBaleProducts.name, query),
-            punctuationInsensitiveSearch(factoryBaleProducts.nameAr, query),
-            punctuationInsensitiveSearch(factoryBaleProducts.nameFr, query),
-            punctuationInsensitiveSearch(factoryBaleProducts.description, query),
-            punctuationInsensitiveSearch(factoryBaleProducts.descriptionAr, query),
-            punctuationInsensitiveSearch(factoryBaleProducts.descriptionFr, query),
-            punctuationInsensitiveSearch(factoryCategories.name, query),
-            punctuationInsensitiveSearch(factoryCategories.nameAr, query),
-            punctuationInsensitiveSearch(factoryCategories.nameFr, query)
-          )!
+          defined(
+            or(
+              punctuationInsensitiveSearch(factoryBaleProducts.articleCode, query),
+              punctuationInsensitiveSearch(factoryBaleProducts.name, query),
+              punctuationInsensitiveSearch(factoryBaleProducts.nameAr, query),
+              punctuationInsensitiveSearch(factoryBaleProducts.nameFr, query),
+              punctuationInsensitiveSearch(factoryBaleProducts.description, query),
+              punctuationInsensitiveSearch(factoryBaleProducts.descriptionAr, query),
+              punctuationInsensitiveSearch(factoryBaleProducts.descriptionFr, query),
+              punctuationInsensitiveSearch(factoryCategories.name, query),
+              punctuationInsensitiveSearch(factoryCategories.nameAr, query),
+              punctuationInsensitiveSearch(factoryCategories.nameFr, query)
+            ),
+            "search condition"
+          )
         );
       }
       const rows = await db

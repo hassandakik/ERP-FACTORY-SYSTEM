@@ -7,19 +7,30 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { syncParentVoucherInput } from "./purchaseOrderRouteSchemas";
-import { containers, ledgerAccounts, purchaseOrders, voucherEntries, vouchers, propertiesPurchasingEnrollments } from "@shared/schema";
+import {
+  containers,
+  ledgerAccounts,
+  purchaseOrders,
+  voucherEntries,
+  vouchers,
+  propertiesPurchasingEnrollments,
+} from "@shared/schema";
 import { and, asc, eq, inArray, like, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { calcPoAmountsExact, isCreditOnlyEntry, isDebitOnlyEntry, syncIntercoParentVoucher } from "./containerHelpers";
 import { toMoney } from "../../lib/money";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
-import { assertLegacyPurchasingRepairAllowed, purchasingEnrollment } from "../../services/intercompany/propertiesPurchasingPolicy";
+import {
+  assertLegacyPurchasingRepairAllowed,
+  purchasingEnrollment,
+} from "../../services/intercompany/propertiesPurchasingPolicy";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,
 } from "../../services/factory/factoryVoucherCorrection";
+import { defined } from "@shared/defined";
 
 export function registerPurchaseOrderFreightRoutes(app: Express) {
   app.get("/api/purchase-orders/next-po-number", requireAuth, requireNonPOS, async (req, res) => {
@@ -61,12 +72,15 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
       const configuredParentId = await storage.getParentCompanyId();
       if (!configuredParentId) return res.status(404).json({ message: "No parent company configured" });
       let parentCompanyId = configuredParentId;
-      const [cutover] = await db.select({id:propertiesPurchasingEnrollments.erpCompanyId}).from(propertiesPurchasingEnrollments)
-        .where(eq(propertiesPurchasingEnrollments.propertiesCompanyId,configuredParentId)).limit(1);
+      const [cutover] = await db
+        .select({ id: propertiesPurchasingEnrollments.erpCompanyId })
+        .from(propertiesPurchasingEnrollments)
+        .where(eq(propertiesPurchasingEnrollments.propertiesCompanyId, configuredParentId))
+        .limit(1);
       if (cutover) {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({message:"No active company"});
+        if (!companyId || !userId) return res.status(400).json({ message: "No active company" });
         // Enrolled ERP purchases cannot select a new parent freight creditor.
         if (await purchasingEnrollment(companyId)) return res.json([]);
         // Retained supplier partners use their explicit relationship, never the
@@ -74,7 +88,8 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
         const company = await storage.getCompanyById(companyId);
         const explicit = companyId === configuredParentId ? companyId : company?.parentCompanyId;
         if (!explicit) return res.json([]);
-        if (!(await getAccessibleCompanyIds(userId)).has(explicit)) return res.status(403).json({message:"No access to linked freight company"});
+        if (!(await getAccessibleCompanyIds(userId)).has(explicit))
+          return res.status(403).json({ message: "No access to linked freight company" });
         parentCompanyId = explicit;
       }
       const accounts = await db
@@ -157,7 +172,9 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
 
         // Same-company / no interco: update the freight DR entry in the PO's local voucher.
         if (isSameCompanySync) {
-          if (!poHasParentFreight || !po.voucherId) {
+          const poVoucherId = po.voucherId;
+          const freightParentAcctId = poFreightParentAcctId;
+          if (!poHasParentFreight || !poVoucherId || !freightParentAcctId) {
             return res.json({
               message: "No parent company freight configured — nothing to sync",
               found: false,
@@ -168,7 +185,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
           const existingEntries = await db
             .select()
             .from(voucherEntries)
-            .where(eq(voucherEntries.voucherId, po.voucherId!));
+            .where(eq(voucherEntries.voucherId, poVoucherId));
           let purchasesEntryId: number | null = null;
           let freightCrEntryId: number | null = null;
           let mainCrEntryId: number | null = null;
@@ -195,7 +212,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
               tx,
               {
                 companyId: po.companyId,
-                voucherIds: [po.voucherId!],
+                voucherIds: [poVoucherId],
                 reason: "purchase-order-sync-parent-voucher",
                 actor: { userId: req.session.userId, username: req.session.username },
               },
@@ -218,14 +235,14 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
                     .update(voucherEntries)
                     .set({
                       ...usdLineAmounts(0, poFreightAmt.toFixed(2)),
-                      ledgerAccountId: poFreightParentAcctId!,
+                      ledgerAccountId: freightParentAcctId,
                       narration: _syncBtnFreightNarration,
                     })
                     .where(eq(voucherEntries.id, freightCrEntryId));
                 } else {
                   await tx.insert(voucherEntries).values({
-                    voucherId: po.voucherId!,
-                    ledgerAccountId: poFreightParentAcctId!,
+                    voucherId: poVoucherId,
+                    ledgerAccountId: freightParentAcctId,
                     ...usdLineAmounts(0, poFreightAmt.toFixed(2)),
                     narration: _syncBtnFreightNarration,
                   });
@@ -233,7 +250,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
                 await tx
                   .update(vouchers)
                   .set({ totalAmount: poGrossTotal.toFixed(2) })
-                  .where(eq(vouchers.id, po.voucherId!));
+                  .where(eq(vouchers.id, poVoucherId));
               }
             )
           );
@@ -258,7 +275,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
             poHasParentFreight
               ? {
                   freightAmount: poFreightAmt,
-                  freightParentAccountId: poFreightParentAcctId!,
+                  freightParentAccountId: defined(poFreightParentAcctId, "parent freight account"),
                   subsidiaryCompanyId: po.companyId,
                 }
               : undefined,

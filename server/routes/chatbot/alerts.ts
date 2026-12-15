@@ -119,14 +119,18 @@ export function registerChatbotAlertRoutes(app: Express) {
       // ledger balance of each customer of this company; amounts not yet in the
       // ledger are reported beside it, never added in.
       const { parties: customerParties } = await getPartyBalances(db, { companyId, kind: "customer", memo: true });
-      const receivables = customerParties
-        .filter((party) => party.id !== null && !party.deleted)
-        .map((party) => ({
-          customerId: party.id!,
-          name: party.name || "Unknown",
-          exact: toMoney(party.closing),
-          notInLedger: toMoney(party.memoTotal),
-        }));
+      const receivables = customerParties.flatMap((party) =>
+        party.id !== null && !party.deleted
+          ? [
+              {
+                customerId: party.id,
+                name: party.name || "Unknown",
+                exact: toMoney(party.closing),
+                notInLedger: toMoney(party.memoTotal),
+              },
+            ]
+          : []
+      );
       const overdueCustomers = receivables
         .filter((customer) => customer.exact.greaterThan(0.01))
         .sort((a, b) => b.exact.comparedTo(a.exact))

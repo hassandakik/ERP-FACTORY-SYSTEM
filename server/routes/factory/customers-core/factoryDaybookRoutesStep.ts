@@ -12,6 +12,7 @@ import {
 import { eq, and, or, desc, sql, inArray, isNull } from "drizzle-orm";
 import { liveVoucherAmounts } from "./factoryDaybookRoutesHelpers";
 import type { Request, Response } from "express";
+import { defined } from "@shared/defined";
 
 export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -88,7 +89,12 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
   ];
   // If user is restricted to own entries only, show their entries + unattributed ones (NULL createdBy)
   if (ownOnly && currentUserId) {
-    conditions.push(or(eq(factoryDaybookEntries.createdBy, currentUserId), isNull(factoryDaybookEntries.createdBy))!);
+    conditions.push(
+      defined(
+        or(eq(factoryDaybookEntries.createdBy, currentUserId), isNull(factoryDaybookEntries.createdBy)),
+        "own-entry condition"
+      )
+    );
   }
   if (startDate) conditions.push(sql`${factoryDaybookEntries.txDate} >= ${startDate}`);
   if (endDate) conditions.push(sql`${factoryDaybookEntries.txDate} <= ${endDate}`);

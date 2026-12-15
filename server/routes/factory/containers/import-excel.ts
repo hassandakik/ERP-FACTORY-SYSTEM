@@ -155,8 +155,9 @@ export function registerFactoryContainerImportRoutes(app: Express) {
               let supplierId: number | null = null;
               if (row.supplierName && row.supplierName.trim()) {
                 const key = row.supplierName.toLowerCase().trim();
-                if (supplierMap.has(key)) {
-                  supplierId = supplierMap.get(key)!;
+                const knownSupplierId = supplierMap.get(key);
+                if (knownSupplierId !== undefined) {
+                  supplierId = knownSupplierId;
                 } else {
                   const [newSupplier] = await tx
                     .insert(factorySuppliers)

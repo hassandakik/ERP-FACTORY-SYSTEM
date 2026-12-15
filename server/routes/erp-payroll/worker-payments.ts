@@ -1,6 +1,11 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
+import {
+  payrollPaymentRate,
+  payrollPaymentLines,
+  payrollPaymentMeta,
+} from "../../services/payroll/payrollPaymentCurrency";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
+import { defined } from "@shared/defined";
 /**
  * payrollRoutes: PayrollWorkerPayment endpoints.
  *
@@ -99,12 +104,16 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           voucherDate: date,
           description: notes || `Salary payment for ${employee.firstName} ${employee.lastName}`,
           ...payrollPaymentMeta(fxRate),
-          lines: payrollPaymentLines(pairLines(
-            { ledgerAccountId: salaryExpenseAccountId },
-            { bankAccountId: Number(bankAccountId) },
-            paymentAmount,
-            "Salary payment"
-          ), fxRate, "native"),
+          lines: payrollPaymentLines(
+            pairLines(
+              { ledgerAccountId: salaryExpenseAccountId },
+              { bankAccountId: Number(bankAccountId) },
+              paymentAmount,
+              "Salary payment"
+            ),
+            fxRate,
+            "native"
+          ),
           source: { type: "worker-salary-payment", id: `${employee.id}:${requestSourceId}` },
           actor: sessionPostingActor(req, "Salary payment"),
         });
@@ -175,18 +184,26 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         }
 
         // Resolve contractual native salaries from the server master, not rounded UI USD.
-        const usesNative = parsedPayments.some(p => p.useNativeSalary);
-        const salaryRate = fxRate ?? (usesNative ? (await getExchangeRateForDate(companyId, "USD", "ZMW", date))?.rate : null);
-        if (usesNative && (!salaryRate || !new MoneyDecimal(salaryRate).isFinite() || new MoneyDecimal(salaryRate).lte(0)))
+        const usesNative = parsedPayments.some((p) => p.useNativeSalary);
+        const salaryRate =
+          fxRate ?? (usesNative ? (await getExchangeRateForDate(companyId, "USD", "ZMW", date))?.rate : null);
+        if (
+          usesNative &&
+          (!salaryRate || !new MoneyDecimal(salaryRate).isFinite() || new MoneyDecimal(salaryRate).lte(0))
+        )
           throw new ZambiaVoucherRateError("Approved salary exchange rate unavailable for payment date.");
         const nativeInput = !!fxRate && usesNative;
         for (const p of parsedPayments) {
           if (p.useNativeSalary) {
-            const salary = ownEmployees.find(e => e.id === p.employeeId)?.monthlySalaryZmw;
-            if (salary == null) throw new ZambiaVoucherRateError("Native salary changed. Reload payroll before paying.");
+            const salary = ownEmployees.find((e) => e.id === p.employeeId)?.monthlySalaryZmw;
+            if (salary == null)
+              throw new ZambiaVoucherRateError("Native salary changed. Reload payroll before paying.");
             const native = new MoneyDecimal(salary);
-            p.amount = nativeInput ? native : native.div(salaryRate!).toDecimalPlaces(2);
-          } else if (nativeInput) p.amount = p.amount.times(fxRate!).toDecimalPlaces(2);
+            p.amount = nativeInput
+              ? native
+              : native.div(defined(salaryRate, "salary exchange rate")).toDecimalPlaces(2);
+          } else if (nativeInput)
+            p.amount = p.amount.times(defined(fxRate, "payment exchange rate")).toDecimalPlaces(2);
           if (p.amount.lte(0)) throw new ZambiaVoucherRateError("Payroll payment must be positive.");
         }
 

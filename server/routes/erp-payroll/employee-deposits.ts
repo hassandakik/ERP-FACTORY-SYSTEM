@@ -34,7 +34,8 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
     validateRequest(singleEmployeeAdjustmentInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -53,7 +54,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         const [employee] = await db
           .select()
           .from(employees)
-          .where(and(eq(employees.id, employeeId), eq(employees.companyId, req.session.currentCompanyId)));
+          .where(and(eq(employees.id, employeeId), eq(employees.companyId, companyId)));
         if (!employee) {
           return res.status(404).json({ message: "Employee not found" });
         }
@@ -66,7 +67,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           .where(
             and(
               eq(employeeGroupMembers.employeeId, employee.id),
-              eq(employeeGroups.companyId, req.session.currentCompanyId!),
+              eq(employeeGroups.companyId, companyId),
               eq(employeeGroups.active, true)
             )
           )
@@ -81,11 +82,11 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
               .substring(0, 25)}`;
         const depExpName = depIsDefault ? "Salary Expense" : `Salary Expense - ${depGrp}`;
 
-        const allDepAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+        const allDepAccounts = await storage.getAllLedgerAccounts(companyId);
         let depSalaryAccount = allDepAccounts.find((a) => a.code === depExpCode);
         if (!depSalaryAccount) {
           depSalaryAccount = await storage.createLedgerAccount({
-            companyId: req.session.currentCompanyId!,
+            companyId,
             code: depExpCode,
             name: depExpName,
             accountType: "Expense",
@@ -98,7 +99,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         const requestSourceId = erpRequestSourceId(req);
         const voucher = await db.transaction(async (tx) => {
           const posted = await postErpVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate: date,
             description: notes || `Salary deposit for ${employee.firstName} ${employee.lastName}`,
@@ -123,7 +124,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
                 creditAmount: depositAmount.toFixed(2),
               },
             ],
-            req.session.currentCompanyId!,
+            companyId,
             false,
             tx
           );
@@ -151,7 +152,8 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
     validateRequest(bulkDepositInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -175,7 +177,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           }
         }
         // Only employees of this company post, each amount at cents.
-        const postable = await postableAdjustments(deposits, req.session.currentCompanyId);
+        const postable = await postableAdjustments(deposits, companyId);
         if (postable.length === 0) {
           return res.status(400).json({ message: "No deposits provided" });
         }
@@ -185,7 +187,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           .select({ employeeId: employeeGroupMembers.employeeId, groupName: employeeGroups.name })
           .from(employeeGroupMembers)
           .innerJoin(employeeGroups, eq(employeeGroupMembers.employeeGroupId, employeeGroups.id))
-          .where(and(eq(employeeGroups.companyId, req.session.currentCompanyId!), eq(employeeGroups.active, true)));
+          .where(and(eq(employeeGroups.companyId, companyId), eq(employeeGroups.active, true)));
         const bulkDepEmpGroupMap = new Map<number, string>();
         for (const row of bulkDepGroupMemberships) {
           if (!bulkDepEmpGroupMap.has(row.employeeId)) bulkDepEmpGroupMap.set(row.employeeId, row.groupName);
@@ -203,7 +205,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           const grp = (bulkDepEmpGroupMap.get(d.employee.id) || "").trim() || "__default__";
           bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
         }
-        const bulkDepFreshAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+        const bulkDepFreshAccounts = await storage.getAllLedgerAccounts(companyId);
         const bulkDepGroupDebits: ErpVoucherLine[] = [];
         for (const [grp, grpTotal] of bulkDepByGroup) {
           const isDefault = grp === "__default__";
@@ -217,7 +219,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           let expAccount = bulkDepFreshAccounts.find((a) => a.code === expCode);
           if (!expAccount) {
             expAccount = await storage.createLedgerAccount({
-              companyId: req.session.currentCompanyId!,
+              companyId,
               code: expCode,
               name: expName,
               accountType: "Expense",
@@ -241,7 +243,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
             amount: deposit.amount.toNumber(),
           }));
           const posted = await postErpVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate: date,
             description: notes || `Bulk salary deposit for ${postable.length} employees`,
@@ -266,7 +268,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
                 debitAmount: e.debitAmount,
                 creditAmount: e.creditAmount,
               })),
-              req.session.currentCompanyId!,
+              companyId,
               false,
               tx
             );
@@ -275,7 +277,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         });
 
         // Get updated balances for all employees
-        const updatedResults = await attachUpdatedEmployeeBalances(req.session.currentCompanyId!, results);
+        const updatedResults = await attachUpdatedEmployeeBalances(companyId, results);
 
         res.json({
           voucher,

@@ -28,6 +28,7 @@ import {
   type PriceUpdate,
 } from "./repriceOrderTx";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -262,7 +263,7 @@ export function registerOrderRepricingRoutes(app: Express) {
               .from(customerProformaLines)
               .where(
                 and(
-                  eq(customerProformaLines.proformaId, order.proformaIdUsed!),
+                  eq(customerProformaLines.proformaId, defined(order.proformaIdUsed, "order proforma id")),
                   sql`${customerProformaLines.pricingMode} = 'per_kg'`,
                   sql`${customerProformaLines.pricePerKg} IS NOT NULL AND ${customerProformaLines.pricePerKg}::numeric > 0`
                 )

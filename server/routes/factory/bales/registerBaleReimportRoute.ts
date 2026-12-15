@@ -108,7 +108,7 @@ export function registerBaleReimportRoute(app: Express) {
                     stockGroupId = byCode?.id;
                   }
                 }
-                stockGroupCache.set(cacheKey, stockGroupId!);
+                if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
               }
             }
 
@@ -138,16 +138,16 @@ export function registerBaleReimportRoute(app: Express) {
                   .returning({ id: stockItems.id });
                 erpStockItemId = created.id;
               }
-              stockItemCache.set(itemCode, erpStockItemId!);
+              stockItemCache.set(itemCode, erpStockItemId);
             }
 
             const baleCost = lineAmount(bale.weightKg, bale.costPerKg);
-            await adjustInventory(tx, locId, erpStockItemId!, 1, companyId, baleCost.toNumber());
+            await adjustInventory(tx, locId, erpStockItemId, 1, companyId, baleCost.toNumber());
             await postStockMovementTx(
               tx,
               {
                 companyId,
-                stockItemId: erpStockItemId!,
+                stockItemId: erpStockItemId,
                 kind: "receipt",
                 quantity: "1",
                 unitCost: MoneyDecimal.max(baleCost, 0).toFixed(),

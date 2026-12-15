@@ -10,6 +10,7 @@ import {
   getCanonicalInvoiceDocument,
 } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { logAudit } from "../../../helpers/auditHelpers";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 export function registerOrderPdfRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/export-pdf", requireAuth, async (req: Request, res: Response) => {
@@ -32,8 +33,8 @@ export function registerOrderPdfRoutes(app: Express) {
 
       try {
         await logAudit({
-          userId: req.session.userId!,
-          username: req.session.username || req.session.userId!,
+          userId: getSessionUserId(req),
+          username: req.session.username || getSessionUserId(req),
           companyId,
           action: "export",
           tableName: "factory_customer_orders",

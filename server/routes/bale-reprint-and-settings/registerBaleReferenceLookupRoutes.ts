@@ -16,6 +16,7 @@ import { baleLookupRoutesStep } from "./baleLookupRoutesStep";
 import { lookupBaleByReference } from "./lookupBaleByReference";
 import { loadPurgedBaleInfo } from "./purgedBaleRecordRecovery";
 import { hasLegacyMissingBale } from "./legacyMissingBaleRecovery";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // Both actions take only the reference number from the path; clients send {}.
 const referenceActionInput = {
@@ -34,11 +35,14 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       const baleByReferenceResult = await lookupBaleByReference({ blr1, res });
       if (baleByReferenceResult.done) return baleByReferenceResult.value;
       const { loadedOnOrder, locationInfo, pressingBatch, mixBatch, containers_used } = baleByReferenceResult;
-      const baleInfo = baleByReferenceResult.baleInfo ??
-        await loadPurgedBaleInfo(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber);
+      const baleInfo =
+        baleByReferenceResult.baleInfo ??
+        (await loadPurgedBaleInfo(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber));
 
-      const legacyMissingRecord = !baleInfo && labelPrint.productionBaleId != null &&
-        await hasLegacyMissingBale(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber);
+      const legacyMissingRecord =
+        !baleInfo &&
+        labelPrint.productionBaleId != null &&
+        (await hasLegacyMissingBale(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber));
 
       // Fetch audit history for this bale
       let auditHistory: unknown[] = [];
@@ -52,7 +56,13 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
             createdAt: auditLog.createdAt,
           })
           .from(auditLog)
-          .where(and(eq(auditLog.companyId, blr1.companyId), eq(auditLog.tableName, "factory_bales"), eq(auditLog.recordId, baleInfo.id)))
+          .where(
+            and(
+              eq(auditLog.companyId, blr1.companyId),
+              eq(auditLog.tableName, "factory_bales"),
+              eq(auditLog.recordId, baleInfo.id)
+            )
+          )
           .orderBy(desc(auditLog.createdAt))
           .limit(30);
       }
@@ -115,7 +125,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
           .where(eq(baleLabelPrints.id, labelMatches[0].id))
           .returning();
 
-        const scannedUser = await storage.getUser(req.session.userId!);
+        const scannedUser = await storage.getUser(getSessionUserId(req));
         res.json({ ...updated, scannedByName: scannedUser?.username || null });
       } catch (error: unknown) {
         logger.error("Error scanning label:", { error });

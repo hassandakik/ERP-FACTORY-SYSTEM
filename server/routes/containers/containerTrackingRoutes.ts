@@ -33,7 +33,8 @@ export function registerContainerTrackingRoutes(app: Express) {
           userId: _uid,
           companyId: _cid,
         });
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
         if (isExistingRecordReadOnlyRole(req.session.currentRole ?? req.user?.role)) {
@@ -107,7 +108,7 @@ export function registerContainerTrackingRoutes(app: Express) {
 
         // Allow if same company, otherwise require an explicit role assignment in
         // the container's company (covers Admin/Owner cross-company OTW edits).
-        if (existing.companyId !== req.session.currentCompanyId) {
+        if (existing.companyId !== companyId) {
           const [roleRow] = await db
             .select({ id: userCompanyRoles.id })
             .from(userCompanyRoles)
@@ -128,7 +129,7 @@ export function registerContainerTrackingRoutes(app: Express) {
                 sql`
             SELECT 1 FROM intercompany_trades trade
             WHERE trade.physical_container_id = ${id}
-              AND trade.destination_company_id = ${req.session.currentCompanyId!}
+              AND trade.destination_company_id = ${companyId}
               AND trade.source_company_id = ${existing.companyId}
               AND trade.state = 'active'
             LIMIT 1

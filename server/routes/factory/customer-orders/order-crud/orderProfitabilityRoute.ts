@@ -73,7 +73,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
         const selling = toMoney(line.totalPrice).toNumber();
         const product = line.articleCode ? productMap[line.articleCode] : null;
         const hasCost = product !== null && product.productionPrice !== null;
-        const costPerBale = hasCost ? toMoney(product!.productionPrice!).toNumber() : 0;
+        const costPerBale = hasCost ? toMoney(product?.productionPrice).toNumber() : 0;
         const cost = hasCost ? costPerBale * qty : 0;
         const profit = hasCost ? selling - cost : null;
         const profitPctOnCost = hasCost && cost !== 0 ? ((selling - cost) / cost) * 100 : null;

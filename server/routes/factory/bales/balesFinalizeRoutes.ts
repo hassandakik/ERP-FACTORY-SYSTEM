@@ -128,7 +128,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
                       stockGroupId = byCode?.id;
                     }
                   }
-                  stockGroupCache.set(cacheKey, stockGroupId!);
+                  if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
                 }
               }
             }
@@ -160,12 +160,12 @@ export function registerBalesFinalizeRoutes(app: Express) {
                   .returning({ id: stockItems.id });
                 erpStockItemId = created.id;
               }
-              stockItemCache.set(itemCode, erpStockItemId!);
+              stockItemCache.set(itemCode, erpStockItemId);
             }
 
             // The ERP mirror of factory bales is quantity only (wave 11): the
             // factory values its bales, so the mirror receives at rate 0.
-            await adjustInventory(tx, erpLocationId, erpStockItemId!, 1, companyId, 0);
+            await adjustInventory(tx, erpLocationId, erpStockItemId, 1, companyId, 0);
 
             // Canonical evidence for the bale this finalisation brought into ERP
             // stock, on the same transaction that raised the inventory. A bale is
@@ -175,7 +175,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
               tx,
               {
                 companyId,
-                stockItemId: erpStockItemId!,
+                stockItemId: erpStockItemId,
                 kind: "receipt",
                 quantity: "1",
                 unitCost: "0",

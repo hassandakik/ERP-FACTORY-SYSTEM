@@ -138,7 +138,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
                   .values([
                     {
                       voucherId: vid,
-                      ledgerAccountId: incomeOrExpenseId!,
+                      ledgerAccountId: incomeOrExpenseId,
                       debitAmount: amtStr,
                       creditAmount: "0",
                       narration,
@@ -154,7 +154,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
                     { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: amtStr, creditAmount: "0", narration },
                     {
                       voucherId: vid,
-                      ledgerAccountId: incomeOrExpenseId!,
+                      ledgerAccountId: incomeOrExpenseId,
                       debitAmount: "0",
                       creditAmount: amtStr,
                       narration,

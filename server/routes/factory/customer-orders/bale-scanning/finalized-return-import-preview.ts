@@ -173,7 +173,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         }
         const rows = references.map((reference, index) => {
           const key = keys[index];
-          if (counts.get(key)! > 1)
+          if ((counts.get(key) ?? 0) > 1)
             return {
               reference,
               status: "duplicate" as const,

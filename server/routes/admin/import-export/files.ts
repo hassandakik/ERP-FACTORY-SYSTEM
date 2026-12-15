@@ -87,7 +87,8 @@ export function registerFileRoutes(app: Express) {
             await capturePhase9AttachmentTx(tx, {
               companyId,
               localFileId: row.id,
-              folderId: Number.isSafeInteger(folderIdNum) && folderIdNum! > 0 ? folderIdNum : null,
+              folderId:
+                folderIdNum !== null && Number.isSafeInteger(folderIdNum) && folderIdNum > 0 ? folderIdNum : null,
               actorUserId: String(req.session.userId),
               actorUsername: req.session.username || "unknown",
               requestId: randomUUID(),

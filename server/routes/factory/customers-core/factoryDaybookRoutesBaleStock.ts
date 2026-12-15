@@ -22,8 +22,10 @@ export async function enrichFactoryDaybookBaleStockRows(
         for (const b of bales) {
           const numId = parseInt(b.id, 10);
           if (!b.id || isNaN(numId) || String(numId) !== String(b.id)) continue; // skip UUIDs / non-integers
-          if (!baleIdToEntry.has(numId)) baleIdToEntry.set(numId, []);
-          baleIdToEntry.get(numId)!.push({ row, weightKg: toMoney(b.weightKg).toNumber() });
+          const entries = baleIdToEntry.get(numId);
+          const entry = { row, weightKg: toMoney(b.weightKg).toNumber() };
+          if (entries) entries.push(entry);
+          else baleIdToEntry.set(numId, [entry]);
         }
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.

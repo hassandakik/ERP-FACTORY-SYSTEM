@@ -13,6 +13,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/vali
 import { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";
 import { lockSupplierReturnInventoryDemand } from "./lockSupplierReturnInventoryDemand";
 import { postSupplierReturnCommit } from "./postSupplierReturnCommit";
+import { defined } from "@shared/defined";
 
 // Sent by client/src/pages/factory/supplier-returns/useFactorySupplierReturns.ts. Shape only: the
 // handler and validateReturnCommitRows keep the request-key, date, quantity,
@@ -91,11 +92,12 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
       const result = await db.transaction(async (tx) => {
         // Serialize the same idempotency key BEFORE reading or changing stock.
         // Concurrent retries cannot both see a missing batch and double-post.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(${companyId}, hashtext(${body.requestKey!}))`);
+        const requestKey = defined(body.requestKey, "validated request key");
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(${companyId}, hashtext(${requestKey}))`);
         const [existing] = resultRows<{ id: number }>(
           await tx.execute(sql`
           SELECT id FROM erp_supplier_return_batches
-           WHERE company_id=${companyId} AND request_key=${body.requestKey!} FOR UPDATE
+           WHERE company_id=${companyId} AND request_key=${requestKey} FOR UPDATE
         `)
         );
         if (existing) return { id: existing.id, replayed: true };

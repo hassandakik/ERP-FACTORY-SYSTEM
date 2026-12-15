@@ -14,7 +14,11 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { singleEmployeeAdjustmentInput } from "./payrollWriteSchemas";
 import { postEmployeeVoucherTx } from "./postEmployeeBatch";
-import { erpRequestSourceId, pairLines, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  erpRequestSourceId,
+  pairLines,
+  sessionPostingActor,
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   companies,
   employeeGroupMembers,
@@ -167,7 +171,8 @@ export function registerPayrollBonusRoutes(app: Express) {
     validateRequest(singleEmployeeAdjustmentInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -187,7 +192,7 @@ export function registerPayrollBonusRoutes(app: Express) {
         const [employee] = await db
           .select()
           .from(employees)
-          .where(and(eq(employees.id, employeeId), eq(employees.companyId, req.session.currentCompanyId)));
+          .where(and(eq(employees.id, employeeId), eq(employees.companyId, companyId)));
         if (!employee) {
           return res.status(404).json({ message: "Employee not found" });
         }
@@ -200,7 +205,7 @@ export function registerPayrollBonusRoutes(app: Express) {
           .where(
             and(
               eq(employeeGroupMembers.employeeId, employee.id),
-              eq(employeeGroups.companyId, req.session.currentCompanyId!),
+              eq(employeeGroups.companyId, companyId),
               eq(employeeGroups.active, true)
             )
           )
@@ -215,11 +220,11 @@ export function registerPayrollBonusRoutes(app: Express) {
               .substring(0, 25)}`;
         const bonusSingleName = bonusSingleIsDefault ? "Bonus Expense" : `Bonus Expense - ${bonusSingleGrp}`;
 
-        const bonusSingleAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+        const bonusSingleAccounts = await storage.getAllLedgerAccounts(companyId);
         let bonusSingleAccount = bonusSingleAccounts.find((a: Record<string, unknown>) => a.code === bonusSingleCode);
         if (!bonusSingleAccount) {
           bonusSingleAccount = await storage.createLedgerAccount({
-            companyId: req.session.currentCompanyId!,
+            companyId,
             code: bonusSingleCode,
             name: bonusSingleName,
             accountType: "Indirect Expense",
@@ -233,7 +238,7 @@ export function registerPayrollBonusRoutes(app: Express) {
         const requestSourceId = erpRequestSourceId(req);
         const voucher = await db.transaction(async (tx) => {
           const { voucher } = await postEmployeeVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate: date,
             description: notes || `Bonus for ${employee.firstName} ${employee.lastName}`,

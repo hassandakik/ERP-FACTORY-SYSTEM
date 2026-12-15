@@ -34,6 +34,7 @@ import {
 import { logAudit } from "../helpers/_helpers";
 import { registerBankAccountListCreateRoutes, BANK_ACCOUNT_AUDIT_FIELDS } from "./registerBankAccountListCreateRoutes";
 import { deleteBankAccountInput, updateBankAccountInput } from "./bankAccountRoutesSchemas";
+import { getSessionUserId } from "../../lib/requestContext";
 
 class BankAccountRouteError extends Error {
   constructor(
@@ -169,7 +170,7 @@ export function registerBankAccountRoutes(app: Express) {
             .returning();
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",
@@ -239,7 +240,7 @@ export function registerBankAccountRoutes(app: Express) {
             .where(and(eq(bankAccounts.id, id), eq(bankAccounts.companyId, companyId)));
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "delete",

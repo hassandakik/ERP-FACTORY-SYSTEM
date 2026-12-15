@@ -7,6 +7,7 @@ import { inArray } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { getFactoryBalanceOnTableSnapshot } from "../../../services/factory/productionBalanceOnTable";
 import type { productionValueReportStep } from "./productionValueReportStep";
+import { defined } from "@shared/defined";
 
 type ProductionValueReportStepResult = Awaited<ReturnType<typeof productionValueReportStep>>;
 
@@ -113,7 +114,7 @@ export async function computeProductionValueTotals({
       }
 
       if (workerName || workerId != null) {
-        const wMap = productMap.get(code)!.workers;
+        const wMap = defined(productMap.get(code), "product row").workers;
         const wKey = workerId != null ? `id:${workerId}` : `name:${workerName.toLowerCase()}`;
         const wEx = wMap.get(wKey);
         if (wEx) wEx.qty += 1;
@@ -189,8 +190,9 @@ export async function computeProductionValueTotals({
   // Group sources by batch
   const reportSourcesByBatch = new Map();
   for (const src of mixSourceRows) {
-    if (!reportSourcesByBatch.has(src.mixBatchId)) reportSourcesByBatch.set(src.mixBatchId, []);
-    reportSourcesByBatch.get(src.mixBatchId)!.push(src);
+    const batchSources = reportSourcesByBatch.get(src.mixBatchId);
+    if (batchSources) batchSources.push(src);
+    else reportSourcesByBatch.set(src.mixBatchId, [src]);
   }
 
   // Original Batches are historical batch valuations. Keep the stored batch cost/rate

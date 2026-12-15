@@ -156,8 +156,9 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
         const balesByDispatch = new Map<number, unknown[]>();
         for (const bale of linkedBales) {
           const did = Number(bale.wasteDispatchId);
-          if (!balesByDispatch.has(did)) balesByDispatch.set(did, []);
-          balesByDispatch.get(did)!.push(bale);
+          const dispatchBales = balesByDispatch.get(did);
+          if (dispatchBales) dispatchBales.push(bale);
+          else balesByDispatch.set(did, [bale]);
         }
 
         res.json(
