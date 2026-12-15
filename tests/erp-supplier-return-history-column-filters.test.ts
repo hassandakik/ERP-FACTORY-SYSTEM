@@ -101,7 +101,7 @@ describe("supplier return history column rules", () => {
         { headerFilters: "{broken" },
         { headerField: "inventoryReductionUsd", headerSearch: "", headerOffset: "0" },
       ]) {
-        expect((await w.agent.get(HISTORY).query(query)).status).toBe(400);
+        expect((await w.agent.get(HISTORY).query({ ...query })).status).toBe(400);
       }
     }));
 });
