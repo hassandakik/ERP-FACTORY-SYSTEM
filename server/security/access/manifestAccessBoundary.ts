@@ -120,15 +120,21 @@ async function enforceCompanyRoles(
         storage.getAllCompanies(),
         storage.getUserCompaniesWithRoles(context.userId),
       ]);
-      const authorized = new Set(memberships
-        .filter((entry) => hasRolePermission(entry.role, "system.admin") && entry.assignedLocationId == null)
-        .map((entry) => entry.companyId));
-      if (context.assignedLocationId != null || !companies.length ||
-          !companies.every((company) => authorized.has(company.id))) {
+      const authorized = new Set(
+        memberships
+          .filter((entry) => hasRolePermission(entry.role, "system.admin") && entry.assignedLocationId == null)
+          .map((entry) => entry.companyId)
+      );
+      if (
+        context.assignedLocationId != null ||
+        !companies.length ||
+        !companies.every((company) => authorized.has(company.id))
+      ) {
         logDenial(req, access, context, "operational_permission_denied", "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
         res.status(403).json({
           code: "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED",
-          message: "Full backup and delivery settings require Admin access to every company. Company-specific tools remain available.",
+          message:
+            "Full backup and delivery settings require Admin access to every company. Company-specific tools remain available.",
         });
         return false;
       }
@@ -175,9 +181,7 @@ const UNDECLARED_ROUTE_ACCESS: EffectiveRouteAccess = {
 export function createManifestAccessBoundary(options: ManifestAccessBoundaryOptions = {}): RequestHandler {
   // Compiled once. An invalid manifest throws here, so a server with a broken
   // access declaration never starts serving requests.
-  const resolver = new RouteAccessResolver(
-    options.manifest ?? (routeAccessManifestJson as RouteAccessManifest)
-  );
+  const resolver = new RouteAccessResolver(options.manifest ?? (routeAccessManifestJson as RouteAccessManifest));
   const policies = options.policies ?? ACCESS_POLICIES;
   // Every policy a rule can name must have a resolver before the first request.
   const unresolved = ACCESS_POLICY_NAMES.filter((name) => typeof policies[name] !== "function");

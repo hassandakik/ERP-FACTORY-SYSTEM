@@ -61,12 +61,7 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
         if (!header) return res.status(404).json({ message: "Container plan not found" });
 
         const containers = await loadSavedContainers(pool, companyId, planId, false);
-        const reconciliation = await buildLiveReconciliation(
-          pool,
-          companyId,
-          header,
-          containers
-        );
+        const reconciliation = await buildLiveReconciliation(pool, companyId, header, containers);
 
         return res.json({
           planId,

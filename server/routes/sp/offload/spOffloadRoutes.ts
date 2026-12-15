@@ -27,8 +27,7 @@ export function registerSpOffloadRoutes(app: Express) {
       if (!companyId) return;
 
       const parentRows = await db.execute(sql`SELECT parent_company_id FROM companies WHERE id = ${companyId} LIMIT 1`);
-      const parentRow =
-        firstRow(parentRows);
+      const parentRow = firstRow(parentRows);
       const parentId = parentRow?.parent_company_id ?? 1;
 
       const agents = await db.execute(sql`
@@ -112,8 +111,7 @@ export function registerSpOffloadRoutes(app: Express) {
               const prepaidRows = await tx.execute(
                 sql`SELECT amount_paid_usd, amount_used_usd FROM sp_prepaid_charges WHERE id = ${parseInt(charge.prepaidChargeId)} AND company_id = ${companyId} FOR UPDATE`
               );
-              const prepaidRow =
-                firstRow(prepaidRows);
+              const prepaidRow = firstRow(prepaidRows);
               if (!prepaidRow) throw new Error(`Prepaid charge #${charge.prepaidChargeId} not found for this company`);
               const alreadyUsed = toMoney(String(prepaidRow.amount_used_usd ?? "0"));
               const totalPaid = toMoney(String(prepaidRow.amount_paid_usd ?? "0"));

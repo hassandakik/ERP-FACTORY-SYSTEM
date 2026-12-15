@@ -54,10 +54,16 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       const sourceCodes = [...new Set(sourceLines.map((line) => line.articleCode).filter(Boolean))];
       const catalogueNames = new Map<string, string>();
       if (sourceCodes.length > 0) {
-        const products = await db.select({ articleCode: factoryBaleProducts.articleCode, name: factoryBaleProducts.name })
+        const products = await db
+          .select({ articleCode: factoryBaleProducts.articleCode, name: factoryBaleProducts.name })
           .from(factoryBaleProducts)
-          .where(and(eq(factoryBaleProducts.companyId, companyId),
-            inArray(factoryBaleProducts.articleCode, sourceCodes), isNull(factoryBaleProducts.deletedAt)));
+          .where(
+            and(
+              eq(factoryBaleProducts.companyId, companyId),
+              inArray(factoryBaleProducts.articleCode, sourceCodes),
+              isNull(factoryBaleProducts.deletedAt)
+            )
+          );
         for (const product of products) {
           if (product.articleCode && product.name) catalogueNames.set(product.articleCode, product.name);
         }
@@ -153,7 +159,16 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         productName: nameMap.get(l.articleCode) || l.productName,
       }));
       res.set("Cache-Control", "private, no-store");
-      res.json({ ...proforma, lines: enrichedLines.map(line => maskReportFields(maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]), reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) });
+      res.json({
+        ...proforma,
+        lines: enrichedLines.map((line) =>
+          maskReportFields(
+            maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]),
+            reportAccess.visibility.documents,
+            ["pricePerBale", "pricePerKg"]
+          )
+        ),
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

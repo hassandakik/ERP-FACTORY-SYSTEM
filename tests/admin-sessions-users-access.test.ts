@@ -30,7 +30,7 @@ describe("Sessions & Users company admin permissions", () => {
     repo.listActiveSessions.mockResolvedValue([]);
     repo.getLatestGeoByIp.mockResolvedValue([]);
     repo.getLoginHistory.mockResolvedValue([]);
-    repo.deleteSession.mockResolvedValue({} as never);
+    repo.deleteSession.mockResolvedValue({ command: "DELETE", rowCount: 1, oid: 0, fields: [], rows: [] });
   });
 
   it.each(["Admin", "Owner"])("limits %s session listing to the selected company", async (role) => {

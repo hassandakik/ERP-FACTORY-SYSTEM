@@ -5,6 +5,7 @@
  * March's opening rate as 8.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/storage", () => ({
@@ -36,41 +37,40 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerLocationMonthlySummaryRoutes } from "../server/routes/stock-summary-location/monthly-summary";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("location monthly summary", () => {
   it("closes an emptied stock at zero quantity, value and rate", async () => {
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerLocationMonthlySummaryRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    });
+    const handler = routeHandler(appWithRoutes(registerLocationMonthlySummaryRoutes), "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary");
     let body: { monthlyData: Array<Record<string, number>> } | undefined;
-    const res = {
+    const res: JsonResponse = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
     };
-    await handler(
-      { params: { locationId: "3", stockItemId: "2" }, query: { year: "2024" }, session: { currentCompanyId: 7 } },
-      res
-    );
+    const req: RequestDouble = {
+      params: { locationId: "3", stockItemId: "2" },
+      query: { year: "2024" },
+      session: { currentCompanyId: 7 },
+    };
+    await handler(req as Request, res as Response, () => undefined);
     const march = body!.monthlyData[2];
     expect(march).toMatchObject({ openingQty: 0, openingValue: 0, openingRate: 0 });
   });
 
   it("refuses a stock item from another company", async () => {
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerLocationMonthlySummaryRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    });
+    const handler = routeHandler(appWithRoutes(registerLocationMonthlySummaryRoutes), "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary");
     let status = 200;
     let body: unknown;
-    const res = {
+    const res: JsonResponse = {
       status: (code: number) => {
         status = code;
         return res;
@@ -80,10 +80,12 @@ describe("location monthly summary", () => {
         return res;
       },
     };
-    await handler(
-      { params: { locationId: "3", stockItemId: "2" }, query: { year: "2024" }, session: { currentCompanyId: 8 } },
-      res
-    );
+    const req: RequestDouble = {
+      params: { locationId: "3", stockItemId: "2" },
+      query: { year: "2024" },
+      session: { currentCompanyId: 8 },
+    };
+    await handler(req as Request, res as Response, () => undefined);
     expect(status).toBe(404);
     expect(body).toEqual({ message: "Stock item not found" });
   });

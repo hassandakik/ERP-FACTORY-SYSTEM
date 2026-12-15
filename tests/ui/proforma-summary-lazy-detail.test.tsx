@@ -27,6 +27,7 @@ vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
 import { useFactoryInvoiceDetailLookups } from "@/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailLookups";
 import { useFactoryPendingInvoiceVerifyFormState } from "@/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyFormState";
 import { useFactoryPendingLoadingsData } from "@/pages/factory/pendingloadings/useFactoryPendingLoadingsData";
+import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 
 const fetchMock = vi.fn(async (url: string) => {
   const body =
@@ -103,7 +104,7 @@ describe("pending loadings link-proforma dialog", () => {
     await act(async () => undefined);
     expect(proformaUrls()).toEqual([]);
 
-    act(() => result.current.handleOpenLink({ id: 77, customerId: 5, proformaIdUsed: null }));
+    act(() => result.current.handleOpenLink({ id: 77, customerId: 5, proformaIdUsed: null } as PendingLoad));
     await waitFor(() =>
       expect(proformaUrls()).toEqual(["/api/factory/customer-proformas?customerId=5&profile=summary"])
     );

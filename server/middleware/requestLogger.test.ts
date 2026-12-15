@@ -68,7 +68,7 @@ class ResponseDouble extends EventEmitter {
   getHeader(name: string): unknown {
     return headerStore(this).get(name.toLowerCase());
   }
-  write(): boolean {
+  write(..._args: unknown[]): boolean {
     return true;
   }
   end(): this {

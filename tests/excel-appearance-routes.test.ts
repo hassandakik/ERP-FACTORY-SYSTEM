@@ -20,24 +20,19 @@ vi.mock("../server/services/excelAppearanceSettings", () => ({
 }));
 
 import { registerExcelAppearanceRoutes } from "../server/routes/excelAppearanceRoutes";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
-type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 function harness() {
-  const handlers = new Map<string, Handler>();
-  const app = {
-    get: (path: string, ...args: unknown[]) => handlers.set("GET " + path, args.at(-1) as Handler),
-    put: (path: string, ...args: unknown[]) => handlers.set("PUT " + path, args.at(-1) as Handler),
-  };
-  registerExcelAppearanceRoutes(app as never);
+  const handlers = captureRouteHandlers(registerExcelAppearanceRoutes);
   const response = () => {
     const res = {
       statusCode: 200,
-      status: vi.fn((status: number) => {
+      status: vi.fn().mockImplementation((status: number) => {
         res.statusCode = status;
         return res;
       }),
       setHeader: vi.fn(),
-      json: vi.fn((payload: unknown) => payload),
+      json: vi.fn().mockImplementation((payload: unknown) => payload),
     };
     return res;
   };

@@ -169,14 +169,11 @@ export async function readUploadedWorkbook(
   assertXlsxZipWithinLimits(buffer);
   const workbook = new ExcelJS.Workbook();
   try {
-    await workbook.xlsx.load(
-      new Uint8Array(buffer).buffer,
-      {
-        ignoreNodes: ["dataValidations", "conditionalFormatting", "extLst"],
-        maxRows: UPLOAD_SHEET_MAX_ROWS,
-        maxCols: UPLOAD_ROW_MAX_CELLS,
-      } as Partial<ExcelJS.XlsxReadOptions>
-    );
+    await workbook.xlsx.load(new Uint8Array(buffer).buffer, {
+      ignoreNodes: ["dataValidations", "conditionalFormatting", "extLst"],
+      maxRows: UPLOAD_SHEET_MAX_ROWS,
+      maxCols: UPLOAD_ROW_MAX_CELLS,
+    } as Partial<ExcelJS.XlsxReadOptions>);
   } catch (error) {
     if (error instanceof Error && / exceeded$/.test(error.message)) {
       throw new HttpError(

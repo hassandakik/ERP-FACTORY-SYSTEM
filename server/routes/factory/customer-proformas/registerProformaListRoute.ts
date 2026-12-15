@@ -128,7 +128,7 @@ export function registerProformaListRoute(app: Express) {
         }));
         res.set("X-ERP-Payload-Profile", "customer-proforma-summary-v2");
         res.set("Cache-Control", "private, no-store");
-        return res.json(summaries.map(row => maskReportFields(row, reportAccess.visibility.totals, ["totalAmount"])));
+        return res.json(summaries.map((row) => maskReportFields(row, reportAccess.visibility.totals, ["totalAmount"])));
       }
 
       const rawProformasRes = await db.execute(
@@ -227,7 +227,18 @@ export function registerProformaListRoute(app: Express) {
       }));
 
       res.set("X-ERP-Payload-Profile", "customer-proforma-full-v2");
-      res.json(result.map(row => ({ ...row, lines: row.lines.map(line => maskReportFields(maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]), reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) })));
+      res.json(
+        result.map((row) => ({
+          ...row,
+          lines: row.lines.map((line) =>
+            maskReportFields(
+              maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]),
+              reportAccess.visibility.documents,
+              ["pricePerBale", "pricePerKg"]
+            )
+          ),
+        }))
+      );
     } catch (error: unknown) {
       logger.error("Error fetching customer proformas:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

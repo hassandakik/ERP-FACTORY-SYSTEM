@@ -64,6 +64,10 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
 
 import PropertiesIntercompanyContainerWorkflow from "@/pages/containerdetail/PropertiesIntercompanyContainerWorkflow";
 import { ContainerErpHeader } from "@/pages/containerdetail/components/ContainerErpHeader";
+import type {
+  ContainerDetailErpViewModel,
+  ContainerErpView,
+} from "@/pages/containerdetail/components/ContainerDetailErpViewModel";
 
 const LIFECYCLE = "/api/intercompany-container-trading/lifecycle";
 
@@ -170,18 +174,26 @@ describe("Properties container panel", () => {
   });
 });
 
+type HeaderMutations = "syncVoucherMutation" | "reverseOffloadMutation" | "deleteContainerMutation";
+/** The header's model with plain fields and spies, and only the mutation state the header reads. */
+type HeaderModelDouble = Partial<Omit<ContainerDetailErpViewModel, HeaderMutations>> & {
+  syncVoucherMutation: Pick<ContainerDetailErpViewModel["syncVoucherMutation"], "mutate" | "isPending">;
+  reverseOffloadMutation: Pick<ContainerDetailErpViewModel["reverseOffloadMutation"], "mutate" | "isPending">;
+  deleteContainerMutation: Pick<ContainerDetailErpViewModel["deleteContainerMutation"], "isPending">;
+};
+
 describe("container header actions", () => {
   const header = (isPropertiesContainer: boolean,linked=false,received=false) => {
-    const m = {
+    const m: HeaderModelDouble = {
       isPropertiesContainer,
       linkedTrade:linked?{id:11,version:2,sourceCompanyId:9,destinationCompanyId:24,destinationView:!isPropertiesContainer,destinationPoId:5,received:received?{id:8,postingDate:"2026-06-20",locationId:3}:null}:undefined,
       canChangeExistingRecords: true,
       isDeveloper: true,
-      containerSale: null,
+      containerSale: undefined,
       canCreate: () => true,
       backUrl: isPropertiesContainer ? "/properties/containers" : "/containers",
       containerId: "5",
-      formatDisplayDate: (value: string) => value,
+      formatDisplayDate: (value: string | Date) => String(value),
       setLocation: vi.fn(),
       syncVoucherMutation: { mutate: vi.fn(), isPending: false },
       reverseOffloadMutation: { mutate: vi.fn(), isPending: false },
@@ -200,7 +212,11 @@ describe("container header actions", () => {
     const v = { container: { id: 5, containerNumber: "MSCU1", status: received?"OFFLOADED":"OTW", importDate: "2026-06-01" } };
     render(
       <Router hook={memoryLocation({ path: "/containers/5" }).hook}>
-        <ContainerErpHeader m={m} v={v} containerData={{}} />
+        <ContainerErpHeader
+          m={m as ContainerDetailErpViewModel}
+          v={v as ContainerErpView}
+          containerData={{} as React.ComponentProps<typeof ContainerErpHeader>["containerData"]}
+        />
       </Router>
     );
   };
@@ -269,7 +285,10 @@ describe("embedded editor and lifecycle", () => {
       result.current.setInvoiceKey("INV-7");
       result.current.setInvoiceEvidence("Carrier invoice 7");
       result.current.setFace("20.00");
-      result.current.setProposal({ allocations: [{ tradeId: 11, expectedVersion: 2, amount: "20.00" }] });
+      result.current.setProposal({
+        faceAmount: "20.00",
+        allocations: [{ tradeId: 11, containerNumber: "MSCU1", expectedVersion: 2, suggestedAmount: "20.00" }],
+      });
       result.current.setManual({ 11: "20.00" });
     });
     act(() => result.current.confirmMutation.mutate());

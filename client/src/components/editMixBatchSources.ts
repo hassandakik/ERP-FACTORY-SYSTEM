@@ -24,8 +24,18 @@ export interface SourceSelection {
   availableKg: number;
 }
 
+/**
+ * The batch fields the edit/details dialogs read. Callers pass either a stored
+ * mix batch or a mix-batch list row, which may omit companyId and notes.
+ */
+export type EditableMixBatch = Pick<
+  FactoryMixBatch,
+  "id" | "batchCode" | "name" | "batchDate" | "status" | "usedKg" | "totalWeightKg" | "totalCost" | "costPerKg"
+> &
+  Partial<Pick<FactoryMixBatch, "companyId" | "notes">>;
+
 export interface EditMixBatchDialogProps {
-  batch: FactoryMixBatch | null;
+  batch: EditableMixBatch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The Production Overview should display recorded sources without permitting edits. */

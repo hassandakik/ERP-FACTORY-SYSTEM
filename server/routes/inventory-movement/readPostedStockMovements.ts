@@ -92,7 +92,7 @@ export async function readPostedStockMovements(scope: MovementScope): Promise<St
        AND (p.until IS NULL OR CASE WHEN p.exclusive THEN day < p.until ELSE day <= p.until END)
      ORDER BY day, voucher_id NULLS FIRST, reference, qty, cost
   `);
-  return (result.rows).map(asMovement);
+  return result.rows.map(asMovement);
 }
 
 const D_ZERO = toMoney(0);

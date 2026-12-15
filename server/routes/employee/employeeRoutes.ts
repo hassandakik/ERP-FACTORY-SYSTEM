@@ -56,12 +56,8 @@ export function registerEmployeeRoutes(app: Express) {
 
         return {
           ...emp,
-          firstName:
-            emp.firstName ||
-            ("first_name" in emp ? emp.first_name : undefined),
-          lastName:
-            emp.lastName ||
-            ("last_name" in emp ? emp.last_name : undefined),
+          firstName: emp.firstName || ("first_name" in emp ? emp.first_name : undefined),
+          lastName: emp.lastName || ("last_name" in emp ? emp.last_name : undefined),
           currentBalance: currentBalance.toFixed(2),
           calculatedBalance: currentBalance.toFixed(2),
         };
@@ -97,10 +93,17 @@ export function registerEmployeeRoutes(app: Express) {
   app.post("/api/employees", requireAuth, requireNonPOS, validateRequest(createEmployeeInput), async (req, res) => {
     try {
       const { salaryCurrency, salaryExchangeRate, ...employeeBody } = req.body;
-      if (salaryCurrency === "ZMW" && (!req.session.currentCompanyId || employeeBody.companyId !== req.session.currentCompanyId)) {
+      if (
+        salaryCurrency === "ZMW" &&
+        (!req.session.currentCompanyId || employeeBody.companyId !== req.session.currentCompanyId)
+      ) {
         return res.status(400).json({ message: "Kwacha salary must belong to the active company." });
       }
-      const salaryFields = await resolveEmployeeSalaryFields(req.session.currentCompanyId, { monthlySalary: employeeBody.monthlySalary, salaryCurrency, salaryExchangeRate });
+      const salaryFields = await resolveEmployeeSalaryFields(req.session.currentCompanyId, {
+        monthlySalary: employeeBody.monthlySalary,
+        salaryCurrency,
+        salaryExchangeRate,
+      });
       const parsed = insertEmployeeSchema.parse({ ...employeeBody, ...salaryFields });
       let resolvedCode: string;
 

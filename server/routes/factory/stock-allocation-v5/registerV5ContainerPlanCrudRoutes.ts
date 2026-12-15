@@ -6,7 +6,7 @@ import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildContainerPlannerPreview, MAX_CONTAINER_CAPACITY } from "@shared/containerPlanner";
-import { loadContainerPlannerSource, type PlannerQueryable as Queryable } from "./container-planner-source";
+import { loadContainerPlannerSource } from "./container-planner-source";
 import {
   cleanPlanName,
   defaultPlanName,

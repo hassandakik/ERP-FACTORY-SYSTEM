@@ -1,6 +1,9 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { decodeRemoteSupportBinaryPacket, REMOTE_SUPPORT_MAX_FRAME_BYTES } from "@shared/remoteSupportTransport";
-import { isRemoteControlControllerRole, listRemoteControlTabs } from "../remote-control-session/remoteControlSessionService";
+import {
+  isRemoteControlControllerRole,
+  listRemoteControlTabs,
+} from "../remote-control-session/remoteControlSessionService";
 import { assertScreenFeedTenantAccess } from "../screenFeedTenantGate";
 import {
   isRemoteSupportEnabled,

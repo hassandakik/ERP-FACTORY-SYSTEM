@@ -40,7 +40,9 @@ let snapshotSchemaAvailabilityPromise: Promise<SnapshotSchemaAvailability> | nul
  * for the lifetime of a server process, so load all relevant table/column names
  * once and reuse the in-memory capability map until restart/deploy.
  */
-async function loadSnapshotSchemaAvailability(executor: DatabaseOrTransaction = db): Promise<SnapshotSchemaAvailability> {
+async function loadSnapshotSchemaAvailability(
+  executor: DatabaseOrTransaction = db
+): Promise<SnapshotSchemaAvailability> {
   if (snapshotSchemaAvailabilityPromise) return snapshotSchemaAvailabilityPromise;
 
   const tableNames = new Set<string>();
@@ -79,7 +81,10 @@ async function loadSnapshotSchemaAvailability(executor: DatabaseOrTransaction = 
   return snapshotSchemaAvailabilityPromise;
 }
 
-async function targetExists(item: FactoryBilingualSnapshotTarget, executor: DatabaseOrTransaction = db): Promise<boolean> {
+async function targetExists(
+  item: FactoryBilingualSnapshotTarget,
+  executor: DatabaseOrTransaction = db
+): Promise<boolean> {
   try {
     const availability = await loadSnapshotSchemaAvailability(executor);
     if (!availability.get(item.table)?.has(item.arabicColumn)) return false;
@@ -254,6 +259,10 @@ export function applyFactoryBilingualSnapshotBackfillForScope(
   return applyTargets(companyId, { overwrite: false, includeFinalized: false, scope }, executor);
 }
 
-export function propagateFactoryArabicCatalogChange(companyId: number, productId: number, executor: DatabaseOrTransaction = db) {
+export function propagateFactoryArabicCatalogChange(
+  companyId: number,
+  productId: number,
+  executor: DatabaseOrTransaction = db
+) {
   return applyTargets(companyId, { overwrite: true, includeFinalized: false, productId }, executor);
 }

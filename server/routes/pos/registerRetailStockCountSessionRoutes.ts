@@ -200,11 +200,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       if (!scope) return;
       const sessions = await loadCountReportSessions(companyId, locationId, scope.locations, req, 200);
       if (req.query.format === "csv") {
-        return sendCsv(
-          res,
-          "retail-stock-counts",
-          toCsv(sessions, SESSION_COUNT_COLUMNS)
-        );
+        return sendCsv(res, "retail-stock-counts", toCsv(sessions, SESSION_COUNT_COLUMNS));
       }
       res.json({
         sessions,

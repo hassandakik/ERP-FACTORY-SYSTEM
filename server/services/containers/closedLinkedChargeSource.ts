@@ -29,7 +29,12 @@ const categories: Record<string, { prefix: string; expenseCode: string }> = {
  * Never mutate a PO, receipt or original payment or infer a charge by narration.
  * GIT, reversed, suspended, re-dated and multiple receipts need separate plans.
  */
-async function readReceipt(executor: DatabaseOrTransaction, companyId: number, receiptId: number, lock: boolean): Promise<Receipt | undefined> {
+async function readReceipt(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  receiptId: number,
+  lock: boolean
+): Promise<Receipt | undefined> {
   const result = await executor.execute<Receipt>(sql`
  SELECT c.id AS "containerId",c.container_number AS "containerNumber",t.id AS "tradeId",
  r.posting_date::text AS date,r.accounting_basis AS basis,effective.state,effective.version,

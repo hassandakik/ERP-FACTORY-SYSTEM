@@ -113,7 +113,7 @@ async function readCorrectionEvidence(
         AND p.source_id LIKE ${String(voucher.id) + ":%"}`,
     accountIds: revenueAccountId == null ? [] : [revenueAccountId],
   });
-  return (r.rows).map((row) => ({
+  return r.rows.map((row) => ({
     ...row,
     revenueNet: toMoney(0)
       .minus(debitNets.get(Number(row.voucherId)) ?? 0)

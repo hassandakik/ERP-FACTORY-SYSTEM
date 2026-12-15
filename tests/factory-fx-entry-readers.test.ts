@@ -32,6 +32,8 @@ vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", asyn
 });
 
 import { registerSupplierBalanceSingleRoutes } from "../server/routes/factory/suppliers/balance/single";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 import {
   entryNativeAmounts,
   entryStoredUsdAmounts,
@@ -80,14 +82,24 @@ describe("voucher entry currency helpers", () => {
   });
 });
 
-function balanceHandler() {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  registerSupplierBalanceSingleRoutes({
-    get: (path: string, ...handlers: never[]) => {
-      if (path === "/api/factory/suppliers/:id/balance") handler = handlers.at(-1);
+/** Records the JSON the handler answers with; a status() reply is discarded. */
+function balanceResponse<T>(record: (body: T) => void): Response {
+  const discarded: Pick<Response, "json"> = { json: () => discardedRes };
+  const discardedRes = discarded as Response;
+  const double: Pick<Response, "set" | "status" | "json"> = {
+    set: () => res,
+    status: () => discardedRes,
+    json: (b: T) => {
+      record(b);
+      return res;
     },
-  } as never);
-  return handler!;
+  };
+  const res = double as Response;
+  return res;
+}
+
+function balanceHandler() {
+  return captureRouteHandlers(registerSupplierBalanceSingleRoutes).get("GET /api/factory/suppliers/:id/balance")!;
 }
 
 async function balanceWithVoucherPayment(row: Record<string, unknown>) {
@@ -97,7 +109,7 @@ async function balanceWithVoucherPayment(row: Record<string, unknown>) {
   let body: { operationalMemo: { outstandingUsd: string } } | undefined;
   await balanceHandler()(
     { session: { factoryCompanyId: 7 }, params: { id: "5" }, query: {} },
-    { set: () => undefined, status: () => ({ json: () => undefined }), json: (b: typeof body) => (body = b) }
+    balanceResponse<typeof body>((b) => (body = b))
   );
   return Number(body!.operationalMemo.outstandingUsd);
 }

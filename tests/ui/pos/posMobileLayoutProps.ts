@@ -6,7 +6,7 @@
 import { createRef } from "react";
 import { vi } from "vitest";
 import type { PosMobileLayoutProps } from "@/pages/pos/pos-components/PosMobileLayout";
-import type { InventoryItem, SaleRow } from "@/pages/pos/pos-components/posTypes";
+import type { InventoryItem, Location, SaleRow } from "@/pages/pos/pos-components/posTypes";
 import type { PosLineEditing } from "@/pages/pos/sale/posSaleContracts";
 
 export interface PosMobileLayoutFixture {
@@ -27,7 +27,8 @@ export interface PosMobileLayoutFixture {
 }
 
 export function posMobileLayoutProps(fixture: PosMobileLayoutFixture = {}): PosMobileLayoutProps {
-  const shop = { id: 1, name: "Main" };
+  // The phone layout reads only the shop's id and name.
+  const shop = { id: 1, name: "Main" } as Location;
   return {
     sale: { posUser: null, isSpCompany: false },
     location: {

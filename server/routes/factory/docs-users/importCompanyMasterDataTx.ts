@@ -160,7 +160,10 @@ export async function importCompanyMasterDataTx({
       delete rec.id;
       rec.companyId = targetCompanyId;
       rec.code = await makeUniqueCode(tx, locations, locations.code, String(rec.code));
-      const [inserted] = await tx.insert(locations).values(rec as typeof locations.$inferInsert).returning({ id: locations.id });
+      const [inserted] = await tx
+        .insert(locations)
+        .values(rec as typeof locations.$inferInsert)
+        .returning({ id: locations.id });
       if (inserted && oldId != null) remap["locations"].set(oldId, inserted.id);
     }
     summary["locations"] = t.locations.length;
@@ -179,7 +182,10 @@ export async function importCompanyMasterDataTx({
       rec.companyId = targetCompanyId;
       rec.linkedLedgerId = r("ledger_accounts", rec.linkedLedgerId as number | null | undefined);
       rec.code = await makeUniqueCode(tx, bankAccounts, bankAccounts.code, String(rec.code));
-      const [inserted] = await tx.insert(bankAccounts).values(rec as typeof bankAccounts.$inferInsert).returning({ id: bankAccounts.id });
+      const [inserted] = await tx
+        .insert(bankAccounts)
+        .values(rec as typeof bankAccounts.$inferInsert)
+        .returning({ id: bankAccounts.id });
       if (inserted && oldId != null) remap["bank_accounts"].set(oldId, inserted.id);
     }
     summary["bank_accounts"] = t.bank_accounts.length;

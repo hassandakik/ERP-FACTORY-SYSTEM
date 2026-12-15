@@ -95,34 +95,34 @@ vi.mock("../server/db", async () => {
   return { db };
 });
 
+import type { Response } from "express";
 import { registerFactoryDaybookEditRoutes } from "../server/routes/factory/docs-users/daybookEditRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
 
-type Handler = (req: unknown, res: unknown) => Promise<void>;
-const handlers = new Map<string, Handler>();
+const handlers = new Map<string, RouteTestHandler>();
 // The terminal handler; guards and validateRequest come before it.
-const register =
-  (method: string) =>
-  (path: string, ...chain: unknown[]) =>
-    handlers.set(method + path, chain[chain.length - 1] as Handler);
-registerFactoryDaybookEditRoutes({
-  get: register("GET"),
-  put: register("PUT"),
-  patch: register("PATCH"),
-  delete: register("DELETE"),
-} as never);
+for (const [key, handler] of captureRouteHandlers(registerFactoryDaybookEditRoutes)) {
+  handlers.set(key.replace(" ", ""), handler);
+}
 const session = { currentCompanyId: 7, userId: 1, currentRole: "admin" };
-const response = () => ({
-  statusCode: 200,
-  body: undefined as unknown,
-  status(code: number) {
-    this.statusCode = code;
-    return this;
-  },
-  json(value: unknown) {
-    this.body = value;
-    return this;
-  },
-});
+interface CollectingResponse extends Pick<Response, "statusCode" | "status" | "json"> {
+  body?: unknown;
+}
+const response = () => {
+  const res: CollectingResponse = {
+    statusCode: 200,
+    body: undefined,
+    status(code: number) {
+      res.statusCode = code;
+      return res as Response;
+    },
+    json(value: unknown) {
+      res.body = value;
+      return res as Response;
+    },
+  };
+  return res;
+};
 
 /** Bound values of a drizzle sql`` fragment, in order. */
 function sqlParams(fragment: unknown): unknown[] {

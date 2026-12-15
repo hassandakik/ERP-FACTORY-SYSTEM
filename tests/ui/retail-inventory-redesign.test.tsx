@@ -2,8 +2,15 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryFilters } from "@/pages/retail/RetailInventoryFilters";
 import { visibleVariants } from "@/pages/retail/RetailCatalogList";
-import { DEFAULT_RETAIL_STOCK_STATUS, type RetailProduct, type RetailVariant } from "@/pages/retail/retailInventoryTypes";
+import {
+  DEFAULT_RETAIL_STOCK_STATUS,
+  type RetailCatalogPage,
+  type RetailProduct,
+  type RetailVariant,
+} from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
+
+type InventoryState = ReturnType<typeof useRetailInventoryState>;
 
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({ dateFormat: "DD/MM/YYYY", formatDisplayDate: (date: string) => date }),
@@ -14,7 +21,9 @@ describe("Retail inventory redesign", () => {
     const setPage = vi.fn();
     const setColor = vi.fn();
     const setLocationId = vi.fn();
-    const state = {
+    const double: Partial<Omit<InventoryState, "catalogPage">> & {
+      catalogPage: Pick<RetailCatalogPage, "total"> | undefined;
+    } = {
       search: "",
       color: "",
       size: "",
@@ -45,7 +54,8 @@ describe("Retail inventory redesign", () => {
       setPhotoStatus: vi.fn(),
       setShowArchived: vi.fn(),
       setSort: vi.fn(),
-    } as ReturnType<typeof useRetailInventoryState>;
+    };
+    const state = double as InventoryState;
     const onView = vi.fn();
     const { rerender } = render(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
     fireEvent.click(screen.getByRole("button", { name: "Show zero-stock items" }));

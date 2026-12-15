@@ -4,6 +4,7 @@
  * (the float path rounded 163.82499… to 163.82).
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const h = vi.hoisted(() => ({ d: null as { products: unknown[]; bales: unknown[] } | null }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
@@ -44,16 +45,21 @@ vi.mock("../server/db", async () => {
 
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerFactoryLocationInventoryExportRoutes } from "../server/routes/factory/stock/locationInventoryExportRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the export route writes to. */
+interface ExportResponse {
+  headersSent: boolean;
+  setHeader(name: string, value: string | number | readonly string[]): unknown;
+  status(code: number): ExportResponse;
+  json(body: unknown): ExportResponse;
+  end(chunk: Buffer): ExportResponse;
+}
 
 describe("location inventory export", () => {
   it("rounds summary weights half up from the exact total", async () => {
     const ExcelJS = (await import("exceljs")).default;
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerFactoryLocationInventoryExportRoutes({
-      get: (_path: string, _auth: unknown, h2: typeof handler) => {
-        handler = h2;
-      },
-    });
+    const handler = routeHandler(appWithRoutes(registerFactoryLocationInventoryExportRoutes), "GET /api/factory/location-inventory/export/all");
     h.d = {
       products: [{ id: 1, categoryId: 1, productionPrice: "10" }],
       bales: [
@@ -72,7 +78,7 @@ describe("location inventory export", () => {
       ],
     };
     let buffer: Buffer | undefined;
-    const res = {
+    const res: ExportResponse = {
       headersSent: false,
       setHeader: () => undefined,
       status: () => res,
@@ -82,7 +88,8 @@ describe("location inventory export", () => {
         return res;
       },
     };
-    await handler({ session: { currentCompanyId: 7 }, query: {}, headers: {} }, res);
+    const req: RequestDouble = { session: { currentCompanyId: 7 }, query: {}, headers: {} };
+    await handler(req as Request, res as Response, () => undefined);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(toArrayBuffer(buffer!));
     const summary = workbook.getWorksheet("Stock Summary")!;

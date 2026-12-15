@@ -151,7 +151,16 @@ vi.mock("../server/services/accounting/voucher-retirement/voucherRetirement", ()
 import { applyPostOffloadChargeMutation } from "../server/services/factory/post-offload-charge/apply";
 import type { DbTransaction } from "../server/db";
 
-const dbTx = harness.tx as DbTransaction;
+/** The transaction members the charge mutation calls (the rest of the work is mocked). */
+interface ChargeTxDouble {
+  execute?(query: unknown): unknown;
+  select?(fields?: unknown): unknown;
+  insert?(table: unknown): unknown;
+  update?(table: unknown): unknown;
+  delete?(table: unknown): unknown;
+}
+const txDouble: ChargeTxDouble = harness.tx;
+const dbTx = txDouble as DbTransaction;
 
 const container = {
   id: 9,
@@ -207,7 +216,7 @@ describe("post-offload charge mutation positive paths", () => {
         txDate: "2026-08-11",
         chargeData: { ...chargeData, ledgerAccountId: null, supplierId: null },
         accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 0 },
-      } as never)
+      })
     ).rejects.toThrow(/requires exactly one/);
     expect(harness.insertedValues).toHaveLength(0);
     expect(harness.updatedValues).toHaveLength(0);
@@ -224,7 +233,7 @@ describe("post-offload charge mutation positive paths", () => {
         txDate: "2026-08-11",
         chargeData,
         accountingCtx: { voucherCompanyId: 12, chargesPayableAcctId: 88 },
-      } as never)
+      })
     ).rejects.toThrow(/requires exactly one/);
     expect(harness.insertedValues).toHaveLength(0);
   });
@@ -243,7 +252,7 @@ describe("post-offload charge mutation positive paths", () => {
       userId: "user-7",
       chargeData,
       accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 88 },
-    } as never);
+    });
 
     expect(result).toMatchObject({
       chargeId: 41,
@@ -320,7 +329,7 @@ describe("post-offload charge mutation positive paths", () => {
       userId: "user-7",
       chargeData,
       accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 88 },
-    } as never);
+    });
 
     expect(result).toMatchObject({ action: "EDIT", chargeId: 41, fullContainerValueDeltaUsd: "120.000000" });
     expect(harness.deletedTables).toContain(harness.tables.voucherEntries);
@@ -364,7 +373,7 @@ describe("post-offload charge mutation positive paths", () => {
         userId: "user-7",
         chargeData: { ...chargeData, ledgerAccountId: null, supplierId: 66 },
         accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 88 },
-      } as never)
+      })
     ).rejects.toThrow(/missing historical voucher\/daybook links/);
     expect(harness.cascadeContainerCostChange).not.toHaveBeenCalled();
     expect(harness.postFactoryVoucherTx).not.toHaveBeenCalled();
@@ -403,7 +412,7 @@ describe("post-offload charge mutation positive paths", () => {
       expectedVersion: 3,
       txDate: "2026-08-11",
       userId: "user-7",
-    } as never);
+    });
 
     expect(result).toMatchObject({
       action: "UNDO",
@@ -452,10 +461,10 @@ describe("post-offload charge mutation positive paths", () => {
       containerId: 9,
       chargeId: 41,
       expectedVersion: 1,
-      legacyBaselineRate: "4.5",
+      legacyBaselineRate: 4.5,
       txDate: "2026-08-11",
       userId: "user-7",
-    } as never);
+    });
 
     expect(result).toMatchObject({
       action: "LEGACY_REBUILD",
@@ -486,7 +495,7 @@ describe("post-offload charge mutation positive paths", () => {
       chargeId: 41,
       txDate: "2026-08-11",
       userId: "user-7",
-    } as never);
+    });
 
     expect(result).toMatchObject({ action: "UNDO", alreadyUndone: true, reversalDaybookEntryId: 302 });
     expect(harness.cascadeContainerCostChange).not.toHaveBeenCalled();

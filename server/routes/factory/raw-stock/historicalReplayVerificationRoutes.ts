@@ -9,7 +9,6 @@ import {
   normalizeReplayWriteScope,
   REPLAY_ALGORITHM_VERSION,
   type ExactReplaySnapshot,
-  type ReplayQueryExecutor,
   type ReplayWriteScope,
 } from "../../../services/factory/historicalCostReplay";
 
@@ -210,12 +209,7 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
         }
 
         const expected = row.undone_at ? envelope.before : envelope.after;
-        const current = await captureExactReplaySnapshot(
-          client,
-          companyId,
-          envelope.scope,
-          envelope.baleIds
-        );
+        const current = await captureExactReplaySnapshot(client, companyId, envelope.scope, envelope.baleIds);
         assertExactReplayNonCostInvariants(expected, current);
         assertExactReplayCurrentCostsMatchApplied(expected, current);
         await client.query("COMMIT");

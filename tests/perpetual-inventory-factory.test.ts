@@ -44,7 +44,7 @@ async function maintenance(work: (q: Q) => Promise<void>) {
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    await work((text, values) => client.query(text, values));
+    await work((text, values) => client.query<{ id: number }>(text, values));
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

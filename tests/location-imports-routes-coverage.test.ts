@@ -10,8 +10,10 @@
  * existing rows and reports rows it cannot place.
  */
 import { describe, expect, it } from "vitest";
+import type { Request, Response } from "express";
 
 import { registerLocationImportRoutes } from "../server/routes/inventory-movement/location-imports";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 async function item(w: FactoryWorld, code: string, name = code, groupId: number | null = null) {
@@ -221,24 +223,18 @@ describe("location inventory import", () => {
 // bad, unknown and other-company location ids, so the handlers' own
 // defence-in-depth refusals are pinned by invoking them directly with the
 // world's real database.
-type Handler = (req: unknown, res: unknown, next: () => void) => Promise<unknown> | unknown;
-const handlers = new Map<string, Handler>();
-registerLocationImportRoutes(
-  new Proxy(
-    {},
-    {
-      get:
-        (_target, method: string) =>
-        (path: string, ...chain: Handler[]) =>
-          handlers.set(`${method.toUpperCase()} ${path}`, chain[chain.length - 1]),
-    }
-  )
-);
+const handlers = routeChains(appWithRoutes(registerLocationImportRoutes));
+
+/** The part of Express's response the handlers write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 async function direct(route: string, locationId: string, session: Record<string, unknown>, body: unknown) {
   let status = 200;
   let payload: unknown;
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       status = code;
       return res;
@@ -248,8 +244,10 @@ async function direct(route: string, locationId: string, session: Record<string,
       return res;
     },
   };
-  const req = { params: { locationId }, session, body, headers: {}, user: { role: "Admin" } };
-  await handlers.get(route)!(req, res, () => undefined);
+  const req: RequestDouble = { params: { locationId }, session, body, headers: {}, user: { role: "Admin" } };
+  const handler = handlers.get(route)?.at(-1);
+  if (!handler) throw new Error(`route not registered: ${route}`);
+  await handler(req as Request, res as Response, () => undefined);
   return { status, body: payload };
 }
 

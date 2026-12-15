@@ -93,9 +93,15 @@ export interface GroupNetPositionSnapshot {
 export interface GroupIntercompanyPair {
   companyIds: number[];
   companyNames: string[];
-  accounts: Array<{ companyId: number; accountId: number; accountName: string; balance: number;accountKind?:"ledger"|"supplier" }>;
-  exactPairKey?:string;
-  exactPairKind?:string;
+  accounts: Array<{
+    companyId: number;
+    accountId: number;
+    accountName: string;
+    balance: number;
+    accountKind?: "ledger" | "supplier";
+  }>;
+  exactPairKey?: string;
+  exactPairKind?: string;
   /** Each company's net balance with the other(s) of the pair, receivable positive (wave 17 A). */
   byCompany: Array<{ companyId: number; companyName: string; net: number }>;
   /** Sum of the companies' receivable (debit) nets and of their payable (credit) nets. */

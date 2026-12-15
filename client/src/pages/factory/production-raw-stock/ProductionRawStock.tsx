@@ -2,7 +2,6 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
-import type { FactoryMixBatch } from "@shared/schema";
 
 import { SupplierCategoriesDialog } from "./ProductionRawStockHelpers";
 import { MixBatchList } from "./MixBatchList";
@@ -155,9 +154,9 @@ export default function ProductionRawStock() {
           <MixBatchList
             mixBatches={mixBatches || []}
             isLoading={mixBatchesLoading}
-            onEdit={(batch) => setEditBatch(batch as unknown as FactoryMixBatch)}
+            onEdit={(batch) => setEditBatch(batch)}
             onDelete={(id) => deleteMixBatchMutation.mutate(id)}
-            onViewDetail={(batch) => setEditBatch(batch as unknown as FactoryMixBatch)}
+            onViewDetail={(batch) => setEditBatch(batch)}
             onSendWhatsApp={() => sendWhatsAppMutation.mutate()}
             isSendingWhatsApp={sendWhatsAppMutation.isPending}
             mixBatchDate={mixBatchDate}

@@ -31,22 +31,22 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerBalesReportRoutes } from "../server/routes/factory/bales/balesReportRoutes";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
 describe("factory production summary", () => {
   it("rounds mix utilisation from the exact quotient", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    registerBalesReportRoutes({
-      get: (path: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(path, h),
-    } as never);
+    const handlers = captureRouteHandlers(registerBalesReportRoutes);
     let body: unknown;
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: unknown) => {
         body = value;
         return res;
       },
     };
-    await handlers.get("/api/factory/production-summary")!({ session: { currentCompanyId: 7 } }, res);
+    const res = double as Response;
+    await handlers.get("GET /api/factory/production-summary")!({ session: { currentCompanyId: 7 } }, res);
 
     expect(body).toEqual({
       totalBales: 2,

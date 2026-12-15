@@ -50,8 +50,7 @@ export type ContainerLinePayload = {
   periodic: boolean;
 };
 export async function readContainerLineCorrections(executor: DatabaseOrTransaction, companyId: number, poId: number) {
-  const r =
-    await executor.execute<{
+  const r = await executor.execute<{
     poLineId: number;
     revision: number;
     voucherId: number;

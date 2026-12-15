@@ -105,6 +105,8 @@ import {
 import type { Request } from "express";
 
 type ExistingPurchaseOrder = PurchaseOrderItemsUpdateContext["existingPO"];
+/** The purchase-order columns the items update reads; a draft PO has no container yet. */
+type ExistingPurchaseOrderDouble = Omit<Partial<ExistingPurchaseOrder>, "containerId"> & { containerId: number | null };
 
 describe("Phase 33 3C purchase-order item repricing", () => {
   beforeEach(() => {
@@ -166,7 +168,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightParentAccountId: null,
     });
 
-    const existingPO = {
+    const existingPO: ExistingPurchaseOrderDouble = {
       id: 10,
       companyId: 7,
       poNumber: "PO-10",
@@ -186,7 +188,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightPaidBy: "supplier",
       freightOwnAccountId: null,
       freightParentAccountId: null,
-    } as ExistingPurchaseOrder;
+    };
 
     const req = {
       body: { items: [{ id: "21", itemName: "Renamed item" }] },
@@ -195,7 +197,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
 
     const result = await applyPurchaseOrderItemsUpdate(req, {
       id: 10,
-      existingPO,
+      existingPO: existingPO as ExistingPurchaseOrder,
     });
 
     expect(harness.state.txInserts[0]?.values).toEqual([
@@ -253,7 +255,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       containerId: null,
     });
 
-    const existingPO = {
+    const existingPO: ExistingPurchaseOrderDouble = {
       id: 10,
       companyId: 7,
       poNumber: "PO-10",
@@ -273,7 +275,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightPaidBy: "supplier",
       freightOwnAccountId: null,
       freightParentAccountId: null,
-    } as ExistingPurchaseOrder;
+    };
 
     await applyPurchaseOrderItemsUpdate(
       {
@@ -288,7 +290,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
         },
         session: { userId: "admin", username: "Admin", currentCompanyId: 7 },
       } as Request,
-      { id: 10, existingPO }
+      { id: 10, existingPO: existingPO as ExistingPurchaseOrder }
     );
 
     expect(

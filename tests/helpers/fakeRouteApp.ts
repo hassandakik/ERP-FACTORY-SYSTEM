@@ -14,13 +14,15 @@ export interface RequestDouble {
   query?: Request["query"];
   headers?: Request["headers"];
   body?: Request["body"];
-  session?: Partial<SessionData>;
-  user?: Partial<NonNullable<Request["user"]>>;
+  session?: Partial<SessionData> | Record<string, unknown>;
+  user?: Partial<NonNullable<Request["user"]>> | Record<string, unknown>;
   method?: string;
   path?: string;
   originalUrl?: string;
   url?: string;
   ip?: string;
+  get?: Request["get"];
+  header?: Request["header"];
 }
 
 /**
@@ -56,15 +58,15 @@ export type ResponseDouble = Partial<
   >
 >;
 
-/** A registered route handler, called the way route tests call it: request and response doubles, no next. */
-export type RouteTestHandler = (req: RequestDouble, res: ResponseDouble) => unknown;
+/** A registered route handler, called the way route tests call it: request and response doubles. */
+export type RouteTestHandler = (req: RequestDouble, res: ResponseDouble, next?: NextFunction) => unknown;
 
-/** Wraps a registered handler for a test; a call to its `next` fails the test. */
+/** Wraps a registered handler for a test; without a `next` argument, a call to `next` fails the test. */
 export function routeTestHandler(handler: RegisteredHandler): RouteTestHandler {
-  return (req, res) =>
-    handler(req as Request, res as Response, () => {
-      throw new Error("unexpected next() from the route handler");
-    });
+  const unexpectedNext: NextFunction = () => {
+    throw new Error("unexpected next() from the route handler");
+  };
+  return (req, res, next = unexpectedNext) => handler(req as Request, res as Response, next);
 }
 
 /** The route handler proper (last in each chain) of every route `register` adds, keyed "METHOD path". */

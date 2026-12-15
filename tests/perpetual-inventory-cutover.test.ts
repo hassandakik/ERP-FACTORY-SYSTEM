@@ -8,6 +8,7 @@
  * posting path is converted, refused for a future date and refused twice; once
  * applied, the gate is on from the cut-over date only.
  */
+import type { QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
@@ -23,7 +24,7 @@ const PREFIX = `pic${Date.now().toString(36)}`;
 let companyId: number;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("perpetual-cutover-test", work);
 
-type MaintenanceQuery = <TRow = Record<string, unknown>>(text: string, values?: unknown[]) => Promise<{ rows: TRow[] }>;
+type MaintenanceQuery = <TRow extends QueryResultRow = Record<string, unknown>>(text: string, values?: unknown[]) => Promise<{ rows: TRow[] }>;
 
 async function maintenance(work: (q: MaintenanceQuery) => Promise<void>) {
   const client = await pool.connect();

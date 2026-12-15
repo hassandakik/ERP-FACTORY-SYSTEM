@@ -139,7 +139,7 @@ describe("timeouts and cancellation", () => {
     vi.useFakeTimers();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"] });
+    const pending = queryFn({ queryKey: ["/api/slow"] } as Parameters<typeof queryFn>[0]);
     const settled = expect(pending).rejects.toThrow("Request timed out after 30 seconds: GET /api/slow");
     await vi.advanceTimersByTimeAsync(300_000);
     await settled;
@@ -150,7 +150,7 @@ describe("timeouts and cancellation", () => {
     const controller = new AbortController();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"], signal: controller.signal });
+    const pending = queryFn({ queryKey: ["/api/slow"], signal: controller.signal } as Parameters<typeof queryFn>[0]);
     controller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });

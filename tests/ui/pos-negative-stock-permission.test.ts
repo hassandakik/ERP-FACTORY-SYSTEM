@@ -8,11 +8,12 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { usePosRowCalculations } from "@/pages/pos/hooks/usePosRowCalculations";
+import type { AuthMe } from "@shared/apiTypes";
 
 function sellable(
   stock: number,
-  authUser?: { canSellNegativeStock?: boolean },
-  posUser?: { canSellNegativeStock?: boolean }
+  authUser?: Pick<AuthMe, "canSellNegativeStock">,
+  posUser?: Pick<AuthMe, "canSellNegativeStock">
 ) {
   const setZeroStockItem = vi.fn();
   const setZeroStockAlert = vi.fn();
@@ -27,12 +28,20 @@ function sellable(
     lastSoldPrices: {},
     activeCurrency: "USD",
     exchangeRate: 1,
-    authUser,
-    posUser,
+    // The hook reads only canSellNegativeStock from either user.
+    authUser: authUser as AuthMe | undefined,
+    posUser: posUser as AuthMe | undefined,
     focusCell: vi.fn(),
   })
   );
-  const allowed = result.current.ensureItemSellable({ name: "Last bale", stock: String(stock) });
+  const allowed = result.current.ensureItemSellable({
+    code: "LB",
+    name: "Last bale",
+    stock,
+    price: 0,
+    configuredPrice: 0,
+    stockItemId: 1,
+  });
   return { allowed, alerted: setZeroStockAlert.mock.calls.length > 0, item: setZeroStockItem.mock.calls[0]?.[0] };
 }
 

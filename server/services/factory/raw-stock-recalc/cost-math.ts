@@ -126,10 +126,7 @@ export function computeRecalcFingerprint(inputs: RecalcFingerprintInputs): strin
         currencyCode: oc.currencyCode,
         fxRateToUsd: oc.fxRateToUsd,
         fxRateConfirmed: oc.fxRateConfirmed,
-        version:
-          toIso(
-            "updatedAt" in oc ? oc.updatedAt : undefined
-          ) ?? toIso(oc.createdAt),
+        version: toIso("updatedAt" in oc ? oc.updatedAt : undefined) ?? toIso(oc.createdAt),
       }))
       .sort((a, b) => a.id - b.id),
     commissionRecord: inputs.commissionRecord
@@ -140,9 +137,8 @@ export function computeRecalcFingerprint(inputs: RecalcFingerprintInputs): strin
           fxRateToUsd: inputs.commissionRecord.fxRateToUsd,
           fxRateConfirmed: inputs.commissionRecord.fxRateConfirmed,
           version:
-            toIso(
-              "updatedAt" in inputs.commissionRecord ? inputs.commissionRecord.updatedAt : undefined
-            ) ?? toIso(inputs.commissionRecord.createdAt),
+            toIso("updatedAt" in inputs.commissionRecord ? inputs.commissionRecord.updatedAt : undefined) ??
+            toIso(inputs.commissionRecord.createdAt),
         }
       : null,
     currentCostPerKg: inputs.rawStock?.costPerKg ?? null,

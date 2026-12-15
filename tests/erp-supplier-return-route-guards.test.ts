@@ -43,34 +43,34 @@ vi.mock("../server/services/inventory/databaseStockMovementAdapter", () => ({
 vi.mock("../server/services/inventory/stockMovementIntegrityService", () => ({ postStockMovementTx: vi.fn() }));
 
 import { registerErpSupplierReturnRoutes } from "../server/routes/debug/erpSupplierReturnRoutes";
+import type { Request, Response } from "express";
+import { captureRoutes, type RequestDouble } from "./helpers/fakeRouteApp";
 
-type Handler = (req: unknown, res: unknown, next: () => void) => unknown;
-const routes = new Map<string, Handler[]>();
-const app = {
-  get: (path: string, ...handlers: Handler[]) => routes.set("GET " + path, handlers),
-  post: (path: string, ...handlers: Handler[]) => routes.set("POST " + path, handlers),
-};
-registerErpSupplierReturnRoutes(app as never);
+const routes = captureRoutes(registerErpSupplierReturnRoutes);
+
+interface CollectingResponse extends Pick<Response, "statusCode" | "status" | "json"> {
+  body?: unknown;
+}
 
 async function post(path: string, body: unknown, role = "Admin") {
   const handlers = routes.get("POST " + path);
   if (!handlers) throw new Error("route not registered: " + path);
-  const req = { body, user: { role }, session: {}, headers: {} };
-  const res = {
+  const req: RequestDouble = { body, user: { role }, session: {}, headers: {} };
+  const res: CollectingResponse = {
     statusCode: 200,
-    body: undefined as unknown,
+    body: undefined,
     status(code: number) {
       res.statusCode = code;
-      return res;
+      return res as Response;
     },
     json(payload: unknown) {
       res.body = payload;
-      return res;
+      return res as Response;
     },
   };
   for (const handler of handlers) {
     let continued = false;
-    await handler(req, res, () => {
+    await handler(req as Request, res as Response, () => {
       continued = true;
     });
     if (!continued) break;

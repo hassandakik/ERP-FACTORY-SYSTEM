@@ -38,10 +38,7 @@ async function enforceCredentialAwareSession(
   options: { requireCompanyContext: boolean; requireRecentPasswordConfirmation?: boolean }
 ) {
   if (req.session.userId) {
-    await hydrateActiveCredentialVersion(
-      db,
-      req.session as Parameters<typeof hydrateActiveCredentialVersion>[1]
-    );
+    await hydrateActiveCredentialVersion(db, req.session as Parameters<typeof hydrateActiveCredentialVersion>[1]);
   }
   return enforceRuntimeSession(req.session as Parameters<typeof enforceRuntimeSession>[0], options);
 }

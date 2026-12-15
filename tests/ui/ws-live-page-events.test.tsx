@@ -42,7 +42,7 @@ describe("Wave 2 live-page websocket events", () => {
     visibility = "visible";
     resetWsInvalidationManagerForTests();
     vi.useFakeTimers();
-    vi.stubGlobal("WebSocket", FakeSocket as typeof WebSocket);
+    vi.stubGlobal("WebSocket", FakeSocket);
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
   });

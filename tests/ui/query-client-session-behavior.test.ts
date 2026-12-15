@@ -325,7 +325,7 @@ describe("queryClient request helpers", () => {
 
     const queryFn = client.getQueryFn({ on401: "returnNull" });
 
-    await expect(queryFn({ queryKey: ["/api/auth/status"] })).resolves.toBeNull();
+    await expect(queryFn({ queryKey: ["/api/auth/status"] } as Parameters<typeof queryFn>[0])).resolves.toBeNull();
   });
 
   it("getAppDate formats today in the company timezone and ignores an invalid one", async () => {

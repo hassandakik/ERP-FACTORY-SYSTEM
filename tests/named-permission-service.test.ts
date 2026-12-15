@@ -7,6 +7,13 @@ import {
 import type { SessionData } from "express-session";
 import type { DatabaseOrTransaction, DbTransaction } from "../server/db";
 
+/** The query-builder entry points the permission service calls. */
+interface PermissionDbDouble {
+  select?(fields?: unknown): unknown;
+  delete?(table: unknown): unknown;
+  insert?(table: unknown): unknown;
+}
+
 describe("named permission service", () => {
   it("normalizes, deduplicates, and sorts known permissions", () => {
     expect(
@@ -19,7 +26,8 @@ describe("named permission service", () => {
   });
 
   it("keeps an explicitly hydrated same-company session without a database read", async () => {
-    const db = { select: vi.fn() };
+    const select = vi.fn();
+    const db: PermissionDbDouble = { select };
     const session = {
       userId: "user-1",
       currentCompanyId: 7,
@@ -30,13 +38,14 @@ describe("named permission service", () => {
       "administration.repair",
     ]);
     expect(session.securityPermissionsCompanyId).toBe(7);
-    expect(db.select).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
   });
 
   it("reloads permissions after the active company changes", async () => {
     const where = vi.fn(async () => [{ permission: "security.anomalies.read" }]);
     const from = vi.fn(() => ({ where }));
-    const db = { select: vi.fn(() => ({ from })) };
+    const select = vi.fn(() => ({ from }));
+    const db: PermissionDbDouble = { select };
     const session = {
       userId: "user-2",
       currentCompanyId: 8,
@@ -48,7 +57,7 @@ describe("named permission service", () => {
       "security.anomalies.read",
     ]);
     expect(session.securityPermissionsCompanyId).toBe(8);
-    expect(db.select).toHaveBeenCalledTimes(1);
+    expect(select).toHaveBeenCalledTimes(1);
   });
 
   it("replaces company-scoped grants after confirming membership", async () => {
@@ -57,7 +66,7 @@ describe("named permission service", () => {
     const membershipFrom = vi.fn(() => ({ where: membershipWhere }));
     const deleteWhere = vi.fn(async () => undefined);
     const values = vi.fn(async () => undefined);
-    const tx = {
+    const tx: PermissionDbDouble = {
       select: vi.fn(() => ({ from: membershipFrom })),
       delete: vi.fn(() => ({ where: deleteWhere })),
       insert: vi.fn(() => ({ values })),

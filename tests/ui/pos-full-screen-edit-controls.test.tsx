@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PosCheckoutStrip } from "@/pages/pos/pos-components/PosCheckoutStrip";
 import { preparePosSale, type PosSaleInput } from "@/pages/pos/sale/preparePosSale";
+import type { SaleRow } from "@/pages/pos/pos-components/posTypes";
+import type { AuthMe } from "@shared/apiTypes";
 
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (text: string) => text }),
@@ -10,6 +12,8 @@ vi.mock("@/contexts/ApplicationLanguageContext", () => ({
 
 const depot = { id: 7, name: "LUSAKA DEPOT", code: "LD", city: null, state: null, country: null };
 const shop = { ...depot, id: 8, name: "LUSAKA SHOP" };
+/** preparePosSale reads only the POS user's role. */
+const posUser = { role: "POS" } as AuthMe;
 
 /** What the Save button does with a checked sale: send it, or toast why not. */
 function saveSale({
@@ -19,6 +23,8 @@ function saveSale({
 }: Partial<PosSaleInput> & {
   saveMutation: { mutate: (payload: unknown) => void };
   toast: (message: object) => void;
+  /** Not read by preparePosSale; kept from the screen's own state. */
+  clientSaleIdRef?: { current: string };
 }) {
   const check = preparePosSale({ clientSaleId: "client-sale", ...sale } as PosSaleInput);
   if (check.ok) saveMutation.mutate(check.payload);
@@ -73,7 +79,7 @@ describe("full POS receipt edit protections", () => {
       activeLocation: depot,
       editVoucherId: "123",
       editVoucher: { locationId: depot.id, currency: "ZMW", exchangeRate: "20.8" },
-      posUser: { role: "POS" },
+      posUser,
       rows: [
         {
           id: "1",
@@ -124,7 +130,7 @@ describe("full POS receipt edit protections", () => {
       activeLocation: depot,
       editVoucherId: "123",
       editVoucher: { locationId: depot.id, currency: "ZMW", exchangeRate: "20.8" },
-      posUser: { role: "POS" },
+      posUser,
       rows: [
         // Untouched line: shown as $96.15, still carrying the exact K2,000 price.
         { id: "1", itemName: "A", stockItemId: 55, salesItemId: 71, quantity: 1, rate: 96.15, rateUSD: 2000 / 20.8 },
@@ -156,14 +162,14 @@ describe("full POS receipt edit protections", () => {
   });
 
   it("updates a CFA sale in CFA at its own rate, from the CFA view or the USD view", () => {
-    const save = (activeCurrency: string, rows: Array<Record<string, unknown>>) => {
+    const save = (activeCurrency: string, rows: SaleRow[]) => {
       const mutate = vi.fn();
       const toast = vi.fn();
       saveSale({
         activeLocation: depot,
         editVoucherId: "123",
         editVoucher: { locationId: depot.id, currency: "CFA", exchangeRate: "605" },
-        posUser: { role: "POS" },
+        posUser,
         rows,
         isCreditSale: false,
         paymentAccountType: "cash",
@@ -229,7 +235,7 @@ describe("full POS receipt edit protections", () => {
     const mutate = vi.fn();
     const toast = vi.fn();
     saveSale({
-      posUser: { role: "POS" },
+      posUser,
       editVoucherId: "123",
       editVoucher: { locationId: depot.id },
       activeLocation: shop,

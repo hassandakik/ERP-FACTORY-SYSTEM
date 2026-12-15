@@ -47,8 +47,7 @@ export async function readOffloadCostCorrections(
   companyId: number,
   offloadId: number
 ) {
-  const r =
-    await executor.execute<{
+  const r = await executor.execute<{
     sourceId: number;
     revision: number;
     voucherId: number;

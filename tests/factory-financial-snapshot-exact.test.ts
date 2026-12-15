@@ -40,24 +40,22 @@ vi.mock("../server/db", async () => {
   return { db: { select: () => ({ from: (table: never) => chain(rowsFor(table)) }) } };
 });
 
+import type { Response } from "express";
 import { registerFactoryFinancialSnapshotRoutes } from "../server/routes/factory/employee-pos/pos-financial/financial-snapshot";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
 describe("factory financial snapshot", () => {
   it("values raw material, mix batches and capital exactly", async () => {
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerFactoryFinancialSnapshotRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    } as never);
+    const handler = captureRouteHandlers(registerFactoryFinancialSnapshotRoutes).get("GET /api/factory/financial-snapshot")!;
     let body: Record<string, unknown> = {};
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: typeof body) => {
         body = value;
         return res;
       },
     };
+    const res = double as Response;
     await handler({ session: { currentCompanyId: 7 } }, res);
 
     expect(body).toMatchObject({ rawMaterialValue: 2.18, mixBatchValue: 2.18, capitalTotal: -1.01 });

@@ -1,4 +1,8 @@
-import { calculateCostLine, calculateWeightedAverageCost, factoryCostDecimal } from "../costing-engine/factoryCostingEngine";
+import {
+  calculateCostLine,
+  calculateWeightedAverageCost,
+  factoryCostDecimal,
+} from "../costing-engine/factoryCostingEngine";
 import type {
   MixBatchCostingRequest,
   MixBatchComponentResult,

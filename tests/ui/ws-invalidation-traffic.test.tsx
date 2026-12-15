@@ -60,7 +60,7 @@ describe("WebSocket invalidation traffic", () => {
     online = true;
     resetWsInvalidationManagerForTests();
     vi.useFakeTimers();
-    vi.stubGlobal("WebSocket", FakeSocket as typeof WebSocket);
+    vi.stubGlobal("WebSocket", FakeSocket);
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     vi.spyOn(window.navigator, "onLine", "get").mockImplementation(() => online);
   });

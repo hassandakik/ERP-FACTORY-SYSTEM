@@ -2,7 +2,13 @@
 import type { FactoryMixBatch } from "@shared/schema";
 import { formatNumber } from "@/lib/formatNumber";
 import { recordedMixBatchCost, summarizeRecordedMixSources } from "@/lib/recordedMixBatchCost";
-import type { SourceSelection, SourceType, StoredMixBatchSource, SupplierRawStock } from "./editMixBatchSources";
+import type {
+  EditableMixBatch,
+  SourceSelection,
+  SourceType,
+  StoredMixBatchSource,
+  SupplierRawStock,
+} from "./editMixBatchSources";
 
 export interface SourceEditProblem {
   title: string;
@@ -116,7 +122,7 @@ function recordedSupplierRates(currentSources: StoredMixBatchSource[] | undefine
  * 2. Prospective edit: the current supplier-rate estimate used by the edit UI.
  */
 export function summarizeMixBatchEdit(
-  batch: FactoryMixBatch | null,
+  batch: EditableMixBatch | null,
   currentSources: StoredMixBatchSource[] | undefined,
   selectedSources: SourceSelection[]
 ) {

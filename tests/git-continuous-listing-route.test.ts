@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: unknown[]) => unknown>(),
+  handlers: new Map<string, RouteTestHandler>(),
   allowedRoles: [] as string[][],
   fetchActiveContainers: vi.fn(),
   loadCompanyNames: vi.fn(),
@@ -38,6 +38,7 @@ vi.mock("../server/routes/git/_helpers", () => ({ buildAgentsForCompany: async (
 
 import { resetGitContinuousSnapshotsForTests } from "../server/routes/git/gitContinuousSnapshots";
 import { registerGitReportRoutes } from "../server/routes/git/gitReportRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
 
 const previousNodeEnv = process.env.NODE_ENV;
 const previousSecret = process.env.CONTINUOUS_CURSOR_SECRET;
@@ -52,11 +53,9 @@ describe("GIT continuous listing route", () => {
     process.env.CONTINUOUS_CURSOR_SECRET = "git-route-wave-two-secret-1234";
     harness.fetchActiveContainers.mockResolvedValue([{ id: 1 }, { id: 2 }]);
     harness.loadCompanyNames.mockResolvedValue({ 4: "HADI" });
-    registerGitReportRoutes({
-      get: (path: string, ...callbacks: Array<(...args: unknown[]) => unknown>) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    for (const [key, handler] of captureRouteHandlers(registerGitReportRoutes)) {
+      if (key.startsWith("GET ")) harness.handlers.set(key.slice("GET ".length), handler);
+    }
   });
 
   afterEach(() => {

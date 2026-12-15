@@ -23,7 +23,10 @@ import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
+import {
+  applyPaymentReceiptEditTx,
+  paymentReceiptEditPlan,
+} from "../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import { deleteVoucherTx } from "../routes/voucher-entries/delete";
 import { intercompanyTransferOfVoucher } from "../services/accounting/intercompanyTransferLegGuard";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";

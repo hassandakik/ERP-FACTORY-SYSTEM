@@ -119,7 +119,7 @@ const lastRequest = () => harness.apiRequest.mock.calls.at(-1);
 const titles = (toast: ReturnType<typeof vi.fn>) => toast.mock.calls.map(([arg]) => arg.title);
 
 function readiness(status: number, body: unknown) {
-  globalThis.fetch = vi.fn(async () => ({ ok: status < 400, status, json: async () => body }));
+  globalThis.fetch = vi.fn(async () => ({ ok: status < 400, status, json: async () => body }) as Response);
 }
 
 const realFetch = globalThis.fetch;
@@ -131,7 +131,9 @@ afterEach(() => {
 beforeEach(() => {
   for (const spy of Object.values(harness)) spy.mockReset();
   harness.apiRequest.mockResolvedValue(json({ voucher: { id: 900, voucherNumber: "SALE-900", customerId: 44 } }));
-  vi.spyOn(crypto, "randomUUID").mockReturnValue("fresh-uuid");
+  // A recognisable stand-in, not shaped like a real UUID.
+  const freshUuid: string = "fresh-uuid";
+  vi.spyOn(crypto, "randomUUID").mockReturnValue(freshUuid as ReturnType<typeof crypto.randomUUID>);
 });
 
 describe("saving a sale", () => {
@@ -377,14 +379,17 @@ describe("Supplier Partner and Golden Coast sales", () => {
     ["a different 409", 409, { code: "SOMETHING_ELSE" }, "Unable to verify Golden Coast POS accounting readiness."],
     ["an unreadable answer", 503, undefined, "Unable to verify Golden Coast POS accounting readiness."],
   ])("fails closed on %s instead of falling back to legacy accounting", async (_label, status, body, message) => {
-    globalThis.fetch = vi.fn(async () => ({
-      ok: false,
-      status,
-      json: async () => {
-        if (body === undefined) throw new SyntaxError("not json");
-        return body;
-      },
-    }));
+    globalThis.fetch = vi.fn(
+      async () =>
+        ({
+          ok: false,
+          status,
+          json: async () => {
+            if (body === undefined) throw new SyntaxError("not json");
+            return body;
+          },
+        }) as Response
+    );
     const { result, spies } = renderPos({ isSpCompany: true });
     await act(async () => {
       await result.current.saveMutation.mutate(SALE);

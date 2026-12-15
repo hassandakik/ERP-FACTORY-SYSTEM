@@ -59,7 +59,8 @@ async function preview(companyId: number, date: string) {
   const snapshot = await readCanonicalErpNetPosition(companyId, date, true);
   if (
     snapshot.reportTotalsProvisional === true ||
-    (snapshot.currencyRevaluation as { reportTotalsProvisional?: boolean } | undefined)?.reportTotalsProvisional === true
+    (snapshot.currencyRevaluation as { reportTotalsProvisional?: boolean } | undefined)?.reportTotalsProvisional ===
+      true
   )
     throw new HttpError(409, "The dated report contains provisional currency totals");
   const hash = managementSnapshotHash(snapshot);

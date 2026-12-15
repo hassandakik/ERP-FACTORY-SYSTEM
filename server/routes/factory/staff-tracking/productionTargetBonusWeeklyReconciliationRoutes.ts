@@ -6,25 +6,36 @@ import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
 import { isRealBonusDate } from "../../../services/factory/targetBonusPaymentPolicy";
-import { reconcileWeeklyBonusLedger, type WeeklyBonusLedgerRow } from "../../../services/factory/weeklyBonusReconciliation";
+import {
+  reconcileWeeklyBonusLedger,
+  type WeeklyBonusLedgerRow,
+} from "../../../services/factory/weeklyBonusReconciliation";
 import { apiError } from "@shared/i18n/serverMessages";
 
-const guard=requireFactoryTabAccess("factory/stock-entry","hide_tab_stockentry_production_targets");
+const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 /** Read-only exception report. Does not create vouchers, fix rows or reopen claims. */
-export function registerProductionTargetBonusWeeklyReconciliationRoutes(app:Express):void {
-  app.get("/api/factory/production-target-bonuses/weekly-reconciliation",
-    requireAuth,guard,async(req:Request,res:Response)=>{
-      if(!["Admin","Owner"].includes(String(req.session.currentRole||req.user?.role||"")))
+export function registerProductionTargetBonusWeeklyReconciliationRoutes(app: Express): void {
+  app.get(
+    "/api/factory/production-target-bonuses/weekly-reconciliation",
+    requireAuth,
+    guard,
+    async (req: Request, res: Response) => {
+      if (!["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || "")))
         return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId=Number(req.session.factoryCompanyId||req.session.currentCompanyId);
-      if(!Number.isSafeInteger(companyId)||companyId<=0)
+      const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+      if (!Number.isSafeInteger(companyId) || companyId <= 0)
         return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
-      const start=req.query.start,end=req.query.end;
-      if(!isRealBonusDate(start)||!isRealBonusDate(end)||start>end||
-         (Date.parse(end)-Date.parse(start))/86400000>366)
-        return res.status(400).json({message:"Choose up to 366 valid days"});
+      const start = req.query.start,
+        end = req.query.end;
+      if (
+        !isRealBonusDate(start) ||
+        !isRealBonusDate(end) ||
+        start > end ||
+        (Date.parse(end) - Date.parse(start)) / 86400000 > 366
+      )
+        return res.status(400).json({ message: "Choose up to 366 valid days" });
       try {
-        const result=await db.execute(sql`
+        const result = await db.execute(sql`
           SELECT p.id AS "paymentId", p.company_id AS "companyId",
             p.worker_id AS "workerId", p.week_start::text AS "weekStart",
             p.week_end::text AS "weekEnd", p.bonus_amount::text AS amount,
@@ -116,19 +127,27 @@ export function registerProductionTargetBonusWeeklyReconciliationRoutes(app:Expr
           ORDER BY p.week_start DESC,p.id
           LIMIT 3001
         `);
-        const payments=resultRows<WeeklyBonusLedgerRow>(result);
-        if(payments.length>3000)return res.status(413).json({message:"Narrow the reconciliation date range"});
-        const audits=payments.map(reconcileWeeklyBonusLedger);
-        const discrepancies=audits.filter(row=>!row.reconciled);
-        res.setHeader("Cache-Control","private, no-store");
-        return res.json({start,end,companyId,paymentCount:audits.length,
-          passed:audits.length-discrepancies.length,failed:discrepancies.length,
-          financiallyCertified:discrepancies.length===0 && audits.length>0,
-          audits,discrepancies,
-          note:"Read-only consistency check. Production certification also requires CI, concurrent posting and PostgreSQL integration tests."});
-      }catch(error){
-        logger.error("Weekly bonus accounting reconciliation failed",{error});
-        return res.status(500).json({message:"Weekly bonus reconciliation could not be completed"});
+        const payments = resultRows<WeeklyBonusLedgerRow>(result);
+        if (payments.length > 3000) return res.status(413).json({ message: "Narrow the reconciliation date range" });
+        const audits = payments.map(reconcileWeeklyBonusLedger);
+        const discrepancies = audits.filter((row) => !row.reconciled);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({
+          start,
+          end,
+          companyId,
+          paymentCount: audits.length,
+          passed: audits.length - discrepancies.length,
+          failed: discrepancies.length,
+          financiallyCertified: discrepancies.length === 0 && audits.length > 0,
+          audits,
+          discrepancies,
+          note: "Read-only consistency check. Production certification also requires CI, concurrent posting and PostgreSQL integration tests.",
+        });
+      } catch (error) {
+        logger.error("Weekly bonus accounting reconciliation failed", { error });
+        return res.status(500).json({ message: "Weekly bonus reconciliation could not be completed" });
       }
-    });
+    }
+  );
 }

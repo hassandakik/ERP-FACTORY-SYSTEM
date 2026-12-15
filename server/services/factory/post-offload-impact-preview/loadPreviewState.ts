@@ -10,7 +10,7 @@ import {
   factoryRawStock,
   factorySuppliers,
 } from "@shared/schema";
-import { previewHistoricalCostReplayWithExecutor, type ReplayQueryExecutor } from "../historicalCostReplay";
+import { previewHistoricalCostReplayWithExecutor } from "../historicalCostReplay";
 import { getAuthoritativeSupplierRemainingKg, getLockedSupplierRateReadOnly } from "../rawStockLockedRate";
 import { InvalidPostOffloadImpactPreviewError, type PostOffloadImpactScope } from "./normalizePostOffloadImpactCharges";
 

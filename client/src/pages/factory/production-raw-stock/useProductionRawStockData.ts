@@ -10,7 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import type { FactoryMixBatch } from "@shared/schema";
+import type { EditableMixBatch } from "@/components/editMixBatchSources";
 import { type RawStockRow } from "./RawStockTable";
 import { type MixBatchPrintRow, type MixBatchRow } from "./MixBatchList";
 import type { MixBatchSupplierCategory } from "./mixBatchCategoryTargets";
@@ -47,7 +47,7 @@ export function useProductionRawStockData() {
   const [deductDialogOpen, setDeductDialogOpen] = useState(false);
   const [addToBatchOpen, setAddToBatchOpen] = useState(false);
   const [createMixBatchOpen, setCreateMixBatchOpen] = useState(false);
-  const [editBatch, setEditBatch] = useState<FactoryMixBatch | null>(null);
+  const [editBatch, setEditBatch] = useState<EditableMixBatch | null>(null);
 
   const [adjustingRow, setAdjustingRow] = useState<RawStockRow | null>(null);
   const [adjIsNewMaterial, setAdjIsNewMaterial] = useState(false);

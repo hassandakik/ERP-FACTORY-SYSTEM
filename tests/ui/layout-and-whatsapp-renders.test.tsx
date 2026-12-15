@@ -116,6 +116,19 @@ describe("layout shells", () => {
 
 vi.mock("@/components/vouchers/CreateAccountModal", () => ({ CreateAccountModal: () => null }));
 
+/** The journal-form model members the dialogs read. */
+interface DialogsModelDouble {
+  showCreateAccountModal: boolean;
+  setShowCreateAccountModal(open: boolean): void;
+  setCreateAccountContext(context: null): void;
+  selectedCompany?: { id: number } | null;
+  handleAccountCreated(...args: unknown[]): unknown;
+  modeApiRequest(...args: unknown[]): unknown;
+  waPendingPrompt: WhatsAppPromptState;
+  setWaPendingPrompt(prompt: WhatsAppPromptState): void;
+  sendWaStatementMutation: { isPending: boolean; mutate(prompt: NonNullable<WhatsAppPromptState>): void };
+}
+
 function DialogsHarness({
   initial,
   mutate,
@@ -131,7 +144,7 @@ function DialogsHarness({
     import("@/pages/vouchers/journalform/JournalFormDialogs").then((m) => setComponent(() => m.JournalFormDialogs));
   }, []);
   if (!JournalFormDialogs) return null;
-  const model = {
+  const model: DialogsModelDouble = {
     showCreateAccountModal: false,
     setShowCreateAccountModal: vi.fn(),
     setCreateAccountContext: vi.fn(),

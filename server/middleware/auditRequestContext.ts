@@ -35,8 +35,7 @@ export function auditRequestContextMiddleware(req: Request, _res: Response, next
   const session = req.session as { userId?: string | number | null; username?: string | null } | undefined;
   const userId = session?.userId != null ? String(session.userId) : "";
   // requestLogger (mounted before) assigns the id it logs and returns as X-Request-Id.
-  const requestId =
-    requestIdOf(req) ?? headerText(req.headers["x-request-id"]) ?? randomUUID();
+  const requestId = requestIdOf(req) ?? headerText(req.headers["x-request-id"]) ?? randomUUID();
   runWithAuditActor(
     {
       actorId: userId,

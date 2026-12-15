@@ -1,22 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-interface DaybookResponse {
-  status(code: number): DaybookResponse;
-  json(body: unknown): unknown;
-  setHeader(name: string, value: string | number): unknown;
-}
-
-type DaybookHandler = (
-  request: {
-    query: Record<string, string>;
-    session: { factoryCompanyId?: number; currentCompanyId?: number; userId?: number; currentRole?: string };
-  },
-  response: DaybookResponse,
-  next: () => void
-) => unknown;
-
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, DaybookHandler>(),
+  handlers: new Map<string, RouteTestHandler>(),
   queryResults: [] as unknown[][],
   poolQuery: vi.fn(),
   buildPaginationIntegrityConditions: vi.fn(() => ["source integrity condition"]),
@@ -57,6 +42,7 @@ vi.mock("drizzle-orm", () => ({
 }));
 
 import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/pagination/factoryDaybookPaginationRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
 
 describe("factory Daybook pagination route", () => {
   beforeEach(() => {
@@ -91,11 +77,9 @@ describe("factory Daybook pagination route", () => {
         },
       ],
     });
-    registerFactoryDaybookPaginationRoutes({
-      get: (path: string, ...callbacks: DaybookHandler[]) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    for (const [key, handler] of captureRouteHandlers(registerFactoryDaybookPaginationRoutes)) {
+      if (key.startsWith("GET ")) harness.handlers.set(key.slice("GET ".length), handler);
+    }
   });
 
   it("returns an own-only filtered page and derives bale-stock value from current product prices", async () => {

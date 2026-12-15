@@ -30,8 +30,7 @@ async function prepareCorrectedReoffload(req: Request, res: Response, next: Next
         WHERE id = ${containerId} AND company_id = ${companyId}
         FOR UPDATE
       `);
-      const container =
-        firstRow(containerResult);
+      const container = firstRow(containerResult);
       if (!container || container.status !== "open") return;
 
       const reversedRows = await tx.execute(sql`

@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 
 import type { NextFunction, Request, Response } from "express";
+import type { SessionData } from "express-session";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { classifyRealtimeWrite } from "../../shared/realtimeInvalidation";
@@ -34,9 +35,9 @@ function respond(
     url: string;
     statusCode?: number;
     body?: unknown;
-    headers?: Record<string, string>;
-    session?: Record<string, unknown> | undefined;
-    onRequest?: (session: Record<string, unknown> | undefined) => void;
+    headers?: Request["headers"];
+    session?: Partial<SessionData> | undefined;
+    onRequest?: (session: Partial<SessionData> | undefined) => void;
   }
 ) {
   const req = { method, originalUrl: url, url, body, headers, session } as Request;
