@@ -32,6 +32,13 @@ import type { SupplierDetailTab } from "./SupplierDetailDialog";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 import { API } from "@/lib/api/endpoints";
 
+function useSupplierDirectory(companyId: number | undefined) {
+  return useQuery<SupplierWithStats[]>({
+    queryKey: erpCompanyDataKey("/api/suppliers/stats", companyId),
+    enabled: companyId != null,
+  });
+}
+
 export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
   const [dialogTab, setDialogTab] = useState<SupplierDetailTab>("transactions");
@@ -104,15 +111,7 @@ export function useSuppliersState() {
     const path = tabName ? `/vouchers?edit=${txn.voucherId}&tab=${tabName}` : `/voucher-detail/${txn.voucherId}`;
     await navigateToCompanyRecord(txn.companyId, path);
   };
-  const {
-    data: suppliers = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<SupplierWithStats[]>({
-    queryKey: erpCompanyDataKey("/api/suppliers/stats", selectedCompany?.id),
-    enabled: selectedCompany?.id != null,
-  });
+  const { data: suppliers = [], isLoading, isError, refetch } = useSupplierDirectory(selectedCompany?.id);
 
   const { data: companies = [] } = useQuery<Company[]>({
     queryKey: [API.companies.list.path],

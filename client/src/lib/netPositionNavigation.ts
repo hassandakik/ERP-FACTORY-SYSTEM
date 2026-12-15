@@ -6,24 +6,29 @@ interface PositionRow {
   partyKind?: string;
 }
 
-export function positionDestination(row: PositionRow, companyId: number | undefined, properties: boolean) {
-  const prefix = properties ? "/properties" : "";
-  const ledger = row.id ? `${prefix}/ledger-monthly/${row.id}` : undefined;
-  if (!row.id && row.code === "STOCK_OTW") return `${prefix}/tracking`;
-  if (!row.id && row.code === "PREPAID_RENT") {
+function reportDestination(row: PositionRow, properties: boolean) {
+  if (row.code === "STOCK_OTW") return properties ? "/properties/tracking" : "/tracking";
+  if (row.code === "PREPAID_RENT") {
     return properties ? "/properties/rentals?tab=shops" : "/erp/rental/shops";
   }
-  if (!properties && !row.id) {
-    if (row.category === "Inventory") return "/inventory?tab=by-location&view=all-stock";
-    if (row.code === "WORKER_LEDGER") return "/payroll?section=advances&tab=advances";
-  }
-  if (!companyId || !row.partyId || !Number.isSafeInteger(row.partyId) || row.partyId < 1) return ledger;
+  if (properties) return;
+  if (row.category === "Inventory") return "/inventory?tab=by-location&view=all-stock";
+  if (row.code === "WORKER_LEDGER") return "/payroll?section=advances&tab=advances";
+}
+
+function statementDestination(row: PositionRow, companyId: number | undefined, properties: boolean) {
+  if (!companyId || !row.partyId || !Number.isSafeInteger(row.partyId) || row.partyId < 1) return;
   const statement = `statementId=${row.partyId}&statementCompany=${companyId}`;
   if (row.partyKind === "supplier") {
     return properties ? `/properties/suppliers?${statement}` : `/parties?tab=suppliers&${statement}`;
   }
   if (!properties && row.partyKind === "employee") return `/payroll?section=employees&${statement}`;
-  return ledger;
+}
+
+export function positionDestination(row: PositionRow, companyId: number | undefined, properties: boolean) {
+  const report = row.id ? undefined : reportDestination(row, properties);
+  const ledger = row.id ? `${properties ? "/properties" : ""}/ledger-monthly/${row.id}` : undefined;
+  return report ?? statementDestination(row, companyId, properties) ?? ledger;
 }
 
 export function statementTarget(search: string, companyId: number | undefined) {

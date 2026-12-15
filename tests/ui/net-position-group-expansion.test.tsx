@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SidePanel } from "@/pages/netprofitdetails/NetPositionSidePanel";
+
+vi.mock("@/contexts/CompanyContext", () => ({
+  useCompany: () => ({ selectedCompany: { id: 12 } }),
+}));
 
 const accounts = [
   { id: 1, code: "CASH-1", category: "Cash", name: "Shop cash", value: 470 },
@@ -18,6 +22,39 @@ const view = () => (
 );
 
 describe("Net Position group expansion", () => {
+  it("opens the supplier statement for the active company", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      const supplier = {
+        code: "SUP",
+        category: "Suppliers",
+        name: "Example supplier",
+        value: 40,
+        partyKind: "supplier",
+        partyId: 9,
+      };
+      render(
+        <SidePanel
+          id="debts"
+          title="What We Owe"
+          side="liability"
+          total={40}
+          accounts={[supplier]}
+          formatAmount={String}
+        />
+      );
+      fireEvent.click(screen.getByTestId("button-category-suppliers"));
+      fireEvent.click(screen.getByText(supplier.name));
+      expect(open).toHaveBeenCalledWith(
+        "/parties?tab=suppliers&statementId=9&statementCompany=12",
+        "_blank",
+        "noopener"
+      );
+    } finally {
+      open.mockRestore();
+    }
+  });
+
   it("shows balances while keeping groups closed, and toggles each group separately", () => {
     const { unmount } = render(view());
     const cash = () => screen.getByTestId("button-category-cash");
