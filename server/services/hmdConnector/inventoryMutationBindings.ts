@@ -9,13 +9,20 @@ import { issueOutcome, receiptOutcome } from "../../inventoryHelperReceiptOutcom
 import { money, toDecimal } from "../../inventoryHelperCreateNegativeLayer";
 import { writeAuditEvent } from "../audit/auditService";
 import { inventoryMovementVoucherNumber } from "../accounting/perpetualInventory/inventoryMovementJournal";
+import { classifyAccountType } from "../accounting/account/accountClassification";
 import { createStockTransferTx } from "../inventory/createStockTransfer";
-import { lineValueMoved } from "../inventory/value-exact-reversal/valueExactReversal";
+import { inventoryLedgerNetTx, lineValueMoved } from "../inventory/value-exact-reversal/valueExactReversal";
 import { deleteStockTransferVoucher } from "../stock-transfer-deletion/stockTransferDeletion";
+import { deleteStockAdjustmentVoucher } from "../stockAdjustmentDeletion";
 import { createHmdContainerTrackingBindings } from "./containerTrackingBindings";
 import {
+  companies,
+  glInventoryCutovers,
   inventory,
+  ledgerAccounts,
   locations,
+  stockAdjustmentItems,
+  stockAdjustmentVouchers,
   stockItems,
   stockTransferItems,
   stockTransferVouchers,
@@ -23,6 +30,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import { applyQuickAdjustmentCoreTx, planQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
+import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 
@@ -43,6 +51,7 @@ type StockAdjustRequest = {
   businessDate: string;
   reason: string;
 };
+type AdjustmentReverseRequest = { voucherId: number; businessDate: string; reason: string };
 type BalanceEffect = {
   stockItemId: number;
   locationId: number;
@@ -162,6 +171,214 @@ async function planStockAdjustDetailed(context: unknown, companyId: number, requ
 async function planStockAdjust(context: unknown, companyId: number, request: StockAdjustRequest) {
   const planned = await planStockAdjustDetailed(context, companyId, request);
   return planned.status === "ready" ? { status: planned.status, effect: planned.effect } : planned;
+}
+
+function isProductionAdjustment(adjustmentType: string, quantity: Decimal): boolean {
+  const normalized = adjustmentType.trim().toLowerCase();
+  return normalized === "production" || (normalized === "mixed" && quantity.isPositive());
+}
+
+async function planAdjustmentReverseDetailed(
+  context: unknown,
+  companyId: number,
+  request: AdjustmentReverseRequest,
+  lock = false
+) {
+  if (request.businessDate !== new Date().toISOString().slice(0, 10)) {
+    return { status: "blocked" as const, code: "invalid_period" as const };
+  }
+  const tx = asTransaction(context);
+  const [company] = await tx
+    .select({ companyType: companies.companyType })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  if (!company || company.companyType === "supplier_partner") {
+    return { status: "blocked" as const, code: "unsupported_workflow" as const };
+  }
+
+  let voucherQuery = tx
+    .select()
+    .from(vouchers)
+    .where(and(eq(vouchers.id, request.voucherId), eq(vouchers.companyId, companyId)))
+    .limit(1);
+  if (lock) voucherQuery = voucherQuery.for("update") as typeof voucherQuery;
+  const [voucher] = await voucherQuery;
+  if (
+    !voucher ||
+    voucher.deletedAt ||
+    voucher.optional ||
+    voucherMutationBlockReason(voucher) ||
+    !["Production", "Consumption", "Mixed", "Stock Adjustment"].includes(voucher.voucherType)
+  ) {
+    return { status: "blocked" as const, code: "invalid_state" as const };
+  }
+
+  let adjustmentQuery = tx
+    .select()
+    .from(stockAdjustmentVouchers)
+    .where(eq(stockAdjustmentVouchers.voucherId, request.voucherId))
+    .limit(1);
+  if (lock) adjustmentQuery = adjustmentQuery.for("update") as typeof adjustmentQuery;
+  const [adjustment] = await adjustmentQuery;
+  if (!adjustment) return { status: "blocked" as const, code: "invalid_state" as const };
+
+  let itemQuery = tx.select().from(stockAdjustmentItems).where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
+  if (lock) itemQuery = itemQuery.for("update") as typeof itemQuery;
+  const items = (await itemQuery).sort((left, right) => left.stockItemId - right.stockItemId || left.id - right.id);
+  if (!items.length || new Set(items.map((item) => item.stockItemId)).size !== items.length) {
+    return { status: "blocked" as const, code: "invalid_state" as const };
+  }
+
+  let entryQuery = tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, request.voucherId));
+  if (lock) entryQuery = entryQuery.for("share") as typeof entryQuery;
+  const entries = await entryQuery;
+  const stock: BalanceEffect[] = [];
+  const originalStock: Array<{
+    stockItemId: number;
+    locationId: number;
+    quantityDelta: string;
+    valueDelta: string;
+  }> = [];
+  let subLedgerDelta = new Decimal(0);
+  for (const item of items) {
+    if (item.valueMoved === null) {
+      return { status: "blocked" as const, code: "unverified_valuation" as const };
+    }
+    const signedQuantity = toDecimal(item.quantity);
+    const quantity = signedQuantity.abs();
+    const value = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount });
+    if (!quantity.isPositive() || value.isNegative()) {
+      return { status: "blocked" as const, code: "invalid_state" as const };
+    }
+    let balanceQuery = tx
+      .select({ quantity: inventory.quantity, averageRate: inventory.averageRate, totalValue: inventory.totalValue })
+      .from(inventory)
+      .where(
+        and(
+          eq(inventory.companyId, companyId),
+          eq(inventory.locationId, adjustment.locationId),
+          eq(inventory.stockItemId, item.stockItemId)
+        )
+      )
+      .limit(1);
+    if (lock) balanceQuery = balanceQuery.for("update") as typeof balanceQuery;
+    const [row] = await balanceQuery;
+    const before = balance(row);
+    const production = isProductionAdjustment(adjustment.adjustmentType, signedQuantity);
+    if (production && (before.quantity.lessThan(quantity) || before.value.lessThan(value))) {
+      return { status: "blocked" as const, code: "dependent_movements" as const };
+    }
+    const quantityDelta = production ? quantity.negated() : quantity;
+    const valueDelta = production ? value.negated() : value;
+    const after = { newQty: before.quantity.plus(quantityDelta), newValue: before.value.plus(valueDelta) };
+    stock.push(effectRow(item.stockItemId, adjustment.locationId, before, after));
+    originalStock.push({
+      stockItemId: item.stockItemId,
+      locationId: adjustment.locationId,
+      quantityDelta: quantityDelta.negated().toFixed(3),
+      valueDelta: valueDelta.negated().toFixed(2),
+    });
+    subLedgerDelta = subLedgerDelta.plus(valueDelta);
+  }
+
+  const ledgerBefore = await inventoryLedgerNetTx(tx, companyId, [request.voucherId]);
+  const residual = subLedgerDelta.plus(ledgerBefore).toDecimalPlaces(2);
+  const sourceRevision = revision({
+    companyId,
+    request,
+    voucher,
+    adjustment,
+    items,
+    entries,
+    stock,
+    originalStock,
+    ledgerBefore: ledgerBefore.toFixed(2),
+    residual: residual.toFixed(2),
+  });
+  const retiredRevision = revision({ voucherId: request.voucherId, sourceRevision });
+  const journals: Array<{
+    voucherKey: string;
+    accountId: number;
+    side: "debit" | "credit";
+    amount: string;
+  }> = [];
+  if (!residual.isZero()) {
+    let cutoverQuery = tx
+      .select({ status: glInventoryCutovers.status, effectiveFrom: glInventoryCutovers.effectiveFrom })
+      .from(glInventoryCutovers)
+      .where(eq(glInventoryCutovers.companyId, companyId))
+      .limit(1);
+    if (lock) cutoverQuery = cutoverQuery.for("share") as typeof cutoverQuery;
+    const [cutover] = await cutoverQuery;
+    if (cutover?.status === "ACTIVE" && request.businessDate >= cutover.effectiveFrom) {
+      let accountQuery = tx
+        .select({
+          id: ledgerAccounts.id,
+          code: ledgerAccounts.code,
+          accountType: ledgerAccounts.accountType,
+          subType: ledgerAccounts.subType,
+        })
+        .from(ledgerAccounts)
+        .where(
+          and(
+            eq(ledgerAccounts.companyId, companyId),
+            inArray(ledgerAccounts.code, ["INVENTORY", "INVENTORY_ADJUSTMENT"]),
+            isNull(ledgerAccounts.deletedAt)
+          )
+        );
+      if (lock) accountQuery = accountQuery.for("share") as typeof accountQuery;
+      const accounts = await accountQuery;
+      const inventoryAccount = accounts.find((account) => account.code === "INVENTORY");
+      const adjustmentAccount = accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT");
+      if (
+        !inventoryAccount ||
+        !adjustmentAccount ||
+        classifyAccountType(inventoryAccount.accountType, inventoryAccount.subType) !== "asset"
+      ) {
+        return { status: "blocked" as const, code: "invalid_account" as const };
+      }
+      const voucherKey = inventoryMovementVoucherNumber({
+        companyId,
+        sourceType: "stock-adjustment-delete",
+        sourceId: request.voucherId,
+      });
+      journals.push(
+        {
+          voucherKey,
+          accountId: inventoryAccount.id,
+          side: residual.isPositive() ? "debit" : "credit",
+          amount: residual.abs().toFixed(2),
+        },
+        {
+          voucherKey,
+          accountId: adjustmentAccount.id,
+          side: residual.isPositive() ? "credit" : "debit",
+          amount: residual.abs().toFixed(2),
+        }
+      );
+    }
+  }
+
+  stock.sort((left, right) => left.stockItemId - right.stockItemId || left.locationId - right.locationId);
+  originalStock.sort((left, right) => left.stockItemId - right.stockItemId || left.locationId - right.locationId);
+  return {
+    status: "ready" as const,
+    effect: {
+      companyId,
+      revision: revision({ sourceRevision, retiredRevision, journals, kind: "stock-adjustment-reverse" }),
+      sourceRevision,
+      stock,
+      originalStock,
+      journals,
+      retirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
+      originalRetirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
+    },
+  };
+}
+
+async function planAdjustmentReverse(context: unknown, companyId: number, request: AdjustmentReverseRequest) {
+  return planAdjustmentReverseDetailed(context, companyId, request);
 }
 
 async function planTransfer(context: unknown, companyId: number, request: TransferRequest, lock = false) {
@@ -421,7 +638,7 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
           const actual = actualJournals
             .map((row) => ({
               voucherKey: row.voucherKey,
-              accountId: row.accountId,
+              accountId: Number(row.accountId),
               side: toDecimal(row.debit).greaterThan(0) ? "debit" : "credit",
               amount: money(toDecimal(row.debit).plus(toDecimal(row.credit))).toFixed(2),
             }))
@@ -446,6 +663,114 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
           tx
         );
         return { receiptId: `stock-adjust-${applied.movementId}` };
+      },
+    }),
+    Object.freeze({
+      key: "adjustment_reverse",
+      reviewId: `erp-stock-adjustment-reverse-${input.erpCommit.slice(0, 12)}`,
+      authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
+        authorizeMutation(context, actor, companyId),
+      plan: (context: unknown, _actor: ConnectorActor, companyId: number, request: AdjustmentReverseRequest) =>
+        planAdjustmentReverse(context, companyId, request),
+      async applyTx(
+        context: unknown,
+        actor: ConnectorActor,
+        companyId: number,
+        plan: { request: AdjustmentReverseRequest; effect: unknown },
+        idempotencyKey: string
+      ) {
+        if (!(await authorizeMutation(context, actor, companyId))) throw new Error("HMD access revoked");
+        const locked = await planAdjustmentReverseDetailed(context, companyId, plan.request, true);
+        if (locked.status !== "ready" || !sameEffect(locked.effect, plan.effect)) {
+          throw new Error("HMD approved plan changed");
+        }
+        const tx = asTransaction(context);
+        const deleted = await deleteStockAdjustmentVoucher(
+          { companyId, voucherId: plan.request.voucherId },
+          async (auditTx, result) => {
+            if (result.replayed) return;
+            await writeAuditEvent(
+              {
+                userId: actor.employeeId,
+                username: "hmd-connector",
+                companyId,
+                action: "reverse",
+                tableName: "hmd_stock_adjustment_reversal",
+                recordId: plan.request.voucherId,
+                recordIdentifier: idempotencyKey,
+                reason: plan.request.reason,
+                changes: { approvedEffect: { new: plan.effect } },
+              },
+              auditTx
+            );
+          },
+          tx
+        );
+        if (deleted.replayed || !deleted.voucher.deletedAt) {
+          throw new Error("HMD stock adjustment reversal did not retire its voucher");
+        }
+        const expectedRows = locked.effect.stock;
+        const current = new Map(
+          (
+            await tx
+              .select({
+                locationId: inventory.locationId,
+                stockItemId: inventory.stockItemId,
+                quantity: inventory.quantity,
+                totalValue: inventory.totalValue,
+              })
+              .from(inventory)
+              .where(
+                and(
+                  eq(inventory.companyId, companyId),
+                  inArray(inventory.locationId, [...new Set(expectedRows.map((row) => row.locationId))]),
+                  inArray(inventory.stockItemId, [...new Set(expectedRows.map((row) => row.stockItemId))])
+                )
+              )
+          ).map((row) => [`${row.stockItemId}:${row.locationId}`, row])
+        );
+        for (const expected of expectedRows) {
+          const row = current.get(`${expected.stockItemId}:${expected.locationId}`);
+          if (
+            !row ||
+            toDecimal(row.quantity).toFixed(3) !== expected.afterQuantity ||
+            money(toDecimal(row.totalValue)).toFixed(2) !== expected.afterValue
+          ) {
+            throw new Error("HMD stock adjustment reversal read-back mismatch");
+          }
+        }
+        const [remainingAdjustment] = await tx
+          .select({ id: stockAdjustmentVouchers.id })
+          .from(stockAdjustmentVouchers)
+          .where(eq(stockAdjustmentVouchers.voucherId, plan.request.voucherId))
+          .limit(1);
+        if (remainingAdjustment) throw new Error("HMD stock adjustment lifecycle was not retired");
+        const expectedJournals = locked.effect.journals;
+        if (expectedJournals.length) {
+          const actualJournals = await tx
+            .select({
+              voucherKey: vouchers.voucherNumber,
+              accountId: voucherEntries.ledgerAccountId,
+              debit: voucherEntries.debitAmount,
+              credit: voucherEntries.creditAmount,
+            })
+            .from(voucherEntries)
+            .innerJoin(vouchers, eq(vouchers.id, voucherEntries.voucherId))
+            .where(and(eq(vouchers.companyId, companyId), eq(vouchers.voucherNumber, expectedJournals[0].voucherKey)));
+          const actual = actualJournals
+            .map((row) => ({
+              voucherKey: row.voucherKey,
+              accountId: Number(row.accountId),
+              side: toDecimal(row.debit).greaterThan(0) ? "debit" : "credit",
+              amount: money(toDecimal(row.debit).plus(toDecimal(row.credit))).toFixed(2),
+            }))
+            .sort((left, right) => left.accountId - right.accountId);
+          const expected = [...expectedJournals].sort((left, right) => left.accountId - right.accountId);
+          if (!sameEffect(actual, expected)) {
+            throw new Error("HMD stock adjustment reversal journal read-back mismatch");
+          }
+        }
+        return { receiptId: `stock-adjustment-reverse-${plan.request.voucherId}` };
       },
     }),
     Object.freeze({
