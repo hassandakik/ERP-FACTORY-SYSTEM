@@ -84,122 +84,12 @@ export function ContainerErpHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          {!m.isPropertiesContainer && !m.linkedTrade && m.isDeveloper && m.canChangeExistingRecords && (
-            <>
-              <DropdownMenuItem
-                onClick={() => m.syncVoucherMutation.mutate()}
-                disabled={m.syncVoucherMutation.isPending}
-                data-testid="button-sync-voucher"
-              >
-                <RefreshCw className="w-4 h-4 me-2" />
-                {m.syncVoucherMutation.isPending ? "Syncing..." : "Sync Supplier Balance"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          <DropdownMenuItem
-            onClick={() =>
-              m.setLocation(
-                `${m.backUrl.startsWith("/properties") ? "/properties" : ""}/containers/${m.containerId}/verification`
-              )
-            }
-            data-testid="button-verify-container"
-          >
-            <FileText className="w-4 h-4 me-2" />
-            Verify
-          </DropdownMenuItem>
-          {!m.isPropertiesContainer &&
-            (!m.linkedTrade ||
-              (m.linkedTrade.destinationView && m.linkedTrade.saleAvailable && v.container.status === "OFFLOADED")) &&
-            !m.containerSale &&
-            m.canCreate("POST", "/api/container-sales") && (
-              <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
-                <HandCoins className="w-4 h-4 me-2" />
-                Sell Container
-              </DropdownMenuItem>
-            )}
-          {!m.isPropertiesContainer &&
-            m.canChangeExistingRecords &&
-            (m.linkedTrade ? v.container.status === "OTW" : v.container.status !== "OFFLOADED") && (
-              <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
-                <Truck className="w-4 h-4 me-2" />
-                Offload Container
-              </DropdownMenuItem>
-            )}
-          {!m.isPropertiesContainer &&
-            m.linkedTrade?.destinationView &&
-            m.linkedTrade.correctionAvailable &&
-            m.canChangeExistingRecords &&
-            v.container.status === "OFFLOADED" && (
-              <DropdownMenuItem
-                onClick={() => m.setShowOffloadDialog(true)}
-                data-testid="button-correct-linked-offload"
-              >
-                <Edit className="w-4 h-4 me-2" /> Edit / Reverse Linked Offload
-              </DropdownMenuItem>
-            )}
-          {!m.isPropertiesContainer &&
-            !m.linkedTrade &&
-            m.canChangeExistingRecords &&
-            v.container.status === "OFFLOADED" && (
-              <>
-                <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
-                  <Edit className="w-4 h-4 me-2" />
-                  Edit Offload
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    m.setPendingDelete(() => () => m.reverseOffloadMutation.mutate(parseInt(m.containerId ?? "")))
-                  }
-                  disabled={m.reverseOffloadMutation.isPending}
-                  data-testid="button-reverse-offload"
-                >
-                  <RotateCcw className="w-4 h-4 me-2" />
-                  Reverse Offload
-                </DropdownMenuItem>
-              </>
-            )}
+          <ContainerActionsMenuItems m={m} v={v} />
         </DropdownMenuContent>
       </DropdownMenu>
 
       {/* Export dropdown */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="gap-2" data-testid="button-export-dropdown">
-            <Download className="w-4 h-4" />
-            Export
-            <ChevronDown className="w-4 h-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onClick={voidAsync(m.handleExportContainer)} data-testid="button-export-excel">
-            <Download className="w-4 h-4 me-2" />
-            Full Export
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={voidAsync(m.handleExportContainerNoCost)} data-testid="button-export-no-cost">
-            <Download className="w-4 h-4 me-2" />
-            No Cost / Freight Export
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={voidAsync(m.handlePrint)} data-testid="button-export-pdf">
-            <Printer className="w-4 h-4 me-2" />
-            Export PDF
-          </DropdownMenuItem>
-          {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && <DropdownMenuSeparator />}
-          {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
-            <DropdownMenuItem
-              onClick={() => {
-                m.setPriceImportPreview(null);
-                m.setPriceImportError(null);
-                m.setShowPriceImportDialog(true);
-              }}
-              data-testid="button-import-pricing"
-            >
-              <Upload className="w-4 h-4 me-2" />
-              Import Pricing (Excel)
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ContainerExportMenu m={m} />
 
       {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
         <Button
@@ -215,5 +105,150 @@ export function ContainerErpHeader({
         </Button>
       )}
     </PageHeader>
+  );
+}
+
+type HeaderProps = { m: ContainerDetailErpViewModel; v: ContainerErpView };
+
+function canSellContainer({ m, v }: HeaderProps) {
+  return (
+    !m.isPropertiesContainer &&
+    (!m.linkedTrade ||
+      (m.linkedTrade.destinationView && m.linkedTrade.saleAvailable && v.container.status === "OFFLOADED")) &&
+    !m.containerSale &&
+    m.canCreate("POST", "/api/container-sales")
+  );
+}
+
+function canCorrectLinkedOffload({ m, v }: HeaderProps) {
+  return (
+    !m.isPropertiesContainer &&
+    m.linkedTrade?.destinationView &&
+    m.linkedTrade.correctionAvailable &&
+    m.canChangeExistingRecords &&
+    v.container.status === "OFFLOADED"
+  );
+}
+
+function containerActionVisibility({ m, v }: HeaderProps) {
+  const ownsLegacyActions = !m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords;
+  return {
+    syncVoucher: !m.isPropertiesContainer && !m.linkedTrade && m.isDeveloper && m.canChangeExistingRecords,
+    sell: canSellContainer({ m, v }),
+    offload:
+      !m.isPropertiesContainer &&
+      m.canChangeExistingRecords &&
+      (m.linkedTrade ? v.container.status === "OTW" : v.container.status !== "OFFLOADED"),
+    correctLinked: canCorrectLinkedOffload({ m, v }),
+    editOffload: ownsLegacyActions && v.container.status === "OFFLOADED",
+  };
+}
+
+function ContainerActionsMenuItems({ m, v }: HeaderProps) {
+  const vis = containerActionVisibility({ m, v });
+  return (
+    <>
+      {vis.syncVoucher && (
+        <>
+          <DropdownMenuItem
+            onClick={() => m.syncVoucherMutation.mutate()}
+            disabled={m.syncVoucherMutation.isPending}
+            data-testid="button-sync-voucher"
+          >
+            <RefreshCw className="w-4 h-4 me-2" />
+            {m.syncVoucherMutation.isPending ? "Syncing..." : "Sync Supplier Balance"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
+      <DropdownMenuItem
+        onClick={() =>
+          m.setLocation(
+            `${m.backUrl.startsWith("/properties") ? "/properties" : ""}/containers/${m.containerId}/verification`
+          )
+        }
+        data-testid="button-verify-container"
+      >
+        <FileText className="w-4 h-4 me-2" />
+        Verify
+      </DropdownMenuItem>
+      {vis.sell && (
+        <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
+          <HandCoins className="w-4 h-4 me-2" />
+          Sell Container
+        </DropdownMenuItem>
+      )}
+      {vis.offload && (
+        <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
+          <Truck className="w-4 h-4 me-2" />
+          Offload Container
+        </DropdownMenuItem>
+      )}
+      {vis.correctLinked && (
+        <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-correct-linked-offload">
+          <Edit className="w-4 h-4 me-2" /> Edit / Reverse Linked Offload
+        </DropdownMenuItem>
+      )}
+      {vis.editOffload && (
+        <>
+          <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
+            <Edit className="w-4 h-4 me-2" />
+            Edit Offload
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() =>
+              m.setPendingDelete(() => () => m.reverseOffloadMutation.mutate(parseInt(m.containerId ?? "")))
+            }
+            disabled={m.reverseOffloadMutation.isPending}
+            data-testid="button-reverse-offload"
+          >
+            <RotateCcw className="w-4 h-4 me-2" />
+            Reverse Offload
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+}
+
+function ContainerExportMenu({ m }: { m: ContainerDetailErpViewModel }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="gap-2" data-testid="button-export-dropdown">
+          <Download className="w-4 h-4" />
+          Export
+          <ChevronDown className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem onClick={voidAsync(m.handleExportContainer)} data-testid="button-export-excel">
+          <Download className="w-4 h-4 me-2" />
+          Full Export
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={voidAsync(m.handleExportContainerNoCost)} data-testid="button-export-no-cost">
+          <Download className="w-4 h-4 me-2" />
+          No Cost / Freight Export
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={voidAsync(m.handlePrint)} data-testid="button-export-pdf">
+          <Printer className="w-4 h-4 me-2" />
+          Export PDF
+        </DropdownMenuItem>
+        {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && <DropdownMenuSeparator />}
+        {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
+          <DropdownMenuItem
+            onClick={() => {
+              m.setPriceImportPreview(null);
+              m.setPriceImportError(null);
+              m.setShowPriceImportDialog(true);
+            }}
+            data-testid="button-import-pricing"
+          >
+            <Upload className="w-4 h-4 me-2" />
+            Import Pricing (Excel)
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

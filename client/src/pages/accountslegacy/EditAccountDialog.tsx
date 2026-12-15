@@ -22,6 +22,7 @@ import { EditAccountOpeningBalanceFields } from "./EditAccountOpeningBalanceFiel
 import { EditAccountParentGroupField } from "./EditAccountParentGroupField";
 import { EditAccountDialogActions } from "./EditAccountDialogActions";
 import { voidAsync } from "@/lib/voidAsync";
+import type { UpdateLedgerAccount } from "@shared/schema";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -60,6 +61,24 @@ const SUB_TYPE_OPTIONS: Record<string, string[]> = {
 
 const SUB_TYPE_PARENTS = ["Income", "Expense", "Liability", "Asset"];
 
+type EditAccountValues = Omit<UpdateLedgerAccount, "id" | "companyId">;
+
+// The directory may contain normalized display metadata or a legacy
+// group assignment. A name edit must not resubmit any of that.
+function changedAccountFields(
+  data: EditAccountValues,
+  dirtyFields: AccountsLegacyModel["editForm"]["formState"]["dirtyFields"]
+): Partial<EditAccountValues> {
+  const changed: Partial<EditAccountValues> = Object.fromEntries(
+    Object.entries(data).filter(([key]) => dirtyFields[key as keyof EditAccountValues])
+  );
+  if ("openingBalance" in changed || "openingBalanceSide" in changed) {
+    changed.openingBalance = data.openingBalance;
+    changed.openingBalanceSide = data.openingBalanceSide;
+  }
+  return changed;
+}
+
 export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
   const { editForm, alterSelectedAccount, alterAccountType, updateLedgerMutation, deleteLedgerMutation } = model;
   const { dirtyFields } = editForm.formState;
@@ -90,15 +109,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
               <form
                 onSubmit={voidAsync(
                   editForm.handleSubmit((data) => {
-                    // The directory may contain normalized display metadata or a legacy
-                    // group assignment. A name edit must not resubmit any of that.
-                    const changed: Partial<typeof data> = Object.fromEntries(
-                      Object.entries(data).filter(([key]) => dirtyFields[key as keyof typeof data])
-                    );
-                    if ("openingBalance" in changed || "openingBalanceSide" in changed) {
-                      changed.openingBalance = data.openingBalance;
-                      changed.openingBalanceSide = data.openingBalanceSide;
-                    }
+                    const changed = changedAccountFields(data, dirtyFields);
                     if (Object.keys(changed).length === 0) {
                       model.closeEditAccountDialog();
                       return;

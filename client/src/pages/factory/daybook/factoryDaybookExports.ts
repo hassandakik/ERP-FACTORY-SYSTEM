@@ -126,6 +126,15 @@ type DetailRow = {
   Credit: number | "";
 };
 
+function groupDetailRowsByType(detailedData: DetailRow[]) {
+  const dataByType: Record<string, DetailRow[]> = {};
+  for (const row of detailedData) {
+    if (!dataByType[row.Type]) dataByType[row.Type] = [];
+    dataByType[row.Type].push(row);
+  }
+  return dataByType;
+}
+
 /**
  * Detailed export: voucher-backed entries are expanded into their debit/credit
  * lines (one sheet per transaction type). Incomplete voucher evidence fails
@@ -166,11 +175,7 @@ export async function exportFactoryDaybookDetailed(
     detailedData.push({ ...baseRow, "Account Name": "", Debit: "", Credit: "" });
   }
 
-  const dataByType: Record<string, DetailRow[]> = {};
-  for (const row of detailedData) {
-    if (!dataByType[row.Type]) dataByType[row.Type] = [];
-    dataByType[row.Type].push(row);
-  }
+  const dataByType = groupDetailRowsByType(detailedData);
   const sheets = Object.keys(dataByType)
     .sort()
     .map((type) => ({

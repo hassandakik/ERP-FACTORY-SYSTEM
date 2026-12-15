@@ -1,18 +1,7 @@
 import { useState } from "react";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { PageHeader } from "@/components/PageHeader";
-import {
-  Plus,
-  Package,
-  Upload,
-  Download,
-  ChevronDown,
-  Layers3,
-  Archive,
-  Tags,
-  FileSpreadsheet,
-  Palette,
-} from "lucide-react";
+import { Plus, Package, ChevronDown, Layers3, Archive, Tags, Palette } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +19,7 @@ import { BaleProductsDialog1 } from "./components/BaleProductsDialog1";
 import { BaleProductsDialog2 } from "./components/BaleProductsDialog2";
 import { BaleProductsView1 } from "./components/BaleProductsView1";
 import { BaleProductsCategoryManager } from "./BaleProductsCategoryManager";
+import { BaleProductsOrderSheetMenuItems } from "./BaleProductsOrderSheetMenuItems";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -75,10 +65,6 @@ export function BaleProductsContent({
     createCategoryMutation,
     updateCategoryMutation,
     deleteCategoryMutation,
-    handleExportExcel,
-    handleExportNoPrices,
-    handleExportSources,
-    handleDownloadTemplate,
     handleFileSelect,
     canChangeExistingRecords,
     canCreate,
@@ -116,41 +102,7 @@ export function BaleProductsContent({
               {showCategories ? "Hide Categories" : "Manage Categories"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Make Your Order</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={voidAsync(() => handleExportExcel("selling"))}
-              data-testid="menu-export-selling-price"
-            >
-              <FileSpreadsheet className="h-4 w-4 me-2" />
-              Selling Price
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={voidAsync(() => handleExportExcel("production"))}
-              data-testid="menu-export-production-price"
-            >
-              <FileSpreadsheet className="h-4 w-4 me-2" />
-              Production Price
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={voidAsync(handleExportNoPrices)} data-testid="menu-export-no-prices">
-              <FileSpreadsheet className="h-4 w-4 me-2" />
-              No Prices
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Import / Template</DropdownMenuLabel>
-            <DropdownMenuItem onClick={voidAsync(handleExportSources)} data-testid="menu-export-product-sources">
-              <FileSpreadsheet className="h-4 w-4 me-2" />
-              Export Product Sources
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={voidAsync(handleDownloadTemplate)} data-testid="menu-download-template">
-              <Download className="h-4 w-4 me-2" />
-              Download Template
-            </DropdownMenuItem>
-            {canChangeExistingRecords && (
-              <DropdownMenuItem onClick={() => fileInputRef.current?.click()} data-testid="menu-import-excel">
-                <Upload className="h-4 w-4 me-2" />
-                Import Excel
-              </DropdownMenuItem>
-            )}
+            <BaleProductsOrderSheetMenuItems model={model} />
           </DropdownMenuContent>
         </DropdownMenu>
       )}

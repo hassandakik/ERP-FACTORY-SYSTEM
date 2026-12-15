@@ -14,6 +14,30 @@ import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
 import { voidAsync } from "@/lib/voidAsync";
 
+type OfflinePrepReadiness = NonNullable<ReturnType<typeof useOfflinePrepPanelState>["readiness"]>;
+
+function LastPreparedInfo({
+  readiness,
+  preparedAt,
+}: {
+  readiness: OfflinePrepReadiness;
+  preparedAt: NonNullable<OfflinePrepReadiness["preparedAt"]>;
+}) {
+  return (
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Clock className="h-3.5 w-3.5" />
+      <span>
+        Last prepared: <span className="text-foreground font-medium">{formatRelativeTime(preparedAt)}</span>
+      </span>
+      {readiness.completedDatasets > 0 && (
+        <span className="text-muted-foreground">
+          · {readiness.completedDatasets}/{readiness.totalDatasets} datasets
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
   const {
@@ -48,18 +72,7 @@ export function OfflinePrepPanelContent() {
 
       {/* Last prepared info */}
       {readiness && readiness.preparedAt && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" />
-          <span>
-            Last prepared:{" "}
-            <span className="text-foreground font-medium">{formatRelativeTime(readiness.preparedAt)}</span>
-          </span>
-          {readiness.completedDatasets > 0 && (
-            <span className="text-muted-foreground">
-              · {readiness.completedDatasets}/{readiness.totalDatasets} datasets
-            </span>
-          )}
-        </div>
+        <LastPreparedInfo readiness={readiness} preparedAt={readiness.preparedAt} />
       )}
 
       {/* Pack status grid (show after first prep) */}

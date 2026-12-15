@@ -9,6 +9,38 @@ import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { ContainerReportFilters } from "./ContainerReportFilters";
 import { ContainerReportCostSummary } from "./ContainerReportCostSummary";
 
+interface SupplierContainerGroup {
+  supplierId: number;
+  supplierName: string;
+  containers: ReportContainer[];
+  grandTotal: number;
+  offloadingCharges: number;
+  totalContainerCost: number;
+}
+
+function groupContainersBySupplier(visibleContainers: ReportContainer[]): SupplierContainerGroup[] {
+  const supplierMap = new Map<number, SupplierContainerGroup>();
+  for (const c of visibleContainers) {
+    let g = supplierMap.get(c.supplierId);
+    if (!g) {
+      g = {
+        supplierId: c.supplierId,
+        supplierName: c.supplierName,
+        containers: [],
+        grandTotal: 0,
+        offloadingCharges: 0,
+        totalContainerCost: 0,
+      };
+      supplierMap.set(c.supplierId, g);
+    }
+    g.containers.push(c);
+    g.grandTotal += parseFloat(c.grandTotal || "0");
+    g.offloadingCharges += parseFloat(c.offloadingCharges || "0");
+    g.totalContainerCost += parseFloat(c.totalContainerCost || "0");
+  }
+  return Array.from(supplierMap.values()).sort((a, b) => a.supplierName.localeCompare(b.supplierName));
+}
+
 export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const {
     activeSection,
@@ -70,38 +102,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
                   : containerData.containers.filter((c) => reportSupplierIds.includes(c.supplierId));
 
               // Group by supplierId, sorted alphabetically; within each group sort by date DESC
-              const supplierMap = new Map<
-                number,
-                {
-                  supplierId: number;
-                  supplierName: string;
-                  containers: ReportContainer[];
-                  grandTotal: number;
-                  offloadingCharges: number;
-                  totalContainerCost: number;
-                }
-              >();
-              for (const c of visibleContainers) {
-                let g = supplierMap.get(c.supplierId);
-                if (!g) {
-                  g = {
-                    supplierId: c.supplierId,
-                    supplierName: c.supplierName,
-                    containers: [],
-                    grandTotal: 0,
-                    offloadingCharges: 0,
-                    totalContainerCost: 0,
-                  };
-                  supplierMap.set(c.supplierId, g);
-                }
-                g.containers.push(c);
-                g.grandTotal += parseFloat(c.grandTotal || "0");
-                g.offloadingCharges += parseFloat(c.offloadingCharges || "0");
-                g.totalContainerCost += parseFloat(c.totalContainerCost || "0");
-              }
-              const supplierGroups = Array.from(supplierMap.values()).sort((a, b) =>
-                a.supplierName.localeCompare(b.supplierName)
-              );
+              const supplierGroups = groupContainersBySupplier(visibleContainers);
               for (const g of supplierGroups) {
                 g.containers.sort((a, b) => getDate(b).localeCompare(getDate(a)));
               }

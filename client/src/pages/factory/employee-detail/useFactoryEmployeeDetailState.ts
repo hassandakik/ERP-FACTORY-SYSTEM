@@ -1,11 +1,9 @@
 // Extracted from ./FactoryEmployeeDetail.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
-import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useFactoryEmployeeDetailData } from "./useFactoryEmployeeDetailData";
-import { API } from "@/lib/api/endpoints";
+import { invalidateFactoryEmployee, invalidateFactoryEmployeeWithStatement } from "./factoryEmployeeDetailQueries";
 
 export function useFactoryEmployeeDetailState() {
   const factoryEmployeeDetailData = useFactoryEmployeeDetailData();
@@ -72,12 +70,7 @@ export function useFactoryEmployeeDetailState() {
       return res.json();
     },
     onSuccess: (data) => {
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
-      });
+      invalidateFactoryEmployee(selectedCompany?.id, employeeId);
       toast({ title: "Balance recalculated", description: `New balance: $${data.newBalance?.toFixed(2)}` });
     },
     onError: (e: ClientErrorLike) => {
@@ -102,15 +95,7 @@ export function useFactoryEmployeeDetailState() {
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
-      });
+      invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
       toast({ title: "Deposit recorded" });
       setDepositOpen(false);
       setDepositAmount("");
@@ -139,15 +124,7 @@ export function useFactoryEmployeeDetailState() {
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
-      });
+      invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
       toast({ title: "Withdrawal recorded" });
       setWithdrawOpen(false);
       setWithdrawAmount("");

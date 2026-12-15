@@ -36,6 +36,23 @@ function parseSavedCompanyId(value: string | null): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+/**
+ * A switch notification may have rejected requests behind the fence. A
+ * rejected read normally retries by itself, but the query library holds
+ * retries while the tab is in the background, which left a background tab
+ * on the loading screen until it was opened. Restart only the mounted
+ * company queries that failed or are held; never repeat mutations or
+ * refetch every page.
+ */
+function restartStalledCompanySessionQueries() {
+  void queryClient.invalidateQueries({
+    predicate: (query) =>
+      (query.state.status === "error" || query.state.fetchStatus === "paused") &&
+      isCompanySessionQueryKey(query.queryKey),
+    refetchType: "active",
+  });
+}
+
 export function CompanyProvider({ children }: { children: ReactNode }) {
   const companySelectionState = useCompanySelectionState();
   const {
@@ -165,18 +182,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     setShowResumeVerificationCover(false);
     resumeCompanyCacheScope();
     setExternalSessionState("idle");
-    // A switch notification may have rejected requests behind the fence. A
-    // rejected read normally retries by itself, but the query library holds
-    // retries while the tab is in the background, which left a background tab
-    // on the loading screen until it was opened. Restart only the mounted
-    // company queries that failed or are held; never repeat mutations or
-    // refetch every page.
-    void queryClient.invalidateQueries({
-      predicate: (query) =>
-        (query.state.status === "error" || query.state.fetchStatus === "paused") &&
-        isCompanySessionQueryKey(query.queryKey),
-      refetchType: "active",
-    });
+    restartStalledCompanySessionQueries();
   }, [setExternalSessionState, setShowResumeVerificationCover]);
   const rememberExternalSessionRevision = useCallback((companyId: number, revision?: string | null) => {
     rememberVerifiedServerCompanyRevision(companyId, revision);

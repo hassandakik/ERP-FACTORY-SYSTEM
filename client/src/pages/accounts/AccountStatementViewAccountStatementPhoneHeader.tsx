@@ -9,6 +9,34 @@ import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { voidAsync } from "@/lib/voidAsync";
 
+type StatementBalanceProps = Pick<
+  ReturnType<typeof useAccountStatementViewState>,
+  "balSide" | "displayClosingBalance" | "formatAmount" | "nativeWallet" | "showNativeBalance"
+>;
+
+function PhoneStatementBalance({
+  balSide,
+  displayClosingBalance,
+  formatAmount,
+  nativeWallet,
+  showNativeBalance,
+}: StatementBalanceProps) {
+  return showNativeBalance && nativeWallet ? (
+    <div className="mt-2">
+      <FxAgentNativeBalance wallet={nativeWallet} compact />
+    </div>
+  ) : (
+    <p
+      className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${drCrClass(balSide(displayClosingBalance))}`}
+      dir="ltr"
+      style={{ textAlign: "start" }}
+    >
+      {formatAmount(Math.abs(displayClosingBalance))}
+      <span className="ms-1 text-sm font-normal opacity-70">{balSide(displayClosingBalance)}</span>
+    </p>
+  );
+}
+
 export function AccountStatementViewAccountStatementPhoneHeader({
   appMode,
   balSide,
@@ -161,21 +189,15 @@ export function AccountStatementViewAccountStatementPhoneHeader({
             ]}
           />
         </div>
-        {!hideBalances &&
-          (showNativeBalance && nativeWallet ? (
-            <div className="mt-2">
-              <FxAgentNativeBalance wallet={nativeWallet} compact />
-            </div>
-          ) : (
-            <p
-              className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${drCrClass(balSide(displayClosingBalance))}`}
-              dir="ltr"
-              style={{ textAlign: "start" }}
-            >
-              {formatAmount(Math.abs(displayClosingBalance))}
-              <span className="ms-1 text-sm font-normal opacity-70">{balSide(displayClosingBalance)}</span>
-            </p>
-          ))}
+        {!hideBalances && (
+          <PhoneStatementBalance
+            balSide={balSide}
+            displayClosingBalance={displayClosingBalance}
+            formatAmount={formatAmount}
+            nativeWallet={nativeWallet}
+            showNativeBalance={showNativeBalance}
+          />
+        )}
         {/* The everyday actions stay one tap away; exports in other languages, WhatsApp
                 settings and deleted-voucher controls remain in the Actions menu. */}
         <div className="mt-3 grid grid-cols-2 gap-2 *:min-h-11" data-testid="account-statement-phone-actions">

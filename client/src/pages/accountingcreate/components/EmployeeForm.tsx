@@ -14,6 +14,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
 import { voidAsync } from "@/lib/voidAsync";
 
+const EMPLOYEE_FORM_DESCRIPTION =
+  "Save employee details and choose whether they work in the warehouse or on the shop floor.";
+
 export // Employee Form Component
 function EmployeeForm({
   form,
@@ -27,11 +30,7 @@ function EmployeeForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell
-      icon={Users}
-      title="New employee"
-      description="Save employee details and choose whether they work in the warehouse or on the shop floor."
-    >
+    <CreateFormShell icon={Users} title="New employee" description={EMPLOYEE_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate

@@ -23,6 +23,32 @@ import { FormButtons } from "./FormButtons";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 
+const LEDGER_ACCOUNT_FORM_DESCRIPTION =
+  "Create an account with the correct type, grouping, and optional opening balance.";
+
+// Get available subtypes based on account type
+function subTypesFor(accountType: string | undefined) {
+  switch (accountType) {
+    case "Income":
+      return ["Direct Income", "Indirect Income"];
+    case "Expense":
+      return ["Direct Expense", "Indirect Expense"];
+    case "Liability":
+      return ["Current Liability", "Long-term Liability", "Loans Payable", "Output Tax", "Tax Payable"];
+    case "Asset":
+      return ["Current Asset", "Fixed Asset", "Input Tax", "Tax Receivable"];
+    default:
+      return [];
+  }
+}
+
+async function fetchLedgerAccountOptions(companyId: number | undefined): Promise<LedgerAccountOption[]> {
+  const url = companyId ? `/api/ledger-accounts?companyId=${companyId}` : API.ledgerAccounts.list.path;
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to fetch accounts");
+  return res.json();
+}
+
 export // Ledger Account Form Component
 function LedgerAccountForm({
   form,
@@ -38,35 +64,12 @@ function LedgerAccountForm({
   const { selectedCompany } = useCompany();
   const accountType = form.watch("accountType");
   const openingBalance = form.watch("openingBalance");
-  // Get available subtypes based on account type
-  const getSubTypes = () => {
-    switch (accountType) {
-      case "Income":
-        return ["Direct Income", "Indirect Income"];
-      case "Expense":
-        return ["Direct Expense", "Indirect Expense"];
-      case "Liability":
-        return ["Current Liability", "Long-term Liability", "Loans Payable", "Output Tax", "Tax Payable"];
-      case "Asset":
-        return ["Current Asset", "Fixed Asset", "Input Tax", "Tax Receivable"];
-      default:
-        return [];
-    }
-  };
-
-  const subTypes = getSubTypes();
+  const subTypes = subTypesFor(accountType);
 
   // Fetch Group accounts for the Parent Group combobox
   const { data: allLedgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
     queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
-    queryFn: async () => {
-      const url = selectedCompany?.id
-        ? `/api/ledger-accounts?companyId=${selectedCompany.id}`
-        : API.ledgerAccounts.list.path;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch accounts");
-      return res.json();
-    },
+    queryFn: () => fetchLedgerAccountOptions(selectedCompany?.id),
     enabled: !!selectedCompany,
   });
 
@@ -74,11 +77,7 @@ function LedgerAccountForm({
   const [parentGroupOpen, setParentGroupOpen] = useState(false);
 
   return (
-    <CreateFormShell
-      icon={BookOpen}
-      title="New ledger account"
-      description="Create an account with the correct type, grouping, and optional opening balance."
-    >
+    <CreateFormShell icon={BookOpen} title="New ledger account" description={LEDGER_ACCOUNT_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate

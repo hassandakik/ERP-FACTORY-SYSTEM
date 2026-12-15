@@ -50,6 +50,14 @@ function postedMovement(statement: LedgerStatement | undefined, side: "debit" | 
   );
 }
 
+async function fetchLedgerStatement(accountId: number, failure: string, query = ""): Promise<LedgerStatement> {
+  const response = await fetch("/api/accounts/ledger/" + accountId + "/transactions" + query, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error(failure);
+  return response.json();
+}
+
 export function useRentalReconciliation({
   payments,
   companyId,
@@ -87,17 +95,12 @@ export function useRentalReconciliation({
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", withdrawal?.id, "transactions", HISTORICAL_RENT_CUTOFF, companyId],
     enabled: !!companyId && !!withdrawal,
-    queryFn: async () => {
-      const response = await fetch(
-        "/api/accounts/ledger/" +
-          defined(withdrawal, "rent withdrawal account").id +
-          "/transactions?endDate=" +
-          HISTORICAL_RENT_CUTOFF,
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Cannot load HP Rental Withdrawal statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(
+        defined(withdrawal, "rent withdrawal account").id,
+        "Cannot load HP Rental Withdrawal statement",
+        "?endDate=" + HISTORICAL_RENT_CUTOFF
+      ),
   });
   const {
     data: depositsStatement,
@@ -106,16 +109,8 @@ export function useRentalReconciliation({
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", deposits?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!deposits,
-    queryFn: async () => {
-      const response = await fetch(
-        "/api/accounts/ledger/" + defined(deposits, "rent deposits account").id + "/transactions",
-        {
-          credentials: "include",
-        }
-      );
-      if (!response.ok) throw new Error("Cannot load Tenant Deposits statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(defined(deposits, "rent deposits account").id, "Cannot load Tenant Deposits statement"),
   });
   const {
     data: aliStatement,
@@ -124,14 +119,8 @@ export function useRentalReconciliation({
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", ali?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!ali,
-    queryFn: async () => {
-      const response = await fetch(
-        "/api/accounts/ledger/" + defined(ali, "ALI rent cash account").id + "/transactions",
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Cannot load ALI KOLWEZI RENT CASH statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(defined(ali, "ALI rent cash account").id, "Cannot load ALI KOLWEZI RENT CASH statement"),
   });
 
   const {
@@ -141,14 +130,11 @@ export function useRentalReconciliation({
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", cashbox?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!cashbox,
-    queryFn: async () => {
-      const response = await fetch(
-        "/api/accounts/ledger/" + defined(cashbox, "rent cashbox account").id + "/transactions",
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Cannot load Properties Rent Cashbox statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(
+        defined(cashbox, "rent cashbox account").id,
+        "Cannot load Properties Rent Cashbox statement"
+      ),
   });
 
   const totals = useMemo(() => receiptTotals(payments), [payments]);

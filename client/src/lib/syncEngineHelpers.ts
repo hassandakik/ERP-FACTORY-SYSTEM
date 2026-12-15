@@ -23,6 +23,16 @@ function classifyStatus(status: number): ErrorAction {
   return "retry";
 }
 
+function serverErrorMessage(errText: string): string {
+  let errMsg = errText;
+  try {
+    errMsg = JSON.parse(errText)?.message || errText;
+  } catch {
+    // Malformed or absent payload — fall through to the default rather than surface a parse error.
+  }
+  return errMsg;
+}
+
 export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "failed" | "conflict" | "auth" | "skipped"> {
   const now = Date.now();
 
@@ -57,12 +67,7 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
     }
 
     const errText = await res.text().catch(() => `HTTP ${res.status}`);
-    let errMsg = errText;
-    try {
-      errMsg = JSON.parse(errText)?.message || errText;
-    } catch {
-      // Malformed or absent payload — fall through to the default rather than surface a parse error.
-    }
+    const errMsg = serverErrorMessage(errText);
 
     const action = classifyStatus(res.status);
 

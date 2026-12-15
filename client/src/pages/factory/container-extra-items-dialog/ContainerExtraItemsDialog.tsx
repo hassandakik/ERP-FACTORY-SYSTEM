@@ -32,6 +32,12 @@ import { voidAsync } from "@/lib/voidAsync";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
+function refreshContainerExtraItems(endpoint: string) {
+  void queryClient.invalidateQueries({ queryKey: [endpoint] });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
+}
+
 export function ContainerExtraItemsDialog({
   orderId,
   customerId,
@@ -101,11 +107,7 @@ export function ContainerExtraItemsDialog({
       .slice(0, 60);
   }, [products, search]);
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: [endpoint] });
-    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
-  };
+  const refresh = () => refreshContainerExtraItems(endpoint);
   const save = useMutation({
     mutationFn: async () => {
       const res = await request("PUT", endpoint, {

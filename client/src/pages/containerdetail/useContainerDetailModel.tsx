@@ -17,6 +17,57 @@ export interface ContainerPriceImportPreviewRow {
   newRate: number | null;
 }
 
+type SaleFormValues = z.infer<typeof saleFormSchema>;
+type ContainerDetailData = ReturnType<typeof useContainerDetailMutations>["d"]["containerData"];
+type LinkedContainerTrade = NonNullable<NonNullable<ContainerDetailData>["linkedTrade"]>;
+
+function linkedSaleTotals(received: NonNullable<LinkedContainerTrade["received"]>, commission: string) {
+  const containerCost = sumLinkedAmounts([received.landedCost ?? "0", received.localChargeTotal ?? "0"]);
+  const totalAmount = containerCost === null ? null : sumLinkedAmounts([containerCost, commission || "0"]);
+  if (containerCost === null || totalAmount === null) throw new Error("Enter exact USD cents");
+  return { containerCost, totalAmount };
+}
+
+function linkedContainerSalePayload(
+  linked: LinkedContainerTrade,
+  containerId: string | undefined,
+  data: SaleFormValues
+) {
+  if (!linked.destinationView || !linked.received || !linked.saleAvailable)
+    throw new Error("Verified receiving company sale required");
+  const { containerCost, totalAmount } = linkedSaleTotals(linked.received, data.commission);
+  return {
+    containerId: Number(containerId),
+    customerId: Number(data.customerId),
+    saleDate: data.saleDate,
+    containerCost,
+    commission: data.commission || "0",
+    commissionAccountId: data.commissionAccountId ? Number(data.commissionAccountId) : undefined,
+    totalAmount,
+    currency: "USD",
+    linkedTrade: { tradeId: linked.id, expectedVersion: linked.version, receiptId: linked.received.id },
+  };
+}
+
+function containerSalePayload(
+  containerData: ContainerDetailData,
+  containerId: string | undefined,
+  data: SaleFormValues
+) {
+  const containerCost = parseFloat(containerData?.container.grandTotal || "0");
+  const commission = parseFloat(data.commission);
+  const totalAmount = containerCost + commission;
+  return {
+    containerId: parseInt(containerId ?? ""),
+    customerId: parseInt(data.customerId),
+    saleDate: data.saleDate,
+    containerCost: containerCost.toString(),
+    commission: data.commission,
+    commissionAccountId: data.commissionAccountId ? parseInt(data.commissionAccountId) : undefined,
+    totalAmount: totalAmount.toString(),
+  };
+}
+
 export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string; forceErp?: boolean }) {
   const mutations = useContainerDetailMutations(idProp, forceErp);
   const {
@@ -61,40 +112,10 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
     mutationFn: async (data: z.infer<typeof saleFormSchema>) => {
       const linked = d.containerData?.linkedTrade;
       if (linked) {
-        if (!linked.destinationView || !linked.received || !linked.saleAvailable)
-          throw new Error("Verified receiving company sale required");
-        const containerCost = sumLinkedAmounts([
-          linked.received.landedCost ?? "0",
-          linked.received.localChargeTotal ?? "0",
-        ]);
-        const totalAmount = containerCost === null ? null : sumLinkedAmounts([containerCost, data.commission || "0"]);
-        if (containerCost === null || totalAmount === null) throw new Error("Enter exact USD cents");
-        await apiRequest("POST", API.containerSales.root.path, {
-          containerId: Number(d.containerId),
-          customerId: Number(data.customerId),
-          saleDate: data.saleDate,
-          containerCost,
-          commission: data.commission || "0",
-          commissionAccountId: data.commissionAccountId ? Number(data.commissionAccountId) : undefined,
-          totalAmount,
-          currency: "USD",
-          linkedTrade: { tradeId: linked.id, expectedVersion: linked.version, receiptId: linked.received.id },
-        });
+        await apiRequest("POST", API.containerSales.root.path, linkedContainerSalePayload(linked, d.containerId, data));
         return;
       }
-      const containerCost = parseFloat(d.containerData?.container.grandTotal || "0");
-      const commission = parseFloat(data.commission);
-      const totalAmount = containerCost + commission;
-
-      await apiRequest("POST", "/api/container-sales", {
-        containerId: parseInt(d.containerId ?? ""),
-        customerId: parseInt(data.customerId),
-        saleDate: data.saleDate,
-        containerCost: containerCost.toString(),
-        commission: data.commission,
-        commissionAccountId: data.commissionAccountId ? parseInt(data.commissionAccountId) : undefined,
-        totalAmount: totalAmount.toString(),
-      });
+      await apiRequest("POST", "/api/container-sales", containerSalePayload(d.containerData, d.containerId, data));
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/container-sales", d.selectedCompany?.id] });

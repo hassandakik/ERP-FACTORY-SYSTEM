@@ -2,7 +2,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useRef, useMemo, useEffect } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { type SubmitHandler } from "react-hook-form";
 import { useReactToPrint } from "react-to-print";
@@ -13,7 +13,7 @@ import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 import { API } from "@/lib/api/endpoints";
-import { voidAsync } from "@/lib/voidAsync";
+import { useWhatsAppStatementReceipt } from "./useWhatsAppStatementReceipt";
 
 function bankAccountActions(d: ReturnType<typeof useAccountsLegacyDialogsModel>) {
   const onBankSubmit: SubmitHandler<Omit<InsertBankAccount, "companyId">> = (data) => {
@@ -126,73 +126,7 @@ export function useAccountsLegacyStatementSharing() {
     },
   });
 
-  const [statementReceipt, setStatementReceipt] = useState<{
-    target: string;
-    url: string;
-    accountType: string;
-    messageId: string;
-    senderInstanceId: string;
-  } | null>(null);
-  const toast = d.toast;
-  useEffect(() => {
-    if (!statementReceipt || statementReceipt.target !== waTargetKey) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-    let attempts = 0;
-    const check = async () => {
-      if (cancelled) return;
-      attempts++;
-      try {
-        const { url, accountType, messageId, senderInstanceId } = statementReceipt;
-        const response = await apiRequest(
-          "POST",
-          url,
-          { accountType, receipt: { messageId, senderInstanceId } },
-          false,
-          15_000
-        );
-        const result = await response.json();
-        if (cancelled) return;
-        if (result.deliveryStatus === "delivered" || result.deliveryStatus === "read") {
-          toast({ title: "WhatsApp statement delivered" });
-          setStatementReceipt(null);
-          return;
-        }
-        if (result.deliveryStatus === "failed" || result.deliveryStatus === "yellowCard") {
-          toast({
-            title: "WhatsApp delivery failed or paused",
-            description: "Check the configured GREEN API instance and recipient. Message ID: " + messageId,
-            variant: "destructive",
-          });
-          setStatementReceipt(null);
-          return;
-        }
-        if (result.deliveryStatus === "sent" && attempts === 1) {
-          toast({
-            title: "Statement sent to WhatsApp",
-            description: "Delivery to the recipient is not confirmed yet.",
-          });
-        }
-      } catch {
-        // A failed receipt check never initiates another send.
-      }
-      if (cancelled) return;
-      if (attempts >= 6) {
-        toast({
-          title: "WhatsApp delivery not yet confirmed",
-          description: "Check GREEN API before resending. Message ID: " + statementReceipt.messageId,
-        });
-        setStatementReceipt(null);
-        return;
-      }
-      timer = setTimeout(voidAsync(check), 20_000);
-    };
-    timer = setTimeout(voidAsync(check), 5_000);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [statementReceipt, waTargetKey, toast]);
+  const setStatementReceipt = useWhatsAppStatementReceipt(waTargetKey, d.toast);
 
   const sendWaStatementMutation = useMutation({
     mutationFn: async ({ accountId, startDate, endDate }: StatementSendInput) => {

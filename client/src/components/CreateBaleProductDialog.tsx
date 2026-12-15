@@ -223,40 +223,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
               />
             </div>
 
-            <FormField
-              control={form.control}
-              name="labelDesignColor"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-1.5">
-                    <Palette className="h-3.5 w-3.5 text-muted-foreground" />
-                    Label Design Color
-                  </FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      data-testid="button-label-color-none"
-                      onClick={() => field.onChange("")}
-                      className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!field.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
-                    >
-                      No Design
-                    </button>
-                    {colors.map((option) => (
-                      <button
-                        type="button"
-                        key={option.value}
-                        data-testid={`button-label-color-${option.value}`}
-                        onClick={() => field.onChange(option.value)}
-                        className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${field.value === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <LabelDesignColorField control={form.control} colors={colors} />
 
             <div className="flex justify-end gap-2 pt-1">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
@@ -272,5 +239,52 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type CreateBaleProductDialogState = ReturnType<typeof useCreateBaleProductDialogState>;
+
+function LabelDesignColorField({
+  control,
+  colors,
+}: {
+  control: CreateBaleProductDialogState["form"]["control"];
+  colors: CreateBaleProductDialogState["colors"];
+}) {
+  return (
+    <FormField
+      control={control}
+      name="labelDesignColor"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className="flex items-center gap-1.5">
+            <Palette className="h-3.5 w-3.5 text-muted-foreground" />
+            Label Design Color
+          </FormLabel>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="button-label-color-none"
+              onClick={() => field.onChange("")}
+              className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!field.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
+            >
+              No Design
+            </button>
+            {colors.map((option) => (
+              <button
+                type="button"
+                key={option.value}
+                data-testid={`button-label-color-${option.value}`}
+                onClick={() => field.onChange(option.value)}
+                className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${field.value === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

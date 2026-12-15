@@ -61,6 +61,43 @@ function fmtNum(n: number | string) {
   return formatNumber(v, { maximumFractionDigits: 3 });
 }
 
+function BaleInfoGrid({
+  baleInfo,
+  mhd,
+}: {
+  baleInfo: NonNullable<BaleSearchResult["bale"]>;
+  mhd: ReturnType<typeof useFactoryMhdView>;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm min-[420px]:grid-cols-2">
+      {baleInfo.articleCode && (
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">Article Code</p>
+          <p className="break-all font-mono font-medium" data-testid="text-bale-article">
+            {baleInfo.articleCode}
+          </p>
+        </div>
+      )}
+      {baleInfo.productName && (
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">Product</p>
+          <p className="wrap-break-word" data-testid="text-bale-product">
+            {mhd.nameFor(baleInfo.articleCode, baleInfo.productName)}
+          </p>
+        </div>
+      )}
+      {baleInfo.weightKg && (
+        <div>
+          <p className="text-xs text-muted-foreground">Weight</p>
+          <p className="font-mono" data-testid="text-bale-weight">
+            {fmtNum(baleInfo.weightKg)} kg
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function FactoryBaleTrackingDetailsCard({
   statusCfg,
   submitted,
@@ -97,34 +134,7 @@ export function FactoryBaleTrackingDetailsCard({
             </span>
           </div>
 
-          {baleInfo && (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm min-[420px]:grid-cols-2">
-              {baleInfo.articleCode && (
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Article Code</p>
-                  <p className="break-all font-mono font-medium" data-testid="text-bale-article">
-                    {baleInfo.articleCode}
-                  </p>
-                </div>
-              )}
-              {baleInfo.productName && (
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Product</p>
-                  <p className="wrap-break-word" data-testid="text-bale-product">
-                    {mhd.nameFor(baleInfo.articleCode, baleInfo.productName)}
-                  </p>
-                </div>
-              )}
-              {baleInfo.weightKg && (
-                <div>
-                  <p className="text-xs text-muted-foreground">Weight</p>
-                  <p className="font-mono" data-testid="text-bale-weight">
-                    {fmtNum(baleInfo.weightKg)} kg
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+          {baleInfo && <BaleInfoGrid baleInfo={baleInfo} mhd={mhd} />}
         </CardContent>
       </Card>
 

@@ -56,6 +56,31 @@ export function proformaLine(line: {
     documentAmount: quantity !== null && unit !== null ? money(quantity * unit) : null,
   };
 }
+function comparisonStatus(input: {
+  valid: boolean;
+  candidateCount: number;
+  priced: boolean;
+  difference: number | null;
+}): string {
+  if (!input.valid) return "Invalid document line";
+  if (input.candidateCount > 1) return "Ambiguous article";
+  if (!input.candidateCount) return "Article not found";
+  if (!input.priced) return "Current price missing";
+  const difference = input.difference ?? 0;
+  if (difference > 0) return "Current above document";
+  if (difference < 0) return "Current below document";
+  return "On target";
+}
+
+/** Category, active flag and bale weight, known only when exactly one catalog product matches. */
+function catalogFields(candidates: readonly CatalogPrice[]) {
+  return {
+    categoryId: candidates.length === 1 ? (candidates[0].categoryId ?? null) : null,
+    active: candidates.length === 1 ? candidates[0].active : undefined,
+    weightPerBaleKg: candidates.length === 1 ? numberOrNull(candidates[0].weightPerBaleKg) : null,
+  };
+}
+
 export function compareDocument(lines: readonly ComparisonLine[], catalog: readonly CatalogPrice[]) {
   const prices = new Map<string, CatalogPrice[]>();
   for (const product of catalog) {
@@ -76,22 +101,8 @@ export function compareDocument(lines: readonly ComparisonLine[], catalog: reado
       currentUnit: priced ? currentUnit : null,
       currentAmount,
       difference,
-      categoryId: candidates.length === 1 ? (candidates[0].categoryId ?? null) : null,
-      active: candidates.length === 1 ? candidates[0].active : undefined,
-      weightPerBaleKg: candidates.length === 1 ? numberOrNull(candidates[0].weightPerBaleKg) : null,
-      status: !valid
-        ? "Invalid document line"
-        : candidates.length > 1
-          ? "Ambiguous article"
-          : !candidates.length
-            ? "Article not found"
-            : !priced
-              ? "Current price missing"
-              : (difference ?? 0) > 0
-                ? "Current above document"
-                : (difference ?? 0) < 0
-                  ? "Current below document"
-                  : "On target",
+      ...catalogFields(candidates),
+      status: comparisonStatus({ valid, candidateCount: candidates.length, priced, difference }),
     };
   });
   return summarizeComparison(rows);

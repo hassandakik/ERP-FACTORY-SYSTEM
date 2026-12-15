@@ -13,6 +13,11 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
+async function fetchFactoryWorkers(): Promise<FactoryWorker[]> {
+  const res = await fetch(API.factory.workers.path, { credentials: "include" });
+  return res.json();
+}
+
 export function useDeductionsViewState() {
   const { formatDisplayDate } = useDateFormat();
   const { selectedCompany } = useCompany();
@@ -41,10 +46,7 @@ export function useDeductionsViewState() {
 
   const { data: workers = [] } = useQuery<FactoryWorker[]>({
     queryKey: [API.factory.workers.path],
-    queryFn: async () => {
-      const res = await fetch(API.factory.workers.path, { credentials: "include" });
-      return res.json();
-    },
+    queryFn: fetchFactoryWorkers,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });

@@ -13,6 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
 import { voidAsync } from "@/lib/voidAsync";
 
+const SUPPLIER_FORM_DESCRIPTION = "Add a supplier to your accounts, ready for purchases and payments.";
+
 export // Supplier Form Component
 function SupplierForm({
   form,
@@ -26,11 +28,7 @@ function SupplierForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell
-      icon={Truck}
-      title="New supplier"
-      description="Add a supplier to your accounts, ready for purchases and payments."
-    >
+    <CreateFormShell icon={Truck} title="New supplier" description={SUPPLIER_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate

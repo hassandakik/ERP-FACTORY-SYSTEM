@@ -13,6 +13,12 @@ import { API } from "@/lib/api/endpoints";
 
 type OtherChargeLine = { amount: string; currencyCode: string; ledgerAccountId: string };
 
+/** Latest stored USD rate for a currency; null when the server has none. */
+async function fetchLatestFxRate(currencyCode: string) {
+  const res = await factoryApiRequest("GET", `/api/factory/fx-rates/latest/${currencyCode}`);
+  return res.ok ? res.json() : null;
+}
+
 export function useFactoryContainerCreateState() {
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/containers");
@@ -56,8 +62,7 @@ export function useFactoryContainerCreateState() {
       return;
     }
     setFxRateLoading(true);
-    factoryApiRequest("GET", `/api/factory/fx-rates/latest/${currency}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchLatestFxRate(currency)
       .then((data) => {
         if (data?.rate) setFxRate(String(data.rate));
       })
@@ -97,8 +102,7 @@ export function useFactoryContainerCreateState() {
     }
     // Different non-USD currency: fetch independently
     setCommissionFxRateLoading(true);
-    factoryApiRequest("GET", `/api/factory/fx-rates/latest/${commCcy}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchLatestFxRate(commCcy)
       .then((data) => {
         if (data?.rate) {
           setCommissionFxRate(String(data.rate));

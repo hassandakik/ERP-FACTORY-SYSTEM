@@ -6,6 +6,15 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useBalesHistoryUiState } from "./useBalesHistoryUiState";
 import { API } from "@/lib/api/endpoints";
 
+/** Bale list and loading-list queries that change whenever a bale's status changes. */
+function invalidateBaleStatusQueries() {
+  void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+  void queryClient.invalidateQueries({
+    queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+  });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+}
+
 export function useBalesHistoryDataModel() {
   const balesHistoryUiState = useBalesHistoryUiState();
   const {
@@ -88,11 +97,7 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("DELETE", `/api/factory/bales/${id}`, {});
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      invalidateBaleStatusQueries();
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       toast({ title: "Bale deleted" });
@@ -111,11 +116,7 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/status`, { status });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      invalidateBaleStatusQueries();
       toast({ title: "Status updated" });
     },
     onError: (error: ClientErrorLike) => {
@@ -130,11 +131,7 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", "/api/factory/bales/bulk-status", { ids, status });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      invalidateBaleStatusQueries();
       setSelectedIds(new Set());
       setBulkStatus("");
       toast({ title: "Bulk status updated" });

@@ -6,6 +6,27 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AccountMultiSelect, CompanyBadge } from "./AccountMultiSelect";
 import { useAccountMigrationState } from "./useAccountMigrationState";
 import { voidAsync } from "@/lib/voidAsync";
+import type { ReactNode } from "react";
+
+function LoadFailure({
+  title,
+  onRetry,
+  children,
+}: {
+  title: string;
+  onRetry: () => Promise<unknown>;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+      <p className="font-medium text-destructive">{title}</p>
+      {children}
+      <Button type="button" variant="outline" size="sm" className="mt-2" onClick={voidAsync(onRetry)}>
+        Retry
+      </Button>
+    </div>
+  );
+}
 
 export function AccountMigrationCard({
   companies,
@@ -57,18 +78,7 @@ export function AccountMigrationCard({
           {loadingCompanies ? (
             <Skeleton className="h-10 w-full" />
           ) : companiesError ? (
-            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium text-destructive">Companies could not be loaded.</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={voidAsync(() => refetchCompanies())}
-              >
-                Retry
-              </Button>
-            </div>
+            <LoadFailure title="Companies could not be loaded." onRetry={() => refetchCompanies()} />
           ) : (
             <Select
               value={srcCompanyId}
@@ -105,23 +115,13 @@ export function AccountMigrationCard({
             {loadingSrcAccounts ? (
               <Skeleton className="h-10 w-full" />
             ) : srcAccountsError ? (
-              <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-                <p className="font-medium text-destructive">Accounts could not be loaded.</p>
+              <LoadFailure title="Accounts could not be loaded." onRetry={() => refetchSrcAccounts()}>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {srcAccountsQueryError instanceof Error
                     ? srcAccountsQueryError.message
                     : "The source company accounts request failed."}
                 </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-2"
-                  onClick={voidAsync(() => refetchSrcAccounts())}
-                >
-                  Retry
-                </Button>
-              </div>
+              </LoadFailure>
             ) : (
               <AccountMultiSelect
                 accounts={srcAccounts}

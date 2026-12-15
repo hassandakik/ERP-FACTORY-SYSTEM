@@ -16,6 +16,15 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+
+async function fetchMixBatchSources(batchId: number): Promise<StoredMixBatchSource[]> {
+  const response = await fetch(`/api/factory/mix-batches/${batchId}/sources`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Unable to load mix batch sources");
+  return response.json();
+}
+
 export function useEditMixBatchFormState(
   readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
   open: EditMixBatchDialogProps["open"],
@@ -58,13 +67,7 @@ export function useEditMixBatchFormState(
     queryKey: [API.factory.mixBatches.path, batch?.id, "sources", batch?.companyId],
     staleTime: 0,
     refetchOnMount: "always",
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/mix-batches/${defined(batch, "mix batch").id}/sources`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Unable to load mix batch sources");
-      return response.json();
-    },
+    queryFn: () => fetchMixBatchSources(defined(batch, "mix batch").id),
     enabled: open && !!batch,
   });
 

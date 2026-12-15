@@ -1,11 +1,18 @@
 // Extracted from ./useERPRunPayrollModel.ts: state, queries and mutations for useERPRunPayrollModel.
-import { currentEmployeeSalaryUsd, nativePayrollAmounts } from "@shared/nativeEmployeeSalary";
+import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Employee, PreviewItem } from "./types";
+import type { Employee } from "./types";
+import {
+  advanceBalancesByEmployee,
+  buildPayrollPreviewItems,
+  pendingDeductionTotalsByEmployee,
+  withPreviewDeduction,
+  workerGroupMemberships,
+} from "./erpRunPayrollPreviewItems";
 import { useERPRunPayrollWorkflowState } from "./useERPRunPayrollWorkflowState";
 
 export function useERPRunPayrollStateModel() {
@@ -69,36 +76,12 @@ export function useERPRunPayrollStateModel() {
     [workerGroupsRaw]
   );
 
-  const advanceBalanceByEmployee = useMemo(() => {
-    const map: Record<number, number> = {};
-    for (const adv of salaryAdvances) {
-      if (!adv.fullyPaid) {
-        const bal = parseFloat(adv.remainingBalance || "0");
-        if (bal > 0) map[adv.employeeId] = (map[adv.employeeId] || 0) + bal;
-      }
-    }
-    return map;
-  }, [salaryAdvances]);
-
-  const pendingDeductionsByEmployee = useMemo(() => {
-    const map: Record<number, number> = {};
-    for (const d of workerDeductionsRaw) {
-      if (!d.applied) {
-        map[d.workerId] = (map[d.workerId] || 0) + parseFloat(d.amount || "0");
-      }
-    }
-    return map;
-  }, [workerDeductionsRaw]);
-
-  const workerMemberships = useMemo(() => {
-    const map: Record<number, number[]> = {};
-    for (const g of workerGroups)
-      for (const m of g.members || []) {
-        if (!map[m.id]) map[m.id] = [];
-        map[m.id].push(g.id);
-      }
-    return map;
-  }, [workerGroups]);
+  const advanceBalanceByEmployee = useMemo(() => advanceBalancesByEmployee(salaryAdvances), [salaryAdvances]);
+  const pendingDeductionsByEmployee = useMemo(
+    () => pendingDeductionTotalsByEmployee(workerDeductionsRaw),
+    [workerDeductionsRaw]
+  );
+  const workerMemberships = useMemo(() => workerGroupMemberships(workerGroups), [workerGroups]);
 
   const ungroupedWorkers = useMemo(
     () => workers.filter((w) => !workerMemberships[w.id]?.length),
@@ -152,88 +135,22 @@ export function useERPRunPayrollStateModel() {
       });
       return;
     }
-    const items: PreviewItem[] = [];
-    // A worker can belong to more than one worker group. Payroll is per employee,
-    // so never add the same employee twice just because they have multiple memberships.
-    const addedEmployeeIds = new Set<number>();
-    function addGroup(label: string, memberIds: number[]) {
-      for (const id of memberIds) {
-        if (!selectedWorkers.has(id) || !workerById[id] || addedEmployeeIds.has(id)) continue;
-        addedEmployeeIds.add(id);
-        const w = workerById[id];
-        const salary = parseFloat(w.monthlySalary || "0");
-        const deduction = Math.min(advanceBalanceByEmployee[id] || 0, salary);
-        const pendingDeductions = pendingDeductionsByEmployee[id] || 0;
-        const nativeSalaryZmw = w.monthlySalaryZmw;
-        const salaryRate = salaryFx.rate;
-        const native =
-          nativeSalaryZmw != null && salaryRate != null
-            ? {
-                nativeSalaryZmw,
-                salaryRate,
-                ...nativePayrollAmounts(
-                  nativeSalaryZmw,
-                  salaryRate,
-                  deduction.toFixed(2),
-                  pendingDeductions.toFixed(2)
-                ),
-              }
-            : null;
-        items.push({
-          employeeId: id,
-          employeeName: `${w.firstName} ${w.lastName}`.trim(),
-          groupName: label,
-          baseSalary: salary,
-          deduction,
-          pendingDeductions,
-          netPay: native ? Number(native.netPay) : Math.max(0, salary - deduction - pendingDeductions),
-          ...(native
-            ? {
-                nativeSalaryZmw: native.nativeSalaryZmw,
-                salaryExchangeRate: native.salaryRate,
-                nativeNetPayZmw: native.nativeNetPayZmw,
-              }
-            : {}),
-        });
-      }
-    }
-    for (const g of workerGroups)
-      addGroup(
-        g.name,
-        (g.members || []).map((m) => m.id)
-      );
-    if (ungroupedWorkers.length > 0)
-      addGroup(
-        "Ungrouped",
-        ungroupedWorkers.map((w) => w.id)
-      );
+    const items = buildPayrollPreviewItems({
+      selectedWorkers,
+      workerById,
+      advanceBalanceByEmployee,
+      pendingDeductionsByEmployee,
+      salaryRate: salaryFx.rate,
+      workerGroups,
+      ungroupedWorkers,
+    });
     setPreviewItems(items);
     setPreviewNotes("");
     setStep(2);
   }
 
   function updateDeduction(idx: number, val: string) {
-    setPreviewItems((prev) =>
-      prev.map((it, i) => {
-        if (i !== idx) return it;
-        const ded = Math.max(0, parseFloat(val) || 0);
-        const native =
-          it.nativeSalaryZmw != null && it.salaryExchangeRate != null
-            ? nativePayrollAmounts(
-                it.nativeSalaryZmw,
-                it.salaryExchangeRate,
-                ded.toFixed(2),
-                it.pendingDeductions.toFixed(2)
-              )
-            : null;
-        return {
-          ...it,
-          deduction: ded,
-          netPay: native ? Number(native.netPay) : Math.max(0, it.baseSalary - ded - it.pendingDeductions),
-          ...(native ? { nativeNetPayZmw: native.nativeNetPayZmw } : {}),
-        };
-      })
-    );
+    setPreviewItems((prev) => prev.map((it, i) => (i !== idx ? it : withPreviewDeduction(it, val))));
   }
 
   // ── Mutations ─────────────────────────────────────────────────────────────

@@ -77,6 +77,12 @@ const stockBaleColumns = defineLoadedTableColumns(
   }
 );
 
+async function fetchStockBales(queryParams: URLSearchParams): Promise<StockBale[]> {
+  const res = await fetch(`/api/factory/bale-stock-list?${queryParams}`, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to load bales");
+  return res.json();
+}
+
 export default function FactoryStockBaleList() {
   const { selectedCompany } = useCompany();
   const mhd = useFactoryMhdView();
@@ -104,11 +110,7 @@ export default function FactoryStockBaleList() {
 
   const { data: bales = [], isLoading } = useQuery<StockBale[]>({
     queryKey: companyQueryKey("/api/factory/bale-stock-list", selectedCompany?.id, articleCode, locationId),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/bale-stock-list?${queryParams}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load bales");
-      return res.json();
-    },
+    queryFn: () => fetchStockBales(queryParams),
     enabled: Boolean(selectedCompany?.id) && !!articleCode,
   });
 

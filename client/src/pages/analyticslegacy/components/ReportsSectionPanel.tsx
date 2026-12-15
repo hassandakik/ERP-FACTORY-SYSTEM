@@ -7,6 +7,53 @@ import { NetProfitPurchaseAccountsRow } from "./NetProfitPurchaseAccountsRow";
 import { NetProfitRightPane } from "./NetProfitRightPane";
 import { activationProps } from "@/lib/keyboardActivation";
 
+type NetProfitRowProps = Parameters<typeof NetProfitPurchaseAccountsRow>[0];
+
+function DirectIncomesRow({
+  toggleNetProfitSection,
+  expandedNetProfitSections,
+  netProfitData,
+  formatAmount,
+}: NetProfitRowProps) {
+  const directIncomes = netProfitData.rightPane?.directIncomes;
+  const activeDirectIncomes = (directIncomes?.accounts ?? []).filter(
+    (a) => Number(a.debit) !== 0 || Number(a.credit) !== 0
+  );
+  if (!directIncomes || activeDirectIncomes.length === 0) return null;
+  return (
+    <div>
+      <div
+        className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
+        {...activationProps(() => toggleNetProfitSection("directIncomes"))}
+        data-testid="row-direct-incomes"
+      >
+        <span className="flex items-center gap-2">
+          {expandedNetProfitSections.has("directIncomes") ? (
+            <ChevronDown className="h-4 w-4" />
+          ) : (
+            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+          )}
+          Direct Incomes
+          <span className="text-xs text-muted-foreground">({activeDirectIncomes.length})</span>
+        </span>
+        <span className="font-mono">{formatAmount(directIncomes.total)}</span>
+      </div>
+      {expandedNetProfitSections.has("directIncomes") && (
+        <div className="bg-muted/30 divide-y">
+          {activeDirectIncomes.map((acc) => (
+            <div key={acc.id} className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground">
+              <span>{acc.name}</span>
+              <span className="font-mono">
+                Dr: {formatAmount(acc.debit)} | Cr: {formatAmount(acc.credit)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const {
     activeSection,
@@ -21,10 +68,6 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
     setActiveSection,
     toggleNetProfitSection,
   } = analytics;
-  const directIncomes = netProfitData?.rightPane?.directIncomes;
-  const activeDirectIncomes = (directIncomes?.accounts ?? []).filter(
-    (a) => Number(a.debit) !== 0 || Number(a.credit) !== 0
-  );
   return (
     <>
       {activeSection === "reports" && (
@@ -92,41 +135,12 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                       />
 
                       {/* Direct Incomes - Moved to Right Pane (Credit side) */}
-                      {directIncomes && activeDirectIncomes.length > 0 && (
-                        <div>
-                          <div
-                            className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-                            {...activationProps(() => toggleNetProfitSection("directIncomes"))}
-                            data-testid="row-direct-incomes"
-                          >
-                            <span className="flex items-center gap-2">
-                              {expandedNetProfitSections.has("directIncomes") ? (
-                                <ChevronDown className="h-4 w-4" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-                              )}
-                              Direct Incomes
-                              <span className="text-xs text-muted-foreground">({activeDirectIncomes.length})</span>
-                            </span>
-                            <span className="font-mono">{formatAmount(directIncomes.total)}</span>
-                          </div>
-                          {expandedNetProfitSections.has("directIncomes") && (
-                            <div className="bg-muted/30 divide-y">
-                              {activeDirectIncomes.map((acc) => (
-                                <div
-                                  key={acc.id}
-                                  className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground"
-                                >
-                                  <span>{acc.name}</span>
-                                  <span className="font-mono">
-                                    Dr: {formatAmount(acc.debit)} | Cr: {formatAmount(acc.credit)}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                      <DirectIncomesRow
+                        toggleNetProfitSection={toggleNetProfitSection}
+                        expandedNetProfitSections={expandedNetProfitSections}
+                        netProfitData={netProfitData}
+                        formatAmount={formatAmount}
+                      />
 
                       {/* Direct Expenses */}
                       {netProfitData.leftPane.directExpenses.accounts.filter(

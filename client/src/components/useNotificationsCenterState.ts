@@ -14,6 +14,7 @@ import type { NotificationItem, ICRequest, LedgerAccount, TabId } from "./useNot
 
 import { getNavPath } from "./notificationsCenterPresentation";
 import { API } from "@/lib/api/endpoints";
+import { invalidateIntercompanyRequestQueries, invalidateNotificationQueries } from "./notificationsCenterQueries";
 
 export { TABS, EVENT_META, getNavPath, formatAmount } from "./notificationsCenterPresentation";
 
@@ -162,10 +163,7 @@ export function useNotificationsCenterState() {
   });
 
   // ── Mutations ─────────────────────────────────────────────────────────────────
-  const invalidateNotifs = () => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/notifications"], refetchType: "active" });
-    void queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"], refetchType: "active" });
-  };
+  const invalidateNotifs = () => invalidateNotificationQueries(queryClient);
 
   const markReadMutation = useMutation({
     mutationFn: (id: number) => apiRequest("POST", `/api/notifications/${id}/read`, {}),
@@ -180,13 +178,7 @@ export function useNotificationsCenterState() {
     },
   });
 
-  const invalidateIC = () => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"], refetchType: "active" });
-    void queryClient.invalidateQueries({
-      queryKey: ["/api/intercompany-requests/pending-count"],
-      refetchType: "active",
-    });
-  };
+  const invalidateIC = () => invalidateIntercompanyRequestQueries(queryClient);
 
   const approveMutation = useMutation({
     mutationFn: async ({ id, destLedgerAccountId }: { id: number; destLedgerAccountId: number }) => {

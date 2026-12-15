@@ -11,7 +11,7 @@
  * Extracted from ContainerVerification.tsx during the god-file split.
  */
 import { useState } from "react";
-import { Pencil, Plus, RefreshCw, Save, Trash2, Upload, X } from "lucide-react";
+import { Plus, RefreshCw, Save, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
+import { LoadedItemDisplayCells, LoadedItemEditCells } from "./LoadedItemRows";
 import { voidAsync } from "@/lib/voidAsync";
 
 const EMPTY_DRAFT: LoadedItemDraft = {
@@ -188,87 +189,18 @@ export function LoadedItemsCard({
               {items.map((item) => (
                 <TableRow key={item.id}>
                   {editingItemId === item.id ? (
-                    <>
-                      <TableCell>
-                        <Input
-                          value={editItemData.barcode}
-                          onChange={(e) => setEditItemData({ ...editItemData, barcode: e.target.value })}
-                          className="h-8 text-xs"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          value={editItemData.itemName}
-                          onChange={(e) => setEditItemData({ ...editItemData, itemName: e.target.value })}
-                          className="h-8 text-xs"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <NumericInput
-                          value={editItemData.qty}
-                          onChange={(e) => setEditItemData({ ...editItemData, qty: e.target.value })}
-                          className="h-8 text-xs w-14 text-end"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <NumericInput
-                          step="0.001"
-                          value={editItemData.weightPerBale}
-                          onChange={(e) => setEditItemData({ ...editItemData, weightPerBale: e.target.value })}
-                          className="h-8 text-xs w-16 text-end"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <NumericInput
-                          step="0.01"
-                          value={editItemData.pricePerBale}
-                          onChange={(e) => setEditItemData({ ...editItemData, pricePerBale: e.target.value })}
-                          className="h-8 text-xs w-16 text-end"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            aria-label="Save"
-                            size="icon"
-                            variant="ghost"
-                            onClick={voidAsync(() => submitEdit(item.id))}
-                          >
-                            <Save className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            aria-label="Cancel"
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setEditingItemId(null)}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </>
+                    <LoadedItemEditCells
+                      draft={editItemData}
+                      setDraft={setEditItemData}
+                      onSave={voidAsync(() => submitEdit(item.id))}
+                      onCancel={() => setEditingItemId(null)}
+                    />
                   ) : (
-                    <>
-                      <TableCell className="font-mono text-xs">{item.barcode}</TableCell>
-                      <TableCell className="text-xs">{item.itemName || "-"}</TableCell>
-                      <TableCell className="text-end font-mono text-xs">{item.qty}</TableCell>
-                      <TableCell className="text-end font-mono text-xs">
-                        {item.weightPerBale ? parseFloat(item.weightPerBale).toFixed(3) : "-"}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-xs">
-                        {item.pricePerBale ? parseFloat(item.pricePerBale).toFixed(2) : "-"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Button aria-label="Edit" size="icon" variant="ghost" onClick={() => startEdit(item)}>
-                            <Pencil className="h-3 w-3" />
-                          </Button>
-                          <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => onDelete(item.id)}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </>
+                    <LoadedItemDisplayCells
+                      item={item}
+                      onEdit={() => startEdit(item)}
+                      onDelete={() => onDelete(item.id)}
+                    />
                   )}
                 </TableRow>
               ))}

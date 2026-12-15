@@ -11,6 +11,29 @@ import type { FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { activationProps } from "@/lib/keyboardActivation";
 
+function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; total: number }) {
+  return (
+    <div className="voucher-total-card rounded-lg border bg-muted/20 px-4 py-3 flex flex-col justify-center">
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {m.title.replace(" Voucher", "")} Total
+      </span>
+      <span
+        className={cn(
+          "text-2xl font-bold font-mono tabular-nums leading-tight mt-0.5",
+          total === 0 && "text-muted-foreground"
+        )}
+        style={total > 0 ? { color: m.accentColor } : undefined}
+        data-testid="text-hero-total"
+      >
+        {total > 0 ? (m.directEurPayment ? `EUR ${total.toFixed(2)}` : m.formatAmount(total)) : "—"}
+      </span>
+      <span className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+        {m.validEntryCount} {m.validEntryCount === 1 ? "line" : "lines"}
+      </span>
+    </div>
+  );
+}
+
 export function PaymentReceiptSourceAccountFields({
   paymentAccountId,
   m,
@@ -200,24 +223,7 @@ export function PaymentReceiptSourceAccountFields({
         )}
       />
       {/* Running total — stated up front, not discovered at the bottom */}
-      <div className="voucher-total-card rounded-lg border bg-muted/20 px-4 py-3 flex flex-col justify-center">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {m.title.replace(" Voucher", "")} Total
-        </span>
-        <span
-          className={cn(
-            "text-2xl font-bold font-mono tabular-nums leading-tight mt-0.5",
-            total === 0 && "text-muted-foreground"
-          )}
-          style={total > 0 ? { color: m.accentColor } : undefined}
-          data-testid="text-hero-total"
-        >
-          {total > 0 ? (m.directEurPayment ? `EUR ${total.toFixed(2)}` : m.formatAmount(total)) : "—"}
-        </span>
-        <span className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-          {m.validEntryCount} {m.validEntryCount === 1 ? "line" : "lines"}
-        </span>
-      </div>
+      <PaymentReceiptRunningTotal m={m} total={total} />
     </div>
   );
 }

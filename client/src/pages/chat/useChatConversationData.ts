@@ -10,6 +10,17 @@ import { subscribeRealtimeChatEvents } from "@/hooks/use-ws-invalidation";
 import type { DirectMessage } from "@shared/schema";
 import type { ChatUser, PendingFile } from "./ChatTypes";
 
+function postTypingSignal(receiverId: string, typing: boolean) {
+  fetch("/api/chat/typing", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ receiverId, isTyping: typing }),
+  }).catch(() => {
+    // Typing indicators are ephemeral; a lost signal is replaced by the next keystroke.
+  });
+}
+
 export function useChatConversationData() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
@@ -53,14 +64,7 @@ export function useChatConversationData() {
   const sendTypingSignal = useCallback(
     (typing: boolean) => {
       if (!selectedUserId) return;
-      fetch("/api/chat/typing", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receiverId: selectedUserId, isTyping: typing }),
-      }).catch(() => {
-        // Typing indicators are ephemeral; a lost signal is replaced by the next keystroke.
-      });
+      postTypingSignal(selectedUserId, typing);
     },
     [selectedUserId]
   );

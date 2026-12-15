@@ -42,6 +42,11 @@ export interface ConfirmDialogProps {
   "data-testid"?: string;
 }
 
+function primaryButtonClassName(tone: ConfirmDialogTone, showSecond: boolean) {
+  if (tone === "destructive" || showSecond) return "bg-destructive text-destructive-foreground hover:bg-destructive/90";
+  return tone === "warning" ? "bg-warning text-warning-foreground hover:bg-warning/90" : "";
+}
+
 export function ConfirmDialog({
   open: controlledOpen,
   onOpenChange,
@@ -143,12 +148,7 @@ export function ConfirmDialog({
   const headerDescription = second ? second.description : description;
   const primaryLabel = second ? (second.confirmText ?? confirmText) : confirmText;
 
-  const primaryClassName =
-    tone === "destructive" || showSecond
-      ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-      : tone === "warning"
-        ? "bg-warning text-warning-foreground hover:bg-warning/90"
-        : "";
+  const primaryClassName = primaryButtonClassName(tone, showSecond);
 
   return (
     <AlertDialog open={open} onOpenChange={(nextOpen) => !isLoading && setOpen(nextOpen)}>

@@ -38,39 +38,10 @@ function requestKeyFor(receiptKey: OffloadReceiptKeyRef, payload: object): strin
   return receiptKey.current.key;
 }
 
-export async function submitLinkedOffloadReceipt(input: LinkedOffloadReceiptInput) {
-  const { linkedTrade, correcting, correctionAction, receiptId, offloadDate, receiptKey } = input;
-  if (!input.canSubmitLinkedReceipt) throw new Error("Confirm the receipt or correction evidence");
-  if (correcting && correctionAction === "reverse") {
-    const payload = {
-      action: "reverse",
-      expectedVersion: linkedTrade.version,
-      receiptId,
-      postingDate: offloadDate,
-      reason: input.correctionReason.trim(),
-      confirmedLocalChargeCorrection: input.confirmedLocalChargeCorrection,
-      localChargeEvidence: input.localChargeEvidence.trim(),
-    };
-    const requestKey = requestKeyFor(receiptKey, payload);
-    return await (
-      await apiRequest(
-        "POST",
-        API.intercompanyContainerTrading.lifecycle.path + "/" + linkedTrade.id + "/receive",
-        { ...payload, requestKey },
-        false,
-        180000
-      )
-    ).json();
-  }
-  const { inventoryAccountId, locationId } = input;
-  if (!inventoryAccountId || !locationId)
-    throw new Error("Select a verified receiving warehouse and inventory account");
-  const localCharges: {
-    kind: LocalChargeKind;
-    description: string;
-    amount: string;
-    creditAccountId: number;
-  }[] = [];
+type LocalCharge = { kind: LocalChargeKind; description: string; amount: string; creditAccountId: number };
+
+function buildLocalCharges(input: LinkedOffloadReceiptInput): LocalCharge[] {
+  const localCharges: LocalCharge[] = [];
   const addLocalCharge = (kind: LocalChargeKind, description: string, raw: string, account: string) => {
     const amount = raw.trim() || "0";
     if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || amount.length > 20)
@@ -84,6 +55,42 @@ export async function submitLinkedOffloadReceipt(input: LinkedOffloadReceiptInpu
   addLocalCharge("duties", "Duties", input.duties, input.dutiesAccountId);
   addLocalCharge("transport", "Transport fees", input.transportFees, input.transportAccountId);
   for (const c of input.additionalCharges) addLocalCharge("additional", c.description, c.amount, c.ledgerAccountId);
+  return localCharges;
+}
+
+async function postLinkedReceipt(input: LinkedOffloadReceiptInput, payload: object) {
+  const requestKey = requestKeyFor(input.receiptKey, payload);
+  const response = await apiRequest(
+    "POST",
+    API.intercompanyContainerTrading.lifecycle.path + "/" + input.linkedTrade.id + "/receive",
+    { ...payload, requestKey },
+    false,
+    180000
+  );
+  return await response.json();
+}
+
+function correctionFields(input: LinkedOffloadReceiptInput) {
+  return {
+    expectedVersion: input.linkedTrade.version,
+    receiptId: input.receiptId,
+    postingDate: input.offloadDate,
+    reason: input.correctionReason.trim(),
+    confirmedLocalChargeCorrection: input.confirmedLocalChargeCorrection,
+    localChargeEvidence: input.localChargeEvidence.trim(),
+  };
+}
+
+export async function submitLinkedOffloadReceipt(input: LinkedOffloadReceiptInput) {
+  const { linkedTrade, correcting, correctionAction, offloadDate } = input;
+  if (!input.canSubmitLinkedReceipt) throw new Error("Confirm the receipt or correction evidence");
+  if (correcting && correctionAction === "reverse") {
+    return await postLinkedReceipt(input, { action: "reverse", ...correctionFields(input) });
+  }
+  const { inventoryAccountId, locationId } = input;
+  if (!inventoryAccountId || !locationId)
+    throw new Error("Select a verified receiving warehouse and inventory account");
+  const localCharges = buildLocalCharges(input);
   // The operator's Offload Container submission is the confirmation.
   // Record its actual source, not a fabricated delivery reference.
   const replacement = {
@@ -96,31 +103,14 @@ export async function submitLinkedOffloadReceipt(input: LinkedOffloadReceiptInpu
     ...(localCharges.length ? { localCharges } : {}),
   };
   const payload = correcting
-    ? {
-        action: "replace",
-        expectedVersion: linkedTrade.version,
-        receiptId,
-        postingDate: offloadDate,
-        reason: input.correctionReason.trim(),
-        confirmedLocalChargeCorrection: input.confirmedLocalChargeCorrection,
-        localChargeEvidence: input.localChargeEvidence.trim(),
-        replacement,
-      }
+    ? { action: "replace", ...correctionFields(input), replacement }
     : {
         expectedVersion: linkedTrade.version,
         postingDate: offloadDate,
         reason: "Container offload submitted: " + input.containerNumber,
         ...replacement,
       };
-  const requestKey = requestKeyFor(receiptKey, payload);
-  const response = await apiRequest(
-    "POST",
-    API.intercompanyContainerTrading.lifecycle.path + "/" + linkedTrade.id + "/receive",
-    { ...payload, requestKey },
-    false,
-    180000
-  );
-  return await response.json();
+  return await postLinkedReceipt(input, payload);
 }
 
 export interface SpOffloadInput {
@@ -137,11 +127,10 @@ export interface SpOffloadInput {
   spHadiIcAcct: SpSetupAccountOption | undefined;
 }
 
-export async function submitSpOffload(input: SpOffloadInput) {
-  const { spDutiesMethod, spTransportMethod, spPrepaidExpAcct, spHadiIcAcct } = input;
-  const dutiesAmt = parseFloat(input.spDutiesAmount || "0");
-  const transportAmt = parseFloat(input.spTransportAmount || "0");
+type SpChargeMethod = SpOffloadInput["spDutiesMethod"];
 
+function requireSpOffloadAccounts(input: SpOffloadInput, dutiesAmt: number, transportAmt: number) {
+  const { spDutiesMethod, spTransportMethod, spPrepaidExpAcct, spHadiIcAcct } = input;
   if (dutiesAmt > 0 && spDutiesMethod === "parent_agent" && !input.spDutiesAgentId) {
     throw new Error("Please select an agent for duties");
   }
@@ -150,27 +139,43 @@ export async function submitSpOffload(input: SpOffloadInput) {
   }
   if (!spPrepaidExpAcct) throw new Error("SP Prepaid Expenses account not found. Run SP Setup first.");
   if (!spHadiIcAcct) throw new Error("SP Intercompany account not found. Run SP Setup first.");
+  return { spPrepaidExpAcct, spHadiIcAcct };
+}
 
-  const resolvedDutiesAccountId =
-    dutiesAmt > 0 ? (spDutiesMethod === "prepaid_expenses" ? spPrepaidExpAcct.id : spHadiIcAcct.id) : null;
-  const resolvedTransportAccountId =
-    transportAmt > 0 ? (spTransportMethod === "prepaid_expenses" ? spPrepaidExpAcct.id : spHadiIcAcct.id) : null;
+function resolveSpChargeAccountId(
+  amount: number,
+  method: SpChargeMethod,
+  accounts: { spPrepaidExpAcct: SpSetupAccountOption; spHadiIcAcct: SpSetupAccountOption }
+) {
+  return amount > 0 ? (method === "prepaid_expenses" ? accounts.spPrepaidExpAcct.id : accounts.spHadiIcAcct.id) : null;
+}
 
+function spAgentChargeLines(input: SpOffloadInput, dutiesAmt: number, transportAmt: number) {
   const agentChargeLines = [];
-  if (dutiesAmt > 0 && spDutiesMethod === "parent_agent") {
+  if (dutiesAmt > 0 && input.spDutiesMethod === "parent_agent") {
     agentChargeLines.push({
       description: "Duties",
       amountUsd: dutiesAmt,
       parentAgentAccountId: parseInt(input.spDutiesAgentId),
     });
   }
-  if (transportAmt > 0 && spTransportMethod === "parent_agent") {
+  if (transportAmt > 0 && input.spTransportMethod === "parent_agent") {
     agentChargeLines.push({
       description: "Transport",
       amountUsd: transportAmt,
       parentAgentAccountId: parseInt(input.spTransportAgentId),
     });
   }
+  return agentChargeLines;
+}
+
+export async function submitSpOffload(input: SpOffloadInput) {
+  const dutiesAmt = parseFloat(input.spDutiesAmount || "0");
+  const transportAmt = parseFloat(input.spTransportAmount || "0");
+  const accounts = requireSpOffloadAccounts(input, dutiesAmt, transportAmt);
+  const resolvedDutiesAccountId = resolveSpChargeAccountId(dutiesAmt, input.spDutiesMethod, accounts);
+  const resolvedTransportAccountId = resolveSpChargeAccountId(transportAmt, input.spTransportMethod, accounts);
+  const agentChargeLines = spAgentChargeLines(input, dutiesAmt, transportAmt);
 
   const response = await factoryApiRequest("POST", `${API.containers.list.path}/${input.containerId}/offload`, {
     locationId: input.locationId,
@@ -201,20 +206,24 @@ export interface ErpOffloadInput {
   additionalCharges: AdditionalCharge[];
 }
 
-export async function submitErpOffload(input: ErpOffloadInput) {
-  const { duties, dutiesAccountId, transportFees, transportAccountId, additionalCharges } = input;
-  if (parseFloat(duties) > 0 && !dutiesAccountId) {
+function validateErpOffloadCharges(input: ErpOffloadInput) {
+  if (parseFloat(input.duties) > 0 && !input.dutiesAccountId) {
     throw new Error("Please select an account for duties");
   }
-  if (parseFloat(transportFees) > 0 && !transportAccountId) {
+  if (parseFloat(input.transportFees) > 0 && !input.transportAccountId) {
     throw new Error("Please select an account for transport fees");
   }
-  for (const charge of additionalCharges) {
+  for (const charge of input.additionalCharges) {
     if (parseFloat(charge.amount) > 0) {
       if (!charge.description) throw new Error("Please provide a description for all additional charges");
       if (!charge.ledgerAccountId) throw new Error("Please select an account for all additional charges");
     }
   }
+}
+
+export async function submitErpOffload(input: ErpOffloadInput) {
+  const { duties, dutiesAccountId, transportFees, transportAccountId, additionalCharges } = input;
+  validateErpOffloadCharges(input);
 
   const response = await factoryApiRequest("POST", `${API.containers.list.path}/${input.containerId}/offload`, {
     locationId: input.locationId,
