@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import Decimal from "decimal.js";
 
-export const replayDigest = "a34e7274890fcba8be2d1f84f9e2a83e9d62897fa766648fc402d7e26e9bb06f";
+export const replayDigest = "f906803adcda153bb5878700a2d82b1e052538c576747a524d76919ff09235c0";
 const hash = (x) => createHash("sha256").update(x).digest("hex");
 const canonical = (x) =>
   x && typeof x === "object"
@@ -23,7 +23,12 @@ export function readPlan(env) {
   ).join("");
   const raw = gunzipSync(Buffer.from(value, "base64"), { maxOutputLength: 250000 });
   if (hash(raw) !== replayDigest) throw Error("Unapproved offload plan");
-  return JSON.parse(raw);
+  const plan = JSON.parse(raw);
+  // Keep cost-neutral sales in the reconciliation, outside the write set.
+  if (plan.unchanged.some((r) => r[7] !== r[8] || r[9] !== r[10] || r[11] !== r[12])) {
+    throw Error("Expected a cost-neutral line");
+  }
+  return plan;
 }
 
 // Derive the new proof from the original immutable images. Keep both in the audit log.
