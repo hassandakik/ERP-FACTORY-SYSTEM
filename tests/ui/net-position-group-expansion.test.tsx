@@ -1,10 +1,27 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { SidePanel } from "@/pages/netprofitdetails/NetPositionSidePanel";
 
-vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: { id: 12 } }),
-}));
+const company: Company = { id: 12, code: "SHOP", name: "Shop", active: true, companyType: "erp" };
+
+function renderPanel(panel: ReactElement) {
+  return render(
+    <CompanyContext.Provider
+      value={{
+        selectedCompany: company,
+        companies: [company],
+        isLoading: false,
+        isCheckingCompanySession: false,
+        error: null,
+        selectCompany: async () => false,
+      }}
+    >
+      {panel}
+    </CompanyContext.Provider>
+  );
+}
 
 const accounts = [
   { id: 1, code: "CASH-1", category: "Cash", name: "Shop cash", value: 470 },
@@ -33,7 +50,7 @@ describe("Net Position group expansion", () => {
         partyKind: "supplier",
         partyId: 9,
       };
-      render(
+      renderPanel(
         <SidePanel
           id="debts"
           title="What We Owe"
@@ -56,7 +73,7 @@ describe("Net Position group expansion", () => {
   });
 
   it("shows balances while keeping groups closed, and toggles each group separately", () => {
-    const { unmount } = render(view());
+    const { unmount } = renderPanel(view());
     const cash = () => screen.getByTestId("button-category-cash");
     const stock = () => screen.getByTestId("button-category-stock-otw");
     expect(screen.getByText("Total Assets")).toBeVisible();
@@ -76,7 +93,7 @@ describe("Net Position group expansion", () => {
     expect(screen.queryByText("Shop cash")).not.toBeInTheDocument();
     expect(screen.getByText("Stock On The Way")).toBeVisible();
     unmount();
-    render(view());
+    renderPanel(view());
     expect(stock()).toHaveAttribute("aria-expanded", "false");
   });
 });
