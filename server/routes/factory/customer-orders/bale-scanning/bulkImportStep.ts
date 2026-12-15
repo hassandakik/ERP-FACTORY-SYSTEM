@@ -2,7 +2,7 @@ import { factoryOperationalLocationPolicy } from "../../../../services/factory/o
 // Extracted from ./bulk-import.ts: a stage of bulk-import.
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
-import { canIgnoreProforma } from "./ignoreProformaApproval";
+import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { factoryBaleProducts, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
@@ -30,7 +30,8 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
   const locationPolicy = await factoryOperationalLocationPolicy(req);
-  if (!operationalLocationAllowed(locationPolicy, locationId)) return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+  if (!operationalLocationAllowed(locationPolicy, locationId))
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
   const scannerName: string | null = req.session?.username || req.session?.name || req.session?.email || null;
 
   const [order] = await db

@@ -6,7 +6,7 @@ import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { validateRequest } from "../../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
-import { IGNORE_PROFORMA_ACTION } from "../factory/customer-orders/bale-scanning/ignoreProformaApproval";
+import { IGNORE_PROFORMA_ACTION } from "../../services/factory/ignoreProformaApproval";
 import { logAudit } from "../helpers/_helpers";
 import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
