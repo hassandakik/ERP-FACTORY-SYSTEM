@@ -64,9 +64,11 @@ export function useDaybookDeleteMutation({
   return useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (voucherToDelete?.retailPurchaseId) throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
+      if (voucherToDelete?.retailPurchaseId)
+        throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
       if (voucherToDelete?.retailTransferId) {
-        if (voucherToDelete.retailTransferRevision === undefined) throw new Error("Refresh the Daybook before deleting this transfer");
+        if (voucherToDelete.retailTransferRevision === undefined)
+          throw new Error("Refresh the Daybook before deleting this transfer");
         await apiRequest("DELETE", `/api/daybook/retail-transfers/${voucherToDelete.retailTransferId}`, {
           expectedRevision: voucherToDelete.retailTransferRevision,
         });
@@ -85,8 +87,10 @@ export function useDaybookDeleteMutation({
         linked: Record<number, { tradeId: number; version: number }>;
       };
       const linked = currentLinks.linked[id];
-      const localRemoval = voucherToDelete?.optional && voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER"
-        && voucherToDelete.voucherType === "Payment";
+      const localRemoval =
+        voucherToDelete?.optional &&
+        voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER" &&
+        voucherToDelete.voucherType === "Payment";
       if (localRemoval && linked) throw new Error("This payment is linked. Refresh Daybook and review both companies.");
       if (linked) {
         await apiRequest("POST", "/api/intercompany-container-trading/daybook-voucher/" + id + "/delete-linked", {
@@ -99,18 +103,26 @@ export function useDaybookDeleteMutation({
         throw new Error("Locked voucher cannot be deleted individually; refresh and review.");
       }
       if (localRemoval) {
-        const response = await apiRequest("DELETE", `/api/vouchers/${id}?daybook=1`);
+        const response = await apiRequest("DELETE", `${API.vouchers.root.path}/${id}?daybook=1`);
         return { linked: false, removedFromDaybook: (await response.json()).removedFromDaybook === true };
       }
-      await apiRequest("DELETE", `/api/vouchers/${id}`);
+      await apiRequest("DELETE", `${API.vouchers.root.path}/${id}`);
       return { linked: false };
     },
     onSuccess: ({ linked, retailTransfer, removedFromDaybook }) => {
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
       if (retailTransfer) {
-        for (const key of ["retail-pos-items", "retail-products", "retail-catalog-facets", "retail-voucher-transfer-items",
-          "retail-transfer-options", "retail-variant-movements", "retail-transfer-edit-items", "/api/net-position"]) {
+        for (const key of [
+          "retail-pos-items",
+          "retail-products",
+          "retail-catalog-facets",
+          "retail-voucher-transfer-items",
+          "retail-transfer-options",
+          "retail-variant-movements",
+          "retail-transfer-edit-items",
+          "/api/net-position",
+        ]) {
           void queryClient.invalidateQueries({ queryKey: [key] });
         }
       }
@@ -129,8 +141,10 @@ export function useDaybookDeleteMutation({
         description: removedFromDaybook
           ? "This local payment was already reversed. Its audit history is preserved."
           : linked
-          ? "Linked POs and original vouchers deleted in both companies. No reversals created."
-          : retailTransfer ? "Stock transfer deleted and original inventory restored" : "Voucher deleted",
+            ? "Linked POs and original vouchers deleted in both companies. No reversals created."
+            : retailTransfer
+              ? "Stock transfer deleted and original inventory restored"
+              : "Voucher deleted",
       });
       setDeleteDialogOpen(false);
     },

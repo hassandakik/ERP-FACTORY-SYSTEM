@@ -33,3 +33,6 @@ export const visibleDaybookChargeSql = `NOT EXISTS (
     AND removed.event_key = 'daybook-retired-charge:' || v.company_id || ':' || v.id
     AND removed.source_company_id = v.company_id AND removed.event_type = 'daybook-retired-charge-removed'
 )`;
+
+/** Every voucher Daybook still shows, by id; proves the visibility predicate on its own. */
+export const visibleDaybookVoucherIdsSql = `SELECT v.id FROM public.vouchers v WHERE ${visibleDaybookChargeSql} ORDER BY v.id`;

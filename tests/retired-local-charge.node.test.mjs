@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { removeRetiredLocalChargeSql, visibleDaybookChargeSql } from "../server/services/intercompany/retiredLocalChargeDaybook.ts";
+import { removeRetiredLocalChargeSql, visibleDaybookVoucherIdsSql } from "../server/services/intercompany/retiredLocalChargeDaybook.ts";
 
 test("only the exact, permanently retired local payment leaves Daybook", {
   skip: !process.env.DATABASE_URL && !process.env.TEST_PGLITE,
@@ -40,7 +40,7 @@ test("only the exact, permanently retired local payment leaves Daybook", {
     assert.equal(await remove(5), 0, "unrelated intercompany payment");
     assert.equal(await remove(2), 1);
     assert.equal(await remove(2), 0, "no duplicate removal");
-    const result = await db.query("SELECT v.id FROM pg_temp.vouchers v WHERE " + temp(visibleDaybookChargeSql) + " ORDER BY v.id");
+    const result = await db.query(temp(visibleDaybookVoucherIdsSql));
     assert.deepEqual(result.rows.map(row => row.id), [1,3,4,5]);
     assert.equal((await db.query("SELECT id FROM pg_temp.vouchers WHERE deleted_at IS NULL")).rows.length, 5);
   } finally {

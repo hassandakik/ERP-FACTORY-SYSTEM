@@ -1,7 +1,7 @@
 /** Local to one comparison. An explicit conflicting PO link vetoes the fallback. */
 export function eurogulfComparisonCodes(
   loaded: readonly { barcode: string | null }[],
-  links: readonly { source: string; destination: string }[],
+  links: readonly { source: string; destination: string }[]
 ) {
   const codes = new Map<string, string>();
   for (const row of loaded) {
