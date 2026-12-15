@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.9",
+    "date": "2026-12-15",
+    "changes": [
+      "Spread freight and other landed charges by bale quantity on new linked container offloads without changing the total container cost."
+    ]
+  },
+  {
     "version": "3.2.8",
     "date": "2026-12-15",
     "changes": [
