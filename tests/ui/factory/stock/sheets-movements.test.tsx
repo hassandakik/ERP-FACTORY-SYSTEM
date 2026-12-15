@@ -128,7 +128,8 @@ describe("Sheets and sacks movement log", () => {
 
   it("warns when the item list for the filter cannot load", async () => {
     openSheets({ tab: "movements", api: (api) => api.get(SHEETS_URL, respond(500, { message: "Items offline" })) });
-    expect(await screen.findByText("Could not load sheets and sacks for the item filter")).toBeInTheDocument();
-    expect(screen.getByText("Items offline")).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", { name: "Could not load sheets and sacks for the item filter" });
+    const warning = heading.closest<HTMLElement>('[role="alert"]')!;
+    expect(within(warning).getByText("Items offline")).toBeInTheDocument();
   });
 });
