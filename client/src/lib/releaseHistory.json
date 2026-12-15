@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore Global Ledger and Agent Ledger customer statements by returning the actual voucher entry IDs for customer and customer-linked ledger rows. No balances, vouchers or permissions are changed."
+    ]
+  },
+  {
     "version": "3.2.4",
     "date": "2026-12-14",
     "changes": [
