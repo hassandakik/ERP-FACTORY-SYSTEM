@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.3.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Editing a linked periodic offload transport payment recalculates bale costs, stock value and profit on supported sales in the same transaction."
+    ]
+  },
+  {
     "version": "3.3.6",
     "date": "2026-12-15",
     "changes": [
