@@ -1,0 +1,178 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useLocation, useSearch } from "wouter";
+import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
+import { useAppNavigation } from "./useAppNavigation";
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
+
+const load = vi.fn(async () => "Loaded inventory");
+const keys = vi.fn();
+let client: QueryClient;
+
+function Inventory() {
+  const [path] = useLocation();
+  const search = useSearch();
+  const [filter, setFilter] = useHistoryViewState("filter", "");
+  const [page, setPage] = useState(1);
+  const { data } = useQuery({ queryKey: ["inventory"], queryFn: load });
+  useEffect(() => {
+    const handler = () => keys(path);
+    window.addEventListener("keyup", handler);
+    return () => window.removeEventListener("keyup", handler);
+  }, [path]);
+  return (
+    <>
+      <span>
+        {path} {search}
+      </span>
+      <span>{data}</span>
+      <input aria-label="Filter" value={filter} onChange={(event) => setFilter(event.target.value)} />
+      <button onClick={() => setPage(page + 1)}>Page {page}</button>
+      <div data-table-scroll-region="inventory" data-testid="grid">
+        <input type="checkbox" aria-label="Select row" />
+        <details>
+          <summary>Details</summary>Row
+        </details>
+      </div>
+    </>
+  );
+}
+
+function Workspace({ company = 7 }: { company?: number }) {
+  const [path] = useLocation();
+  useWorkspaceNavigationHistory(path, { id: 1, role: "Owner" }, { id: company });
+  const { showLeaveConfirm, handleConfirmLeave } = useAppNavigation();
+  return (
+    <QueryClientProvider client={client}>
+      {showLeaveConfirm && <button onClick={handleConfirmLeave}>Discard changes</button>}
+      <main id="main-content" tabIndex={-1}>
+        <WorkspaceRouteBoundary resetKey={path} loadingTitle="Loading" loadingDescription="Pending">
+          <Inventory key={path} />
+        </WorkspaceRouteBoundary>
+      </main>
+    </QueryClientProvider>
+  );
+}
+
+function push(url: string) {
+  act(() => history.pushState({}, "", url));
+}
+
+async function traverse(forward = false) {
+  await act(async () => {
+    const popped = new Promise<void>((resolve) => window.addEventListener("popstate", () => resolve(), { once: true }));
+    if (forward) history.forward();
+    else fireEvent.keyDown(document, { key: "Escape" });
+    await popped;
+  });
+}
+
+beforeEach(() => {
+  history.replaceState({}, "", "/stock?group=EG");
+  client = new QueryClient({ defaultOptions: { queries: { refetchOnMount: false } } });
+});
+
+afterEach(() => {
+  cleanup();
+  delete window.__escBackGuard;
+  client.clear();
+  vi.clearAllMocks();
+});
+
+describe("retained workspace visits", () => {
+  it("restores the same controls, loaded data and nested offsets on consecutive Escape presses", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const main = screen.getByRole("main");
+    const grid = screen.getByTestId("grid");
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "cotton" } });
+    fireEvent.click(screen.getByText("Page 1"));
+    fireEvent.click(screen.getByLabelText("Select row"));
+    grid.querySelector("details")!.open = true;
+    main.scrollTop = 742;
+    main.scrollLeft = 31;
+    grid.scrollTop = 88;
+    grid.scrollLeft = 602;
+    push("/stock/10");
+    expect(grid.isConnected).toBe(false);
+    expect(main.scrollTop).toBe(0);
+    main.scrollTop = 510;
+    push("/voucher/2");
+    fireEvent.keyUp(window, { key: "a" });
+    expect(keys.mock.calls).toEqual([["/voucher/2"]]);
+    await traverse();
+    expect(main.scrollTop).toBe(510);
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(grid);
+    expect([main.scrollTop, main.scrollLeft, grid.scrollTop, grid.scrollLeft]).toEqual([742, 31, 88, 602]);
+    expect(screen.getByDisplayValue("cotton")).toBeTruthy();
+    expect(screen.getByText("Page 2")).toBeTruthy();
+    expect(grid.querySelector("details")!.open).toBe(true);
+    expect(grid.querySelector("input")!.checked).toBe(true);
+    expect(screen.getByText("Loaded inventory")).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("isolates identical URLs and query-only navigation and restores Forward", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const first = screen.getByTestId("grid");
+    push("/stock?group=EG");
+    const second = screen.getByTestId("grid");
+    expect(second).not.toBe(first);
+    push("/stock?group=MJS");
+    expect(screen.getByText("/stock group=MJS")).toBeTruthy();
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(second);
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(first);
+    await traverse(true);
+    expect(screen.getByTestId("grid")).toBe(second);
+  });
+
+  it("does not recover an explicitly discarded form on Forward", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    push("/edit/2");
+    const grid = screen.getByTestId("grid");
+    fireEvent.click(screen.getByLabelText("Select row"));
+    window.__escBackGuard = () => true;
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByTestId("grid")).toBe(grid);
+    await act(async () => {
+      const popped = new Promise<void>((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true })
+      );
+      fireEvent.click(screen.getByText("Discard changes"));
+      await popped;
+    });
+    await traverse(true);
+    expect(screen.getByTestId("grid")).not.toBe(grid);
+    expect(screen.getByTestId("grid").querySelector("input")!.checked).toBe(false);
+  });
+
+  it("rebuilds an evicted page using the saved history fields", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const original = screen.getByTestId("grid");
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "EG" } });
+    for (let i = 1; i <= 8; i++) push("/stock/" + i);
+    for (let i = 1; i <= 8; i++) await traverse();
+    expect(screen.getByTestId("grid")).not.toBe(original);
+    expect(screen.getByDisplayValue("EG")).toBeTruthy();
+  });
+
+  it("clears retained controls on a company change", async () => {
+    const { rerender } = render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const first = screen.getByTestId("grid");
+    push("/stock/10");
+    rerender(<Workspace company={8} />);
+    push("/stock?group=EG");
+    expect(screen.getByTestId("grid")).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+  });
+});

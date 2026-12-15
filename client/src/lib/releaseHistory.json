@@ -3,7 +3,8 @@
     "version": "3.8.0",
     "date": "2026-12-15",
     "changes": [
-      "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab."
+      "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab.",
+      "Return to recent workspace pages with filters, selections, expanded rows and table scroll positions intact."
     ]
   },
   {

@@ -191,7 +191,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
   window.history.pushState = trackedPushState;
   window.history.replaceState = trackedReplaceState;
   popstateHandler = handleTrackedPopState;
-  window.addEventListener("popstate", popstateHandler);
+  window.addEventListener("popstate", popstateHandler, true);
   legacyBackClickHandler = handleLegacyBackClick;
   window.addEventListener("click", legacyBackClickHandler, true);
 
@@ -200,7 +200,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     if (installCount > 0) return;
 
     if (popstateHandler) {
-      window.removeEventListener("popstate", popstateHandler);
+      window.removeEventListener("popstate", popstateHandler, true);
       popstateHandler = null;
     }
     if (legacyBackClickHandler) {

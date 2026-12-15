@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { getWorkspaceHistoryEntryKey } from "@/lib/erp-navigation-history";
+import { useVisitKey } from "@/lib/workspace-visit";
 
 // Deliberately memory-only: no form drafts, transaction records or credentials.
 // Bounded by entry/field count so abandoned forward history cannot grow forever.
@@ -17,7 +17,7 @@ function read<T>(key: string | null, initial: T | (() => T)): T {
  * sets). The captured key prevents late effects writing to another visit.
  */
 export function useHistoryViewState<T>(field: string, initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
-  const entry = getWorkspaceHistoryEntryKey();
+  const entry = useVisitKey();
   const key = entry ? `${entry}:${field}` : null;
   const [stored, setStored] = useState(() => ({ key, value: read(key, initial) }));
 

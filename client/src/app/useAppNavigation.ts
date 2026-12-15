@@ -1,3 +1,4 @@
+import { DISCARD_VISIT } from "@/lib/workspace-visit";
 import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
@@ -58,6 +59,7 @@ export function useAppNavigation() {
 
   const handleConfirmLeave = useCallback(() => {
     setShowLeaveConfirm(false);
+    window.dispatchEvent(new Event(DISCARD_VISIT));
     if (window.__escBackConfirm) {
       window.__escBackConfirm();
     }
