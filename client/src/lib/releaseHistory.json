@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.3.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Include the latest edited sale in the reviewed offload recalculation."
+    ]
+  },
+  {
     "version": "3.3.0",
     "date": "2026-12-15",
     "changes": [
