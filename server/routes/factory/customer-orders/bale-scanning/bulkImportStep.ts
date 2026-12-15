@@ -2,6 +2,7 @@ import { factoryOperationalLocationPolicy } from "../../../../services/factory/o
 // Extracted from ./bulk-import.ts: a stage of bulk-import.
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
+import { canIgnoreProforma } from "./ignoreProformaApproval";
 import { factoryBaleProducts, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
@@ -60,6 +61,19 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
   if (order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId)) {
     return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
   }
+  if (ignoreProforma) {
+    const userId = req.session.userId;
+    if (!userId || !(await canIgnoreProforma({ companyId, orderId, userId }))) {
+      return {
+        done: true as const,
+        value: res.status(403).json({
+          code: "IGNORE_PROFORMA_APPROVAL_REQUIRED",
+          message: "Request Ignore Proforma approval for this container from a Factory Admin or Owner first.",
+        }),
+      };
+    }
+  }
+
   const parsedLocationId = parseInt(locationId);
 
   // Get all products for this company for matching
