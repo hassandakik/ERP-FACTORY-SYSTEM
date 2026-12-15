@@ -6,6 +6,7 @@ import { factoryBaleProducts, factoryBales, factoryUserProfiles } from "@shared/
 import { parseMoneyInput, toMoney } from "../../../lib/money";
 import { parsePositiveInt } from "../../../lib/listPagination";
 import { getClientDate } from "../../../lib/dateUtils";
+import { defined } from "@shared/defined";
 
 const MAX_PAGE_SIZE = 250;
 const DEFAULT_PAGE_SIZE = 100;
@@ -98,7 +99,7 @@ async function deriveBaleStockEntryAmounts(rows: BaleStockDaybookRow[], companyI
           .where(
             and(
               eq(factoryBaleProducts.companyId, companyId),
-              productMatches.length === 1 ? productMatches[0] : or(...productMatches)!
+              productMatches.length === 1 ? productMatches[0] : defined(or(...productMatches), "product match filter")
             )
           );
 

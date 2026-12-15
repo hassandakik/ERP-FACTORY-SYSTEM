@@ -213,10 +213,10 @@ function registerBaleStockImportRoute(app: Express) {
                   .returning({ id: stockItems.id });
                 erpStockItemId = created.id;
               }
-              stockItemCache.set(itemCode, erpStockItemId!);
+              stockItemCache.set(itemCode, erpStockItemId);
             }
 
-            await adjustInventory(tx, erpLocationId, erpStockItemId!, 1, companyId, 0);
+            await adjustInventory(tx, erpLocationId, erpStockItemId, 1, companyId, 0);
           }
 
           return { bales: createdBales, totalWeight, count: createdBales.length };

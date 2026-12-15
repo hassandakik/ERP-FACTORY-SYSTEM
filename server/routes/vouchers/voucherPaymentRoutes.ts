@@ -36,6 +36,7 @@ import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from ".
 import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 const updatePaymentReceiptInput = {
   params: z.strictObject({ id: stringParam }),
@@ -199,6 +200,7 @@ export function registerVoucherPaymentRoutes(app: Express) {
           return res.status(400).json({ message: "No company selected" });
         }
 
+        const companyId = getSessionCompanyId(req);
         const {
           voucherType, // "Payment" or "Receipt"
           voucherDate,
@@ -232,7 +234,7 @@ export function registerVoucherPaymentRoutes(app: Express) {
         const [priorVoucher] = await db
           .select()
           .from(vouchers)
-          .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, req.session.currentCompanyId!)))
+          .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
           .limit(1);
         if (!priorVoucher) return res.status(404).json({ message: "Voucher not found" });
         const editBody = {
@@ -264,11 +266,9 @@ export function registerVoucherPaymentRoutes(app: Express) {
             editPlan,
           });
           if (correction) return correction;
-          const before = lanCapture
-            ? await phase9PaymentSnapshotTx(tx, req.session.currentCompanyId!, voucherId)
-            : null;
+          const before = lanCapture ? await phase9PaymentSnapshotTx(tx, companyId, voucherId) : null;
           const edited = await applyPaymentReceiptEditTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherId,
             body: editBody,
             plan: editPlan,
@@ -286,7 +286,7 @@ export function registerVoucherPaymentRoutes(app: Express) {
         });
 
         if (sendClosedPeriodCorrection(res, result)) return;
-        const waResultPatch = await paymentWhatsAppPrompt(req.session.currentCompanyId!, editBody);
+        const waResultPatch = await paymentWhatsAppPrompt(companyId, editBody);
 
         res.json({ voucher: result.voucher, entries: result.entries, whatsapp: waResultPatch });
       } catch (error: unknown) {

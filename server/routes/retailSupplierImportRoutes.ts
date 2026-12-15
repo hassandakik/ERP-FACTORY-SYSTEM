@@ -19,6 +19,7 @@ import { requireRetailCompany } from "./retailCompanyGuard";
 import { parseRetailReceiptFilters } from "../services/retail/retailReceiptFilters";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 // Strict copies of the service schemas the handlers already parse with; the
 // services re-parse req.body and keep their own refinements and messages.
@@ -62,10 +63,20 @@ export function registerRetailSupplierImportRoutes(app: Express) {
       }
       const query = typeof req.query.query === "string" ? req.query.query : "";
       const locationId = req.query.locationId ? Number(req.query.locationId) : undefined;
-      if (locationId !== undefined && (!Number.isSafeInteger(locationId) || locationId < 1)) return res.status(400).json({ message: "Invalid receiving location filter" });
+      if (locationId !== undefined && (!Number.isSafeInteger(locationId) || locationId < 1))
+        return res.status(400).json({ message: "Invalid receiving location filter" });
       const receiptFilters = parseRetailReceiptFilters(req.query);
       res.set("Cache-Control", "no-store");
-      return res.json(await listRetailSupplierPurchases(companyId, { supplierId, query, locationId, limit, offset, ...receiptFilters }));
+      return res.json(
+        await listRetailSupplierPurchases(companyId, {
+          supplierId,
+          query,
+          locationId,
+          limit,
+          offset,
+          ...receiptFilters,
+        })
+      );
     } catch (error) {
       return res.status(400).json({ message: getErrorMessage(error) });
     }
@@ -115,7 +126,7 @@ export function registerRetailSupplierImportRoutes(app: Express) {
       try {
         const companyId = await requireRetailCompany(req, res);
         if (!companyId) return;
-        const actor = { userId: String(req.user!.id), username: req.user?.username ?? null };
+        const actor = { userId: defined(req.user, "authenticated user").id, username: req.user?.username ?? null };
         const result = await postRetailSupplierPurchase(companyId, actor, req.body);
         res.status(result.replayed ? 200 : 201).json(result);
       } catch (error) {

@@ -21,6 +21,7 @@ import {
   isSameManualCashLifecycle,
   type ParsedSettlementSource,
 } from "./loadGoldenCoastSettlementForDelete";
+import { defined } from "@shared/defined";
 
 export function isExactClientPrefix(sourceId: string, clientSaleId: string): boolean {
   return sourceId.startsWith(`${clientSaleId}:`);
@@ -180,7 +181,7 @@ export function deleteGoldenCoastPosSettlement(
     const entrySnapshot = await snapshotVoucherEntries(requestedEntries, tx);
     await logAudit(
       {
-        userId: userId!,
+        userId: defined(userId, "session user"),
         username: req.session.username || "unknown",
         companyId,
         action: "delete",

@@ -87,7 +87,9 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           supplierShareAmountRaw !== undefined && supplierShareAmountRaw !== null && supplierShareAmountRaw !== ""
             ? (parseMoneyInput(supplierShareAmountRaw)?.toNumber() ?? NaN)
             : null;
-        const usingManualSplit = manualOurShare !== null && manualSupplierShare !== null;
+        const manualSplit: [number, number] | null =
+          manualOurShare !== null && manualSupplierShare !== null ? [manualOurShare, manualSupplierShare] : null;
+        const usingManualSplit = manualSplit !== null;
 
         if (!targetId) return res.status(400).json({ message: "targetCompanyId is required" });
         if (!cutoffDate) return res.status(400).json({ message: "cutoffDate is required" });
@@ -95,12 +97,13 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           return res.status(400).json({ message: "accumulatedProfit must be a non-negative number" });
         if (!usingManualSplit && (isNaN(ourPct) || ourPct < 0 || ourPct > 100))
           return res.status(400).json({ message: "ourSplitPct must be between 0 and 100" });
-        if (usingManualSplit) {
-          if (isNaN(manualOurShare!) || manualOurShare! < 0)
+        if (manualSplit) {
+          const [ourShareAmount, supplierShareAmount] = manualSplit;
+          if (isNaN(ourShareAmount) || ourShareAmount < 0)
             return res.status(400).json({ message: "ourShareAmount must be a non-negative number" });
-          if (isNaN(manualSupplierShare!) || manualSupplierShare! < 0)
+          if (isNaN(supplierShareAmount) || supplierShareAmount < 0)
             return res.status(400).json({ message: "supplierShareAmount must be a non-negative number" });
-          const splitError = manualSplitError(manualOurShare!, manualSupplierShare!, profit);
+          const splitError = manualSplitError(ourShareAmount, supplierShareAmount, profit);
           if (splitError) return res.status(400).json({ message: splitError });
         }
 
@@ -136,7 +139,6 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           `User: ${req.session?.userId ?? "unknown"} | Target: ${targetComp.name}`
         );
 
-        const manualSplit: [number, number] | null = usingManualSplit ? [manualOurShare!, manualSupplierShare!] : null;
         const { profitCents, ourShare, supplierShare } = splitProfitCents(profit, ourPct, manualSplit);
         const splitDescLabel = usingManualSplit ? "manual split" : `${ourPct}% / ${100 - ourPct}% split`;
 

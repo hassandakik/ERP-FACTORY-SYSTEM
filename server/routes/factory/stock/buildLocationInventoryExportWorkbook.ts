@@ -46,7 +46,9 @@ export async function buildLocationInventoryExportWorkbook({
       : [];
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
-  const productCategoryNameMap = new Map(products.map((p) => [p.id, categoryMap.get(p.categoryId!) || ""]));
+  const productCategoryNameMap = new Map(
+    products.map((p) => [p.id, (p.categoryId === null ? undefined : categoryMap.get(p.categoryId)) || ""])
+  );
   const productProductionPriceMap = new Map(products.map((p) => [p.id, toMoney(p.productionPrice)]));
 
   const isWiperOrGarbage = (catName: string) => {
@@ -147,7 +149,12 @@ export async function buildLocationInventoryExportWorkbook({
       { header: "Product Name", key: "productName", width: 38 },
       { header: "Category", key: "category", width: 22 },
       { header: "Bales", key: "baleCount", width: 10 },
-      ...(bookView ? [{ header: "Lost Bales", key: "lostCount", width: 14 }, { header: "Available Bales", key: "availableCount", width: 16 }] : []),
+      ...(bookView
+        ? [
+            { header: "Lost Bales", key: "lostCount", width: 14 },
+            { header: "Available Bales", key: "availableCount", width: 16 },
+          ]
+        : []),
       { header: "Wt/Bale (kg)", key: "weightPerBale", width: 14 },
       { header: "Total KG", key: "totalWeight", width: 14 },
     ];

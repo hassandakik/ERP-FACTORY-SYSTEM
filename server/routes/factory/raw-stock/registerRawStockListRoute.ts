@@ -66,8 +66,12 @@ export function registerRawStockListRoute(app: Express) {
       const rowsBySupplierId = new Map<number, typeof aggregated>();
       for (const row of aggregated) {
         if (row.supplierId) {
-          if (!rowsBySupplierId.has(row.supplierId)) rowsBySupplierId.set(row.supplierId, []);
-          rowsBySupplierId.get(row.supplierId)!.push(row);
+          let supplierRows = rowsBySupplierId.get(row.supplierId);
+          if (!supplierRows) {
+            supplierRows = [];
+            rowsBySupplierId.set(row.supplierId, supplierRows);
+          }
+          supplierRows.push(row);
         }
       }
       for (const [suppId, rows] of rowsBySupplierId) {

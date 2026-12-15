@@ -31,6 +31,8 @@ import {
 import { validateRequest } from "../../lib/validateRequest";
 import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionCompanyId } from "../../lib/requestContext";
+import { defined } from "@shared/defined";
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
@@ -115,7 +117,10 @@ export function registerVoucherCreateRoutes(app: Express) {
       // including when its user-facing header is entered in Kwacha.
       const historicalBaseTotal =
         headerCurrency === "ZMW"
-          ? new Decimal(totalAmount).div(new Decimal(approvedHeaderRate!)).toDecimalPlaces(6).toFixed(6)
+          ? new Decimal(totalAmount)
+              .div(new Decimal(defined(approvedHeaderRate, "approved ZMW voucher rate")))
+              .toDecimalPlaces(6)
+              .toFixed(6)
           : totalAmount;
       const voucher = await storage.createVoucher({
         companyId,
@@ -182,7 +187,7 @@ export function registerVoucherCreateRoutes(app: Express) {
 
         // Fire-and-forget intercompany notification check (Payment/Receipt only)
         triggerIntercompanyNotifications(
-          req.session.currentCompanyId!,
+          getSessionCompanyId(req),
           createdVoucher.id,
           createdVoucher.voucherNumber,
           createdVoucher.voucherDate,
@@ -196,7 +201,7 @@ export function registerVoucherCreateRoutes(app: Express) {
 
         // Fire-and-forget: auto-rerun FIFO allocation for any Loans accounts touched
         autoReallocateLoansAccounts(
-          req.session.currentCompanyId!,
+          getSessionCompanyId(req),
           createdEntries.map((e) => e.ledgerAccountId)
         ).catch(() => {
           // Fire-and-forget FIFO re-allocation; it re-runs on the next posting.

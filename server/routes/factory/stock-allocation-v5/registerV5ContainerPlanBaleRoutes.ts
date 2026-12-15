@@ -71,7 +71,8 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         }
 
         const locationPolicy = await factoryOperationalLocationPolicy(req);
-        if (locationPolicy.restricted && locationPolicy.allowedLocationId === null) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
+        if (locationPolicy.restricted && locationPolicy.allowedLocationId === null)
+          return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731205, companyId]);
 
@@ -129,30 +130,42 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
             byCode.set(normalizeBaleToken(row.reference_number), row);
           }
           requested = [
-            ...baleIds.map((id) => ({
-              token: String(id),
-              bale: byId.has(id) ? toAssignableBale(byId.get(id)!) : null,
-            })),
-            ...baleCodes.map((code) => ({
-              token: code,
-              bale: byCode.has(code) ? toAssignableBale(byCode.get(code)!) : null,
-            })),
+            ...baleIds.map((id) => {
+              const row = byId.get(id);
+              return { token: String(id), bale: row ? toAssignableBale(row) : null };
+            }),
+            ...baleCodes.map((code) => {
+              const row = byCode.get(code);
+              return { token: code, bale: row ? toAssignableBale(row) : null };
+            }),
           ];
           assignedVia = baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL";
         }
 
         // Serialize assignment against missing-stock marking and recovery.
-        const requestedIds = [...new Set(requested.flatMap(item => item.bale ? [item.bale.id] : []))].sort((a, b) => a - b);
+        const requestedIds = [...new Set(requested.flatMap((item) => (item.bale ? [item.bale.id] : [])))].sort(
+          (a, b) => a - b
+        );
         if (requestedIds.length) {
           const locked = await client.query<{ id: number; status: string; erp_location_id: number | null }>(
             "SELECT id, status, erp_location_id FROM factory_bales WHERE company_id = $1 AND id = ANY($2::int[]) AND deleted_at IS NULL ORDER BY id FOR UPDATE",
             [companyId, requestedIds]
           );
-          const statusById = new Map(locked.rows.filter(row => operationalLocationAllowed(locationPolicy, row.erp_location_id)).map(row => [Number(row.id), row.status]));
-          requested = requested.map(item => {
+          const statusById = new Map(
+            locked.rows
+              .filter((row) => operationalLocationAllowed(locationPolicy, row.erp_location_id))
+              .map((row) => [Number(row.id), row.status])
+          );
+          requested = requested.map((item) => {
             if (!item.bale) return item;
             const status = statusById.get(item.bale.id);
-            return { ...item, bale: status === undefined || status === "LOST" ? null : { ...item.bale, status: status as typeof item.bale.status } };
+            return {
+              ...item,
+              bale:
+                status === undefined || status === "LOST"
+                  ? null
+                  : { ...item.bale, status: status as typeof item.bale.status },
+            };
           });
         }
         const decision = planBaleAssignment(target, requested);

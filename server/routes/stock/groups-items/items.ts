@@ -38,6 +38,7 @@ import {
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest } from "../../../lib/validateRequest";
 import { updateNamesByCodeInput, createStockItemInput } from "./itemsHelpers";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 /**
  * No page param: read the page in SQL. A legacy caller (no pagination
@@ -253,7 +254,7 @@ async function updateStockItemNamesByCode(req: Request, res: Response) {
         // Phase 21 (B): each rename's audit row commits with the renames.
         await logAudit(
           {
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "update",
@@ -282,14 +283,15 @@ async function updateStockItemNamesByCode(req: Request, res: Response) {
 
 async function createStockItem(req: Request, res: Response) {
   try {
-    if (!req.session.currentCompanyId) {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) {
       return res.status(400).json({ message: "No company selected" });
     }
 
     // Inject companyId before schema validation
     const dataWithCompany = {
       ...req.body,
-      companyId: req.session.currentCompanyId,
+      companyId,
     };
 
     const parsed = insertStockItemSchema.parse(dataWithCompany);
@@ -300,7 +302,7 @@ async function createStockItem(req: Request, res: Response) {
     }
 
     // Check for duplicate code within the same company
-    const existing = await storage.getStockItemByCode(parsed.code, req.session.currentCompanyId);
+    const existing = await storage.getStockItemByCode(parsed.code, companyId);
     if (existing) {
       return res.status(400).json({ message: "Stock item code already exists in this company" });
     }
@@ -328,9 +330,9 @@ async function createStockItem(req: Request, res: Response) {
       if (lanCapture) await capturePhase9StockItemCreateTx(tx, stockItemCreateEvidence(req, written));
       await logAudit(
         {
-          userId: req.session.userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
-          companyId: req.session.currentCompanyId!,
+          companyId,
           action: "create",
           tableName: "stock_items",
           recordId: written.id,

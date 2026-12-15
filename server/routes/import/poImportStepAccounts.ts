@@ -5,6 +5,7 @@ import { storage } from "../../storage";
 import { purchaseOrders } from "@shared/schema";
 import { eq, and, like } from "drizzle-orm";
 import type { PoImportPreviewItem, PreviewContainerParse } from "./po-import-preview";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** PO grouping (with a generated PO number for blank rows), ledger accounts and container charges. */
 export async function poImportStepAccounts({
@@ -23,11 +24,11 @@ export async function poImportStepAccounts({
     return acc;
   }, {});
 
+  const companyId = getSessionCompanyId(req);
   // Auto-generate a PO number if the Excel PO Number column was blank
   if (poGroups[""]) {
     const year = new Date().getFullYear();
     const prefix = `PO-${year}-`;
-    const companyId = req.session.currentCompanyId!;
     const existingPoRows = await db
       .select({ poNumber: purchaseOrders.poNumber })
       .from(purchaseOrders)
@@ -43,14 +44,14 @@ export async function poImportStepAccounts({
   }
 
   // Get fresh stock items data for barcode lookup during import
-  const freshStockItems = await storage.getAllStockItems(req.session.currentCompanyId!);
+  const freshStockItems = await storage.getAllStockItems(companyId);
 
   // Get or create "Purchases" ledger account for double-entry bookkeeping
-  let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", req.session.currentCompanyId!);
+  let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", companyId);
   if (!purchasesAccount) {
     // Create default Purchases account if it doesn't exist
     purchasesAccount = await storage.createLedgerAccount({
-      companyId: req.session.currentCompanyId!,
+      companyId,
       code: "PURCHASES",
       name: "Purchases",
       accountType: "Expense",
@@ -61,10 +62,10 @@ export async function poImportStepAccounts({
   }
 
   // Get or create "Import Charges" ledger account for container charges
-  const importChargesAccount = await storage.getLedgerAccountByCode("IMPORT_CHARGES", req.session.currentCompanyId!);
+  const importChargesAccount = await storage.getLedgerAccountByCode("IMPORT_CHARGES", companyId);
   if (!importChargesAccount) {
     await storage.createLedgerAccount({
-      companyId: req.session.currentCompanyId!,
+      companyId,
       code: "IMPORT_CHARGES",
       name: "Import Charges",
       accountType: "Expense",

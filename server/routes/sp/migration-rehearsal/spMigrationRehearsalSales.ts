@@ -64,22 +64,27 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
       Intercompany: "sp_hadi_intercompany",
     };
     for (const [sourceAccountId, sourceAccount] of sourceAccounts.entries()) {
-      if (sourceAccount.sub_type && targetAccounts.bySubType.has(String(sourceAccount.sub_type))) {
+      const subTypeMatch = sourceAccount.sub_type
+        ? targetAccounts.bySubType.get(String(sourceAccount.sub_type))
+        : undefined;
+      const codeMatch = sourceAccount.code
+        ? targetAccounts.byCode.get(String(sourceAccount.code).trim().toLowerCase())
+        : undefined;
+      const fallbackSubType = erpTypeFallback[String(sourceAccount.account_type)];
+      const policyMatch = fallbackSubType ? targetAccounts.bySubType.get(fallbackSubType) : undefined;
+      if (subTypeMatch) {
         accountMap.set(sourceAccountId, {
-          targetId: pn(targetAccounts.bySubType.get(String(sourceAccount.sub_type))!.id),
+          targetId: pn(subTypeMatch.id),
           method: "exact_sub_type",
         });
-      } else if (sourceAccount.code && targetAccounts.byCode.has(String(sourceAccount.code).trim().toLowerCase())) {
+      } else if (codeMatch) {
         accountMap.set(sourceAccountId, {
-          targetId: pn(targetAccounts.byCode.get(String(sourceAccount.code).trim().toLowerCase())!.id),
+          targetId: pn(codeMatch.id),
           method: "exact_code",
         });
-      } else if (
-        erpTypeFallback[String(sourceAccount.account_type)] &&
-        targetAccounts.bySubType.has(erpTypeFallback[String(sourceAccount.account_type)])
-      ) {
+      } else if (policyMatch) {
         accountMap.set(sourceAccountId, {
-          targetId: pn(targetAccounts.bySubType.get(erpTypeFallback[String(sourceAccount.account_type)])!.id),
+          targetId: pn(policyMatch.id),
           method: "account_type_policy",
         });
       } else {

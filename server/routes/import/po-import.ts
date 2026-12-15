@@ -31,6 +31,7 @@ import { poImportStep, poImportChargePlan } from "./poImportStep";
 import { poImportPoStep } from "./poImportPoStep";
 import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
 import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerPoImportRoutes(app: Express) {
   registerPoImportValidateRoute(app);
@@ -148,15 +149,18 @@ export function registerPoImportRoutes(app: Express) {
 
           // Try code/alias first, then fall back to name
           if (item.barcode) {
-            stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+            stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, getSessionCompanyId(req));
           }
           if (!stockItem && item.itemName && !factoryTripCheck.identity) {
             stockItem = freshStockItems.find((si) => si.name === item.itemName);
           }
-          const pinnedFactoryItem = factoryTripCheck.identity ? factoryTripCheck.resolvedItems.find(
-            row => containerPreview.items[row.index]?.barcode === item.barcode
-          ) : undefined;
-          if (factoryTripCheck.identity && (!stockItem || stockItem.deletedAt || stockItem.id !== pinnedFactoryItem?.stockItemId)) {
+          const pinnedFactoryItem = factoryTripCheck.identity
+            ? factoryTripCheck.resolvedItems.find((row) => containerPreview.items[row.index]?.barcode === item.barcode)
+            : undefined;
+          if (
+            factoryTripCheck.identity &&
+            (!stockItem || stockItem.deletedAt || stockItem.id !== pinnedFactoryItem?.stockItemId)
+          ) {
             throw new FactoryTripPoReceiptError(
               "FD_PO_ARTICLE_CHANGED",
               "ERP article alias changed during import. Purchase may have partially posted; reconcile the pending receipt instead of retrying."
@@ -251,7 +255,10 @@ export function registerPoImportRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("PO Import error:", { error: error });
-      if(error instanceof PropertiesPurchasingRequired){res.status(409).json({code:error.code,message:error.message});return;}
+      if (error instanceof PropertiesPurchasingRequired) {
+        res.status(409).json({ code: error.code, message: error.message });
+        return;
+      }
       if (error instanceof FactoryTripPoReceiptError) {
         res.status(error.status).json({ code: error.code, message: error.message });
         return;

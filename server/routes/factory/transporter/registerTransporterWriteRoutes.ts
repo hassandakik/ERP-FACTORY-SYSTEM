@@ -7,7 +7,10 @@ import { factoryTransporters, factoryTransporterTransactions } from "@shared/sch
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { factorySessionActor, postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  factorySessionActor,
+  postFactoryVoucherTx,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { PostingValidationError } from "../../../services/accounting/postingValidationError";
 import {
   clientRequestId,
@@ -147,7 +150,7 @@ export function registerTransporterWriteRoutes(app: Express) {
             actor: factorySessionActor(req),
             lines: [
               { ledgerAccountId: expenseAccountId, debit: postedAmount, narration },
-              { ledgerAccountId: transporter.ledgerAccountId!, credit: postedAmount, narration },
+              { ledgerAccountId: transporter.ledgerAccountId, credit: postedAmount, narration },
             ],
           });
           const [linked] = await trx
@@ -216,7 +219,7 @@ export function registerTransporterWriteRoutes(app: Express) {
             source: { sourceType: "factory-transporter-payment", sourceId: record.id, phase: "voucher" },
             actor: factorySessionActor(req),
             lines: [
-              { ledgerAccountId: transporter.ledgerAccountId!, debit: postedAmount, narration },
+              { ledgerAccountId: transporter.ledgerAccountId, debit: postedAmount, narration },
               { ledgerAccountId: cashAccountId, credit: postedAmount, narration },
             ],
           });

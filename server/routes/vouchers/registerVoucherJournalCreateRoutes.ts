@@ -6,7 +6,10 @@ import { journalBodyFields } from "./voucherWriteInputSchemas";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  erpRequestSourceId,
+  sessionPostingActor,
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   checkJournalVoucherInput,
   JournalVoucherInputError,
@@ -19,6 +22,7 @@ import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { factoryDaybookEntries as fde, factorySettings as fSettings } from "@shared/schema";
 import { erpRateToDaybookFxRateToUsd } from "../../services/accounting/currencyAmounts";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** The journal form body. Active journals are posted by centralJournalCreateRoute.ts first. */
 const createJournalInput = {
@@ -72,12 +76,13 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           if (error instanceof JournalVoucherInputError) return res.status(400).json({ message: error.message });
           throw error;
         }
+        const companyId = getSessionCompanyId(req);
         let result: { voucher: Awaited<ReturnType<typeof postJournalVoucherTx>>["voucher"]; entries: unknown[] };
         let replayed = false;
         try {
           const posted = await db.transaction((tx) =>
             postJournalVoucherTx(tx, {
-              companyId: req.session.currentCompanyId!,
+              companyId,
               voucherDate,
               entries,
               notes: notes || null,
@@ -100,7 +105,7 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
 
         // Write to factory daybook if this company has factory settings
         try {
-          const cid = req.session.currentCompanyId!;
+          const cid = companyId;
           const [fSetting] = await db.select().from(fSettings).where(eq(fSettings.companyId, cid));
           if (fSetting) {
             const daybookCurrencyJ = result.voucher.currency || "USD";
@@ -147,10 +152,12 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
         };
         try {
           waJournalResult = await checkVoucherWhatsAppPrompt({
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate,
-            preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+            preferred: mainAccountId
+              ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" }
+              : undefined,
             entries,
           });
         } catch (waErr: unknown) {

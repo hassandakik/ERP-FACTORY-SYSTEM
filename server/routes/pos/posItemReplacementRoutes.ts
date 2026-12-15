@@ -9,6 +9,7 @@ import { storage } from "../../storage";
 import { applyPosItemReplacements, listPosItemReplacementCandidates } from "../../services/pos/itemReplacementService";
 import { classifyGoldenCoastPosConfigurationError } from "../../services/pos/goldenCoastPosConfigurationError";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
 
 const candidateQuerySchema = z.object({
   locationId: z.coerce.number().int().positive(),
@@ -70,7 +71,7 @@ export function registerPosItemReplacementRoutes(app: Express): void {
       }
 
       const rows = await listPosItemReplacementCandidates({
-        companyId: req.session.currentCompanyId!,
+        companyId: getSessionCompanyId(req),
         ...parsed.data,
       });
       return res.json({ rows, count: rows.length, capped: rows.length >= 500 });
@@ -94,7 +95,7 @@ export function registerPosItemReplacementRoutes(app: Express): void {
         return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid filters" });
       }
 
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const { locationId, stockItemId } = parsed.data;
       const location = await storage.getLocationById(locationId);
       if (!location || location.companyId !== companyId) {
@@ -138,9 +139,9 @@ export function registerPosItemReplacementRoutes(app: Express): void {
 
       const result = await applyPosItemReplacements(
         {
-          companyId: req.session.currentCompanyId!,
+          companyId: getSessionCompanyId(req),
           locationId: body.locationId,
-          userId: req.session.userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
           userRole: req.user?.role,
           canSellNegativeStock: req.user?.canSellNegativeStock || false,

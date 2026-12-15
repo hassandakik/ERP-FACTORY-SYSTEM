@@ -14,6 +14,7 @@ import { logAudit } from "../helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendLocationStockWhatsappInput } from "./locationWriteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
@@ -115,7 +116,7 @@ export function registerLocationReportRoutes(app: Express) {
           stockGroupId,
           categoryId: null,
           source: "manual",
-          initiatedByUserId: req.session.userId!,
+          initiatedByUserId: getSessionUserId(req),
           idempotencyKey: manualIdempotencyKey(req, companyId, locationId),
           reportDate: getClientDate(req),
         });
@@ -144,7 +145,7 @@ export function registerLocationReportRoutes(app: Express) {
 
         try {
           await logAudit({
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "send_location_stock_whatsapp",

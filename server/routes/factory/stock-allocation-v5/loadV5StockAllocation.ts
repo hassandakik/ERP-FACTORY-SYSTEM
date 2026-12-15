@@ -92,8 +92,12 @@ export async function loadV5StockAllocation(req: Request, res: Response) {
   const ordersByProformaId = new Map<number, OrderRow[]>();
   for (const o of ordersByProforma) {
     orderCountByProforma.set(o.proformaId, (orderCountByProforma.get(o.proformaId) ?? 0) + 1);
-    if (!ordersByProformaId.has(o.proformaId)) ordersByProformaId.set(o.proformaId, []);
-    ordersByProformaId.get(o.proformaId)!.push(o);
+    let bucket = ordersByProformaId.get(o.proformaId);
+    if (!bucket) {
+      bucket = [];
+      ordersByProformaId.set(o.proformaId, bucket);
+    }
+    bucket.push(o);
   }
 
   // expectedToLoad: remaining expected quantity for DRAFT + LOADING containers.
@@ -158,7 +162,8 @@ export async function loadV5StockAllocation(req: Request, res: Response) {
             proformaId: p.id,
             proformaName: p.name,
             customerId: p.customerId,
-            customerName: customerMap.get(p.customerId!) ?? `Customer #${p.customerId}`,
+            customerName:
+              (p.customerId === null ? undefined : customerMap.get(p.customerId)) ?? `Customer #${p.customerId}`,
             lineQty,
             containerCount: linkedOrders.length,
             totalExpected,

@@ -26,7 +26,13 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { retailSalesHistoryHeaderContract } from "@shared/retailSalesHistoryHeaderFilters";
-import { historyHeaderExpression, historyHeaderPredicate, historyHeaderOrder, validHistoryTimeZone } from "./retailSalesHistoryHeaderQuery";
+import {
+  historyHeaderExpression,
+  historyHeaderPredicate,
+  historyHeaderOrder,
+  validHistoryTimeZone,
+} from "./retailSalesHistoryHeaderQuery";
+import { defined } from "@shared/defined";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -222,15 +228,18 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
         if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
         if (query.search)
           itemConditions.push(
-            or(
-              punctuationInsensitiveSearch(retailProducts.name, query.search),
-              punctuationInsensitiveSearch(retailProducts.code, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-              punctuationInsensitiveSearch(retailBrands.name, query.search)
-            )!
+            defined(
+              or(
+                punctuationInsensitiveSearch(retailProducts.name, query.search),
+                punctuationInsensitiveSearch(retailProducts.code, query.search),
+                punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
+                punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
+                punctuationInsensitiveSearch(retailProductVariants.color, query.search),
+                punctuationInsensitiveSearch(retailProductVariants.size, query.search),
+                punctuationInsensitiveSearch(retailBrands.name, query.search)
+              ),
+              "search filter"
+            )
           );
         conditions.push(
           exists(
@@ -285,7 +294,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const total = Number(totalRow?.value ?? 0);
       const totalPages = total ? Math.ceil(total / pageSize) : 0;
       const safePage = totalPages ? Math.min(page, totalPages) : 1;
-       const rows = await db
+      const rows = await db
         .select({ id: retailPosSales.id })
         .from(retailPosSales)
         .leftJoin(customers, customerJoin)
@@ -358,15 +367,18 @@ async function searchSalesByItem(companyId: number, query: { barcode?: string; s
   if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
   if (query.search) {
     itemConditions.push(
-      or(
-        punctuationInsensitiveSearch(retailProducts.name, query.search),
-        punctuationInsensitiveSearch(retailProducts.code, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-        punctuationInsensitiveSearch(retailBrands.name, query.search)
-      )!
+      defined(
+        or(
+          punctuationInsensitiveSearch(retailProducts.name, query.search),
+          punctuationInsensitiveSearch(retailProducts.code, query.search),
+          punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
+          punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
+          punctuationInsensitiveSearch(retailProductVariants.color, query.search),
+          punctuationInsensitiveSearch(retailProductVariants.size, query.search),
+          punctuationInsensitiveSearch(retailBrands.name, query.search)
+        ),
+        "search filter"
+      )
     );
   }
   const matchingSales = await db

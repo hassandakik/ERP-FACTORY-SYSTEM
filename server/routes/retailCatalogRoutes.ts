@@ -23,6 +23,7 @@ import {
   retailCatalogHeaderPredicate,
   retailCatalogHeaderExpression,
 } from "../services/retail/retailCatalogHeaderQuery";
+import { getSessionUserId } from "../lib/requestContext";
 
 export function registerRetailCatalogRoutes(app: Express): void {
   // Product photos use the company file store, but retail users should not need
@@ -57,7 +58,7 @@ export function registerRetailCatalogRoutes(app: Express): void {
 
       const thumbnail = req.query.size === "thumb";
       const etag = retailMediaEtag({
-        userId: req.session.userId!,
+        userId: getSessionUserId(req),
         companyId,
         fileId,
         fileType: file.fileType,

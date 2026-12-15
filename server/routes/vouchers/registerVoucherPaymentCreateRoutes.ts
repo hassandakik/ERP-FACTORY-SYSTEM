@@ -20,6 +20,7 @@ import { capturePhase9PaymentTx, paymentReceiptEvidence } from "../../edge/payme
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /**
  * The Payment/Receipt form body. The intercompany layer
@@ -72,22 +73,17 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
           return res.status(400).json({ message: "voucherType must be 'Payment' or 'Receipt'" });
         }
 
+        const companyId = getSessionCompanyId(req);
         // Determine voucher currency and rate (CFA per USD convention for non-USD).
         // transactionTotal is in the voucher's transaction currency (e.g. CFA).
         // baseTotal is the historical base-currency (USD) equivalent stored on the voucher.
         const vCurrency = (currency as string | undefined) || "USD";
-        const vRateRaw = await assertApprovedZmwVoucherRate(
-          req.session.currentCompanyId!,
-          voucherDate,
-          vCurrency,
-          exchangeRate
-        );
+        const vRateRaw = await assertApprovedZmwVoucherRate(companyId, voucherDate, vCurrency, exchangeRate);
         // For CFA vouchers: baseTotal = transactionTotal / cfaPerUsd (CFA ÷ rate = USD)
         // For USD vouchers: baseTotal = transactionTotal (no conversion)
         if (!paymentVoucherTotals(entries, vCurrency, vRateRaw)) {
           return res.status(400).json({ message: "Invalid amount" });
         }
-        const companyId = req.session.currentCompanyId!;
         const lanCapture = isPhase9LanPrimary();
         const result = await db.transaction(async (tx) => {
           const posted = await postPaymentReceiptVoucherTx(tx, {
@@ -133,7 +129,7 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
         });
 
         try {
-          await writePaymentReceiptDaybookEntry(db, req.session.currentCompanyId!, result.voucher);
+          await writePaymentReceiptDaybookEntry(db, companyId, result.voucher);
         } catch (dbErr) {
           logger.error("Factory daybook write failed (non-fatal):", { error: dbErr });
         }
@@ -142,7 +138,7 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
         let waResult: { prompt: boolean; accountId?: number; voucherDate?: string; month?: string } = { prompt: false };
         try {
           waResult = await checkVoucherWhatsAppPrompt({
-            companyId: req.session.currentCompanyId!,
+            companyId,
             preferred: { accountId: paymentAccountId, accountType: paymentAccountType },
             entries,
             voucherType: voucherType as "Payment" | "Receipt",
@@ -154,7 +150,7 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
 
         // Fire-and-forget intercompany notification check (Payment/Receipt only)
         triggerIntercompanyNotifications(
-          req.session.currentCompanyId!,
+          companyId,
           result.voucher.id,
           result.voucher.voucherNumber,
           result.voucher.voucherDate,
@@ -168,7 +164,7 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
 
         // Fire-and-forget: auto-rerun FIFO allocation for any Loans accounts touched
         autoReallocateLoansAccounts(
-          req.session.currentCompanyId!,
+          companyId,
           result.entries.map((e) => e.ledgerAccountId)
         ).catch(() => {
           // Fire-and-forget FIFO re-allocation; it re-runs on the next posting.

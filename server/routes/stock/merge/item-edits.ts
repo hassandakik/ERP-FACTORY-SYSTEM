@@ -13,6 +13,7 @@ import { logAudit } from "../../helpers/_helpers";
 import { parseMoneyInput } from "../../../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -45,7 +46,8 @@ export function registerStockItemEditRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid item ID" });
         }
 
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -71,16 +73,16 @@ export function registerStockItemEditRoutes(app: Express) {
 
         // Phase 21 (B): the write and its audit commit together.
         const updated = await db.transaction(async (tx) => {
-          const written = await storage.updateStockTransferItem(itemId, req.body, req.session.currentCompanyId, tx);
+          const written = await storage.updateStockTransferItem(itemId, req.body, companyId, tx);
           const _sti: Record<string, { new: string }> = {};
           if (req.body.quantity !== undefined) _sti.quantity = { new: String(req.body.quantity) };
           if (req.body.rate !== undefined) _sti.rate = { new: String(req.body.rate) };
           if (req.body.stockItemId !== undefined) _sti.stockItemId = { new: String(req.body.stockItemId) };
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
-              companyId: req.session.currentCompanyId!,
+              companyId,
               action: "update",
               tableName: "stock_transfer_items",
               recordId: itemId,

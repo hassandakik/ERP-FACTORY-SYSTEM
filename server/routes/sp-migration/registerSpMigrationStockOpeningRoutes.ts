@@ -114,8 +114,9 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
           const avgRate = pn(row.average_rate);
 
           let targetLocId: number;
-          if (row.location_id && locMap.has(pn(row.location_id))) {
-            targetLocId = locMap.get(pn(row.location_id))!;
+          const mappedLocId = row.location_id ? locMap.get(pn(row.location_id)) : undefined;
+          if (mappedLocId !== undefined) {
+            targetLocId = mappedLocId;
           } else {
             // Fall back to (create-once) "Unassigned" location for rows with no source location
             const unassigned = (

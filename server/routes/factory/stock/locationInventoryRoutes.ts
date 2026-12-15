@@ -36,8 +36,10 @@ function registerLocationInventoryReadRoutes(app: Express) {
         const decision = await authorizeFactoryPageAccess(req, "factory/location-inventory");
         if (!decision.allowed) return sendFactoryAccessDenied(res, decision);
         const context = await getActiveCompanyPermissionContext(req);
-        if (context.companyId !== companyId ||
-            (context.assignedLocationId !== null && context.assignedLocationId !== locationId)) {
+        if (
+          context.companyId !== companyId ||
+          (context.assignedLocationId !== null && context.assignedLocationId !== locationId)
+        ) {
           return res.status(403).json({ message: "Location is outside your assigned factory inventory." });
         }
       }
@@ -75,9 +77,8 @@ function registerLocationInventoryReadRoutes(app: Express) {
       // Primary lookup: by product id
       const productById = new Map(allProducts.map((p) => [p.id, p]));
       // Fallback lookup: by articleCode (for bales where productId is null/0)
-      const productByArticleCode = new Map(
-        allProducts.filter((p) => p.articleCode).map((p) => [p.articleCode!.toLowerCase(), p])
-      );
+      const productByArticleCode = new Map<string, (typeof allProducts)[number]>();
+      for (const p of allProducts) if (p.articleCode) productByArticleCode.set(p.articleCode.toLowerCase(), p);
 
       const getProduct = (bale: (typeof bales)[number]) => {
         const byId = bale.productId ? productById.get(bale.productId) : undefined;
@@ -150,7 +151,9 @@ function registerLocationInventoryReadRoutes(app: Express) {
             sellingPrice,
             productionPrice,
             referenceNumbers: refNum ? [refNum] : [],
-            ...(bookView ? { lostCount: lost ? 1 : 0, lostWeight: lost ? weight : 0, availableBaleCount: lost ? 0 : 1 } : {}),
+            ...(bookView
+              ? { lostCount: lost ? 1 : 0, lostWeight: lost ? weight : 0, availableBaleCount: lost ? 0 : 1 }
+              : {}),
           });
         }
       }
@@ -202,9 +205,8 @@ function registerLocationInventoryReadRoutes(app: Express) {
           : [];
       const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
       const productById = new Map(allProducts.map((p) => [p.id, p]));
-      const productByArticleCode = new Map(
-        allProducts.filter((p) => p.articleCode).map((p) => [p.articleCode!.toLowerCase(), p])
-      );
+      const productByArticleCode = new Map<string, (typeof allProducts)[number]>();
+      for (const p of allProducts) if (p.articleCode) productByArticleCode.set(p.articleCode.toLowerCase(), p);
       const getProduct = (bale: (typeof bales)[number]) => {
         const byId = bale.productId ? productById.get(bale.productId) : undefined;
         if (byId) return byId;

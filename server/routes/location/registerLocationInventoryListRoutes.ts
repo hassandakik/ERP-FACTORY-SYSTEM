@@ -12,6 +12,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { hydrateSessionNamedPermissions } from "../../services/security/namedPermissionService";
 import { toMoney } from "../../lib/money";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 const POS_INVENTORY_COST_PERMISSION = "inventory.cost.view";
 
@@ -166,7 +167,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
       }
 
       const canViewCost = await canViewInventoryCost(req);
-      const inventory = await storage.getLocationInventory(req.session.currentCompanyId!, locationId);
+      const inventory = await storage.getLocationInventory(getSessionCompanyId(req), locationId);
 
       // Filter out zero-quantity items
       const filteredInventory = inventory.filter((item) => toMoney(item.quantity).toNumber() !== 0);

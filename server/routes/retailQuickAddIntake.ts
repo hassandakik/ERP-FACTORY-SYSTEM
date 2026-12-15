@@ -13,6 +13,7 @@ import {
   findOrCreateRetailStyle,
   resolveQuickAddBrand,
 } from "./retailQuickAddStyle";
+import { defined } from "@shared/defined";
 
 type QuickAddVariant = RetailQuickAddInput["variants"][number];
 
@@ -157,7 +158,7 @@ export async function runRetailQuickAdd(tx: DbTransaction, context: RetailQuickA
   );
   const variantIds: number[] = [];
   for (const variant of input.variants) {
-    const barcode = variant.barcode || generated.shift()!;
+    const barcode = variant.barcode || defined(generated.shift(), "allocated retail barcode");
     const created = await insertQuickAddVariant(tx, companyId, productId, variant, barcode);
     variantIds.push(created.id);
     await receiveQuickAddVariantStock(tx, context, { operation, created, productId, barcode }, variant);

@@ -18,6 +18,7 @@ import { sendUploadedPdfFast } from "./whatsappFastSendRoutesSendUploadedPdfFast
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendAccountStatementFast } from "./whatsappFastSendRoutesHelpers";
+import { defined } from "@shared/defined";
 
 // Ledger sends supply the selected date bounds (null means unbounded).
 // Legacy voucher callers still send a month, defaulting to the current month.
@@ -30,7 +31,12 @@ const sendAccountStatementInput = {
       month: z.string().nullable().optional(),
       startDate: z.string().min(1).nullable().optional(),
       endDate: z.string().min(1).nullable().optional(),
-      receipt: z.strictObject({ messageId: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/), senderInstanceId: z.string().min(1).max(64) }).optional(),
+      receipt: z
+        .strictObject({
+          messageId: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/),
+          senderInstanceId: z.string().min(1).max(64),
+        })
+        .optional(),
     })
     .optional(),
 } satisfies RequestSchemas;
@@ -193,7 +199,14 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const result = await sendBufferFast(req, location.whatsappGroupChatId!, pdfBuffer, fileName, "", "application/pdf");
+    const result = await sendBufferFast(
+      req,
+      defined(location.whatsappGroupChatId, "location WhatsApp group"),
+      pdfBuffer,
+      fileName,
+      "",
+      "application/pdf"
+    );
     if (!result.success) {
       // A 409 stops the client retry loop when delivery is ambiguous.
       res.status(result.uncertain ? 409 : 502).json({ message: result.error ?? "WhatsApp send failed" });

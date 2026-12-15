@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 type PriceListRow = {
   stockItemId: number;
@@ -69,7 +70,12 @@ export function registerPosPriceListReadRoutes(app: Express) {
           const assigned = await db
             .select({ locationId: userLocations.locationId })
             .from(userLocations)
-            .where(and(eq(userLocations.userId, req.user!.id), eq(userLocations.companyId, companyId)));
+            .where(
+              and(
+                eq(userLocations.userId, defined(req.user, "authenticated user").id),
+                eq(userLocations.companyId, companyId)
+              )
+            );
           const assignedIds = assigned.map((r) => r.locationId);
           if (!assignedIds.includes(locationId as number)) {
             return res.status(403).json({ message: "Forbidden: location not assigned to this user" });

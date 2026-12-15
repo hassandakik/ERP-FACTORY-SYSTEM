@@ -14,6 +14,7 @@ import { storage } from "../../storage";
 import { clientAddress } from "../../security/clientAddress";
 import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // Public: the login page asks for options before anyone is signed in.
 const authenticateOptionsInput = {
@@ -187,7 +188,7 @@ export function registerPasskeyRoutes(app: Express) {
   // ── List passkeys for current user ───────────────────────────────────────
   app.get("/api/auth/passkey/list", requireAuth, async (req: Request, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const rows = await db.execute(sql`
         SELECT id, device_name, created_at FROM passkey_credentials
         WHERE user_id = ${userId} ORDER BY created_at DESC
@@ -205,7 +206,7 @@ export function registerPasskeyRoutes(app: Express) {
     validateRequest(deletePasskeyInput),
     async (req: Request, res: Response) => {
       try {
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         await db.execute(sql`
         DELETE FROM passkey_credentials
         WHERE id = ${parseInt(req.params.id)} AND user_id = ${userId}

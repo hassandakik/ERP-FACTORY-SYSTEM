@@ -18,6 +18,7 @@ import {
   type ReverseOffloadOutcome,
 } from "./findConsumingMixBatchCodes";
 import { reverseOffloadAccountingTx } from "./reverseOffloadAccountingTx";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function createReverseOffload(
   {
@@ -229,8 +230,8 @@ export function createReverseOffload(
 
     await logAudit(
       {
-        userId: req.session.userId!,
-        username: req.session.username || req.session.userId!,
+        userId: getSessionUserId(req),
+        username: req.session.username || getSessionUserId(req),
         companyId,
         action: "reverse",
         tableName: "production_raw_stock",

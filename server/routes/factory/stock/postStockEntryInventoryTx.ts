@@ -126,7 +126,7 @@ export async function postStockEntryInventoryTx(
               stockGroupId = byCode?.id;
             }
           }
-          stockGroupCache.set(cacheKey, stockGroupId!);
+          if (stockGroupId) stockGroupCache.set(cacheKey, stockGroupId);
         }
       }
     }
@@ -158,12 +158,12 @@ export async function postStockEntryInventoryTx(
           .returning({ id: stockItems.id });
         erpStockItemId = created.id;
       }
-      stockItemCache.set(itemCode, erpStockItemId!);
+      stockItemCache.set(itemCode, erpStockItemId);
     }
 
     // Accumulate instead of calling adjustInventory per bale
-    const prev = inventoryAdjMap.get(erpStockItemId!) ?? { qty: 0 };
-    inventoryAdjMap.set(erpStockItemId!, { qty: prev.qty + 1 });
+    const prev = inventoryAdjMap.get(erpStockItemId) ?? { qty: 0 };
+    inventoryAdjMap.set(erpStockItemId, { qty: prev.qty + 1 });
   }
 
   // A stock entry has no header row of its own — it writes a batch of
@@ -239,8 +239,12 @@ export async function postStockEntryInventoryTx(
   for (const bale of bales) {
     const name = bale.productName || bale.articleCode || "Unknown";
     const ref = bale.referenceNumber || bale.baleCode || "";
-    if (!productGroups.has(name)) productGroups.set(name, []);
-    if (ref) productGroups.get(name)!.push(ref);
+    let refs = productGroups.get(name);
+    if (!refs) {
+      refs = [];
+      productGroups.set(name, refs);
+    }
+    if (ref) refs.push(ref);
   }
   const descParts = Array.from(productGroups.keys());
   const stockEntryDesc = `${bales.length} bale${bales.length !== 1 ? "s" : ""} - ${descParts.join(" | ")}`;

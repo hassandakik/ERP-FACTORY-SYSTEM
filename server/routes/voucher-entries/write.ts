@@ -30,6 +30,7 @@ import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherT
 import { logAudit } from "../helpers/_helpers";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /**
  * After a single-line write, the voucher's stored lines must still satisfy the
@@ -156,7 +157,7 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
           // Wave 16 (B): audited in the writing transaction.
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId: voucher.companyId,
               action: "update",

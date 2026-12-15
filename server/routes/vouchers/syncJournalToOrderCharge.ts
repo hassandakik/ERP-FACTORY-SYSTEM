@@ -58,8 +58,8 @@ export async function syncJournalToOrderCharge(
   }>,
   voucherId?: number
 ) {
-  const customerEntry = savedEntries.find((e) => e.customerId !== null);
-  if (!customerEntry) return;
+  const customerId = savedEntries.find((e) => e.customerId !== null)?.customerId;
+  if (customerId === null || customerId === undefined) return;
 
   const ledgerCrEntries = savedEntries.filter(
     (e) => e.ledgerAccountId !== null && e.customerId === null && toMoney(e.creditAmount).greaterThan(0)
@@ -68,6 +68,8 @@ export async function syncJournalToOrderCharge(
 
   for (const ledgerEntry of ledgerCrEntries) {
     const newAmount = toMoney(ledgerEntry.creditAmount);
+    const ledgerAccountId = ledgerEntry.ledgerAccountId;
+    if (ledgerAccountId === null) continue;
     if (newAmount.lessThanOrEqualTo(0)) continue;
 
     let matchingCharges: { id: number; orderId: number; amount: string; chargeType: string }[] = [];
@@ -87,10 +89,7 @@ export async function syncJournalToOrderCharge(
           and(eq(customerOrderCharges.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
         )
         .where(
-          and(
-            eq(customerOrderCharges.voucherId, voucherId),
-            eq(customerOrderCharges.ledgerAccountId, ledgerEntry.ledgerAccountId!)
-          )
+          and(eq(customerOrderCharges.voucherId, voucherId), eq(customerOrderCharges.ledgerAccountId, ledgerAccountId))
         );
     }
 
@@ -108,16 +107,11 @@ export async function syncJournalToOrderCharge(
           customerOrders,
           and(
             eq(customerOrderCharges.orderId, customerOrders.id),
-            eq(customerOrders.customerId, customerEntry.customerId!),
+            eq(customerOrders.customerId, customerId),
             eq(customerOrders.companyId, companyId)
           )
         )
-        .where(
-          and(
-            eq(customerOrderCharges.ledgerAccountId, ledgerEntry.ledgerAccountId!),
-            isNull(customerOrderCharges.voucherId)
-          )
-        );
+        .where(and(eq(customerOrderCharges.ledgerAccountId, ledgerAccountId), isNull(customerOrderCharges.voucherId)));
 
       if (byLedger.length === 1) {
         matchingCharges = byLedger;

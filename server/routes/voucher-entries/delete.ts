@@ -52,6 +52,7 @@ import {
 } from "./deleteSoftDeleteInterCompanyCounterpartTx";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 export {
   softDeleteInterCompanyCounterpartTx,
   type DeleteVoucherInput,
@@ -274,7 +275,7 @@ async function closedSaleCorrectionTx(
     {
       voucherId: voucher.id,
       currentCompanyId: companyId,
-      userId: req.session.userId!,
+      userId: getSessionUserId(req),
       username: req.session.username ?? "",
       userRole: "Admin",
       canSellNegativeStock: false,

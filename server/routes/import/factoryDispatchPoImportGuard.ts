@@ -192,6 +192,6 @@ export async function validateFactoryDispatchPoImport(
     errors,
     resolvedItems,
     goodsTotal: errors.length ? null : itemTotal.toFixed(2),
-    supplierTotal: errors.length ? null : computed!.toFixed(2),
+    supplierTotal: errors.length || !computed ? null : computed.toFixed(2),
   };
 }

@@ -11,6 +11,7 @@ import { eq, and, sql, ne, isNull } from "drizzle-orm";
 import { ledgerAccounts, vouchers, factoryPayrolls, factoryWorkers } from "@shared/schema";
 import { allocatePayrollAccountingAmounts, moneyFromCents } from "../../services/accounting/payrollAccountingAmounts";
 import { retireVouchersTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { defined } from "@shared/defined";
 
 /**
  * Find or create a ledger account by name for a company.
@@ -179,8 +180,20 @@ async function rebuildPayrollGenVoucherTx(
 
   const payableAcc = await findOrCreateLedger(companyId, "Payroll Payable", "Liability", undefined, tx);
   const advancesAcc = await findOrCreateLedger(companyId, "Factory Worker Advances", "Asset", undefined, tx);
-  const salaryGroup = await findOrCreateLedger(companyId, "Salary Expense - Workers", "Expense", { subType: "Group" }, tx);
-  const bonusGroup = await findOrCreateLedger(companyId, "Bonus Expense - Workers", "Expense", { subType: "Group" }, tx);
+  const salaryGroup = await findOrCreateLedger(
+    companyId,
+    "Salary Expense - Workers",
+    "Expense",
+    { subType: "Group" },
+    tx
+  );
+  const bonusGroup = await findOrCreateLedger(
+    companyId,
+    "Bonus Expense - Workers",
+    "Expense",
+    { subType: "Group" },
+    tx
+  );
 
   await tx.execute(
     sql`UPDATE ledger_accounts SET sub_type='Group' WHERE id IN (${salaryGroup.id}, ${bonusGroup.id}) AND (sub_type IS NULL OR sub_type <> 'Group')`
@@ -189,12 +202,24 @@ async function rebuildPayrollGenVoucherTx(
   const workerAccCache = new Map<number, { salaryId: number; bonusId: number }>();
   for (const { workerId, workerName } of workerRows) {
     if (workerAccCache.has(workerId)) continue;
-    const sa = await findOrCreateLedger(companyId, `Salary Expense - ${workerName}`, "Expense", {
-      parentId: salaryGroup.id,
-    }, tx);
-    const ba = await findOrCreateLedger(companyId, `Bonus Expense - ${workerName}`, "Expense", {
-      parentId: bonusGroup.id,
-    }, tx);
+    const sa = await findOrCreateLedger(
+      companyId,
+      `Salary Expense - ${workerName}`,
+      "Expense",
+      {
+        parentId: salaryGroup.id,
+      },
+      tx
+    );
+    const ba = await findOrCreateLedger(
+      companyId,
+      `Bonus Expense - ${workerName}`,
+      "Expense",
+      {
+        parentId: bonusGroup.id,
+      },
+      tx
+    );
     await tx.execute(
       sql`UPDATE ledger_accounts SET parent_id = ${salaryGroup.id} WHERE id = ${sa.id} AND (parent_id IS NULL OR parent_id <> ${salaryGroup.id})`
     );
@@ -215,7 +240,7 @@ async function rebuildPayrollGenVoucherTx(
   // and posting identity).
   const journalLines: ErpVoucherLine[] = [];
   for (const { workerId, workerName, salAmt, bonAmt } of workerRows) {
-    const accs = workerAccCache.get(workerId)!;
+    const accs = defined(workerAccCache.get(workerId), "worker payroll ledger accounts");
     journalLines.push({
       ledgerAccountId: accs.salaryId,
       debit: salAmt,

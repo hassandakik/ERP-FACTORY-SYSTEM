@@ -19,6 +19,7 @@ import {
   type RequestSchemas,
 } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // The handlers parseId the proforma/line id themselves; supplierId is only checked by import-lines.
 const proformaParams = z.strictObject({ supplierId: stringParam, proformaId: positiveIntParam });
@@ -134,7 +135,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
             .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)));
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "delete",

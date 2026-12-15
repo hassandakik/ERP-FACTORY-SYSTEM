@@ -38,8 +38,9 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
       const groups = new Map();
       for (const m of movements) {
         const key = m.articleCode;
-        if (!groups.has(key)) {
-          groups.set(key, {
+        let g = groups.get(key);
+        if (!g) {
+          g = {
             articleCode: key,
             description: m.description,
             totalQtyIn: 0,
@@ -47,9 +48,9 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
             totalValueIn: 0,
             totalValueRemaining: 0,
             movements: [],
-          });
+          };
+          groups.set(key, g);
         }
-        const g = groups.get(key)!;
         const qtyIn = parseNum(m.qtyIn);
         const qtyRem = parseNum(m.qtyRemaining);
         const finalCost = parseNum(m.finalUnitCostUsd);

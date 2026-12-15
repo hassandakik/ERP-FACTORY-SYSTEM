@@ -24,6 +24,7 @@ import {
   CompanyAccessError,
   sendCompanyAccessError,
 } from "../../../security/companyAccessBoundary";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 /**
  * A linked company may later settle the contract's rent, so a contract may
@@ -131,7 +132,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
             .returning();
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "create",
@@ -210,7 +211,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
 
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",
@@ -309,7 +310,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
 
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",

@@ -7,14 +7,19 @@ import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
-import { purchasingEnrollment,PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import {
+  purchasingEnrollment,
+  PropertiesPurchasingRequired,
+} from "../../services/intercompany/propertiesPurchasingPolicy";
 import { importVerifiedFactoryPurchase } from "../../services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
+import { defined } from "@shared/defined";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
 export async function poImportStep({ req, res }: { req: Request; res: Response }) {
-  if (!req.session.currentCompanyId) {
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) {
     return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
   }
 
@@ -36,18 +41,17 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     return { done: true as const, value: res.status(400).json({ message: "Missing required fields" }) };
   }
 
-  const currentCompanyId = req.session.currentCompanyId;
+  const currentCompanyId = companyId;
   const currentCompanyLink = await storage.getCompanyById(currentCompanyId);
-  const enrollment=await purchasingEnrollment(currentCompanyId);
+  const enrollment = await purchasingEnrollment(currentCompanyId);
   // An enrolled verified Factory purchase posts to its LOCAL supplier, not
   // the new Properties parent. External containers use the linked importer.
-  const parentCompanyId = enrollment?null:currentCompanyLink?.parentCompanyId ?? null;
+  const parentCompanyId = enrollment ? null : (currentCompanyLink?.parentCompanyId ?? null);
   const isSubsidiary = parentCompanyId !== null;
   const companyType = currentCompanyLink?.companyType ?? null;
   const isSpCompany = companyType === "supplier_partner";
-  const configuredIntercompanyCreditAccount = !enrollment&&!isSpCompany
-    ? await storage.getConfiguredIntercompanyCreditAccount(currentCompanyId)
-    : undefined;
+  const configuredIntercompanyCreditAccount =
+    !enrollment && !isSpCompany ? await storage.getConfiguredIntercompanyCreditAccount(currentCompanyId) : undefined;
   const configuredIntercompanyCreditAccountId = configuredIntercompanyCreditAccount?.id ?? null;
 
   // Validate parent freight account when freightPaidBy=parent
@@ -71,16 +75,34 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   });
   if (validated.done) return validated;
   const { supplier, containerPreview, factoryTripCheck } = validated;
-  if(enrollment){
-    if(!factoryTripCheck.identity||!supplier||!req.session.userId)throw new PropertiesPurchasingRequired();
-    const result=await importVerifiedFactoryPurchase({erpCompanyId:currentCompanyId,userId:req.session.userId,
-      username:req.session.username??"unknown",identity:factoryTripCheck.identity,supplier,container:containerPreview,
-      freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId,resolvedItems:factoryTripCheck.resolvedItems,
-      supplierId:supplier.id,fileHash,fileName,importDate});
+  if (enrollment) {
+    if (!factoryTripCheck.identity || !supplier || !req.session.userId) throw new PropertiesPurchasingRequired();
+    const result = await importVerifiedFactoryPurchase({
+      erpCompanyId: currentCompanyId,
+      userId: req.session.userId,
+      username: req.session.username ?? "unknown",
+      identity: factoryTripCheck.identity,
+      supplier,
+      container: containerPreview,
+      freightPaidBy: resolvedFreightPaidBy,
+      freightParentAccountId: resolvedFreightParentAccountId,
+      resolvedItems: factoryTripCheck.resolvedItems,
+      supplierId: supplier.id,
+      fileHash,
+      fileName,
+      importDate,
+    });
     // The transaction has committed before either notification or success response.
-    notifyErpCommitted("ERP_PURCHASE_ORDER_IMPORTED",currentCompanyId,"container",result.containerId,req.session.userId,
-      result.containerNumber,"Verified Factory purchase order imported");
-    return {done:true as const,value:res.json(result)};
+    notifyErpCommitted(
+      "ERP_PURCHASE_ORDER_IMPORTED",
+      currentCompanyId,
+      "container",
+      result.containerId,
+      req.session.userId,
+      result.containerNumber,
+      "Verified Factory purchase order imported"
+    );
+    return { done: true as const, value: res.json(result) };
   }
 
   // Historical ZMW is converted once before container, subsidiary voucher,
@@ -128,14 +150,18 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
         {
           companyId: currentCompanyId,
           supplierId,
-          supplierCode: supplier!.code,
+          supplierCode: defined(supplier, "validated PO supplier").code,
           identity: factoryTripCheck.identity,
           fileHash,
           fileName,
-          amount: factoryTripCheck.supplierTotal!,
+          amount: defined(factoryTripCheck.supplierTotal, "validated factory trip supplier total"),
           userId: req.session.userId || String(req.session.username || "system"),
         },
-        canonicalFactoryTripPayloadFingerprint(factoryTripCheck.identity, containerPreview, supplier!.code)
+        canonicalFactoryTripPayloadFingerprint(
+          factoryTripCheck.identity,
+          containerPreview,
+          defined(supplier, "validated PO supplier").code
+        )
       )
     : null;
   let container: Container;
@@ -143,7 +169,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     const blockedMessage = {
       message: `Container "${containerNumber}" already exists in the system. Each container number can only be imported once.`,
     };
-    if (existingContainerCheck.companyId !== req.session.currentCompanyId) {
+    if (existingContainerCheck.companyId !== companyId) {
       return { done: true as const, value: res.status(400).json(blockedMessage) };
     }
     if (existingContainerCheck.status !== "OTW") {
@@ -169,7 +195,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     });
   } else {
     container = await storage.createContainer({
-      companyId: req.session.currentCompanyId!,
+      companyId,
       containerNumber,
       supplierId,
       status: "OTW",

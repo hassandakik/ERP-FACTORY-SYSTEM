@@ -115,11 +115,10 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
         const source = sheetRowsAsObjects(sheet, { defval: "" });
         const result = await db.execute(sql`SELECT id, container_number FROM sp_containers
           WHERE company_id = ${companyId} AND status = 'open'`);
-        const mapped = new Map(
-          resultRows<{ id: number; container_number: string | null }>(result)
-            .filter((row) => row.container_number)
-            .map((row) => [row.container_number!.trim().toUpperCase(), row.id])
-        );
+        const mapped = new Map<string, number>();
+        for (const row of resultRows<{ id: number; container_number: string | null }>(result)) {
+          if (row.container_number) mapped.set(row.container_number.trim().toUpperCase(), row.id);
+        }
         let updated = 0,
           skipped = 0,
           notFound = 0;

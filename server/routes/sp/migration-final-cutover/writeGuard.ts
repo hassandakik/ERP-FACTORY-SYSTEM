@@ -43,8 +43,9 @@ async function loadLatestCutoversForCompanies(
   companyIds: number[]
 ): Promise<Map<number, Record<string, unknown> | null>> {
   await backfillLegacyCutoverStockDeltaKeys();
-  if (holdCache && holdCache.expiresAt > Date.now() && companyIds.every((id) => holdCache!.byCompany.has(id))) {
-    return holdCache.byCompany;
+  const cached = holdCache;
+  if (cached && cached.expiresAt > Date.now() && companyIds.every((id) => cached.byCompany.has(id))) {
+    return cached.byCompany;
   }
   const byCompany = holdCache?.byCompany ?? new Map();
   for (const companyId of companyIds) {

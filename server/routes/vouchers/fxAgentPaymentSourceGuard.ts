@@ -7,7 +7,10 @@ import type { Request, Response, NextFunction } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
+import {
+  applyPaymentReceiptEditTx,
+  paymentReceiptEditPlan,
+} from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import {
   finalizeFxWalletDraft,
   loadFxWalletDraft,
@@ -177,12 +180,13 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
     if (route === "payment-receipt") {
       const reverted = await loadFxWalletDraft(cid, draftId);
       const problem = reverted ? normalizeDraftEdit(req.body ?? {}, reverted) : "Optional FX draft is unavailable";
-      const plan = problem
-        ? null
-        : paymentReceiptEditPlan(
-            { currency: "EUR", exchangeRate: reverted!.exchangeRate, voucherDate: req.body.voucherDate },
-            req.body
-          );
+      const plan =
+        problem || !reverted
+          ? null
+          : paymentReceiptEditPlan(
+              { currency: "EUR", exchangeRate: reverted.exchangeRate, voucherDate: req.body.voucherDate },
+              req.body
+            );
       const reason = problem || "Invalid amount";
       if (!plan) {
         return res.status(400).json({

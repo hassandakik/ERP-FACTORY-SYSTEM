@@ -35,6 +35,8 @@ import {
   sendCreditImportBackgroundReports,
 } from "./creditSalesImportCommitSteps";
 import { voidAsync } from "@shared/voidAsync";
+import { getSessionCompanyId } from "../../lib/requestContext";
+import { defined } from "@shared/defined";
 
 export function registerCreditSalesImportCommitRoutes(app: Express) {
   // Credit Sales Import - Import credit sales transactions
@@ -62,16 +64,17 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
 
         let createdVoucher = null;
 
+        const companyId = getSessionCompanyId(req);
         const operationKey = resolveFinancialOperationKey(req);
         const operation = await withDurableFinancialOperation(
           {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             operationName: "credit-sales-import.create",
             idempotencyKey: operationKey,
             requestFingerprint: financialOperationFingerprint({
               method: req.method,
               path: req.path,
-              companyId: req.session.currentCompanyId!,
+              companyId,
               body: financialOperationRequestPayload(req.body),
             }),
           },
@@ -80,11 +83,11 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
             // (number allocated there; identity = the durable operation key). Its
             // lines are the sale value, each line at cents as the sale items store it.
             const totalSales = sumMoney(
-              lineAmounts.map((amounts) => moneyString(amounts!.quantity.times(amounts!.rate)))
+              lineAmounts.map((amounts) => moneyString(amounts.quantity.times(amounts.rate)))
             ).toFixed(2);
             let relieved = new MoneyDecimal(0);
             const { voucher } = await postErpVoucherTx(tx, {
-              companyId: req.session.currentCompanyId!,
+              companyId,
               locationId,
               voucherType: "Sales",
               voucherDate: saleDate,
@@ -93,7 +96,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
               exchangeRate: lockedPosCurrency.exchangeRate,
               lines: [
                 {
-                  ledgerAccountId: customerLedgerAccountId!,
+                  ledgerAccountId: customerLedgerAccountId,
                   debit: totalSales,
                   transaction: nativeTransaction(totalSales),
                   narration: `Credit Sale to ${customer.legalName} - ${items.length} items`,
@@ -112,18 +115,13 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
             const voucherNumber = voucher.voucherNumber;
 
             for (const [index, item] of items.entries()) {
-              const { quantity, rate } = lineAmounts[index]!;
-              const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+              const { quantity, rate } = defined(lineAmounts[index], "credit sale line amounts");
+              const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
               if (!stockItem) {
                 throw new Error(`Stock item not found for barcode: ${item.barcode}`);
               }
               // Wave 11: a factory bale-mirror item is sold in the factory after the cut-over.
-              await assertNoBaleMirrorMovementTx(
-                tx,
-                req.session.currentCompanyId!,
-                [stockItem.id],
-                "credit-sales-import"
-              );
+              await assertNoBaleMirrorMovementTx(tx, companyId, [stockItem.id], "credit-sales-import");
 
               const [inventoryRecord] = await tx
                 .select()
@@ -153,13 +151,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
                 importCreditLocPrice?.sellingPrice || stockItem.sellingPrice || "0"
               );
 
-              const issued = await adjustInventory(
-                tx,
-                locationId,
-                stockItem.id,
-                -quantity.toNumber(),
-                req.session.currentCompanyId!
-              );
+              const issued = await adjustInventory(tx, locationId, stockItem.id, -quantity.toNumber(), companyId);
               const [saleItem] = await tx
                 .insert(salesItems)
                 .values({
@@ -181,7 +173,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
               await postStockMovementTx(
                 tx,
                 {
-                  companyId: req.session.currentCompanyId!,
+                  companyId,
                   stockItemId: stockItem.id,
                   kind: "issue",
                   quantity: quantity.abs().toString(),
@@ -207,7 +199,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
             createdVoucher = voucher;
             // Perpetual inventory (wave 8.1): the exact value the import took out of stock.
             await postSaleCogsTx(tx, {
-              companyId: req.session.currentCompanyId!,
+              companyId,
               saleVoucherId: voucher.id,
               saleVoucherNumber: voucherNumber,
               voucherDate: saleDate,
@@ -240,7 +232,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
 
         // Background: send invoice + stock report after response is already sent
         if (createdVoucher && location.whatsappGroupChatId) {
-          const _companyId = req.session.currentCompanyId!;
+          const _companyId = companyId;
           const _chatId = location.whatsappGroupChatId;
           const _locName = location.name;
           const _locId = locationId;

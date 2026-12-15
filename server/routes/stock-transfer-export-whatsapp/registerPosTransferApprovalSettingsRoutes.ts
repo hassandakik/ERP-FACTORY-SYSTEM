@@ -146,12 +146,14 @@ export function registerPosTransferApprovalSettingsRoutes(app: Express) {
       );
       const settings = saved.rows[0];
       const wa = await getWaSettings();
-      const credentialsConfigured = Boolean(wa?.instanceId && wa.apiToken && wa.enabled);
-      const state = credentialsConfigured ? await getGreenInstanceState(wa!.instanceId, wa!.apiToken) : "notConfigured";
+      const configuredWa = wa?.instanceId && wa.apiToken && wa.enabled ? wa : null;
+      const state = configuredWa
+        ? await getGreenInstanceState(configuredWa.instanceId, configuredWa.apiToken)
+        : "notConfigured";
       let groupVisible: boolean | null = null;
-      if (state === "authorized" && settings?.chatId) {
+      if (state === "authorized" && settings?.chatId && configuredWa) {
         try {
-          const chats = await fetchGreenApiChats(wa!.instanceId, wa!.apiToken);
+          const chats = await fetchGreenApiChats(configuredWa.instanceId, configuredWa.apiToken);
           groupVisible = chats.some((chat) => chat.id === settings.chatId);
         } catch (error) {
           logger.warn("[PosTransferApproval] Read-only WhatsApp group lookup unavailable", {

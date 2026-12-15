@@ -23,6 +23,7 @@ import {
 } from "../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
 
 function canEditVoucherDate(role: string, voucherDate: string | Date): boolean {
   if (hasRolePermission(role, "company.privileged")) return true;
@@ -63,7 +64,7 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
         .select({ entry: voucherEntries, voucher: vouchers })
         .from(voucherEntries)
         .innerJoin(vouchers, eq(vouchers.id, voucherEntries.voucherId))
-        .where(and(eq(voucherEntries.id, id), eq(vouchers.companyId, req.session.currentCompanyId!)))
+        .where(and(eq(voucherEntries.id, id), eq(vouchers.companyId, getSessionCompanyId(req))))
         .limit(1);
 
       if (!row) return res.status(404).json({ message: "Voucher entry not found" });
@@ -97,7 +98,7 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
             .returning();
           await writeAuditEvent(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId: row.voucher.companyId,
               action: "update",
@@ -233,7 +234,7 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
           // Audit rides the same transaction, so the edit and its record commit together.
           await writeAuditEvent(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",

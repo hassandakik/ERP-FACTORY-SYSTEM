@@ -54,7 +54,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
               AND cpb.company_id = ${companyId}
               AND cpc.company_id = ${companyId}
               AND cpc.lifecycle_status IN ('LOADING', 'LOADED', 'SHIPPED', 'ARRIVED', 'DELIVERED')
-          )`,
+          )`
         );
       }
 
@@ -81,7 +81,14 @@ export function registerFactoryStockQueryRoutes(app: Express) {
           .select({ baleId: customerOrderBales.baleId })
           .from(customerOrderBales)
           .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-          .where(and(eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt), eq(customerOrders.status, "LOADING"), inArray(customerOrderBales.baleId, allIds)));
+          .where(
+            and(
+              eq(customerOrders.companyId, companyId),
+              isNull(customerOrders.deletedAt),
+              eq(customerOrders.status, "LOADING"),
+              inArray(customerOrderBales.baleId, allIds)
+            )
+          );
         for (const r of loadingRows) loadingBaleIds.add(r.baleId);
       }
 
@@ -101,7 +108,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const groundScan = req.query.groundScan === "1";
-      const groundScanFilter = groundScan ? sql`
+      const groundScanFilter = groundScan
+        ? sql`
         AND fb.deleted_at IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM customer_order_bales cob
@@ -123,7 +131,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
             AND cpb.company_id = ${companyId}
             AND cpc.company_id = ${companyId}
             AND cpc.lifecycle_status IN ('LOADING', 'LOADED', 'SHIPPED', 'ARRIVED', 'DELIVERED')
-        )` : sql``;
+        )`
+        : sql``;
 
       const rows = await db.execute(
         sql`SELECT l.id, l.name, COUNT(fb.id)::int AS count
@@ -211,17 +220,28 @@ export function registerFactoryStockQueryRoutes(app: Express) {
           .select({ baleId: customerOrderBales.baleId, status: customerOrders.status })
           .from(customerOrderBales)
           .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-          .where(and(
-            eq(customerOrders.companyId, companyId),
-            isNull(customerOrders.deletedAt),
-            inArray(customerOrders.status, [
-              "LOADING", "PENDING_VERIFICATION", "VERIFIED", "FINALIZED", "DISPATCHED", "SOLD",
-            ]),
-            inArray(customerOrderBales.baleId, baleIds),
-          ));
+          .where(
+            and(
+              eq(customerOrders.companyId, companyId),
+              isNull(customerOrders.deletedAt),
+              inArray(customerOrders.status, [
+                "LOADING",
+                "PENDING_VERIFICATION",
+                "VERIFIED",
+                "FINALIZED",
+                "DISPATCHED",
+                "SOLD",
+              ]),
+              inArray(customerOrderBales.baleId, baleIds)
+            )
+          );
         for (const { baleId, status } of linkedOrders) {
-          if (!orderStatuses.has(baleId)) orderStatuses.set(baleId, new Set());
-          orderStatuses.get(baleId)!.add(status);
+          let bucket = orderStatuses.get(baleId);
+          if (!bucket) {
+            bucket = new Set();
+            orderStatuses.set(baleId, bucket);
+          }
+          bucket.add(status);
         }
       }
 

@@ -12,6 +12,7 @@ import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeekly
 import { loadWeeklyFlatBonusProposal } from "./productionTargetBonusWeeklyPreviewRoutes";
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../../services/factory/weeklyBonusReviewSnapshot";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 // parseDecision keeps its own checks and message; this fixes the shape the
 // weekly preview panel sends.
@@ -115,7 +116,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       if (!isBonusCategoryDate(req.query.weekOf))
         return res.status(400).json({ message: "Valid weekOf date required" });
-      const weekStart = mondayOfProductionBonusWeek(req.query.weekOf)!;
+      const weekStart = defined(mondayOfProductionBonusWeek(req.query.weekOf), "production bonus week start");
       try {
         const rows = resultRows<StoredReview>(
           await db.execute(sql`

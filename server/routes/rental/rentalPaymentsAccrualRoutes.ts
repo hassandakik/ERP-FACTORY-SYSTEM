@@ -161,8 +161,9 @@ function registerRentalAccrualPostingRoutes(
 
       for (const row of rows) {
         const gid = row.paymentGroupId ?? `no-group-${row.id}`;
-        if (!groups.has(gid)) {
-          groups.set(gid, {
+        let g = groups.get(gid);
+        if (!g) {
+          g = {
             paymentGroupId: gid,
             contractId: row.contractId,
             unitId: row.unitId,
@@ -172,9 +173,9 @@ function registerRentalAccrualPostingRoutes(
             cashAccountId: row.cashAccountId,
             totalAmount: new MoneyDecimal(0),
             allocations: [],
-          });
+          };
+          groups.set(gid, g);
         }
-        const g = groups.get(gid)!;
         g.totalAmount = g.totalAmount.plus(toMoney(row.amount as string));
         g.allocations.push({ id: row.id, year: row.forYear, month: row.forMonth, amount: row.amount as string });
       }

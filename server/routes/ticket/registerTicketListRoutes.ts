@@ -13,6 +13,7 @@ import { supportTickets, supportTicketNotificationContacts, userCompanyRoles, us
 import { canAccess } from "../../lib/permissionHelpers";
 import { loadUserPermissionMap } from "../../services/security/userFeatureOverrideStore";
 import { validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 export function respondError(res: Response, error: unknown) {
   const code = error instanceof Error ? error.message : "TICKET_ERROR";
@@ -218,15 +219,18 @@ export function registerTicketListRoutes(app: Express) {
         .trim()
         .slice(0, 100);
       const status = String(req.query.status ?? "");
-      const filters = [eq(supportTickets.companyId, ctx.companyId), allowed!];
+      const filters = [eq(supportTickets.companyId, ctx.companyId), defined(allowed, "ticket visibility filter")];
       if (["open", "seen", "working", "finalized", "reopened"].includes(status))
         filters.push(eq(supportTickets.status, status));
       if (q)
         filters.push(
-          or(
-            ilike(supportTickets.ticketNumber, `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`),
-            ilike(supportTickets.title, `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`)
-          )!
+          defined(
+            or(
+              ilike(supportTickets.ticketNumber, `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`),
+              ilike(supportTickets.title, `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`)
+            ),
+            "search filter"
+          )
         );
       const tickets = await db
         .select()

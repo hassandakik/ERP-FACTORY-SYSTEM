@@ -109,8 +109,12 @@ export async function loadPlanDetail(client: Queryable, companyId: number, planI
   const linesByContainer = new Map<number, PlannerDetailLine[]>();
   for (const line of linesResult.rows) {
     const containerId = Number(line.plan_container_id);
-    if (!linesByContainer.has(containerId)) linesByContainer.set(containerId, []);
-    linesByContainer.get(containerId)!.push({
+    let bucket = linesByContainer.get(containerId);
+    if (!bucket) {
+      bucket = [];
+      linesByContainer.set(containerId, bucket);
+    }
+    bucket.push({
       id: Number(line.id),
       articleCode: String(line.article_code),
       productName: String(line.product_name || line.article_code),

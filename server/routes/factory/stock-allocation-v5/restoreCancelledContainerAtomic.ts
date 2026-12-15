@@ -42,7 +42,8 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
   if (before.status !== "CANCELLED") {
     throw new RestoreCancelledContainerError("Only CANCELLED containers can be restored");
   }
-  if (!before.proformaIdUsed) {
+  const proformaId = before.proformaIdUsed;
+  if (!proformaId) {
     throw new RestoreCancelledContainerError("Only V5 containers (linked to a proforma) can be restored here");
   }
 
@@ -52,7 +53,7 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
     // quantity between this validation and the history reinsert.
     await acquireProformaCapacityTransactionLock(tx, {
       companyId: input.companyId,
-      proformaId: before.proformaIdUsed!,
+      proformaId,
     });
 
     const [order] = await tx
@@ -120,7 +121,7 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
 
       const capacity = await getProformaCapacitySnapshot(tx, {
         companyId: input.companyId,
-        proformaId: order.proformaIdUsed!,
+        proformaId,
         currentOrderId: input.orderId,
       });
       if (!capacity) throw new RestoreCancelledContainerError("Linked proforma is unavailable");

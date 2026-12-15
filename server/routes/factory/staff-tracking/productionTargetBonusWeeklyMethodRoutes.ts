@@ -15,6 +15,7 @@ import {
 } from "@shared/productionTargetBonusWeeklyMethod";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // weekly method panel sends (effectiveWeek is null when the typed date is invalid).
@@ -82,7 +83,7 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
       const asOf = req.query.asOf;
       if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf production date required" });
       try {
-        const weekStart = mondayOfProductionBonusWeek(asOf)!;
+        const weekStart = defined(mondayOfProductionBonusWeek(asOf), "production bonus week start");
         const [history, current] = await Promise.all([readVersions(companyId), readEffective(companyId, weekStart)]);
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({

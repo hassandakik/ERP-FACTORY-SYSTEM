@@ -172,18 +172,19 @@ export function registerCashBankReconciliationRoutes(app: Express): void {
       try {
         const companyId = company(req),
           input = postImport.parse(req.body);
-        if (!req.file) throw new CashBankError("CASH_BANK_FILE_REQUIRED", "Select a CSV or XLSX file", 400);
+        const file = req.file;
+        if (!file) throw new CashBankError("CASH_BANK_FILE_REQUIRED", "Select a CSV or XLSX file", 400);
         const periodStart = statementDate(input.periodStart),
           periodEnd = statementDate(input.periodEnd);
-        const lines = await parseCashBankStatement(req.file, periodStart, periodEnd);
+        const lines = await parseCashBankStatement(file, periodStart, periodEnd);
         const data = await db.transaction((tx) =>
           importCashBankStatementTx(tx, {
             ...input,
             companyId,
             periodStart,
             periodEnd,
-            fileName: req.file!.originalname,
-            fileBytes: req.file!.buffer,
+            fileName: file.originalname,
+            fileBytes: file.buffer,
             lines,
             actor: actor(req),
           })

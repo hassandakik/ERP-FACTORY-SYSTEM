@@ -30,6 +30,7 @@ import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import type { DatabaseOrTransaction } from "../../db";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
+import { getSessionUserId } from "../../lib/requestContext";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
 
@@ -222,7 +223,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
       const entrySnapshot = await snapshotVoucherEntries(entries, tx);
       await logAudit(
         {
-          userId: userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
           companyId,
           action: "delete",

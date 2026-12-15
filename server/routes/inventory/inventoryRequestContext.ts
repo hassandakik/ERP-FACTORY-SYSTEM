@@ -2,6 +2,7 @@ import type { Request } from "express";
 
 import { InventoryRouteError } from "./inventoryErrors";
 import { parseMoneyInput } from "../../lib/money";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export interface InventoryListFilters {
   page: number;
@@ -78,7 +79,7 @@ export function parseQuickAdjustmentInput(input: unknown): QuickAdjustmentInput 
 
 export function getInventoryAuditActor(req: Request): InventoryAuditActor {
   return {
-    userId: req.session.userId!,
+    userId: getSessionUserId(req),
     username: req.session.username || "unknown",
   };
 }

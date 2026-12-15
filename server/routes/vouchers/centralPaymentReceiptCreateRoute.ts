@@ -25,6 +25,7 @@ import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "
 import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import type { FactoryDaybookVoucherLike } from "../../services/accounting/daybookConvergence";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const postingDependencies = createDatabasePostingDependencies();
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -195,7 +196,7 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
         const entrySnapshot = await snapshotVoucherEntries(posted.entries, tx);
         await logAudit(
           {
-            userId: userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "create",

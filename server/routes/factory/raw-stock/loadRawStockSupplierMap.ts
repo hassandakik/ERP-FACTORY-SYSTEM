@@ -111,8 +111,8 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
     // the going purchase rate for this supplier's material, weighted by everything ever
     // RECEIVED. It should only move when a new container/receipt is added, never when
     // existing stock is consumed in a mix batch — so it's tracked independently of usage.
-    if (supplierMap.has(key)) {
-      const existing = supplierMap.get(key)!;
+    const existing = supplierMap.get(key);
+    if (existing) {
       const prevTotalCost = existing._totalReceived.times(existing._avgCostPerKg);
       const newTotalCost = received.times(costPerKg);
       const prevTotalCostUsd = existing._totalReceived.times(existing._avgCostPerKgUsd);

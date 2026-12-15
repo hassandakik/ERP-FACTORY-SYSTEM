@@ -89,7 +89,8 @@ export async function buildUnifiedSupplierLedger(input: {
     storage.getSupplierById(supplierId),
     Promise.all(companyIds.map((companyId) => storage.getCompanyById(companyId))),
   ]);
-  const companyMap = new Map(companyRows.filter(Boolean).map((company) => [company!.id, company!] as const));
+  const companyMap = new Map<number, NonNullable<(typeof companyRows)[number]>>();
+  for (const company of companyRows) if (company) companyMap.set(company.id, company);
 
   const transactions: SupplierStatementTransaction[] = [];
   let opening = new MoneyDecimal(0);

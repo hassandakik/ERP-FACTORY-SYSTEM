@@ -117,8 +117,12 @@ export function registerNotificationRoutes(app: Express) {
             n.entityId != null &&
             n.companyId != null
         );
-        const linkedOrderIds = [...new Set(linkedOrderNotifications.map((n) => n.entityId!))];
-        const linkedCompanyIds = [...new Set(linkedOrderNotifications.map((n) => n.companyId!))];
+        const linkedOrderIds = [
+          ...new Set(linkedOrderNotifications.flatMap((n) => (n.entityId == null ? [] : [n.entityId]))),
+        ];
+        const linkedCompanyIds = [
+          ...new Set(linkedOrderNotifications.flatMap((n) => (n.companyId == null ? [] : [n.companyId]))),
+        ];
         const destinationRows =
           linkedOrderIds.length > 0
             ? await db

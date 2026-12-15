@@ -138,9 +138,9 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
             raw.computedStatus ??
               (effectiveSell == null || landingCost == null
                 ? "no_sales_data"
-                : costProfit! > 0
+                : (costProfit ?? 0) > 0
                   ? "gaining"
-                  : costProfit! < 0
+                  : (costProfit ?? 0) < 0
                     ? "losing"
                     : "break_even")
           );

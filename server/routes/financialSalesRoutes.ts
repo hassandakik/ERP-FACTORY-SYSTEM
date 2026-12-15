@@ -24,6 +24,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validat
 import { salePaymentSideAmount, signedSaleTotal } from "../services/pos/edit/closedPosSaleTotals";
 import { changeManagementPeriodForRequest, retainedEarningsAccountRefusal } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../lib/requestContext";
 
 // The handler keeps its own required-field and date checks and messages.
 const closeFiscalPeriodInput = {
@@ -100,7 +101,7 @@ export function registerFinancialSalesRoutes(app: Express) {
         periodStartDate,
         periodEndDate,
         accountId,
-        req.session.userId!,
+        getSessionUserId(req),
         notes,
         // The close writes its audit row in its own transaction (wave 17 A).
         { username: req.session.username || "unknown" }
@@ -179,9 +180,10 @@ export function registerFinancialSalesRoutes(app: Express) {
 
         const itemsByVoucher = new Map<number, typeof allSalesItems>();
         for (const item of allSalesItems) {
-          const arr = itemsByVoucher.get(item.voucherId!) || [];
+          if (item.voucherId === null) continue;
+          const arr = itemsByVoucher.get(item.voucherId) || [];
           arr.push(item);
-          itemsByVoucher.set(item.voucherId!, arr);
+          itemsByVoucher.set(item.voucherId, arr);
         }
 
         const accounts = indexTransactionPaymentAccounts(salesVouchers, itemsByVoucher, paymentEntries);

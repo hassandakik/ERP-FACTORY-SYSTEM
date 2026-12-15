@@ -11,6 +11,7 @@ import {
   completedPairLinks,
   type VerificationArea,
 } from "./spMigrationFinalCutoverVerificationVerifyContainersHelpers";
+import { defined } from "@shared/defined";
 export {
   verifyHistoricalSales,
   type VerificationArea,
@@ -95,7 +96,7 @@ export async function verifyContainers(
     }
 
     const sourceLines = await getSourceContainerLines(sourceContainer, po);
-    const targetLineIds = targetLinesByContainer.get(targetContainerId)!;
+    const targetLineIds = defined(targetLinesByContainer.get(targetContainerId), "target container line ids");
     const untracked = targetLineIds.filter((id: number) => !trackedIds.has(id));
     if (untracked.length) untrackedTargetLines += untracked.length;
     if (sourceLines.rows.length !== targetLineIds.length) {

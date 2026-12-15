@@ -13,6 +13,7 @@ import {
 } from "@shared/schema";
 import { db } from "../db";
 import { getOrCreateBrand, type RetailQueryExecutor } from "../services/retail/retailBrands";
+import { defined } from "@shared/defined";
 
 type RetailVariantWrite = RetailProductWrite["variants"][number];
 
@@ -181,7 +182,7 @@ export async function loadProducts(companyId: number, productId?: number) {
 
     if (!row.variantId) continue;
 
-    const productVariantMap = variantMaps.get(row.productId)!;
+    const productVariantMap = defined(variantMaps.get(row.productId), "product variant map");
     let variant = productVariantMap.get(row.variantId);
     if (!variant) {
       variant = {

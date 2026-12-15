@@ -15,6 +15,7 @@ import { getErpExportVisibility } from "../../helpers/exportVisibility";
 import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../../services/whatsappService";
 import { companies, customerBalances, ledgerAccounts } from "@shared/schema";
 import { importLineAmounts } from "./registerCreditSalesImportPreviewRoutes";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** Request validation, rate lock and ledger-account resolution before the durable operation. */
 export async function prepareCreditSalesImportCommit(req: Request, res: Response) {
@@ -63,9 +64,11 @@ export async function prepareCreditSalesImportCommit(req: Request, res: Response
   if (!location || location.companyId !== req.session.currentCompanyId) {
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
-  const lineAmounts = items.map((item) => importLineAmounts(item.quantity, item.rate));
-  if (lineAmounts.some((amounts) => !amounts)) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid amount" }) };
+  const lineAmounts: NonNullable<ReturnType<typeof importLineAmounts>>[] = [];
+  for (const item of items) {
+    const amounts = importLineAmounts(item.quantity, item.rate);
+    if (!amounts) return { done: true as const, value: res.status(400).json({ message: "Invalid amount" }) };
+    lineAmounts.push(amounts);
   }
 
   let customer = await storage.getCustomerById(customerId);
@@ -88,9 +91,10 @@ export async function prepareCreditSalesImportCommit(req: Request, res: Response
     }
   }
 
+  const companyId = getSessionCompanyId(req);
   // Get or create "Sales Revenue" ledger account (safe: handles soft-deleted rows)
   const salesRevenueAccount = await storage.getOrCreateLedgerAccount({
-    companyId: req.session.currentCompanyId!,
+    companyId,
     code: "SALES_REV",
     name: "Sales Revenue",
     accountType: "Income",
@@ -106,7 +110,7 @@ export async function prepareCreditSalesImportCommit(req: Request, res: Response
     const customerLedgerCode = `CUST_${customer.code}`;
     // Safe: reactivates a soft-deleted row instead of crashing on unique constraint
     const customerLedgerAccount = await storage.getOrCreateLedgerAccount({
-      companyId: req.session.currentCompanyId!,
+      companyId,
       code: customerLedgerCode,
       name: `${customer.legalName} - Receivable`,
       accountType: "Asset",
@@ -154,13 +158,12 @@ export async function insertCreditSaleCustomerBalanceTx(
 ) {
   const { customerId, saleDate, voucher, totalSales, items } = input;
   // Add customer balance transaction (credit sale = debit to customer = they owe us)
+  const companyId = getSessionCompanyId(req);
   // Get current running balance for this customer
   const [lastBalance] = await tx
     .select()
     .from(customerBalances)
-    .where(
-      and(eq(customerBalances.customerId, customerId), eq(customerBalances.companyId, req.session.currentCompanyId!))
-    )
+    .where(and(eq(customerBalances.customerId, customerId), eq(customerBalances.companyId, companyId)))
     .orderBy(desc(customerBalances.id))
     .limit(1);
 
@@ -168,7 +171,7 @@ export async function insertCreditSaleCustomerBalanceTx(
 
   await tx.insert(customerBalances).values({
     customerId,
-    companyId: req.session.currentCompanyId!,
+    companyId,
     transactionDate: saleDate,
     transactionType: "Credit Sale",
     referenceId: voucher.id,

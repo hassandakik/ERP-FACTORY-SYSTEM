@@ -22,6 +22,7 @@ import {
   isCashTransferRole,
 } from "./loadGoldenCoastSettlementForDelete";
 import { deleteGoldenCoastPosSettlement, isExactClientPrefix } from "./deleteGoldenCoastPosSettlement";
+import { defined } from "@shared/defined";
 
 type SettlementMarker = {
   id: number;
@@ -136,8 +137,11 @@ async function handleGoldenCoastPosDelete(req: Request, res: Response, next: Nex
       return;
     }
 
-    const anchorMarker = manualCashTransferDelete ? selectedMarker! : sourceAnchor!.marker;
-    const anchor = parseSettlementSourceId(anchorMarker.sourceId)!;
+    const anchorMarker = defined(
+      manualCashTransferDelete ? selectedMarker : sourceAnchor?.marker,
+      "Golden Coast settlement anchor marker"
+    );
+    const anchor = defined(parseSettlementSourceId(anchorMarker.sourceId), "parsed settlement anchor");
     const clientSaleId = anchor.clientSaleId;
 
     const deletion = await runWithAccessibleCompanyScope(companyId, async () => {

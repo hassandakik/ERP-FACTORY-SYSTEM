@@ -17,6 +17,7 @@ import { writeOrdinarySackStockTx, repriceImportedResidualTx } from "../services
 import { lockSackPosCompanyTx } from "../services/retail/retailSackPosStockTx";
 import { lockInventoryRowExact } from "../services/retail/retailStockLedger";
 import { asNumber, normalize } from "./retailRoutesLoadProducts";
+import { defined } from "@shared/defined";
 
 type RetailImportRow = z.infer<typeof retailImportRowSchema>;
 type BarcodeOwner = { id: number; barcode: string; productId: number; color: string; size: string };
@@ -215,7 +216,7 @@ async function writeImportStock(
     companyId,
     variantId: variant.id,
     locationId,
-    actor: { userId: user!.id, username: user?.username },
+    actor: { userId: defined(user, "importing user").id, username: user?.username },
     tracker,
     eventKey,
   };
@@ -303,7 +304,7 @@ export async function runRetailImport(tx: DbTransaction, context: RetailImportCo
     kind: "import",
     sourceId: importBatchKey,
     description: `Retail stock import ${importBatchKey}`.slice(0, 255),
-    actor: { userId: user!.id, username: user?.username ?? null },
+    actor: { userId: defined(user, "importing user").id, username: user?.username ?? null },
   });
   return { rowsProcessed: rows.length, productsCreated, variantsCreated, stockRowsWritten };
 }
@@ -360,7 +361,7 @@ async function recordImportMovementTx(
     eventKey,
     referenceType: "retail_import",
     referenceId: importBatchKey,
-    createdBy: user!.id,
+    createdBy: defined(user, "importing user").id,
     createdAt: new Date(),
     metadata: {
       requestedCost: row.cost,

@@ -9,6 +9,7 @@ import { resolvePoImportCreditTarget } from "../../services/accounting/poImportA
 import type { poImportStep } from "./poImportStep";
 import type { poImportPoStep } from "./poImportPoStep";
 import type { Response } from "express";
+import { defined } from "@shared/defined";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -244,7 +245,7 @@ export async function postPoImportOtwVoucher({
       });
       // CR FreightParentAccount — we owe money to the freight company
       localEntries.push({
-        ledgerAccountId: resolvedFreightParentAccountId!,
+        ledgerAccountId: defined(resolvedFreightParentAccountId, "parent freight account"),
         debitAmount: "0",
         creditAmount: poFreight.toFixed(2),
         narration: `Freight - PO ${poNumber} - Container ${containerNumber}`,

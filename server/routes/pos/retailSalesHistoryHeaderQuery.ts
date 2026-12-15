@@ -1,7 +1,13 @@
 import { and, asc, desc, inArray, sql, type SQL } from "drizzle-orm";
 import { retailPosSales } from "@shared/schema";
-import { retailSalesHistoryHeaderFields, retailSalesHistoryHeaderKinds, type RetailSalesHistoryHeaderField, type RetailSalesHistoryHeaders } from "@shared/retailSalesHistoryHeaderFilters";
+import {
+  retailSalesHistoryHeaderFields,
+  retailSalesHistoryHeaderKinds,
+  type RetailSalesHistoryHeaderField,
+  type RetailSalesHistoryHeaders,
+} from "@shared/retailSalesHistoryHeaderFilters";
 import { parseHeaderOperand } from "@shared/columnHeaderConditions";
+import { defined } from "@shared/defined";
 
 export function historyHeaderExpression(field: RetailSalesHistoryHeaderField, timeZone: string): SQL {
   if (field === "receipt") return sql`${retailPosSales.id}`;
@@ -44,7 +50,9 @@ export function historyHeaderPredicate(
     else if (condition.operator === "gt") predicates.push(sql`${expression} > ${low}`);
     else if (condition.operator === "lt") predicates.push(sql`${expression} < ${low}`);
     else if (condition.operator === "between")
-      predicates.push(sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, condition.end!)}`);
+      predicates.push(
+        sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, defined(condition.end, "between upper bound"))}`
+      );
   }
   return predicates.length ? and(...predicates) : undefined;
 }

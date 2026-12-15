@@ -14,6 +14,7 @@ import {
   type Offer,
 } from "./productionBonusCheckoutRoutesCreditedCategories";
 import { loadProductionBonusOfferInputs } from "./loadProductionBonusOfferInputs";
+import { defined } from "@shared/defined";
 
 export async function calculateOffers(
   tx: DatabaseOrTransaction,
@@ -47,7 +48,7 @@ export async function calculateOffers(
       ...source,
       extraBales: frozen ? Number(claim?.extraBales ?? source.extraBales) : (weeklyExtras.get(key) ?? 0),
     };
-    const weekStart = mondayOfProductionBonusWeek(date)!;
+    const weekStart = defined(mondayOfProductionBonusWeek(date), "production bonus week start");
     const weeklyFlat =
       weeklyMethods.find((row) => String(row.week).slice(0, 10) <= weekStart)?.method === "weekly_flat";
     const weeklyClaim = weeklyReviews.some(
@@ -195,7 +196,7 @@ export async function calculateOffers(
             lines.push({ category: part.category, produced: part.count, extra: 0, rate: "0.0000", bonus: "0.00" });
             continue;
           }
-          const normalized = normalizeBonusCategory(part.category)!;
+          const normalized = defined(normalizeBonusCategory(part.category), "normalized bonus category");
           const rate = await rateForCategory(normalized.key);
           if (!rate) {
             issue = "Set a positive category rate for " + part.category;

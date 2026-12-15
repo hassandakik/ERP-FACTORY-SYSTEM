@@ -6,6 +6,7 @@ import { logger } from "../../lib/logger";
 import { requireNonPOS } from "../../auth";
 import { resolveAllowedGlobalCompanyIds } from "../../services/security/globalCompanyScopeService";
 import { getGlobalDaybookFeed } from "./globalDaybookFeed";
+import { getSessionRole, getSessionUserId } from "../../lib/requestContext";
 
 function emptyResult(page: number) {
   return { vouchers: [], total: 0, page, totalPages: 0, summary: [], companies: [] };
@@ -14,8 +15,8 @@ function emptyResult(page: number) {
 export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth: RequestHandler) {
   app.get("/api/global/transactions", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const userId = req.session.userId!;
-      const role = req.session.currentRole!;
+      const userId = getSessionUserId(req);
+      const role = getSessionRole(req);
       const {
         startDate,
         endDate,
@@ -91,8 +92,8 @@ export function registerCentralGlobalTransactionRoutes(app: Express, requireAuth
 
   app.get("/api/global/transactions/voucher-types", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const userId = req.session.userId!;
-      const role = req.session.currentRole!;
+      const userId = getSessionUserId(req);
+      const role = getSessionRole(req);
       const allowedCompanyIds = await resolveAllowedGlobalCompanyIds(userId, role);
       if (allowedCompanyIds.length === 0) return res.json([]);
 

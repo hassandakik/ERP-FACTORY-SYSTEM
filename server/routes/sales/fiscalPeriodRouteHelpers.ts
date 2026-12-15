@@ -6,6 +6,7 @@ import { storage } from "../../storage";
 import { changeManagementPeriod } from "../../services/accounting/managementPeriodLock";
 import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /** POST /api/fiscal-period/close with a managementAction: preview, lock or reopen the management lock. */
 export async function changeManagementPeriodForRequest(req: Request, companyId: number) {
@@ -14,7 +15,7 @@ export async function changeManagementPeriodForRequest(req: Request, companyId: 
   return changeManagementPeriod(
     companyId,
     {
-      userId: req.session.userId!,
+      userId: getSessionUserId(req),
       username: req.session.username || "unknown",
       role: access.role,
     },
