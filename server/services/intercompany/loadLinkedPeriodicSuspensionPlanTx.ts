@@ -24,7 +24,11 @@ export async function loadLinkedPeriodicSuspensionPlanTx(
     await tx.execute(sql`
     SELECT r.trade_id AS "tradeId", r.location_id AS "locationId", r.accounting_basis AS basis,
       r.posting_date::text AS "postingDate", a.payload->>'stockEvidenceVersion' AS "evidenceVersion",
-      COALESCE((SELECT replay.payload->'stockEvidence' FROM public.intercompany_audit_events replay
+      COALESCE((SELECT revision.payload FROM public.intercompany_audit_events revision
+        WHERE revision.event_type='linked-transport-edit' AND revision.source_reference=r.id::text
+          AND revision.relationship_id=r.relationship_id AND revision.source_company_id=t.source_company_id
+          AND revision.payload->>'destinationCompanyId'=r.destination_company_id::text
+          AND revision.payload->>'tradeId'=r.trade_id::text ORDER BY revision.id DESC LIMIT 1)->'stockEvidence', (SELECT replay.payload->'stockEvidence' FROM public.intercompany_audit_events replay
         WHERE replay.event_key='ic-original-cost-replay:'||r.id::text
           AND replay.event_type='intercompany-original-cost-replay'
           AND replay.relationship_id=r.relationship_id AND replay.source_company_id=t.source_company_id
