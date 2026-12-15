@@ -20,6 +20,14 @@ declare global {
   }
 }
 
+// Back to another document bypasses the workspace's popstate handler.
+// Only the browser can offer a confirmation before the current document exits.
+function guardDocumentExit(event: BeforeUnloadEvent) {
+  if (!hasUnsavedEdits()) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
+
 function getSupplierPartnerParent(pathname: string): string | null {
   const cleanPath = pathname.split("?")[0].split("#")[0];
 
@@ -51,10 +59,12 @@ export function useAppNavigation() {
   useEffect(() => {
     const request = () => setShowLeaveConfirm(true);
     const cancel = () => setShowLeaveConfirm(false);
+    window.addEventListener("beforeunload", guardDocumentExit);
     window.addEventListener(REQUEST_LEAVE, request);
     window.addEventListener("popstate", cancel);
     window.addEventListener("pushState", cancel);
     return () => {
+      window.removeEventListener("beforeunload", guardDocumentExit);
       window.removeEventListener(REQUEST_LEAVE, request);
       window.removeEventListener("popstate", cancel);
       window.removeEventListener("pushState", cancel);

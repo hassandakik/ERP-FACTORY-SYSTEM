@@ -76,6 +76,19 @@ afterEach(() => {
 });
 
 describe("universal workspace Back", () => {
+  it("requests a browser warning only while the active editor has unsaved changes", () => {
+    const leave = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    const view = render(<Surface />);
+    expect(leave()).toBe(true);
+    view.rerender(<Surface dirty />);
+    expect(leave()).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    view.rerender(<Surface />);
+    expect(leave()).toBe(true);
+    view.unmount();
+    expect(leave()).toBe(true);
+  });
+
   it.each(["header", "hook", "POS", "Android", "iOS", "browser", "keyboard"])(
     "uses one layer, prompt and traversal for %s",
     async (source) => {
