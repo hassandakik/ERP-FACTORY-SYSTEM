@@ -18,6 +18,7 @@ const SHOP_APPLE = stockRow({
   locationName: SHOP.name,
   quantity: "6",
   averageRate: "3.5",
+  totalValue: "21.00",
 });
 const SHOP_PEAR = { ...PEAR, locationId: SHOP.id, locationName: SHOP.name };
 
@@ -102,6 +103,49 @@ describe("Location Inventory – all stock", () => {
     expect(screen.queryByTestId("row-allstock-13")).toBeNull();
     expect(screen.getByText("total value").previousElementSibling).toHaveTextContent("$ -14");
     expect(page.api.callsTo("GET", "/api/inventory").map((call) => call.query.get("page"))).toEqual(["1", "2"]);
+  });
+
+  it("reconciles the on-screen and exported totals to stored signed stock values", async () => {
+    excel.exportOperationalWorkbook.mockClear();
+    const page = await openAllStock({
+      api: (api) =>
+        api.get("/api/inventory", {
+          data: [
+            { ...APPLE, averageRate: "2.499", totalValue: "25.02" },
+            { ...COAT, averageRate: "40", totalValue: "-60.01" },
+            stockRow({
+              stockItemId: 55,
+              stockItemName: "Mirror",
+              quantity: "2",
+              averageRate: "10",
+              totalValue: "20.00",
+              excludedFromFinancialStock: true,
+            }),
+            stockRow({
+              stockItemId: 56,
+              stockItemName: "Wrong-sign row",
+              quantity: "2",
+              averageRate: "10",
+              totalValue: "-5.00",
+            }),
+          ],
+          totalPages: 1,
+        }),
+    });
+    expect(await screen.findByTestId("row-allstock-11")).toHaveTextContent("$ 25.02");
+    expect(screen.getByTestId("row-allstock-21")).toHaveTextContent("$ -60.01");
+    expect(screen.getByText("total value").previousElementSibling).toHaveTextContent("$ -34.99");
+    await page.user.click(screen.getByTestId("button-export-location-inventory"));
+    await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
+    await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalledTimes(1));
+    const [workbook] = excel.exportOperationalWorkbook.mock.calls[0] as unknown as [
+      { sheets: Array<{ columns: Array<{ header: string; key: string }>; footer: Record<string, number> }> },
+    ];
+    const [sheet] = workbook.sheets;
+    const valueColumn = sheet.columns.find((column) => column.header === "Total Value");
+    expect(valueColumn).toBeDefined();
+    expect(sheet.footer[valueColumn!.key]).toBe(-34.99);
+    excel.exportOperationalWorkbook.mockClear();
   });
 
   it("filters by search and goes back to the locations", async () => {

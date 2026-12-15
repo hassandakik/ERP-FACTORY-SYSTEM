@@ -1,51 +1,59 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
+import { DataTable } from "@/components/ui/data-table";
 import {
   buildSackInvoiceBatch,
   parseSackCommercialInvoice,
   validSackInvoiceBatch,
+  type SackInvoiceBatch,
 } from "./retailSackCommercialInvoice";
 import type { SackManagementModel } from "./useSackManagement";
 
 const usd = (value: number) => "USD " + value.toFixed(2);
 
-type InvoiceSack = NonNullable<SackManagementModel["invoiceBatch"]>["sacks"][number];
 type SackField = "sackReference" | "name";
 
-/** One editable row per physical sack: its barcode and name, article and allocated landed cost. */
+/** Editable barcode and name per physical sack; cost and article come from the invoice. */
 function SackInvoiceTable({
   sacks,
   disabled,
   onEdit,
 }: {
-  sacks: readonly InvoiceSack[];
+  sacks: SackInvoiceBatch["sacks"];
   disabled: boolean;
   onEdit: (index: number, field: SackField, value: string) => void;
 }) {
-  const editor = (field: SackField, label: string, maxLength: number) => (sack: InvoiceSack, index: number) => (
-    <Input
-      aria-label={`${label} for sack ${index + 1}`}
-      value={sack[field]}
-      maxLength={maxLength}
-      disabled={disabled}
-      onChange={(event) => onEdit(index, field, event.currentTarget.value)}
-    />
-  );
+  const field =
+    (key: SackField, label: string, maxLength: number) => (sack: SackInvoiceBatch["sacks"][number], index: number) => (
+      <Input
+        aria-label={label + " for sack " + (index + 1)}
+        value={sack[key]}
+        maxLength={maxLength}
+        disabled={disabled}
+        onChange={(event) => onEdit(index, key, event.currentTarget.value)}
+      />
+    );
   return (
-    <DataTable
-      rows={sacks}
-      rowKey={(_sack, index) => index}
-      maxHeight="20rem"
-      columns={[
-        { id: "number", header: "#", cell: (_sack, index) => index + 1 },
-        { id: "barcode", header: "Sack barcode", cell: editor("sackReference", "Barcode", 100) },
-        { id: "name", header: "Sack item name", cell: editor("name", "Name", 240) },
-        { id: "article", header: "Article", cell: (sack) => sack.articleCode },
-        { id: "cost", header: "Landed cost", numeric: true, cell: (sack) => usd(sack.allocatedCents / 100) },
-      ]}
-    />
+    <div className="max-h-80 overflow-auto rounded border">
+      <DataTable
+        columns={[
+          { id: "index", header: "#", cell: (_sack, index) => index + 1, width: "3rem" },
+          { id: "barcode", header: "Sack barcode", className: "p-1", cell: field("sackReference", "Barcode", 100) },
+          { id: "name", header: "Sack item name", className: "p-1", cell: field("name", "Name", 240) },
+          { id: "article", header: "Article", value: (sack) => sack.articleCode },
+          {
+            id: "cost",
+            header: "Landed cost",
+            numeric: true,
+            value: (sack) => sack.allocatedCents,
+            format: (cents) => usd(Number(cents) / 100),
+          },
+        ]}
+        rows={sacks}
+        rowKey={(_sack, index) => index}
+      />
+    </div>
   );
 }
 
@@ -76,7 +84,7 @@ export function SackCommercialInvoiceImport({ model }: { model: SackManagementMo
       setContentsBusy(false);
     }
   }
-  function editSack(index: number, field: SackField, value: string) {
+  function editSack(index: number, field: "sackReference" | "name", value: string) {
     setInvoiceBatch(
       (previous) =>
         previous && {

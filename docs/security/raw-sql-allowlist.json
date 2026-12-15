@@ -2,6 +2,22 @@
   "description": "Manually reviewed raw SQL construction sites. Each entry is bound to a scanner fingerprint; see docs/security/raw-sql-audit.md. Never bulk-approve.",
   "entries": [
     {
+      "id": "000acae579fd2310b891",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "indirect-query-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/globalDaybookFeed.ts:105-160 cte template with voucherWhere/offloadWhere joins",
+          "validation": "Both arrays contain only literals, the code-owned exclusion helper output and bind() $n placeholders (:32-103)"
+        }
+      ],
+      "reason": "cte is code-owned SQL whose only dynamic parts are $n placeholders; page/limit are bound via pageValues (:160) with $${values.length+1/2} placeholders."
+    },
+    {
       "id": "004abb54b89a4224287b",
       "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "kind": "indirect-query-text",
@@ -3291,6 +3307,22 @@
       "reason": "Violation check interpolates a quoted table identity and the pg_get_constraintdef() CHECK expression from the committed manifest. adoptionDataChecks is only called by scripts/db/migrate.mjs:287 on planAdoption's statements, and the checks run inside BEGIN READ ONLY (migrate.mjs:289-302), so even a malformed check cannot modify data. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
+      "id": "3a0624e7d10dc2993126",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "query-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/globalDaybookFeed.ts:105-160 cte template with voucherWhere/offloadWhere joins",
+          "validation": "Both arrays contain only literals, the code-owned exclusion helper output and bind() $n placeholders (:32-103)"
+        }
+      ],
+      "reason": "cte is code-owned SQL with $n placeholders only; filter values are in values[]."
+    },
+    {
       "id": "3a18ca71b3740e220831",
       "path": "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts",
       "kind": "indirect-query-text",
@@ -4215,6 +4247,22 @@
       "reason": "sql.raw receives code-owned predicate text built from constants and a literal alias."
     },
     {
+      "id": "4e55dce8c156da9420b0",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "query-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/globalDaybookFeed.ts:105-160 cte template with voucherWhere/offloadWhere joins",
+          "validation": "Both arrays contain only literals, the code-owned exclusion helper output and bind() $n placeholders (:32-103)"
+        }
+      ],
+      "reason": "cte is code-owned SQL with $n placeholders only; filter values are in values[]."
+    },
+    {
       "id": "4e9da624060d3e71ab54",
       "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
@@ -4830,27 +4878,6 @@
         }
       ],
       "reason": "source.fromSql at line 42 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
-    },
-    {
-      "id": "01401b1a6189a49e1a02",
-      "path": "server/routes/accounts/accountTransactionRoutes.ts",
-      "kind": "query-text",
-      "context": "readAgentLedgerTransactions",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
-          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:19 called at server/routes/accounts/accountTransactionRoutes.ts:101 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :57); ledgerAccountId = parseInt(req.params.id) (:36, NaN rejected :38); also reached from the Global Ledger statement route, whose :id is checked positive by positiveId (globalLedgerRoutes.ts)",
-          "validation": "companyId/ledgerAccountId are only compared (!==) against HADI_ERP_RENT_MERGE constants (hadiRentExpenseConsolidation.ts:25-28); interpolated text is the two literals plus frozen numeric constants 881/1"
-        },
-        {
-          "expression": "bfCompanyFilter",
-          "source": "server/routes/accounts/accountTransactionRoutes.ts:92-95 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
-          "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
-        }
-      ],
-      "reason": "The request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated; the only text is literals, frozen constants and a $n placeholder."
     },
     {
       "id": "5a56aa16f54146f25df2",
@@ -12167,22 +12194,6 @@
       "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary) and placeholder()-generated $n text for limit/offset; no request value is interpolated."
     },
     {
-      "id": "27ac4cdc256cd0e7b2c2",
-      "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
-      "kind": "query-text",
-      "context": "readAgentSupplierTransactions",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:199",
-          "validation": "Alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ (partyLineRules.ts:133) and column typed PartyTargetColumn sliced from the as-const NON_CUSTOMER_TARGET_COLUMNS (partyLineRules.ts:32-39)"
-        }
-      ],
-      "reason": "The fragment is '<alias>.<col> IS NULL' joined over a code-owned const column list with a literal alias; no request value reaches it."
-    },
-    {
       "id": "eb0c1ecf55592d54eaab",
       "path": "server/services/scheduler/scheduledWhatsAppDelivery.ts",
       "kind": "query-text",
@@ -13305,6 +13316,96 @@
       "reason": "Query object is built only with drizzle's parameterising sql tag in this test; all fixture values are bound. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
+      "id": "01401b1a6189a49e1a02",
+      "path": "server/routes/accounts/accountTransactionRoutes.ts",
+      "kind": "query-text",
+      "context": "readAgentLedgerTransactions",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
+          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:20 called at server/routes/accounts/accountTransactionRoutes.ts:101 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :57); ledgerAccountId = parseInt(req.params.id) (:36, NaN rejected :38)",
+          "validation": "assertSqlColumnRef/assertBindPlaceholder guard the two literals; companyId/ledgerAccountId are only compared (!==) against frozen HADI_ERP_RENT_MERGE constants, so the interpolated text is the literals plus constants 881/1"
+        },
+        {
+          "expression": "bfCompanyFilter",
+          "source": "server/routes/accounts/accountTransactionRoutes.ts:92-95 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
+          "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
+        }
+      ],
+      "reason": "Same reviewed brought-forward balance query after readAgentLedgerTransactions moved to a top-level export; the request-derived ledger id and DB company id only select between two code-owned predicate strings and are never interpolated."
+    },
+    {
+      "id": "27ac4cdc256cd0e7b2c2",
+      "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
+      "kind": "query-text",
+      "context": "readAgentSupplierTransactions",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
+          "source": "server/services/accounting/balances/partyLineRules.ts:136 called with literals \"ve\",\"supplier_id\" at server/routes/accounts/historicalSupplierReferenceRoutes.ts:199",
+          "validation": "Alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ (partyLineRules.ts:137) and column typed PartyTargetColumn sliced from the as-const NON_CUSTOMER_TARGET_COLUMNS (partyLineRules.ts:33)"
+        }
+      ],
+      "reason": "Same reviewed supplier brought-forward query after the handler moved into readAgentSupplierTransactions; the fragment is '<alias>.<col> IS NULL' over a code-owned const column list with a literal alias and no request value."
+    },
+    {
+      "id": "73faa2606c02a091ba65",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "assembled-sql-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "voucherWhere.join(\" AND \")",
+          "source": "server/routes/global/globalDaybookFeed.ts:39-91 voucherWhere: literals, operationalHistoricalSupplierGlobalExclusionSql(\"v\"), the literal importedPo predicate and bind()-generated $n fragments",
+          "validation": "startDate/endDate/voucherType/currency/search go through bind() (:34-37); optional/voucherType comparisons only choose literals; helper alias typed \"v\"|\"vouchers\""
+        },
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level template literal in server/services/intercompany/linkedReceiptEffectiveSql.ts:6 with no interpolation (no ${} placeholders).",
+          "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
+        }
+      ],
+      "reason": "All voucherWhere entries are literals, a constant-built exclusion predicate or $n placeholders, and the linked-receipt projection is a constant; every JournalInput filter is bound."
+    },
+    {
+      "id": "56f94860ea3e5b7330e2",
+      "path": "server/routes/global/globalDaybookFeed.ts",
+      "kind": "assembled-sql-text",
+      "context": "getGlobalDaybookFeed",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level template literal in server/services/intercompany/linkedReceiptEffectiveSql.ts:6 with no interpolation (no ${} placeholders).",
+          "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
+        }
+      ],
+      "reason": "The linked-offload UNION branch reuses the one constant linked-receipt lifecycle projection in a correlated LATERAL join; its filters come from linkedWhere, whose values are bound."
+    },
+    {
+      "id": "3730ae4b742303252ce0",
+      "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level template literal in server/services/intercompany/linkedReceiptEffectiveSql.ts:6 with no interpolation (no ${} placeholders).",
+          "validation": "The text is a constant; it only reads the correlated r/t rows and intercompany_audit_events, and every caller-supplied value in the surrounding query is a bound $n parameter."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE."
+    },
+    {
       "id": "97d146f832a8a2bbf020",
       "path": "server/lib/columnHeaderSql.ts",
       "kind": "assembled-sql-text",
@@ -13455,59 +13556,6 @@
         }
       ],
       "reason": "The per-company summary reads the code-owned combined CTE with the toolbar-scope parameters only; header rules are deliberately not applied."
-    },
-    {
-      "id": "73faa2606c02a091ba65",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "assembled-sql-text",
-      "context": "getGlobalDaybookFeed",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "voucherWhere.join(\" AND \")",
-          "source": "server/routes/global/globalDaybookFeed.ts voucherWhere: literals, operationalHistoricalSupplierGlobalExclusionSql(\"v\"), importedPo constant and bind() fragments",
-          "validation": "every filter value is bound; the array holds only code-owned SQL"
-        },
-        {
-          "expression": "linkedReceiptEffectiveSql",
-          "source": "server/services/intercompany/linkedReceiptEffectiveSql.ts exported constant template with no interpolation",
-          "validation": "module constant; no runtime input"
-        }
-      ],
-      "reason": "The combined CTE joins the code-owned voucherWhere predicate array (literals and bind() placeholders) and the constant linkedReceiptEffectiveSql template; no request text reaches it."
-    },
-    {
-      "id": "56f94860ea3e5b7330e2",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "assembled-sql-text",
-      "context": "getGlobalDaybookFeed",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "linkedReceiptEffectiveSql",
-          "source": "server/services/intercompany/linkedReceiptEffectiveSql.ts exported constant template with no interpolation",
-          "validation": "module constant; no runtime input"
-        }
-      ],
-      "reason": "The linked offload branch interpolates only the constant linkedReceiptEffectiveSql template; its predicates are literal SQL with bound values."
-    },
-    {
-      "id": "3730ae4b742303252ce0",
-      "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "<module>",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "linkedReceiptEffectiveSql",
-          "source": "server/services/intercompany/linkedReceiptEffectiveSql.ts exported constant template with no interpolation",
-          "validation": "module constant evaluated once at import; no runtime input"
-        }
-      ],
-      "reason": "linkedOffloadDaybookCte is a module constant that interpolates only the constant linkedReceiptEffectiveSql template; dates and company use $1-$3 bound by the caller."
     },
     {
       "id": "0b37d03df5b8af6bc02e",

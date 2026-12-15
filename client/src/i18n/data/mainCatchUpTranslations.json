@@ -8853,5 +8853,130 @@
     "en": "Only the first 2,000 matching rows are shown. Narrow the report or the column filters to see the rest.",
     "ar": "تُعرض أول 2,000 صف مطابق فقط. ضيّق التقرير أو عوامل تصفية الأعمدة لرؤية الباقي.",
     "fr": "Seules les 2 000 premières lignes correspondantes sont affichées. Affinez le rapport ou les filtres de colonnes pour voir le reste."
+  },
+  {
+    "en": "Remove group",
+    "ar": "إزالة المجموعة",
+    "fr": "Supprimer le groupe"
+  },
+  {
+    "en": "Groups are shared with other authorized users. Deleting a group does not remove its accounts from the ledger.",
+    "ar": "تتم مشاركة المجموعات مع المستخدمين المصرّح لهم الآخرين. حذف مجموعة لا يزيل حساباتها من الدفتر.",
+    "fr": "Les groupes sont partagés avec les autres utilisateurs autorisés. Supprimer un groupe ne retire pas ses comptes du grand livre."
+  },
+  {
+    "en": "Add group",
+    "ar": "إضافة مجموعة",
+    "fr": "Ajouter un groupe"
+  },
+  {
+    "en": "New group",
+    "ar": "مجموعة جديدة",
+    "fr": "Nouveau groupe"
+  },
+  {
+    "en": "New group name",
+    "ar": "اسم المجموعة الجديدة",
+    "fr": "Nom du nouveau groupe"
+  },
+  {
+    "en": "Rename group",
+    "ar": "إعادة تسمية المجموعة",
+    "fr": "Renommer le groupe"
+  },
+  {
+    "en": "Group name",
+    "ar": "اسم المجموعة",
+    "fr": "Nom du groupe"
+  },
+  {
+    "en": "Use 80 characters or fewer.",
+    "ar": "استخدم 80 حرفًا أو أقل.",
+    "fr": "Utilisez 80 caractères au maximum."
+  },
+  {
+    "en": "Select company",
+    "ar": "اختر الشركة",
+    "fr": "Sélectionner une société"
+  },
+  {
+    "en": "Account name ↑",
+    "ar": "اسم الحساب ↑",
+    "fr": "Nom du compte ↑"
+  },
+  {
+    "en": "Add Account",
+    "ar": "إضافة حساب",
+    "fr": "Ajouter un compte"
+  },
+  {
+    "en": "Global Ledger is not available for this company or your permissions.",
+    "ar": "الدفتر العام الموحّد غير متاح لهذه الشركة أو لصلاحياتك.",
+    "fr": "Le grand livre global n’est pas disponible pour cette société ou vos autorisations."
+  },
+  {
+    "en": "Unable to load Global Ledger. Please try again.",
+    "ar": "تعذّر تحميل الدفتر العام الموحّد. يرجى المحاولة مرة أخرى.",
+    "fr": "Impossible de charger le grand livre global. Veuillez réessayer."
+  },
+  {
+    "en": "This group no longer exists.",
+    "ar": "هذه المجموعة لم تعد موجودة.",
+    "fr": "Ce groupe n’existe plus."
+  },
+  {
+    "en": "Account is not available in this company.",
+    "ar": "الحساب غير متاح في هذه الشركة.",
+    "fr": "Le compte n’est pas disponible dans cette société."
+  },
+  {
+    "en": "Invalid company.",
+    "ar": "شركة غير صالحة.",
+    "fr": "Société non valide."
+  },
+  {
+    "en": "A complete source-company statement is required.",
+    "ar": "يلزم كشف كامل من الشركة المصدر.",
+    "fr": "Un relevé complet de la société source est requis."
+  },
+  {
+    "en": "Invalid Global Ledger account key",
+    "ar": "مفتاح حساب غير صالح في الدفتر العام الموحّد",
+    "fr": "Clé de compte du grand livre global non valide"
+  },
+  {
+    "en": "Every physical sack must have a different barcode",
+    "ar": "يجب أن يكون لكل كيس فعلي باركود مختلف",
+    "fr": "Chaque sac physique doit avoir un code-barres différent"
+  },
+  {
+    "en": "Sack invoice amounts do not reconcile",
+    "ar": "مبالغ فاتورة الأكياس غير متطابقة",
+    "fr": "Les montants de la facture des sacs ne concordent pas"
+  },
+  {
+    "en": "Request already used for a different sack invoice; reopen Sack Management",
+    "ar": "تم استخدام الطلب بالفعل لفاتورة أكياس مختلفة؛ أعد فتح إدارة الأكياس",
+    "fr": "Demande déjà utilisée pour une autre facture de sacs ; rouvrez la gestion des sacs"
+  },
+  {
+    "en": "Supplier invoice already has an intake or receipt; open the existing sacks",
+    "ar": "فاتورة المورّد لديها استلام أو إيصال بالفعل؛ افتح الأكياس الموجودة",
+    "fr": "La facture fournisseur a déjà une réception ou un reçu ; ouvrez les sacs existants"
+  },
+  {
+    "en": "Sack invoice draft identity already exists",
+    "ar": "هوية مسودة فاتورة الأكياس موجودة بالفعل",
+    "fr": "L’identité du brouillon de facture de sacs existe déjà"
+  },
+  {
+    "en": "Permanent transfers are disabled on this service.",
+    "ar": "التحويلات الدائمة معطّلة في هذه الخدمة.",
+    "fr": "Les transferts permanents sont désactivés sur ce service."
+  },
+  {
+    "en": "Guarantee amount must be a non-negative number with at most two decimals",
+    "ar": "يجب أن يكون مبلغ الضمان رقمًا غير سالب بخانتين عشريتين كحد أقصى",
+    "fr": "Le montant de la garantie doit être un nombre positif ou nul avec au plus deux décimales"
   }
 ]

@@ -12,6 +12,49 @@
     ]
   },
   {
+    "version": "3.3.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Transport payment edits now follow corrected offload dates, restored stock, replaced transfers, repeated sale lines and mixed stock adjustments."
+    ]
+  },
+  {
+    "version": "3.3.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Editing a linked periodic offload transport payment recalculates bale costs, stock value and profit on supported sales in the same transaction."
+    ]
+  },
+  {
+    "version": "3.3.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Open Stock Query in a new tab from Sales Report MHD item names, keeping the current report open.",
+      "Global Ledger account and group dialogs and the sack invoice import table now use the shared table and form dialogs, with Arabic and French translations for the new Global Ledger and sack invoice messages."
+    ]
+  },
+  {
+    "version": "3.3.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Permanently reversed linked offload charges now leave Optional Vouchers and Daybook automatically, including earlier reversals."
+    ]
+  },
+  {
+    "version": "3.3.4",
+    "date": "2026-12-15",
+    "changes": [
+      "Reconcile By Location stock values and exports to saved inventory costs instead of recalculating from rounded unit rates."
+    ]
+  },
+  {
+    "version": "3.3.3",
+    "date": "2026-12-15",
+    "changes": [
+      "Show the container number and Container Offload for linked receipts in Stock Movement."
+    ]
+  },
+  {
     "version": "3.3.2",
     "date": "2026-12-15",
     "changes": [

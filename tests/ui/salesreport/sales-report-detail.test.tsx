@@ -93,7 +93,7 @@ describe("Sales Report detail by sale", () => {
     expect(screen.getByText("Total (2 sales)")).toBeInTheDocument();
   });
 
-  it("links item names in the MHD view to their Stock Query on desktop and mobile", async () => {
+  it("opens Stock Query item links in a new tab on desktop and mobile", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("button-view-by-sale"));
     await page.user.click(screen.getByTestId("row-voucher-41"));
@@ -102,6 +102,10 @@ describe("Sales Report detail by sale", () => {
     const links = screen.getAllByRole("link", { name: "Linen Shirt", hidden: true });
     expect(links).toHaveLength(2);
     expect(links.every((link) => link.getAttribute("href") === "/stock-query/101")).toBe(true);
+    for (const link of links) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
   });
 
   it("does not link another company's stock item in the all-company MHD report", async () => {

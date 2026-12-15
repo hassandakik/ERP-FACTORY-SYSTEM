@@ -49,13 +49,10 @@ export function useAllStockView(companyId: number | undefined, showAllStock: boo
     queryKey: companyId ? [PATHS.inventory, companyId, "all-locations"] : [],
     queryFn: () => fetchAllLocationInventory<InventoryItem>(),
     enabled: showAllStock && !!companyId,
-    // Extended stale time: the full inventory list is expensive; avoid re-downloading
-    // it on every mutation or focus event. Users can navigate away and back to refresh.
-    staleTime: 10 * 60 * 1000,
+    // Refresh on reopening a stale view; it is compared with live Net Position.
+    staleTime: 30 * 1000,
     gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchOnMount: false,
     retry: false,
   });
   // queryFn always resolves to a flat array of inventory rows.

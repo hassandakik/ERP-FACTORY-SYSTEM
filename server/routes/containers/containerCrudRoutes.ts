@@ -149,7 +149,11 @@ export function registerContainerCrudRoutes(app: Express) {
           eq(intercompanyTrades.relationshipId,intercompanyDestinationReceipts.relationshipId)))
         .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId),activeLinkedReceipt()))
         .orderBy(sql`${intercompanyDestinationReceipts.id} DESC`).limit(1))[0]:undefined;
-      const receiptAudit=trade&&receipt&&destinationView?(await db.select({payload:intercompanyAuditEvents.payload}).from(intercompanyAuditEvents)
+      const receiptAudit=trade&&receipt&&destinationView?(await db.select({payload: sql<unknown>`coalesce((select edit.payload from intercompany_audit_events edit
+          where edit.event_type='linked-transport-edit' and edit.source_reference=${String(receipt.id)}
+            and edit.source_company_id=${trade.sourceCompanyId}
+            and edit.relationship_id=${trade.relationshipId}
+          order by edit.id desc limit 1),${intercompanyAuditEvents.payload})`}).from(intercompanyAuditEvents)
         .where(and(eq(intercompanyAuditEvents.eventKey,"ic-destination-stock-received:"+receipt.id),
           eq(intercompanyAuditEvents.eventType,"intercompany-destination-stock-received"),
           eq(intercompanyAuditEvents.relationshipId,trade.relationshipId),eq(intercompanyAuditEvents.sourceCompanyId,trade.sourceCompanyId))).limit(1))[0]:undefined;
