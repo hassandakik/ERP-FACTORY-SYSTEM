@@ -1,3 +1,4 @@
+import { registerResaleRoutes } from "./resaleRoutes";
 import type { Express } from "express";
 import { z } from "zod";
 import { and, eq, or } from "drizzle-orm";
@@ -92,6 +93,7 @@ function companyFromSession(req: import("express").Request) {
 }
 
 export function registerIntercompanyContainerTradingRoutes(app: Express) {
+  registerResaleRoutes(app);
   // These endpoints deliberately do not modify the legacy /api/po-import path.
   app.get(
     "/api/intercompany-container-trading/setup",

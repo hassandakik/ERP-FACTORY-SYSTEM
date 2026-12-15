@@ -57,3 +57,20 @@ export function appendSalesTransferTx(
     post: (client: PoolClient, input: ConfirmationCommand, version: number) => Promise<TransferLink[]>;
   },
 ): Promise<{ version: number; state: string; replayed: boolean }>;
+
+export type ResaleCommand = Omit<ConfirmationCommand, "action" | "lines"> & {
+  action: "resell";
+  lines: Array<ConfirmationCommand["lines"][number] & { destination_item_id: number }>;
+};
+export type ResaleLink =
+  | { stage: "destination"; po_id: number }
+  | { stage: "destination"; trade_id: number }
+  | { stage: "properties" | "destination"; voucher_id: number };
+export function appendSalesTransferTx(
+  tx: PoolClient,
+  command: ResaleCommand,
+  guards: {
+    authorize: (client: PoolClient, input: ResaleCommand) => boolean;
+    post: () => Promise<ResaleLink[]>;
+  },
+): Promise<{ version: number; state: string; replayed: boolean }>;

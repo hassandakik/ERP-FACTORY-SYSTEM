@@ -1,3 +1,5 @@
+import { runWithCompanyRequestRuntimeContext } from "../../server/services/security/companyRequestRuntimeContext.ts";
+import { resale } from "../../server/services/sales-transfer/resale.ts";
 // Use a new disposable migrated PostgreSQL database for each run. This test commits synthetic postings.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -251,5 +253,77 @@ test("atomic periodic source posting and OTW boundary", async (t) => {
       const line = sheet.getSheetValues().find((values) => values?.includes("Sales transfer stock issued"));
       assert.ok(line?.includes(86.67));
     }
+  });
+  await t.test("manual resale uses the original physical container and posts exactly once", async () => {
+    const access = { companyId: 902, userId: "kol-test", companies: [901, 902, 903] };
+    const list = async () => (await resale(db, access)).orders;
+    assert.equal((await list()).length, 1);
+    assert.equal((await resale(db, { ...access, companies: [902, 903] })).orders.length, 0);
+    await db.query(
+      "INSERT INTO ledger_accounts" +
+        fixture
+          .split("INSERT INTO ledger_accounts")[1]
+          .split("INSERT INTO vouchers")[0]
+          .replace(/\(901,901,.*?\),/, "") +
+        "INSERT INTO intercompany_relationship_policies" +
+        fixture.split("INSERT INTO intercompany_relationship_policies")[1].split("INSERT INTO intercompany_trades")[0],
+    );
+    const [r] = await list();
+    const input = { companyId: 902, orderId: r.id, version: r.version, requestKey: randomUUID(), review: r.review };
+    await assert.rejects(resale(db, access, { ...input, review: "bad" }), /changed/);
+    await db.query("UPDATE stock_items SET active=false WHERE id=903");
+    await assert.rejects(resale(db, access, input), /destination code/);
+    await db.query("UPDATE stock_items SET active=true WHERE id=903");
+    const run = () =>
+      runWithCompanyRequestRuntimeContext(
+        {
+          userId: "kol-test",
+          companyId: 902,
+          role: "Owner",
+          method: "POST",
+          path: "/api/intercompany-container-trading/resales",
+          developerBypass: false,
+        },
+        () => resale(db, access, input),
+      );
+    await db.query("UPDATE purchase_orders SET freight=1 WHERE company_id=902");
+    await assert.rejects(run(), /unchanged/);
+    await db.query("UPDATE purchase_orders SET freight=0 WHERE company_id=902");
+    await db.query(`CREATE FUNCTION fail_test_resale() RETURNS trigger LANGUAGE plpgsql AS $$
+     BEGIN RAISE EXCEPTION 'late resale failure'; END $$;
+     CREATE TRIGGER resale_test BEFORE INSERT ON sales_transfer_revisions FOR EACH ROW EXECUTE FUNCTION fail_test_resale()`);
+    await assert.rejects(run(), /late resale failure/);
+    assert.equal((await rows("SELECT FROM vouchers")).length, 1);
+    assert.equal((await rows("SELECT FROM intercompany_trades")).length, 0);
+    assert.equal((await rows("SELECT FROM purchase_orders WHERE voucher_id IS NULL")).length, 1);
+    assert.equal((await rows("SELECT FROM purchase_orders WHERE company_id=903")).length, 0);
+    await db.query("DROP TRIGGER resale_test ON sales_transfer_revisions");
+    const result = await run();
+    assert.deepEqual(
+      await rows(`SELECT v.company_id,e.ledger_account_id,e.supplier_id,e.debit_amount,e.credit_amount
+    FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id WHERE v.company_id<>901 ORDER BY v.company_id,e.debit_amount DESC`),
+      [
+        { company_id: 902, ledger_account_id: 902, supplier_id: null, debit_amount: "86.67", credit_amount: "0.00" },
+        { company_id: 902, ledger_account_id: null, supplier_id: 902, debit_amount: "0.00", credit_amount: "86.67" },
+        { company_id: 903, ledger_account_id: 905, supplier_id: null, debit_amount: "86.67", credit_amount: "0.00" },
+        { company_id: 903, ledger_account_id: null, supplier_id: 903, debit_amount: "0.00", credit_amount: "86.67" },
+      ],
+    );
+    assert.deepEqual(await resale(db, access, input), result);
+    await assert.rejects(resale(db, access, { ...input, requestKey: randomUUID() }), /changed/);
+    assert.equal((await list()).length, 0);
+    assert.equal((await rows("SELECT FROM intercompany_trade_line_links")).length, 3);
+    assert.equal((await rows("SELECT FROM containers")).length, 1);
+    assert.equal((await rows("SELECT FROM intercompany_trades WHERE state='active'")).length, 1);
+    assert.equal((await rows("SELECT FROM vouchers WHERE total_amount=86.67")).length, 3);
+    assert.equal((await rows("SELECT FROM inventory WHERE company_id=903")).length, 0);
+    assert.equal(
+      (
+        await rows(
+          "SELECT FROM purchase_orders WHERE company_id=903 AND items_total=86.67 AND status='Open' AND supplier_id=903",
+        )
+      ).length,
+      1,
+    );
   });
 });
