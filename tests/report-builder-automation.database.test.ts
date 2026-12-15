@@ -59,6 +59,86 @@ describe("configured automation with current database authorization", () => {
           "INSERT INTO stock_items (company_id, code, name, uom, active, reorder_level) VALUES ($1, $2, 'Synthetic canonical item', 'PCS', true, 7) RETURNING id",
           [world.companyId, `HMD-${randomUUID().slice(0, 8)}`]
         );
+        const supplierId = await world.one(
+          "INSERT INTO suppliers (company_id, code, legal_name, email) VALUES ($1, $2, 'Synthetic source supplier', 'source@example.invalid') RETURNING id",
+          [world.companyId, `SUP-${randomUUID().slice(0, 8)}`]
+        );
+        const containerId = await world.one(
+          "INSERT INTO containers (company_id, container_number, import_date, supplier_id, status, grand_total) VALUES ($1, $2, '2026-01-01', $3, 'OTW', 12.34) RETURNING id",
+          [world.companyId, `HMD-C-${randomUUID().slice(0, 8)}`, supplierId]
+        );
+        const spContainerId = await world.one(
+          "INSERT INTO sp_containers (company_id, container_number, invoice_date, invoice_number, invoice_total_usd, supplier_name) VALUES ($1, $2, '2026-01-02', $3, 23.45, 'Synthetic SP supplier') RETURNING id",
+          [world.companyId, `HMD-SP-${randomUUID().slice(0, 8)}`, `INV-${randomUUID().slice(0, 8)}`]
+        );
+        const factoryContainerId = await world.one(
+          "INSERT INTO factory_containers (company_id, container_number, status, origin, destination) VALUES ($1, $2, 'PENDING', 'Synthetic origin', 'Synthetic destination') RETURNING id",
+          [world.companyId, `HMD-FC-${randomUUID().slice(0, 8)}`]
+        );
+        const adjustmentId = await world.one(
+          "INSERT INTO git_agent_adjustments (company_id, agent_name, type, amount, description) VALUES ($1, 'Synthetic agent', 'credit', 3.21, 'Synthetic adjustment') RETURNING id",
+          [world.companyId]
+        );
+        const prepaymentId = await world.one(
+          "INSERT INTO sp_prepaid_charges (company_id, container_id, charge_type, amount_paid_usd, amount_used_usd, prepaid_date) VALUES ($1, $2, 'duty', 10, 2, '2026-01-03') RETURNING id",
+          [world.companyId, spContainerId]
+        );
+        const ledgerId = await world.one(
+          "INSERT INTO ledger_accounts (company_id, code, name, account_type) VALUES ($1, $2, 'Synthetic source ledger', 'Asset') RETURNING id",
+          [world.companyId, `LED-${randomUUID().slice(0, 8)}`]
+        );
+        const voucherId = await world.one(
+          "INSERT INTO vouchers (company_id, voucher_type, voucher_number, voucher_date, total_amount) VALUES ($1, 'Journal', $2, '2026-01-04', 5) RETURNING id",
+          [world.companyId, `HMD-V-${randomUUID().slice(0, 8)}`]
+        );
+        const debitEntryId = await world.one(
+          "INSERT INTO voucher_entries (company_id, voucher_id, ledger_account_id, debit_amount, credit_amount) VALUES ($1, $2, $3, 5, 0) RETURNING id",
+          [world.companyId, voucherId, ledgerId]
+        );
+        const creditEntryId = await world.one(
+          "INSERT INTO voucher_entries (company_id, voucher_id, ledger_account_id, debit_amount, credit_amount) VALUES ($1, $2, $3, 0, 5) RETURNING id",
+          [world.companyId, voucherId, ledgerId]
+        );
+        const dueDateId = await world.one(
+          "INSERT INTO transporter_entry_due_dates (company_id, voucher_entry_id, due_date) VALUES ($1, $2, '2026-02-01') RETURNING id",
+          [world.companyId, debitEntryId]
+        );
+        const allocationId = await world.one(
+          "INSERT INTO transporter_payment_allocations (company_id, debit_entry_id, credit_entry_id, allocated_amount) VALUES ($1, $2, $3, 5) RETURNING id",
+          [world.companyId, debitEntryId, creditEntryId]
+        );
+        const retailSaleId = await world.one(
+          "INSERT INTO retail_pos_sales (company_id, location_id, created_by, idempotency_key, subtotal, total_amount) VALUES ($1, $2, $3, $4, 9.99, 9.99) RETURNING id",
+          [world.companyId, world.locationId, world.userId, `HMD-${randomUUID()}`]
+        );
+        const propertyUnitId = await world.one(
+          "INSERT INTO property_units (company_id, unit_number, unit_type, location_group) VALUES ($1, $2, 'office', 'synthetic') RETURNING id",
+          [world.companyId, `UNIT-${randomUUID().slice(0, 8)}`]
+        );
+        const propertyContractId = await world.one(
+          "INSERT INTO property_contracts (company_id, unit_id, tenant_name, start_date, rental_amount) VALUES ($1, $2, 'Synthetic tenant', '2026-01-01', 100) RETURNING id",
+          [world.companyId, propertyUnitId]
+        );
+        const baleId = await world.one(
+          "INSERT INTO factory_bales (company_id, reference_number, bale_code, category, weight_kg, quantity) VALUES ($1, $2, $3, 'Synthetic', 45.5, 1) RETURNING id",
+          [world.companyId, `REF-${randomUUID()}`, `BALE-${randomUUID().slice(0, 8)}`]
+        );
+        const sourceRecordIds: Record<string, number> = {
+          "erp-logistics": containerId,
+          "sp-logistics": spContainerId,
+          "factory-tracker": factoryContainerId,
+          "git-agent-adjustments": adjustmentId,
+          "erp-containers": containerId,
+          "factory-containers": factoryContainerId,
+          "supplier-partner-containers": spContainerId,
+          "supplier-partner-prepayments": prepaymentId,
+          "transporter-due-dates": dueDateId,
+          "transporter-allocations": allocationId,
+          "retail-completed-sales": retailSaleId,
+          "property-contracts": propertyContractId,
+          "stock-item-master": Number(stockItem.id),
+          "factory-bale-records": baleId,
+        };
         const [recipient] = await world.q<{ updated_at: Date }>(
           "INSERT INTO report_recipients (company_id,id,name,chat_id,kind,enabled,created_by) VALUES ($1,$2,'Synthetic','123456789@c.us','individual',true,$3) RETURNING updated_at",
           [world.companyId, recipientId, world.userId]
@@ -100,7 +180,6 @@ describe("configured automation with current database authorization", () => {
             const sourceBindings = createHmdCurrentStateSourceBindings({
               erpCommit: "e82a2aa88b69db311f8878f76053e9295c320be7",
               principalUserId: world.userId,
-              sources: ["stock-item-master"],
             });
             const reportLayer = createPhase11Reporting({
               environment: "isolated",
@@ -129,12 +208,8 @@ describe("configured automation with current database authorization", () => {
             expect(report.provenance).toEqual([
               { service: "report-builder-history", version: "e82a2aa88b69db311f8878f76053e9295c320be7" },
             ]);
-            const sourceOperation = reportLayer.tools[1].operation;
-            const rawSourceReport = await sourceBindings[0].run({}, {}, {
-              companyId: world.companyId,
-              input: { limit: 10, offset: 0, filters: { recordIds: [Number(stockItem.id)] } },
-            });
-            expect(rawSourceReport.rows).toHaveLength(1);
+            const stockBindingIndex = sourceBindings.findIndex((binding) => binding.name === "hmd_report_stock_items");
+            const sourceOperation = reportLayer.tools[stockBindingIndex + 1].operation;
             const sourceReport = await sourceOperation.execute({}, {}, {
               operationId: sourceOperation.id,
               version: sourceOperation.version,
@@ -159,6 +234,21 @@ describe("configured automation with current database authorization", () => {
             expect(sourceReport.provenance).toEqual([
               { service: "report-source-stock-item-master", version: "e82a2aa88b69db311f8878f76053e9295c320be7" },
             ]);
+            for (const [index, binding] of sourceBindings.entries()) {
+              const source = binding.reviewId.slice("erp-source-".length, -13);
+              const operation = reportLayer.tools[index + 1].operation;
+              const result = await operation.execute({}, {}, {
+                operationId: operation.id,
+                version: operation.version,
+                resource: binding.resource,
+                action: "export",
+                risk: "read",
+                companyId: world.companyId,
+                input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [sourceRecordIds[source]] } },
+              });
+              expect(result.rows, source).toHaveLength(1);
+              expect(result.rows[0].recordId, source).toBe(String(sourceRecordIds[source]));
+            }
             expect(await grant.canManage("create", world.companyId)).toBe(false);
             const send = {
               companyId: world.companyId,
@@ -214,6 +304,26 @@ describe("configured automation with current database authorization", () => {
                 input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
               })
             ).rejects.toThrow();
+            for (const [index, binding] of sourceBindings.entries()) {
+              const source = binding.reviewId.slice("erp-source-".length, -13);
+              const revokedOperation = reportLayer.tools[index + 1].operation;
+              await expect(
+                revokedOperation.execute({}, {}, {
+                  operationId: revokedOperation.id,
+                  version: revokedOperation.version,
+                  resource: binding.resource,
+                  action: "export",
+                  risk: "read",
+                  companyId: world.companyId,
+                  input: {
+                    limit: 10,
+                    offset: 0,
+                    format: "json",
+                    filters: { recordIds: [sourceRecordIds[source]] },
+                  },
+                })
+              ).rejects.toThrow();
+            }
           }
         );
       });
