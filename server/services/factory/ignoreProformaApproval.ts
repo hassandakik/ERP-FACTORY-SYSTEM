@@ -54,19 +54,26 @@ export async function canIgnoreProforma(scope: Scope) {
 }
 
 function isScannable(order: Order) {
-  return !order.deletedAt &&
-    (order.status === "DRAFT" || order.status === "LOADING" ||
-      (order.status === "PENDING_VERIFICATION" && !order.proformaIdUsed));
+  return (
+    !order.deletedAt &&
+    (order.status === "DRAFT" ||
+      order.status === "LOADING" ||
+      (order.status === "PENDING_VERIFICATION" && !order.proformaIdUsed))
+  );
 }
 
 async function loadOrder(reader: DatabaseOrTransaction, scope: Scope) {
-  const [order] = await reader.select().from(customerOrders)
+  const [order] = await reader
+    .select()
+    .from(customerOrders)
     .where(and(eq(customerOrders.companyId, scope.companyId), eq(customerOrders.id, scope.orderId)));
   return order;
 }
 
 async function lockOrder(tx: DbTransaction, scope: Scope) {
-  const [order] = await tx.select().from(customerOrders)
+  const [order] = await tx
+    .select()
+    .from(customerOrders)
     .where(and(eq(customerOrders.companyId, scope.companyId), eq(customerOrders.id, scope.orderId)))
     .for("update");
   return order;
@@ -86,17 +93,22 @@ async function notify(
   suffix: string
 ) {
   if (!recipientIds.length) return;
-  await tx.insert(notifications).values([...new Set(recipientIds)].map(recipientUserId => ({
-    recipientUserId,
-    companyId: scope.companyId,
-    eventType: EVENT,
-    entityType: "customer_order",
-    entityId: scope.orderId,
-    triggeredByUserId: scope.userId,
-    idempotencyKey: `${EVENT}:${requestId}:${suffix}`,
-    title,
-    message,
-  }))).onConflictDoNothing();
+  await tx
+    .insert(notifications)
+    .values(
+      [...new Set(recipientIds)].map((recipientUserId) => ({
+        recipientUserId,
+        companyId: scope.companyId,
+        eventType: EVENT,
+        entityType: "customer_order",
+        entityId: scope.orderId,
+        triggeredByUserId: scope.userId,
+        idempotencyKey: `${EVENT}:${requestId}:${suffix}`,
+        title,
+        message,
+      }))
+    )
+    .onConflictDoNothing();
 }
 
 export async function ignoreProformaApprovalState(scope: Scope) {
@@ -106,10 +118,12 @@ export async function ignoreProformaApprovalState(scope: Scope) {
   const own = await latestRequest(db, scope);
   const reviewer = canReview(actor);
   const pending = reviewer
-    ? await db.select({
-        id: approvalRequests.id,
-        requestedByUsername: approvalRequests.requestedByUsername,
-      }).from(approvalRequests)
+    ? await db
+        .select({
+          id: approvalRequests.id,
+          requestedByUsername: approvalRequests.requestedByUsername,
+        })
+        .from(approvalRequests)
         .where(and(approvalScope(scope), eq(approvalRequests.status, "pending")))
         .orderBy(approvalRequests.id)
     : [];
@@ -122,67 +136,109 @@ export async function ignoreProformaApprovalState(scope: Scope) {
 }
 
 export async function requestIgnoreProforma(scope: Scope) {
-  return db.transaction(async tx => {
+  return db.transaction(async (tx) => {
     const order = await lockOrder(tx, scope);
     const actor = await loadActor(tx, scope);
     if (!actor || !order || !isScannable(order)) return "unavailable" as const;
     if (canReview(actor)) return "approved" as const;
     const existing = await latestRequest(tx, scope);
     if (existing?.status === "pending" || existing?.status === "approved") return existing.status;
-    const recipients = await tx.select({ id: users.id }).from(users)
+    const recipients = await tx
+      .select({ id: users.id })
+      .from(users)
       .innerJoin(userCompanyRoles, eq(userCompanyRoles.userId, users.id))
-      .where(and(eq(users.active, true), eq(userCompanyRoles.companyId, scope.companyId),
-        inArray(userCompanyRoles.role, APPROVER_ROLES)));
+      .where(
+        and(
+          eq(users.active, true),
+          eq(userCompanyRoles.companyId, scope.companyId),
+          inArray(userCompanyRoles.role, APPROVER_ROLES)
+        )
+      );
     if (!recipients.length) return "no_approver" as const;
-    const [request] = await tx.insert(approvalRequests).values({
-      companyId: scope.companyId,
-      actionType: IGNORE_PROFORMA_ACTION,
-      targetTable: TARGET_TABLE,
-      targetRecordId: scope.orderId,
-      targetIdentifier: orderLabel(order),
-      requestedByUserId: actor.id,
-      requestedByUsername: actor.username,
-      status: "pending",
-    }).returning();
-    await notify(tx, scope, request.id, recipients.map(row => row.id),
+    const [request] = await tx
+      .insert(approvalRequests)
+      .values({
+        companyId: scope.companyId,
+        actionType: IGNORE_PROFORMA_ACTION,
+        targetTable: TARGET_TABLE,
+        targetRecordId: scope.orderId,
+        targetIdentifier: orderLabel(order),
+        requestedByUserId: actor.id,
+        requestedByUsername: actor.username,
+        status: "pending",
+      })
+      .returning();
+    await notify(
+      tx,
+      scope,
+      request.id,
+      recipients.map((row) => row.id),
       "Ignore Proforma approval requested",
       `${actor.username} requested Ignore Proforma for ${orderLabel(order)}. Open the loading to approve or reject.`,
-      "requested");
-    await logAudit({
-      userId: actor.id, username: actor.username, companyId: scope.companyId,
-      action: "create", tableName: "approval_requests", recordId: request.id,
-      recordIdentifier: IGNORE_PROFORMA_ACTION, changes: { status: { old: null, new: "pending" } },
-    }, tx);
+      "requested"
+    );
+    await logAudit(
+      {
+        userId: actor.id,
+        username: actor.username,
+        companyId: scope.companyId,
+        action: "create",
+        tableName: "approval_requests",
+        recordId: request.id,
+        recordIdentifier: IGNORE_PROFORMA_ACTION,
+        changes: { status: { old: null, new: "pending" } },
+      },
+      tx
+    );
     return "pending" as const;
   });
 }
 
 export async function reviewIgnoreProforma(scope: Scope, requestId: number, decision: Decision) {
-  return db.transaction(async tx => {
+  return db.transaction(async (tx) => {
     const order = await lockOrder(tx, scope);
     const actor = await loadActor(tx, scope);
     if (!actor || !canReview(actor)) return "forbidden" as const;
     if (!order || !isScannable(order)) return "unavailable" as const;
-    const [request] = await tx.select().from(approvalRequests)
+    const [request] = await tx
+      .select()
+      .from(approvalRequests)
       .where(and(approvalScope(scope), eq(approvalRequests.id, requestId), eq(approvalRequests.status, "pending")));
     if (!request || request.requestedByUserId === actor.id) return "not_pending" as const;
     const status = decision === "approve" ? "approved" : "rejected";
-    const [updated] = await tx.update(approvalRequests).set({
-      status,
-      reviewedByUserId: actor.id,
-      reviewedByUsername: actor.username,
-      reviewedAt: new Date(),
-    }).where(and(approvalScope(scope), eq(approvalRequests.id, requestId), eq(approvalRequests.status, "pending")))
+    const [updated] = await tx
+      .update(approvalRequests)
+      .set({
+        status,
+        reviewedByUserId: actor.id,
+        reviewedByUsername: actor.username,
+        reviewedAt: new Date(),
+      })
+      .where(and(approvalScope(scope), eq(approvalRequests.id, requestId), eq(approvalRequests.status, "pending")))
       .returning();
     if (!updated) return "not_pending" as const;
-    await notify(tx, scope, requestId, [request.requestedByUserId],
+    await notify(
+      tx,
+      scope,
+      requestId,
+      [request.requestedByUserId],
       `Ignore Proforma ${status}`,
-      `${actor.username} ${status} your Ignore Proforma request for ${orderLabel(order)}.`, status);
-    await logAudit({
-      userId: actor.id, username: actor.username, companyId: scope.companyId,
-      action: "update", tableName: "approval_requests", recordId: requestId,
-      recordIdentifier: IGNORE_PROFORMA_ACTION, changes: { status: { old: "pending", new: status } },
-    }, tx);
+      `${actor.username} ${status} your Ignore Proforma request for ${orderLabel(order)}.`,
+      status
+    );
+    await logAudit(
+      {
+        userId: actor.id,
+        username: actor.username,
+        companyId: scope.companyId,
+        action: "update",
+        tableName: "approval_requests",
+        recordId: requestId,
+        recordIdentifier: IGNORE_PROFORMA_ACTION,
+        changes: { status: { old: "pending", new: status } },
+      },
+      tx
+    );
     return status;
   });
 }

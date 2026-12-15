@@ -38,7 +38,8 @@ export async function readPhoto(companyId: number, variant: number) {
   const [row] = await readCatalog(companyId, variant);
   const id = catalogPhotoId(row?.photo);
   if (!id) return null;
-  const [file] = await db.select({ type: storedFiles.fileType, data: storedFiles.fileData })
+  const [file] = await db
+    .select({ type: storedFiles.fileType, data: storedFiles.fileData })
     .from(storedFiles)
     .where(and(eq(storedFiles.companyId, companyId), eq(storedFiles.id, id)))
     .limit(1);

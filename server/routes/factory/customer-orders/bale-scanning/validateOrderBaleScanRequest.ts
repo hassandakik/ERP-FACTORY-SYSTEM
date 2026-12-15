@@ -36,7 +36,8 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
   }
 
   const locationPolicy = await factoryOperationalLocationPolicy(req);
-  if (!operationalLocationAllowed(locationPolicy, locationId)) return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+  if (!operationalLocationAllowed(locationPolicy, locationId))
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
 
   const isPriorityScan = req.body.priorityScan === true;
   if (isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true)) {

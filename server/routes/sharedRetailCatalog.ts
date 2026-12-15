@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { rateLimit } from "express-rate-limit";
-import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../services/security/databaseScopeRuntimeContext";
 import { catalogCompany, catalogPhotoId } from "../services/retail/catalogLink";
 import { readCatalog, readPhoto } from "../services/retail/sharedRetailCatalogData";
 
@@ -21,9 +24,17 @@ export function registerSharedRetailCatalog(app: Express) {
           return res.type(photo.type).send(photo.bytes);
         }
         const rows = await readCatalog(companyId, null);
-        return res.json(rows.map(({ variant, name, category, color, size, photo, available }) => ({
-          variant, name, category, color, size, available, hasPhoto: Boolean(catalogPhotoId(photo)),
-        })));
+        return res.json(
+          rows.map(({ variant, name, category, color, size, photo, available }) => ({
+            variant,
+            name,
+            category,
+            color,
+            size,
+            available,
+            hasPhoto: Boolean(catalogPhotoId(photo)),
+          }))
+        );
       } catch {
         return res.sendStatus(503);
       }
