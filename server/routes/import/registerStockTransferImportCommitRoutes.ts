@@ -62,9 +62,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
     validateRequest(importTransferInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
 
         const { sourceLocationId, destinationLocationId, transferDate, items, notes } = req.body;
 

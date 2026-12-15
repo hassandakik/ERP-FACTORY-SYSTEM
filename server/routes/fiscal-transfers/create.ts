@@ -29,6 +29,24 @@ import { voidAsync } from "@shared/voidAsync";
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
 
+/** The 400 message for an invalid transfer line, or null when its fields are acceptable. */
+function transferItemRefusal(
+  item: { sourceLocationId?: unknown; stockItemId?: unknown; quantity?: unknown; rate?: unknown },
+  destinationLocationId: unknown
+): string | null {
+  if (!item.sourceLocationId) return "Source location is required for all items";
+  if (!item.stockItemId) return "Stock item ID is required for all items";
+  if (!item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false)) {
+    return "Quantity must be positive for all items";
+  }
+  if (!item.rate || (parseMoneyInput(item.rate)?.lt(0) ?? true)) return "Rate must be non-negative for all items";
+  // Validate that source and destination are different for each item
+  if (item.sourceLocationId === destinationLocationId) {
+    return "Source and destination locations must be different for each item";
+  }
+  return null;
+}
+
 export function registerStockTransferCreateRoutes(app: Express) {
   // Stock Transfers - POST endpoint (supports both creating new and using existing voucher)
   app.post(["/api/stock-transfers", "/api/stock-transfer-orders"], requireAuth, validateCreate, async (req, res) => {
@@ -103,25 +121,8 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Validate items and their source locations
       for (const item of items) {
-        if (!item.sourceLocationId) {
-          return res.status(400).json({ message: "Source location is required for all items" });
-        }
-        if (!item.stockItemId) {
-          return res.status(400).json({ message: "Stock item ID is required for all items" });
-        }
-        if (!item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false)) {
-          return res.status(400).json({ message: "Quantity must be positive for all items" });
-        }
-        if (!item.rate || (parseMoneyInput(item.rate)?.lt(0) ?? true)) {
-          return res.status(400).json({ message: "Rate must be non-negative for all items" });
-        }
-
-        // Validate that source and destination are different for each item
-        if (item.sourceLocationId === destinationLocationId) {
-          return res.status(400).json({
-            message: "Source and destination locations must be different for each item",
-          });
-        }
+        const itemRefusal = transferItemRefusal(item, destinationLocationId);
+        if (itemRefusal) return res.status(400).json({ message: itemRefusal });
 
         // Validate that source location exists
         const sourceLocation = await storage.getLocationById(item.sourceLocationId);

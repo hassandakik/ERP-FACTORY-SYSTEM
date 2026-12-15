@@ -222,16 +222,9 @@ export function registerTicketListRoutes(app: Express) {
       const filters = [eq(supportTickets.companyId, ctx.companyId), defined(allowed, "ticket visibility filter")];
       if (["open", "seen", "working", "finalized", "reopened"].includes(status))
         filters.push(eq(supportTickets.status, status));
-      if (q)
-        filters.push(
-          defined(
-            or(
-              ilike(supportTickets.ticketNumber, `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`),
-              ilike(supportTickets.title, `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`)
-            ),
-            "search filter"
-          )
-        );
+      const pattern = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+      const search = or(ilike(supportTickets.ticketNumber, pattern), ilike(supportTickets.title, pattern));
+      if (q) filters.push(defined(search, "search filter"));
       const tickets = await db
         .select()
         .from(supportTickets)

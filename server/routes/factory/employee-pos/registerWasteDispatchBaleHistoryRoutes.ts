@@ -16,6 +16,17 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 
+function groupBalesByDispatch(linkedBales: Array<Record<string, unknown>>): Map<number, unknown[]> {
+  const balesByDispatch = new Map<number, unknown[]>();
+  for (const bale of linkedBales) {
+    const did = Number(bale.wasteDispatchId);
+    const dispatchBales = balesByDispatch.get(did);
+    if (dispatchBales) dispatchBales.push(bale);
+    else balesByDispatch.set(did, [bale]);
+  }
+  return balesByDispatch;
+}
+
 export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
   app.get(
     "/api/factory/waste-dispatch/bales",
@@ -153,13 +164,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
       `);
         const linkedBales = Array.isArray(linkedBalesRaw) ? linkedBalesRaw : resultRows(linkedBalesRaw);
 
-        const balesByDispatch = new Map<number, unknown[]>();
-        for (const bale of linkedBales) {
-          const did = Number(bale.wasteDispatchId);
-          const dispatchBales = balesByDispatch.get(did);
-          if (dispatchBales) dispatchBales.push(bale);
-          else balesByDispatch.set(did, [bale]);
-        }
+        const balesByDispatch = groupBalesByDispatch(linkedBales);
 
         res.json(
           dispatches.map((d) => ({

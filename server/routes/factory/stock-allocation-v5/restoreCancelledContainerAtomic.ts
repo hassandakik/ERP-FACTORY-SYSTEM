@@ -26,6 +26,18 @@ function distinctPositiveIds(values: unknown[]): number[] {
   return [...new Set(values.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
 }
 
+/** The proforma a restorable container is linked to; refuses non-cancelled and non-V5 containers. */
+function restorableProformaId(before: { status: string; proformaIdUsed: number | null }): number {
+  if (before.status !== "CANCELLED") {
+    throw new RestoreCancelledContainerError("Only CANCELLED containers can be restored");
+  }
+  const proformaId = before.proformaIdUsed;
+  if (!proformaId) {
+    throw new RestoreCancelledContainerError("Only V5 containers (linked to a proforma) can be restored here");
+  }
+  return proformaId;
+}
+
 export async function restoreCancelledContainerAtomically(input: { companyId: number; orderId: number }) {
   const [before] = await db
     .select({
@@ -39,13 +51,7 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
     .where(and(eq(customerOrders.id, input.orderId), eq(customerOrders.companyId, input.companyId)))
     .limit(1);
   if (!before) throw new RestoreCancelledContainerError("Container not found", 404);
-  if (before.status !== "CANCELLED") {
-    throw new RestoreCancelledContainerError("Only CANCELLED containers can be restored");
-  }
-  const proformaId = before.proformaIdUsed;
-  if (!proformaId) {
-    throw new RestoreCancelledContainerError("Only V5 containers (linked to a proforma) can be restored here");
-  }
+  const proformaId = restorableProformaId(before);
 
   return db.transaction(async (tx) => {
     // A cancelled order contributes zero to capacity. Take the proforma lock

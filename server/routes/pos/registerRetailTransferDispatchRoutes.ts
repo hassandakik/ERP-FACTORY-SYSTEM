@@ -18,6 +18,7 @@ import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../servi
 import { retailAllowedLocationIds, retailLocationRefusal } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { defined } from "@shared/defined";
+import { dispatchInTransitValue, transferImageUrls } from "./retailTransferDispatchValues";
 
 export const IN_TRANSIT_ASSET = "RETAIL-IN-TRANSIT";
 
@@ -180,11 +181,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           if (!moved) await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, after);
           const allocation = moved?.allocation;
           const booked = allocation && "trackedBookedCost" in allocation ? allocation : null;
-          const inTransitValue = booked
-            ? new MoneyDecimal(defined(booked.trackedBookedCost, "tracked booked cost")).plus(
-                defined(booked.legacyBookedCost, "legacy booked cost")
-              )
-            : new MoneyDecimal(source.averageCost).times(body.quantity).toDecimalPlaces(2);
+          const inTransitValue = dispatchInTransitValue(booked, source.averageCost, body.quantity);
           const details: TransferMeta = {
             status: "otw",
             variantId: body.variantId,
@@ -192,10 +189,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             color: variant.color,
             size: variant.size,
             barcode: variant.barcode,
-            imageUrls: [
-              ...(Array.isArray(variantPhotos?.imageUrls) ? variantPhotos.imageUrls : []),
-              ...(Array.isArray(variantPhotos?.productImageUrls) ? variantPhotos.productImageUrls : []),
-            ],
+            imageUrls: transferImageUrls(variantPhotos),
             fromLocationId: body.fromLocationId,
             toLocationId: body.toLocationId,
             quantity: body.quantity,

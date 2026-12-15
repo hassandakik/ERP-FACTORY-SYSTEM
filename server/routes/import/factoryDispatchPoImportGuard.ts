@@ -89,6 +89,17 @@ function roundedSourceAmount(raw: unknown, allowNegative = false): Decimal | nul
 function nonNegativeQuantity(item: PoImportPreviewItem): boolean {
   return Number.isSafeInteger(item.quantity) && item.quantity > 0;
 }
+/** Freight + surcharge + fumigation + document charges - discount, or null when any charge is invalid. */
+function netChargesTotal(checked: Record<string, Decimal>): Decimal | null {
+  return checked.freight && checked.surcharge && checked.fumigation && checked.discount && checked.documentCharges
+    ? checked.freight
+        .plus(checked.surcharge)
+        .plus(checked.fumigation)
+        .plus(checked.documentCharges)
+        .minus(checked.discount)
+    : null;
+}
+
 export async function validateFactoryDispatchPoImport(
   companyId: number,
   container: PoImportPreviewContainer,
@@ -167,14 +178,7 @@ export async function validateFactoryDispatchPoImport(
   const declaredGoods = roundedSourceAmount(container.itemsTotal);
   const declaredCharges = roundedSourceAmount(container.chargesTotal, true);
   const declaredTotal = roundedSourceAmount(container.grandTotal);
-  const chargesTotal =
-    checked.freight && checked.surcharge && checked.fumigation && checked.discount && checked.documentCharges
-      ? checked.freight
-          .plus(checked.surcharge)
-          .plus(checked.fumigation)
-          .plus(checked.documentCharges)
-          .minus(checked.discount)
-      : null;
+  const chargesTotal = netChargesTotal(checked);
   // chargesTotal can legitimately be negative for supplier discounts. It is
   // never the cost of a single article, just a container-level net adjustment.
   const declaredNetCharges = declaredCharges;

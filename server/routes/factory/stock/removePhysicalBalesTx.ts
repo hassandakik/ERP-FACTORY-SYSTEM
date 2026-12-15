@@ -34,6 +34,30 @@ export type DeletedPhysicalBale = typeof factoryBales.$inferSelect;
  */
 const ERP_COUNTED_STATUSES = new Set(["IN_STOCK", "RESERVED_FOR_ORDER"]);
 
+/** Refuses removal of bales in a verified/finalized loading, lost, sold/dispatched or dispatch-batched bales. */
+function assertBalePhysicallyRemovable(links: Array<{ status: string }>, status: string): void {
+  if (links.some((link) => !["DRAFT", "LOADING"].includes(link.status))) {
+    throw new PhysicalBaleDeletionError(
+      "Cannot physically delete a bale in a verified or finalized loading. Use the approved financial reversal first."
+    );
+  }
+  if (status === "LOST") {
+    throw new PhysicalBaleDeletionError(
+      "Recover the lost bale before using Stock Removal. Lost stock is not a write-off."
+    );
+  }
+  if (["SOLD", "DISPATCHED"].includes(status)) {
+    throw new PhysicalBaleDeletionError(
+      "Cannot physically delete a sold/dispatched bale. Use the controlled return process first."
+    );
+  }
+  if (status === "RESERVED_FOR_DISPATCH") {
+    throw new PhysicalBaleDeletionError(
+      "Cannot physically delete a bale scanned into a dispatch batch. Remove it from the batch first."
+    );
+  }
+}
+
 export async function removePhysicalBalesTx(
   {
     baleIds,
@@ -66,26 +90,7 @@ export async function removePhysicalBalesTx(
       .from(customerOrderBales)
       .innerJoin(customerOrders, eq(customerOrders.id, customerOrderBales.orderId))
       .where(and(eq(customerOrderBales.baleId, baleId), liveOrderLink(companyId)));
-    if (links.some((link) => !["DRAFT", "LOADING"].includes(link.status))) {
-      throw new PhysicalBaleDeletionError(
-        "Cannot physically delete a bale in a verified or finalized loading. Use the approved financial reversal first."
-      );
-    }
-    if (originalBale.status === "LOST") {
-      throw new PhysicalBaleDeletionError(
-        "Recover the lost bale before using Stock Removal. Lost stock is not a write-off."
-      );
-    }
-    if (["SOLD", "DISPATCHED"].includes(originalBale.status)) {
-      throw new PhysicalBaleDeletionError(
-        "Cannot physically delete a sold/dispatched bale. Use the controlled return process first."
-      );
-    }
-    if (originalBale.status === "RESERVED_FOR_DISPATCH") {
-      throw new PhysicalBaleDeletionError(
-        "Cannot physically delete a bale scanned into a dispatch batch. Remove it from the batch first."
-      );
-    }
+    assertBalePhysicallyRemovable(links, originalBale.status);
 
     // Remove all live loading links, recalculate totals, mark historic Priority
     // Scan allocations reversed and reopen satisfied priorities as required.

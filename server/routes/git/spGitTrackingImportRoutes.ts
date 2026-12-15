@@ -88,6 +88,15 @@ const isoDate = (value: unknown): string | null => {
   throw new Error("Invalid date");
 };
 
+/** Open container ids keyed by their trimmed, upper-cased container number. */
+function containerIdsByNumber(rows: Array<{ id: number; container_number: string | null }>): Map<string, number> {
+  const mapped = new Map<string, number>();
+  for (const row of rows) {
+    if (row.container_number) mapped.set(row.container_number.trim().toUpperCase(), row.id);
+  }
+  return mapped;
+}
+
 // Multipart upload of a single `file`; no form fields are read.
 const spImportExcelInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 const spImportUndoInput = {
@@ -115,10 +124,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
         const source = sheetRowsAsObjects(sheet, { defval: "" });
         const result = await db.execute(sql`SELECT id, container_number FROM sp_containers
           WHERE company_id = ${companyId} AND status = 'open'`);
-        const mapped = new Map<string, number>();
-        for (const row of resultRows<{ id: number; container_number: string | null }>(result)) {
-          if (row.container_number) mapped.set(row.container_number.trim().toUpperCase(), row.id);
-        }
+        const mapped = containerIdsByNumber(resultRows<{ id: number; container_number: string | null }>(result));
         let updated = 0,
           skipped = 0,
           notFound = 0;

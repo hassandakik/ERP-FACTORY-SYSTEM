@@ -39,6 +39,28 @@ const removeLoadingBaleInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+type OperationalLocationPolicy = Awaited<ReturnType<typeof factoryOperationalLocationPolicy>>;
+
+function closedLoadingSessionMessage(status: string | null): string | null {
+  if (status === "COMPLETED") return "This loading session is already completed";
+  if (status === "CANCELLED") return "This loading session is cancelled";
+  return null;
+}
+
+function sessionLocationForbidden(locationPolicy: OperationalLocationPolicy, sessionLocationId: number | null) {
+  return (
+    locationPolicy.restricted &&
+    (locationPolicy.allowedLocationId === null ||
+      (sessionLocationId !== null && !operationalLocationAllowed(locationPolicy, sessionLocationId)))
+  );
+}
+
+function alreadyLoadedMessage(scanCode: string, isSameSession: boolean): string {
+  return isSameSession
+    ? `Bale "${scanCode}" has already been scanned in this session`
+    : `Bale "${scanCode}" was already loaded in a previous loading session`;
+}
+
 export function registerInvoiceLoadingScanRoutes(app: Express) {
   // POST /api/factory/invoice-loading-sessions/:sessionId/scan-bale
   app.post(
@@ -70,17 +92,11 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           );
 
         if (!session) return res.status(404).json({ message: "Loading session not found" });
-        if (session.status === "COMPLETED")
-          return res.status(400).json({ message: "This loading session is already completed" });
-        if (session.status === "CANCELLED")
-          return res.status(400).json({ message: "This loading session is cancelled" });
+        const closedSessionMessage = closedLoadingSessionMessage(session.status);
+        if (closedSessionMessage) return res.status(400).json({ message: closedSessionMessage });
 
         const locationPolicy = await factoryOperationalLocationPolicy(req);
-        if (
-          locationPolicy.restricted &&
-          (locationPolicy.allowedLocationId === null ||
-            (session.locationId !== null && !operationalLocationAllowed(locationPolicy, session.locationId)))
-        )
+        if (sessionLocationForbidden(locationPolicy, session.locationId))
           return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         const invoiceId = session.invoiceId;
 
@@ -166,12 +182,9 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           .limit(1);
 
         if (alreadyLoaded) {
-          const isSameSession = alreadyLoaded.sessionId === sessionId;
-          return res.status(400).json({
-            message: isSameSession
-              ? `Bale "${scanCode}" has already been scanned in this session`
-              : `Bale "${scanCode}" was already loaded in a previous loading session`,
-          });
+          return res
+            .status(400)
+            .json({ message: alreadyLoadedMessage(scanCode, alreadyLoaded.sessionId === sessionId) });
         }
 
         // Insert

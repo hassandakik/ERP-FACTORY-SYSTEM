@@ -19,6 +19,18 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createPostOffloadChargesInput } from "./containerChargeRouteSchemas";
 import { defined } from "@shared/defined";
 
+function affectedBatchesResponse(cascadeResult: CascadeResult | null) {
+  return (cascadeResult?.affectedBatches ?? []).map((b) => ({
+    batchId: b.batchId,
+    batchCode: b.batchCode,
+    status: b.status ?? null,
+    wasCompleted: b.wasCompleted,
+    weightKgFromContainer: b.weightKgFromContainer,
+    oldCostPerKg: b.oldCostPerKg,
+    newCostPerKg: b.newCostPerKg,
+  }));
+}
+
 export function registerPostOffloadChargeRoutes(app: Express) {
   // ── Post-offload charges: add duties/charges after a container has been offloaded ──
   app.post(
@@ -212,15 +224,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
           supplierLockedRateOldExact: r.supplierLockedRateBefore,
           supplierLockedRateNewExact: r.supplierLockedRateAfter,
           rawStockRateWasStale: false,
-          affectedBatches: (cascadeResult?.affectedBatches ?? []).map((b) => ({
-            batchId: b.batchId,
-            batchCode: b.batchCode,
-            status: b.status ?? null,
-            wasCompleted: b.wasCompleted,
-            weightKgFromContainer: b.weightKgFromContainer,
-            oldCostPerKg: b.oldCostPerKg,
-            newCostPerKg: b.newCostPerKg,
-          })),
+          affectedBatches: affectedBatchesResponse(cascadeResult),
           affectedBalesCount: cascadeResult?.affectedBales?.length ?? 0,
           rawStock: newRawStock,
         });

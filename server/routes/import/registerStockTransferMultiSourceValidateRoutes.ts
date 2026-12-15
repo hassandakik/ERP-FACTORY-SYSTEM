@@ -43,9 +43,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { destinationLocationId, items } = req.body;
 

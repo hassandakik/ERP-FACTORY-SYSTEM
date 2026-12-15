@@ -26,6 +26,58 @@ import { registerRentalPaymentLogRoutes } from "./registerRentalPaymentLogRoutes
 export const RENTAL_POSTING_PERIOD_CLOSED_MESSAGE =
   "The books are closed through this date, so rent cannot be accrued on it.";
 
+type ScheduledPaymentGroup = {
+  paymentGroupId: string;
+  contractId: number;
+  unitId: number;
+  paymentDate: string;
+  currency: string;
+  notes: string | null;
+  cashAccountId: number | null;
+  totalAmount: Decimal;
+  allocations: Array<{ id: number; year: number; month: number; amount: string }>;
+};
+
+type ScheduledPaymentRow = Pick<
+  typeof propertyPayments.$inferSelect,
+  | "id"
+  | "paymentGroupId"
+  | "contractId"
+  | "unitId"
+  | "amount"
+  | "paymentDate"
+  | "forYear"
+  | "forMonth"
+  | "currency"
+  | "notes"
+  | "cashAccountId"
+>;
+
+function groupScheduledPayments(rows: ScheduledPaymentRow[]): Map<string, ScheduledPaymentGroup> {
+  const groups = new Map<string, ScheduledPaymentGroup>();
+  for (const row of rows) {
+    const gid = row.paymentGroupId ?? `no-group-${row.id}`;
+    let g = groups.get(gid);
+    if (!g) {
+      g = {
+        paymentGroupId: gid,
+        contractId: row.contractId,
+        unitId: row.unitId,
+        paymentDate: String(row.paymentDate),
+        currency: row.currency,
+        notes: row.notes,
+        cashAccountId: row.cashAccountId,
+        totalAmount: new MoneyDecimal(0),
+        allocations: [],
+      };
+      groups.set(gid, g);
+    }
+    g.totalAmount = g.totalAmount.plus(toMoney(row.amount as string));
+    g.allocations.push({ id: row.id, year: row.forYear, month: row.forMonth, amount: row.amount as string });
+  }
+  return groups;
+}
+
 export function registerRentalPaymentsAccrualRoutes(
   app: Express,
   module: RentalModule,
@@ -144,41 +196,7 @@ function registerRentalAccrualPostingRoutes(
         .orderBy(propertyPayments.paymentDate, propertyPayments.contractId);
 
       // Group by paymentGroupId
-      const groups = new Map<
-        string,
-        {
-          paymentGroupId: string;
-          contractId: number;
-          unitId: number;
-          paymentDate: string;
-          currency: string;
-          notes: string | null;
-          cashAccountId: number | null;
-          totalAmount: Decimal;
-          allocations: Array<{ id: number; year: number; month: number; amount: string }>;
-        }
-      >();
-
-      for (const row of rows) {
-        const gid = row.paymentGroupId ?? `no-group-${row.id}`;
-        let g = groups.get(gid);
-        if (!g) {
-          g = {
-            paymentGroupId: gid,
-            contractId: row.contractId,
-            unitId: row.unitId,
-            paymentDate: String(row.paymentDate),
-            currency: row.currency,
-            notes: row.notes,
-            cashAccountId: row.cashAccountId,
-            totalAmount: new MoneyDecimal(0),
-            allocations: [],
-          };
-          groups.set(gid, g);
-        }
-        g.totalAmount = g.totalAmount.plus(toMoney(row.amount as string));
-        g.allocations.push({ id: row.id, year: row.forYear, month: row.forMonth, amount: row.amount as string });
-      }
+      const groups = groupScheduledPayments(rows);
 
       res.json(Array.from(groups.values()).map((g) => ({ ...g, totalAmount: g.totalAmount.toFixed(2) })));
     } catch (e: unknown) {

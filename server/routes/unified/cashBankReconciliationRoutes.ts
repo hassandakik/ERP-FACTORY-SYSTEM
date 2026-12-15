@@ -98,6 +98,11 @@ function fail(res: Response, error: unknown) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   return res.status(500).json({ code: "CASH_BANK_INTERNAL_ERROR", message: getErrorMessage(error) });
 }
+function requiredStatementFile(file: Request["file"]): NonNullable<Request["file"]> {
+  if (!file) throw new CashBankError("CASH_BANK_FILE_REQUIRED", "Select a CSV or XLSX file", 400);
+  return file;
+}
+
 export function registerCashBankReconciliationRoutes(app: Express): void {
   const gate = [requireAuth, requireRole("Admin", "Owner", "Developer")] as const;
   app.get("/api/accounting/cash-bank/accounts", ...gate, async (req, res) => {
@@ -172,8 +177,7 @@ export function registerCashBankReconciliationRoutes(app: Express): void {
       try {
         const companyId = company(req),
           input = postImport.parse(req.body);
-        const file = req.file;
-        if (!file) throw new CashBankError("CASH_BANK_FILE_REQUIRED", "Select a CSV or XLSX file", 400);
+        const file = requiredStatementFile(req.file);
         const periodStart = statementDate(input.periodStart),
           periodEnd = statementDate(input.periodEnd);
         const lines = await parseCashBankStatement(file, periodStart, periodEnd);

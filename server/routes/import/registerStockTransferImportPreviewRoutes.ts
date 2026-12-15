@@ -129,9 +129,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
   app.post("/api/stock-transfer-import/validate", requireAuth, validateRequest(validateInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { sourceLocationId, destinationLocationId, items } = req.body;
 

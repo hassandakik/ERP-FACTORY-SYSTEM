@@ -37,6 +37,15 @@ const authenticateVerifyInput = {
 
 const deletePasskeyInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
+/**
+ * user_company_roles rows carry no company name; kept as the defensive read
+ * it always was.
+ */
+function sessionCompanyName(fc: object): string | null {
+  const companyName = "companyName" in fc ? fc.companyName : undefined;
+  return typeof companyName === "string" && companyName ? companyName : null;
+}
+
 export function registerPasskeyRoutes(app: Express) {
   registerPasskeyRegistrationRoutes(app);
 
@@ -165,10 +174,7 @@ export function registerPasskeyRoutes(app: Express) {
           req.session.daybookEditDays = fc.daybookEditDays;
           req.session.canAccessCustomers = fc.canAccessCustomers;
           req.session.canDeleteRecords = fc.canDeleteRecords;
-          // user_company_roles rows carry no company name; kept as the
-          // defensive read it always was.
-          const companyName = "companyName" in fc ? fc.companyName : undefined;
-          req.session.currentCompanyName = typeof companyName === "string" && companyName ? companyName : null;
+          req.session.currentCompanyName = sessionCompanyName(fc);
         }
 
         const { password: _pw, ...userWithoutPassword } = userRecord;

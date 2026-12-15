@@ -22,6 +22,28 @@ const createProfitSplitInput = {
   }),
 } satisfies RequestSchemas;
 
+type ArticleStockGroup = {
+  articleCode: string;
+  description: string | null;
+  totalQtyIn: number;
+  totalQtyRemaining: number;
+  totalValueIn: number;
+  totalValueRemaining: number;
+  movements: Array<typeof spStockMovements.$inferSelect>;
+};
+
+function newArticleStockGroup(articleCode: string, description: string | null): ArticleStockGroup {
+  return {
+    articleCode,
+    description,
+    totalQtyIn: 0,
+    totalQtyRemaining: 0,
+    totalValueIn: 0,
+    totalValueRemaining: 0,
+    movements: [],
+  };
+}
+
 export function registerSpStockAndProfitSplitRoutes(app: Express) {
   app.get("/api/sp/report/stock", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -40,15 +62,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
         const key = m.articleCode;
         let g = groups.get(key);
         if (!g) {
-          g = {
-            articleCode: key,
-            description: m.description,
-            totalQtyIn: 0,
-            totalQtyRemaining: 0,
-            totalValueIn: 0,
-            totalValueRemaining: 0,
-            movements: [],
-          };
+          g = newArticleStockGroup(key, m.description);
           groups.set(key, g);
         }
         const qtyIn = parseNum(m.qtyIn);

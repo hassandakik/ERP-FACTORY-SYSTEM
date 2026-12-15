@@ -47,9 +47,7 @@ export function registerStockItemEditRoutes(app: Express) {
         }
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         // Validate numeric fields if provided
         if (req.body.quantity !== undefined) {

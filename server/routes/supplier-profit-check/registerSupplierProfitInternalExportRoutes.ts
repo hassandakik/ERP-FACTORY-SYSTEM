@@ -35,6 +35,17 @@ const exportInternalInput = {
   }),
 } satisfies RequestSchemas;
 
+/** Status used when the row carries no computed status. */
+function fallbackProfitStatus(
+  effectiveSell: number | null,
+  landingCost: number | null,
+  costProfit: number | null
+): string {
+  if (effectiveSell == null || landingCost == null) return "no_sales_data";
+  if ((costProfit ?? 0) > 0) return "gaining";
+  return (costProfit ?? 0) < 0 ? "losing" : "break_even";
+}
+
 export function registerSupplierProfitInternalExportRoutes(app: Express, requireAuth: RequestHandler) {
   app.post(
     "/api/supplier-profit-check/export-internal",
@@ -134,16 +145,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
             (costProfit != null && effectiveSell != null && effectiveSell > 0
               ? (costProfit / effectiveSell) * 100
               : null);
-          const status = String(
-            raw.computedStatus ??
-              (effectiveSell == null || landingCost == null
-                ? "no_sales_data"
-                : (costProfit ?? 0) > 0
-                  ? "gaining"
-                  : (costProfit ?? 0) < 0
-                    ? "losing"
-                    : "break_even")
-          );
+          const status = String(raw.computedStatus ?? fallbackProfitStatus(effectiveSell, landingCost, costProfit));
           const inventoryAvgCost = numberOrNull(raw.inventoryAvgCost) ?? 0;
           const hassanPrice = numberOrNull(raw.configPrice) ?? 0;
           const hassanProfit = numberOrNull(raw.hassanProfit) ?? hassanPrice - inventoryAvgCost;

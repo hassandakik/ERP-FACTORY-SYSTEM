@@ -49,6 +49,28 @@ const savePosTransferApprovalInput = {
   body: z.strictObject({ userId: z.string().nullable(), groupId: z.number().nullable() }),
 } satisfies RequestSchemas;
 
+/** Read-only WhatsApp instance state and whether the approval group is visible to it. */
+async function whatsappDeliveryHealth(companyId: number, chatId: unknown) {
+  const wa = await getWaSettings();
+  const configuredWa = wa?.instanceId && wa.apiToken && wa.enabled ? wa : null;
+  const state = configuredWa
+    ? await getGreenInstanceState(configuredWa.instanceId, configuredWa.apiToken)
+    : "notConfigured";
+  let groupVisible: boolean | null = null;
+  if (state === "authorized" && chatId && configuredWa) {
+    try {
+      const chats = await fetchGreenApiChats(configuredWa.instanceId, configuredWa.apiToken);
+      groupVisible = chats.some((chat) => chat.id === chatId);
+    } catch (error) {
+      logger.warn("[PosTransferApproval] Read-only WhatsApp group lookup unavailable", {
+        companyId,
+        error,
+      });
+    }
+  }
+  return { state, groupVisible };
+}
+
 export function registerPosTransferApprovalSettingsRoutes(app: Express) {
   // Settings: company-specific single POS delegate and ONE administrator-chosen group.
   app.get("/api/settings/pos-transfer-approval", requireAuth, async (req, res) => {
@@ -145,23 +167,7 @@ export function registerPosTransferApprovalSettingsRoutes(app: Express) {
         [actor.companyId]
       );
       const settings = saved.rows[0];
-      const wa = await getWaSettings();
-      const configuredWa = wa?.instanceId && wa.apiToken && wa.enabled ? wa : null;
-      const state = configuredWa
-        ? await getGreenInstanceState(configuredWa.instanceId, configuredWa.apiToken)
-        : "notConfigured";
-      let groupVisible: boolean | null = null;
-      if (state === "authorized" && settings?.chatId && configuredWa) {
-        try {
-          const chats = await fetchGreenApiChats(configuredWa.instanceId, configuredWa.apiToken);
-          groupVisible = chats.some((chat) => chat.id === settings.chatId);
-        } catch (error) {
-          logger.warn("[PosTransferApproval] Read-only WhatsApp group lookup unavailable", {
-            companyId: actor.companyId,
-            error,
-          });
-        }
-      }
+      const { state, groupVisible } = await whatsappDeliveryHealth(actor.companyId, settings?.chatId);
       return res.json({
         delegateConfigured: Boolean(settings?.userId),
         groupConfigured: Boolean(settings?.chatId),

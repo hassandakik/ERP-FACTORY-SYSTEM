@@ -33,6 +33,18 @@ const catalogPreviewInput = {
   body: z.strictObject({ rows: z.array(retailSupplierCatalogPreviewRowsSchema.element.strict()) }),
 } satisfies RequestSchemas;
 
+/** History pages hold 1-100 rows and start within the first 10,000. */
+function validHistoryPage(limit: number, offset: number): boolean {
+  return (
+    Number.isSafeInteger(limit) &&
+    limit >= 1 &&
+    limit <= 100 &&
+    Number.isSafeInteger(offset) &&
+    offset >= 0 &&
+    offset <= 10000
+  );
+}
+
 /**
  * Retail supplier stock import routes (split out of retailRoutes.ts, which
  * registers them first so the route order is unchanged).
@@ -51,32 +63,14 @@ export function registerRetailSupplierImportRoutes(app: Express) {
       }
       const limit = req.query.limit === undefined ? 30 : Number(req.query.limit);
       const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
-      if (
-        !Number.isSafeInteger(limit) ||
-        limit < 1 ||
-        limit > 100 ||
-        !Number.isSafeInteger(offset) ||
-        offset < 0 ||
-        offset > 10000
-      ) {
-        return res.status(400).json({ message: "Invalid history pagination" });
-      }
+      if (!validHistoryPage(limit, offset)) return res.status(400).json({ message: "Invalid history pagination" });
       const query = typeof req.query.query === "string" ? req.query.query : "";
       const locationId = req.query.locationId ? Number(req.query.locationId) : undefined;
       if (locationId !== undefined && (!Number.isSafeInteger(locationId) || locationId < 1))
         return res.status(400).json({ message: "Invalid receiving location filter" });
-      const receiptFilters = parseRetailReceiptFilters(req.query);
+      const filters = { supplierId, query, locationId, limit, offset, ...parseRetailReceiptFilters(req.query) };
       res.set("Cache-Control", "no-store");
-      return res.json(
-        await listRetailSupplierPurchases(companyId, {
-          supplierId,
-          query,
-          locationId,
-          limit,
-          offset,
-          ...receiptFilters,
-        })
-      );
+      return res.json(await listRetailSupplierPurchases(companyId, filters));
     } catch (error) {
       return res.status(400).json({ message: getErrorMessage(error) });
     }

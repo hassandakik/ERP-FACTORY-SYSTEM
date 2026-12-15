@@ -58,12 +58,8 @@ export async function computeNetProfitExcelFigures(req: Request) {
   const vouchersByMonth = new Map<string, number[]>();
   for (const v of allPeriodVouchers) {
     const mk = String(v.voucherDate).slice(0, 7);
-    let bucket = vouchersByMonth.get(mk);
-    if (!bucket) {
-      bucket = [];
-      vouchersByMonth.set(mk, bucket);
-    }
-    bucket.push(v.id);
+    if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
+    vouchersByMonth.get(mk)?.push(v.id);
   }
   const sortedMonths = Array.from(vouchersByMonth.keys()).sort();
 
@@ -87,12 +83,8 @@ export async function computeNetProfitExcelFigures(req: Request) {
   // Map entries by voucherId for fast monthly lookup
   const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
   for (const e of allPeriodEntries) {
-    let bucket = entriesByVoucherId.get(e.voucherId);
-    if (!bucket) {
-      bucket = [];
-      entriesByVoucherId.set(e.voucherId, bucket);
-    }
-    bucket.push(e);
+    if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
+    entriesByVoucherId.get(e.voucherId)?.push(e);
   }
 
   // Fetch ALL sales with dates for the period

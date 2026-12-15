@@ -33,6 +33,36 @@ import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
 import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { getSessionCompanyId } from "../../lib/requestContext";
 
+type PoImportContext = Extract<Awaited<ReturnType<typeof poImportStep>>, { done: false }>;
+
+function containerChargeTypes(charges: PoImportContext["charges"]) {
+  return [
+    { type: "Freight", amount: charges.freight, isNegative: false },
+    { type: "Surcharge", amount: charges.surcharge, isNegative: false },
+    { type: "Fumigation", amount: charges.fumigation, isNegative: false },
+    { type: "Discount", amount: charges.discount, isNegative: true },
+    { type: "Document Charges", amount: charges.documentCharges, isNegative: false },
+    { type: "Other Charges", amount: charges.otherCharges, isNegative: false },
+  ];
+}
+
+function factoryDispatchReceiptResponse(
+  factoryTripCheck: PoImportContext["factoryTripCheck"],
+  factoryTripReceiptId: PoImportContext["factoryTripReceiptId"],
+  supplierId: PoImportContext["supplierId"]
+) {
+  if (!factoryTripCheck.identity) return {};
+  return {
+    factoryDispatchReceipt: {
+      id: factoryTripReceiptId,
+      origin: factoryTripCheck.identity,
+      status: "IMPORTED",
+      supplierId: supplierId,
+      erpSupplierInvoiceTotal: factoryTripCheck.supplierTotal,
+    },
+  };
+}
+
 export function registerPoImportRoutes(app: Express) {
   registerPoImportValidateRoute(app);
 
@@ -191,14 +221,7 @@ export function registerPoImportRoutes(app: Express) {
 
       // Create container charges records (for display in Container Extra Charges section)
       // Note: Charges are now consolidated into the main PO voucher, no separate vouchers needed
-      const chargeTypesForContainer = [
-        { type: "Freight", amount: charges.freight, isNegative: false },
-        { type: "Surcharge", amount: charges.surcharge, isNegative: false },
-        { type: "Fumigation", amount: charges.fumigation, isNegative: false },
-        { type: "Discount", amount: charges.discount, isNegative: true },
-        { type: "Document Charges", amount: charges.documentCharges, isNegative: false },
-        { type: "Other Charges", amount: charges.otherCharges, isNegative: false },
-      ];
+      const chargeTypesForContainer = containerChargeTypes(charges);
 
       for (const charge of chargeTypesForContainer) {
         const chargeAmount = charge.amount ?? 0;
@@ -241,17 +264,7 @@ export function registerPoImportRoutes(app: Express) {
         containerNumber: container.containerNumber,
         itemsCount: containerPreview.itemsCount,
         grandTotal: containerPreview.grandTotal,
-        ...(factoryTripCheck.identity
-          ? {
-              factoryDispatchReceipt: {
-                id: factoryTripReceiptId,
-                origin: factoryTripCheck.identity,
-                status: "IMPORTED",
-                supplierId: supplierId,
-                erpSupplierInvoiceTotal: factoryTripCheck.supplierTotal,
-              },
-            }
-          : {}),
+        ...factoryDispatchReceiptResponse(factoryTripCheck, factoryTripReceiptId, supplierId),
       });
     } catch (error: unknown) {
       logger.error("PO Import error:", { error: error });

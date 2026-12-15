@@ -8,6 +8,56 @@ import { ZERO } from "./rawStockReceiptRoutesTypes";
 import { loadRawStockSupplierMap } from "./loadRawStockSupplierMap";
 import { mergeRawStockAdjustments } from "./mergeRawStockAdjustments";
 
+type ReservedBySupplierId = Awaited<ReturnType<typeof mergeRawStockAdjustments>>["reservedBySupplierId"];
+
+function groupRowsBySupplier<T extends { supplierId?: number | null }>(aggregated: T[]): Map<number, T[]> {
+  const rowsBySupplierId = new Map<number, T[]>();
+  for (const row of aggregated) {
+    if (row.supplierId) {
+      let supplierRows = rowsBySupplierId.get(row.supplierId);
+      if (!supplierRows) {
+        supplierRows = [];
+        rowsBySupplierId.set(row.supplierId, supplierRows);
+      }
+      supplierRows.push(row);
+    }
+  }
+  return rowsBySupplierId;
+}
+
+function distributeReservedKg<
+  T extends { supplierId?: number | null; remainingKg: string; reservedKg: string; freeKg: string },
+>(aggregated: T[], reservedBySupplierId: ReservedBySupplierId): void {
+  // Distribute reserved kg across rows for the same supplier proportionally.
+  // A supplier may have multiple rows (e.g. OPENING_BALANCE + MANUAL) — the total
+  // reserved amount is shared across those rows so free kg remains correct.
+  const rowsBySupplierId = groupRowsBySupplier(aggregated);
+  for (const [suppId, rows] of rowsBySupplierId) {
+    // Model A: creating/editing/topping-up a mix batch already increments
+    // factoryRawStock.usedKg (and factoryMixBatches.usedKg) via FIFO at the moment
+    // the batch is created — see factoryMixBatchRoutes.ts. That consumption is
+    // therefore already reflected in remainingKg (received - used) above.
+    // reservedKg (active, non-CLOSED/COMPLETED batch source weight) is purely
+    // informational here — showing how much of the already-deducted usedKg is
+    // still "in an open batch" versus fully consumed — and must NOT be subtracted
+    // again from freeKg, or the same kilograms are deducted twice.
+    const reserved = reservedBySupplierId.get(suppId) ?? ZERO;
+    const totalRemaining = sumMoney(rows.map((r) => r.remainingKg));
+    if (rows.length === 1) {
+      rows[0].reservedKg = reserved.toFixed(3);
+      rows[0].freeKg = totalRemaining.toFixed(3);
+    } else {
+      // Proportional distribution across multiple rows
+      for (const row of rows) {
+        const rem = toMoney(row.remainingKg);
+        const proportion = totalRemaining.gt(0) ? rem.div(totalRemaining) : ZERO;
+        row.reservedKg = reserved.times(proportion).toFixed(3);
+        row.freeKg = rem.toFixed(3);
+      }
+    }
+  }
+}
+
 export function registerRawStockListRoute(app: Express) {
   app.get("/api/factory/raw-stock", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -60,44 +110,7 @@ export function registerRawStockListRoute(app: Express) {
         };
       });
 
-      // Distribute reserved kg across rows for the same supplier proportionally.
-      // A supplier may have multiple rows (e.g. OPENING_BALANCE + MANUAL) — the total
-      // reserved amount is shared across those rows so free kg remains correct.
-      const rowsBySupplierId = new Map<number, typeof aggregated>();
-      for (const row of aggregated) {
-        if (row.supplierId) {
-          let supplierRows = rowsBySupplierId.get(row.supplierId);
-          if (!supplierRows) {
-            supplierRows = [];
-            rowsBySupplierId.set(row.supplierId, supplierRows);
-          }
-          supplierRows.push(row);
-        }
-      }
-      for (const [suppId, rows] of rowsBySupplierId) {
-        // Model A: creating/editing/topping-up a mix batch already increments
-        // factoryRawStock.usedKg (and factoryMixBatches.usedKg) via FIFO at the moment
-        // the batch is created — see factoryMixBatchRoutes.ts. That consumption is
-        // therefore already reflected in remainingKg (received - used) above.
-        // reservedKg (active, non-CLOSED/COMPLETED batch source weight) is purely
-        // informational here — showing how much of the already-deducted usedKg is
-        // still "in an open batch" versus fully consumed — and must NOT be subtracted
-        // again from freeKg, or the same kilograms are deducted twice.
-        const reserved = reservedBySupplierId.get(suppId) ?? ZERO;
-        const totalRemaining = sumMoney(rows.map((r) => r.remainingKg));
-        if (rows.length === 1) {
-          rows[0].reservedKg = reserved.toFixed(3);
-          rows[0].freeKg = totalRemaining.toFixed(3);
-        } else {
-          // Proportional distribution across multiple rows
-          for (const row of rows) {
-            const rem = toMoney(row.remainingKg);
-            const proportion = totalRemaining.gt(0) ? rem.div(totalRemaining) : ZERO;
-            row.reservedKg = reserved.times(proportion).toFixed(3);
-            row.freeKg = rem.toFixed(3);
-          }
-        }
-      }
+      distributeReservedKg(aggregated, reservedBySupplierId);
 
       // Spec-mandated formula for suppliers with a locked rate: displayed value is
       // ALWAYS freeKg × lockedRateUsd, computed only now that freeKg is final —

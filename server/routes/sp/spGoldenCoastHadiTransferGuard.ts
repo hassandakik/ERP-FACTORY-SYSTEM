@@ -63,6 +63,13 @@ function respondKnownError(res: Response, error: unknown): boolean {
   return false;
 }
 
+function respondGoldenCoastNotConfigured(res: Response): void {
+  res.status(409).json({
+    code: "GC_PHASE16_NOT_CONFIGURED",
+    message: releaseDebtEnglish("Golden Coast account setup is not configured"),
+  });
+}
+
 async function handleRemittance(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
   let companyId: number | null = null;
@@ -70,13 +77,7 @@ async function handleRemittance(req: Request, res: Response): Promise<void> {
     const scopedCompanyId = await requireSpCompany(req, res);
     companyId = scopedCompanyId;
     if (!scopedCompanyId) return;
-    if (!(await isGoldenCoastCompany(db, scopedCompanyId))) {
-      res.status(409).json({
-        code: "GC_PHASE16_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured"),
-      });
-      return;
-    }
+    if (!(await isGoldenCoastCompany(db, scopedCompanyId))) return respondGoldenCoastNotConfigured(res);
 
     const outcome = await db.transaction(async (tx) => {
       const pair = await resolvePair(tx, scopedCompanyId);

@@ -27,6 +27,11 @@ const markNotificationReadInput = {
 
 const markAllNotificationsReadInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
+/** Distinct values in first-seen order, without null or undefined. */
+function distinctPresent<T>(values: Array<T | null | undefined>): T[] {
+  return [...new Set(values.flatMap((value) => (value == null ? [] : [value])))];
+}
+
 export function registerNotificationRoutes(app: Express) {
   registerPushSubscriptionRoutes(app);
   // GET /api/notifications — current user's notifications for the active company, enriched with triggered-by username
@@ -117,12 +122,8 @@ export function registerNotificationRoutes(app: Express) {
             n.entityId != null &&
             n.companyId != null
         );
-        const linkedOrderIds = [
-          ...new Set(linkedOrderNotifications.flatMap((n) => (n.entityId == null ? [] : [n.entityId]))),
-        ];
-        const linkedCompanyIds = [
-          ...new Set(linkedOrderNotifications.flatMap((n) => (n.companyId == null ? [] : [n.companyId]))),
-        ];
+        const linkedOrderIds = distinctPresent(linkedOrderNotifications.map((n) => n.entityId));
+        const linkedCompanyIds = distinctPresent(linkedOrderNotifications.map((n) => n.companyId));
         const destinationRows =
           linkedOrderIds.length > 0
             ? await db

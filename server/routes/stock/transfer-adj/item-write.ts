@@ -45,9 +45,7 @@ export function registerStockItemWriteRoutes(app: Express) {
         }
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         // Verify stock item exists and belongs to current company
         const existingItem = await storage.getStockItemById(stockItemId);
@@ -179,9 +177,7 @@ export function registerStockItemWriteRoutes(app: Express) {
       }
 
       const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       // Verify stock item exists and belongs to current company
       const existingItem = await storage.getStockItemById(stockItemId);

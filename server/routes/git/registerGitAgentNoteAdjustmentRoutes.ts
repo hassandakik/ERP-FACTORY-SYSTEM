@@ -50,6 +50,16 @@ const deleteAdjustmentInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+function adjustmentResponse(r: GitAgentAdjustmentRow): GitAgentAdjustment {
+  return {
+    id: r.id,
+    description: r.description,
+    amount: toMoney(r.amount).toNumber(),
+    type: r.type,
+    createdAt: r.created_at,
+  };
+}
+
 export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
   // ── Agent notes (per-company, per-agent, shared across all users) ─────────
   app.get("/api/git/agent-note/:companyId/:agentName", requireAuth, async (req, res) => {
@@ -117,13 +127,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
       for (const r of resultRows<GitAgentAdjustmentRow>(result)) {
         const agentName = r.agent_name ?? "";
         if (!byAgent[agentName]) byAgent[agentName] = [];
-        byAgent[agentName].push({
-          id: r.id,
-          description: r.description,
-          amount: toMoney(r.amount).toNumber(),
-          type: r.type,
-          createdAt: r.created_at,
-        });
+        byAgent[agentName].push(adjustmentResponse(r));
       }
       res.json({ byAgent });
     } catch (err: unknown) {
@@ -144,15 +148,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
             ORDER BY created_at ASC`
       );
       const rows = resultRows<GitAgentAdjustmentRow>(result);
-      res.json(
-        rows.map((r) => ({
-          id: r.id,
-          description: r.description,
-          amount: toMoney(r.amount).toNumber(),
-          type: r.type,
-          createdAt: r.created_at,
-        }))
-      );
+      res.json(rows.map((r) => adjustmentResponse(r)));
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });
     }

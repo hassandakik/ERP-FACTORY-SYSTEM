@@ -1,7 +1,7 @@
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
@@ -22,7 +22,6 @@ import {
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { retailSalesHistoryHeaderContract } from "@shared/retailSalesHistoryHeaderFilters";
@@ -32,7 +31,7 @@ import {
   historyHeaderOrder,
   validHistoryTimeZone,
 } from "./retailSalesHistoryHeaderQuery";
-import { defined } from "@shared/defined";
+import { retailItemSearchCondition } from "./retailItemSearchCondition";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -226,21 +225,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
           eq(retailPosSaleItems.saleId, retailPosSales.id),
         ];
         if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
-        if (query.search)
-          itemConditions.push(
-            defined(
-              or(
-                punctuationInsensitiveSearch(retailProducts.name, query.search),
-                punctuationInsensitiveSearch(retailProducts.code, query.search),
-                punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-                punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-                punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-                punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-                punctuationInsensitiveSearch(retailBrands.name, query.search)
-              ),
-              "search filter"
-            )
-          );
+        if (query.search) itemConditions.push(retailItemSearchCondition(query.search));
         conditions.push(
           exists(
             db
@@ -366,20 +351,7 @@ async function searchSalesByItem(companyId: number, query: { barcode?: string; s
   const itemConditions = [eq(retailPosSaleItems.companyId, companyId)];
   if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
   if (query.search) {
-    itemConditions.push(
-      defined(
-        or(
-          punctuationInsensitiveSearch(retailProducts.name, query.search),
-          punctuationInsensitiveSearch(retailProducts.code, query.search),
-          punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-          punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-          punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-          punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-          punctuationInsensitiveSearch(retailBrands.name, query.search)
-        ),
-        "search filter"
-      )
-    );
+    itemConditions.push(retailItemSearchCondition(query.search));
   }
   const matchingSales = await db
     .selectDistinct({ saleId: retailPosSaleItems.saleId })

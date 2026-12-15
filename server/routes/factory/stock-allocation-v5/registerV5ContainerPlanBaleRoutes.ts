@@ -40,6 +40,51 @@ const assignBalesInput = {
   body: z.strictObject({ auto: z.boolean().optional(), ...baleTokens }),
 } satisfies RequestSchemas;
 
+type RequestedBale = { token: string; bale: AssignableBale | null };
+type OperationalLocationPolicy = Awaited<ReturnType<typeof factoryOperationalLocationPolicy>>;
+
+/** Requested bales in token order: ids first, then scanned codes; unknown tokens carry a null bale. */
+function requestedFromLookup(rows: BaleLookupRow[], baleIds: number[], baleCodes: string[]): RequestedBale[] {
+  const byId = new Map(rows.map((row) => [Number(row.id), row]));
+  const byCode = new Map<string, BaleLookupRow>();
+  for (const row of rows) {
+    byCode.set(normalizeBaleToken(row.bale_code), row);
+    byCode.set(normalizeBaleToken(row.reference_number), row);
+  }
+  return [
+    ...baleIds.map((id) => {
+      const row = byId.get(id);
+      return { token: String(id), bale: row ? toAssignableBale(row) : null };
+    }),
+    ...baleCodes.map((code) => {
+      const row = byCode.get(code);
+      return { token: code, bale: row ? toAssignableBale(row) : null };
+    }),
+  ];
+}
+
+/** Re-reads each requested bale's status from the locked rows; missing, LOST or out-of-location bales become null. */
+function withLockedStatuses(
+  requested: RequestedBale[],
+  lockedRows: Array<{ id: number; status: string; erp_location_id: number | null }>,
+  locationPolicy: OperationalLocationPolicy
+): RequestedBale[] {
+  const statusById = new Map(
+    lockedRows
+      .filter((row) => operationalLocationAllowed(locationPolicy, row.erp_location_id))
+      .map((row) => [Number(row.id), row.status])
+  );
+  return requested.map((item) => {
+    if (!item.bale) return item;
+    const status = statusById.get(item.bale.id);
+    return {
+      ...item,
+      bale:
+        status === undefined || status === "LOST" ? null : { ...item.bale, status: status as typeof item.bale.status },
+    };
+  });
+}
+
 export function registerV5ContainerPlanBaleRoutes(app: Express): void {
   registerV5ContainerPlanBaleReadRoutes(app);
 
@@ -96,7 +141,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         }
 
         const target = buildTarget(container);
-        let requested: Array<{ token: string; bale: AssignableBale | null }>;
+        let requested: RequestedBale[];
         let assignedVia: "MANUAL" | "SCAN" | "AUTO";
 
         if (auto) {
@@ -123,22 +168,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
           assignedVia = "AUTO";
         } else {
           const rows = await lookupBales(client, companyId, baleIds, baleCodes);
-          const byId = new Map(rows.map((row) => [Number(row.id), row]));
-          const byCode = new Map<string, BaleLookupRow>();
-          for (const row of rows) {
-            byCode.set(normalizeBaleToken(row.bale_code), row);
-            byCode.set(normalizeBaleToken(row.reference_number), row);
-          }
-          requested = [
-            ...baleIds.map((id) => {
-              const row = byId.get(id);
-              return { token: String(id), bale: row ? toAssignableBale(row) : null };
-            }),
-            ...baleCodes.map((code) => {
-              const row = byCode.get(code);
-              return { token: code, bale: row ? toAssignableBale(row) : null };
-            }),
-          ];
+          requested = requestedFromLookup(rows, baleIds, baleCodes);
           assignedVia = baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL";
         }
 
@@ -151,22 +181,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
             "SELECT id, status, erp_location_id FROM factory_bales WHERE company_id = $1 AND id = ANY($2::int[]) AND deleted_at IS NULL ORDER BY id FOR UPDATE",
             [companyId, requestedIds]
           );
-          const statusById = new Map(
-            locked.rows
-              .filter((row) => operationalLocationAllowed(locationPolicy, row.erp_location_id))
-              .map((row) => [Number(row.id), row.status])
-          );
-          requested = requested.map((item) => {
-            if (!item.bale) return item;
-            const status = statusById.get(item.bale.id);
-            return {
-              ...item,
-              bale:
-                status === undefined || status === "LOST"
-                  ? null
-                  : { ...item.bale, status: status as typeof item.bale.status },
-            };
-          });
+          requested = withLockedStatuses(requested, locked.rows, locationPolicy);
         }
         const decision = planBaleAssignment(target, requested);
 

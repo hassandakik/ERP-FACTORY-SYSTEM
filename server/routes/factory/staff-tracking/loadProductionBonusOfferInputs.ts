@@ -10,6 +10,13 @@ import { isProductionWorkday, mondayOfProductionBonusWeek } from "@shared/produc
 import { rows, usd } from "./productionBonusCheckoutRoutesCreditedCategories";
 import { defined } from "@shared/defined";
 
+/** The Sunday (YYYY-MM-DD) that closes the Monday-Sunday week starting on `monday`. */
+function sundayOfWeek(monday: string): string {
+  const sunday = new Date(monday + "T12:00:00.000Z");
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  return sunday.toISOString().slice(0, 10);
+}
+
 export async function loadProductionBonusOfferInputs(
   tx: DatabaseOrTransaction,
   companyId: number,
@@ -24,9 +31,7 @@ export async function loadProductionBonusOfferInputs(
   const rosterWorkerIds = await loadProductionTargetsRosterIds(tx, companyId, rosterDate);
   const weekFrom = defined(mondayOfProductionBonusWeek(from), "production bonus week start");
   const endMonday = defined(mondayOfProductionBonusWeek(to), "production bonus week start");
-  const sunday = new Date(endMonday + "T12:00:00.000Z");
-  sunday.setUTCDate(sunday.getUTCDate() + 6);
-  const weekTo = sunday.toISOString().slice(0, 10);
+  const weekTo = sundayOfWeek(endMonday);
   const [dailyRows, claimsResult, methodsResult, weeklyReviewsResult, categoryReviewsResult, standardRatesResult] =
     await Promise.all([
       loadTargetBonusRows(tx, companyId, weekFrom, weekTo),

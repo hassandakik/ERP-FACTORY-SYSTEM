@@ -104,6 +104,16 @@ export async function rebuildPayrollGenVoucher(
   return rebuildPayrollGenVoucherTx(executor as DbTransaction, companyId, periodStart, periodEnd, excludePayrollId);
 }
 
+/** findOrCreateLedger for an "Expense" account, inside the caller's transaction. */
+function expenseLedger(
+  companyId: number,
+  name: string,
+  opts: { parentId?: number; subType?: string },
+  tx: DatabaseOrTransaction
+): Promise<{ id: number }> {
+  return findOrCreateLedger(companyId, name, "Expense", opts, tx);
+}
+
 async function rebuildPayrollGenVoucherTx(
   tx: DbTransaction,
   companyId: number,
@@ -180,20 +190,8 @@ async function rebuildPayrollGenVoucherTx(
 
   const payableAcc = await findOrCreateLedger(companyId, "Payroll Payable", "Liability", undefined, tx);
   const advancesAcc = await findOrCreateLedger(companyId, "Factory Worker Advances", "Asset", undefined, tx);
-  const salaryGroup = await findOrCreateLedger(
-    companyId,
-    "Salary Expense - Workers",
-    "Expense",
-    { subType: "Group" },
-    tx
-  );
-  const bonusGroup = await findOrCreateLedger(
-    companyId,
-    "Bonus Expense - Workers",
-    "Expense",
-    { subType: "Group" },
-    tx
-  );
+  const salaryGroup = await expenseLedger(companyId, "Salary Expense - Workers", { subType: "Group" }, tx);
+  const bonusGroup = await expenseLedger(companyId, "Bonus Expense - Workers", { subType: "Group" }, tx);
 
   await tx.execute(
     sql`UPDATE ledger_accounts SET sub_type='Group' WHERE id IN (${salaryGroup.id}, ${bonusGroup.id}) AND (sub_type IS NULL OR sub_type <> 'Group')`
@@ -202,24 +200,8 @@ async function rebuildPayrollGenVoucherTx(
   const workerAccCache = new Map<number, { salaryId: number; bonusId: number }>();
   for (const { workerId, workerName } of workerRows) {
     if (workerAccCache.has(workerId)) continue;
-    const sa = await findOrCreateLedger(
-      companyId,
-      `Salary Expense - ${workerName}`,
-      "Expense",
-      {
-        parentId: salaryGroup.id,
-      },
-      tx
-    );
-    const ba = await findOrCreateLedger(
-      companyId,
-      `Bonus Expense - ${workerName}`,
-      "Expense",
-      {
-        parentId: bonusGroup.id,
-      },
-      tx
-    );
+    const sa = await expenseLedger(companyId, `Salary Expense - ${workerName}`, { parentId: salaryGroup.id }, tx);
+    const ba = await expenseLedger(companyId, `Bonus Expense - ${workerName}`, { parentId: bonusGroup.id }, tx);
     await tx.execute(
       sql`UPDATE ledger_accounts SET parent_id = ${salaryGroup.id} WHERE id = ${sa.id} AND (parent_id IS NULL OR parent_id <> ${salaryGroup.id})`
     );

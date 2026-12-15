@@ -29,6 +29,23 @@ export async function resolvePosTransferRecipientLocationId(req: Request): Promi
   return context.assignedLocationId;
 }
 
+/** The 400 message for the first invalid new-transfer line, or null when every line is valid. */
+function newTransferItemRefusal(
+  items: Array<{ sourceLocationId?: unknown; stockItemId?: unknown; quantity?: unknown }>,
+  sourceLocationId: unknown
+): string | null {
+  for (const item of items) {
+    const itemSourceId = item.sourceLocationId || sourceLocationId;
+    if (!itemSourceId || isNaN(Number(itemSourceId))) {
+      return `Invalid sourceLocationId for item ${item.stockItemId}: ${itemSourceId}`;
+    }
+    if (!item.stockItemId || isNaN(Number(item.stockItemId))) return `Invalid stockItemId: ${item.stockItemId}`;
+    const qty = parseMoneyInput(item.quantity);
+    if (!qty || !qty.gt(0)) return `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`;
+  }
+  return null;
+}
+
 export async function executeStockTransferCreate(
   {
     clientRequestId,
@@ -100,30 +117,8 @@ export async function executeStockTransferCreate(
       return { done: true as const, value: res.status(400).json({ message: "Items are required" }) };
     }
     // Input validation assertions for inventory safety
-    for (const item of items) {
-      const itemSourceId = item.sourceLocationId || sourceLocationId;
-      if (!itemSourceId || isNaN(Number(itemSourceId))) {
-        return {
-          done: true as const,
-          value: res
-            .status(400)
-            .json({ message: `Invalid sourceLocationId for item ${item.stockItemId}: ${itemSourceId}` }),
-        };
-      }
-      if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
-        return {
-          done: true as const,
-          value: res.status(400).json({ message: `Invalid stockItemId: ${item.stockItemId}` }),
-        };
-      }
-      const qty = parseMoneyInput(item.quantity);
-      if (!qty || !qty.gt(0)) {
-        return {
-          done: true as const,
-          value: res.status(400).json({ message: `Invalid quantity for item ${item.stockItemId}: ${item.quantity}` }),
-        };
-      }
-    }
+    const itemRefusal = newTransferItemRefusal(items, sourceLocationId);
+    if (itemRefusal) return { done: true as const, value: res.status(400).json({ message: itemRefusal }) };
     if (isNaN(Number(destinationLocationId))) {
       return {
         done: true as const,

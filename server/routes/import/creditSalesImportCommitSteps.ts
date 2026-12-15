@@ -18,6 +18,17 @@ import { importLineAmounts } from "./registerCreditSalesImportPreviewRoutes";
 import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** Request validation, rate lock and ledger-account resolution before the durable operation. */
+/** Each line's amounts, or null when any line's quantity or rate is invalid. */
+function parseImportLineAmounts(items: Array<{ quantity: unknown; rate: unknown }>) {
+  const lineAmounts: NonNullable<ReturnType<typeof importLineAmounts>>[] = [];
+  for (const item of items) {
+    const amounts = importLineAmounts(item.quantity, item.rate);
+    if (!amounts) return null;
+    lineAmounts.push(amounts);
+  }
+  return lineAmounts;
+}
+
 export async function prepareCreditSalesImportCommit(req: Request, res: Response) {
   if (!req.session.currentCompanyId) {
     return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
@@ -64,12 +75,8 @@ export async function prepareCreditSalesImportCommit(req: Request, res: Response
   if (!location || location.companyId !== req.session.currentCompanyId) {
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
-  const lineAmounts: NonNullable<ReturnType<typeof importLineAmounts>>[] = [];
-  for (const item of items) {
-    const amounts = importLineAmounts(item.quantity, item.rate);
-    if (!amounts) return { done: true as const, value: res.status(400).json({ message: "Invalid amount" }) };
-    lineAmounts.push(amounts);
-  }
+  const lineAmounts = parseImportLineAmounts(items);
+  if (!lineAmounts) return { done: true as const, value: res.status(400).json({ message: "Invalid amount" }) };
 
   let customer = await storage.getCustomerById(customerId);
   if (!customer || customer.companyId !== req.session.currentCompanyId) {

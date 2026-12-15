@@ -7,15 +7,19 @@ import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
-import {
-  purchasingEnrollment,
-  PropertiesPurchasingRequired,
-} from "../../services/intercompany/propertiesPurchasingPolicy";
-import { importVerifiedFactoryPurchase } from "../../services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase";
-import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
+import { purchasingEnrollment } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { importEnrolledFactoryPurchase } from "./poImportEnrolledPurchase";
 import { defined } from "@shared/defined";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
+
+const PARENT_FREIGHT_ACCOUNT_REQUIRED =
+  "A parent freight account must be selected when freight is paid by parent company";
+const FACTORY_TRIP_CONTAINER_EXISTS = {
+  code: "FD_PO_CONTAINER_ALREADY_EXISTS",
+  message:
+    "This Factory dispatch trip's ERP container already exists. Inspect that container before posting another PO.",
+};
 
 export async function poImportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.currentCompanyId;
@@ -56,12 +60,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
 
   // Validate parent freight account when freightPaidBy=parent
   if (resolvedFreightPaidBy === "parent" && !resolvedFreightParentAccountId) {
-    return {
-      done: true as const,
-      value: res
-        .status(400)
-        .json({ message: "A parent freight account must be selected when freight is paid by parent company" }),
-    };
+    return { done: true as const, value: res.status(400).json({ message: PARENT_FREIGHT_ACCOUNT_REQUIRED }) };
   }
 
   const validated = await poImportStepValidation({
@@ -76,33 +75,19 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   if (validated.done) return validated;
   const { supplier, containerPreview, factoryTripCheck } = validated;
   if (enrollment) {
-    if (!factoryTripCheck.identity || !supplier || !req.session.userId) throw new PropertiesPurchasingRequired();
-    const result = await importVerifiedFactoryPurchase({
-      erpCompanyId: currentCompanyId,
-      userId: req.session.userId,
-      username: req.session.username ?? "unknown",
-      identity: factoryTripCheck.identity,
-      supplier,
-      container: containerPreview,
-      freightPaidBy: resolvedFreightPaidBy,
-      freightParentAccountId: resolvedFreightParentAccountId,
-      resolvedItems: factoryTripCheck.resolvedItems,
-      supplierId: supplier.id,
-      fileHash,
-      fileName,
-      importDate,
-    });
-    // The transaction has committed before either notification or success response.
-    notifyErpCommitted(
-      "ERP_PURCHASE_ORDER_IMPORTED",
+    return importEnrolledFactoryPurchase({
+      req,
+      res,
       currentCompanyId,
-      "container",
-      result.containerId,
-      req.session.userId,
-      result.containerNumber,
-      "Verified Factory purchase order imported"
-    );
-    return { done: true as const, value: res.json(result) };
+      validated,
+      purchase: {
+        freightPaidBy: resolvedFreightPaidBy,
+        freightParentAccountId: resolvedFreightParentAccountId,
+        fileHash,
+        fileName,
+        importDate,
+      },
+    });
   }
 
   // Historical ZMW is converted once before container, subsidiary voucher,
@@ -131,14 +116,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   // globally unique container identity and must not attach to another
   // manually-created tracking placeholder.
   if (factoryTripCheck.identity && existingContainerCheck) {
-    return {
-      done: true as const,
-      value: res.status(409).json({
-        code: "FD_PO_CONTAINER_ALREADY_EXISTS",
-        message:
-          "This Factory dispatch trip's ERP container already exists. Inspect that container before posting another PO.",
-      }),
-    };
+    return { done: true as const, value: res.status(409).json(FACTORY_TRIP_CONTAINER_EXISTS) };
   }
   // Reserve before the first ERP purchase/container/voucher write. The
   // unique origin index prevents concurrent imports, renamed files, or

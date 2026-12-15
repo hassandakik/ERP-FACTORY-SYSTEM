@@ -18,6 +18,35 @@ import {
 } from "./spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 
+const erpTypeFallback: Record<string, string> = {
+  "Direct Income": "sp_sales",
+  Income: "sp_sales",
+  "Direct Expense": "sp_cogs",
+  "Indirect Expense": "sp_shared_charges",
+  Expense: "sp_shared_charges",
+  Intercompany: "sp_hadi_intercompany",
+};
+
+/** Exact sub-type, then exact code, then the account-type policy, else the suspense account. */
+function mapSalesSourceAccount(
+  sourceAccount: Record<string, unknown>,
+  targetAccounts: Awaited<ReturnType<typeof loadTargetAccounts>>,
+  suspenseId: number
+): { targetId: number; method: string } {
+  const subTypeMatch = sourceAccount.sub_type
+    ? targetAccounts.bySubType.get(String(sourceAccount.sub_type))
+    : undefined;
+  if (subTypeMatch) return { targetId: pn(subTypeMatch.id), method: "exact_sub_type" };
+  const codeMatch = sourceAccount.code
+    ? targetAccounts.byCode.get(String(sourceAccount.code).trim().toLowerCase())
+    : undefined;
+  if (codeMatch) return { targetId: pn(codeMatch.id), method: "exact_code" };
+  const fallbackSubType = erpTypeFallback[String(sourceAccount.account_type)];
+  const policyMatch = fallbackSubType ? targetAccounts.bySubType.get(fallbackSubType) : undefined;
+  if (policyMatch) return { targetId: pn(policyMatch.id), method: "account_type_policy" };
+  return { targetId: suspenseId, method: "suspense" };
+}
+
 export async function importHistoricalSales(req: Request, res: Response): Promise<Response | void> {
   const pair = await validateMigrationPair(req, res, true);
   if (!pair) return;
@@ -55,41 +84,8 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
     }
 
     const accountMap = new Map<number, { targetId: number; method: string }>();
-    const erpTypeFallback: Record<string, string> = {
-      "Direct Income": "sp_sales",
-      Income: "sp_sales",
-      "Direct Expense": "sp_cogs",
-      "Indirect Expense": "sp_shared_charges",
-      Expense: "sp_shared_charges",
-      Intercompany: "sp_hadi_intercompany",
-    };
     for (const [sourceAccountId, sourceAccount] of sourceAccounts.entries()) {
-      const subTypeMatch = sourceAccount.sub_type
-        ? targetAccounts.bySubType.get(String(sourceAccount.sub_type))
-        : undefined;
-      const codeMatch = sourceAccount.code
-        ? targetAccounts.byCode.get(String(sourceAccount.code).trim().toLowerCase())
-        : undefined;
-      const fallbackSubType = erpTypeFallback[String(sourceAccount.account_type)];
-      const policyMatch = fallbackSubType ? targetAccounts.bySubType.get(fallbackSubType) : undefined;
-      if (subTypeMatch) {
-        accountMap.set(sourceAccountId, {
-          targetId: pn(subTypeMatch.id),
-          method: "exact_sub_type",
-        });
-      } else if (codeMatch) {
-        accountMap.set(sourceAccountId, {
-          targetId: pn(codeMatch.id),
-          method: "exact_code",
-        });
-      } else if (policyMatch) {
-        accountMap.set(sourceAccountId, {
-          targetId: pn(policyMatch.id),
-          method: "account_type_policy",
-        });
-      } else {
-        accountMap.set(sourceAccountId, { targetId: pn(suspense.id), method: "suspense" });
-      }
+      accountMap.set(sourceAccountId, mapSalesSourceAccount(sourceAccount, targetAccounts, pn(suspense.id)));
     }
 
     const vouchersResult = await db.execute(sql`

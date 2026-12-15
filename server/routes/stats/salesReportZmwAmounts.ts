@@ -13,14 +13,20 @@ type SaleRow = {
   voucherExchangeRate: string | null;
 };
 
+/** The locked exchange rate of a ZMW sale when it is a positive finite number, otherwise null. */
+function zmwVoucherRate(row: SaleRow): string | null {
+  const rawRate = row.voucherExchangeRate;
+  const rate = Number(rawRate);
+  return row.voucherCurrency === "ZMW" && rawRate != null && Number.isFinite(rate) && rate > 0 ? rawRate : null;
+}
+
 /** Resolve complete vouchers before returning filtered lines; a partial voucher
  * cannot be checked against its original posted native payment. No ledger writes. */
 export async function attachSalesReportZmwAmounts<T extends SaleRow>(rows: T[]) {
   const vouchers = new Map<number, { id: number; currency: string; voucherType: string; rate: string }>();
   for (const row of rows) {
-    const rawRate = row.voucherExchangeRate;
-    const rate = Number(rawRate);
-    if (row.voucherCurrency === "ZMW" && rawRate != null && Number.isFinite(rate) && rate > 0) {
+    const rawRate = zmwVoucherRate(row);
+    if (rawRate !== null) {
       vouchers.set(row.voucherId, { id: row.voucherId, currency: "ZMW", voucherType: "Sales", rate: rawRate });
     }
   }

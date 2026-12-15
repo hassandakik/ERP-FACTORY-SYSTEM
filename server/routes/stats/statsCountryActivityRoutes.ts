@@ -10,6 +10,36 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
 
+// Helper: normalize any date value from pg to a YYYY-MM-DD string
+function toDateKey(raw: unknown): string {
+  if (!raw) return "";
+  if (raw instanceof Date) return raw.toISOString().substring(0, 10);
+  if (typeof raw === "string") return raw.substring(0, 10);
+  return String(raw).substring(0, 10);
+}
+
+type ContainerEntry = {
+  id: number;
+  containerNumber: string;
+  supplierCode: string | null;
+  locationName: string | null;
+};
+type ImportedContainerEntry = {
+  id: number;
+  containerNumber: string;
+  supplierCode: string | null;
+  shopName: string | null;
+};
+type LocationEntry = { locationId: number; locationName: string; count: number };
+type DayEntry = {
+  offloads: number;
+  purchases: number;
+  locations: LocationEntry[];
+  containers: ContainerEntry[];
+  importedContainers: ImportedContainerEntry[];
+};
+type DayMap = Map<string, DayEntry>;
+
 export function registerStatsCountryActivityRoutes(app: Express) {
   app.get("/api/stats/country-activity", requireAuth, async (_req, res) => {
     try {
@@ -26,36 +56,6 @@ export function registerStatsCountryActivityRoutes(app: Express) {
       return await runWithDatabaseScopeRuntimeContext(
         createTenantDatabaseScope(context.companyId, companyIds, "authorized-companies"),
         async () => {
-          // Helper: normalize any date value from pg to a YYYY-MM-DD string
-          const toDateKey = (raw: unknown): string => {
-            if (!raw) return "";
-            if (raw instanceof Date) return raw.toISOString().substring(0, 10);
-            if (typeof raw === "string") return raw.substring(0, 10);
-            return String(raw).substring(0, 10);
-          };
-
-          type ContainerEntry = {
-            id: number;
-            containerNumber: string;
-            supplierCode: string | null;
-            locationName: string | null;
-          };
-          type ImportedContainerEntry = {
-            id: number;
-            containerNumber: string;
-            supplierCode: string | null;
-            shopName: string | null;
-          };
-          type LocationEntry = { locationId: number; locationName: string; count: number };
-          type DayEntry = {
-            offloads: number;
-            purchases: number;
-            locations: LocationEntry[];
-            containers: ContainerEntry[];
-            importedContainers: ImportedContainerEntry[];
-          };
-          type DayMap = Map<string, DayEntry>;
-
           const companyDayMap = new Map<number, DayMap>();
           for (const c of companies) companyDayMap.set(Number(c.id), new Map<string, DayEntry>());
 

@@ -24,6 +24,7 @@ import {
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
+import { entryAmountSubmitted } from "./voucherEntryCurrencyEditFields";
 
 function canEditVoucherDate(role: string, voucherDate: string | Date): boolean {
   if (hasRolePermission(role, "company.privileged")) return true;
@@ -78,12 +79,7 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
         return res.status(403).json({ message: "Insufficient permissions to edit this voucher entry" });
       }
 
-      const amountWasSubmitted =
-        req.body.debitAmount !== undefined ||
-        req.body.creditAmount !== undefined ||
-        req.body.transactionDebitAmount !== undefined ||
-        req.body.transactionCreditAmount !== undefined ||
-        req.body.historicalExchangeRate !== undefined;
+      const amountWasSubmitted = entryAmountSubmitted(req.body);
 
       if (!amountWasSubmitted) {
         if (req.body.narration === undefined) {

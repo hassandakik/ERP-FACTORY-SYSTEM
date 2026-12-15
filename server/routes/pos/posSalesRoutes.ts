@@ -62,9 +62,7 @@ export function registerPosSalesRoutes(app: Express): void {
       logger.info("POS sale create started", { module: "pos", action: "createSale", userId: _uid, companyId: _cid });
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
         const [currentCoRow] = await db
           .select({ companyType: companies.companyType })
           .from(companies)

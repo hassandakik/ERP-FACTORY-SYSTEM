@@ -13,6 +13,54 @@ import {
 import { apiError } from "@shared/i18n/serverMessages";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
+type ReconciliationRequest =
+  { ok: true; companyId: number; start: string; end: string } | { ok: false; status: number; body: unknown };
+
+/** start precedes end and the range spans at most 366 days. */
+function withinReconciliationRange(start: string, end: string): boolean {
+  return !(start > end || (Date.parse(end) - Date.parse(start)) / 86400000 > 366);
+}
+
+function readReconciliationRequest(req: Request): ReconciliationRequest {
+  if (!["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || "")))
+    return { ok: false, status: 403, body: apiError("ADMIN_OR_OWNER_REQUIRED") };
+  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+  if (!Number.isSafeInteger(companyId) || companyId <= 0)
+    return { ok: false, status: 400, body: apiError("FACTORY_COMPANY_REQUIRED") };
+  const start = req.query.start,
+    end = req.query.end;
+  if (!isRealBonusDate(start) || !isRealBonusDate(end) || !withinReconciliationRange(start, end))
+    return { ok: false, status: 400, body: { message: "Choose up to 366 valid days" } };
+  return { ok: true, companyId, start, end };
+}
+
+function reconciliationResponse({
+  start,
+  end,
+  companyId,
+  payments,
+}: {
+  start: string;
+  end: string;
+  companyId: number;
+  payments: WeeklyBonusLedgerRow[];
+}) {
+  const audits = payments.map(reconcileWeeklyBonusLedger);
+  const discrepancies = audits.filter((row) => !row.reconciled);
+  return {
+    start,
+    end,
+    companyId,
+    paymentCount: audits.length,
+    passed: audits.length - discrepancies.length,
+    failed: discrepancies.length,
+    financiallyCertified: discrepancies.length === 0 && audits.length > 0,
+    audits,
+    discrepancies,
+    note: "Read-only consistency check. Production certification also requires CI, concurrent posting and PostgreSQL integration tests.",
+  };
+}
+
 /** Read-only exception report. Does not create vouchers, fix rows or reopen claims. */
 export function registerProductionTargetBonusWeeklyReconciliationRoutes(app: Express): void {
   app.get(
@@ -20,20 +68,9 @@ export function registerProductionTargetBonusWeeklyReconciliationRoutes(app: Exp
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || "")))
-        return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
-      if (!Number.isSafeInteger(companyId) || companyId <= 0)
-        return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
-      const start = req.query.start,
-        end = req.query.end;
-      if (
-        !isRealBonusDate(start) ||
-        !isRealBonusDate(end) ||
-        start > end ||
-        (Date.parse(end) - Date.parse(start)) / 86400000 > 366
-      )
-        return res.status(400).json({ message: "Choose up to 366 valid days" });
+      const request = readReconciliationRequest(req);
+      if (!request.ok) return res.status(request.status).json(request.body);
+      const { companyId, start, end } = request;
       try {
         const result = await db.execute(sql`
           SELECT p.id AS "paymentId", p.company_id AS "companyId",
@@ -129,21 +166,9 @@ export function registerProductionTargetBonusWeeklyReconciliationRoutes(app: Exp
         `);
         const payments = resultRows<WeeklyBonusLedgerRow>(result);
         if (payments.length > 3000) return res.status(413).json({ message: "Narrow the reconciliation date range" });
-        const audits = payments.map(reconcileWeeklyBonusLedger);
-        const discrepancies = audits.filter((row) => !row.reconciled);
+        const body = reconciliationResponse({ start, end, companyId, payments });
         res.setHeader("Cache-Control", "private, no-store");
-        return res.json({
-          start,
-          end,
-          companyId,
-          paymentCount: audits.length,
-          passed: audits.length - discrepancies.length,
-          failed: discrepancies.length,
-          financiallyCertified: discrepancies.length === 0 && audits.length > 0,
-          audits,
-          discrepancies,
-          note: "Read-only consistency check. Production certification also requires CI, concurrent posting and PostgreSQL integration tests.",
-        });
+        return res.json(body);
       } catch (error) {
         logger.error("Weekly bonus accounting reconciliation failed", { error });
         return res.status(500).json({ message: "Weekly bonus reconciliation could not be completed" });

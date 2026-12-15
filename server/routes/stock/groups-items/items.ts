@@ -133,9 +133,7 @@ async function sendStockItemHeaderValues(
 async function listStockItems(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-    if (!companyId) {
-      return res.status(400).json({ message: "No company selected" });
-    }
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
 
     const { page, pageSize } = req.query;
 
@@ -284,9 +282,7 @@ async function updateStockItemNamesByCode(req: Request, res: Response) {
 async function createStockItem(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) {
-      return res.status(400).json({ message: "No company selected" });
-    }
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
 
     // Inject companyId before schema validation
     const dataWithCompany = {

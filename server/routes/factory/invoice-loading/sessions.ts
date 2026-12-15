@@ -38,6 +38,8 @@ const createLoadingSessionInput = {
   }),
 } satisfies RequestSchemas;
 
+const FULLY_LOADED_MESSAGE = "This invoice is fully loaded — all bales have been assigned to loading sessions";
+
 export function registerInvoiceLoadingSessionRoutes(app: Express) {
   // GET /api/factory/invoices/:invoiceId/loading-summary
   app.get("/api/factory/invoices/:invoiceId/loading-summary", requireAuth, async (req: Request, res: Response) => {
@@ -109,8 +111,8 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
             )
           );
 
-        const activeSessions = activeSessionRows; // all sessions
-        if (activeSessions.length > 0) {
+        // All sessions count here; cancelled ones are excluded from the loaded total below.
+        if (activeSessionRows.length > 0) {
           const [loadedCount] = await db
             .select({ count: sql<number>`COUNT(DISTINCT ${factoryInvoiceLoadingBales.baleId})` })
             .from(factoryInvoiceLoadingBales)
@@ -127,9 +129,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
 
           const loaded = Number(loadedCount?.count || 0);
           if (loaded >= invoiceBales.length) {
-            return res
-              .status(400)
-              .json({ message: "This invoice is fully loaded — all bales have been assigned to loading sessions" });
+            return res.status(400).json({ message: FULLY_LOADED_MESSAGE });
           }
         }
 

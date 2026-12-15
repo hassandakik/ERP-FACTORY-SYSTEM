@@ -181,9 +181,7 @@ export function registerFinancialSalesRoutes(app: Express) {
         const itemsByVoucher = new Map<number, typeof allSalesItems>();
         for (const item of allSalesItems) {
           if (item.voucherId === null) continue;
-          const arr = itemsByVoucher.get(item.voucherId) || [];
-          arr.push(item);
-          itemsByVoucher.set(item.voucherId, arr);
+          itemsByVoucher.set(item.voucherId, [...(itemsByVoucher.get(item.voucherId) ?? []), item]);
         }
 
         const accounts = indexTransactionPaymentAccounts(salesVouchers, itemsByVoucher, paymentEntries);
