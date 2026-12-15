@@ -176,7 +176,7 @@ describe("authoritative proforma capacity engine", () => {
           { normalizedArticleCode: "a", orderId: 170, orderStatus: "LOADING", loadedQty: 1 },
         ],
       });
-    const executor = { execute } as unknown as ProformaCapacityExecutor;
+    const executor = { execute } as ProformaCapacityExecutor;
 
     const snapshot = await getProformaCapacitySnapshot(executor, options);
 
@@ -195,7 +195,7 @@ describe("authoritative proforma capacity engine", () => {
 
   it("returns null without reading lines or loading contributions when the proforma is unavailable", async () => {
     const execute = vi.fn().mockResolvedValueOnce({ rows: [] });
-    const executor = { execute } as unknown as ProformaCapacityExecutor;
+    const executor = { execute } as ProformaCapacityExecutor;
 
     await expect(getProformaCapacitySnapshot(executor, options)).resolves.toBeNull();
     expect(execute).toHaveBeenCalledTimes(1);

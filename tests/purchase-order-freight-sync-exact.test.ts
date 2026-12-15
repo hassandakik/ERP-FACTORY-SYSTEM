@@ -96,7 +96,7 @@ describe("purchase order freight sync", () => {
       const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
       const register = (method: string) => (path: string, ...chain: Array<(req:unknown,res:unknown)=>Promise<void>>) =>
         handlers.set(method+" "+path,chain[chain.length-1]);
-      registerContainerFreightReadRoutes({get:register("GET"),post:register("POST")} as never);
+      registerContainerFreightReadRoutes({get:register("GET"),post:register("POST")});
       let code:number|undefined;
       const res={status:(n:number)=>{code=n;return res;},json:()=>res};
       await handlers.get("POST /api/purchase-orders/:id/sync-parent-voucher")!({session:{currentCompanyId:7},params:{id:"11"}},res);
@@ -110,7 +110,7 @@ describe("purchase order freight sync", () => {
       (method: string) =>
       (path: string, ...chain: Array<(req: unknown, res: unknown) => Promise<void>>) =>
         handlers.set(`${method} ${path}`, chain[chain.length - 1]);
-    registerContainerFreightReadRoutes({ get: register("GET"), post: register("POST") } as never);
+    registerContainerFreightReadRoutes({ get: register("GET"), post: register("POST") });
     let body: Record<string, unknown> | undefined;
     const res = {
       status: () => res,
@@ -144,7 +144,7 @@ describe("purchase order freight sync", () => {
       (method: string) =>
       (path: string, ...chain: Array<(req: unknown, res: unknown) => Promise<void>>) =>
         handlers.set(`${method} ${path}`, chain[chain.length - 1]);
-    registerContainerFreightReadRoutes({ get: register("GET"), post: register("POST") } as never);
+    registerContainerFreightReadRoutes({ get: register("GET"), post: register("POST") });
     let body: Record<string, unknown> | undefined;
     const res = {
       status: () => res,

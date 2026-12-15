@@ -16,7 +16,7 @@ const proforma = {
 function executorWith(...rows: unknown[][]): { executor: ProformaCapacityExecutor; execute: ReturnType<typeof vi.fn> } {
   const execute = vi.fn();
   for (const resultRows of rows) execute.mockResolvedValueOnce({ rows: resultRows });
-  return { executor: { execute } as unknown as ProformaCapacityExecutor, execute };
+  return { executor: { execute } as ProformaCapacityExecutor, execute };
 }
 
 describe("Phase 2 proforma write guards", () => {

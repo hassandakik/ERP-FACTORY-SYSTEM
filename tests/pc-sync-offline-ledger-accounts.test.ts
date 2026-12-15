@@ -216,7 +216,7 @@ describe("PC offline ledger accounts: in the cloud", () => {
     expect(() => accountEnvelope(`${PREFIX} Child`, { parentId: 1_000_000_001 })).toThrow(
       "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
     );
-    expect(() => accountEnvelope(`${PREFIX} Side`, { openingBalanceSide: "X" as unknown as "Dr" })).toThrow(
+    expect(() => accountEnvelope(`${PREFIX} Side`, { openingBalanceSide: "X" as "Dr" })).toThrow(
       "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
     );
   });
@@ -251,10 +251,10 @@ describe("PC offline ledger accounts: on the PC", () => {
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
     const create = (input: Record<string, unknown>) =>
       pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+        const tx = t as DbTransaction;
         const row = await createLedgerAccountTx(
           tx,
-          { companyId: 7, accountType: "Expense", ...input } as never,
+          { companyId: 7, accountType: "Expense", ...input },
           pcActor
         );
         await capturePcLedgerAccountCreateTx(tx, row, pcActor);
@@ -304,7 +304,7 @@ describe("PC offline ledger accounts: on the PC", () => {
       entries: [{ ledgerAccountId: envelope.localLedgerAccountId }],
     });
     const unrelated = await add("pending", "voucher.journal.v1", { entries: [{ ledgerAccountId: 42 }] });
-    expect(await resolveConflict(local, null as never, held, "discard")).toEqual({
+    expect(await resolveConflict(local, null, held, "discard")).toEqual({
       discarded: true,
       dependentsRefused: 1,
     });

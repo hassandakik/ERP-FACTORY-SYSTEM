@@ -344,7 +344,7 @@ describe("financial analysis", () => {
     expect(native.getWorksheet("Analysis")!.getCell("I5").value).toBe(135);
     const file = await renderFormattedWorkbook(p);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(file.bytes as unknown as ExcelJS.Buffer);
+    await workbook.xlsx.load(file.bytes as ExcelJS.Buffer);
     expect(workbook.getWorksheet("Analysis")!.getCell("I5").value).toBe(135);
     expect(workbook.getWorksheet("Summary")!.getCell("A1").value).toBe(135);
   });

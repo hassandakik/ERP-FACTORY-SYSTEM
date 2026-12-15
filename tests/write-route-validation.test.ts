@@ -52,7 +52,7 @@ async function liveValidatedRoutes(): Promise<ValidatedRoute[]> {
   app.set("case sensitive routing", true);
   const server = await registerRoutes(app);
   server.close();
-  const stack = ((app as unknown as { router?: { stack?: Layer[] } }).router?.stack ?? []) as Layer[];
+  const stack: Layer[] = app.router.stack;
 
   const out: ValidatedRoute[] = [];
   for (const layer of stack) {

@@ -58,7 +58,7 @@ async function digest(voucherId: number): Promise<string> {
   try {
     await client.query("BEGIN");
     const value = await phase9VoucherSnapshotTx(
-      drizzle(client, { schema }) as unknown as DbTransaction,
+      drizzle(client, { schema }) as DbTransaction,
       ctx.companyId,
       voucherId,
       ["Journal"]
@@ -266,7 +266,7 @@ describe("PC offline journal edits: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const expected = await pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+        const tx = t as DbTransaction;
         const seen = await pcJournalEditSnapshotTx(tx, 7, 501, null);
         await capturePcJournalEditTx(tx, {
           companyId: 7,
@@ -286,7 +286,7 @@ describe("PC offline journal edits: on the PC", () => {
         journal: { notes: "fixed", currency: "USD", optional: false, entries: [{ amount: "11" }, { amount: "11" }] },
       });
       await expect(
-        pcDb.transaction((t) => pcJournalEditSnapshotTx(t as unknown as DbTransaction, 7, 501, { otherCompanyId: 9 }))
+        pcDb.transaction((t) => pcJournalEditSnapshotTx(t as DbTransaction, 7, 501, { otherCompanyId: 9 }))
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;

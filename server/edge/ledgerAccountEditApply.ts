@@ -97,7 +97,7 @@ async function apply(client: Queryable, event: Phase9LedgerAccountEditEvent, con
     });
   }
   const input = Object.fromEntries(fields.map((field) => [field, p.changes[field]!.after]));
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
   try {
     await updateLedgerAccountTx(tx, {
       companyId: event.companyId,

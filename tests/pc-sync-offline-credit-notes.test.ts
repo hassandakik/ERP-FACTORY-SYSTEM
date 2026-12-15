@@ -194,7 +194,7 @@ describe("PC offline credit notes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await pcDb.transaction((t) =>
-        capturePcCreditNoteCreateTx(t as unknown as DbTransaction, voucher, input, {
+        capturePcCreditNoteCreateTx(t as DbTransaction, voucher, input, {
           userId: "u",
           username: "pc.clerk",
         })
@@ -220,7 +220,7 @@ describe("PC offline credit notes: on the PC", () => {
       await expect(
         pcDb.transaction((t) =>
           capturePcCreditNoteCreateTx(
-            t as unknown as DbTransaction,
+            t as DbTransaction,
             voucher,
             { ...input, noteType: "Refund" },
             {

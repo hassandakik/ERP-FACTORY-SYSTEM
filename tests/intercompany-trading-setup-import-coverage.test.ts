@@ -201,7 +201,7 @@ describe("trusted pair scope and account checks", () => {
       destinationGitAccountId: 21,
     } as Policy;
     const acct = (id: number, companyId: number, accountType: string, deletedAt: Date | null = null) =>
-      ({ id, companyId, accountType, deletedAt }) as never;
+      ({ id, companyId, accountType, deletedAt });
     const all = [
       acct(10, 1, "Asset"),
       acct(20, 2, "Liability"),

@@ -60,7 +60,7 @@ function recordingExecutor() {
       return { rows: [{ live: 0, any: 0, id: 1 }] };
     },
   };
-  return { seen, executor: executor as unknown as Parameters<typeof lockAccountRow>[0] };
+  return { seen, executor: executor as Parameters<typeof lockAccountRow>[0] };
 }
 
 describe("remediated SQL builders keep hostile input out of SQL text", () => {
@@ -120,7 +120,7 @@ describe("remediated SQL builders keep hostile input out of SQL text", () => {
   });
 
   it("sql.identifier escapes embedded quotes so a hostile alias stays one identifier", () => {
-    const scope = { mode: "asOf", asOf: new Date("2024-01-01T00:00:00Z") } as unknown as Parameters<
+    const scope = { mode: "asOf", asOf: new Date("2024-01-01T00:00:00Z") } as Parameters<
       typeof netPositionLegacyScanKnown
     >[3];
     const q = render(netPositionLegacyScanKnown('cob" OR 1=1 --', "o", 4, scope));

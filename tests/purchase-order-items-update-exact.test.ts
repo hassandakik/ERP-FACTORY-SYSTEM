@@ -79,9 +79,9 @@ const existingPO = {
 };
 
 const update = (body: Record<string, unknown>) =>
-  applyPurchaseOrderItemsUpdate({ body: { items: [], ...body }, session: { userId: 1 } } as never, {
+  applyPurchaseOrderItemsUpdate({ body: { items: [], ...body }, session: { userId: 1 } }, {
     id: 11,
-    existingPO: existingPO as never,
+    existingPO: existingPO,
   });
 
 describe("purchase order items update", () => {

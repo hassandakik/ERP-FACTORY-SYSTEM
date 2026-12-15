@@ -42,7 +42,7 @@ beforeEach(() => {
   drawImage = vi.fn();
   // jsdom has no canvas implementation; model the 2D context the decoder needs.
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => ({ drawImage }) as unknown as CanvasRenderingContext2D
+    () => ({ drawImage }) as CanvasRenderingContext2D
   );
 });
 afterEach(() => {

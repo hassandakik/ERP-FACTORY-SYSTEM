@@ -75,7 +75,7 @@ async function apply(client: Queryable, event: Phase9PosSaleCancelEvent): Promis
   if (found.rows[0].deleted_at !== null) {
     throw new Phase9EventConflict("PHASE9_POS_SALE_ALREADY_CANCELLED", { voucherId: Number(found.rows[0].id) });
   }
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
   const [voucher] = await tx
     .select()
     .from(schema.vouchers)

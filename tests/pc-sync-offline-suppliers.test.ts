@@ -240,7 +240,7 @@ describe("PC offline suppliers: in the cloud", () => {
     );
     expect(() => editEnvelope(5, {})).toThrow("PHASE9_SUPPLIER_UPDATE_EVIDENCE_INVALID");
     expect(() =>
-      editEnvelope(5, { code: { before: "A", after: "B" } } as unknown as Phase9SupplierUpdateEvidence["changes"])
+      editEnvelope(5, { code: { before: "A", after: "B" } } as Phase9SupplierUpdateEvidence["changes"])
     ).toThrow("PHASE9_SUPPLIER_UPDATE_EVIDENCE_INVALID");
   });
 });
@@ -273,7 +273,7 @@ describe("PC offline suppliers: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
     const tx = (run: (t: DbTransaction) => Promise<unknown>) =>
-      pcDb.transaction((t) => run(t as unknown as DbTransaction));
+      pcDb.transaction((t) => run(t as DbTransaction));
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = (await tx(async (t) => {
@@ -349,13 +349,13 @@ describe("PC offline suppliers: on the PC", () => {
     const unrelated = await add("pending", "voucher.purchase.v1", { entries: [{ supplierId: 42 }] });
 
     // A merge is offered for a held supplier too; a discard refuses its dependents.
-    await expect(resolveConflict(local, null as never, purchase, "approve", {
+    await expect(resolveConflict(local, null, purchase, "approve", {
         // outbox.mjs is JavaScript: its `mergeInto = null` default is inferred as null-only.
         mergeInto: 5 as number | null,
       } as Parameters<typeof resolveConflict>[4])).rejects.toMatchObject({
       code: "PC_SYNC_CONFLICT_NOT_FOUND",
     });
-    expect(await resolveConflict(local, null as never, held, "discard")).toEqual({
+    expect(await resolveConflict(local, null, held, "discard")).toEqual({
       discarded: true,
       dependentsRefused: 1,
     });

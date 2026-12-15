@@ -169,7 +169,7 @@ async function captureScan(lanUrl: string, local: number, bale: number, worker: 
     await client.query("BEGIN");
     await insertLanScan(client, local, 5);
     await capturePhase9PressingTx(
-      drizzle(client) as unknown as DbTransaction,
+      drizzle(client) as DbTransaction,
       evidence(local, bale, worker, uuidFor(local))
     );
     await client.query(commit ? "COMMIT" : "ROLLBACK");
@@ -276,7 +276,7 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
     try {
       await client.query("BEGIN");
       await expect(
-        capturePhase9PressingTx(drizzle(client) as unknown as DbTransaction, { ...evidence(500, 100, 1, uuidFor(500)) })
+        capturePhase9PressingTx(drizzle(client) as DbTransaction, { ...evidence(500, 100, 1, uuidFor(500)) })
       ).rejects.toMatchObject({ cause: { code: "23503" } });
       await client.query("ROLLBACK");
     } finally {

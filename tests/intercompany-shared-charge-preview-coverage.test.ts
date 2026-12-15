@@ -71,7 +71,7 @@ describe("previewSharedChargeAllocation", () => {
         { tradeIds: [a.tradeId, a.tradeId], amount: "10" },
         { tradeIds: Array.from({ length: 101 }, (_, i) => i + 1), amount: "10" },
         { tradeIds: [a.tradeId], amount: "10.001" },
-        { tradeIds: "x" as unknown as number[], amount: "10" },
+        { tradeIds: "x" as number[], amount: "10" },
       ];
       for (const input of bad) {
         await expect(
@@ -128,7 +128,7 @@ describe("shared charge input validation", () => {
     const invalid: Array<Partial<ConfirmSharedChargeInput>> = [
       { sourceCompanyId: 0 },
       { invoiceKey: "x" },
-      { chargeType: "duty" as never },
+      { chargeType: "duty" },
       { evidenceReference: "  " },
       { evidenceReference: "ab" },
       { evidenceReference: "e".repeat(501) },
@@ -163,7 +163,7 @@ describe("shared charge input validation", () => {
     ]);
     const code = (list: unknown) => {
       try {
-        validateAllocations(list as never, face);
+        validateAllocations(list, face);
         return "ok";
       } catch (error) {
         return (error as { code: string }).code;

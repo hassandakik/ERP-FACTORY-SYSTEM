@@ -19,7 +19,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
-      const client = pool as unknown as PlannerQueryable;
+      const client: PlannerQueryable = pool;
       const header = await loadPlanHeader(client, companyId, planId, false);
       if (!header) return res.status(404).json({ message: "Container plan not found" });
 
@@ -133,7 +133,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
       if (!code) return res.status(400).json({ message: "Scan a bale code first" });
 
-      const rows = await lookupBales(pool as unknown as PlannerQueryable, companyId, [], [code]);
+      const rows = await lookupBales(pool, companyId, [], [code]);
       if (rows.length === 0) {
         return res.json({ found: false, code, bale: null });
       }

@@ -429,7 +429,7 @@ describe("rental accrual positive paths", () => {
       ],
     });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
+      postAccrualPassTx(harness.tx, {
         companyId: 4,
         module: "ERP",
         pass: "accrual",
@@ -459,7 +459,7 @@ describe("rental accrual positive paths", () => {
       ],
     });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
+      postAccrualPassTx(harness.tx, {
         companyId: 4,
         module: "ERP",
         pass: "accrual",
@@ -490,7 +490,7 @@ describe("rental accrual positive paths", () => {
       ],
     });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
+      postAccrualPassTx(harness.tx, {
         companyId: 12,
         module: "FACTORY",
         pass: "prepaid-recognition",
@@ -508,7 +508,7 @@ describe("rental accrual positive paths", () => {
   it("refuses missing or mis-scoped monthly rows before writing a voucher", async () => {
     harness.executeResults.push({ rows: [] });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
+      postAccrualPassTx(harness.tx, {
         companyId: 4,
         module: "FACTORY",
         pass: "accrual",

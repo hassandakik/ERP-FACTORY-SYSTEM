@@ -18,7 +18,6 @@ import {
   resolveBrand,
   validateLocations,
 } from "../server/routes/retailRoutesLoadProducts";
-import type { RetailProductWrite } from "@shared/schema";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 let seq = 0;
@@ -47,10 +46,6 @@ async function company(client: PoolClient) {
   return { companyId, shop, store, tag };
 }
 
-function write(input: Partial<RetailProductWrite>): RetailProductWrite {
-  return { variants: [], ...input } as unknown as RetailProductWrite;
-}
-
 describe("retail brand, location and barcode guards", () => {
   it("resolves a brand by id only inside the company, else by name", async () => {
     await withRolledBackPool(async (client) => {
@@ -62,13 +57,13 @@ describe("retail brand, location and barcode guards", () => {
           [a.companyId]
         )
       );
-      expect((await resolveBrand(db, a.companyId, write({ brandId }))).name).toBe("Acme");
-      await expect(resolveBrand(db, b.companyId, write({ brandId }))).rejects.toThrow(
+      expect((await resolveBrand(db, a.companyId, { brandId })).name).toBe("Acme");
+      await expect(resolveBrand(db, b.companyId, { brandId })).rejects.toThrow(
         "Brand not found for this company"
       );
-      const created = await resolveBrand(db, b.companyId, write({ brandName: "  Fresh  " }));
+      const created = await resolveBrand(db, b.companyId, { brandName: "  Fresh  " });
       expect(created).toMatchObject({ companyId: b.companyId, name: "Fresh" });
-      const again = await resolveBrand(db, b.companyId, write({ brandName: "fresh" }));
+      const again = await resolveBrand(db, b.companyId, { brandName: "fresh" });
       expect(again.id).toBe(created.id);
     });
   });
@@ -77,12 +72,12 @@ describe("retail brand, location and barcode guards", () => {
     await withRolledBackPool(async (client) => {
       const a = await company(client);
       const b = await company(client);
-      await expect(validateLocations(db, a.companyId, write({ variants: [] }))).resolves.toBeUndefined();
-      const own = write({
+      await expect(validateLocations(db, a.companyId, { variants: [] })).resolves.toBeUndefined();
+      const own = {
         variants: [{ stocks: [{ locationId: a.shop }, { locationId: a.store }] }, { stocks: [{ locationId: a.shop }] }],
-      } as never);
+      };
       await expect(validateLocations(db, a.companyId, own)).resolves.toBeUndefined();
-      const foreign = write({ variants: [{ stocks: [{ locationId: a.shop }, { locationId: b.shop }] }] } as never);
+      const foreign = { variants: [{ stocks: [{ locationId: a.shop }, { locationId: b.shop }] }] };
       await expect(validateLocations(db, a.companyId, foreign)).rejects.toThrow(
         `Location ${b.shop} does not belong to the selected company`
       );
@@ -103,18 +98,18 @@ describe("retail brand, location and barcode guards", () => {
           [a.companyId, productId]
         )
       );
-      await expect(assertUniqueBarcodes(db, a.companyId, [{ barcode: "  " }] as never)).resolves.toBeUndefined();
+      await expect(assertUniqueBarcodes(db, a.companyId, [{ barcode: "  " }])).resolves.toBeUndefined();
       await expect(
-        assertUniqueBarcodes(db, a.companyId, [{ id: variantId, barcode: " BC-1 " }] as never)
+        assertUniqueBarcodes(db, a.companyId, [{ id: variantId, barcode: " BC-1 " }])
       ).resolves.toBeUndefined();
-      await expect(assertUniqueBarcodes(db, a.companyId, [{ barcode: "BC-1" }] as never)).rejects.toThrow(
+      await expect(assertUniqueBarcodes(db, a.companyId, [{ barcode: "BC-1" }])).rejects.toThrow(
         "Barcode already exists: BC-1"
       );
       await expect(
-        assertUniqueBarcodes(db, a.companyId, [{ id: variantId + 999, barcode: "BC-1" }] as never)
+        assertUniqueBarcodes(db, a.companyId, [{ id: variantId + 999, barcode: "BC-1" }])
       ).rejects.toThrow("Barcode already exists: BC-1");
       const other = await company(client);
-      await expect(assertUniqueBarcodes(db, other.companyId, [{ barcode: "BC-1" }] as never)).resolves.toBeUndefined();
+      await expect(assertUniqueBarcodes(db, other.companyId, [{ barcode: "BC-1" }])).resolves.toBeUndefined();
     });
   });
 });

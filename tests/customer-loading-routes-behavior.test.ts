@@ -1,6 +1,6 @@
-import type { Request } from "express";
+import express, { type Request, type Response } from "express";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+import { routeHandler } from "./helpers/routeCapture";
 
 type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
 interface SelectBuilder {
@@ -152,18 +152,34 @@ vi.mock("../server/routes/factory/stock-allocation-v2/_stockReservationHelper", 
 import { registerCustomerLoadingRoutes } from "../server/routes/factory/products/customerLoadingRoutes";
 import { registerOrderLoadingRoutes } from "../server/routes/factory/customer-orders/finalize-loading/loading";
 
-function buildRoutes() {
-  const { app, routes: chains } = createRouteRecorderApp();
+function buildApp() {
+  const app = express();
   registerCustomerLoadingRoutes(app);
   registerOrderLoadingRoutes(app);
-  return new Map([...chains].map(([key, handlers]) => [key, handlers.at(-1)]));
+  return app;
+}
+const app = buildApp();
+
+async function invoke(key: string, request: Request, res: ResponseHarness) {
+  await routeHandler(app, key)(request, res as Response, vi.fn());
 }
 function req(overrides: Record<string, unknown> = {}) {
-  return { session: { factoryCompanyId: 4, currentCompanyId: 99 } as Request["session"], query: { customerId: "12" } as Request["query"], ...overrides } as Request;
+  return {
+    session: { factoryCompanyId: 4, currentCompanyId: 99 } as Request["session"],
+    query: { customerId: "12" } as Request["query"],
+    ...overrides,
+  } as Request;
 }
+interface ResponseHarness {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
+}
+
 function resHarness() {
-  const res = withResponseExtras({ statusCode: 200 }, { body: undefined as unknown });
-  Object.assign(res, {
+  const res: ResponseHarness = {
+    statusCode: 200,
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -172,12 +188,11 @@ function resHarness() {
       res.body = body;
       return res;
     }),
-  });
+  };
   return res;
 }
 
 describe("customer loading intelligence route", () => {
-  const routes = buildRoutes();
   beforeEach(() => {
     vi.clearAllMocks();
     harness.executeResults.splice(0);
@@ -187,15 +202,12 @@ describe("customer loading intelligence route", () => {
 
   it("requires a selected company and a positive customer id", async () => {
     const noCompany = resHarness();
-    await routes.get("GET /api/factory/customer-loading/products")!(req({ session: {} }), noCompany);
+    await invoke("GET /api/factory/customer-loading/products", req({ session: {} }), noCompany);
     expect(noCompany.statusCode).toBe(400);
     expect(noCompany.body).toEqual({ message: "No company selected" });
 
     const invalidCustomer = resHarness();
-    await routes.get("GET /api/factory/customer-loading/products")!(
-      req({ query: { customerId: "abc" } }),
-      invalidCustomer
-    );
+    await invoke("GET /api/factory/customer-loading/products", req({ query: { customerId: "abc" } }), invalidCustomer);
     expect(invalidCustomer.statusCode).toBe(400);
     expect(invalidCustomer.body).toEqual({ message: "Valid customerId is required" });
   });
@@ -203,7 +215,7 @@ describe("customer loading intelligence route", () => {
   it("does not expose a customer outside the active company", async () => {
     harness.selectResults.push([]);
     const res = resHarness();
-    await routes.get("GET /api/factory/customer-loading/products")!(req(), res);
+    await invoke("GET /api/factory/customer-loading/products", req(), res);
     expect(res.statusCode).toBe(404);
     expect(res.body).toEqual({ message: "Customer not found" });
     expect(harness.db.execute).not.toHaveBeenCalled();
@@ -252,7 +264,7 @@ describe("customer loading intelligence route", () => {
       ],
     });
     const res = resHarness();
-    await routes.get("GET /api/factory/customer-loading/products")!(req(), res);
+    await invoke("GET /api/factory/customer-loading/products", req(), res);
     expect(res.statusCode).toBe(200);
     expect((res.body as { summary: unknown }).summary).toEqual({
       totalProducts: 2,
@@ -278,7 +290,8 @@ describe("customer loading intelligence route", () => {
 
   it("validates and scopes history drilldown before reading loading records", async () => {
     const invalid = resHarness();
-    await routes.get("GET /api/factory/customer-loading/history")!(
+    await invoke(
+      "GET /api/factory/customer-loading/history",
       req({ query: { customerId: "12", productId: "x" } }),
       invalid
     );
@@ -287,7 +300,8 @@ describe("customer loading intelligence route", () => {
 
     harness.selectResults.push([]);
     const foreignCustomer = resHarness();
-    await routes.get("GET /api/factory/customer-loading/history")!(
+    await invoke(
+      "GET /api/factory/customer-loading/history",
       req({ query: { customerId: "12", productId: "8" } }),
       foreignCustomer
     );
@@ -317,12 +331,18 @@ describe("customer loading intelligence route", () => {
       }
     );
     const res = resHarness();
-    await routes.get("GET /api/factory/customer-loading/history")!(
+    await invoke(
+      "GET /api/factory/customer-loading/history",
       req({ query: { customerId: "12", productId: "8" } }),
       res
     );
     expect(res.statusCode).toBe(200);
-    expect((res.body as { product: unknown }).product).toEqual({ id: 8, code: "P8", articleCode: "HMD8", name: "Asian Wear" });
+    expect((res.body as { product: unknown }).product).toEqual({
+      id: 8,
+      code: "P8",
+      articleCode: "HMD8",
+      name: "Asian Wear",
+    });
     expect((res.body as { history: unknown[] }).history[0]).toEqual(
       expect.objectContaining({ sessionId: 33, invoiceId: 33, status: "VERIFIED", balesLoaded: 9, kgLoaded: 360 })
     );
@@ -390,7 +410,8 @@ describe("customer loading intelligence route", () => {
     it("creates one company-scoped carried-over proforma for a partial loading", async () => {
       setup();
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: true }, params: { id: "10" } }),
         response
       );
@@ -438,7 +459,8 @@ describe("customer loading intelligence route", () => {
       ];
 
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: true }, params: { id: "10" } }),
         response
       );
@@ -448,13 +470,16 @@ describe("customer loading intelligence route", () => {
         expect.objectContaining({ articleCode: "A", quantity: 1, pricePerBale: "10.00" }),
         expect.objectContaining({ articleCode: " a ", quantity: 3, pricePerBale: "12.00" }),
       ]);
-      expect((response.body as { carriedOverProforma: { name: string } }).carriedOverProforma.name).toBe("August Proforma - 4 Remaining - Carried Over");
+      expect((response.body as { carriedOverProforma: { name: string } }).carriedOverProforma.name).toBe(
+        "August Proforma - 4 Remaining - Carried Over"
+      );
     });
 
     it("finalizes with NVM without creating a carried-over proforma", async () => {
       setup();
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: false }, params: { id: "10" } }),
         response
       );
@@ -471,7 +496,8 @@ describe("customer loading intelligence route", () => {
         ],
       });
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: true }, params: { id: "10" } }),
         response
       );
@@ -487,7 +513,8 @@ describe("customer loading intelligence route", () => {
     it("keeps the old behavior for full and no-proforma orders", async () => {
       setup({ relatedBales: [{ articleCode: "A" }, { articleCode: "A" }, { articleCode: "A" }] });
       const fullResponse = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: true }, params: { id: "10" } }),
         fullResponse
       );
@@ -499,7 +526,8 @@ describe("customer loading intelligence route", () => {
       harness.mutationResults.splice(0);
       setup({ order: { ...order, proformaIdUsed: null } });
       const noProformaResponse = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: true }, params: { id: "10" } }),
         noProformaResponse
       );
@@ -510,7 +538,8 @@ describe("customer loading intelligence route", () => {
     it("saves the selected business date at first confirmation", async () => {
       setup();
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { txDate: "2026-10-15" }, params: { id: "10" } }),
         response
       );
@@ -526,7 +555,8 @@ describe("customer loading intelligence route", () => {
       const firstCompletedAt = new Date("2026-10-10T12:00:00.000Z");
       setup({ order: { ...order, loadingFinalizedAt: firstCompletedAt } });
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { txDate: "2026-10-15" }, params: { id: "10" } }),
         response
       );
@@ -543,7 +573,8 @@ describe("customer loading intelligence route", () => {
       const firstCompletedAt = new Date("2026-10-10T12:00:00.000Z");
       setup({ order: { ...order, loadingFinalizedAt: firstCompletedAt } });
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { txDate: "2026-11-01", overrideLoadingDate: true }, params: { id: "10" } }),
         response
       );
@@ -558,7 +589,8 @@ describe("customer loading intelligence route", () => {
 
     it("rejects a requested date override without a date", async () => {
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { overrideLoadingDate: true }, params: { id: "10" } }),
         response
       );
@@ -572,7 +604,8 @@ describe("customer loading intelligence route", () => {
       setup();
       harness.db.transaction.mockRejectedValueOnce(new Error("daybook write failed"));
       const response = resHarness();
-      await routes.get("POST /api/factory/customer-orders/:id/finalize-loading")!(
+      await invoke(
+        "POST /api/factory/customer-orders/:id/finalize-loading",
         req({ body: { createCarryoverProforma: true }, params: { id: "10" } }),
         response
       );

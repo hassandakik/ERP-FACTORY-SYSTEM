@@ -66,7 +66,7 @@ function queryResult(rows: RepairRow[]) {
 function fakeClient(impl: QueryImpl) {
   const query = vi.fn(impl);
   const release = vi.fn();
-  return { query, release, client: { query, release } as unknown as PoolClient & Pool };
+  return { query, release, client: { query, release } as PoolClient & Pool };
 }
 
 function rowsOnce(rows: RepairRow[]) {

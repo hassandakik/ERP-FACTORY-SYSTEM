@@ -1,5 +1,6 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRouteCaptureApp } from "./helpers/typed-route-capture-g0";
+import { appWithRoutes, routeChains, type RequestDouble, type RouteHandle } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   existing: {
@@ -72,19 +73,10 @@ interface ResponseDouble {
   json(payload: unknown): ResponseDouble;
 }
 
-interface RequestDouble {
-  params: { id: string };
-  session: { factoryCompanyId: number };
-  user: { role: string };
-  body: unknown;
-}
-
-type Handler = (req: RequestDouble, res: ResponseDouble) => Promise<unknown>;
-const routes = new Map<string, Handler>();
-{
-  const { app, routes: captured } = createRouteCaptureApp();
-  registerFactoryProductCascadeRoutes(app);
-  for (const [key, handlers] of captured) routes.set(key.slice(key.indexOf(" ") + 1), handlers.at(-1) as Handler);
+const routes = new Map<string, RouteHandle>();
+for (const [key, handlers] of routeChains(appWithRoutes(registerFactoryProductCascadeRoutes))) {
+  const handler = handlers.at(-1);
+  if (handler) routes.set(key.slice(key.indexOf(" ") + 1), handler);
 }
 
 function invoke(body: unknown, role = "Worker") {
@@ -105,7 +97,9 @@ function invoke(body: unknown, role = "Worker") {
     user: { role },
     body,
   };
-  return routes.get("/api/factory/bale-products/:id/cascade-update")!(req, res).then(() => res);
+  const handler = routes.get("/api/factory/bale-products/:id/cascade-update");
+  if (!handler) throw new Error("cascade-update route not registered");
+  return Promise.resolve(handler(req as Request, res as Response, vi.fn())).then(() => res);
 }
 
 describe("Factory Bale Explorer price cascade", () => {

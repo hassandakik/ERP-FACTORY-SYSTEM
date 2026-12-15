@@ -29,7 +29,7 @@ describe("Permanent Properties transfer test-only authority",()=>{
     for(const [key,value] of Object.entries(config))vi.stubEnv(key,value);
     const tx={execute:vi.fn().mockResolvedValueOnce({rows:[{db:"erp_test_copy"}]})
       .mockResolvedValueOnce({rows:[{username:"reviewer",active:true,role:null}]})
-      .mockResolvedValueOnce({rows:[{role:"Developer"}]})} as unknown as DbTransaction;
+      .mockResolvedValueOnce({rows:[{role:"Developer"}]})} as DbTransaction;
     const other={} as DbTransaction;
     try{
       expect(()=>cutoverWriterIsRehearsal(tx,actor)).toThrow(/disabled/);
@@ -52,7 +52,7 @@ describe("Permanent Properties transfer test-only authority",()=>{
       for(const [db,active,role] of [["erp_live",true,"Developer"],["erp_test_copy",false,"Developer"],["erp_test_copy",true,"Owner"]] as const){
         const tx={execute:vi.fn().mockResolvedValueOnce({rows:[{db}]})
           .mockResolvedValueOnce({rows:[{username:"reviewer",active,role:null}]})
-          .mockResolvedValueOnce({rows:[{role}]})} as unknown as DbTransaction;
+          .mockResolvedValueOnce({rows:[{role}]})} as DbTransaction;
         await expect(withAuthorizedTestCutoverWriter(tx,actor,work)).rejects.toThrow();
       }
       expect(work).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe("Committed demo linked lifecycle authority",()=>{
     .mockResolvedValueOnce({rows:[{db:database}]})
     .mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[]})
     .mockResolvedValueOnce({rows:[{ok:member}]})
-    .mockResolvedValueOnce({rows:[{ok:committed}]})} as unknown as DbTransaction);
+    .mockResolvedValueOnce({rows:[{ok:committed}]})} as DbTransaction);
   it("allows only the exact operation and trade on the verified committed demo transaction",async()=>{
     for(const [key,value] of Object.entries(config))vi.stubEnv(key,value);
     const tx=transaction("erp_test_copy",true,true),other={} as DbTransaction;
@@ -114,7 +114,7 @@ describe("Committed production historical receipt authority",()=>{
     .mockResolvedValueOnce({rows:[database]})
     .mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[]})
     .mockResolvedValueOnce({rows:[{ok:member}]})
-    .mockResolvedValueOnce({rows:[{ok:committed}]})} as unknown as DbTransaction);
+    .mockResolvedValueOnce({rows:[{ok:committed}]})} as DbTransaction);
   it("allows a receipt on the verified original production database only while its transaction is active",async()=>{
     configure();
     const tx=transaction(productionIdentity);

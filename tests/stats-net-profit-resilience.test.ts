@@ -34,7 +34,7 @@ function request(companyId?: number, toDate = "2026-01-01") {
   return {
     session: { currentCompanyId: companyId },
     query: { toDate },
-  } as unknown as Request;
+  } as Request;
 }
 
 async function registeredMiddleware() {
@@ -44,7 +44,7 @@ async function registeredMiddleware() {
     get: (_path: string, callback: unknown) => {
       handler = callback;
     },
-  } as unknown as Parameters<typeof registerStatsNetProfitResilience>[0];
+  } as Parameters<typeof registerStatsNetProfitResilience>[0];
   registerStatsNetProfitResilience(app);
   return handler as (req: Request, res: FakeResponse, next: (error?: unknown) => void) => Promise<void>;
 }

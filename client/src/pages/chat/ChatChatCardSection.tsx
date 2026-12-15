@@ -161,7 +161,7 @@ export function ChatCardSection({
                       {msg.message && <p className="text-sm whitespace-pre-wrap wrap-break-word">{msg.message}</p>}
                       <div className={`flex items-center gap-1 mt-1 ${isMine ? "justify-end" : "justify-start"}`}>
                         <span className={`text-xs ${isMine ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                          {formatTime(msg.createdAt as unknown as string)}
+                          {formatTime(msg.createdAt)}
                         </span>
                         {isMine &&
                           (msg.readAt ? (

@@ -25,9 +25,9 @@ export async function readSourceRevisions<T>(
   sourceId: number
 ): Promise<SourceRevision<T>[]> {
   const result =
-    await executor.execute(sql`SELECT revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
+    await executor.execute<SourceRevision<T>>(sql`SELECT revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
  FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind=${kind} AND source_id=${sourceId} ORDER BY revision`);
-  return result.rows as unknown as SourceRevision<T>[];
+  return result.rows;
 }
 export type SourceCorrectionStart = {
   companyId: number;

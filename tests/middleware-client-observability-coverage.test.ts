@@ -31,7 +31,7 @@ function fakeReq(overrides: {
     body: overrides.body,
     ip: overrides.ip,
     socket: { remoteAddress: undefined },
-  } as unknown as Request;
+  } as Request;
 }
 
 function fakeRes(): FakeRes {
@@ -39,11 +39,11 @@ function fakeRes(): FakeRes {
   res.status = ((code: number) => {
     res.statusCode = code;
     return res;
-  }) as never;
+  });
   res.json = ((body: unknown) => {
     res.payload = body;
     return res;
-  }) as never;
+  });
   return res;
 }
 
@@ -170,7 +170,7 @@ describe("handleClientObservability", () => {
     process.env.OBSERVABILITY_WEBHOOK_TOKEN = "tkn";
     send(fakeReq({ body: { message: "hook" } }));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://hooks.example/obs");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer tkn");
     expect(JSON.parse(init.body as string)).toMatchObject({ event: "client_error", message: "hook" });
@@ -180,7 +180,7 @@ describe("handleClientObservability", () => {
     const { res } = send(fakeReq({ body: { message: "hook2" } }));
     expect(res.statusCode).toBe(202);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const [, init2] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    const [, init2] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect((init2.headers as Record<string, string>).authorization).toBeUndefined();
   });
 

@@ -64,7 +64,7 @@ describe("Phase 2 Web Push transport", () => {
       { notificationId: 7, companyId: 9, title: "Order updated" }
     );
     expect(status).toBe(201);
-    const args = mock.mock.calls[0] as unknown as [string, RequestInit];
+    const args = mock.mock.calls[0] as [string, RequestInit];
     expect(args[0]).toBe("https://fcm.googleapis.com/fcm/send/test");
     expect((args[1].headers as Record<string, string>)["Content-Encoding"]).toBe("aes128gcm");
     expect((args[1].headers as Record<string, string>).Authorization).toMatch(/^vapid t=/);

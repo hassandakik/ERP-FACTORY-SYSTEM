@@ -132,8 +132,8 @@ export async function factoryPosSaleRate(
 }
 
 async function voucherIdsTx(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<number[]> {
-  const result = await tx.execute(query);
-  return (result.rows as unknown as { id: number }[]).map((row) => Number(row.id));
+  const result = await tx.execute<{ id: number }>(query);
+  return result.rows.map((row) => Number(row.id));
 }
 
 /**

@@ -45,7 +45,7 @@ describe("report Excel import", () => {
   it("keeps original styles, dimensions, merges and freeze panes without values", async () => {
     const result = await prepareWorkbookImport(await fixture());
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(result.layoutBytes as unknown as ExcelJS.Buffer);
+    await wb.xlsx.load(result.layoutBytes as ExcelJS.Buffer);
     const sheet = wb.getWorksheet("Summary")!;
     expect(sheet.getCell("A1").fill).toMatchObject({ fgColor: { argb: "FFFF0000" } });
     expect(sheet.getCell("A1").value).toBeNull();

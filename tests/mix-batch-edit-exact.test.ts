@@ -106,7 +106,7 @@ async function patch(body: Record<string, unknown>) {
     patch: (_path: string, ...chain: Array<typeof handler>) => {
       handler = chain[chain.length - 1];
     },
-  } as never);
+  });
   const res = {
     statusCode: 200,
     body: undefined as unknown,

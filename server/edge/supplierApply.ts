@@ -103,7 +103,7 @@ const authorize = async (client: Queryable, event: Phase9SupplierEvent<unknown>)
   await actorRole(client, event);
 };
 
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable): DbTransaction => drizzle(client as PoolClient, { schema });
 
 /** A refusal by the supplier service (or its input check) needs a decision; anything else is retried. */
 function refusedAs(code: string, error: unknown): never {

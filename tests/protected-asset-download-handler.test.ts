@@ -16,7 +16,7 @@ const db = {
     const chain = { from: () => chain, where: () => chain, limit: async () => docs };
     return chain;
   },
-} as never;
+};
 
 const doc = (over: Record<string, unknown> = {}) => ({
   id: 1,
@@ -57,7 +57,7 @@ function call(params: Record<string, string | undefined>, session: Record<string
   };
   const next = vi.fn();
   const handler = createContainerDocumentDownloadHandler(db);
-  return handler({ params, session } as never, res as never, next).then(() => ({ res, next }));
+  return handler({ params, session }, res, next).then(() => ({ res, next }));
 }
 
 const session = (over: Record<string, unknown> = {}) => ({
@@ -151,12 +151,12 @@ describe("container document download handler", () => {
       select: () => {
         throw new Error("db down");
       },
-    } as never;
+    };
     const res = { setHeader: vi.fn(), status: vi.fn(), json: vi.fn() };
     const next = vi.fn();
     await createContainerDocumentDownloadHandler(failing)(
-      { params: { folder: "container-docs", filename: "bill.pdf" }, session: session() } as never,
-      res as never,
+      { params: { folder: "container-docs", filename: "bill.pdf" }, session: session() },
+      res,
       next
     );
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: "db down" }));

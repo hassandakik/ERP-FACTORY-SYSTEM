@@ -105,7 +105,7 @@ async function patchPurchaseOrder(body: Record<string, unknown>) {
     delete: () => undefined,
     post: () => undefined,
     get: () => undefined,
-  } as never);
+  });
   harness.writes = [];
   let status = 200;
   await handler!(

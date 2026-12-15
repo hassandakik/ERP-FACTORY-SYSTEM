@@ -103,7 +103,7 @@ describe("originGuard without a Host header", () => {
     let status: number | null = null;
     const req = { method: "post", path: "/api/vouchers", headers: { origin: "https://evil.example" } };
     const res = { status: (code: number) => ((status = code), { json: () => undefined }) };
-    originGuard(req as never, res as never, () => {
+    originGuard(req, res, () => {
       passed += 1;
     });
     expect([passed, status]).toEqual([1, null]);

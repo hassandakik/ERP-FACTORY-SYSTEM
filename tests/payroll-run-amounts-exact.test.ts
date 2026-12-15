@@ -49,7 +49,7 @@ async function createRun(items: Record<string, unknown>[]) {
     },
     get: () => undefined,
     patch: () => undefined,
-  } as never);
+  });
   harness.inserts = [];
   let status = 200;
   await handler!(

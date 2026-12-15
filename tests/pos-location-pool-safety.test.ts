@@ -22,7 +22,7 @@ function call(req: Record<string, unknown>) {
     json: () => res,
   };
   const next = vi.fn();
-  return { run: () => checkPOSLocation(req as never, res as never, next), status: () => status, next };
+  return { run: () => checkPOSLocation(req, res, next), status: () => status, next };
 }
 
 describe("POS location authorization", () => {

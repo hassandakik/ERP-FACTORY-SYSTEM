@@ -91,7 +91,7 @@ async function loadEntries(executor: DatabaseOrTransaction, companyId: number, l
      ORDER BY v.id, ve.id
      ${lock ? sql`FOR UPDATE OF ve` : sql``}
   `);
-  return result.rows as unknown as EntryRow[];
+  return result.rows;
 }
 
 const isExpense = (row: EntryRow) => row.ledger_name === "Insurance Expense" && row.account_type === "Expense";

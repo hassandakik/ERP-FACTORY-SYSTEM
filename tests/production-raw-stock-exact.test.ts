@@ -42,7 +42,7 @@ const handlers = new Map<string, Handler>();
 registerProductionRawStockRoutes({
   get: (path: string, ...rest: unknown[]) => handlers.set(`GET ${path}`, rest[rest.length - 1] as Handler),
   post: (path: string, ...rest: unknown[]) => handlers.set(`POST ${path}`, rest[rest.length - 1] as Handler),
-} as never);
+});
 
 async function call(key: string, body: Record<string, unknown> = {}) {
   let result: unknown;
@@ -54,7 +54,7 @@ async function call(key: string, body: Record<string, unknown> = {}) {
     },
   };
   await handlers.get(key)!({ session: { currentCompanyId: 7, userId: "u1" }, body, params: {} }, res);
-  return result as never;
+  return result;
 }
 
 describe("production raw stock exact money", () => {

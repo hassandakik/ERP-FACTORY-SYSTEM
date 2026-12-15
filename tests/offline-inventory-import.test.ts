@@ -122,8 +122,8 @@ describe("Excel inventory import on the factory LAN server", () => {
           payloadSha256: hashEvidence(payload),
         };
         validatePhase9Event("stock", event);
-        await phase9StockApplyHandler.authorize(client, event as never);
-        const result = await phase9StockApplyHandler.apply(client, event as never, { overrideConflicts: [] } as never);
+        await phase9StockApplyHandler.authorize(client, event);
+        const result = await phase9StockApplyHandler.apply(client, event, { overrideConflicts: [] });
         expect(result.outcome).toBe("already-present");
         expect(await quantity(itemId)).toBe(start + 7);
       } finally {

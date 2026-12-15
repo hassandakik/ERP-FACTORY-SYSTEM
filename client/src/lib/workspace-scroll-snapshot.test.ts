@@ -18,7 +18,14 @@ function box(node: HTMLElement, top: number, height: number) {
     toJSON: () => ({}),
   });
   vi.spyOn(node, "getBoundingClientRect").mockImplementation(rect);
-  vi.spyOn(node, "getClientRects").mockReturnValue([rect()] as unknown as DOMRectList);
+  const clientRect = rect();
+  const clientRects: DOMRectList = {
+    length: 1,
+    0: clientRect,
+    item: (index) => (index === 0 ? clientRect : null),
+    [Symbol.iterator]: () => [clientRect][Symbol.iterator](),
+  };
+  vi.spyOn(node, "getClientRects").mockReturnValue(clientRects);
 }
 
 afterEach(() => {

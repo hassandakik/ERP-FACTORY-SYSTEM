@@ -83,7 +83,7 @@ async function apply(
   event: Phase9AccountingVoucherEvent
 ): Promise<Phase9AccountingVoucherApplyResult> {
   const p = event.payload;
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
   try {
     // As the live route: the rate entered, else the company's current rate.
     const currentRate = p.voucher.exchangeRate === null ? await getCurrentExchangeRate(event.companyId) : null;

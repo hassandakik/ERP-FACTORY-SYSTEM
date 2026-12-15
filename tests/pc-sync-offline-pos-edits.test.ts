@@ -271,9 +271,9 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const editId = randomUUID();
       const cancelId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        const t = tx as unknown as DbTransaction;
+        const t = tx as DbTransaction;
         const { kind: _edit, ...editEvidence } = editEnvelope(editId, sale);
-        await capturePhase9PosSaleEditTx(t, editEvidence as never);
+        await capturePhase9PosSaleEditTx(t, editEvidence);
         await capturePhase9PosSaleCancelTx(t, {
           ...actor(cancelId, sale.date),
           localVoucherId: sale.local,
@@ -292,7 +292,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9PosSaleCancelTx(tx as unknown as DbTransaction, {
+          await capturePhase9PosSaleCancelTx(tx as DbTransaction, {
             ...actor(rolledBack, sale.date),
             localVoucherId: sale.local,
             voucherRef: { clientSaleId: sale.clientSaleId, voucherId: sale.local },
@@ -325,7 +325,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

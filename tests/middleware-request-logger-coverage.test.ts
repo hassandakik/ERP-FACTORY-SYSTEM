@@ -49,7 +49,7 @@ function buildApp() {
   app.use((req, _res, next) => {
     const role = req.header("x-test-role");
     const company = req.header("x-test-company");
-    (req as unknown as { session: Record<string, unknown> }).session = {
+    (req as { session: Record<string, unknown> }).session = {
       currentRole: role,
       currentCompanyId: company ? Number(company) : undefined,
       factoryCompanyId: req.header("x-test-factory") ? 7 : undefined,

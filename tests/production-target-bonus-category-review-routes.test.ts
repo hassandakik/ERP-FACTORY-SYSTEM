@@ -73,7 +73,7 @@ const app={
   get:(path:string,...fns:unknown[])=>{handlers.set("GET "+path,fns.at(-1) as (req:unknown,res:unknown)=>Promise<unknown>);},
   post:(path:string,...fns:unknown[])=>{handlers.set("POST "+path,fns.at(-1) as (req:unknown,res:unknown)=>Promise<unknown>);},
 };
-registerProductionBonusCategoryReviewRoutes(app as never);
+registerProductionBonusCategoryReviewRoutes(app);
 const endpoint="POST /api/factory/production-target-bonuses/category-reviews/decide";
 async function invoke(override:Record<string,unknown>={},sessionOverride:Record<string,unknown>={}){
   let status=200,payload:Record<string,unknown>={};

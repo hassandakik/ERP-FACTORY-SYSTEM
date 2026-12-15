@@ -269,7 +269,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
       companyId: 1,
       actorUserId: "u1",
     };
-    await pcDb.transaction((tx) => capturePcLocalEnvelopeTx(tx as unknown as DbTransaction, envelope, 1_000_000_123));
+    await pcDb.transaction((tx) => capturePcLocalEnvelopeTx(tx as DbTransaction, envelope, 1_000_000_123));
     const kept = await local.query("SELECT status, local_ref, envelope FROM pc_local.outbox WHERE operation_id = $1", [
       envelope.requestId,
     ]);
@@ -278,7 +278,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     const rolledBack = { ...envelope, requestId: randomUUID() };
     await expect(
       pcDb.transaction(async (tx) => {
-        await capturePcLocalEnvelopeTx(tx as unknown as DbTransaction, rolledBack, 1_000_000_124);
+        await capturePcLocalEnvelopeTx(tx as DbTransaction, rolledBack, 1_000_000_124);
         throw new Error("the change failed");
       })
     ).rejects.toThrow("the change failed");
@@ -325,7 +325,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
-      (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+      (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
       next();
     });
     const connect = async () => ({

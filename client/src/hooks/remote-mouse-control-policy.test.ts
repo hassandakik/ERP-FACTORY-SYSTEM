@@ -550,7 +550,7 @@ describe("remote mouse execution policy", () => {
     const elementFromPoint = vi.fn(() => panel);
     document.elementFromPoint = elementFromPoint;
     const scrollBy = vi.fn();
-    window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+    window.scrollBy = scrollBy;
 
     applyRemoteMouseCommand(
       command("scroll", {

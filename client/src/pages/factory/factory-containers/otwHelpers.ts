@@ -4,6 +4,9 @@ import { formatNumber } from "@/lib/format/numbers";
 
 export interface ContainerWithSupplier extends FactoryContainer {
   supplierName?: string | null;
+  /** Charge totals the container list endpoint adds to each row. */
+  preRegisteredChargesSum?: string | null;
+  additionalChargesSum?: string | null;
 }
 
 export const OTW_NOTES_KEY = "factory-otw-notes";
@@ -67,17 +70,12 @@ export function otwContainerByCurrency(c: ContainerWithSupplier): Record<string,
   otwAddToCurrency(
     amounts,
     containerCcy,
-    otwNum(
-      (c as unknown as ContainerWithSupplier & { additionalChargesSum: string | null | undefined }).additionalChargesSum
-    )
+otwNum(c.additionalChargesSum)
   );
   otwAddToCurrency(
     amounts,
     containerCcy,
-    otwNum(
-      (c as unknown as ContainerWithSupplier & { preRegisteredChargesSum: string | null | undefined })
-        .preRegisteredChargesSum
-    )
+otwNum(c.preRegisteredChargesSum)
   );
   return amounts;
 }

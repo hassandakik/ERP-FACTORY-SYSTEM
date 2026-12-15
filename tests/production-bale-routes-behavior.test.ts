@@ -51,7 +51,9 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
 }));
 vi.mock("../server/excelHelper", () => ({ readExcel: vi.fn(), sheetToJson: vi.fn() }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
@@ -86,26 +88,21 @@ vi.mock("@shared/schema", async (importOriginal) => ({
 }));
 
 import { registerProductionBaleRoutes } from "../server/routes/bale-reprint-and-settings/productionBaleRoutes";
-import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface ResponseHarness {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status: (statusCode: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
   send: (body?: unknown) => ResponseHarness;
 }
 
-type Handler = (req: Record<string, unknown>, res: ResponseHarness) => unknown;
+const app = appWithRoutes(registerProductionBaleRoutes);
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = recordingExpressApp<Handler>((method, path, handlers) => {
-    const handler = handlers.at(-1);
-    if (handler) routes.set(`${method} ${path}`, handler);
-  });
-  registerProductionBaleRoutes(app);
-  return routes;
+async function invoke(key: string, req: RequestDouble, res: ResponseHarness) {
+  await routeHandler(app, key)(req as Request, res as Response, vi.fn());
 }
 
 function responseHarness() {
@@ -128,7 +125,7 @@ function responseHarness() {
   return res;
 }
 
-function request(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function request(overrides: RequestDouble = {}): RequestDouble {
   return {
     session: { currentCompanyId: 4, userId: "admin-1" },
     query: {},
@@ -139,8 +136,6 @@ function request(overrides: Record<string, unknown> = {}): Record<string, unknow
 }
 
 describe("production bale route behavior", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -150,7 +145,8 @@ describe("production bale route behavior", () => {
     harness.storage.getAllProductionBales.mockResolvedValue([{ id: 1, status: "IN_STOCK" }]);
     const res = responseHarness();
 
-    await routes.get("GET /api/production-bales")!(
+    await invoke(
+      "GET /api/production-bales",
       request({ query: { mixBatchId: "9", status: "IN_STOCK", category: "A", grade: "B" } }),
       res
     );
@@ -166,7 +162,7 @@ describe("production bale route behavior", () => {
 
   it("rejects production-bale reads when the session has no selected company", async () => {
     const res = responseHarness();
-    await routes.get("GET /api/production-bales")!(request({ session: {} }), res);
+    await invoke("GET /api/production-bales", request({ session: {} }), res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "No company selected" });
   });
@@ -177,15 +173,12 @@ describe("production bale route behavior", () => {
       .mockResolvedValueOnce(null);
 
     const found = responseHarness();
-    await routes.get("GET /api/production-bales/barcode/:barcode")!(request({ params: { barcode: "HD00007" } }), found);
+    await invoke("GET /api/production-bales/barcode/:barcode", request({ params: { barcode: "HD00007" } }), found);
     expect(harness.storage.getProductionBaleByBarcode).toHaveBeenCalledWith("HD00007", 4);
     expect(found.body).toMatchObject({ id: 7 });
 
     const missing = responseHarness();
-    await routes.get("GET /api/production-bales/barcode/:barcode")!(
-      request({ params: { barcode: "UNKNOWN" } }),
-      missing
-    );
+    await invoke("GET /api/production-bales/barcode/:barcode", request({ params: { barcode: "UNKNOWN" } }), missing);
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toEqual({ message: "Bale not found" });
   });
@@ -206,7 +199,7 @@ describe("production bale route behavior", () => {
     ],
   ])("validates create-batch input before any mutation: %j", async (body, message) => {
     const res = responseHarness();
-    await routes.get("POST /api/production-bales/create-batch")!(request({ body }), res);
+    await invoke("POST /api/production-bales/create-batch", request({ body }), res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message });
     expect(harness.db.transaction).not.toHaveBeenCalled();
@@ -215,7 +208,8 @@ describe("production bale route behavior", () => {
   it("refuses products from another company before creating a production batch", async () => {
     harness.selectResults.push([{ id: 7, companyId: 99, code: "HMD01" }]);
     const res = responseHarness();
-    await routes.get("POST /api/production-bales/create-batch")!(
+    await invoke(
+      "POST /api/production-bales/create-batch",
       request({
         body: { mixBatchId: 5, productId: 7, locationId: 2, quantity: "2", weightPerBale: "40", mode: "counting" },
       }),
@@ -253,7 +247,8 @@ describe("production bale route behavior", () => {
     harness.db.transaction.mockImplementation(async (callback: (t: unknown) => unknown) => callback(tx));
 
     const res = responseHarness();
-    await routes.get("POST /api/production-bales/create-batch")!(
+    await invoke(
+      "POST /api/production-bales/create-batch",
       request({
         body: { mixBatchId: 5, productId: 7, locationId: 2, quantity: "1", weightPerBale: "0.5", mode: "counting" },
       }),
@@ -269,16 +264,13 @@ describe("production bale route behavior", () => {
   it("looks up a bale by trimmed barcode and returns the first scoped match", async () => {
     harness.selectResults.push([{ bale: { id: 8 }, product: { id: 7 }, mixBatch: { id: 5 } }]);
     const res = responseHarness();
-    await routes.get("GET /api/production-bales/lookup/:barcode")!(
-      request({ params: { barcode: "  HD00008  " } }),
-      res
-    );
+    await invoke("GET /api/production-bales/lookup/:barcode", request({ params: { barcode: "  HD00008  " } }), res);
     expect(res.body).toEqual({ bale: { id: 8 }, product: { id: 7 }, mixBatch: { id: 5 } });
   });
 
   it("rejects invalid pressing-batch ids without querying bale details", async () => {
     const res = responseHarness();
-    await routes.get("GET /api/pressing-batches/:id")!(request({ params: { id: "bad" } }), res);
+    await invoke("GET /api/pressing-batches/:id", request({ params: { id: "bad" } }), res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "Invalid batch ID" });
   });
@@ -293,7 +285,7 @@ describe("production bale route behavior", () => {
       ]
     );
     const res = responseHarness();
-    await routes.get("GET /api/pressing-batches")!(request(), res);
+    await invoke("GET /api/pressing-batches", request(), res);
 
     expect(res.body).toEqual([
       {

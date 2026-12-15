@@ -117,7 +117,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
         return res.status(400).json({ message: "Valid weekOf date required" });
       const weekStart = mondayOfProductionBonusWeek(req.query.weekOf)!;
       try {
-        const rows = resultRows(
+        const rows = resultRows<StoredReview>(
           await db.execute(sql`
           SELECT id, worker_id AS "workerId", status, bonus_amount::text AS amount,
             snapshot_hash AS "snapshotHash", snapshot_json AS snapshot,
@@ -128,7 +128,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
           WHERE company_id = ${companyId} AND week_start = ${weekStart}::date
           ORDER BY worker_id
         `)
-        ) as unknown as StoredReview[];
+        );
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
           weekStart,

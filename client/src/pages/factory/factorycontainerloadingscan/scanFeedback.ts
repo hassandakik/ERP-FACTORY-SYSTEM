@@ -9,10 +9,16 @@
  */
 import { useCallback, useEffect, useRef } from "react";
 
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
+
 function createAudioContext(): AudioContext | null {
   try {
-    const W = (window as unknown as Window & typeof globalThis & { webkitAudioContext: typeof AudioContext })
-      .webkitAudioContext;
+    const W = window.webkitAudioContext;
     return new (window.AudioContext || W)();
   } catch {
     return null; /* no audio support */

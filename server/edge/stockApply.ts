@@ -171,7 +171,7 @@ async function apply(
 
   let applied;
   try {
-    applied = await applyQuickAdjustmentCoreTx(drizzle(client as PoolClient) as unknown as DbTransaction, {
+    applied = await applyQuickAdjustmentCoreTx(drizzle(client as PoolClient), {
       companyId,
       stockItem: { id: p.stockItemId, code: String(item.rows[0].code) },
       location: { id: p.locationId, name: String(location.rows[0].name) },

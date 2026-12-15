@@ -211,7 +211,7 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
 
         const expected = row.undone_at ? envelope.before : envelope.after;
         const current = await captureExactReplaySnapshot(
-          client as unknown as ReplayQueryExecutor,
+          client,
           companyId,
           envelope.scope,
           envelope.baleIds

@@ -52,40 +52,39 @@ vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () 
   buildCanonicalInvoicePdf: harness.buildCanonicalInvoicePdf,
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 
 import { buildOrderExcelBuffer } from "../server/routes/factory/customer-orders/shared/orderHelpers";
 import { registerFactoryBilingualDocumentRoutes } from "../server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes";
-import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
-
-type Handler = (req: Record<string, unknown>, res: ResHarness, next?: () => void) => unknown;
+import type { Request, Response } from "express";
+import { appWithRoutes, routeChains, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface ResHarness {
   statusCode: number;
-  body: unknown;
-  ended: unknown;
+  body?: unknown;
+  ended?: unknown;
   headersSent: boolean;
   status: (code: number) => ResHarness;
   json: (body: unknown) => ResHarness;
-  setHeader: (name: string, value: unknown) => ResHarness;
+  setHeader: (name: string, value: string | number | readonly string[]) => ResHarness;
   end: (body: unknown) => ResHarness;
-  headers: Map<string, unknown>;
+  headers?: Map<string, unknown>;
 }
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = recordingExpressApp<Handler>((method, path, handlers) => {
-    if (method === "GET") routes.set(`GET ${path}`, handlers.at(-1)!);
-  });
-  registerFactoryBilingualDocumentRoutes(app);
-  return routes;
+const app = appWithRoutes(registerFactoryBilingualDocumentRoutes);
+const routes = routeChains(app);
+
+async function invoke(key: string, request: RequestDouble, res: ResHarness, next: () => void = vi.fn()) {
+  await routeHandler(app, key)(request as Request, res as Response, next);
 }
 
-function req(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function req(overrides: RequestDouble = {}): RequestDouble {
   return {
     method: "GET",
     path: "/api/factory/customer-orders/12/export/excel",
-    session: { factoryCompanyId: 7, currentCompanyId: 8, userId: 44 },
+    session: { factoryCompanyId: 7, currentCompanyId: 8, userId: "44" },
     params: { id: "12" },
     query: { lang: "en" },
     ...overrides,
@@ -108,7 +107,7 @@ function resHarness() {
       res.headersSent = true;
       return res;
     }),
-    setHeader: vi.fn((name: string, value: unknown) => {
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => {
       headers.set(name, value);
       return res;
     }),
@@ -193,8 +192,6 @@ const canonicalDocument = {
 };
 
 describe("Phase 33D bilingual factory document routes", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -214,7 +211,7 @@ describe("Phase 33D bilingual factory document routes", () => {
     const next = vi.fn();
     const res = resHarness();
 
-    await routes.get("GET /api/factory/customer-orders/:id/export/excel")!(req({ query: {} }), res, next);
+    await invoke("GET /api/factory/customer-orders/:id/export/excel", req({ query: {} }), res, next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(harness.getCanonicalInvoiceDocument).not.toHaveBeenCalled();
@@ -223,7 +220,8 @@ describe("Phase 33D bilingual factory document routes", () => {
 
   it("enforces factory company access and positive order identifiers before loading data", async () => {
     const noCompany = resHarness();
-    await routes.get("GET /api/factory/customer-orders/:id/export/excel")!(
+    await invoke(
+      "GET /api/factory/customer-orders/:id/export/excel",
       req({ session: {}, query: { lang: "ar" } }),
       noCompany,
       vi.fn()
@@ -232,11 +230,7 @@ describe("Phase 33D bilingual factory document routes", () => {
     expect(noCompany.body).toEqual({ message: "Factory company access required" });
 
     const badId = resHarness();
-    await routes.get("GET /api/factory/customer-orders/:id/export/excel")!(
-      req({ params: { id: "0" } }),
-      badId,
-      vi.fn()
-    );
+    await invoke("GET /api/factory/customer-orders/:id/export/excel", req({ params: { id: "0" } }), badId, vi.fn());
     expect(badId.statusCode).toBe(400);
     expect(badId.body).toEqual({ message: "Invalid order ID" });
   });
@@ -245,7 +239,7 @@ describe("Phase 33D bilingual factory document routes", () => {
     harness.getCanonicalInvoiceDocument.mockResolvedValueOnce(null);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/customer-orders/:id/export/excel")!(req(), res, vi.fn());
+    await invoke("GET /api/factory/customer-orders/:id/export/excel", req(), res, vi.fn());
 
     expect(res.statusCode).toBe(404);
     expect(res.body).toEqual({ message: "Order not found" });
@@ -255,7 +249,7 @@ describe("Phase 33D bilingual factory document routes", () => {
   it("renders English Excel from the canonical document and audits the export", async () => {
     const res = resHarness();
 
-    await routes.get("GET /api/factory/customer-orders/:id/export/excel")!(req(), res, vi.fn());
+    await invoke("GET /api/factory/customer-orders/:id/export/excel", req(), res, vi.fn());
 
     expect(harness.getCanonicalInvoiceDocument).toHaveBeenCalledWith(12, 7);
     expect(harness.buildCanonicalInvoiceExcel).toHaveBeenCalledWith(
@@ -263,7 +257,7 @@ describe("Phase 33D bilingual factory document routes", () => {
       expect.objectContaining({ language: "en", hideSelling: false, noCharges: false })
     );
     expect(res.statusCode).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(res.headers?.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(Buffer.isBuffer(res.ended)).toBe(true);
     expect(harness.writeAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -280,7 +274,8 @@ describe("Phase 33D bilingual factory document routes", () => {
   it("renders Arabic PDF through the same canonical document", async () => {
     const res = resHarness();
 
-    await routes.get("GET /api/factory/customer-orders/:id/export-pdf")!(
+    await invoke(
+      "GET /api/factory/customer-orders/:id/export-pdf",
       req({ path: "/api/factory/customer-orders/12/export-pdf", query: { lang: "ar" } }),
       res,
       vi.fn()
@@ -290,12 +285,13 @@ describe("Phase 33D bilingual factory document routes", () => {
       canonicalDocument,
       expect.objectContaining({ language: "ar" })
     );
-    expect(res.headers.get("Content-Type")).toBe("application/pdf");
+    expect(res.headers?.get("Content-Type")).toBe("application/pdf");
     expect(res.ended).toEqual(Buffer.from("%PDF-canonical"));
   });
 
   it("passes the no-charges choice through and registers only read routes", async () => {
-    await routes.get("GET /api/factory/customer-orders/:id/export-excel")!(
+    await invoke(
+      "GET /api/factory/customer-orders/:id/export-excel",
       req({ path: "/api/factory/customer-orders/12/export-excel", query: { lang: "ar", noCharges: "1" } }),
       resHarness(),
       vi.fn()
@@ -326,7 +322,8 @@ describe("Phase 33D bilingual factory document routes", () => {
     );
     const res = resHarness();
 
-    await routes.get("GET /api/factory/customer-orders/:id/loading-list")!(
+    await invoke(
+      "GET /api/factory/customer-orders/:id/loading-list",
       req({ path: "/api/factory/customer-orders/12/loading-list", query: { lang: "ar" } }),
       res,
       vi.fn()

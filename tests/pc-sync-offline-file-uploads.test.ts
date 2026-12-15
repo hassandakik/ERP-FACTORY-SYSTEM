@@ -189,7 +189,7 @@ describe("PC offline file uploads: on the PC", () => {
       const bytes = Buffer.from("local upload");
       const kept = randomUUID();
       await pcDb.transaction((tx) =>
-        capturePhase9AttachmentTx(tx as unknown as DbTransaction, evidence(kept, 1_000_000_811, bytes))
+        capturePhase9AttachmentTx(tx as DbTransaction, evidence(kept, 1_000_000_811, bytes))
       );
       const row = await local.query("SELECT kind, status, local_ref FROM pc_local.outbox WHERE operation_id = $1", [
         kept,
@@ -199,7 +199,7 @@ describe("PC offline file uploads: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9AttachmentTx(tx as unknown as DbTransaction, evidence(rolledBack, 1_000_000_812, bytes));
+          await capturePhase9AttachmentTx(tx as DbTransaction, evidence(rolledBack, 1_000_000_812, bytes));
           throw new Error("the upload failed");
         })
       ).rejects.toThrow("the upload failed");

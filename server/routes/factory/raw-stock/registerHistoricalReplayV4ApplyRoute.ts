@@ -60,7 +60,7 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
             await prepareClient.query("BEGIN");
             await prepareClient.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
             await prepareClient.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
-            const executor = prepareClient as unknown as ReplayQueryExecutor;
+            const executor: ReplayQueryExecutor = prepareClient;
 
             const selectionPreview = await previewHistoricalCostReplayWithExecutor(executor, companyId);
             const previewSafeIds = selectionPreview.supplierRows

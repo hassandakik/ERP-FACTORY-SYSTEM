@@ -119,7 +119,7 @@ async function world(client: PoolClient) {
   }
 
   const load = (containerId: number, company = companyId) =>
-    db.transaction((tx) => loadFundedContainer(tx as never, company, containerId, accounts));
+    db.transaction((tx) => loadFundedContainer(tx, company, containerId, accounts));
   return { client, companyId, otherCompanyId, accounts, cash, clearing, bank, itemId, container, load };
 }
 
@@ -304,7 +304,7 @@ describe("handleReadiness", () => {
   }
   const call = async (companyId: number | undefined) => {
     const res = fakeRes();
-    await handleReadiness({ session: { currentCompanyId: companyId } } as never, res as never);
+    await handleReadiness({ session: { currentCompanyId: companyId } }, res);
     return res;
   };
 

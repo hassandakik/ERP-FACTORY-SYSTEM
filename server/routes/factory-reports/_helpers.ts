@@ -9,10 +9,15 @@ import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import ExcelJS from "exceljs";
 import fs from "fs";
 import { toMoney } from "../../lib/money";
-import { hmdLogo, type SupplierUsageBaleRow, type SupplierUsageSummaryRow } from "./_helpersGeneratePdf";
+import {
+  hmdLogo,
+  type ReportDownloadResponse,
+  type SupplierUsageBaleRow,
+  type SupplierUsageSummaryRow,
+} from "./_helpersGeneratePdf";
 import type { MixSourceRow } from "./_helpersHelpers";
 export { generateEmptyPdf, generateEmptyExcel, type MixSourceRow } from "./_helpersHelpers";
-export { addPdfBranding, generatePdf, hmdLogo } from "./_helpersGeneratePdf";
+export { addPdfBranding, generatePdf, hmdLogo, type ReportDownloadResponse } from "./_helpersGeneratePdf";
 export type { SupplierUsageBaleMaterial, SupplierUsageBaleRow, SupplierUsageSummaryRow } from "./_helpersGeneratePdf";
 
 /**
@@ -30,7 +35,7 @@ const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
 
 export async function generateExcel(
-  res: import("express").Response,
+  res: ReportDownloadResponse,
   companyName: string,
   startDate: string,
   endDate: string,

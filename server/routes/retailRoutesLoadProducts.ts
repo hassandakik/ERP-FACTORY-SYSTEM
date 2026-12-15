@@ -14,11 +14,17 @@ import {
 import { db } from "../db";
 import { getOrCreateBrand, type RetailQueryExecutor } from "../services/retail/retailBrands";
 
+type RetailVariantWrite = RetailProductWrite["variants"][number];
+
 export const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
 
 export const asNumber = (value: unknown) => Number(value ?? 0);
 
-export async function resolveBrand(executor: RetailQueryExecutor, companyId: number, input: RetailProductWrite) {
+export async function resolveBrand(
+  executor: RetailQueryExecutor,
+  companyId: number,
+  input: Pick<RetailProductWrite, "brandId" | "brandName">
+) {
   if (input.brandId) {
     const [brand] = await executor
       .select()
@@ -33,7 +39,11 @@ export async function resolveBrand(executor: RetailQueryExecutor, companyId: num
   return getOrCreateBrand(executor, companyId, input.brandName);
 }
 
-export async function validateLocations(executor: RetailQueryExecutor, companyId: number, input: RetailProductWrite) {
+export async function validateLocations(
+  executor: RetailQueryExecutor,
+  companyId: number,
+  input: { variants: ReadonlyArray<{ stocks: ReadonlyArray<Pick<RetailVariantWrite["stocks"][number], "locationId">> }> }
+) {
   const ids = [...new Set(input.variants.flatMap((variant) => variant.stocks.map((stock) => stock.locationId)))];
   if (!ids.length) return;
 
@@ -50,7 +60,7 @@ export async function validateLocations(executor: RetailQueryExecutor, companyId
 export async function assertUniqueBarcodes(
   executor: RetailQueryExecutor,
   companyId: number,
-  variants: RetailProductWrite["variants"]
+  variants: ReadonlyArray<Pick<RetailVariantWrite, "id" | "barcode">>
 ) {
   const barcodes = variants.map((variant) => variant.barcode.trim()).filter(Boolean);
   if (!barcodes.length) return;

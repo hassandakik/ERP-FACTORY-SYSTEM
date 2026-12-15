@@ -16,6 +16,13 @@ import {
 } from "./voucherRequestIdentity";
 import { isPhase5OperationalVoucherRequest, type VoucherRequestPayload } from "@shared/voucherPathIdentityPolicy";
 
+declare global {
+  interface Window {
+    __accountingRequestFetchGuardInstalled?: boolean;
+  }
+}
+
+
 function resolvePath(input: RequestInfo | URL): string | null {
   try {
     if (typeof input === "string") return new URL(input, window.location.origin).pathname;
@@ -68,13 +75,10 @@ async function parseJsonBody(input: RequestInfo | URL, init?: RequestInit): Prom
 export function installAccountingRequestFetchGuard(): void {
   if (
     typeof window === "undefined" ||
-    (window as unknown as (Window & typeof globalThis) & { __accountingRequestFetchGuardInstalled: boolean })
-      .__accountingRequestFetchGuardInstalled
+    window.__accountingRequestFetchGuardInstalled
   )
     return;
-  (
-    window as unknown as (Window & typeof globalThis) & { __accountingRequestFetchGuardInstalled: true }
-  ).__accountingRequestFetchGuardInstalled = true;
+  window.__accountingRequestFetchGuardInstalled = true;
 
   const originalFetch = window.fetch.bind(window);
 

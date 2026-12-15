@@ -114,7 +114,7 @@ beforeAll(async () => {
       () => pc.lease()
     )
   );
-  pcServer = (await registerRoutes(pcApp)) as unknown as { close?: () => void };
+  pcServer = (await registerRoutes(pcApp)) as { close?: () => void };
   // Replays go to the cloud's app, never to the PC's.
   setReplayApp(ctx.app);
   pcAgent = request.agent(pcApp);
@@ -279,7 +279,7 @@ describe("PC offline factory requests", () => {
     const [entry] = await outbox();
     const limited = express();
     limited.use((_req, response) => response.status(429).json({ message: "Too many requests" }));
-    setReplayApp(limited as unknown as typeof ctx.app);
+    setReplayApp(limited as typeof ctx.app);
     try {
       const retried = await deliver(entry.envelope);
       expect(retried.status).toBeGreaterThanOrEqual(500);

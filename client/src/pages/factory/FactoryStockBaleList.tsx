@@ -91,7 +91,8 @@ export default function FactoryStockBaleList() {
 
   const handleBack = () => {
     if (backUrl) navigate(backUrl);
-    else navigate(-1 as unknown as -1 & (string | URL));
+    // wouter takes a path, not a history delta: it has always received -1 here and turned it into "-1".
+    else navigate(String(-1));
   };
   useEscapeBack(handleBack);
 

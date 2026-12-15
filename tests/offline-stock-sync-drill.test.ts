@@ -181,7 +181,7 @@ async function captureMovement(
       [local, stockItemId, (direction === "add" ? 1 : -1) * Number(quantity), String(local), `drill-${local}`]
     );
     await client.query("SET LOCAL session_replication_role = origin");
-    await capturePhase9StockAdjustTx(drizzle(client) as unknown as DbTransaction, {
+    await capturePhase9StockAdjustTx(drizzle(client) as DbTransaction, {
       companyId: 5,
       localMovementId: local,
       stockItemId,
@@ -301,14 +301,14 @@ describe.skipIf(!adminUrl)("Phase 9 stock movement sync drill (disposable Postgr
       ]);
 
       // Reviewers are active Admin/Developer users of the company only.
-      await expect(assertPhase9Reviewer(cloudAdmin as never, 5, "storekeeper")).rejects.toThrow(
+      await expect(assertPhase9Reviewer(cloudAdmin, 5, "storekeeper")).rejects.toThrow(
         "PHASE9_REVIEWER_NOT_AUTHORIZED"
       );
-      await expect(assertPhase9Reviewer(cloudAdmin as never, 6, "factory.admin")).rejects.toThrow(
+      await expect(assertPhase9Reviewer(cloudAdmin, 6, "factory.admin")).rejects.toThrow(
         "PHASE9_REVIEWER_NOT_AUTHORIZED"
       );
-      const reviewer = await assertPhase9Reviewer(cloudAdmin as never, 5, "factory.admin");
-      expect(await assertPhase9Reviewer(cloudAdmin as never, 5, "developer")).toBe("developer");
+      const reviewer = await assertPhase9Reviewer(cloudAdmin, 5, "factory.admin");
+      expect(await assertPhase9Reviewer(cloudAdmin, 5, "developer")).toBe("developer");
 
       await recordPhase9ConflictDecision(cloudAdmin, {
         siteId: SITE,

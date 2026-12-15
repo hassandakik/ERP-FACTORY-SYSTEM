@@ -35,7 +35,7 @@ async function transaction(work: (q: Q) => Promise<unknown>) {
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    const result = await work((text, values) => client.query(text, values) as never);
+    const result = await work((text, values) => client.query<{ id: number }>(text, values));
     await client.query("COMMIT");
     return result;
   } catch (error) {

@@ -51,9 +51,7 @@ export type ContainerLinePayload = {
 };
 export async function readContainerLineCorrections(executor: DatabaseOrTransaction, companyId: number, poId: number) {
   const r =
-    await executor.execute(sql`SELECT source_id AS "poLineId",revision,correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason,actor_id AS "actorId",created_at AS "createdAt"
- FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-line' AND payload->>'poId'=${String(poId)} ORDER BY source_id,revision`);
-  return r.rows as unknown as {
+    await executor.execute<{
     poLineId: number;
     revision: number;
     voucherId: number;
@@ -62,7 +60,9 @@ export async function readContainerLineCorrections(executor: DatabaseOrTransacti
     reason: string;
     actorId: string;
     createdAt: string;
-  }[];
+  }>(sql`SELECT source_id AS "poLineId",revision,correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason,actor_id AS "actorId",created_at AS "createdAt"
+ FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-line' AND payload->>'poId'=${String(poId)} ORDER BY source_id,revision`);
+  return r.rows;
 }
 
 /** Original PO lines with the effective (latest corrected) unit cost; the

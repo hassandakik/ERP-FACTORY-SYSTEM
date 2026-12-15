@@ -61,7 +61,7 @@ import {
   type ActiveCompanyPermissionContext,
 } from "../server/services/security/activeCompanyPermissionContext";
 
-const committed = routeAccessManifestJson as unknown as RouteAccessManifest;
+const committed = routeAccessManifestJson as RouteAccessManifest;
 
 const ROLES = [
   "Developer",
@@ -317,9 +317,9 @@ describe("rule resolution", () => {
       RouteAccessManifestError
     );
     expect(
-      () => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: "delegated" as never })]))
+      () => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: "delegated" })]))
     ).toThrow(RouteAccessManifestError);
-    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: ["nope" as never] })]))).toThrow(
+    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: ["nope"] })]))).toThrow(
       RouteAccessManifestError
     );
     expect(() => createManifestAccessBoundary({ manifest: manifestOf([rule("GET /api/x#2")]) })).toThrow(
@@ -634,26 +634,26 @@ describe("runGuard", () => {
 
   it("continues when the guard calls next, even after it has returned", async () => {
     const res = response();
-    const allowed = runGuard((_req, _res, next) => void setTimeout(next, 5), {} as never, res as never);
+    const allowed = runGuard((_req, _res, next) => void setTimeout(next, 5), {}, res);
     await expect(allowed).resolves.toBe(true);
   });
 
   it("reports a refusal when the guard ends the response without calling next", async () => {
     const res = response();
-    const refused = runGuard(() => void setTimeout(() => res.emit("finish"), 5), {} as never, res as never);
+    const refused = runGuard(() => void setTimeout(() => res.emit("finish"), 5), {}, res);
     await expect(refused).resolves.toBe(false);
   });
 
   it("rejects when the guard passes an error or throws", async () => {
     const failure = new Error("guard failed");
-    await expect(runGuard((_req, _res, next) => next(failure), {} as never, response() as never)).rejects.toBe(failure);
+    await expect(runGuard((_req, _res, next) => next(failure), {}, response())).rejects.toBe(failure);
     await expect(
       runGuard(
         () => {
           throw failure;
         },
-        {} as never,
-        response() as never
+        {},
+        response()
       )
     ).rejects.toBe(failure);
   });

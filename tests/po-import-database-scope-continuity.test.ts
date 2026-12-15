@@ -14,14 +14,14 @@ function requestWithSession(userId: string | undefined, companyId: number | unde
       userId,
       currentCompanyId: companyId,
     },
-  } as unknown as Request;
+  } as Request;
 }
 
 function responseStub(): Response {
   const res = {
     status: vi.fn(),
     json: vi.fn(),
-  } as unknown as Response;
+  } as Response;
   vi.mocked(res.status).mockReturnValue(res);
   vi.mocked(res.json).mockReturnValue(res);
   return res;

@@ -28,9 +28,9 @@ describe("location monthly sales projection", () => {
 
     const columns = buildLocationMonthlyExportColumns(false);
     const byHeader = new Map(columns.map((column) => [column.header, column]));
-    expect(byHeader.get("Stock Out Sold Qty")?.value(displayed as never)).toBe(2);
-    expect(byHeader.get("Stock Out Selling Price")?.value(displayed as never)).toBe(140);
-    expect(byHeader.get("Stock Out Sales Value")?.value(displayed as never)).toBe(280);
+    expect(byHeader.get("Stock Out Sold Qty")?.value(displayed)).toBe(2);
+    expect(byHeader.get("Stock Out Selling Price")?.value(displayed)).toBe(140);
+    expect(byHeader.get("Stock Out Sales Value")?.value(displayed)).toBe(280);
   });
 
   it("changes the picker and header scope at every authorization/report boundary", () => {

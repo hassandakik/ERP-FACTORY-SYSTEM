@@ -143,7 +143,7 @@ describe("PC offline ledger account edits: in the cloud", () => {
       "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
     );
     expect(() =>
-      editEnvelope(1, { deletedAt: { before: null, after: "x" } } as unknown as Phase9LedgerAccountChanges)
+      editEnvelope(1, { deletedAt: { before: null, after: "x" } } as Phase9LedgerAccountChanges)
     ).toThrow("PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID");
   });
 });
@@ -188,12 +188,12 @@ describe("PC offline ledger account edits: on the PC", () => {
       openingBalanceCurrency: null,
       openingBalanceHistoricalRate: null,
       openingBalanceBaseAmount: null,
-    } as unknown as schema.LedgerAccount;
+    } as schema.LedgerAccount;
     const actor = { userId: "u", username: "pc.clerk" };
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const run = (after: schema.LedgerAccount) =>
-        pcDb.transaction((t) => capturePcLedgerAccountUpdateTx(t as unknown as DbTransaction, before, after, actor));
+        pcDb.transaction((t) => capturePcLedgerAccountUpdateTx(t as DbTransaction, before, after, actor));
       await run({ ...before, name: "Fuel and oil", openingBalance: "12.5", openingBalanceSide: "Dr" });
       await run({ ...before });
       const { rows } = await local.query("SELECT kind, local_ref, envelope FROM pc_local.outbox");

@@ -121,6 +121,8 @@ export function useContainerSpViewControls({
   // Normalize regular containers (from PO Import) to same shape
   const erpNormalized: SpContainerRowView[] = allContainers.map((c) => {
     const sup = suppliers.find((s) => s.id === c.supplierId);
+    // Older supplier payloads carried `name` instead of `legalName`.
+    const legacySupplierName = sup && "name" in sup ? sup.name : undefined;
     const isOffloaded = c.status === "OFFLOADED";
     return {
       _key: `erp-${c.id}`,
@@ -128,48 +130,7 @@ export function useContainerSpViewControls({
       _source: "erp",
       displayName: c.containerNumber,
       subName: null,
-      supplierName:
-        (
-          sup as unknown as (
-            | {
-                id: number;
-                code: string;
-                legalName: string;
-                phone: string | null;
-                openingBalance: string | null;
-                active: boolean;
-                deletedAt: Date | null;
-                createdAt: Date;
-                email: string;
-                address: string | null;
-                taxId: string | null;
-                paymentTerms: string | null;
-                stockGroupId: number | null;
-              }
-            | undefined
-          ) & { legalName: unknown }
-        )?.legalName ??
-        (
-          sup as unknown as (
-            | {
-                id: number;
-                code: string;
-                legalName: string;
-                phone: string | null;
-                openingBalance: string | null;
-                active: boolean;
-                deletedAt: Date | null;
-                createdAt: Date;
-                email: string;
-                address: string | null;
-                taxId: string | null;
-                paymentTerms: string | null;
-                stockGroupId: number | null;
-              }
-            | undefined
-          ) & { name: unknown }
-        )?.name ??
-        "",
+      supplierName: sup?.legalName ?? (typeof legacySupplierName === "string" ? legacySupplierName : undefined) ?? "",
       status: c.status,
       statusLabel: isOffloaded ? "Offloaded" : c.status === "OTW" ? "On The Way" : c.status,
       statusOffloaded: isOffloaded,

@@ -185,7 +185,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
     const first = computeReplayFingerprint(
       7,
       [9, 2, 9],
-      preview as never,
+      preview,
       { includeCompletedBatches: true, includeFinalizedBales: false },
       scope
     );
@@ -199,7 +199,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
     const second = computeReplayFingerprint(
       7,
       [2, 9],
-      reorderedPreview as never,
+      reorderedPreview,
       { includeCompletedBatches: true, includeFinalizedBales: false },
       { ...scope, supplierIds: [2, 9], sourceIdsToUpdate: [11, 22] }
     );
@@ -214,7 +214,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
     const changed = computeReplayFingerprint(
       7,
       [2, 9],
-      changedPreview as never,
+      changedPreview,
       { includeCompletedBatches: true, includeFinalizedBales: false },
       scope
     );
@@ -230,7 +230,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         selectedSupplierIds: new Set<number>(),
         includeCompletedBatches: false,
         includeFinalizedBales: false,
-        executor: executor as never,
+        executor: executor,
       })
     ).resolves.toEqual({
       supplierIds: [],

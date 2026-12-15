@@ -93,7 +93,7 @@ describe("stock movement and location voucher column values", () => {
   });
 
   it("reads drill-down rows, zeroing outward price on a no-value sale", () => {
-    expect(read(stockMovementDrillFields, stockMovementDrillValues, {} as never)).toMatchObject({
+    expect(read(stockMovementDrillFields, stockMovementDrillValues, {})).toMatchObject({
       date: null,
       particulars: "",
       type: "",
@@ -109,7 +109,7 @@ describe("stock movement and location voucher column values", () => {
       outwardValue: 15,
       saleValue: 0,
     };
-    expect(read(stockMovementDrillFields, stockMovementDrillValues, row as never)).toMatchObject({
+    expect(read(stockMovementDrillFields, stockMovementDrillValues, row)).toMatchObject({
       date: "2026-12-01",
       particulars: "Sale",
       type: "Sales",
@@ -117,7 +117,7 @@ describe("stock movement and location voucher column values", () => {
       outwardRate: "0",
       outwardValue: "0",
     });
-    expect(read(stockMovementDrillFields, stockMovementDrillValues, { ...row, saleValue: 15 } as never)).toMatchObject({
+    expect(read(stockMovementDrillFields, stockMovementDrillValues, { ...row, saleValue: 15 })).toMatchObject({
       outwardRate: "5",
       outwardValue: "15",
     });
@@ -137,12 +137,12 @@ describe("stock movement and location voucher column values", () => {
         isPOS: true,
         posSellingRate: 3,
         posSellingValue: 6,
-      } as never)
+      })
     ).toMatchObject({ date: "2026-12-01", outwardRate: "3", outwardValue: "6" });
     expect(
-      read(locationVoucherFields, locationVoucherValues, { ...base, isPOS: true, posSellingRate: 0 } as never)
+      read(locationVoucherFields, locationVoucherValues, { ...base, isPOS: true, posSellingRate: 0 })
     ).toMatchObject({ outwardRate: "2", outwardValue: "4" });
-    expect(read(locationVoucherFields, locationVoucherValues, {} as never)).toMatchObject({
+    expect(read(locationVoucherFields, locationVoucherValues, {})).toMatchObject({
       date: null,
       particulars: null,
       type: null,

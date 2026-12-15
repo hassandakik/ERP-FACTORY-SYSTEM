@@ -12,7 +12,7 @@ let installed = false;
 let hungCleanupInFlight = false;
 
 function unrefTimer(timer: ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>): void {
-  (timer as unknown as { unref?: () => void }).unref?.();
+  timer.unref?.();
 }
 
 export function runPostStartupJobs(): void {

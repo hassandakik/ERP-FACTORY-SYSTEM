@@ -71,7 +71,7 @@ function fakeDeps() {
       }),
     },
   };
-  return { capture, freeze, transaction, deps: deps as unknown as Deps };
+  return { capture, freeze, transaction, deps: deps as Deps };
 }
 
 describe("compact Properties verification conflict classification", () => {

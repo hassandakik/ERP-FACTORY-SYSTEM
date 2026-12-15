@@ -169,7 +169,7 @@ describe("post-offload reconciliation positive path", () => {
       historicalReplay: {
         status: "applied",
         reason: null,
-      } as never,
+      },
     });
 
     expect(result).toMatchObject({

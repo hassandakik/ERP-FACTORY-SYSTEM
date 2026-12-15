@@ -179,7 +179,7 @@ describe("date helpers", () => {
 
 describe("upsertRecurringJournalFromVoucher", () => {
   const upsert = (over: Row = {}) =>
-    upsertRecurringJournalFromVoucher({ companyId: 3, sourceVoucherId: 40, userId: "u1", ...over } as never);
+    upsertRecurringJournalFromVoucher({ companyId: 3, sourceVoucherId: 40, userId: "u1", ...over });
 
   it("creates a monthly month-end template from a posted balanced journal", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -454,7 +454,7 @@ describe("runRecurringJournal early exits and failures", () => {
       nextRunDate: "2026-10-31",
       endDate: null,
       ...over,
-    }) as never;
+    });
   const idle = { posted: false, replayed: false, voucherId: null, scheduledFor: "2026-10-31" };
 
   it("does nothing for a missing, paused, rescheduled or future recurrence", async () => {

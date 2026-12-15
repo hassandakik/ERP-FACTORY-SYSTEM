@@ -1,5 +1,3 @@
-import type { Request } from "express";
-
 const AUTH_KEY = /user|role|permission|access|\bcan|can[A-Z_]|company|factory|location|station|account|credential/i;
 
 type AuthorizationValue =
@@ -38,6 +36,12 @@ function authorizationFields(source: unknown): Record<string, AuthorizationValue
   return Object.fromEntries(entries);
 }
 
+/** The parts of a request whose authorization fields are snapshotted. */
+export interface ReplayAuthorizationRequest {
+  session?: { userId?: unknown; currentRole?: unknown } | null;
+  user?: { id?: unknown; role?: unknown } | null;
+}
+
 /**
  * Snapshot only fields that can affect authorization. Volatile cookie/timestamp
  * data is intentionally excluded so an ordinary session touch does not break a
@@ -45,7 +49,7 @@ function authorizationFields(source: unknown): Record<string, AuthorizationValue
  * Structured permission/access collections are preserved because a revoked
  * action permission must invalidate a previously stored replay result.
  */
-export function replayAuthorizationContext(req: Request): Record<string, unknown> {
+export function replayAuthorizationContext(req: ReplayAuthorizationRequest): Record<string, unknown> {
   return {
     userId: req.session?.userId ?? req.user?.id ?? null,
     role: req.session?.currentRole ?? req.user?.role ?? null,

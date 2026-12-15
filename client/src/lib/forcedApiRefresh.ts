@@ -1,5 +1,12 @@
 import "./liveQueryRuntimePolicy";
 
+declare global {
+  interface Window {
+    __forcedApiRefreshInstalled?: boolean;
+  }
+}
+
+
 const MANUAL_REFRESH_WINDOW_MS = 500;
 let manualRefreshUntil = 0;
 
@@ -61,9 +68,8 @@ export function forcedRefreshRequestInit(input: RequestInfo | URL, init?: Reques
 
 export function installForcedApiRefresh(): void {
   if (typeof window === "undefined" || typeof document === "undefined" || typeof window.fetch !== "function") return;
-  const state = window as unknown as Window & typeof globalThis & { __forcedApiRefreshInstalled?: boolean };
-  if (state.__forcedApiRefreshInstalled) return;
-  state.__forcedApiRefreshInstalled = true;
+  if (window.__forcedApiRefreshInstalled) return;
+  window.__forcedApiRefreshInstalled = true;
 
   document.addEventListener(
     "click",

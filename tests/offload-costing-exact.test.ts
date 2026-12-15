@@ -42,7 +42,7 @@ describe("computeOffloadCosting exact amounts", () => {
       ctx({
         declaredKg: "3",
         dReceivedKg: new Decimal(3),
-        commission: { personName: "Agent", commissionRate: "0.1", commissionType: "PER_KG" } as never,
+        commission: { personName: "Agent", commissionRate: "0.1", commissionType: "PER_KG" },
       })
     );
     expect(result.ok).toBe(true);

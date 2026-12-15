@@ -94,7 +94,7 @@ async function apply(
   const allowNegative = context.overrideConflicts.includes(PHASE9_STOCK_NEGATIVE_CONFLICT);
   let created;
   try {
-    created = await createStockTransferTx(drizzle(client as PoolClient) as unknown as DbTransaction, {
+    created = await createStockTransferTx(drizzle(client as PoolClient), {
       companyId,
       requestId: event.operationId,
       items: p.items,

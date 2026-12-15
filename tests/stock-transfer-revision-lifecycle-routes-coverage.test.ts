@@ -10,6 +10,7 @@
  * status and history cannot be patched or deleted; reads are company-scoped.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Express } from "express";
 
 import { registerImmutableStockTransferRevisionRoutes } from "../server/routes/vouchers/immutableStockTransferRevisionRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -201,21 +202,20 @@ describe("revision reads and review refusals", () => {
 type Handler = (req: unknown, res: unknown, next?: () => void) => Promise<unknown> | unknown;
 const handlers = new Map<string, Handler>();
 const validators = new Map<string, Handler>();
-registerImmutableStockTransferRevisionRoutes(
-  new Proxy(
-    {},
-    {
-      get:
-        (_target, method: string) =>
-        (path: string, ...chain: Handler[]) => {
-          const key = `${method.toUpperCase()} ${path}`;
-          handlers.set(key, chain[chain.length - 1]);
-          const validator = chain.find((fn) => fn.name === "validateRequest");
-          if (validator) validators.set(key, validator);
-        },
-    }
-  ) as never
-);
+function recordRoute(method: string) {
+  return (path: string, ...chain: Handler[]) => {
+    const key = `${method} ${path}`;
+    handlers.set(key, chain[chain.length - 1]);
+    const validator = chain.find((fn) => fn.name === "validateRequest");
+    if (validator) validators.set(key, validator);
+  };
+}
+registerImmutableStockTransferRevisionRoutes({
+  get: recordRoute("GET"),
+  post: recordRoute("POST"),
+  patch: recordRoute("PATCH"),
+  delete: recordRoute("DELETE"),
+} as Express);
 
 async function direct(route: string, params: Record<string, string>, session: Record<string, unknown>, body = {}) {
   let status = 200;

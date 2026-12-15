@@ -225,7 +225,7 @@ describe("route access gate rejects broken manifests", () => {
       (rule.roles as { company: { deny?: string[]; allow?: string[] } }).company = {
         deny: ["Superuser"],
         reason: "operational-task",
-      } as never;
+      };
     });
     expect(unknown.join("\n")).toMatch(/unknown role "Superuser"/);
   });
@@ -256,7 +256,7 @@ describe("route access gate rejects broken manifests", () => {
     });
     expect(missing.join("\n")).toMatch(/must declare policy privileged-maintenance/);
     const unknown = problemsAfter((copy) => {
-      copy.routes[300].policies = ["trust-me" as never];
+      copy.routes[300].policies = ["trust-me"];
     });
     expect(unknown.join("\n")).toMatch(/unknown policy "trust-me"/);
   });

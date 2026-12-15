@@ -44,7 +44,7 @@ describe("location monthly summary", () => {
       get: (_path: string, _auth: unknown, h: typeof handler) => {
         handler = h;
       },
-    } as never);
+    });
     let body: { monthlyData: Array<Record<string, number>> } | undefined;
     const res = {
       status: () => res,
@@ -67,7 +67,7 @@ describe("location monthly summary", () => {
       get: (_path: string, _auth: unknown, h: typeof handler) => {
         handler = h;
       },
-    } as never);
+    });
     let status = 200;
     let body: unknown;
     const res = {

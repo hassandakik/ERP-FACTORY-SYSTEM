@@ -53,7 +53,7 @@ describe("location inventory export", () => {
       get: (_path: string, _auth: unknown, h2: typeof handler) => {
         handler = h2;
       },
-    } as never);
+    });
     h.d = {
       products: [{ id: 1, categoryId: 1, productionPrice: "10" }],
       bales: [

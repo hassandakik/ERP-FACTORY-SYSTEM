@@ -16,11 +16,11 @@ export async function readManagementLockState(
   companyId: number,
   executor: DatabaseOrTransaction = db
 ): Promise<ManagementLockEvent | null> {
-  const result = await executor.execute(sql`
+  const result = await executor.execute<ManagementLockEvent>(sql`
     SELECT revision,locked_through::text AS "lockedThrough",baseline,
       snapshot_hash AS "snapshotHash",actor_id AS "actorId",reason,created_at::text AS "createdAt"
     FROM public.erp_management_period_events WHERE company_id=${companyId}
     ORDER BY revision DESC LIMIT 1
   `);
-  return (result.rows[0] as unknown as ManagementLockEvent | undefined) ?? null;
+  return result.rows[0] ?? null;
 }

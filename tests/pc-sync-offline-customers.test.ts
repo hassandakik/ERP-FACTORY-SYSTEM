@@ -385,8 +385,8 @@ describe("PC offline customers: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = await pcDb.transaction(async (tx) => {
-        const row = await createCustomerTx(tx as unknown as DbTransaction, 7, { legalName: "Chanda Stores" }, actor);
-        await capturePcCustomerCreateTx(tx as unknown as DbTransaction, row, { legalName: "Chanda Stores" }, actor);
+        const row = await createCustomerTx(tx as DbTransaction, 7, { legalName: "Chanda Stores" }, actor);
+        await capturePcCustomerCreateTx(tx as DbTransaction, row, { legalName: "Chanda Stores" }, actor);
         return row;
       });
       expect(created.id).toBeGreaterThanOrEqual(1_000_000_000);
@@ -406,8 +406,8 @@ describe("PC offline customers: on the PC", () => {
       await expect(
         pcDb.transaction(async (tx) => {
           const input = { legalName: "Negative Opening", openingBalance: "-5" };
-          const row = await createCustomerTx(tx as unknown as DbTransaction, 7, input, actor);
-          await capturePcCustomerCreateTx(tx as unknown as DbTransaction, row, input, actor);
+          const row = await createCustomerTx(tx as DbTransaction, 7, input, actor);
+          await capturePcCustomerCreateTx(tx as DbTransaction, row, input, actor);
         })
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
       const kept = await local.query("SELECT 1 FROM customers WHERE legal_name = 'Negative Opening'");
@@ -434,7 +434,7 @@ describe("PC offline customers: on the PC", () => {
     const credit = await add("pending", { isCreditSale: true, paymentAccountId: envelope.localLedgerAccountId });
     const unrelated = await add("pending", { entries: [{ customerId: 42 }], localVoucherId: envelope.localCustomerId });
 
-    const result = await resolveConflict(local, null as never, held, "discard");
+    const result = await resolveConflict(local, null, held, "discard");
     expect(result).toEqual({ discarded: true, dependentsRefused: 2 });
     const { rows } = await local.query("SELECT operation_id, status, code FROM pc_local.outbox");
     const byId = new Map(rows.map((r) => [r.operation_id, [r.status, r.code]]));
@@ -474,7 +474,7 @@ describe("PC offline customers: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 7 };
+        (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 7 };
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

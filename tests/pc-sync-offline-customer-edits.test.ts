@@ -202,7 +202,7 @@ describe("PC offline customer edits: in the cloud", () => {
     expect(() =>
       editEnvelope(5, {
         openingBalance: { before: "0", after: "10" },
-      } as unknown as Phase9CustomerUpdateEvidence["changes"])
+      } as Phase9CustomerUpdateEvidence["changes"])
     ).toThrow("PHASE9_CUSTOMER_UPDATE_EVIDENCE_INVALID");
     const envelope = editEnvelope(5, { phone: { before: null, after: "1" } });
     const res = await agent.post("/api/offline/browser-sync/operations").send({
@@ -247,13 +247,13 @@ describe("PC offline customer edits: on the PC", () => {
     const actor = { userId: "pc-user", username: "pc.clerk" };
     // A customer the PC copied from the cloud (a cloud id).
     const customer = await pcDb.transaction((tx) =>
-      createCustomerTx(tx as unknown as DbTransaction, 7, { legalName: "Copied Customer", phone: "0977 1" }, actor)
+      createCustomerTx(tx as DbTransaction, 7, { legalName: "Copied Customer", phone: "0977 1" }, actor)
     );
     await local.query("DELETE FROM pc_local.outbox");
     const edit = (patch: Record<string, unknown>) =>
       pcDb.transaction(async (tx) => {
-        const { before, row } = await updateCustomerTx(tx as unknown as DbTransaction, customer.id, 7, patch, actor);
-        await capturePcCustomerUpdateTx(tx as unknown as DbTransaction, before, row, patch, actor);
+        const { before, row } = await updateCustomerTx(tx as DbTransaction, customer.id, 7, patch, actor);
+        await capturePcCustomerUpdateTx(tx as DbTransaction, before, row, patch, actor);
       });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {

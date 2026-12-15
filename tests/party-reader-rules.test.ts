@@ -56,7 +56,7 @@ const fakeApp = new Proxy(
         if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
       },
   }
-) as never;
+);
 
 async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
@@ -454,7 +454,7 @@ describe("supplier rules", () => {
     vi.mocked(getVoucherEntriesBySupplierBatched).mockResolvedValueOnce([
       { debitAmount: "60.00", creditAmount: "20.00" },
       { debitAmount: "0", creditAmount: "100.00" },
-    ] as never);
+    ]);
     const result = await getSupplierBalanceForContext(
       { id: supplierDrOpening, companyId: erpCompanyId, openingBalance: "0", openingBalanceSide: null },
       erpCompanyId
@@ -480,8 +480,8 @@ describe("/api/accounts/all period", () => {
       {
         query: { startDate: "2026-09-04", endDate: "2026-09-30" },
         headers: { "x-client-date": "2026-10-08" },
-      } as never,
-      res as never,
+      },
+      res,
       erpCompanyId
     );
     const cashRow = body.accounts.find((a) => a.accountId === cash && a.type === "ledger");

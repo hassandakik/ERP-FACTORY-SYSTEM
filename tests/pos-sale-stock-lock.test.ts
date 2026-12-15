@@ -36,7 +36,7 @@ function sale(world: FactoryWorld, stockItemId: number, saleQty: number, canSell
         saleQty,
         newQty: 1 - saleQty,
         currentRate: 2,
-      } as never,
+      },
       canSellNegativeStock,
       world.companyId
     )

@@ -37,7 +37,7 @@ async function digest(kind: PartyKind, id: number) {
   try {
     await client.query("BEGIN");
     const value = await phase9PartySnapshotTx(
-      drizzle(client, { schema }) as unknown as DbTransaction,
+      drizzle(client, { schema }) as DbTransaction,
       kind,
       ctx.companyId,
       id
@@ -231,7 +231,7 @@ describe("PC offline customer and supplier deletes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const expected = await pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+        const tx = t as DbTransaction;
         const seen = await pcPartyDeleteSnapshotTx(tx, "supplier", 7, 81);
         await capturePcPartyDeleteTx(tx, "supplier", {
           companyId: 7,
@@ -246,7 +246,7 @@ describe("PC offline customer and supplier deletes: on the PC", () => {
       expect(rows[0]).toMatchObject({ kind: "supplier.delete.v1", local_ref: 81 });
       expect(rows[0].envelope).toMatchObject({ supplierId: 81, beforeSha256: expected });
       await expect(
-        pcDb.transaction((t) => pcPartyDeleteSnapshotTx(t as unknown as DbTransaction, "customer", 7, 999))
+        pcDb.transaction((t) => pcPartyDeleteSnapshotTx(t as DbTransaction, "customer", 7, 999))
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;

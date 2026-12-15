@@ -82,7 +82,7 @@ function fakeScan(scan: () => Promise<unknown>) {
     },
     release: () => undefined,
   };
-  return vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);
+  return vi.spyOn(pool, "connect").mockImplementation(async () => client);
 }
 
 /** One company with `count` requested batches that each carry a DONE event. */

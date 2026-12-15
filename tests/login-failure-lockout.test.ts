@@ -64,7 +64,7 @@ describe("verifyLoginPassword", () => {
     const compare = vi.fn(async () => true);
     expect(await verifyLoginPassword("guess", undefined, compare)).toBe(false);
     expect(compare).toHaveBeenCalledTimes(1);
-    const [password, hash] = compare.mock.calls[0] as unknown as [string, string];
+    const [password, hash] = compare.mock.calls[0] as [string, string];
     expect(password).toBe("guess");
     expect(hash).toMatch(/^\$2[aby]\$12\$/);
   });

@@ -43,7 +43,7 @@ const fixture = () => ({
   stockMovements: [{ quantity: "10" }],
 });
 type TestData = ReturnType<typeof fixture>;
-const scope = (data: TestData) => buildPropertiesOtwScopedReview(data as unknown as CutoverBaseline["data"]);
+const scope = (data: TestData) => buildPropertiesOtwScopedReview(data as CutoverBaseline["data"]);
 
 describe("read-only Properties OTW scope evidence", () => {
   it("does not expire a scoped review for an unrelated Factory stock posting or account", () => {

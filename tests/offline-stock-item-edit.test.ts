@@ -61,7 +61,7 @@ function editEvent(sequence: number, changes: Phase9StockItemChange[]): Phase9St
     payloadSha256: hashEvidence(payload),
   };
   validatePhase9Event("stock", event);
-  return event as unknown as Phase9StockItemEditEvent;
+  return event as Phase9StockItemEditEvent;
 }
 
 async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -188,7 +188,7 @@ describe("Phase 9 offline stock-item edits on the factory LAN server", () => {
     };
     validatePhase9Event("stock", event);
     await inRolledBackTx(async (client) => {
-      expect(await replay(client, event as unknown as Phase9StockItemEditEvent)).toMatchObject({
+      expect(await replay(client, event as Phase9StockItemEditEvent)).toMatchObject({
         outcome: "already-present",
       });
     });

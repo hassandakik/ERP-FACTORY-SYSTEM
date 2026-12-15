@@ -64,7 +64,9 @@ vi.mock("../server/services/accounting/balances/customerLedgerStatement", () => 
 vi.mock("../server/services/factory/heldUnfinalizedCustomerCharges", () => ({
   projectCustomerStatementLines: harness.projectCustomerStatementLines,
 }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/lib/bufferCompatibility", () => ({ toArrayBuffer: (value: unknown) => value }));
 vi.mock("fs", () => ({ default: { existsSync: () => false } }));
@@ -142,20 +144,14 @@ vi.mock("@shared/schema", () => ({
   },
 }));
 
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
-import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
-type Handler = (req: Request, res: ResponseHarness) => unknown;
+const app = appWithRoutes(registerAccountStatementRoutes);
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = recordingExpressApp<Handler>((method, path, handlers) => {
-    const handler = handlers.at(-1);
-    if (handler) routes.set(`${method} ${path}`, handler);
-  });
-  registerAccountStatementRoutes(app);
-  return routes;
+async function invoke(key: string, req: Request, res: ResponseHarness) {
+  await routeHandler(app, key)(req, res as Response, vi.fn());
 }
 
 function request(overrides: Record<string, unknown> = {}) {
@@ -164,12 +160,12 @@ function request(overrides: Record<string, unknown> = {}) {
 
 interface ResponseHarness {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status: (code: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
-  setHeader: (name: string, value: unknown) => unknown;
+  setHeader: (name: string, value: string | number | readonly string[]) => unknown;
   end: (body?: unknown) => ResponseHarness;
-  headers: Map<string, unknown>;
+  headers?: Map<string, unknown>;
 }
 
 function responseHarness() {
@@ -185,7 +181,7 @@ function responseHarness() {
       res.body = body;
       return res;
     }),
-    setHeader: vi.fn((name: string, value: unknown) => headers.set(name, value)),
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => headers.set(name, value)),
     end: vi.fn((body?: unknown) => {
       res.body = body;
       return res;
@@ -196,8 +192,6 @@ function responseHarness() {
 }
 
 describe("account statement route behavior", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -210,7 +204,8 @@ describe("account statement route behavior", () => {
   it("returns recoverable deleted vouchers for a supported account type", async () => {
     harness.selectResults.push([{ id: 90, voucherNumber: "PAY-90", voucherType: "Payment", deletedAt: new Date() }]);
     const res = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/deleted-vouchers")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/deleted-vouchers",
       request({ params: { type: "ledger", id: "12" } }),
       res
     );
@@ -219,7 +214,8 @@ describe("account statement route behavior", () => {
 
   it("returns no deleted vouchers for unsupported account types without querying", async () => {
     const res = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/deleted-vouchers")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/deleted-vouchers",
       request({ params: { type: "mystery", id: "12" } }),
       res
     );
@@ -234,7 +230,8 @@ describe("account statement route behavior", () => {
   it("opens a supplier at the balance engine's period opening, Cr positive", async () => {
     harness.getPartyBalance.mockResolvedValue({ opening: "-125.00" });
     const parent = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "supplier", id: "8" }, query: { endDate: "2026-08-01" } }),
       parent
     );
@@ -257,7 +254,8 @@ describe("account statement route behavior", () => {
     harness.selectResults.push([{ id: 3 }]);
     harness.getPartyBalance.mockResolvedValue({ opening: "-30.00" });
     const res = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "bank", id: "3" }, query: { endDate: "2026-08-01" } }),
       res
     );
@@ -274,14 +272,16 @@ describe("account statement route behavior", () => {
     harness.selectResults.push([{ id: 3 }]);
     harness.getPartyBalance.mockResolvedValue({ opening: "0.30" });
     const res = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "bank", id: "3" }, query: { endDate: "2026-08-01" } }),
       res
     );
     expect(res.body).toEqual({ balance: 0.3 });
     harness.selectResults.push([]);
     const missing = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "bank", id: "99" }, query: { endDate: "2026-08-01" } }),
       missing
     );
@@ -299,7 +299,8 @@ describe("account statement route behavior", () => {
     // Held pre-finalization charges booked before the period leave the opening (#2415).
     harness.projectCustomerStatementLines.mockResolvedValue({ rows: [], heldBefore: "25.00" });
     const res = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "ledger", id: "12" }, query: { endDate: "2026-08-01" } }),
       res
     );
@@ -315,7 +316,8 @@ describe("account statement route behavior", () => {
 
   it("rejects unknown account types and invalid identifiers", async () => {
     const unknown = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "mystery", id: "4" } }),
       unknown
     );
@@ -323,7 +325,8 @@ describe("account statement route behavior", () => {
     expect(unknown.body).toEqual({ message: "Unknown account type" });
 
     const invalid = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "ledger", id: "bad" } }),
       invalid
     );
@@ -332,7 +335,8 @@ describe("account statement route behavior", () => {
 
   it("rejects repeated query values at account statement boundaries", async () => {
     const prePeriod = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/pre-period-balance")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/pre-period-balance",
       request({ params: { type: "bank", id: "3" }, query: { endDate: ["2026-08-01", "2026-08-02"] } }),
       prePeriod
     );
@@ -340,7 +344,8 @@ describe("account statement route behavior", () => {
     expect(harness.db.select).not.toHaveBeenCalled();
 
     const pdf = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/statement-pdf")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/statement-pdf",
       request({ params: { type: "supplier", id: "8" }, query: { startDate: ["2026-08-01"] } }),
       pdf
     );
@@ -348,14 +353,15 @@ describe("account statement route behavior", () => {
     expect(harness.generateAccountStatementPdf).not.toHaveBeenCalled();
 
     const excel = responseHarness();
-    await routes.get("GET /api/accounts/statement/export-excel")!(request({ query: { accountId: ["8", "9"] } }), excel);
+    await invoke("GET /api/accounts/statement/export-excel", request({ query: { accountId: ["8", "9"] } }), excel);
     expect(excel.statusCode).toBe(400);
   });
 
   it("generates a statement PDF with a sanitized human-readable filename", async () => {
     harness.selectResults.push([{ name: "Supplier / Alpha" }]);
     const res = responseHarness();
-    await routes.get("GET /api/accounts/:type/:id/statement-pdf")!(
+    await invoke(
+      "GET /api/accounts/:type/:id/statement-pdf",
       request({
         params: { type: "supplier", id: "8" },
         query: { startDate: "2026-08-01", endDate: "2026-08-12", lang: "fr" },
@@ -371,8 +377,8 @@ describe("account statement route behavior", () => {
       endDate: "2026-08-12",
       lang: "fr",
     });
-    expect(res.headers.get("Content-Type")).toBe("application/pdf");
-    expect(res.headers.get("Content-Disposition")).toBe("attachment; filename=statement_Supplier___Alpha.pdf");
+    expect(res.headers?.get("Content-Type")).toBe("application/pdf");
+    expect(res.headers?.get("Content-Disposition")).toBe("attachment; filename=statement_Supplier___Alpha.pdf");
     expect(res.body).toEqual(Buffer.from("%PDF-1.4\npdf-statement"));
   });
 });

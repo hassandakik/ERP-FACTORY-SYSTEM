@@ -208,7 +208,7 @@ describe("message helpers", () => {
     expect(t.resolveEvent({ event: "  Export Finished! " })).toBe("export_finished_");
     expect(t.resolveEvent({ module: "operational_events", code: "DB Slow" })).toBe("operational.db_slow");
     expect(t.resolveEvent({ module: "Exports", action: "Run Now", event: "  " })).toBe("exports.run_now");
-    expect(t.resolveEvent({ module: " ", action: 3 as never })).toBeUndefined();
+    expect(t.resolveEvent({ module: " ", action: 3 })).toBeUndefined();
   });
 
   it("demotes routine noise to debug but never security events", async () => {

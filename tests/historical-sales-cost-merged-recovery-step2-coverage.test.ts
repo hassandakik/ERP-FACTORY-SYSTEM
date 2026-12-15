@@ -117,9 +117,9 @@ function run(input: Hrr1Input) {
   const blocks: Array<{ code: string; detail: string }> = [];
   const checks: RepairCheck[] = [];
   const result = splitRecoveredMergeOpenings({
-    hrr1: hrr1 as never,
+    hrr1: hrr1,
     priorCostMemoryRateHints: new Map(),
-    input: { companyId: 1 } as never,
+    input: { companyId: 1 },
     sourceItemId: SOURCE,
     allMovements: [...(input.sourcePre ?? []), ...(input.keptPost ?? [])],
     blockSourceKeys: (_source, code, detail) => blocks.push({ code, detail }),

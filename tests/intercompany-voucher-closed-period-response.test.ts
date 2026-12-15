@@ -22,7 +22,7 @@ function recordingResponse() {
       sent.body = body;
       return res;
     }),
-  } as unknown as Response;
+  } as Response;
   return { res, sent };
 }
 

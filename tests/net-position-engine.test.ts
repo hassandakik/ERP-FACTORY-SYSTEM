@@ -61,7 +61,7 @@ const fakeApp = new Proxy(
         if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
       },
   }
-) as never;
+);
 
 interface NetPositionAccount {
   id?: number;

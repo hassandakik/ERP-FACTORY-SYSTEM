@@ -39,7 +39,7 @@ export async function reconcilePostOffloadMutation(params: {
     username = null,
     historicalReplay = null,
   } = params;
-  const client = (await pool.connect()) as unknown as ReconciliationQueryClient & { release(): void };
+  const client: ReconciliationQueryClient & { release(): void } = await pool.connect();
   let transactionStarted = false;
 
   const accountingIssues: string[] = [];

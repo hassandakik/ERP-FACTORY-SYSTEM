@@ -109,7 +109,7 @@ function refusal(error: unknown): never {
 async function apply(client: Queryable, event: Phase9CreditNoteEditEvent, context: Context): Promise<Result> {
   const p = event.payload;
   const voucherId = await cloudVoucherId(client, context.siteId, event.companyId, p.voucherRef);
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
   const current = await phase9VoucherSnapshotTx(tx, event.companyId, voucherId, NOTE_TYPES);
   const row = await noteRow(client, event.companyId, voucherId);
   if (current === null || !row || row.deletedAt !== null) {

@@ -221,7 +221,7 @@ function normalize(value: unknown): unknown {
 async function excelFigures(companyId: number, toDate: string | null) {
   const { res } = fakeRes();
   const req = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {} };
-  const figures = await computeNetPositionFigures(req as never, res as never);
+  const figures = await computeNetPositionFigures(req, res);
   if (figures.done) throw new Error("excel figures stopped early");
   const { parties: _parties, companyId: _id, ...rest } = figures;
   return rest;
@@ -235,7 +235,7 @@ function liveHandler() {
       if (path === "/api/stats/net-profit") handler = handlers.at(-1);
     },
   };
-  registerStatsNetProfitRoutes(app as never);
+  registerStatsNetProfitRoutes(app);
   if (!handler) throw new Error("net-profit route not registered");
   return handler;
 }
@@ -276,7 +276,7 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
             expect(live.onUs).toMatchObject({ total: liabilities });
             expect(live.netPosition).toBe(1215.65);
             expect(excel).toMatchObject({ forUsTotal: assets, onUsTotal: liabilities, equityContribution: 0 });
-            const sides = live as unknown as { forUs: { accounts: unknown[] }; onUs: { accounts: unknown[] } };
+            const sides = live as { forUs: { accounts: unknown[] }; onUs: { accounts: unknown[] } };
             expect(normalize(excel.forUsAccounts)).toEqual(normalize(sides.forUs.accounts));
             expect(normalize(excel.onUsAccounts)).toEqual(normalize(sides.onUs.accounts));
             if (date) {

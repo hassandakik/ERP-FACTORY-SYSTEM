@@ -9,14 +9,14 @@
  * derived from the report under test.
  */
 import fs from "node:fs";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 
 import { sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+import { appWithRoutes, routeChains } from "./helpers/routeCapture";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { registerEmployeeAttendanceRoutes } from "../server/routes/factory/employee-pos/employeeAttendanceRoutes";
 
@@ -47,14 +47,22 @@ type Report = {
 
 type PayrollBreakdown = { companyId: number; asOf: string; employees: Array<{ balance: number }> };
 
-const { app, routes } = createRouteRecorderApp();
-registerEmployeeNetPositionRoutes(app);
-registerEmployeeAttendanceRoutes(app);
-const handlers = new Map([...routes].map(([key, chain]) => [key.replace(/^GET /, ""), chain.at(-1)!]));
+const app = appWithRoutes((target) => {
+  registerEmployeeNetPositionRoutes(target);
+  registerEmployeeAttendanceRoutes(target);
+});
+const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replace(/^GET /, ""), chain.at(-1)]));
+
+interface CallResponse {
+  statusCode: number;
+  body?: unknown;
+  status(code: number): CallResponse;
+  json(body: unknown): CallResponse;
+}
 
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
-  const res = withResponseExtras({ statusCode: 200 }, { body: undefined as unknown });
-  Object.assign(res, {
+  const res: CallResponse = {
+    statusCode: 200,
     status(code: number) {
       res.statusCode = code;
       return res;
@@ -63,8 +71,14 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
       res.body = body;
       return res;
     },
-  });
-  await handlers.get(path)!({ session: { factoryCompanyId: companyId } as Request["session"], query } as Request, res);
+  };
+  const handler = handlers.get(path);
+  if (!handler) throw new Error(`route not registered: ${path}`);
+  await handler(
+    { session: { factoryCompanyId: companyId } as Request["session"], query } as Request,
+    res as Response,
+    () => undefined
+  );
   return { statusCode: res.statusCode, body: res.body as TBody };
 }
 
@@ -561,7 +575,9 @@ databaseDescribe("Factory Net Position historical date filter (database)", () =>
   it("splits Payroll Payable into the employee rows of the same company and date", async () => {
     for (const asOf of ["2026-10-19", "2026-10-21"]) {
       const parent = await report(companyId, asOf);
-      const breakdown = await call<PayrollBreakdown>("/api/factory/net-position/payroll-breakdown", companyId, { asOf });
+      const breakdown = await call<PayrollBreakdown>("/api/factory/net-position/payroll-breakdown", companyId, {
+        asOf,
+      });
       expect(breakdown.statusCode).toBe(200);
       expect(breakdown.body.companyId).toBe(companyId);
       expect(breakdown.body.asOf).toBe(asOf);

@@ -10,11 +10,13 @@ import {
   VoucherLifecycleError,
   type LifecycleResult,
   type LifecycleVoucherSnapshot,
+  type ReplaceVoucherRequest,
   type VoucherLifecycleAdapter,
 } from "../server/services/accounting/voucher-lifecycle/voucherLifecycleService";
+import type { PostingSourceIdentity } from "../server/services/accounting/centralPostingEngineHelpers";
 
 const tx = { id: "tx" };
-const source = { sourceType: "voucher-edit", sourceId: "77" } as never;
+const source = { sourceType: "voucher-edit", sourceId: "77" } as PostingSourceIdentity;
 
 const snapshot = (id: number, over: Partial<LifecycleVoucherSnapshot["voucher"]> = {}): LifecycleVoucherSnapshot => ({
   voucher: {
@@ -74,6 +76,11 @@ const request = (over: Record<string, unknown> = {}) => ({
   actor: { userId: "u1" },
   source,
   ...over,
+});
+
+const replaceRequest = (replacementPayload: unknown, over: Record<string, unknown> = {}): ReplaceVoucherRequest => ({
+  ...request(over),
+  replacementPayload,
 });
 
 async function lifecycleError(work: Promise<unknown>) {
@@ -265,8 +272,8 @@ describe("reverseVoucherTx", () => {
 describe("replaceVoucherTx", () => {
   it("reverses the original, posts the replacement and links all three", async () => {
     const payload = { lines: [] };
-    const req = request({ replacementPayload: payload, idempotencyKey: "rep-1" });
-    const result = await replaceVoucherTx(adapter, req as never);
+    const req = replaceRequest(payload, { idempotencyKey: "rep-1" });
+    const result = await replaceVoucherTx(adapter, req);
     expect(result).toEqual({
       originalVoucherId: 10,
       reversalVoucherId: 11,
@@ -302,7 +309,7 @@ describe("replaceVoucherTx", () => {
   });
 
   it("rejects a reversal replay on the replacement path and refuses reused replacement IDs", async () => {
-    const req = request({ replacementPayload: {} }) as never;
+    const req = replaceRequest({});
     adapter.findOperation.mockResolvedValueOnce({
       originalVoucherId: 10,
       reversalVoucherId: 11,
@@ -326,7 +333,7 @@ describe("replaceVoucherTx", () => {
       idempotent: false,
     });
     await expect(
-      replaceVoucherTx(adapter, request({ replacementPayload: {}, actor: undefined }) as never)
+      replaceVoucherTx(adapter, replaceRequest({}, { actor: undefined }))
     ).resolves.toMatchObject({
       idempotent: true,
       replacementVoucherId: 12,
@@ -334,11 +341,11 @@ describe("replaceVoucherTx", () => {
     expect(adapter.createReplacement).not.toHaveBeenCalled();
 
     adapter.findOperation.mockResolvedValue(null);
-    await replaceVoucherTx(adapter, request({ replacementPayload: {}, actor: undefined }) as never);
+    await replaceVoucherTx(adapter, replaceRequest({}, { actor: undefined }));
     expect(adapter.recordOperation.mock.calls[0][0].actor).toEqual({});
 
     delete (adapter as Partial<VoucherLifecycleAdapter>).createReplacement;
-    const error = await lifecycleError(replaceVoucherTx(adapter, request({ replacementPayload: {} }) as never));
+    const error = await lifecycleError(replaceVoucherTx(adapter, replaceRequest({})));
     expect(error).toMatchObject({
       code: "VOUCHER_REPLACEMENT_UNSUPPORTED",
       message: "Replacement adapter is not configured",

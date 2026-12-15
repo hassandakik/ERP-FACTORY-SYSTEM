@@ -94,7 +94,7 @@ describe("cancelUnreceivedTrade refusals", () => {
         { confirmGoodsNotReceived: false },
         { cancellationEvidence: "short" },
         { reason: "x" },
-        { sharedChargeDecision: "maybe" as never },
+        { sharedChargeDecision: "maybe" },
         { expectedVersion: 0 },
       ]) {
         await refused(

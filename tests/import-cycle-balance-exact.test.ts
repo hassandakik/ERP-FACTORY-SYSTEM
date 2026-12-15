@@ -62,7 +62,7 @@ describe("import cycle balance", () => {
       get: (_path: string, _auth: unknown, h: typeof handler) => {
         handler = h;
       },
-    } as never);
+    });
     let body:
       | {
           netImportCycleBalance: number;

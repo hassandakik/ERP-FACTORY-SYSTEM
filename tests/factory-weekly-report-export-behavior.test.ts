@@ -1,5 +1,6 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { capturedHandler, createRouteCaptureApp } from "./helpers/typed-route-capture-g0";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
 interface QueryBuilder {
   from: Mock<() => QueryBuilder>;
@@ -124,25 +125,25 @@ import { registerFactoryWeeklyReportExportRoutes } from "../server/routes/factor
 
 interface RequestDouble {
   session: { currentCompanyId?: number; factoryCompanyId?: number };
-  query: Record<string, string>;
+  query: Record<string, unknown>;
 }
 
 interface ResponseDouble {
   statusCode: number;
-  body: unknown;
-  headers: Map<string, unknown>;
-  status: Mock<(code: number) => ResponseDouble>;
-  json: Mock<(body: unknown) => ResponseDouble>;
-  setHeader: Mock<(name: string, value: unknown) => Map<string, unknown>>;
-  end: Mock<(body?: unknown) => ResponseDouble>;
+  body?: unknown;
+  headers?: Map<string, unknown>;
+  status: (code: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  setHeader: (name: string, value: string | number | readonly string[]) => unknown;
+  end: (body?: unknown) => ResponseDouble;
 }
 
-type Handler = (req: RequestDouble, res: ResponseDouble) => unknown;
-
-function handler() {
-  const { app, routes } = createRouteCaptureApp();
-  registerFactoryWeeklyReportExportRoutes(app);
-  return capturedHandler<Handler>(routes, "GET /api/factory/weekly-report/export");
+async function invoke(req: RequestDouble, res: ResponseDouble) {
+  const handler = routeHandler(
+    appWithRoutes(registerFactoryWeeklyReportExportRoutes),
+    "GET /api/factory/weekly-report/export"
+  );
+  await handler(req as Request, res as Response, vi.fn());
 }
 
 function responseHarness() {
@@ -159,7 +160,7 @@ function responseHarness() {
       res.body = body;
       return res;
     }),
-    setHeader: vi.fn((name: string, value: unknown) => headers.set(name, value)),
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => headers.set(name, value)),
     end: vi.fn((body?: unknown) => {
       res.body = body;
       return res;
@@ -204,9 +205,9 @@ describe("factory weekly report export behavior", () => {
     );
 
     const res = responseHarness();
-    await handler()({ session: { currentCompanyId: 4 }, query: { format: "excel", period: "all" } }, res);
+    await invoke({ session: { currentCompanyId: 4 }, query: { format: "excel", period: "all" } }, res);
 
-    expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(res.headers?.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(res.body).toEqual(Buffer.from("xlsx-report"));
 
     const sheet = harness.worksheets[0];
@@ -227,7 +228,7 @@ describe("factory weekly report export behavior", () => {
 
   it("returns a clear company-selection error without executing report queries", async () => {
     const res = responseHarness();
-    await handler()({ session: {}, query: {} }, res);
+    await invoke({ session: {}, query: {} }, res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "No company selected" });
     expect(harness.db.select).not.toHaveBeenCalled();
@@ -236,7 +237,7 @@ describe("factory weekly report export behavior", () => {
   it("returns a no-data JSON response when a non-export format has no activity", async () => {
     harness.selectResults.push([], [], [], []);
     const res = responseHarness();
-    await handler()({ session: { factoryCompanyId: 9 }, query: { format: "json", period: "month" } }, res);
+    await invoke({ session: { factoryCompanyId: 9 }, query: { format: "json", period: "month" } }, res);
     expect(res.body).toEqual({ message: "No data" });
   });
 });

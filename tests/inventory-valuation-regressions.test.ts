@@ -10,8 +10,8 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "invvalreg";
 let ctx: TestContext;
 
-const inventoryConnection = db as unknown as Parameters<typeof adjustInventory>[0];
-const reversalConnection = db as unknown as Parameters<typeof reverseOriginalSaleInventory>[0];
+const inventoryConnection = db as Parameters<typeof adjustInventory>[0];
+const reversalConnection = db as Parameters<typeof reverseOriginalSaleInventory>[0];
 
 type InventorySnapshot = {
   quantity: string | number;

@@ -48,7 +48,7 @@ describe("historical foreign-currency correction", () => {
           currency: "ZMW",
           exchangeRate: "25",
           description: "ZMW expense",
-          entries: [zmw(exp, "debit", "2500", "25"), zmw(cash, "credit", "2500", "25")] as never,
+          entries: [zmw(exp, "debit", "2500", "25"), zmw(cash, "credit", "2500", "25")],
           source: { type: "manual-journal", id: "fx-" + w.tag },
           actor,
         })
@@ -78,7 +78,7 @@ describe("historical foreign-currency correction", () => {
                 totalAmount: "0",
                 description: "Corrected ZMW expense",
               },
-              entries: [zmw(exp, "debit", native, rate), zmw(cash, "credit", native, rate)] as never,
+              entries: [zmw(exp, "debit", native, rate), zmw(cash, "credit", native, rate)],
             },
           })
         );

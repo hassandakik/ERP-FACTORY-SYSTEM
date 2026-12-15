@@ -67,7 +67,7 @@ describe("POS sales route behavior", () => {
     harness.companyRows.splice(0);
     registerPosSalesRoutes({
       post: (path: string, ...callbacks: RouteHandler[]) => harness.handlers.set(path, callbacks.at(-1)!),
-    } as never);
+    });
   });
 
   it("creates a normal-company POS sale using authenticated company/user/location policy inputs and writes audit evidence", async () => {

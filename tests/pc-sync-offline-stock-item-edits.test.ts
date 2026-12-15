@@ -197,12 +197,12 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
       const editId = randomUUID();
       const deleteId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        await capturePhase9StockItemEditTx(tx as unknown as DbTransaction, {
+        await capturePhase9StockItemEditTx(tx as DbTransaction, {
           ...actor(editId),
           route: "PATCH /api/stock-items/:id",
           changes: [{ target: "item", stockItemId: 77, code: "C-77", field: "name", before: "A", after: "B" }],
         });
-        await capturePhase9StockItemDeleteTx(tx as unknown as DbTransaction, {
+        await capturePhase9StockItemDeleteTx(tx as DbTransaction, {
           ...actor(deleteId),
           stockItemId: 78,
           code: "C-78",
@@ -223,7 +223,7 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9StockItemDeleteTx(tx as unknown as DbTransaction, {
+          await capturePhase9StockItemDeleteTx(tx as DbTransaction, {
             ...actor(rolledBack),
             stockItemId: 79,
             code: "C-79",
@@ -249,7 +249,7 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

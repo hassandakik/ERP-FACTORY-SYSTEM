@@ -19,7 +19,7 @@ type InventorySnapshot = {
 
 type CountRow = { count: string | number };
 
-const inventoryConnection = db as unknown as Parameters<typeof adjustInventory>[0];
+const inventoryConnection = db as Parameters<typeof adjustInventory>[0];
 
 async function resetInventory(locationId: number, stockItemId: number): Promise<void> {
   await db.execute(

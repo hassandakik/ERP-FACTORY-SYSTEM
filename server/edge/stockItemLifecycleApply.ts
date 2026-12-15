@@ -123,7 +123,7 @@ async function applyCreate(
     }
   }
 
-  const tx = drizzle(client as PoolClient) as unknown as DbTransaction;
+  const tx: DbTransaction = drizzle(client as PoolClient);
   const [created] = await tx
     .insert(stockItems)
     .values({ ...p.item, companyId: event.companyId })

@@ -30,7 +30,7 @@ registerSpOffloadRoutes(
         (path: string, ...chain: Handler[]) =>
           handlers.set(`${method.toUpperCase()} ${path}`, chain[chain.length - 1]),
     }
-  ) as never
+  )
 );
 
 /** Invoke a handler itself (after requireAuth) as the world's Admin. */

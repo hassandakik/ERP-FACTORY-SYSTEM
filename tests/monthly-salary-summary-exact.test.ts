@@ -40,7 +40,7 @@ describe("monthly salary summary", () => {
     const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
     registerEmployeeAttendanceRoutes({
       get: (path: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(path, h),
-    } as never);
+    });
     let body: { workerBreakdown: unknown[]; employeeBreakdown: unknown[] } = {
       workerBreakdown: [],
       employeeBreakdown: [],

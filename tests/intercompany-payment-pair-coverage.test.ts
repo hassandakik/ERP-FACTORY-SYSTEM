@@ -69,7 +69,7 @@ describe("validatePayment", () => {
       { reason: " " },
       { reason: "ab" },
       { reason: "x".repeat(1001) },
-      { allocations: "none" as never },
+      { allocations: "none" },
       { allocations: Array.from({ length: 201 }, (_, i) => ({ tradeId: i + 1, expectedVersion: 1, amount: "0.01" })) },
     ]) {
       expect(code(patch)).toBe("IC_PAYMENT_EVIDENCE");
@@ -77,9 +77,9 @@ describe("validatePayment", () => {
   });
 
   it("refuses unsupported or non-canonical currencies and invalid money", () => {
-    expect(code({ currency: "ABC" as never })).toBe("IC_PAYMENT_CURRENCY");
-    expect(code({ currency: "EUR" as never })).toBe("IC_PAYMENT_MONEY");
-    expect(code({ currency: "usd" as never })).toBe("IC_PAYMENT_CURRENCY");
+    expect(code({ currency: "ABC" })).toBe("IC_PAYMENT_CURRENCY");
+    expect(code({ currency: "EUR" })).toBe("IC_PAYMENT_MONEY");
+    expect(code({ currency: "usd" })).toBe("IC_PAYMENT_CURRENCY");
     expect(code({ transactionAmount: "1.234" })).toBe("IC_PAYMENT_MONEY");
     expect(code({ historicalRate: "2" })).toBe("IC_PAYMENT_MONEY");
   });
@@ -90,7 +90,7 @@ describe("validatePayment", () => {
     for (const bad of [
       { ...line, tradeId: 0 },
       { ...line, expectedVersion: 0 },
-      { ...line, amount: 10 as never },
+      { ...line, amount: 10 },
       { ...line, amount: "1.001" },
       { ...line, amount: "0.00" },
     ]) {
@@ -131,9 +131,9 @@ describe("checkAccount", () => {
       expect(await verdict(w.destinationCompanyId, { type: "bank", id: bank })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.sourceCompanyId, { type: "cash", id: cash })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.destinationCompanyId, { type: "cash", id: notCash })).toBe("IC_PAYMENT_ACCOUNT");
-      expect(await verdict(w.sourceCompanyId, { type: "wire" as never, id: bank })).toBe("IC_PAYMENT_ACCOUNT");
+      expect(await verdict(w.sourceCompanyId, { type: "wire", id: bank })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.sourceCompanyId, { type: "bank", id: 0 })).toBe("IC_PAYMENT_ACCOUNT");
-      expect(await verdict(w.sourceCompanyId, null as never)).toBe("IC_PAYMENT_ACCOUNT");
+      expect(await verdict(w.sourceCompanyId, null)).toBe("IC_PAYMENT_ACCOUNT");
     }));
 });
 

@@ -65,7 +65,7 @@ describe.skipIf(!databaseUrl)("Phase 9 pressing outbox, disposable PostgreSQL 17
           (14, 6, 101, 4, 3, 1, 'worker-1', 'Press A', 'BALE-101', 41, 'fixture-14', '2026-10-30', 'Asia/Beirut')
       `);
       await client.query("SET LOCAL session_replication_role = origin");
-      const tx = drizzle(client) as unknown as DbTransaction;
+      const tx = drizzle(client) as DbTransaction;
       await capturePhase9PressingTx(tx, base);
       const { rows } = await client.query(
         "SELECT sequence::text, operation_id::text, company_id, payload, payload_sha256 FROM factory_edge_pressing_outbox"

@@ -55,7 +55,7 @@ function payload(overrides: Record<string, unknown> = {}) {
     readinessVersion: historicalReplayReadinessVersion(),
     supplierIds: [3, 1],
     scope,
-    scopeRowCount: scopeCounts(scope as never).totalWritableRows,
+    scopeRowCount: scopeCounts(scope).totalWritableRows,
     fingerprint: "fp",
     stateFingerprint: "sfp",
     includeCompletedBatches: true,

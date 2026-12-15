@@ -19,7 +19,7 @@ const ROLES = [...COMPANY_ROLE_NAMES, "admin", "DEVELOPER", "owner", "", "Unknow
 const lower = (role: string) => role.toLowerCase();
 
 function req(role: string, path = "/api/health/incidents.json") {
-  return { method: "GET", path, session: { currentRole: role }, user: { role } } as unknown as Request;
+  return { method: "GET", path, session: { currentRole: role }, user: { role } } as Request;
 }
 
 function statusOf(handler: (req: Request, res: Response) => boolean, request: Request): number {
@@ -34,7 +34,7 @@ function statusOf(handler: (req: Request, res: Response) => boolean, request: Re
     type: () => res,
     setHeader: () => res,
     set: () => res,
-  } as unknown as Response;
+  } as Response;
   handler(request, res);
   return status;
 }
@@ -55,7 +55,7 @@ describe("factory voucher voiding, priority position and cost visibility per rol
     expect(canManagePriorityPosition(req(role))).toBe(privileged);
     if (privileged) {
       // Privileged roles always see costs without reading the profile.
-      expect(await getUserHideAllCosts({ session: { userId: "x", currentRole: role } } as unknown as Request)).toBe(
+      expect(await getUserHideAllCosts({ session: { userId: "x", currentRole: role } } as Request)).toBe(
         false
       );
     }

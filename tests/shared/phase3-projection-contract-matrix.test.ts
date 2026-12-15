@@ -104,7 +104,7 @@ qualify("OTW authorized projection", stockOtwColumns(true), otwRows, { ...otwExp
 
 it("distinguishes blank quantities from numeric zero in purchase and location accessors", () => {
   for (const source of [purchaseColumns, locationColumns]) {
-    const p = source as unknown as Projection;
+    const p = source as Projection;
     assert.equal(p.values.quantity({ quantity: null }), null);
     assert.equal(p.values.quantity({ quantity: "" }), null);
     assert.equal(p.values.quantity({ quantity: "0" }), "0");

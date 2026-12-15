@@ -54,7 +54,7 @@ function fakeSocket(open = true) {
   const socket = {
     readyState: open ? 1 : 3,
     send: vi.fn((payload: string) => sent.push(JSON.parse(payload))),
-  } as unknown as WebSocket;
+  } as WebSocket;
   return { socket, sent };
 }
 

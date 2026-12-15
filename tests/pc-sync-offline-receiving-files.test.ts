@@ -183,7 +183,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const offloadId = randomUUID();
       const renameId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        const t = tx as unknown as DbTransaction;
+        const t = tx as DbTransaction;
         expect(await phase9AttachmentFileRefTx(t, 1_000_000_050)).toEqual({
           origin: "lan",
           localFileId: 1_000_000_050,
@@ -210,7 +210,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9ReceivingTx(tx as unknown as DbTransaction, receivingEvidence(rolledBack, 44));
+          await capturePhase9ReceivingTx(tx as DbTransaction, receivingEvidence(rolledBack, 44));
           throw new Error("the offload failed");
         })
       ).rejects.toThrow("the offload failed");
@@ -232,7 +232,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

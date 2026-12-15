@@ -95,7 +95,7 @@ describe("source-qualified Properties stock identity", () => {
           return { returning: async () => [{ id: table === stockItems ? 987 : 45 }] };
         },
       }),
-    } as unknown as DbTransaction;
+    } as DbTransaction;
     const cache = {
       created: new Map<string, number>(),
       groups: new Map<string, number>(),

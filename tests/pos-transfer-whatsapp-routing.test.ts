@@ -70,7 +70,7 @@ function stubDatabase(options: {
         }),
         // `fields` is unused by the stub but kept so the call shape matches.
         _fields: fields,
-      }) as never
+      })
   );
 
   return { requestedLocationIds };
@@ -102,8 +102,8 @@ function transferOptions(overrides: Partial<Parameters<typeof sendTransferWhatsA
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(generateTransferImageBuffer).mockResolvedValue(Buffer.from("png"));
-  vi.mocked(sendWhatsAppFileToChatIdPos).mockResolvedValue({ success: true } as never);
-  vi.mocked(sendWhatsAppTextToChatIdPos).mockResolvedValue({ success: true } as never);
+  vi.mocked(sendWhatsAppFileToChatIdPos).mockResolvedValue({ success: true });
+  vi.mocked(sendWhatsAppTextToChatIdPos).mockResolvedValue({ success: true });
 });
 
 describe("POS transfer WhatsApp routing", () => {

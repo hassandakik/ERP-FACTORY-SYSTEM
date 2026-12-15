@@ -81,7 +81,7 @@ describe("transaction write allowlist", () => {
 });
 
 describe("row-set integrity", () => {
-  const run = { total_sales_rows: 4, changed_rows: 2, blocked_rows: 1 } as never;
+  const run = { total_sales_rows: 4, changed_rows: 2, blocked_rows: 1 };
   const row = (status: string, rows: number, changed: number, blocker: number, noOp = 0) => ({
     status,
     rows,

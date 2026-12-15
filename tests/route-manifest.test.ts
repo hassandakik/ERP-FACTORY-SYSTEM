@@ -98,7 +98,7 @@ let actual: SerializedRouteManifest;
 
 async function buildManifest(): Promise<SerializedRouteManifest> {
   const app = express();
-  const capturedApp = app as unknown as {
+  const capturedApp = app as {
     use: (...args: unknown[]) => unknown;
     router?: { stack?: Array<{ mountPath?: string }> };
     _router?: { stack?: Array<{ mountPath?: string }> };

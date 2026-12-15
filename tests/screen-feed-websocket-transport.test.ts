@@ -38,7 +38,7 @@ function fakeSocket(open = true) {
       if (options?.binary) binary.push(payload as Buffer);
       else json.push(JSON.parse(payload as string));
     }),
-  } as unknown as WebSocket;
+  } as WebSocket;
   return { socket, json, binary };
 }
 

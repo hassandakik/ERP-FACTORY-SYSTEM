@@ -242,7 +242,7 @@ describe("PC offline credit note edits: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await pcDb.transaction((t) =>
-        capturePcCreditNoteEditTx(t as unknown as DbTransaction, {
+        capturePcCreditNoteEditTx(t as DbTransaction, {
           companyId: 7,
           voucherId: 1_000_000_802,
           beforeSha256: "b".repeat(64),
@@ -251,7 +251,7 @@ describe("PC offline credit note edits: on the PC", () => {
         })
       );
       await pcDb.transaction((t) =>
-        capturePcCreditNoteEditTx(t as unknown as DbTransaction, {
+        capturePcCreditNoteEditTx(t as DbTransaction, {
           companyId: 7,
           voucherId: 55,
           beforeSha256: "c".repeat(64),
@@ -273,7 +273,7 @@ describe("PC offline credit note edits: on the PC", () => {
       });
       await expect(
         pcDb.transaction((t) =>
-          capturePcCreditNoteEditTx(t as unknown as DbTransaction, {
+          capturePcCreditNoteEditTx(t as DbTransaction, {
             companyId: 7,
             voucherId: 55,
             beforeSha256: null,

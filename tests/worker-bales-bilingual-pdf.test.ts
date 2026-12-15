@@ -18,21 +18,24 @@ beforeEach(() => {
   texts = [];
   fonts = [];
   pages = 1;
-  const proto = PDFDocument.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
-  const text = proto.text;
-  const font = proto.font;
-  const addPage = proto.addPage;
-  vi.spyOn(proto, "text").mockImplementation(function (this: unknown, ...args: unknown[]) {
+  const proto: PDFKit.PDFDocument = PDFDocument.prototype;
+  const text: (...args: unknown[]) => unknown = proto.text;
+  const font: (...args: unknown[]) => unknown = proto.font;
+  const addPage: (...args: unknown[]) => unknown = proto.addPage;
+  vi.spyOn(proto, "text").mockImplementation(function (this: PDFKit.PDFDocument, ...args: unknown[]) {
     texts.push({ text: String(args[0]), options: (args[3] ?? {}) as Record<string, unknown> });
-    return text.apply(this, args);
+    text.apply(this, args);
+    return this;
   });
-  vi.spyOn(proto, "font").mockImplementation(function (this: unknown, ...args: unknown[]) {
+  vi.spyOn(proto, "font").mockImplementation(function (this: PDFKit.PDFDocument, ...args: unknown[]) {
     fonts.push(String(args[0]));
-    return font.apply(this, args);
+    font.apply(this, args);
+    return this;
   });
-  vi.spyOn(proto, "addPage").mockImplementation(function (this: unknown, ...args: unknown[]) {
+  vi.spyOn(proto, "addPage").mockImplementation(function (this: PDFKit.PDFDocument, ...args: unknown[]) {
     pages += 1;
-    return addPage.apply(this, args);
+    addPage.apply(this, args);
+    return this;
   });
 });
 

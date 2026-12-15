@@ -72,8 +72,8 @@ const call = (method: string, path: string, who: { session?: string; user?: stri
     path,
     session: who.session ? { currentRole: who.session } : undefined,
     user: who.user ? { role: who.user } : undefined,
-  } as unknown as Request;
-  const handled = handlePerformanceDashboard(req, res as unknown as Response);
+  } as Request;
+  const handled = handlePerformanceDashboard(req, res as Response);
   return { handled, res };
 };
 

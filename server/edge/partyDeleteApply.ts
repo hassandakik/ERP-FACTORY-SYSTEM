@@ -51,7 +51,7 @@ interface Result {
 }
 
 const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable): DbTransaction => drizzle(client as PoolClient, { schema });
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function actorRole(client: Queryable, event: PartyDeleteEvent<unknown>): Promise<string> {

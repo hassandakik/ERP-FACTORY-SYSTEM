@@ -271,7 +271,7 @@ describe("charge evidence on containers imported without confirmed charges", () 
         },
       },
       imported: { chargeEvidenceReference: null },
-    } as unknown as Parameters<typeof applyCostDeltasTx>[1];
+    } as Parameters<typeof applyCostDeltasTx>[1];
     const tx = {} as Parameters<typeof applyCostDeltasTx>[0];
     const error = await applyCostDeltasTx(tx, data, {
       revisionId: 1,

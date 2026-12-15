@@ -318,7 +318,7 @@ describe("report formula engine", () => {
     expect(renderPlannedWorkbook(p, "Synthetic").getWorksheet("Analysis")!.getCell("A1").value).toBe(7.75);
     const output = await renderFormattedWorkbook(p);
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(output.bytes as unknown as ExcelJS.Buffer);
+    await wb.xlsx.load(output.bytes as ExcelJS.Buffer);
     expect(wb.getWorksheet("Analysis")!.getCell("A1").type).toBe(ExcelJS.ValueType.Number);
     expect(wb.getWorksheet("Analysis")!.getCell("A1").value).toBe(7.75);
   });

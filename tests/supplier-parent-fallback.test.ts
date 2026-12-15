@@ -42,7 +42,7 @@ const parentSupplier = {
   companyId: parentCompanyId,
   code: "HMD-BEY",
   legalName: "HMD BEIRUT",
-} as unknown as SupplierRow;
+} as SupplierRow;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -120,7 +120,7 @@ describe("supplier parent fallback scope", () => {
       Promise.resolve(companyId === parentCompanyId ? [parentSupplier] : [])
     );
     vi.mocked(supplierRepository.listAll).mockResolvedValue([
-      { id: 91, companyId: activeCompanyId, legalName: "Local Supplier" } as unknown as SupplierRow,
+      { id: 91, companyId: activeCompanyId, legalName: "Local Supplier" } as SupplierRow,
     ]);
 
     const result = await supplierService.list(activeCompanyId, "HMD", true);

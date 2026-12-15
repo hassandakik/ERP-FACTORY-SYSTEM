@@ -34,14 +34,14 @@ async function lockPair(tx: DbTransaction, a: number, b: number) {
 }
 
 async function liveLines(tx: DbTransaction, companyId: number, ledgerId: number, customerId: number | null) {
-  const rows = await tx.execute<Record<string, string | null>>(sql`
+  const rows = await tx.execute<Parameters<typeof currencyTotals>[0][number]>(sql`
     SELECT e.debit_amount AS "debitAmount", e.credit_amount AS "creditAmount", e.transaction_currency AS "transactionCurrency",
            e.transaction_debit_amount AS "transactionDebitAmount", e.transaction_credit_amount AS "transactionCreditAmount",
            e.base_debit_amount AS "baseDebitAmount", e.base_credit_amount AS "baseCreditAmount"
       FROM public.voucher_entries e JOIN public.vouchers v ON v.id=e.voucher_id
      WHERE (e.ledger_account_id=${ledgerId} OR (e.ledger_account_id IS NULL AND e.customer_id=${customerId ?? -1}))
        AND v.company_id=${companyId} AND NOT v.optional AND v.deleted_at IS NULL`);
-  return rows.rows as unknown as Parameters<typeof currencyTotals>[0];
+  return rows.rows;
 }
 
 /**

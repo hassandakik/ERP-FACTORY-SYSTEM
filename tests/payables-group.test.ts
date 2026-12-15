@@ -62,7 +62,7 @@ const fakeApp = new Proxy(
         if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
       },
   }
-) as never;
+);
 
 type BalanceRow = { id: number };
 type SupplierListRow = { id: number; currencyBalances: unknown; operationalMemo: unknown };

@@ -40,7 +40,7 @@ describe("import-cycle diagnostics", () => {
       get: (_path: string, _auth: unknown, h: typeof handler) => {
         handler = h;
       },
-    } as never);
+    });
     let body: { issues: Array<{ id: string; impact: number; description: string }>; summary: { totalImpact: number } } =
       { issues: [], summary: { totalImpact: 0 } };
     const res = {

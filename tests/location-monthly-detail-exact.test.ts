@@ -47,7 +47,7 @@ describe("location monthly detail", () => {
       get: (_path: string, _auth: unknown, h: typeof handler) => {
         handler = h;
       },
-    } as never);
+    });
     let body: { inTransactions: Array<Record<string, unknown>>; outTransactions: Array<Record<string, unknown>> } = {
       inTransactions: [],
       outTransactions: [],

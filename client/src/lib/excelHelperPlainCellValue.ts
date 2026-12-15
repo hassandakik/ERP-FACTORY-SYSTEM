@@ -77,6 +77,61 @@ const parseOrigin = (origin: string | { r: number; c: number } | undefined): { r
   return { r: parseInt(m[2]) - 1, c: colToNum(m[1]) };
 };
 
+/**
+ * Rows of the worksheet: arrays of cell values with `header: 1`, otherwise
+ * records keyed by the first-row headers. The row type is the caller's
+ * declaration of the sheet layout (as in SheetJS); the cells are not checked.
+ */
+function sheetToJson<T = Record<string, unknown>>(
+  worksheet: ExcelJS.Worksheet,
+  options?: { header?: number | string; defval?: unknown }
+): T[];
+function sheetToJson(
+  worksheet: ExcelJS.Worksheet,
+  options?: { header?: number | string; defval?: unknown }
+): unknown[] {
+  const data: unknown[] = [];
+  const headers: string[] = [];
+  const defval = options?.defval;
+
+  if (options?.header === 1) {
+    worksheet.eachRow((row) => {
+      const rowData: SpreadsheetRow = [];
+      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+        rowData[colNumber - 1] = plainCellValue(cell.value);
+      });
+      data.push(rowData);
+    });
+    return data;
+  }
+
+  worksheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) {
+      row.eachCell((cell, colNumber) => {
+        headers[colNumber - 1] = String(cell.value || "");
+      });
+    } else {
+      const rowData: Record<string, unknown> = {};
+      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+        const header = headers[colNumber - 1];
+        if (header) {
+          rowData[header] = plainCellValue(cell.value);
+        }
+      });
+      if (defval !== undefined) {
+        for (const h of headers) {
+          if (h && rowData[h] === undefined) rowData[h] = defval;
+        }
+      }
+      if (Object.keys(rowData).length > 0) {
+        data.push(rowData);
+      }
+    }
+  });
+
+  return data;
+}
+
 export const utils = {
   json_to_sheet: <Row extends object>(data: Row[], options?: { header?: string[] }): JsonSheet<Row> => {
     if (!data || data.length === 0) {
@@ -168,49 +223,5 @@ export const utils = {
     return worksheet;
   },
 
-  sheet_to_json: <T = Record<string, unknown>>(
-    worksheet: ExcelJS.Worksheet,
-    options?: { header?: number | string; defval?: unknown }
-  ): T[] => {
-    const data: T[] = [];
-    const headers: string[] = [];
-    const defval = options?.defval;
-
-    if (options?.header === 1) {
-      worksheet.eachRow((row) => {
-        const rowData: SpreadsheetRow = [];
-        row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-          rowData[colNumber - 1] = plainCellValue(cell.value);
-        });
-        data.push(rowData as unknown as T);
-      });
-      return data;
-    }
-
-    worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) {
-        row.eachCell((cell, colNumber) => {
-          headers[colNumber - 1] = String(cell.value || "");
-        });
-      } else {
-        const rowData: Record<string, unknown> = {};
-        row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-          const header = headers[colNumber - 1];
-          if (header) {
-            rowData[header] = plainCellValue(cell.value);
-          }
-        });
-        if (defval !== undefined) {
-          for (const h of headers) {
-            if (h && rowData[h] === undefined) rowData[h] = defval;
-          }
-        }
-        if (Object.keys(rowData).length > 0) {
-          data.push(rowData as unknown as T);
-        }
-      }
-    });
-
-    return data;
-  },
+  sheet_to_json: sheetToJson,
 };

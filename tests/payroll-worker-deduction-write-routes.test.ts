@@ -174,7 +174,7 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
 
     it("rejects a non-numeric worker id", async () => {
       const response = await agent
-        .post(family.create("abc" as unknown as number))
+        .post(family.create("abc" as number))
         .send({ amount: "10", deductionDate: "2026-05-04" });
       expect(response.status).toBe(400);
     });

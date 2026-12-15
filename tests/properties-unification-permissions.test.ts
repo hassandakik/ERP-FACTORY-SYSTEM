@@ -20,7 +20,7 @@ import { ActiveCompanyPermissionContextError } from "../server/services/security
 type ResponseDouble = Response & { statusCode: number; body: { code?: string } | null };
 
 function responseDouble(): ResponseDouble {
-  const res = { statusCode: 200, body: null } as unknown as ResponseDouble;
+  const res = { statusCode: 200, body: null } as ResponseDouble;
   res.status = vi.fn((status: number) => {
     res.statusCode = status;
     return res;
@@ -35,7 +35,7 @@ function responseDouble(): ResponseDouble {
 function requestDouble() {
   // Simulate a previously authorized session after its active-company role
   // changed. Only the current database-derived company context may authorize.
-  return { session: { currentRole: "Developer", canDeleteRecords: true, currentCompanyId: 13 } } as unknown as Request;
+  return { session: { currentRole: "Developer", canDeleteRecords: true, currentCompanyId: 13 } } as Request;
 }
 
 function activeContext(role: string, canDeleteRecords = false, companyId = 13) {

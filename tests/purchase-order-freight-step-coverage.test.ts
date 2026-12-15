@@ -38,7 +38,7 @@ function call(
     body,
     session: { currentCompanyId: companyId, currentRole: role ?? undefined },
   };
-  return containerFreightWriteRoutesStep({ req: req as unknown as Request, res: res as unknown as Response }).then(
+  return containerFreightWriteRoutesStep({ req: req as Request, res: res as Response }).then(
     (result) => ({ result, status, payload })
   );
 }

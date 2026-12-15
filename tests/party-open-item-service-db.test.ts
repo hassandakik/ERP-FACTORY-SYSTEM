@@ -181,7 +181,7 @@ describe("validateOpenItemTarget", () => {
     ] as const) {
       let caught: unknown;
       try {
-        validateOpenItemTarget(target as never);
+        validateOpenItemTarget(target);
       } catch (error) {
         caught = error;
       }

@@ -25,8 +25,8 @@ export const containerStockInVoucherNumber = (containerId: number) => `STOCK-IN-
 /** A literal for a POSIX regular expression. */
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export async function rows<T>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await tx.execute(query)).rows as unknown as T[];
+export async function rows<T extends Record<string, unknown>>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await tx.execute<T>(query)).rows;
 }
 
 /** What each of the given POs' vouchers debited to Purchases, and their dates. */

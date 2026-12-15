@@ -31,6 +31,7 @@ import {
   ZambiaVoucherRateError,
 } from "../server/services/accounting/zambia/zambiaVoucherRatePolicy";
 import { ENGINE_ROUNDING_NARRATION } from "../server/services/accounting/engineRounding";
+import type { DbTransaction } from "../server/db";
 
 const ZAMBIA = { baseCurrency: "USD", displayCurrency: "ZMW" };
 
@@ -238,8 +239,10 @@ describe("assertLockedZmwVoucherEdit", () => {
 describe("assertResolvedZmwVoucherEntriesTx", () => {
   const tx = (rounding: { id: number } | undefined) =>
     ({
-      select: () => ({ from: () => ({ where: () => ({ limit: async () => (rounding ? [rounding] : []) }) }) }),
-    }) as never;
+      select: () => ({
+        from: (_table: never): unknown => ({ where: () => ({ limit: async () => (rounding ? [rounding] : []) }) }),
+      }),
+    }) as DbTransaction;
   const native = {
     ledgerAccountId: 4,
     narration: "Sale",

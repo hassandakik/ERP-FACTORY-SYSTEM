@@ -131,7 +131,7 @@ describe("runPhase8OperatorApply", () => {
   it("applies under the tenant scope, posts through the same client and releases it", async () => {
     Object.assign(process.env, validEnv(9));
     const client = { release: vi.fn(), query: vi.fn(async () => ({ rows: [] })) };
-    vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);
+    vi.spyOn(pool, "connect").mockImplementation((async () => client));
     let scope: unknown;
     store.apply.mockImplementation(async (queryable, _input, posting) => {
       scope = getDatabaseScopeRuntimeContext();
@@ -153,7 +153,7 @@ describe("runPhase8OperatorApply", () => {
   it("releases the client when the store refuses", async () => {
     Object.assign(process.env, validEnv(9));
     const client = { release: vi.fn(), query: vi.fn(async () => ({ rows: [] })) };
-    vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);
+    vi.spyOn(pool, "connect").mockImplementation((async () => client));
     store.apply.mockRejectedValue(new Error("PHASE8_BASELINE_MISMATCH"));
     await expect(runPhase8OperatorApply("4")).rejects.toThrow("PHASE8_BASELINE_MISMATCH");
     expect(client.release).toHaveBeenCalledTimes(1);

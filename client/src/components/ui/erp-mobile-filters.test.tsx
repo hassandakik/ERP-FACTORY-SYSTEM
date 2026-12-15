@@ -11,17 +11,24 @@ type Listener = () => void;
 
 function mockMatchMedia(initial: boolean) {
   const listeners = new Set<Listener>();
-  const mql = {
-    matches: initial,
+  let matches = initial;
+  const mql: MediaQueryList = {
+    get matches() {
+      return matches;
+    },
     media: ERP_PHONE_LAYOUT_QUERY,
+    onchange: null,
     addEventListener: (_: string, fn: Listener) => listeners.add(fn),
     removeEventListener: (_: string, fn: Listener) => listeners.delete(fn),
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
   };
   const original = window.matchMedia;
-  window.matchMedia = vi.fn(() => mql) as unknown as typeof window.matchMedia;
+  window.matchMedia = vi.fn((_query: string) => mql);
   return {
     set(value: boolean) {
-      mql.matches = value;
+      matches = value;
       listeners.forEach((fn) => fn());
     },
     restore() {

@@ -10,7 +10,7 @@ function req(path: string, method = "GET", body: Record<string, unknown> = {}): 
     body,
     query: {},
     session: {},
-  } as unknown as Request;
+  } as Request;
 }
 
 describe("Wave 4 shared Factory API ownership", () => {

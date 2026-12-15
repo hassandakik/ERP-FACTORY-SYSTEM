@@ -83,7 +83,7 @@ describe("remote support flag updates", () => {
     const runtime = await boot({ DISABLE_SCREEN_FEED: "false", NODE_ENV: "test" });
     const before = runtime.getRemoteSupportRuntimeSnapshot().revision;
     const next = runtime.updateRemoteSupportFlags(
-      { keyboardControl: true, remoteControl: "yes", bogus: true } as never,
+      { keyboardControl: true, remoteControl: "yes", bogus: true },
       ""
     );
     expect(next.revision).toBe(before + 1);
@@ -225,7 +225,7 @@ describe("remote support metrics", () => {
     const t = runtime.recordRemoteSupportCommandTelemetry;
     t({ event: "sent", commandId: " ", feedKey: "f", sentAt: 100 });
     t({ event: "sent", commandId: "c0", feedKey: "", sentAt: 100 });
-    t({ event: "sent", commandId: "c0", feedKey: "f", sentAt: "x" as never });
+    t({ event: "sent", commandId: "c0", feedKey: "f", sentAt: "x" });
     t({ event: "sent", commandId: "c1", feedKey: "f", commandType: "click", sentAt: 100 });
     t({ event: "sent", commandId: "c1", feedKey: "f", commandType: "click", sentAt: 101 });
     t({ event: "result", commandId: "c1", feedKey: "f", executedAt: 150, status: "executed" });

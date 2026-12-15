@@ -80,12 +80,12 @@ describe("session company write guard", () => {
     };
     guardCompanySelectionWrites(store);
 
-    store.set("sid", staleWrite() as never);
+    store.set("sid", staleWrite());
     expect(saved[0].currentCompanyId).toBe(31);
 
     readError = new Error("database unavailable");
     stored = null;
-    store.set("sid", staleWrite() as never);
+    store.set("sid", staleWrite());
     expect(saved[1].currentCompanyId).toBe(30);
   });
 });

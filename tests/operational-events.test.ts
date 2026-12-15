@@ -104,7 +104,7 @@ describe("getOperationalEventSnapshot", () => {
   it("returns copies — mutating the snapshot does not affect internal state", () => {
     recordOperationalEvent({ category: "error", code: "c", severity: "info", message: "m" });
     const snap = getOperationalEventSnapshot();
-    snap.recent.push({ category: "error" } as never);
+    snap.recent.push({ category: "error" });
     snap.byCode[0].count = 999;
     snap.counts.error = 999;
     const fresh = getOperationalEventSnapshot();

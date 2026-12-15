@@ -165,7 +165,7 @@ describe("payroll preview Excel export", () => {
       expect(res.status).toBe(200);
       expect(res.headers["content-disposition"]).toBe('attachment; filename="Payroll_2026-06-01_2026-06-30.xlsx"');
       const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+      await wb.xlsx.load(res.body as ExcelJS.Buffer);
       const ws = wb.getWorksheet("Payroll")!;
       const values = (n: number) => (ws.getRow(n).values as unknown[]).slice(1);
       expect(values(2)[0]).toBe(w.tag);
@@ -183,7 +183,7 @@ describe("payroll preview Excel export", () => {
         .buffer(true)
         .parse(binary);
       const one = new ExcelJS.Workbook();
-      await one.xlsx.load(single.body as unknown as ExcelJS.Buffer);
+      await one.xlsx.load(single.body as ExcelJS.Buffer);
       expect((one.getWorksheet("Payroll")!.getRow(10).values as unknown[])[1]).toBe("1 worker");
     }));
 });

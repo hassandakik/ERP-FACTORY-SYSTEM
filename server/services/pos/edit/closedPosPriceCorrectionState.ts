@@ -89,7 +89,7 @@ async function readCorrectionEvidence(
   voucher: PriceVoucher,
   revenueAccountId: number | null
 ): Promise<Evidence[]> {
-  const r = await executor.execute(sql`
+  const r = await executor.execute<Omit<Evidence, "revenueNet">>(sql`
     SELECT v.id AS "voucherId", p.source_id AS "sourceId",v.source_module AS module,
       v.optional,v.deleted_at AS deleted,v.location_id AS "locationId",
       v.reversal_of_voucher_id AS reversed,v.is_credit_sale AS "isCreditSale",
@@ -113,7 +113,7 @@ async function readCorrectionEvidence(
         AND p.source_id LIKE ${String(voucher.id) + ":%"}`,
     accountIds: revenueAccountId == null ? [] : [revenueAccountId],
   });
-  return (r.rows as unknown as Omit<Evidence, "revenueNet">[]).map((row) => ({
+  return (r.rows).map((row) => ({
     ...row,
     revenueNet: toMoney(0)
       .minus(debitNets.get(Number(row.voucherId)) ?? 0)

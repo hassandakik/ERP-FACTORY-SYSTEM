@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { createRouteCaptureApp } from "./helpers/typed-route-capture-g0";
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appWithRoutes, routeChains, type RouteHandle } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   storage: {
@@ -66,7 +68,7 @@ vi.mock("@shared/schema", () => ({
 import { registerBaleProductRoutes } from "../server/routes/bale/baleProductRoutes";
 
 interface RequestDouble {
-  session: { currentCompanyId: number };
+  session: Partial<SessionData>;
   params: Record<string, unknown>;
   body: unknown;
   query: Record<string, unknown>;
@@ -74,19 +76,18 @@ interface RequestDouble {
 
 interface ResponseDouble {
   statusCode: number;
-  body: unknown;
-  status: Mock<(code: number) => ResponseDouble>;
-  json: Mock<(body: unknown) => ResponseDouble>;
-  send: Mock<(body?: unknown) => ResponseDouble>;
+  body?: unknown;
+  status: (code: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  send: (body?: unknown) => ResponseDouble;
 }
 
-type Handler = (req: RequestDouble, res: ResponseDouble) => unknown;
-
 function buildRoutes() {
-  const { app, routes: captured } = createRouteCaptureApp();
-  registerBaleProductRoutes(app);
-  const routes = new Map<string, Handler>();
-  for (const [key, chain] of captured) routes.set(key, chain.at(-1) as Handler);
+  const routes = new Map<string, RouteHandle>();
+  for (const [key, chain] of routeChains(appWithRoutes(registerBaleProductRoutes))) {
+    const handler = chain.at(-1);
+    if (handler) routes.set(key, handler);
+  }
   return routes;
 }
 
@@ -116,6 +117,11 @@ function responseHarness() {
 
 describe("bale product catalog route behavior", () => {
   const routes = buildRoutes();
+  const invoke = async (key: string, req: RequestDouble, res: ResponseDouble) => {
+    const handler = routes.get(key);
+    if (!handler) throw new Error(`route not registered: ${key}`);
+    await handler(req as Request, res as Response, vi.fn());
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -130,12 +136,12 @@ describe("bale product catalog route behavior", () => {
     harness.storage.getPendingBarcodeByCode.mockResolvedValue({ id: 1, barcode: "HD001" });
 
     const list = responseHarness();
-    await routes.get("GET /api/pending-barcodes")!(request(), list);
+    await invoke("GET /api/pending-barcodes", request(), list);
     expect(harness.storage.getAllPendingBarcodes).toHaveBeenCalledWith(4);
     expect(list.body).toEqual([{ id: 1, barcode: "HD001" }]);
 
     const found = responseHarness();
-    await routes.get("GET /api/pending-barcodes/:barcode")!(request({ params: { barcode: "HD001" } }), found);
+    await invoke("GET /api/pending-barcodes/:barcode", request({ params: { barcode: "HD001" } }), found);
     expect(harness.storage.getPendingBarcodeByCode).toHaveBeenCalledWith("HD001", 4);
     expect(found.body).toMatchObject({ barcode: "HD001" });
   });
@@ -147,12 +153,13 @@ describe("bale product catalog route behavior", () => {
     );
 
     const created = responseHarness();
-    await routes.get("POST /api/pending-barcodes")!(request({ body: { barcode: "HD002", category: "A" } }), created);
+    await invoke("POST /api/pending-barcodes", request({ body: { barcode: "HD002", category: "A" } }), created);
     expect(harness.pendingParse).toHaveBeenCalledWith({ barcode: "HD002", category: "A", companyId: 4 });
     expect(created.body).toMatchObject({ id: 2, companyId: 4, barcode: "HD002" });
 
     const imported = responseHarness();
-    await routes.get("POST /api/pending-barcodes/import")!(
+    await invoke(
+      "POST /api/pending-barcodes/import",
       request({ body: { barcodes: [{ code: "HD003", grade: "B" }, "HD004"] } }),
       imported
     );
@@ -165,18 +172,15 @@ describe("bale product catalog route behavior", () => {
 
   it("validates barcode mutation payload shapes and ids", async () => {
     const invalidImport = responseHarness();
-    await routes.get("POST /api/pending-barcodes/import")!(
-      request({ body: { barcodes: "not-an-array" } }),
-      invalidImport
-    );
+    await invoke("POST /api/pending-barcodes/import", request({ body: { barcodes: "not-an-array" } }), invalidImport);
     expect(invalidImport.statusCode).toBe(400);
 
     const invalidPatch = responseHarness();
-    await routes.get("PATCH /api/pending-barcodes/:id")!(request({ params: { id: "bad" } }), invalidPatch);
+    await invoke("PATCH /api/pending-barcodes/:id", request({ params: { id: "bad" } }), invalidPatch);
     expect(invalidPatch.statusCode).toBe(400);
 
     const invalidPrinted = responseHarness();
-    await routes.get("PATCH /api/pending-barcodes/mark-printed")!(request({ body: { ids: "bad" } }), invalidPrinted);
+    await invoke("PATCH /api/pending-barcodes/mark-printed", request({ body: { ids: "bad" } }), invalidPrinted);
     expect(invalidPrinted.statusCode).toBe(400);
   });
 
@@ -187,12 +191,12 @@ describe("bale product catalog route behavior", () => {
     harness.storage.createBaleProductCategory.mockResolvedValue({ id: 10, companyId: 4, name: "Tops" });
 
     const created = responseHarness();
-    await routes.get("POST /api/bale-product-categories")!(request({ body: { name: "Tops" } }), created);
+    await invoke("POST /api/bale-product-categories", request({ body: { name: "Tops" } }), created);
     expect(harness.categoryParse).toHaveBeenCalledWith({ name: "Tops", companyId: 4 });
     expect(created.body).toMatchObject({ id: 10, name: "Tops" });
 
     const duplicate = responseHarness();
-    await routes.get("POST /api/bale-product-categories")!(request({ body: { name: "Tops" } }), duplicate);
+    await invoke("POST /api/bale-product-categories", request({ body: { name: "Tops" } }), duplicate);
     expect(duplicate.statusCode).toBe(409);
     expect(duplicate.body).toEqual({ message: 'Category "Tops" already exists' });
   });
@@ -203,7 +207,8 @@ describe("bale product catalog route behavior", () => {
     harness.storage.deleteBaleProductCategory.mockResolvedValueOnce(false);
 
     const updated = responseHarness();
-    await routes.get("PATCH /api/bale-product-categories/:id")!(
+    await invoke(
+      "PATCH /api/bale-product-categories/:id",
       request({ params: { id: "10" }, body: { name: "Premium Tops", companyId: 99 } }),
       updated
     );
@@ -212,7 +217,7 @@ describe("bale product catalog route behavior", () => {
     expect(updated.body).toMatchObject({ name: "Premium Tops" });
 
     const missing = responseHarness();
-    await routes.get("DELETE /api/bale-product-categories/:id")!(request({ params: { id: "11" } }), missing);
+    await invoke("DELETE /api/bale-product-categories/:id", request({ params: { id: "11" } }), missing);
     expect(missing.statusCode).toBe(404);
     expect(harness.storage.deleteBaleProductCategory).toHaveBeenCalledWith(11, 4);
   });
@@ -224,14 +229,15 @@ describe("bale product catalog route behavior", () => {
     harness.storage.createBaleProduct.mockImplementation(async (value) => ({ id: 1, ...value }));
 
     const created = responseHarness();
-    await routes.get("POST /api/bale-products")!(request({ body: { itemNumber: 7, name: "Shirts" } }), created);
+    await invoke("POST /api/bale-products", request({ body: { itemNumber: 7, name: "Shirts" } }), created);
     expect(harness.productParse).toHaveBeenCalledWith(
       expect.objectContaining({ companyId: 4, articleCode: "HMD07000", code: "HMD07000" })
     );
     expect(created.body).toMatchObject({ id: 1, articleCode: "HMD07000" });
 
     const duplicate = responseHarness();
-    await routes.get("POST /api/bale-products")!(
+    await invoke(
+      "POST /api/bale-products",
       request({ body: { articleCode: "HMD07000", name: "Duplicate" } }),
       duplicate
     );
@@ -242,15 +248,12 @@ describe("bale product catalog route behavior", () => {
     harness.storage.getBaleProductById.mockResolvedValue({ id: 7, companyId: 99, name: "Other company" });
 
     const patch = responseHarness();
-    await routes.get("PATCH /api/bale-products/:id")!(
-      request({ params: { id: "7" }, body: { name: "Changed" } }),
-      patch
-    );
+    await invoke("PATCH /api/bale-products/:id", request({ params: { id: "7" }, body: { name: "Changed" } }), patch);
     expect(patch.statusCode).toBe(403);
     expect(harness.storage.updateBaleProduct).not.toHaveBeenCalled();
 
     const del = responseHarness();
-    await routes.get("DELETE /api/bale-products/:id")!(request({ params: { id: "7" } }), del);
+    await invoke("DELETE /api/bale-products/:id", request({ params: { id: "7" } }), del);
     expect(del.statusCode).toBe(403);
     expect(harness.storage.deleteBaleProduct).not.toHaveBeenCalled();
   });
@@ -260,7 +263,8 @@ describe("bale product catalog route behavior", () => {
     harness.storage.updateBaleProduct.mockResolvedValue({ id: 7, companyId: 4, name: "Premium Shirts" });
 
     const patch = responseHarness();
-    await routes.get("PATCH /api/bale-products/:id")!(
+    await invoke(
+      "PATCH /api/bale-products/:id",
       request({ params: { id: "7" }, body: { name: "Premium Shirts" } }),
       patch
     );
@@ -268,7 +272,7 @@ describe("bale product catalog route behavior", () => {
     expect(patch.body).toMatchObject({ name: "Premium Shirts" });
 
     const del = responseHarness();
-    await routes.get("DELETE /api/bale-products/:id")!(request({ params: { id: "7" } }), del);
+    await invoke("DELETE /api/bale-products/:id", request({ params: { id: "7" } }), del);
     expect(del.body).toEqual({ success: true });
     expect(harness.storage.deleteBaleProduct).toHaveBeenCalledWith(7);
   });

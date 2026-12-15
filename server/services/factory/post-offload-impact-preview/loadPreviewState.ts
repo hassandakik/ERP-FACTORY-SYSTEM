@@ -120,7 +120,7 @@ export async function loadReplaySafety(
   try {
     await client.query("BEGIN");
     await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const preview = await previewHistoricalCostReplayWithExecutor(client as unknown as ReplayQueryExecutor, companyId);
+    const preview = await previewHistoricalCostReplayWithExecutor(client, companyId);
     await client.query("COMMIT");
 
     const supplier = preview.supplierRows.find((row) => row.supplierId === supplierId);

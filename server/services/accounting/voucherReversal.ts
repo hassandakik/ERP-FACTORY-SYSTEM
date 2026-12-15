@@ -12,7 +12,7 @@ import {
   type CentralPostingDependencies,
   type CentralPostingResult,
 } from "./centralPostingEngine";
-import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import type { DbTransaction } from "../../db";
 import { and, eq, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
@@ -174,7 +174,7 @@ export function buildExactVoucherReversal(input: {
  * sides are swapped and posted through the same balanced/idempotent/audited
  * central posting boundary as new writes.
  */
-export async function reverseVoucherExactlyTx<TTransaction extends CompanyScopedTransaction = CompanyScopedTransaction>(
+export async function reverseVoucherExactlyTx<TTransaction extends DbTransaction = DbTransaction>(
   tx: TTransaction,
   request: ExactVoucherReversalRequest,
   loader: VoucherReversalLoader<TTransaction>,
@@ -204,10 +204,9 @@ export async function reverseVoucherExactlyTx<TTransaction extends CompanyScoped
   });
 
   return postBalancedVoucherTx(
-    // The generic is intentionally structural (callers only owe company-scope
-    // assertions); every caller passes the drizzle transaction the central
-    // posting boundary writes through.
-    tx as unknown as DbTransaction,
+    // Every caller passes the drizzle transaction the central posting boundary
+    // writes through; the loader stays generic over that transaction type.
+    tx,
     {
       ...reversal,
       source: {

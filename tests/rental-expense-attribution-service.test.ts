@@ -4,8 +4,6 @@
  * across contracts, listing and voiding. The transaction, company scope,
  * business date and audit log are stubbed; queries are recognised by text.
  */
-import { PgDialect } from "drizzle-orm/pg-core";
-import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -28,12 +26,12 @@ import {
   RentalAccountingError,
   voidRentalExpenseLinkTx,
 } from "../server/services/rental/rentalExpenseAttributionService";
+import { transactionOver } from "./helpers/fakeClientTransaction";
 
 type Row = Record<string, unknown>;
 // The module value the requests carry and the SQL parameters are asserted
 // against. The database is faked, so no module enum is enforced here.
 const MODULE: string = "properties";
-const dialect = new PgDialect();
 
 interface World {
   contract: Row[];
@@ -47,9 +45,7 @@ interface World {
 }
 let world: World;
 let log: Array<{ text: string; params: unknown[] }>;
-const tx = {
-  execute: async (query: SQL) => {
-    const { sql: text, params } = dialect.sqlToQuery(query);
+const tx = await transactionOver((text, params) => {
     log.push({ text, params });
     const pick = (): Row[] => {
       if (text.includes("FROM property_contracts")) return world.contract;
@@ -63,8 +59,7 @@ const tx = {
       return [];
     };
     return { rows: pick() };
-  },
-} as never;
+});
 const actor = { userId: "u1", username: "landlord" };
 const request = (over: Row = {}) =>
   ({
@@ -306,7 +301,7 @@ describe("listRentalExpenseLinksTx", () => {
 
 describe("voidRentalExpenseLinkTx", () => {
   const voidLink = (over: Row = {}) =>
-    voidRentalExpenseLinkTx(tx, { companyId: 3, linkId: 9, reason: "  Wrong unit ", actor, ...over } as never);
+    voidRentalExpenseLinkTx(tx, { companyId: 3, linkId: 9, reason: "  Wrong unit ", actor, ...over });
 
   it("voids an active link with a trimmed reason and audits it", async () => {
     expect(await voidLink()).toEqual({ linkId: 9, voided: true });

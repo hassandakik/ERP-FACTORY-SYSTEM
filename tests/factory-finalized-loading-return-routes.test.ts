@@ -1,6 +1,6 @@
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+import { appWithRoutes, routeChains } from "./helpers/routeCapture";
 
 interface ReadBuilder {
   from: Mock<() => ReadBuilder>;
@@ -126,8 +126,14 @@ vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: h.aud
 
 import { registerFinalizedLoadingReturnRoutes } from "../server/routes/factory/customer-orders/bale-scanning/finalized-returns";
 
-const { app, routes } = createRouteRecorderApp();
-registerFinalizedLoadingReturnRoutes(app);
+const routes = routeChains(appWithRoutes(registerFinalizedLoadingReturnRoutes));
+
+interface ApplyResponse {
+  statusCode: number;
+  body?: unknown;
+  status(code: number): ApplyResponse;
+  json(body: unknown): ApplyResponse;
+}
 
 async function apply(
   options: {
@@ -152,8 +158,9 @@ async function apply(
       expectedTotal: options.expectedTotal ?? "100.00",
     },
   } as Request;
-  const res = withResponseExtras({ statusCode: 200 }, { body: null as unknown });
-  Object.assign(res, {
+  const res: ApplyResponse = {
+    statusCode: 200,
+    body: null,
     status(status: number) {
       res.statusCode = status;
       return res;
@@ -162,10 +169,10 @@ async function apply(
       res.body = body;
       return res;
     },
-  });
+  };
   for (const handler of routes.get("POST /api/factory/finalized-sale-returns/apply") ?? []) {
     let advanced = false;
-    await handler(req, res, () => {
+    await handler(req, res as Response, () => {
       advanced = true;
     });
     if (!advanced) break;

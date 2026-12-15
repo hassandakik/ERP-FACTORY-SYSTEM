@@ -31,8 +31,7 @@ async function prepareCorrectedReoffload(req: Request, res: Response, next: Next
         FOR UPDATE
       `);
       const container =
-        firstRow(containerResult) ??
-        (containerResult as unknown as { [key: string]: Record<string, unknown> | undefined })[0];
+        firstRow(containerResult);
       if (!container || container.status !== "open") return;
 
       const reversedRows = await tx.execute(sql`

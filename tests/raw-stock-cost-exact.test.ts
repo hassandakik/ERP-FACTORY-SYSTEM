@@ -31,7 +31,7 @@ vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPostin
     ...actual,
     postFactoryVoucherTx: async (_tx: unknown, input: Parameters<typeof actual.buildFactoryVoucherRequest>[0]) => {
       const request = actual.buildFactoryVoucherRequest(input);
-      for (const entry of request.entries) harness.writes.push(["insert", "voucher_entries", entry as never]);
+      for (const entry of request.entries) harness.writes.push(["insert", "voucher_entries", entry]);
       return { voucher: { id: 1, voucherNumber: "JV-7-2026-000001" }, entries: [], replayed: false };
     },
   };
@@ -66,8 +66,8 @@ import { registerRawStockAdjRoutes } from "../server/routes/factory/raw-stock/ra
 async function post(path: string, body: Record<string, unknown>) {
   const handlers: Record<string, (req: unknown, res: unknown) => Promise<unknown>> = {};
   const register = (route: string, ...chain: never[]) => (handlers[route] = chain.at(-1)!);
-  registerRawStockReceiptRoutes({ get: register, post: register } as never);
-  registerRawStockAdjRoutes({ get: register, post: register, delete: register, patch: register } as never);
+  registerRawStockReceiptRoutes({ get: register, post: register });
+  registerRawStockAdjRoutes({ get: register, post: register, delete: register, patch: register });
   harness.writes = [];
   harness.daybook = [];
   let status = 200;

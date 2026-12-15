@@ -232,8 +232,10 @@ export function fmtML(n: number): string {
   return r % 1 === 0 ? formatUsd(r, 0) : formatUsd(r, 2);
 }
 
-export function groupByCategory(rows: BucketRow[]): { category: string; items: BucketRow[] }[] {
-  const map = new Map<string, BucketRow[]>();
+export function groupByCategory<Row extends { categoryName: string | null }>(
+  rows: Row[]
+): { category: string; items: Row[] }[] {
+  const map = new Map<string, Row[]>();
   for (const row of rows) {
     const cat = row.categoryName || "—";
     if (!map.has(cat)) map.set(cat, []);

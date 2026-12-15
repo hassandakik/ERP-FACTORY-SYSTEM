@@ -175,14 +175,18 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
         if (isNaN(amount) || amount <= 0) return res.status(400).json({ message: "Amount must be a positive number." });
         if (!["debit", "credit"].includes(type))
           return res.status(400).json({ message: "Type must be 'debit' or 'credit'." });
-        const result = await db.execute(
+        const result = await db.execute<{
+          id: unknown;
+          description: unknown;
+          amount: string;
+          type: unknown;
+          created_at: unknown;
+        }>(
           sql`INSERT INTO git_agent_adjustments (company_id, agent_name, description, amount, type)
             VALUES (${companyId}, ${agentName}, ${description}, ${amount}, ${type})
             RETURNING id, description, amount, type, created_at`
         );
-        const r = result.rows[0] as unknown as { id: unknown } & { description: unknown } & { amount: string } & {
-          type: unknown;
-        } & { created_at: unknown };
+        const r = result.rows[0];
         res.json({
           id: r.id,
           description: r.description,

@@ -132,7 +132,7 @@ describe("STO WhatsApp workers at shutdown", () => {
       if (timers.includes(timer as NodeJS.Timeout)) h.order.push("clearInterval");
       return clearTimeout(timer as NodeJS.Timeout);
     });
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as typeof process.exit);
     const before = new Set([...process.listeners("SIGTERM"), ...process.listeners("SIGINT")]);
     registerGracefulShutdown();
     const added = (signal: "SIGTERM" | "SIGINT") => process.listeners(signal).filter((fn) => !before.has(fn));

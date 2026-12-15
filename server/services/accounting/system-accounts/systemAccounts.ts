@@ -100,7 +100,7 @@ async function existingAccounts(executor: Executor, companyId: number): Promise<
          sql`, `
        )})))
   `);
-  return result.rows as unknown as ExistingRow[];
+  return result.rows;
 }
 
 function statusFor(definition: SystemAccountDefinition, rows: ExistingRow[]): SystemAccountStatus {
@@ -185,7 +185,7 @@ export async function ensureRequiredSystemAccountsForAllCompanies(): Promise<voi
   );
   let created = 0;
   let failed = 0;
-  for (const { id } of companyRows.rows as unknown as { id: number }[]) {
+  for (const { id } of companyRows.rows) {
     try {
       const statuses = await runInCompanyPostingScope(id, () => db.transaction((tx) => ensureSystemAccounts(tx, id)));
       created += statuses.filter((status) => status.state === "created").length;

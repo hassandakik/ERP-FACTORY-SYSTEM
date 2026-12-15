@@ -4,14 +4,9 @@ import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import fs from "fs";
-import { addPdfBranding, hmdLogo } from "./_helpersGeneratePdf";
+import { addPdfBranding, hmdLogo, type ReportDownloadResponse } from "./_helpersGeneratePdf";
 
-export function generateEmptyPdf(
-  res: import("express").Response,
-  companyName: string,
-  startDate: string,
-  endDate: string
-) {
+export function generateEmptyPdf(res: ReportDownloadResponse, companyName: string, startDate: string, endDate: string) {
   const doc = new PDFDocument({ margin: 40, size: "A4" });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="supplier_usage_report_${startDate}_${endDate}.pdf"`);
@@ -29,7 +24,7 @@ export function generateEmptyPdf(
 }
 
 export async function generateEmptyExcel(
-  res: import("express").Response,
+  res: ReportDownloadResponse,
   companyName: string,
   startDate: string,
   endDate: string

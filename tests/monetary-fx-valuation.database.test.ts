@@ -438,9 +438,9 @@ databaseDescribe("FX monetary valuation (database)", () => {
   describe("Accounts list, Customers and Factory customers", () => {
     async function accountsList(companyId: number, query: Record<string, string> = {}) {
       let body: unknown;
-      const res = { json: (value: unknown) => (body = value), status: () => res, setHeader: () => res } as never;
+      const res = { json: (value: unknown) => (body = value), status: () => res, setHeader: () => res };
       await serveAccountListForCompany(
-        { query, headers: { "x-client-date": TODAY }, session: { currentCompanyId: companyId } } as never,
+        { query, headers: { "x-client-date": TODAY }, session: { currentCompanyId: companyId } },
         res,
         companyId
       );

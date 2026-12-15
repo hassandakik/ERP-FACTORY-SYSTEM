@@ -26,6 +26,13 @@ import {
   type CachedHotspotResponse,
 } from "./bandwidthHotspotGuardHelpers";
 
+declare global {
+  interface Window {
+    __bandwidthPhase1HotspotGuardInstalled?: boolean;
+  }
+}
+
+
 const DEFAULT_MAX_RESPONSE_BYTES = 1_500_000;
 const MAX_CACHE_ENTRIES = 32;
 
@@ -164,13 +171,10 @@ function cacheResponse(key: string, response: Response, rule: HotspotCacheRule, 
 export function installBandwidthPhase1HotspotGuard(): void {
   if (
     typeof window === "undefined" ||
-    (window as unknown as (Window & typeof globalThis) & { __bandwidthPhase1HotspotGuardInstalled: boolean })
-      .__bandwidthPhase1HotspotGuardInstalled
+    window.__bandwidthPhase1HotspotGuardInstalled
   )
     return;
-  (
-    window as unknown as (Window & typeof globalThis) & { __bandwidthPhase1HotspotGuardInstalled: true }
-  ).__bandwidthPhase1HotspotGuardInstalled = true;
+  window.__bandwidthPhase1HotspotGuardInstalled = true;
 
   const originalFetch = window.fetch.bind(window);
   const invalidationChannel =

@@ -7,6 +7,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
+import { resultRows } from "../../../lib/queryResult";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItems, stockItemCodeAliases, stockItemMergeLogs, poLineItems } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
@@ -62,9 +63,7 @@ export function registerStockItemReconcileRoutes(app: Express) {
             WHERE si.company_id = ${companyId}
               AND si.deleted_at IS NOT NULL`
         );
-        const deletedRefs: { stockItemId: number; code: string }[] =
-          (deletedRefsRaw as unknown as { rows: { stockItemId: number; code: string }[] }).rows ??
-          (deletedRefsRaw as unknown);
+        const deletedRefs = resultRows<{ stockItemId: number; code: string }>(deletedRefsRaw);
 
         // Only process those NOT already handled by a merge log
         const uncovered = deletedRefs.filter((r) => !coveredByLog.has(r.stockItemId));

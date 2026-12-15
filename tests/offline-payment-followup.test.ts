@@ -72,7 +72,7 @@ async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promi
   });
 }
 
-const txOf = (client: PoolClient) => drizzle(client, { schema }) as unknown as DbTransaction;
+const txOf = (client: PoolClient) => drizzle(client, { schema }) as DbTransaction;
 
 function wrap(payload: { kind: string; requestId: string; localVoucherId: number }) {
   seq += 1;
@@ -280,7 +280,7 @@ describe("Cloud replay of payment edits and deletes", () => {
       (row: { localVoucherId: number }) => row.localVoucherId === lanVoucherId
     );
     await inRolledBackTx(async (client) => {
-      const event = wrap(created) as unknown as Phase9PaymentEvent;
+      const event = wrap(created) as Phase9PaymentEvent;
       const result = await phase9PaymentApplyHandler.apply(client, event);
       expect(result.cloudRef).not.toBe(lanVoucherId);
       expect(await phase9PaymentSnapshotTx(txOf(client), ctx.companyId, result.cloudRef)).toBe(
@@ -368,7 +368,7 @@ describe("Cloud replay of payment edits and deletes", () => {
       );
       await client.query("SAVEPOINT closed_create");
       expect(
-        await conflictCode(phase9PaymentApplyHandler.apply(client, wrap(created) as unknown as Phase9PaymentEvent))
+        await conflictCode(phase9PaymentApplyHandler.apply(client, wrap(created) as Phase9PaymentEvent))
       ).toBe(PHASE9_PERIOD_CLOSED);
       await client.query("ROLLBACK TO SAVEPOINT closed_create");
       const edit = editEvent({ origin: "cloud", voucherId }, voucherId, before, "75");

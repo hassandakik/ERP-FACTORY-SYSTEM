@@ -283,4 +283,4 @@ export function cleanupExpiredScreenFeedWebSocketFrames(now = Date.now()): void 
 }
 
 const cleanupTimer = setInterval(() => cleanupExpiredScreenFeedWebSocketFrames(), 60_000);
-(cleanupTimer as unknown as { unref?: () => void }).unref?.();
+cleanupTimer.unref?.();

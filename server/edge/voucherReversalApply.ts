@@ -62,7 +62,7 @@ const VOUCHER_CREATE_KINDS = [
   PHASE9_SALES_VOUCHER_KIND,
   PHASE9_PURCHASE_VOUCHER_KIND,
 ];
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable): DbTransaction => drizzle(client as PoolClient, { schema });
 
 /** CURRENT cloud access: the reversal routes are Admin/Owner. */
 async function authorize(client: Queryable, event: Phase9VoucherReversalEvent): Promise<void> {

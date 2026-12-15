@@ -173,7 +173,7 @@ describe("stock-item merge and unmerge", () => {
       expect(await row(w, second, dup)).toBeNull();
 
       await db.transaction((tx) =>
-        restoreInventoryRowsTx(tx, { companyId: w.companyId, stockItemIds: [kept, dup], snapshot: before as never })
+        restoreInventoryRowsTx(tx, { companyId: w.companyId, stockItemIds: [kept, dup], snapshot: before })
       );
       expect(await row(w, w.locationId, kept)).toEqual({ q: 2, rate: 2, value: 4 });
       expect(await row(w, w.locationId, dup)).toEqual({ q: 3, rate: 3, value: 9 });

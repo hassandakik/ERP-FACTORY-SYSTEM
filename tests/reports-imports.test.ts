@@ -134,7 +134,7 @@ async function accountList(query: Record<string, string> = {}) {
       return res;
     },
   };
-  await serveAccountListForCompany({ query, headers: {} } as never, res as never, ctx.companyId);
+  await serveAccountListForCompany({ query, headers: {} }, res, ctx.companyId);
   return body.accounts;
 }
 
@@ -149,7 +149,7 @@ async function excelRows(query: string) {
   const response = await agent
     .get(`/api/accounts/statement/export-excel?${query}`)
     .buffer(true)
-    .parse(binaryParser as never);
+    .parse(binaryParser);
   expect(response.status).toBe(200);
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
@@ -372,7 +372,7 @@ describe("2: statement exports open at the engine's period opening", () => {
     const own = await agent
       .get(`/api/accounts/bank/${ids.BANK}/statement-pdf`)
       .buffer(true)
-      .parse(binaryParser as never);
+      .parse(binaryParser);
     expect(own.status).toBe(200);
   }, 30_000);
 });

@@ -37,13 +37,13 @@ function stubContext(owner: HTMLCanvasElement): CanvasRenderingContext2D {
       if (taintedCanvases.has(owner)) throw securityError();
       return { data: new Uint8ClampedArray(32 * 18 * 4) };
     },
-  } as unknown as CanvasRenderingContext2D;
+  } as CanvasRenderingContext2D;
 }
 
 function installCanvasStubs(): void {
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
     return stubContext(this);
-  } as unknown as HTMLCanvasElement["getContext"];
+  } as HTMLCanvasElement["getContext"];
 
   HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, callback, type) {
     if (taintedCanvases.has(this)) throw securityError();

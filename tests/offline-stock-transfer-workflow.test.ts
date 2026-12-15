@@ -106,9 +106,9 @@ async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promi
 }
 
 async function replay(client: PoolClient, handler: Handler, event: unknown, overrideConflicts: string[] = []) {
-  await handler.authorize(client, event as never);
-  const result = await handler.apply(client, event as never, { overrideConflicts, siteId: SITE } as never);
-  expect(await handler.verify(client, event as never, result as never)).toBe(true);
+  await handler.authorize(client, event);
+  const result = await handler.apply(client, event, { overrideConflicts, siteId: SITE });
+  expect(await handler.verify(client, event, result)).toBe(true);
   return result;
 }
 
@@ -452,7 +452,7 @@ describe("Excel transfer import on the factory LAN server (plan gate: 50 rows, r
     // Same database stands in for the cloud: the replay finds the transfer by its LAN request id.
     await inRolledBackTx(async (client) => {
       const event = wrap(recorded as { kind: string; requestId: string }, localTransferId);
-      const result = await replay(client, phase9StockTransferApplyHandler as unknown as Handler, event);
+      const result = await replay(client, phase9StockTransferApplyHandler as Handler, event);
       expect(result).toMatchObject({ outcome: "already-present", cloudRef: localTransferId });
       expect(await movements()).toBe(before);
     });

@@ -65,7 +65,7 @@ async function withFakeQueries(answer: (text: string) => Promise<unknown>, work:
       // This process is the only instance, so it always takes the job leases (lib/clusterJobLease).
       if (sql.includes("scheduler_job_leases")) return Promise.resolve({ rowCount: 1, rows: [{ job_name: "lease" }] });
       return answer(sql);
-    }) as never);
+    }));
     try {
       await work();
     } finally {

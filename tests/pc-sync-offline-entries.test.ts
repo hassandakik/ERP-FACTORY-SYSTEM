@@ -66,7 +66,7 @@ function pcApp(mode: "entry" | "read-only", session: Record<string, unknown>) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    (req as unknown as { session: Record<string, unknown> }).session = session;
+    (req as { session: Record<string, unknown> }).session = session;
     next();
   });
   app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, localConnect));

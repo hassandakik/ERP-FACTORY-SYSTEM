@@ -6,15 +6,26 @@
  * style sample of its own width and the omissions were reviewed.
  */
 import { describe, expect, it } from "vitest";
-import { asCell, assertSheetName, defaultNumFmt, safeText, sourceRows } from "../shared/universal-excel/engineAsCell";
+import {
+  asCell,
+  assertSheetName,
+  defaultNumFmt,
+  safeText,
+  sourceRows,
+  type UniversalExcelColumn,
+  type UniversalExcelGroupedSheet,
+  type UniversalExcelWorkbookSpec,
+} from "../shared/universal-excel/engineAsCell";
 import {
   importReviewReady,
   missingImportSamples,
   templateSectionWidth,
   validateStyleSampleWidth,
 } from "../shared/reportBuilder/importReview";
+import type { TemplateDefinition, TemplateSection, TemplateWorksheet } from "../shared/reportBuilder/templateDefinition";
+import type { ImportedStyleSample } from "../shared/reportBuilder/worksheetFormatting";
 
-const col = (type?: string) => ({ key: "c", header: "C", type }) as never;
+const col = (type?: string) => ({ key: "c", header: "C", type }) as UniversalExcelColumn;
 
 describe("universal Excel cells", () => {
   it("writes automatic values as numbers, booleans, dates or formula-safe text", () => {
@@ -60,7 +71,8 @@ describe("universal Excel cells", () => {
     expect(defaultNumFmt("money", undefined)).toBe("#,##0.00");
     expect(defaultNumFmt("percentage", undefined)).toBe("0.00%");
     expect(defaultNumFmt("date", undefined)).toBe("dd/mm/yyyy");
-    expect(defaultNumFmt("date", "yyyy-mm-dd" as never)).toBe("yyyy-mm-dd");
+    const isoFormat: string = "yyyy-mm-dd";
+    expect(defaultNumFmt("date", isoFormat as UniversalExcelWorkbookSpec["dateFormat"])).toBe("yyyy-mm-dd");
     expect(defaultNumFmt("text", undefined)).toBeUndefined();
   });
 
@@ -73,13 +85,18 @@ describe("universal Excel cells", () => {
   });
 
   it("lists grouped rows with their group and sheet footers", () => {
-    const sheet = {
+    const sheet: UniversalExcelGroupedSheet = {
       kind: "grouped",
-      groups: [{ rows: [{ a: 1 }], footer: { a: "g" } }, { rows: [{ a: 2 }] }],
+      name: "Grouped",
+      columns: [],
+      groups: [
+        { label: "First", rows: [{ a: 1 }], footer: { a: "g" } },
+        { label: "Second", rows: [{ a: 2 }] },
+      ],
       footer: { a: "total" },
     };
-    expect([...sourceRows(sheet as never)]).toEqual([{ a: 1 }, { a: "g" }, { a: 2 }, { a: "total" }]);
-    expect([...sourceRows({ kind: "table", rows: [{ a: 3 }] } as never)]).toEqual([{ a: 3 }]);
+    expect([...sourceRows(sheet)]).toEqual([{ a: 1 }, { a: "g" }, { a: 2 }, { a: "total" }]);
+    expect([...sourceRows({ kind: "table", name: "Table", columns: [], rows: [{ a: 3 }] })]).toEqual([{ a: 3 }]);
   });
 });
 
@@ -90,12 +107,12 @@ describe("imported report template review", () => {
   const formula = { key: "x", kind: "formula" };
   const full = { headerRow: 1, detailRows: [2], footerRow: 3 };
   const sheet = (sections: unknown[], samples: unknown[], reviewedOmissions = true) =>
-    ({ sections, formatting: { imported: { reviewedOmissions, samples } } }) as never;
+    ({ sections, formatting: { imported: { reviewedOmissions, samples } } }) as TemplateWorksheet;
 
   it("measures each section's width", () => {
-    expect([table, financial, label, formula].map((s) => templateSectionWidth(s as never))).toEqual([2, 1, 3, 1]);
-    expect(validateStyleSampleWidth({ sourceColumns: [1, 2] } as never, 2)).toBe(true);
-    expect(validateStyleSampleWidth({ sourceColumn: 512 } as never, 2)).toBe(false);
+    expect([table, financial, label, formula].map((s) => templateSectionWidth(s as TemplateSection))).toEqual([2, 1, 3, 1]);
+    expect(validateStyleSampleWidth({ sourceColumns: [1, 2] } as ImportedStyleSample, 2)).toBe(true);
+    expect(validateStyleSampleWidth({ sourceColumn: 512 } as ImportedStyleSample, 2)).toBe(false);
   });
 
   it("names sections whose sample is missing, too narrow or incomplete", () => {
@@ -109,7 +126,7 @@ describe("imported report template review", () => {
       ]
     );
     expect(missingImportSamples(ready)).toEqual([]);
-    expect(importReviewReady({ origin: "imported", worksheets: [ready] } as never)).toBe(true);
+    expect(importReviewReady({ origin: "imported", worksheets: [ready] } as TemplateDefinition)).toBe(true);
 
     const gaps = sheet(
       [table, financial, label, { key: "p", kind: "pending" }, formula],
@@ -123,19 +140,19 @@ describe("imported report template review", () => {
     expect(
       missingImportSamples(sheet([{ ...table, totals: [] }], [{ sectionKey: "t", sourceColumn: 1, headerRow: 1 }]))
     ).toEqual(["t"]);
-    expect(missingImportSamples({ sections: [label] } as never)).toEqual(["l"]);
+    expect(missingImportSamples({ sections: [label] } as TemplateWorksheet)).toEqual(["l"]);
   });
 
   it("is ready only for a reviewed imported template with sections on every sheet", () => {
     const ok = sheet([label], [{ sectionKey: "l", sourceColumn: 1, labelRow: 1 }]);
-    expect(importReviewReady({ origin: "blank", worksheets: [ok] } as never)).toBe(false);
-    expect(importReviewReady({ origin: "imported", worksheets: [] } as never)).toBe(false);
-    expect(importReviewReady({ origin: "imported", worksheets: [sheet([], [])] } as never)).toBe(false);
+    expect(importReviewReady({ origin: "blank", worksheets: [ok] } as TemplateDefinition)).toBe(false);
+    expect(importReviewReady({ origin: "imported", worksheets: [] } as TemplateDefinition)).toBe(false);
+    expect(importReviewReady({ origin: "imported", worksheets: [sheet([], [])] } as TemplateDefinition)).toBe(false);
     expect(
       importReviewReady({
         origin: "imported",
         worksheets: [sheet([label], [{ sectionKey: "l", sourceColumn: 1, labelRow: 1 }], false)],
-      } as never)
+      } as TemplateDefinition)
     ).toBe(false);
   });
 });

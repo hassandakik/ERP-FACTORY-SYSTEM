@@ -45,7 +45,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
       if ((probe.rows[0].snapshot as { kind: "HISTORICAL_REPLAY_EXACT_V1" }).kind !== EXACT_UNDO_KIND) return next();
 
       const client = await pool.connect();
-      const executor = client as unknown as ReplayQueryExecutor;
+      const executor: ReplayQueryExecutor = client;
       try {
         await client.query("BEGIN");
         await client.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");

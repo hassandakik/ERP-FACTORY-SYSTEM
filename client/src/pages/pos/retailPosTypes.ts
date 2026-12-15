@@ -2,6 +2,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { makeRetailIdempotencyKey } from "@/pages/retail/retailIdempotency";
 import { formatNumber } from "@/lib/format/numbers";
 
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
+
 export interface Location {
   id: number;
   code: string;
@@ -197,7 +204,7 @@ let audioContext: AudioContext | null = null;
 export function scanBeep(ok: boolean) {
   try {
     const AudioCtor =
-      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      window.AudioContext ?? window.webkitAudioContext;
     if (!AudioCtor) return;
     audioContext ??= new AudioCtor();
     const oscillator = audioContext.createOscillator();

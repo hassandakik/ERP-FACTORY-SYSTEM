@@ -69,7 +69,7 @@ const fakeApp = new Proxy(
         else if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
       },
   }
-) as never;
+);
 
 type AccountRow = { name: string; value: number };
 /** The JSON fields of the net position responses these tests read. */
@@ -323,7 +323,7 @@ describe("banks in every dated net position", () => {
     expect(body).toBeUndefined();
     expect(ended).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(ended! as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+    await workbook.xlsx.load(ended! as Parameters<typeof workbook.xlsx.load>[0]);
     const cells = (sheet: string) => {
       const rows: unknown[][] = [];
       workbook.getWorksheet(sheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));

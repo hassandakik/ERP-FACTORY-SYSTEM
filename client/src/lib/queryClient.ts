@@ -31,6 +31,13 @@ import {
   fetchWithCsrfFactoryStep,
   fetchWithCsrfFallback,
 } from "./queryClientFetchWithCsrf";
+
+declare global {
+  interface Window {
+    __csrfFetchPatched?: boolean;
+  }
+}
+
 export {
   _testOnly_setRedirectFn,
   getAppDate,
@@ -79,9 +86,9 @@ export function _testOnly_isSessionTrafficBlocked() {
 //     server restart / session regeneration on Render)
 if (
   typeof window !== "undefined" &&
-  !(window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: number }).__csrfFetchPatched
+  !window.__csrfFetchPatched
 ) {
-  (window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: true }).__csrfFetchPatched = true;
+  window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
 
   async function fetchWithCsrf(

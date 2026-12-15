@@ -34,7 +34,9 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
   calculateHistoricalLocationInventory: harness.calculateHistoricalLocationInventory,
 }));
@@ -77,7 +79,8 @@ vi.mock("@shared/schema", () => ({
 }));
 
 import { registerInventoryMovementReportRoutes } from "../server/routes/inventory-movement/movement";
-import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 /** The parts of the movement report JSON these tests read. */
 interface MovementBody {
@@ -89,20 +92,15 @@ interface MovementBody {
 
 interface ResponseHarness {
   statusCode: number;
-  body: MovementBody | undefined;
+  body?: MovementBody;
   status: (code: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
 }
 
-type Handler = (req: Record<string, unknown>, res: ResponseHarness) => unknown;
+const app = appWithRoutes(registerInventoryMovementReportRoutes);
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = recordingExpressApp<Handler>((method, path, handlers) => {
-    if (method === "GET") routes.set(`GET ${path}`, handlers.at(-1)!);
-  });
-  registerInventoryMovementReportRoutes(app);
-  return routes;
+async function invoke(key: string, req: RequestDouble, res: ResponseHarness) {
+  await routeHandler(app, key)(req as Request, res as Response, vi.fn());
 }
 
 function responseHarness() {
@@ -122,8 +120,6 @@ function responseHarness() {
 }
 
 describe("inventory movement All Locations closing balance", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-14T12:00:00.000Z"));
@@ -172,7 +168,8 @@ describe("inventory movement All Locations closing balance", () => {
 
   it("uses summed live inventory quantity and value as the authoritative company-wide close", async () => {
     const res = responseHarness();
-    await routes.get("GET /api/inventory/movement")!(
+    await invoke(
+      "GET /api/inventory/movement",
       {
         session: { currentCompanyId: 4 },
         query: { stockItemId: "9", startDate: "2026-09-01", endDate: "2026-09-14" },
@@ -207,7 +204,8 @@ describe("inventory movement All Locations closing balance", () => {
       { ...sale, outwardQty: 0, outwardValue: 0, saleValue: undefined, costOnlyDelta: 1 },
     ]);
     const res = responseHarness();
-    await routes.get("GET /api/inventory/movement")!(
+    await invoke(
+      "GET /api/inventory/movement",
       { session: { currentCompanyId: 4 }, query: { stockItemId: "9", locationId: "7", startDate: "2026-09-01" } },
       res
     );
@@ -250,7 +248,8 @@ describe("inventory movement All Locations closing balance", () => {
       start === "2026-09-01" ? [movement("2026-09-02", 0.1), movement("2026-09-03", 0.2)] : []
     );
     const res = responseHarness();
-    await routes.get("GET /api/inventory/movement/drill")!(
+    await invoke(
+      "GET /api/inventory/movement/drill",
       { session: { currentCompanyId: 4 }, query: { stockItemId: "9", year: "2026", month: "9" } },
       res
     );

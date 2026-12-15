@@ -54,7 +54,8 @@ async function installWorkbookEnhancement(): Promise<void> {
     }
   }
 
-  (ClientExcelJS as unknown as { Workbook: typeof BaseWorkbook }).Workbook = ContainerExportWorkbook;
+  const patchableExcelJS: { Workbook: typeof BaseWorkbook } = ClientExcelJS;
+  patchableExcelJS.Workbook = ContainerExportWorkbook;
 }
 
 const nativePrint = window.print.bind(window);

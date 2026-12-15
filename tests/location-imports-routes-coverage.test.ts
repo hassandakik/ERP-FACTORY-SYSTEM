@@ -232,7 +232,7 @@ registerLocationImportRoutes(
         (path: string, ...chain: Handler[]) =>
           handlers.set(`${method.toUpperCase()} ${path}`, chain[chain.length - 1]),
     }
-  ) as never
+  )
 );
 
 async function direct(route: string, locationId: string, session: Record<string, unknown>, body: unknown) {

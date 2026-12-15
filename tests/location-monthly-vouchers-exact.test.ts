@@ -49,7 +49,7 @@ async function ledger() {
   let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
   registerLocationMonthlyVoucherRoutes({
     get: (_path: string, ...handlers: never[]) => (handler = handlers.at(-1)),
-  } as never);
+  });
   let body: { transactions: Row[] } | undefined;
   await handler!(
     { params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" }, session: { currentCompanyId: 7 } },

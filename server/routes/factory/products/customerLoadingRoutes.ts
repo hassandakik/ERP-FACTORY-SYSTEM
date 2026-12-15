@@ -146,7 +146,7 @@ export function registerCustomerLoadingRoutes(app: Express) {
         ORDER BY fbp.name ASC, fbp.id ASC
       `);
 
-      const rawRows = resultRows(queryResult) as unknown as CustomerLoadingProductRow[];
+      const rawRows = resultRows<CustomerLoadingProductRow>(queryResult);
       const products = rawRows.map((row) => {
         const totalBalesLoaded = asNumber(row.totalBalesLoaded);
         return {

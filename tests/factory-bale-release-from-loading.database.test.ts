@@ -13,31 +13,21 @@ vi.mock("../server/auth", async (importOriginal) => ({
 }));
 
 import { sql } from "drizzle-orm";
+import type { Request, Response } from "express";
 import { db } from "../server/db";
 import { registerOrderBaleRemovalRoutes } from "../server/routes/factory/customer-orders/bale-scanning/remove";
-import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
 
-interface ReleaseRequest {
-  params: { id: string };
-  query: Record<string, string>;
-  session: { factoryCompanyId: number; username: string };
-  user: { id: string; username: string; role: string };
-}
 interface ReleaseResponse {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status(code: number): ReleaseResponse;
   json(body: unknown): ReleaseResponse;
 }
-type Handler = (req: ReleaseRequest, res: ReleaseResponse, next: () => void) => unknown;
-const routes = new Map<string, Handler[]>();
-const app = recordingExpressApp<Handler>((method, path, handlers) => {
-  routes.set(`${method} ${path}`, handlers);
-});
-registerOrderBaleRemovalRoutes(app);
+const routes = routeChains(appWithRoutes(registerOrderBaleRemovalRoutes));
 
 async function release(companyId: number, baleId: number | string, role = "Admin") {
   const res: ReleaseResponse = {
@@ -52,15 +42,15 @@ async function release(companyId: number, baleId: number | string, role = "Admin
       return res;
     },
   };
-  const req: ReleaseRequest = {
+  const req: RequestDouble = {
     params: { id: String(baleId) },
     query: {},
     session: { factoryCompanyId: companyId, username: "tester" },
     user: { id: "release-test-user", username: "tester", role },
   };
-  for (const handler of routes.get("POST /api/factory/bales/:id/release-from-loading")!) {
+  for (const handler of routes.get("POST /api/factory/bales/:id/release-from-loading") ?? []) {
     let advanced = false;
-    await handler(req, res, () => {
+    await handler(req as Request, res as Response, () => {
       advanced = true;
     });
     if (!advanced) break;

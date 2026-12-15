@@ -101,7 +101,7 @@ function ensureSweeper(): void {
   sweeperTimer = setInterval(() => {
     void expireStaleScreenWatches();
   }, 5_000);
-  (sweeperTimer as unknown as { unref?: () => void }).unref?.();
+  sweeperTimer.unref?.();
 }
 
 /**

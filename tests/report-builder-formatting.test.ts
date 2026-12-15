@@ -138,7 +138,7 @@ async function sourceArtifact() {
 }
 async function load(bytes: Buffer) {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(bytes as unknown as ExcelJS.Buffer);
+  await wb.xlsx.load(bytes as ExcelJS.Buffer);
   return wb.getWorksheet("Report")!;
 }
 const color = (cell: ExcelJS.Cell) => (cell.fill as ExcelJS.FillPattern).fgColor?.argb;

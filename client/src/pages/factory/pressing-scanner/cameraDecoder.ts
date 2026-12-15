@@ -31,6 +31,12 @@ type DetectorConstructor = {
   getSupportedFormats?: () => Promise<string[]>;
 };
 
+declare global {
+  interface Window {
+    BarcodeDetector?: DetectorConstructor;
+  }
+}
+
 /** Longest edge handed to the bundled decoder; larger frames cost CPU without helping 1D reads. */
 const ZXING_MAX_EDGE = 1024;
 
@@ -39,12 +45,13 @@ export function hasCameraAccess(): boolean {
 }
 export function hasNativeBarcodeDetector(): boolean {
   if (typeof window === "undefined") return false;
-  return typeof (window as unknown as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector === "function";
+  return typeof window.BarcodeDetector === "function";
 }
 
 export async function createNativeCameraDecoder(): Promise<CameraBarcodeDecoder | null> {
   if (!hasNativeBarcodeDetector()) return null;
-  const Detector = (window as unknown as { BarcodeDetector: DetectorConstructor }).BarcodeDetector;
+  const Detector = window.BarcodeDetector;
+  if (!Detector) return null;
   try {
     // Runtime support can be narrower than the global interface advertises
     // (desktop Linux Chrome exposes the class but no formats).

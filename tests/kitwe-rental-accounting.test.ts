@@ -57,7 +57,7 @@ describe("Kitwe scoped rent accounting", () => {
     vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "true");
     const tx = { execute: vi.fn(async () => ({ rows: [{ rate: "21.5" }, { rate: "22" }] })) };
     await expect(
-      attachKitweAccrualFx(tx as unknown as DbTransaction, input({ pass: "prepaid-recognition" }))
+      attachKitweAccrualFx(tx as DbTransaction, input({ pass: "prepaid-recognition" }))
     ).rejects.toThrow("KITWE_RENT_PREPAY_BOOKED_RATE_NOT_UNIQUE");
   });
 

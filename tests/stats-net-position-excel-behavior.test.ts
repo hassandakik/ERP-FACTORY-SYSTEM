@@ -173,7 +173,7 @@ describe("net position Excel behavior", () => {
       get: (path: string, ...chain: Array<(req: unknown, res: unknown) => unknown>) => {
         if (path === "/api/stats/net-position-excel") handlers.push(chain.at(-1)!);
       },
-    } as unknown as express.Express;
+    } as express.Express;
     registerStatsNetPositionRoutes(app);
     const res = {
       statusCode: 200,

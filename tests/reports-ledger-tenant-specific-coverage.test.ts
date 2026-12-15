@@ -47,7 +47,7 @@ type Handler = (req: unknown, res: unknown) => Promise<void>;
 
 function handler(path: string): Handler {
   const handlers = new Map<string, Handler>();
-  registerReportsLedgerRoutes({ get: (p: string, _auth: unknown, h: Handler) => handlers.set(p, h) } as never);
+  registerReportsLedgerRoutes({ get: (p: string, _auth: unknown, h: Handler) => handlers.set(p, h) });
   return handlers.get(path)!;
 }
 

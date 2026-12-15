@@ -96,7 +96,7 @@ describe("PC offline Sales and Purchase vouchers: in the cloud", () => {
 
     const input = sale("Offline sale unknown customer", "15.00", "15.00");
     // A cloud id the cloud does not have (ids from 1e9 up are a PC's own and wait for their create).
-    input.entries[0] = { customerId: 999_999_999, debitAmount: "15.00", creditAmount: "0" } as never;
+    input.entries[0] = { customerId: 999_999_999, debitAmount: "15.00", creditAmount: "0" };
     const unknown = await agent.post("/api/offline/pc-sync/operations").send(op(input));
     expect(unknown.status).toBe(409);
     expect(unknown.body).toMatchObject({ code: "PHASE9_SALES_VOUCHER_REFUSED" });
@@ -171,7 +171,7 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
-      (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+      (req as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
       next();
     });
     app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect));

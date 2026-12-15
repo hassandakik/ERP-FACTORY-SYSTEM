@@ -41,7 +41,7 @@ const ctx = { variantId: 30, productId: 20, brandId: 10 };
 
 describe("validateRetailPromotionInput", () => {
   it("trims the name and fills defaults", () => {
-    expect(validateRetailPromotionInput({ ...base, name: "  Black Friday  ", value: "15" as never })).toEqual({
+    expect(validateRetailPromotionInput({ ...base, name: "  Black Friday  ", value: "15" })).toEqual({
       ...base,
       name: "Black Friday",
       value: 15,
@@ -59,7 +59,7 @@ describe("validateRetailPromotionInput", () => {
         endsAt: "2026-10-01",
       })
     ).toMatchObject({ priority: 3, active: false, startsAt: new Date("2026-10-01"), endsAt: new Date("2026-10-01") });
-    expect(validateRetailPromotionInput({ ...base, priority: "x" as never }).priority).toBe(0);
+    expect(validateRetailPromotionInput({ ...base, priority: "x" }).priority).toBe(0);
   });
 
   it("rejects each invalid field", () => {
@@ -80,7 +80,7 @@ describe("validateRetailPromotionInput", () => {
       [{ startsAt: "2026-10-02", endsAt: "2026-10-01" }, "Promotion end date cannot be before its start date"],
     ];
     for (const [over, message] of cases) {
-      expect(() => validateRetailPromotionInput({ ...base, ...over } as never)).toThrow(message);
+      expect(() => validateRetailPromotionInput({ ...base, ...over })).toThrow(message);
     }
     expect(validateRetailPromotionInput({ ...base, discountType: "fixed", value: 250 }).value).toBe(250);
     expect(validateRetailPromotionInput({ ...base, value: 100 }).value).toBe(100);

@@ -18,7 +18,7 @@ import { voidFactoryPosSale } from "../server/services/factory/factoryPosSale/fa
 import { preparePosImport } from "../server/services/pos/posImport/preparePosImport";
 
 const MISSING = 2_000_000_000;
-const NO_SESSION = {} as never;
+const NO_SESSION = {};
 const refSacNeverAsked = {
   authorize: () => Promise.reject(new Error("REF SAC access must not be checked")),
   permissionContext: () => Promise.reject(new Error("REF SAC context must not be read")),
@@ -81,7 +81,7 @@ describe("factory POS sale create", () => {
         clientDate: "2026-12-01",
         refSac: {
           authorize: async () =>
-            ({ allowed: false, message: "No access to Factory POS", code: "FACTORY_PAGE_DENIED" }) as never,
+            ({ allowed: false, message: "No access to Factory POS", code: "FACTORY_PAGE_DENIED" }),
           permissionContext: refSacNeverAsked.permissionContext,
         },
       }).catch((error: unknown) => {

@@ -116,8 +116,8 @@ describe("historical replay scope", () => {
     const preview = previewFixture();
     const options = { includeCompletedBatches: false, includeFinalizedBales: false };
 
-    const first = computeReplayFingerprint(7, [2, 1], preview as never, options);
-    const second = computeReplayFingerprint(7, [1, 2], preview as never, options);
+    const first = computeReplayFingerprint(7, [2, 1], preview, options);
+    const second = computeReplayFingerprint(7, [1, 2], preview, options);
 
     expect(first).toMatch(/^[a-f0-9]{64}$/);
     expect(second).toBe(first);
@@ -125,7 +125,7 @@ describe("historical replay scope", () => {
 
   it("filters unsafe and unresolved rows out of the fingerprint scope", () => {
     const preview = previewFixture();
-    const baseline = computeReplayFingerprint(7, [2], preview as never, {
+    const baseline = computeReplayFingerprint(7, [2], preview, {
       includeCompletedBatches: true,
       includeFinalizedBales: true,
     });
@@ -135,7 +135,7 @@ describe("historical replay scope", () => {
     preview.supplierRows[1].currentStoredRate = 999;
 
     expect(
-      computeReplayFingerprint(7, [2], preview as never, {
+      computeReplayFingerprint(7, [2], preview, {
         includeCompletedBatches: true,
         includeFinalizedBales: true,
       })
@@ -161,7 +161,7 @@ describe("historical replay scope", () => {
       .mockResolvedValueOnce({ rows: [{ id: 5 }] })
       .mockResolvedValueOnce({ rows: [{ id: 6 }] });
 
-    const result = await captureReplaySnapshot({ query } as never, 7, [], [], [], []);
+    const result = await captureReplaySnapshot({ query }, 7, [], [], [], []);
 
     expect(result).toEqual({
       rawStockRows: [{ id: 1 }],
@@ -185,9 +185,9 @@ describe("historical replay scope", () => {
     const scope = await computeReplayWriteScope(
       7,
       [],
-      preview as never,
+      preview,
       { includeCompletedBatches: false, includeFinalizedBales: false },
-      { query } as never
+      { query }
     );
 
     expect([...scope.safeSupplierIds]).toEqual([]);
@@ -206,7 +206,7 @@ describe("historical replay scope", () => {
       selectedSupplierIds: new Set(),
       includeCompletedBatches: false,
       includeFinalizedBales: false,
-      executor: { query } as never,
+      executor: { query },
     });
 
     expect(scope).toEqual({

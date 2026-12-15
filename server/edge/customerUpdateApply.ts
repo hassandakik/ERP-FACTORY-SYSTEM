@@ -136,7 +136,7 @@ async function apply(
     return { outcome: "already-present", cloudRef: p.customerId, businessDate: p.businessDate };
   }
 
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
   try {
     await updateCustomerTx(tx, p.customerId, event.companyId, patch as CustomerPatch, {
       userId: event.actorUserId,

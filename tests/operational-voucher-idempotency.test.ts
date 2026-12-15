@@ -137,15 +137,15 @@ describe("Phase 4 operational voucher retry boundary", () => {
     const erpRequest = {
       path: "/api/payroll/pay-worker",
       session: { userId: 7, currentCompanyId: 12 },
-    } as unknown as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
+    } as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
     const factoryRequest = {
       path: "/api/factory/payrolls/mark-paid-bulk",
       session: { userId: 7, currentCompanyId: 12, factoryCompanyId: 34 },
-    } as unknown as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
+    } as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
     const unauthenticatedRequest = {
       path: "/api/payroll/pay-worker",
       session: { currentCompanyId: 12 },
-    } as unknown as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
+    } as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
 
     expect(resolvePhase4OperationalVoucherCompanyId(erpRequest)).toBe(12);
     expect(resolvePhase4OperationalVoucherCompanyId(factoryRequest)).toBe(34);

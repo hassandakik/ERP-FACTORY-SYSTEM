@@ -127,7 +127,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         const counts = new Map<string, number>();
         for (const key of keys) counts.set(key, (counts.get(key) || 0) + 1);
         const unique = [...new Set(keys)];
-        const found = await db.execute(sql`
+        const found = await db.execute<Match>(sql`
           SELECT UPPER(BTRIM(ob.bale_reference)) AS "key",
                  ob.bale_id AS "baleId", ob.bale_reference AS "reference",
                  ob.article_code AS "articleCode", ob.bale_name AS "productName",
@@ -166,7 +166,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         `);
 
         const byReference = new Map<string, Match[]>();
-        for (const row of found.rows as unknown as Match[]) {
+        for (const row of found.rows) {
           const list = byReference.get(row.key) ?? [];
           list.push(row);
           byReference.set(row.key, list);

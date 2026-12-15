@@ -75,7 +75,7 @@ function appWithSession(session: Record<string, unknown> | null, context: Record
     });
     next();
   });
-  registerRentalRoutes(app as never, "PROPERTIES", PREFIX, "Rental Income");
+  registerRentalRoutes(app, "PROPERTIES", PREFIX, "Rental Income");
   app.use((error: Error, _req: Request, res: Response, _next: NextFunction) =>
     res.status(500).json({ message: error.message })
   );
@@ -136,7 +136,7 @@ beforeEach(() => {
   statements = [];
   respond = () => undefined;
   contextReads = 0;
-  vi.spyOn(pool, "connect").mockImplementation((async () => recordingClient()) as never);
+  vi.spyOn(pool, "connect").mockImplementation((async () => recordingClient()));
 });
 
 afterEach(() => {

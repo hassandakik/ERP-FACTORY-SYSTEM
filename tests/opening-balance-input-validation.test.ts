@@ -40,7 +40,7 @@ async function call(method: "post" | "patch", body: Record<string, unknown>) {
     post: register("post"),
     patch: register("patch"),
     delete: register("delete"),
-  } as never);
+  });
   harness.writes = [];
   let status = 200;
   let message = "";

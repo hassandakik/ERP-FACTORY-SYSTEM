@@ -101,15 +101,15 @@ beforeAll(() => {
     ticks.set(expression, run);
     scheduleOptions.set(expression, options);
     return { stop: vi.fn() };
-  }) as never);
+  }));
   startScheduler();
   startScheduler();
 });
 
 beforeEach(() => {
-  vi.spyOn(logger, "info").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "warn").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "error").mockImplementation(() => undefined as never);
+  vi.spyOn(logger, "info").mockImplementation(() => undefined);
+  vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+  vi.spyOn(logger, "error").mockImplementation(() => undefined);
   vi.useFakeTimers({ toFake: ["Date"] });
   tables = {};
   for (const fn of Object.values(jobs)) fn.mockReset();

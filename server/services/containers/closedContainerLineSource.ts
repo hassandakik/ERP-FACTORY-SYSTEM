@@ -28,8 +28,8 @@ type PurchaseEntry = {
   currency: string;
 };
 
-async function readSource(executor: DatabaseOrTransaction, companyId: number, poLineId: number, lock: boolean) {
-  const r = await executor.execute(sql`
+async function readSource(executor: DatabaseOrTransaction, companyId: number, poLineId: number, lock: boolean): Promise<ContainerLineSource | undefined> {
+  const r = await executor.execute<ContainerLineSource>(sql`
  SELECT po.id AS "poId",po.po_number AS "poNumber",po.supplier_id AS "supplierId",po.voucher_id AS "voucherId",
  c.id AS "containerId",c.container_number AS "containerNumber",c.status AS "containerStatus",c.offload_date::text AS "offloadDate",
  l.rate::text AS rate,l.quantity::text AS quantity,l.native_rate::text AS "nativeRate",l.stock_item_id AS "stockItemId",
@@ -38,7 +38,7 @@ async function readSource(executor: DatabaseOrTransaction, companyId: number, po
  JOIN containers c ON c.id=po.container_id AND c.company_id=${companyId} AND c.deleted_at IS NULL
  JOIN companies co ON co.id=${companyId}
  WHERE l.id=${poLineId} ${lock ? sql`FOR UPDATE OF l,po,c` : sql``}`);
-  return r.rows[0] as unknown as ContainerLineSource | undefined;
+  return r.rows[0];
 }
 
 /** Locks the PO line, its PO and container, and refuses anything but an owned,

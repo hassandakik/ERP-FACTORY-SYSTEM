@@ -29,7 +29,7 @@ function metrics(overrides: {
     operationalEvents: {
       recent: Array.from({ length: overrides.critical ?? 0 }, () => ({ severity: "critical" })),
     },
-  } as unknown as Metrics;
+  } as Metrics;
 }
 
 const saved = { ...process.env };

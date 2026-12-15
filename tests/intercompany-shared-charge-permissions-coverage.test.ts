@@ -67,7 +67,7 @@ describe("grantSharedChargeEditor", () => {
         { userId: "u".repeat(129) },
         { relationshipId: 0 },
         { relationshipId: 1.5 },
-        { scope: "company" as never },
+        { scope: "company" },
       ]) {
         expect(await failure(() => grantSharedChargeEditor({ ...input, ...patch }, world.identity()))).toMatchObject({
           code: "IC_PERMISSION_INPUT",

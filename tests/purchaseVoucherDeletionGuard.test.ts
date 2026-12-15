@@ -11,7 +11,7 @@ function transaction(rows: { id: number }[]) {
   const where = vi.fn().mockReturnValue({ limit });
   const from = vi.fn().mockReturnValue({ where });
   const select = vi.fn().mockReturnValue({ from });
-  return { tx: { select } as unknown as DbTransaction, select, where, limit };
+  return { tx: { select } as DbTransaction, select, where, limit };
 }
 
 describe("standalone purchase voucher deletion", () => {

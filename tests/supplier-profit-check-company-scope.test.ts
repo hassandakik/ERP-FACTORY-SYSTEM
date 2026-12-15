@@ -8,34 +8,37 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.query },
 }));
 
-import type { RequestHandler } from "express";
+import express, { type Request, type RequestHandler, type Response } from "express";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
-import { recordingExpressApp } from "./helpers/typed-route-harness-g2";
+import { registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
 
 /** The analysis rows the route answers with. */
 type AnalysisRows = Array<Record<string, unknown>>;
 
 interface ResHarness {
   statusCode: number;
-  body: AnalysisRows | undefined;
+  body?: AnalysisRows;
   status: (code: number) => ResHarness;
   json: (body: unknown) => ResHarness;
 }
 
-type Handler = (req: Record<string, unknown>, res: ResHarness) => unknown;
+type Handler = (req: RequestDouble, res: ResHarness) => Promise<void>;
 
 function routeHarness(): Handler {
-  let handler: Handler | undefined;
-  const app = recordingExpressApp<Handler>((method, _path, handlers) => {
-    if (method === "POST") handler = handlers.at(-1);
-  });
+  const app = express();
   const passThrough: RequestHandler = (_req, _res, next) => next();
   registerSupplierProfitAnalyzeRoutes(app, passThrough);
+  const handler = registeredRoutes(app)
+    .filter((route) => route.method === "POST")
+    .at(-1)
+    ?.handlers.at(-1);
   if (!handler) throw new Error("analyze route was not registered");
-  return handler;
+  return async (req, res) => {
+    await handler(req as Request, res as Response, vi.fn());
+  };
 }
 
-function req(body: Record<string, unknown>): Record<string, unknown> {
+function req(body: Record<string, unknown>): RequestDouble {
   return {
     session: { currentCompanyId: 4 },
     body,

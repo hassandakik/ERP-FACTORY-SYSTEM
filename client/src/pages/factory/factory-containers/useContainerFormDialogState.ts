@@ -102,7 +102,7 @@ export function useContainerFormDialogState({
       // the entire goods form can make legacy containers with no import journal
       // look like a new payable event even during notes/freight-only edits.
       if (editingContainer?.id === id) {
-        const original = editingContainer as unknown as Record<string, unknown>;
+        const original = editingContainer;
         const patch = payload as Record<string, unknown>;
         const normalized = (field: string, value: unknown): string => {
           if (field === "supplierId") return value == null || value === "" ? "" : String(value);

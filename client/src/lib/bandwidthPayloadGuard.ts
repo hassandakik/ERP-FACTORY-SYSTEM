@@ -3,6 +3,13 @@ import { queryClient } from "./queryClient";
 import { resolveFetchUrl as resolveRequestUrl, fetchRequestMethod as requestMethod } from "./fetchRequestUtils";
 import { API } from "@/lib/api/endpoints";
 
+declare global {
+  interface Window {
+    __bandwidthPhase2PayloadGuardInstalled?: boolean;
+  }
+}
+
+
 const resolvedQueryClient: QueryClient = queryClient;
 
 function isInventoryOtwUrl(url: URL): boolean {
@@ -87,13 +94,10 @@ function rewriteInput(input: RequestInfo | URL, url: URL): RequestInfo | URL {
 export function installBandwidthPhase2PayloadGuard(): void {
   if (
     typeof window === "undefined" ||
-    (window as unknown as (Window & typeof globalThis) & { __bandwidthPhase2PayloadGuardInstalled: boolean })
-      .__bandwidthPhase2PayloadGuardInstalled
+    window.__bandwidthPhase2PayloadGuardInstalled
   )
     return;
-  (
-    window as unknown as (Window & typeof globalThis) & { __bandwidthPhase2PayloadGuardInstalled: true }
-  ).__bandwidthPhase2PayloadGuardInstalled = true;
+  window.__bandwidthPhase2PayloadGuardInstalled = true;
 
   installNavigationCacheIsolation();
   const originalFetch = window.fetch.bind(window);

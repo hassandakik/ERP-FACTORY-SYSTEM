@@ -31,7 +31,7 @@ function routes() {
   const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
   registerReportsLedgerRoutes({
     get: (path: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(path, h),
-  } as never);
+  });
   return handlers;
 }
 

@@ -72,7 +72,7 @@ export async function incomeExpenseBalanceThroughTx(
   companyId: number,
   throughDate: string
 ): Promise<IncomeExpenseBalanceRow[]> {
-  const result = await tx.execute(sql`
+  const result = await tx.execute<IncomeExpenseBalanceRow>(sql`
     SELECT la.id, la.name, la.account_type, la.opening_balance::text AS opening_balance, la.opening_balance_side,
            (la.deleted_at IS NOT NULL) AS deleted,
            COALESCE((
@@ -90,7 +90,7 @@ export async function incomeExpenseBalanceThroughTx(
       AND LOWER(TRIM(la.account_type)) IN (${profitAndLossTypesSql()})
     ORDER BY la.id
   `);
-  return result.rows as unknown as IncomeExpenseBalanceRow[];
+  return result.rows;
 }
 
 /**
@@ -104,7 +104,7 @@ async function incomeExpenseActivityTx(
   periodStartDate: string,
   periodEndDate: string
 ): Promise<IncomeExpenseBalanceRow[]> {
-  const result = await tx.execute(sql`
+  const result = await tx.execute<IncomeExpenseBalanceRow>(sql`
     SELECT la.id, la.name, la.account_type, la.opening_balance::text AS opening_balance, la.opening_balance_side,
            (la.deleted_at IS NOT NULL) AS deleted,
            COALESCE((
@@ -122,7 +122,7 @@ async function incomeExpenseActivityTx(
       AND LOWER(TRIM(la.account_type)) IN (${profitAndLossTypesSql()})
     ORDER BY la.id
   `);
-  return result.rows as unknown as IncomeExpenseBalanceRow[];
+  return result.rows;
 }
 
 /**

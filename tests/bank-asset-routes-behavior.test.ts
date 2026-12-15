@@ -1,6 +1,6 @@
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
 type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
 interface ReadBuilder {
@@ -167,10 +167,10 @@ vi.mock("@shared/schema", () => ({
 
 import { registerBankAssetRoutes } from "../server/routes/bank-asset/bankAssetRoutes";
 
-function buildRoutes() {
-  const { app, routes: chains } = createRouteRecorderApp();
-  registerBankAssetRoutes(app);
-  return new Map([...chains].map(([key, handlers]) => [key, handlers.at(-1)]));
+const app = appWithRoutes(registerBankAssetRoutes);
+
+async function invoke(key: string, request: Request, res: ResponseHarness) {
+  await routeHandler(app, key)(request, res as Response, vi.fn());
 }
 
 function req(overrides: Record<string, unknown> = {}) {
@@ -182,9 +182,17 @@ function req(overrides: Record<string, unknown> = {}) {
   } as Request;
 }
 
+interface ResponseHarness {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
+  send: (body?: unknown) => ResponseHarness;
+}
+
 function resHarness() {
-  const res = withResponseExtras({ statusCode: 200 }, { body: undefined as unknown });
-  Object.assign(res, {
+  const res: ResponseHarness = {
+    statusCode: 200,
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -197,13 +205,11 @@ function resHarness() {
       res.body = body;
       return res;
     }),
-  });
+  };
   return res;
 }
 
 describe("bank and fixed-asset route behavior", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -220,7 +226,7 @@ describe("bank and fixed-asset route behavior", () => {
   it("lists bank accounts using only the current company scope", async () => {
     harness.storage.getAllBankAccounts.mockResolvedValue([{ id: 1, companyId: 4, name: "Cash" }]);
     const res = resHarness();
-    await routes.get("GET /api/bank-accounts")!(req(), res);
+    await invoke("GET /api/bank-accounts", req(), res);
     expect(harness.storage.getAllBankAccounts).toHaveBeenCalledWith(4);
     expect(res.body).toEqual([{ id: 1, companyId: 4, name: "Cash" }]);
   });
@@ -231,7 +237,7 @@ describe("bank and fixed-asset route behavior", () => {
   ])("validates opening-balance amount/side pairs before creating a bank account", async (body, message) => {
     harness.storage.getBankAccountByCode.mockResolvedValue(null);
     const res = resHarness();
-    await routes.get("POST /api/bank-accounts")!(req({ body }), res);
+    await invoke("POST /api/bank-accounts", req({ body }), res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message });
     expect(harness.db.insert).not.toHaveBeenCalled();
@@ -240,12 +246,12 @@ describe("bank and fixed-asset route behavior", () => {
   it("rejects duplicate bank codes and non-cash linked ledgers", async () => {
     harness.storage.getBankAccountByCode.mockResolvedValueOnce({ id: 9 }).mockResolvedValueOnce(null);
     const duplicate = resHarness();
-    await routes.get("POST /api/bank-accounts")!(req({ body: { code: "BANK1" } }), duplicate);
+    await invoke("POST /api/bank-accounts", req({ body: { code: "BANK1" } }), duplicate);
     expect(duplicate.body).toEqual({ message: "Bank account code already exists" });
 
     harness.storage.getAllLedgerAccounts.mockResolvedValue([{ id: 12, accountType: "Expense" }]);
     const linked = resHarness();
-    await routes.get("POST /api/bank-accounts")!(req({ body: { code: "BANK2", linkedLedgerId: 12 } }), linked);
+    await invoke("POST /api/bank-accounts", req({ body: { code: "BANK2", linkedLedgerId: 12 } }), linked);
     expect(linked.body).toEqual({ message: "Linked ledger must be Bank or Cash type. Found: Expense" });
   });
 
@@ -256,7 +262,8 @@ describe("bank and fixed-asset route behavior", () => {
       { id: 5, name: "Main Cash", code: "CASH1", openingBalance: "100", openingBalanceSide: "Dr" },
     ]);
     const res = resHarness();
-    await routes.get("POST /api/bank-accounts")!(
+    await invoke(
+      "POST /api/bank-accounts",
       req({
         body: {
           companyId: 999,
@@ -283,7 +290,7 @@ describe("bank and fixed-asset route behavior", () => {
     harness.selectResults.push([existing]);
     harness.returningResults.push([{ ...existing, name: "New" }]);
     const update = resHarness();
-    await routes.get("PUT /api/bank-accounts/:id")!(req({ params: { id: "5" }, body: { name: "New" } }), update);
+    await invoke("PUT /api/bank-accounts/:id", req({ params: { id: "5" }, body: { name: "New" } }), update);
     expect(update.statusCode).toBe(200);
     expect(harness.updatedValues[0]).toEqual({ name: "New" });
     expect(harness.logAudit).toHaveBeenCalledWith(
@@ -295,7 +302,7 @@ describe("bank and fixed-asset route behavior", () => {
     // The row lock, then the line count (none).
     harness.executeResults.push({ rows: [] }, { rows: [{ live: "0", any: "0" }] });
     const del = resHarness();
-    await routes.get("DELETE /api/bank-accounts/:id")!(req({ params: { id: "5" } }), del);
+    await invoke("DELETE /api/bank-accounts/:id", req({ params: { id: "5" } }), del);
     expect(del.statusCode).toBe(204);
     expect(harness.updatedValues[1]).toEqual(expect.objectContaining({ active: false }));
     expect(harness.logAudit).toHaveBeenCalledWith(
@@ -308,7 +315,7 @@ describe("bank and fixed-asset route behavior", () => {
     harness.storage.getAllFixedAssets.mockResolvedValue([{ id: 3, code: "CAR", name: "Vehicle" }]);
     harness.pool.query.mockResolvedValue({ rows: [{ fixed_asset_id: "3", hist_debit: "1000", hist_credit: "250" }] });
     const res = resHarness();
-    await routes.get("GET /api/fixed-assets")!(req(), res);
+    await invoke("GET /api/fixed-assets", req(), res);
     expect(res.body).toEqual([
       expect.objectContaining({
         id: 3,
@@ -323,7 +330,8 @@ describe("bank and fixed-asset route behavior", () => {
   it("requires useful life for depreciating assets", async () => {
     harness.storage.getFixedAssetByCode.mockResolvedValue(null);
     const res = resHarness();
-    await routes.get("POST /api/fixed-assets")!(
+    await invoke(
+      "POST /api/fixed-assets",
       req({ body: { code: "CAR", name: "Vehicle", depreciationMethod: "Straight Line", usefulLife: 0 } }),
       res
     );
@@ -335,7 +343,8 @@ describe("bank and fixed-asset route behavior", () => {
     harness.storage.getFixedAssetByCode.mockResolvedValue(null);
     harness.returningResults.push([{ id: 9, name: "Van" }]);
     const res = resHarness();
-    await routes.get("POST /api/fixed-assets")!(
+    await invoke(
+      "POST /api/fixed-assets",
       req({ body: { companyId: 999, code: "VAN", name: "Van", depreciationMethod: "None" } }),
       res
     );
@@ -352,7 +361,7 @@ describe("bank and fixed-asset route behavior", () => {
     harness.selectResults.push([{ id: 3, companyId: 4, name: "Van", openingBalance: "0" }]);
     harness.executeResults.push({ rows: [{ cnt: "2" }] });
     const res = resHarness();
-    await routes.get("DELETE /api/fixed-assets/:id")!(req({ params: { id: "3" } }), res);
+    await invoke("DELETE /api/fixed-assets/:id", req({ params: { id: "3" } }), res);
     expect(res.statusCode).toBe(409);
     expect((res.body as { code: string }).code).toBe("FIXED_ASSET_HAS_ENTRIES");
     expect(harness.db.delete).not.toHaveBeenCalled();

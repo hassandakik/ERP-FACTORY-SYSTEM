@@ -34,7 +34,7 @@ describe("factory location inventory", () => {
       get: (path: string, ...handlers: never[]) => {
         if (path === "/api/factory/location-inventory/:locationId") handler = handlers.at(-1);
       },
-    } as never);
+    });
     let body: { totalWeight: number; totalCost: number; quantity: number }[] = [];
     await handler!(
       { params: { locationId: "1" }, query: {}, session: { factoryCompanyId: 7 } },

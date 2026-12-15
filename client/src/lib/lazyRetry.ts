@@ -58,13 +58,9 @@ export async function importWithRetry<T>(
  * moment later. A chunk that is genuinely gone still exhausts its attempts and
  * still reaches the recovery path, so deploys behave exactly as before.
  */
-type LoadableComponent = ComponentType<Record<string, unknown>>;
-
-type LazyResult<T> = T extends ComponentType<infer Props> ? LazyExoticComponent<ComponentType<Props>> : never;
-
-export function lazyRetry<T>(factory: ModuleFactory<T>, attempts: number = DEFAULT_ATTEMPTS): LazyResult<T> {
-  const load = async (): Promise<{ default: LoadableComponent }> =>
-    (await importWithRetry(factory, attempts)) as unknown as { default: LoadableComponent };
-
-  return lazy(load) as unknown as LazyResult<T>;
+export function lazyRetry<Props>(
+  factory: ModuleFactory<ComponentType<Props>>,
+  attempts: number = DEFAULT_ATTEMPTS
+): LazyExoticComponent<ComponentType<Props>> {
+  return lazy(async () => importWithRetry(factory, attempts));
 }

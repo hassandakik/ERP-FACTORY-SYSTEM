@@ -53,10 +53,10 @@ describe("order pricing exact money", () => {
   it("prices per-kg bales exactly in the repair", async () => {
     const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
     registerOrderPricingRoutes({
-      post: (path: string, ...rest: unknown[]) => handlers.set(path, rest[rest.length - 1] as never),
+      post: (path: string, ...rest: unknown[]) => handlers.set(path, rest[rest.length - 1]),
       patch: () => undefined,
       get: () => undefined,
-    } as never);
+    });
     let body: Record<string, unknown> = {};
     const res = {
       status: () => res,

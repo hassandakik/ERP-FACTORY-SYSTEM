@@ -185,7 +185,7 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
         fetched.push(result.rows as Array<Record<string, unknown>>);
         return result;
       },
-    } as unknown as typeof db;
+    } as typeof db;
     const contributionOrders = async (currentOrderId: number | undefined) => {
       fetched.length = 0;
       await getProformaCapacitySnapshot(recording, { companyId: fixture.companyId, proformaId, currentOrderId });
@@ -222,7 +222,7 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   it("editing a master line updates saved plans of open ordinary loadings only", async () => {
     const lines = await db.execute(sql`SELECT id FROM customer_proforma_lines
       WHERE proforma_id = ${proformaId} AND article_code = 'HMD11026'`);
-    const lineId = Number((lines as unknown as { rows: Array<{ id: number }> }).rows[0].id);
+    const lineId = Number((lines as { rows: Array<{ id: number }> }).rows[0].id);
     const res = await call("PUT", "/api/factory/customer-proforma-lines/:id", fixture.companyId, {
       params: { id: String(lineId) },
       body: { quantity: 6 },
@@ -275,7 +275,7 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     const [next] = (
       (await db.execute(sql`SELECT status, proforma_id_used,
           (SELECT count(*)::int FROM customer_order_bales WHERE order_id = ${nextId}) AS bales
-        FROM customer_orders WHERE id = ${nextId}`)) as unknown as {
+        FROM customer_orders WHERE id = ${nextId}`)) as {
         rows: Array<{ status: string; proforma_id_used: number; bales: number }>;
       }
     ).rows;

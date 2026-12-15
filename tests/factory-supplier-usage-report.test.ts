@@ -10,6 +10,7 @@
  * Both writers stream into the response, so the response here is a real
  * collector and the produced workbook is opened again and read back.
  */
+import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import {
@@ -18,47 +19,37 @@ import {
   generateExcel,
   generatePdf,
   type MixSourceRow,
+  type ReportDownloadResponse,
   type SupplierUsageBaleRow,
   type SupplierUsageSummaryRow,
 } from "../server/routes/factory-reports/_helpers";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
-import { responseStandIn } from "./helpers/typed-route-harness-g2";
 
 /** A response that keeps what was written to it instead of sending it anywhere. */
-function collectingResponse() {
-  const chunks: Buffer[] = [];
-  const headers = new Map<string, unknown>();
-  let finished: (() => void) | null = null;
-  const done = new Promise<void>((resolve) => {
-    finished = resolve;
+class CollectingResponse extends Writable implements ReportDownloadResponse {
+  readonly headers = new Map<string, unknown>();
+  private readonly chunks: Buffer[] = [];
+  readonly done = new Promise<void>((resolve) => {
+    this.once("finish", () => resolve());
   });
 
-  return {
-    headers,
-    done,
-    body: () => Buffer.concat(chunks),
-    setHeader(name: string, value: unknown) {
-      headers.set(name, value);
-    },
-    write(chunk: Buffer | string) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
-      return true;
-    },
-    on() {
-      return this;
-    },
-    once() {
-      return this;
-    },
-    emit() {
-      return true;
-    },
-    end(chunk?: Buffer | string) {
-      if (chunk) this.write(chunk);
-      finished?.();
-      return this;
-    },
-  };
+  body(): Buffer {
+    return Buffer.concat(this.chunks);
+  }
+
+  setHeader(name: string, value: number | string | readonly string[]): this {
+    this.headers.set(name, value);
+    return this;
+  }
+
+  override _write(chunk: Buffer | string, _encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+    this.chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+    callback();
+  }
+}
+
+function collectingResponse(): CollectingResponse {
+  return new CollectingResponse();
 }
 
 const supplierSummaries = [
@@ -88,7 +79,7 @@ const baleBreakdown = [
   },
 ] as SupplierUsageBaleRow[];
 
-async function excelFrom(res: ReturnType<typeof collectingResponse>): Promise<ExcelJS.Workbook> {
+async function excelFrom(res: CollectingResponse): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(toArrayBuffer(res.body()));
   return workbook;
@@ -103,7 +94,7 @@ function sheetText(sheet: ExcelJS.Worksheet): string {
 describe("supplier usage report — empty period", () => {
   it("sends a PDF that says so rather than an empty file", async () => {
     const res = collectingResponse();
-    generateEmptyPdf(responseStandIn(res), "Test Company", "2026-01-01", "2026-01-31");
+    generateEmptyPdf(res, "Test Company", "2026-01-01", "2026-01-31");
     await res.done;
 
     expect(String(res.headers.get("Content-Type"))).toBe("application/pdf");
@@ -113,7 +104,7 @@ describe("supplier usage report — empty period", () => {
 
   it("sends a workbook with a no-data notice", async () => {
     const res = collectingResponse();
-    await generateEmptyExcel(responseStandIn(res), "Test Company", "2026-01-01", "2026-01-31");
+    await generateEmptyExcel(res, "Test Company", "2026-01-01", "2026-01-31");
 
     const workbook = await excelFrom(res);
     const summary = workbook.getWorksheet("Summary")!;
@@ -125,7 +116,7 @@ describe("supplier usage report — empty period", () => {
 describe("supplier usage report — PDF", () => {
   it("streams a PDF that carries the period in its filename", async () => {
     const res = collectingResponse();
-    await generatePdf(responseStandIn(res), "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, baleBreakdown, false);
+    await generatePdf(res, "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, baleBreakdown, false);
     await res.done;
 
     expect(String(res.headers.get("Content-Disposition"))).toContain("supplier_usage_report_2026-02-01_2026-02-28");
@@ -135,7 +126,7 @@ describe("supplier usage report — PDF", () => {
 
   it("still produces a document when there is nothing to break down", async () => {
     const res = collectingResponse();
-    await generatePdf(responseStandIn(res), "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, [], true);
+    await generatePdf(res, "Test Company", "2026-02-01", "2026-02-28", supplierSummaries, [], true);
     await res.done;
 
     expect(res.body().subarray(0, 4).toString()).toBe("%PDF");
@@ -156,7 +147,7 @@ describe("supplier usage report — Excel", () => {
   it("includes the cost columns when costs are shown", async () => {
     const res = collectingResponse();
     await generateExcel(
-      responseStandIn(res),
+      res,
       "Test Company",
       "2026-02-01",
       "2026-02-28",
@@ -176,7 +167,7 @@ describe("supplier usage report — Excel", () => {
   it("omits every cost column when costs are hidden", async () => {
     const res = collectingResponse();
     await generateExcel(
-      responseStandIn(res),
+      res,
       "Test Company",
       "2026-02-01",
       "2026-02-28",
@@ -203,7 +194,7 @@ describe("supplier usage report — Excel", () => {
   it("names the workbook after the requested period", async () => {
     const res = collectingResponse();
     await generateExcel(
-      responseStandIn(res),
+      res,
       "Test Company",
       "2026-03-01",
       "2026-03-31",
