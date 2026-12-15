@@ -9,8 +9,8 @@ describe("live Properties rent + cash KPI", () => {
       const account = (code: string, type: string) =>
         w.one(
           `INSERT INTO ledger_accounts (company_id, code, name, account_type, active)
-           VALUES ($1, $2, $2, $3, true) RETURNING id`,
-          [w.companyId, code, type]
+           VALUES ($1, $2, $3, $4, true) RETURNING id`,
+          [w.companyId, code, code, type]
         );
       const withdrawalId = await account("WITHDRAWAL", "Cash");
       const aliCashId = await account("ALI-CASH", "Cash");
@@ -39,7 +39,14 @@ describe("live Properties rent + cash KPI", () => {
         const id = await w.one(
           `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, deleted_at, currency)
            VALUES ($1, $2, 'Journal', $3::date, $4, $5, CASE WHEN $6::boolean THEN now() ELSE NULL END, 'USD') RETURNING id`,
-          [w.companyId, flags.number ?? `KPI-${++sequence}`, date, amount, flags.optional ?? false, flags.deleted ?? false]
+          [
+            w.companyId,
+            flags.number ?? `KPI-${++sequence}`,
+            date,
+            amount,
+            flags.optional ?? false,
+            flags.deleted ?? false,
+          ]
         );
         await w.q(
           `INSERT INTO voucher_entries (company_id, voucher_id, ledger_account_id, debit_amount, credit_amount)
@@ -48,7 +55,13 @@ describe("live Properties rent + cash KPI", () => {
         );
         return id;
       };
-      const payment = async (accountId: number, amount: number, voucherId: number | null, status = "POSTED", month = 11) => {
+      const payment = async (
+        accountId: number,
+        amount: number,
+        voucherId: number | null,
+        status = "POSTED",
+        month = 11
+      ) => {
         await w.q(
           `INSERT INTO property_payments (company_id, module, contract_id, unit_id, cash_account_id, amount,
              payment_date, for_year, for_month, currency, posting_status, voucher_id)
@@ -73,7 +86,8 @@ describe("live Properties rent + cash KPI", () => {
       await voucher(depositId, otherCash, 40, undefined, { number: `GUAR-REFUND-2-${contractId}` });
 
       const policy = { withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
-      const read = () => runInCompanyPostingScope(w.companyId, () => readPropertiesRentCashBalance(w.companyId, policy));
+      const read = () =>
+        runInCompanyPostingScope(w.companyId, () => readPropertiesRentCashBalance(w.companyId, policy));
       expect(await read()).toEqual({
         tracked: 1055000,
         otherReceipts: 81000,

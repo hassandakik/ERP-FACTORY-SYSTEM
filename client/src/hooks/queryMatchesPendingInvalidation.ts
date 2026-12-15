@@ -10,7 +10,7 @@ import { API } from "@/lib/api/endpoints";
 // around every time any write happens anywhere in the system.
 const STABLE_QUERY_PREFIXES = [
   API.auth.me.path, // staleTime=Infinity on purpose — spurious auth re-checks cause login redirects
-  "/api/stats/net-profit", // full balance-sheet computation; user refreshes manually
+  API.stats.netProfit.path, // full balance-sheet computation; user refreshes manually
   "/api/reports/net-profit-statement", // P&L report; heavy computation
   "/api/balance-sheet", // balance sheet; heavy computation
   "/api/factory/v5/stock-allocation", // ~543 KB response; refresh explicitly after allocation-affecting mutations/manual refresh

@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.3.9",
+    "date": "2026-12-15",
+    "changes": [
+      "Global Ledger uses the shared theme colours for selected accounts and status badges, and its page code is split into smaller parts with no change in behaviour.",
+      "Restore the failing PR checks on main: API addresses go through the shared endpoint list, a container verification reader moves out of the route layer, and the new raw SQL sites are reviewed.",
+      "Fix two tests that depended on the current date or reused one query parameter for two column types, and update the Properties checks for the pinned Global Ledger page and its four new translated phrases."
+    ]
+  },
+  {
     "version": "3.3.8",
     "date": "2026-12-15",
     "changes": [

@@ -6,6 +6,9 @@ import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
+import { API } from "@/lib/api/endpoints";
+
+const BALANCE_VIEW = "warehouse-balance-summary";
 
 export function usePropertyRentalOverview(
   {
@@ -73,14 +76,13 @@ export function usePropertyRentalOverview(
 
   // The two ledger-backed cards are independently usable even if payment-history
   // reconciliation fails. The full reconciliation remains gated below.
-  const scopedSnapshot = showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id
-    ? historyReconciliation
-    : null;
+  const scopedSnapshot =
+    showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: ["/api/properties/rental/payments", { companyId: selectedCompany?.id, view: "warehouse-balance-summary" }],
+    queryKey: [API.properties.rentalPayments.path, { companyId: selectedCompany?.id, view: BALANCE_VIEW }],
     enabled: showHistoricalPaid && !!selectedCompany?.id,
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/properties/rental/payments?view=warehouse-balance-summary");
+      const response = await apiRequest("GET", `${API.properties.rentalPayments.path}?view=${BALANCE_VIEW}`);
       return response.json();
     },
     staleTime: 0,
@@ -90,7 +92,7 @@ export function usePropertyRentalOverview(
     refetchInterval: visibleTabInterval(30_000),
     refetchIntervalInBackground: false,
   });
-  const currentRentAndCashBalance = currentBalance.isError ? null : currentBalance.data?.rentAndCashBalance ?? null;
+  const currentRentAndCashBalance = currentBalance.isError ? null : (currentBalance.data?.rentAndCashBalance ?? null);
   const rentAndCashReady = currentRentAndCashBalance !== null;
   const guaranteeReady = scopedSnapshot?.depositBalance != null;
   const reconciledAccountTotalsReady =

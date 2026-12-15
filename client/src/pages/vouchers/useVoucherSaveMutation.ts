@@ -31,6 +31,16 @@ type VoucherSubmission = VoucherFormData & {
   localSupplierVoucher?: true;
 };
 
+/** Report families a revalued linked transport payment changes. */
+const TRANSPORT_REVALUED_FAMILIES = [
+  "/api/reports",
+  "/api/stats",
+  "/api/stock",
+  "/api/sales",
+  "/api/dashboard",
+  "/api/accounts",
+];
+
 export function useVoucherSaveMutation({
   activeTab,
   voucherIdToEdit,
@@ -123,7 +133,7 @@ export function useVoucherSaveMutation({
         // Do not queue the two-company bank/cash movement offline. Preserve a
         // stable request identity across an uncertain network outcome, and let
         // the server's existing paired-payment idempotency reject duplicates.
-        const endpoint = "/api/vouchers/payment-receipt";
+        const endpoint = API.vouchers.paymentReceipt.path;
         const mirroredPayload = attachAccountingRequestIdentity("POST", endpoint, {
           ...payload,
           intercompanyMirror: formData.intercompanyMirror,
@@ -133,13 +143,13 @@ export function useVoucherSaveMutation({
         return await res.json();
       }
       if (isEditMode) {
-        const res = await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/payment-receipt`, {
+        const res = await modeApiRequest("PATCH", `${API.vouchers.root.path}/${voucherIdToEdit}/payment-receipt`, {
           ...payload,
           ...expectedVersionField(voucherIdToEdit),
         });
         return await res.json();
       } else {
-        const res = await modeApiRequest("POST", "/api/vouchers/payment-receipt", payload);
+        const res = await modeApiRequest("POST", API.vouchers.paymentReceipt.path, payload);
         return await res.json();
       }
     },
@@ -161,7 +171,7 @@ export function useVoucherSaveMutation({
           API.suppliers.list.path,
           API.daybook.root.path,
           "/api/net-position",
-          "/api/intercompany-container-trading/payments",
+          API.intercompanyContainerTrading.payments.path,
         ]) {
           void invalidateApiFamily(queryClient, family);
         }
@@ -180,18 +190,17 @@ export function useVoucherSaveMutation({
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/payables"] });
       queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-position"] });
+      queryClient.invalidateQueries({ queryKey: [API.stats.netPosition.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts", paymentAccountType, paymentAccountId, "balance"] });
       queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      queryClient.invalidateQueries({ queryKey: [API.stats.netProfit.path] });
       if (isEditMode) {
         invalidateContainerLandedCostQueries();
         if (data?.transportRevalued) {
-          for (const path of ["/api/reports", "/api/stats", "/api/stock", "/api/sales", "/api/dashboard", "/api/accounts"])
-            void invalidateApiFamily(queryClient, path);
+          for (const path of TRANSPORT_REVALUED_FAMILIES) void invalidateApiFamily(queryClient, path);
         }
         setLocation(`${modePrefix}/daybook`);
       } else {

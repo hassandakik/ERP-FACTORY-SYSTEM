@@ -47,6 +47,8 @@ export const API = {
   },
   accounts: {
     all: list("/api/accounts/all"),
+    /** Key prefix for ledger statements, invalidated after Properties postings. */
+    ledger: resource("/api/accounts/ledger"),
   },
   bankAccounts: {
     list: list("/api/bank-accounts"),
@@ -81,6 +83,13 @@ export const API = {
   inventory: {
     root: resource("/api/inventory"),
   },
+  globalLedger: {
+    /** Per-company paths: `${root}/<companyId>/accounts` and `${root}/<companyId>/<type>/<accountId>/transactions`. */
+    root: resource("/api/global-ledger"),
+    companies: resource("/api/global-ledger/companies"),
+    pins: resource("/api/global-ledger/pins"),
+    groups: resource("/api/global-ledger/groups"),
+  },
   fiscalPeriod: {
     closures: resource("/api/fiscal-period/closures"),
     /** The management lock history (no fiscal closing journal). */
@@ -89,6 +98,8 @@ export const API = {
   },
   intercompanyContainerTrading: {
     lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
+    daybookLinkedVouchers: resource("/api/intercompany-container-trading/daybook-linked-vouchers"),
+    payments: resource("/api/intercompany-container-trading/payments"),
   },
   ledgerAccounts: {
     list: list("/api/ledger-accounts"),
@@ -110,6 +121,11 @@ export const API = {
   payroll: {
     runs: resource("/api/payroll/runs"),
   },
+  properties: {
+    /** The Properties rental API base; the generic rental pages compare their apiBase with it. */
+    rental: resource("/api/properties/rental"),
+    rentalPayments: resource("/api/properties/rental/payments"),
+  },
   pos: {
     customers: list("/api/pos/customers"),
     drafts: resource("/api/pos/drafts"),
@@ -124,6 +140,7 @@ export const API = {
   },
   stats: {
     netProfit: resource("/api/stats/net-profit"),
+    netPosition: resource("/api/stats/net-position"),
   },
   stockGroupArchives: {
     root: resource("/api/stock-group-archives"),
@@ -143,6 +160,10 @@ export const API = {
   },
   vouchers: {
     root: resource("/api/vouchers"),
+    paymentReceipt: resource("/api/vouchers/payment-receipt"),
+  },
+  userPresence: {
+    globalSummary: resource("/api/user-presence?view=global-summary"),
   },
   reports: {
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),

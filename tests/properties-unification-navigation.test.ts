@@ -12,12 +12,13 @@ const admin = { companyType: "properties" as const, role: "Admin" };
 const developer = { companyType: "properties" as const, role: "Developer" };
 
 describe("Phase 10 Properties navigation and legacy compatibility", () => {
-  it("keeps exactly seven visible pinned workspace roots, starting with the dashboard", () => {
+  it("keeps exactly eight visible pinned workspace roots, starting with the dashboard", () => {
     const pinned = PROPERTIES_NAVIGATION.filter((entry) => entry.navigation === "pinned");
     expect(pinned.map((entry) => entry.path)).toEqual([
       "/properties/dashboard",
       "/properties/daybook",
       "/properties/agents",
+      "/properties/global-ledger",
       "/properties/rentals",
       "/properties/accounts",
       "/properties/vouchers",

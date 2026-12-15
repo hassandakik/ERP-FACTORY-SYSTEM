@@ -13404,6 +13404,150 @@
         }
       ],
       "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE."
+    },
+    {
+      "id": "89a15960940c10f3fc91",
+      "path": "migrations/0082_reviewed_offload_replay.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "original_guard; PERFORM set_config('app.current_company_id',previous_scope,true)",
+          "source": "original_guard is pg_get_functiondef('public.ic_phase5_receipt_item_guard()') read at :123 in the same DO block. The scanner reads the next statement into the same expression: PERFORM set_config(...) restores the caller's own previous company scope, read at :7.",
+          "validation": "Its SHA-256 is compared with a pinned hash at :124 before the block runs; the EXECUTE restores that exact, already-installed function definition after the reviewed replay. No table data or caller input reaches the text."
+        }
+      ],
+      "reason": "Restores the original receipt item guard after the reviewed one-off offload replay temporarily replaced it.",
+      "userControlled": "no"
+    },
+    {
+      "id": "79bec18416d6e1493a5a",
+      "path": "server/routes/vouchers/registerVoucherListRoutes.ts",
+      "kind": "sql.raw",
+      "context": "registerVoucherListRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "visibleVoucherChargeSql",
+          "source": "visibleVoucherChargeSql is visibleCharge(\"vouchers\"), a module-level constant in server/services/intercompany/retiredLocalChargeDaybook.ts:78 built only from SQL text and the literal alias.",
+          "validation": "The text is a constant boolean predicate over the vouchers row and intercompany audit/receipt tables; it takes no parameters, and every caller-supplied value in the surrounding query is a bound Drizzle placeholder."
+        }
+      ],
+      "reason": "Hides an optional intercompany charge voucher that a permanent periodic same-day void retired (or that was removed from Daybook) from the optional voucher lists; the accounting rows themselves stay immutable."
+    },
+    {
+      "id": "d2ddb122397fc9f96c90",
+      "path": "server/routes/vouchers/voucherPaginationRoutes.ts",
+      "kind": "sql.raw",
+      "context": "registerVoucherPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "visibleVoucherChargeSql",
+          "source": "visibleVoucherChargeSql is visibleCharge(\"vouchers\"), a module-level constant in server/services/intercompany/retiredLocalChargeDaybook.ts:78 built only from SQL text and the literal alias.",
+          "validation": "The text is a constant boolean predicate over the vouchers row and intercompany audit/receipt tables; it takes no parameters, and every caller-supplied value in the surrounding query is a bound Drizzle placeholder."
+        }
+      ],
+      "reason": "Hides an optional intercompany charge voucher that a permanent periodic same-day void retired (or that was removed from Daybook) from the optional voucher lists; the accounting rows themselves stay immutable."
+    },
+    {
+      "id": "8b9a11da825f553dcdce",
+      "path": "server/storage/accounting/voucherRecords.ts",
+      "kind": "sql.raw",
+      "context": "getVouchersByDateRange",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "visibleVoucherChargeSql",
+          "source": "visibleVoucherChargeSql is visibleCharge(\"vouchers\"), a module-level constant in server/services/intercompany/retiredLocalChargeDaybook.ts:78 built only from SQL text and the literal alias.",
+          "validation": "The text is a constant boolean predicate over the vouchers row and intercompany audit/receipt tables; it takes no parameters, and every caller-supplied value in the surrounding query is a bound Drizzle placeholder."
+        }
+      ],
+      "reason": "Hides an optional intercompany charge voucher that a permanent periodic same-day void retired (or that was removed from Daybook) from the optional voucher lists; the accounting rows themselves stay immutable."
+    },
+    {
+      "id": "66dd3710a2b6d5615260",
+      "path": "server/services/intercompany/retiredLocalChargeDaybook.ts",
+      "kind": "assembled-sql-text",
+      "context": "visibleCharge",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "alias is the visibleCharge parameter, typed as the literal union \"v\" | \"vouchers\"; the only calls are visibleCharge(\"v\") and visibleCharge(\"vouchers\") at :77-78.",
+          "validation": "Only those two literal table aliases can be interpolated; the function is not exported."
+        }
+      ],
+      "reason": "Builds the same retired-charge visibility predicate for queries that alias vouchers as v and for Drizzle queries over the vouchers table."
+    },
+    {
+      "id": "84f375f86dd56239342c",
+      "path": "server/services/intercompany/reversePeriodicLinkedReceiptTx.ts",
+      "kind": "sql.raw",
+      "context": "reversePeriodicLinkedReceiptTx",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "recordReversedChargeRemovalsSql",
+          "source": "recordReversedChargeRemovalsSql is a module-level template literal in server/services/intercompany/retiredLocalChargeDaybook.ts:32 with no interpolation.",
+          "validation": "The fragment ends at \"a.id = \"; the caller completes it with the audit event id returned by its own INSERT and the active company id, both bound Drizzle placeholders."
+        }
+      ],
+      "reason": "Records, in the reversal transaction, a Daybook removal event for each charge voucher the verified permanent reversal retired."
+    },
+    {
+      "id": "223a922526ccc6fca670",
+      "path": "tests/retired-local-charge.node.test.mjs",
+      "kind": "query-text",
+      "context": "visible",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "temp(visibleVoucherChargeSql)",
+          "source": "The imported constant predicate with public. rewritten to pg_temp. by the test's temp() helper.",
+          "validation": "Runs only against the test's own temporary tables."
+        }
+      ],
+      "reason": "Checks which retired charge vouchers the shared visibility predicate hides."
+    },
+    {
+      "id": "474d9a8e38a5450be4b2",
+      "path": "tests/retired-local-charge.node.test.mjs",
+      "kind": "query-text",
+      "context": "automatic",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "temp(recordReversedChargeRemovalsSql)",
+          "source": "The imported constant fragment rewritten to pg_temp., completed with the literal event id 1 and a bound $1 company id.",
+          "validation": "Runs only against the test's own temporary tables."
+        }
+      ],
+      "reason": "Checks that the automatic removal records each retired charge once, only for its own company."
+    },
+    {
+      "id": "fd9a3e0b29a4d3a4eecf",
+      "path": "tests/retired-local-charge.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "temp(visibleDaybookChargeSql)",
+          "source": "The imported constant predicate (alias v) rewritten to pg_temp. by the test's temp() helper.",
+          "validation": "Runs only against the test's own temporary tables."
+        }
+      ],
+      "reason": "Checks the Daybook variant of the visibility predicate matches the voucher-list variant."
     }
   ]
 }
