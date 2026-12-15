@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
 
 /** A request double; `protocol` is settable here and `file` carries only what multer would put in it. */
-type FakeRequest = Omit<RequestDouble, "protocol" | "file"> & { protocol?: string; file?: Partial<Express.Multer.File> };
+type FakeRequest = Omit<RequestDouble, "protocol" | "file"> & {
+  protocol?: string;
+  file?: Partial<Express.Multer.File>;
+};
 
 interface ResponseDouble {
   statusCode: number;

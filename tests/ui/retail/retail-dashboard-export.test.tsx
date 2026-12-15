@@ -4,16 +4,11 @@
  * users without the export permission get no menu.
  */
 import { screen, waitFor } from "@testing-library/react";
+import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import { openDashboard } from "./retail-dashboard-page";
 
 const mocks = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: mocks.exportOperationalWorkbook }));
-
-interface ExportedSheet {
-  name: string;
-  columns: Array<{ header: string }>;
-  rows: Array<Record<string, unknown>>;
-}
 
 function exported() {
   const [args] = mocks.exportOperationalWorkbook.mock.calls[0];

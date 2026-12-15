@@ -61,15 +61,15 @@ describe("useTablePrefs", () => {
   it("validates what it is given before storing it", () => {
     const { result } = renderHook(() => useTablePrefs("p"));
 
-    act(() =>
-      result.current.setPrefs({
-        sortDir: "sideways",
-        pageSize: 9999,
-        density: "huge",
-        columns: { amount: false, notes: "yes" },
-        filters: ["not", "an", "object"],
-      })
-    );
+    // Stored or hand-edited values can be anything; the setter must reject the invalid ones.
+    const invalid: unknown = {
+      sortDir: "sideways",
+      pageSize: 9999,
+      density: "huge",
+      columns: { amount: false, notes: "yes" },
+      filters: ["not", "an", "object"],
+    };
+    act(() => result.current.setPrefs(invalid as Parameters<typeof result.current.setPrefs>[0]));
 
     expect(result.current.prefs).toEqual({ columns: { amount: false } });
   });

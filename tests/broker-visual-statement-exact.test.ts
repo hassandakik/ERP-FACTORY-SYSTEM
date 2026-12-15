@@ -41,6 +41,14 @@ vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", asyn
 });
 
 import { registerSupplierBrokerVisualStatementRoutes } from "../server/routes/factory/suppliers/broker/visual-statement";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+
+function visualStatementHandler() {
+  return captureRouteHandlers(registerSupplierBrokerVisualStatementRoutes).get(
+    "GET /api/factory/suppliers/:id/broker-visual-statement"
+  )!;
+}
 
 describe("broker visual statement", () => {
   it("values goods and per-currency totals exactly", async () => {
@@ -66,24 +74,20 @@ describe("broker visual statement", () => {
       [],
       []
     );
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerSupplierBrokerVisualStatementRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    } as never);
+    const handler = visualStatementHandler();
     let body: {
       containers: Array<{ goodsAmount: number }>;
       creditByCurrency: Record<string, number>;
       paidByCurrency: Record<string, number>;
     } = { containers: [], creditByCurrency: {}, paidByCurrency: {} };
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: unknown) => {
         body = value as typeof body;
         return res;
       },
     };
+    const res = double as Response;
     await handler({ params: { id: "3" }, query: {}, session: { currentCompanyId: 7 } }, res);
 
     expect(body.containers[0].goodsAmount).toBe(0.455);
@@ -98,20 +102,16 @@ describe("broker visual statement", () => {
     predicates.length = 0;
     results.length = 0;
     results.push([{ id: 3, name: "Broker" }], [{ id: 4, name: "Linked" }], [], [], [], []);
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerSupplierBrokerVisualStatementRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    } as never);
+    const handler = visualStatementHandler();
     let status = 200;
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: (code: number) => {
         status = code;
         return res;
       },
       json: () => res,
     };
+    const res = double as Response;
     await handler({ params: { id: "3" }, query, session: { currentCompanyId: 7 } }, res);
     expect(status).toBe(200);
     expect(predicates).toHaveLength(6);

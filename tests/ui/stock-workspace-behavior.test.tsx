@@ -135,7 +135,10 @@ describe("Properties Stock navigation", () => {
       });
       return { memory, result };
     };
-    const sale = { voucherId: 31, posStation: 2, saleDate: "2026-11-02 10:00:00" };
+    // The sale click reads only the voucher, station and date.
+    const sale = { voucherId: 31, posStation: 2, saleDate: "2026-11-02 10:00:00" } as Parameters<
+      ReturnType<typeof useStockItemDetailState>["handleSaleClick"]
+    >[0];
 
     const props = hook("/properties/stock-query/5");
     props.result.current.handleBack();

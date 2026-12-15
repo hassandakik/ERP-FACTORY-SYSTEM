@@ -5,6 +5,7 @@
  * total and freight resyncs, stale freight removal), requireNonSP and the
  * small entry predicates. Everything runs on one rolled-back transaction.
  */
+import type { Request, Response } from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
@@ -18,6 +19,7 @@ import {
 } from "../server/routes/containers/containerHelpers";
 import { toMoney } from "../server/lib/money";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import type { RequestDouble } from "./helpers/fakeRouteApp";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -228,9 +230,11 @@ describe("syncIntercoParentVoucher", () => {
 
 describe("requireNonSP", () => {
   const run = async (companyId: number | undefined) => {
-    const res = { status: vi.fn(() => res), json: vi.fn(() => res) };
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
+    const view: Pick<Response, "status" | "json"> = res;
     const next = vi.fn();
-    await requireNonSP({ session: { currentCompanyId: companyId } } as never, res as never, next);
+    const req: RequestDouble = { session: { currentCompanyId: companyId } };
+    await requireNonSP(req as Request, view as Response, next);
     return { res, next };
   };
 

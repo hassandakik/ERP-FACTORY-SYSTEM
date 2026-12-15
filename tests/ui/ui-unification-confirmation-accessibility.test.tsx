@@ -114,8 +114,14 @@ const entry: DaybookEntry = {
   createdBy: 1,
 };
 
-function factoryModel(overrides: Record<string, unknown>) {
-  return {
+/** The dialogs' model with spies, and only the mutation fields the dialogs read. */
+type FactoryModelDouble = Partial<Omit<FactoryDaybookModel, "voidMutation" | "deleteMutation">> & {
+  voidMutation: Pick<FactoryDaybookModel["voidMutation"], "mutate" | "isPending">;
+  deleteMutation: Pick<FactoryDaybookModel["deleteMutation"], "mutateAsync" | "isPending">;
+};
+
+function factoryModel(overrides: Partial<FactoryModelDouble>): FactoryDaybookModel {
+  const double: FactoryModelDouble = {
     showAmounts: true,
     editEntry: null,
     viewEntry: null,
@@ -127,7 +133,8 @@ function factoryModel(overrides: Record<string, unknown>) {
     setVoidEntry: vi.fn(),
     setDeleteEntry: vi.fn(),
     ...overrides,
-  } as FactoryDaybookModel;
+  };
+  return double as FactoryDaybookModel;
 }
 
 it("keeps FX void warnings and waits for the existing admin override before invoking the void mutation", async () => {

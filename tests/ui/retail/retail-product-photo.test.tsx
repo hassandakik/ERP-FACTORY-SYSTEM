@@ -25,9 +25,13 @@ afterEach(() => {
 /** Canvas encoding as a browser would do it: a JPEG blob of the drawn image. */
 function stubCanvas(blob: Blob | null = new Blob(["jpeg"], { type: "image/jpeg" })) {
   const drawImage = vi.fn();
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    drawImage,
-  } as CanvasRenderingContext2D);
+  // The photo resize only draws the image; the spy records each draw.
+  const context = {
+    drawImage(...args: unknown[]) {
+      drawImage(...args);
+    },
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, done) {
     done(blob);
   });

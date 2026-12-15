@@ -114,6 +114,12 @@ describe("formatUsd", () => {
   });
 });
 
+/** A client-rect list of `count` empty rects (jsdom computes no layout; callers read only its length). */
+function clientRects(count: number): DOMRectList {
+  const rects = Array.from({ length: count }, () => new DOMRect());
+  return Object.assign(rects, { item: (index: number) => rects[index] ?? null });
+}
+
 describe("scoped focus", () => {
   afterEach(() => {
     document.body.innerHTML = "";
@@ -122,7 +128,7 @@ describe("scoped focus", () => {
   });
 
   function visible(el: HTMLElement) {
-    vi.spyOn(el, "getClientRects").mockReturnValue([{}] as DOMRectList);
+    vi.spyOn(el, "getClientRects").mockReturnValue(clientRects(1));
     return el;
   }
 
@@ -191,8 +197,8 @@ describe("installForcedApiRefresh", () => {
   });
 
   function install() {
-    const inner = vi.fn(async () => new Response("{}"));
-    window.fetch = inner as typeof fetch;
+    const inner = vi.fn(async (_input: RequestInfo | URL, _init: RequestInit) => new Response("{}"));
+    window.fetch = inner;
     delete (window as Flagged).__forcedApiRefreshInstalled;
     installForcedApiRefresh();
     return inner;
@@ -220,7 +226,7 @@ describe("installForcedApiRefresh", () => {
     await window.fetch("/api/items", { method: "POST" });
     await window.fetch("/assets/app.js");
 
-    const calls = inner.mock.calls as Array<[RequestInfo | URL, RequestInit]>;
+    const calls = inner.mock.calls;
     expect(String(calls[0][0])).toMatch(/\/api\/items\?page=2&__refresh=1$/);
     expect(calls[0][1].cache).toBe("reload");
     expect(calls[1][0]).toBeInstanceOf(URL);

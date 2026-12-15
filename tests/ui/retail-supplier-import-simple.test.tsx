@@ -13,8 +13,14 @@ vi.mock("@/pages/retail/retailLabels", () => ({
   RetailLabelPrintDialog: () => null,
 }));
 
-function makeState() {
-  return {
+type ImportState = ReturnType<typeof useRetailSupplierImportDialogState>;
+/** The dialog's state with spies, and only the save mutation fields the dialog reads. */
+type ImportStateDouble = Partial<Omit<ImportState, "saveMutation">> & {
+  saveMutation: Pick<ImportState["saveMutation"], "isPending" | "mutate">;
+};
+
+function makeState(): ImportState {
+  const double: ImportStateDouble = {
     open: true, historyOpen: false, receiptLabelsOpen: false, onOpenChange: vi.fn(),
     supplierId: "", locationId: "", sackReference: "", setSackReference: vi.fn(), invoiceDate: "2026-11-28", currency: "USD",
     suppliers: [], locations: [], rows: [], suppliersFailed: false, locationsFailed: false,
@@ -27,7 +33,8 @@ function makeState() {
     setInvoiceFile: vi.fn(), setInvoiceFileError: vi.fn(), uploadedInvoiceCache: { current: null },
     setReceiptLabelsOpen: vi.fn(), setReceiptLabelItems: vi.fn(), handleSpreadsheet: vi.fn(),
     toast: vi.fn(), saveMutation: { isPending: false, mutate: vi.fn() },
-  } as ReturnType<typeof useRetailSupplierImportDialogState>;
+  };
+  return double as ImportState;
 }
 
 describe("simplified retail supplier import", () => {

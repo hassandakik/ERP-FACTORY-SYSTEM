@@ -13,12 +13,14 @@ import { catalogPage, findCard, JACKET, openInventory, TEE, ZARA } from "./retai
 describe("Retail inventory list", () => {
   it("sends Product column rules to the server before paging and clears hidden selections", async () => {
     const page = openInventory({
-      products: (query) => {
-        if (query.get("headerField")) return { values: ["Other / No Brand", "Zara"], nextOffset: null };
-        return query.get("headerFilters")
-          ? catalogPage([JACKET], { total: 61, totalPages: 2 })
-          : catalogPage([JACKET, TEE]);
-      },
+      // Registered after the default products-page fake, so this one answers.
+      api: (fake) =>
+        fake.get("/api/retail/products-page", ({ query }) => {
+          if (query.get("headerField")) return { values: ["Other / No Brand", "Zara"], nextOffset: null };
+          return query.get("headerFilters")
+            ? catalogPage([JACKET], { total: 61, totalPages: 2 })
+            : catalogPage([JACKET, TEE]);
+        }),
     });
     await findCard("Linen Jacket");
     for (const field of ["product", "variants", "units", "location"]) {

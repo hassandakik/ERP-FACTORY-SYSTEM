@@ -371,6 +371,12 @@ it("withholds Dispatch financial tabs and restores Trips for a nonfinancial role
   expect(currentUrl()).toBe(dispatchPath + "?tab=trips");
 });
 
+/** A client-rect list of `count` empty rects (jsdom computes no layout; callers read only its length). */
+function clientRects(count: number): DOMRectList {
+  const rects = Array.from({ length: count }, () => new DOMRect());
+  return Object.assign(rects, { item: (index: number) => rects[index] ?? null });
+}
+
 it("operates Dispatch management tabs with the shared arrow-key and panel behavior", async () => {
   window.history.replaceState({}, "", dispatchPath);
   mount(dispatchPage);
@@ -381,7 +387,7 @@ it("operates Dispatch management tabs with the shared arrow-key and panel behavi
   const invoice = within(list).getByRole("tab", { name: "Final Invoice" });
   // jsdom does not compute layout. The shared controls skip offscreen/hidden tabs.
   for (const tab of [trips, charges, invoice]) {
-    vi.spyOn(tab, "getClientRects").mockReturnValue([{}] as DOMRectList);
+    vi.spyOn(tab, "getClientRects").mockReturnValue(clientRects(1));
   }
 
   trips.focus();

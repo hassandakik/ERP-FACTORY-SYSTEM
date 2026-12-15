@@ -50,8 +50,10 @@ describe("WebSocket invalidation traffic", () => {
     );
   }
 
+  /** A real cache entry for `key` (the invalidation predicate reads only its key). */
   function queryWithKey(key: string): Query {
-    return { queryKey: [key] } as Query;
+    const keyClient = new QueryClient();
+    return keyClient.getQueryCache().build(keyClient, { queryKey: [key] });
   }
 
   beforeEach(() => {

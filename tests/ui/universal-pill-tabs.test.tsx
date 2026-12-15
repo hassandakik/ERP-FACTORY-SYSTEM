@@ -12,10 +12,16 @@ import { PillTabButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/compo
 // jsdom has no layout, so every element reports zero client rects. Treat elements as rendered
 // unless they (or an ancestor) carry the `hidden` attribute, which is what `display: none` means
 // for the keyboard filter.
+/** A client-rect list of `count` empty rects (jsdom computes no layout; callers read only its length). */
+function clientRects(count: number): DOMRectList {
+  const rects = Array.from({ length: count }, () => new DOMRect());
+  return Object.assign(rects, { item: (index: number) => rects[index] ?? null });
+}
+
 let rectsSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   rectsSpy = vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function (this: HTMLElement) {
-    return (this.closest("[hidden]") ? [] : [{}]) as DOMRectList;
+    return clientRects(this.closest("[hidden]") ? 0 : 1);
   });
 });
 

@@ -13,8 +13,10 @@ function wrapper(client: QueryClient) {
   );
 }
 
+/** A real cache entry for `key` (the invalidation predicate reads only its key). */
 function queryWithKey(key: string): Query {
-  return { queryKey: [key] } as Query;
+  const keyClient = new QueryClient();
+  return keyClient.getQueryCache().build(keyClient, { queryKey: [key] });
 }
 
 describe("Wave 2 live-page websocket events", () => {

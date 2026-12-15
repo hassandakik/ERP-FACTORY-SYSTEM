@@ -19,7 +19,11 @@ function fakeEnvironment(random: number) {
       listeners.set(type, onEntries as (entries: never[]) => void);
       return true;
     },
-    navigationEntry: () => ({ responseStart: 420, activationStart: 20, type: "navigate" }),
+    // The collector reads only these timing fields of the navigation entry.
+    navigationEntry: () =>
+      ({ responseStart: 420, activationStart: 20, type: "navigate" }) as ReturnType<
+        WebVitalsEnvironment["navigationEntry"]
+      >,
     onPageHidden: (report) => {
       hidden = report;
     },

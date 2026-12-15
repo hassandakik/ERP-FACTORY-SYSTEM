@@ -12,12 +12,14 @@ describe("Retail inventory filter loading", () => {
   it("keeps the current cards mounted until the filtered page arrives", async () => {
     let release: (() => void) | null = null;
     const page = openInventory({
-      products: (query) => {
-        if (!query.get("search")) return catalogPage([JACKET, TEE]);
-        return new Promise<RetailCatalogPage>((resolve) => {
-          release = () => resolve(catalogPage([TEE]));
-        }) as RetailCatalogPage;
-      },
+      // Registered after the default products-page fake, so this one answers.
+      api: (fake) =>
+        fake.get("/api/retail/products-page", ({ query }) => {
+          if (!query.get("search")) return catalogPage([JACKET, TEE]);
+          return new Promise<RetailCatalogPage>((resolve) => {
+            release = () => resolve(catalogPage([TEE]));
+          });
+        }),
     });
     await findCard("Linen Jacket");
     const jacketCard = screen

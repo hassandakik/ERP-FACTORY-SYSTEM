@@ -255,7 +255,7 @@ describe("useIsMobile", () => {
             removeEventListener: vi.fn((_type, fn) => listeners.delete(fn)),
           }),
     };
-    window.matchMedia = vi.fn(() => mql) as typeof window.matchMedia;
+    vi.stubGlobal("matchMedia", vi.fn(() => mql));
     return { mql, emit: (value: boolean) => listeners.forEach((fn) => fn({ matches: value })), listeners };
   }
 
@@ -273,7 +273,7 @@ describe("useIsMobile", () => {
   });
 
   it("falls back to the window width without matchMedia", () => {
-    window.matchMedia = undefined;
+    vi.stubGlobal("matchMedia", undefined);
     const width = window.innerWidth;
     window.innerWidth = 500;
     const { result, unmount } = renderHook(() => useIsMobile());

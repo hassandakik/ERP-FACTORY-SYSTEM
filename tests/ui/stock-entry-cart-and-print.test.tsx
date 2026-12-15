@@ -79,16 +79,18 @@ describe("Factory stock entry", () => {
 
   it("opens the two print windows and posts without locking the screen", async () => {
     const fetchMock = await mount();
+    // What the print code uses of a tab; none of these calls is checked here.
+    const ignore = (): void => undefined;
     const open = vi.spyOn(window, "open").mockImplementation(
       () =>
         ({
           closed: false,
-          close: vi.fn(),
-          focus: vi.fn(),
-          print: vi.fn(),
-          location: { replace: vi.fn(), href: "" },
-          document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
-        })
+          close: ignore,
+          focus: ignore,
+          print: ignore,
+          location: { replace: ignore, href: "" },
+          document: { open: ignore, write: ignore, close: ignore },
+        }) as Window
     );
     await waitFor(async () => {
       await add("P1");

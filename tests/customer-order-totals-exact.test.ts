@@ -11,6 +11,8 @@ vi.mock("../server/db", () => ({ db: {} }));
 
 import { recalculateOrderTotals } from "../server/routes/factory/helpers/_helpers";
 
+type OrderTotalsTx = Parameters<typeof recalculateOrderTotals>[0];
+
 describe("customer order totals", () => {
   it("writes exact line averages and totals", async () => {
     const tables: Record<string, unknown[]> = {
@@ -31,22 +33,23 @@ describe("customer order totals", () => {
         Promise.resolve(value).then(resolve, reject);
       return q;
     };
-    const tx = {
-      select: () => ({ from: (table: never) => chain(tables[getTableName(table)] ?? []) }),
-      delete: () => ({ where: async () => undefined }),
-      insert: (table: never) => ({
+    const txDouble: Pick<OrderTotalsTx, "select" | "delete" | "insert" | "update" | "execute"> = {
+      select: vi.fn().mockImplementation(() => ({ from: (table: never) => chain(tables[getTableName(table)] ?? []) })),
+      delete: vi.fn().mockImplementation(() => ({ where: async () => undefined })),
+      insert: vi.fn().mockImplementation((table: never) => ({
         values: async (row: Record<string, unknown>) => void writes.push([getTableName(table), row]),
-      }),
-      update: (table: never) => ({
+      })),
+      update: vi.fn().mockImplementation((table: never) => ({
         set: (row: Record<string, unknown>) => ({
           where: async () => void writes.push([getTableName(table), row]),
         }),
-      }),
+      })),
       // The Loading Started daybook amount sync (#2381).
-      execute: async () => ({ rows: [] }),
+      execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
     };
+    const tx = txDouble as OrderTotalsTx;
 
-    await recalculateOrderTotals(tx as never, 77);
+    await recalculateOrderTotals(tx, 77);
 
     expect(writes[0]).toEqual([
       "customer_order_lines",

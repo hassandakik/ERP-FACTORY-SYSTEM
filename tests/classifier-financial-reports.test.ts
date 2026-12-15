@@ -326,7 +326,7 @@ describe("R5: net-profit workbook", () => {
     expect(res.status).toBe(200);
     const ExcelJS = (await import("exceljs")).default;
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(res.body as never);
+    await workbook.xlsx.load(res.body);
     const expected = await calculateNetPositionAsOf(ctx.companyId, today);
     expect(workbook.description).toBe(`Net position as of ${today}: ${expected.netPosition.toFixed(2)}`);
 

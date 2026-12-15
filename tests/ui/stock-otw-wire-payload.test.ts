@@ -45,6 +45,7 @@ describe("expandStockOtwWirePayload", () => {
 
   it("returns no rows for an empty or malformed payload", () => {
     expect(expandStockOtwWirePayload([])).toEqual([]);
-    expect(expandStockOtwWirePayload({})).toEqual([]);
+    const malformed: unknown = {};
+    expect(expandStockOtwWirePayload(malformed as Parameters<typeof expandStockOtwWirePayload>[0])).toEqual([]);
   });
 });
