@@ -42,6 +42,42 @@ export function useDaybookLinkedVoucherIds(companyId: number | undefined, displa
   return useMemo(() => new Set(Object.keys(linkedDaybookVouchers?.linked ?? {}).map(Number)), [linkedDaybookVouchers]);
 }
 
+/** Retail stock lists a deleted transfer changes. */
+const RETAIL_TRANSFER_KEYS = [
+  "retail-pos-items",
+  "retail-products",
+  "retail-catalog-facets",
+  "retail-voucher-transfer-items",
+  "retail-transfer-options",
+  "retail-variant-movements",
+  "retail-transfer-edit-items",
+  "/api/net-position",
+];
+
+/** Lists any Daybook delete can change. */
+const DELETE_KEYS = [
+  "/api/intercompany-container-trading/daybook-linked-vouchers",
+  "/api/intercompany-container-trading/lifecycle",
+  "/api/purchase-orders",
+  API.containers.list.path,
+  API.suppliers.list.path,
+];
+
+function deleteToast(result: { linked: boolean; retailTransfer?: boolean; removedFromDaybook?: boolean }) {
+  if (result.removedFromDaybook) {
+    return {
+      title: "Removed from Daybook",
+      description: "This local payment was already reversed. Its audit history is preserved.",
+    };
+  }
+  const description = result.linked
+    ? "Linked POs and original vouchers deleted in both companies. No reversals created."
+    : result.retailTransfer
+      ? "Stock transfer deleted and original inventory restored"
+      : "Voucher deleted";
+  return { title: "Deleted", description };
+}
+
 /**
  * Daybook voucher delete. Intercompany-linked vouchers are deleted in both
  * companies through the linked endpoint; ownership is re-checked at delete time.
@@ -112,40 +148,10 @@ export function useDaybookDeleteMutation({
     onSuccess: ({ linked, retailTransfer, removedFromDaybook }) => {
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
-      if (retailTransfer) {
-        for (const key of [
-          "retail-pos-items",
-          "retail-products",
-          "retail-catalog-facets",
-          "retail-voucher-transfer-items",
-          "retail-transfer-options",
-          "retail-variant-movements",
-          "retail-transfer-edit-items",
-          "/api/net-position",
-        ]) {
-          void queryClient.invalidateQueries({ queryKey: [key] });
-        }
-      }
-      for (const key of [
-        "/api/intercompany-container-trading/daybook-linked-vouchers",
-        "/api/intercompany-container-trading/lifecycle",
-        "/api/purchase-orders",
-        API.containers.list.path,
-        API.suppliers.list.path,
-      ]) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
-      }
+      const keys = retailTransfer ? [...RETAIL_TRANSFER_KEYS, ...DELETE_KEYS] : DELETE_KEYS;
+      for (const key of keys) void queryClient.invalidateQueries({ queryKey: [key] });
       refreshBalances();
-      toast({
-        title: removedFromDaybook ? "Removed from Daybook" : "Deleted",
-        description: removedFromDaybook
-          ? "This local payment was already reversed. Its audit history is preserved."
-          : linked
-            ? "Linked POs and original vouchers deleted in both companies. No reversals created."
-            : retailTransfer
-              ? "Stock transfer deleted and original inventory restored"
-              : "Voucher deleted",
-      });
+      toast(deleteToast({ linked, retailTransfer, removedFromDaybook }));
       setDeleteDialogOpen(false);
     },
     onError: (error: Error) => {
