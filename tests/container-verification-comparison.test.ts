@@ -115,3 +115,39 @@ describe("compareProformaToLoaded", () => {
     expect(status).toEqual({ A: "OVER_LOADED", B: "UNDER_LOADED", C: "MISSING_FROM_LOADED" });
   });
 });
+
+describe("linked destination identities", () => {
+  const context = { aliasMap: new Map<string, string>(), stockItemNames: new Map<string, string>() };
+  const destinationCodes = new Map([["EG11311-LSHI", "EG11311"]]);
+
+  it("compares a verified linked loading against the original proforma code", () => {
+    const result = compareProformaToLoaded({
+      ...context, destinationCodes,
+      proformaLines: [row("EG11311", 2)],
+      loadedItems: [row("EG11311-LSHI", 1), row(" eg11311-lshi ", 1)],
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ barcode: "EG11311", expectedQty: 2, loadedQty: 2, statusQty: "MATCH" });
+  });
+
+  it("does not guess identity from a suffix without the destination link", () => {
+    const result = compareProformaToLoaded({
+      ...context, proformaLines: [row("EG11311", 1)], loadedItems: [row("EG11311-LSHI", 1)],
+    });
+    expect(result.map((line) => line.statusQty)).toEqual(["MISSING_FROM_LOADED", "LOADED_NOT_IN_PROFORMA"]);
+  });
+
+  it("preserves a separately loaded base code and prioritizes exact proforma matches", () => {
+    const result = compareProformaToLoaded({
+      ...context, destinationCodes,
+      proformaLines: [row("EG11311", 1)],
+      loadedItems: [row("EG11311", 1), row("EG11311-LSHI", 1)],
+    });
+    expect(result.map((line) => line.statusQty)).toEqual(["MATCH", "LOADED_NOT_IN_PROFORMA"]);
+    const exact = compareProformaToLoaded({
+      ...context, destinationCodes,
+      proformaLines: [row("EG11311", 1), row("EG11311-LSHI", 1)], loadedItems: [row("EG11311-LSHI", 1)],
+    });
+    expect(exact.map((line) => line.statusQty)).toEqual(["MISSING_FROM_LOADED", "MATCH"]);
+  });
+});
