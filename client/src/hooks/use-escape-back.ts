@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { goBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
+import { canGoBackToPreviousErpLocation, goBackToPreviousErpLocation, hasScopedWorkspaceHistory } from "@/lib/erp-navigation-history";
 
 type EscapeHandler = () => void;
 export type EscapePriority = "app" | "page" | "layer";
@@ -60,6 +60,12 @@ function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | unde
   if (layer) return consumeEscape(event, layer.callback);
   // Never bypass the unsaved-edit confirmation with a direct history.back().
   // The app handler owns the guard/confirmation flow.
+  // A direct entry or scope boundary has no destination. Never invoke a
+  // page fallback (or offer to discard edits) when Escape cannot go back.
+  if (hasScopedWorkspaceHistory() && !canGoBackToPreviousErpLocation()) {
+    focusedEditableElement()?.blur();
+    return consumeEscape(event);
+  }
   if (!isBackGuardActive()) return false;
   if (app) consumeEscape(event, app.callback);
   return true;
