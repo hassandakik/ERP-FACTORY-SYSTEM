@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { ratchetSections } from "../scripts/lib/ratchets.mjs";
 import { countFindings, promiseLintConfig } from "../scripts/verify-promise-lint.mjs";
 
 const roots: string[] = [];
@@ -56,7 +57,6 @@ describe("promise lint (zero findings)", () => {
   }, 60_000);
 
   it("is a zero rule: no promise-lint baseline remains in config/ratchets.json", () => {
-    const document = JSON.parse(fs.readFileSync(path.join(process.cwd(), "config/ratchets.json"), "utf8"));
-    expect(Object.keys(document.ratchets)).not.toContain("promise-lint-ratchet");
+    expect(ratchetSections()).not.toContain("promise-lint-ratchet");
   });
 });
