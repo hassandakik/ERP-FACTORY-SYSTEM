@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.3.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Permanently reversed linked offload charges now leave Optional Vouchers and Daybook automatically, including earlier reversals."
+    ]
+  },
+  {
     "version": "3.3.4",
     "date": "2026-12-15",
     "changes": [

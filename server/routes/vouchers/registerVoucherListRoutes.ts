@@ -1,4 +1,5 @@
 // Extracted from ./voucherQueryRoutes.ts
+import { visibleVoucherChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import type { Express } from "express";
@@ -206,6 +207,7 @@ export function registerVoucherListRoutes(app: Express) {
       const { type, locationId, startDate, endDate, search } = req.query;
 
       const conditions = [eq(vouchers.companyId, companyId), eq(vouchers.optional, true), isNull(vouchers.deletedAt)];
+      conditions.push(sql.raw(visibleVoucherChargeSql));
 
       if (type) {
         conditions.push(eq(vouchers.voucherType, type as string));
