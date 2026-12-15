@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesPaymentsPremium.tsx
+import type { ReactNode } from "react";
 import type { PaymentRow } from "../../RentalPaymentsLogModel";
 
 export const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -27,4 +28,7 @@ export type Props = {
   amountLabel: string;
   /** Omitted for read-only roles: the delete action is hidden. */
   onDelete?: (payment: PaymentRow) => void;
+  /** Header column rules of the shared Payments Log, shown above the table. */
+  columnRuleControls?: ReactNode;
+  columnRulesActive?: boolean;
 };

@@ -4,7 +4,7 @@
  * reachable, and Print copies every row (react-to-print clones the table into
  * its own document, so off-screen chunks must be mounted before the copy).
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { openLocations } from "./locationFixtures";
 import { emulateViewport } from "../../viewport";
@@ -126,6 +126,70 @@ describe("Location inventory with 1,200 products", () => {
     expect(mounted("card-product-")).toBe(40);
 
     await page.user.click(screen.getByRole("button", { name: `Show all ${ROWS} rows` }));
+    expect(screen.getByTestId(`card-product-${1000 + ROWS - 1}`)).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+  }, 60_000);
+});
+
+/** The last 200 of 1,200 products share a category and a fractional weight. */
+const lateInventory = inventory.map((row, i) =>
+  i >= ROWS - 200 ? { ...row, category: "Late", totalWeight: 12.375 } : row
+);
+
+async function openLateLocation() {
+  const page = openLocations({
+    api: (api) => {
+      api.get("/api/factory/location-inventory/11", lateInventory);
+      api.get("/api/factory/location-inventory/11/available", lateInventory);
+    },
+  });
+  await page.user.click(await screen.findByTestId("row-location-11"));
+  return page;
+}
+
+async function keepOnlyLateCategory(page: Awaited<ReturnType<typeof openLateLocation>>, surface: string) {
+  await page.user.click(await screen.findByTestId(`factory-owned-regular-${surface}-category`));
+  const filter = within(await screen.findByRole("dialog", { name: "Category column filter" }));
+  await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+  await page.user.click(await filter.findByRole("checkbox", { name: "Late" }));
+  await page.user.click(filter.getByRole("button", { name: "Apply" }));
+}
+
+describe("Location inventory with 1,200 products and a column rule (performance collision)", () => {
+  it("filters the complete location before chunking, totals every match and reaches the last match", async () => {
+    const page = await openLateLocation();
+    await screen.findByTestId("row-product-1000");
+    expect(mounted("row-product-")).toBe(40);
+    await keepOnlyLateCategory(page, "desktop");
+
+    await screen.findByTestId("row-product-2000");
+    expect(screen.queryByTestId("row-product-1000")).toBeNull();
+    // Still chunked after the rule: 40 of the 200 matching rows are mounted.
+    expect(mounted("row-product-")).toBe(40);
+    expect(document.querySelector("tfoot")).toHaveTextContent("Total (200 products)600");
+    expect(document.querySelector("tfoot")).toHaveTextContent("2,475");
+    expect(screen.getByText("Showing 200 products. Excel exports the full location.")).toBeInTheDocument();
+
+    await page.user.click(screen.getByRole("button", { name: "Show all 200 rows" }));
+    expect(mounted("row-product-")).toBe(200);
+    expect(screen.getByTestId(`row-product-${1000 + ROWS - 1}`)).toHaveTextContent("Product 1199");
+    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+    expect(mounted("row-product-")).toBe(40);
+  }, 60_000);
+
+  it("applies the same rule on a phone and keeps the cards chunked", async () => {
+    emulateViewport(390);
+    const page = await openLateLocation();
+    await screen.findByTestId("card-product-1000");
+    await keepOnlyLateCategory(page, "mobile");
+
+    await screen.findByTestId("card-product-2000");
+    expect(screen.queryByTestId("card-product-1000")).toBeNull();
+    expect(mounted("card-product-")).toBe(40);
+    expect(screen.getByTestId("text-product-totals")).toHaveTextContent("Total (200 products, 600 bales)");
+    expect(screen.getByTestId("text-product-totals")).toHaveTextContent("2,475");
+
+    await page.user.click(screen.getByRole("button", { name: "Show all 200 rows" }));
     expect(screen.getByTestId(`card-product-${1000 + ROWS - 1}`)).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
   }, 60_000);

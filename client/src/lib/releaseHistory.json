@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.5.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter Bales History and Master Bales by column on the server before the count and paging.",
+      "Add column filters to the opened agent and Global Ledger statements; running balances, totals, print and Excel keep the whole statement.",
+      "Add column filters to the Stock OTW combined view after loading the complete inventory, and to consolidation, historical trial balance, rental accounting and cost-center reports.",
+      "Add column filters to more Factory supplier, broker, properties, rental and analytics tables, with totals and exports unchanged.",
+      "Clear column rules and stale rows when the company changes in Combined Inventory and Factory lists."
+    ]
+  },
+  {
     "version": "3.4.0",
     "date": "2026-12-15",
     "changes": [

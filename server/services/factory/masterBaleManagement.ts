@@ -61,10 +61,8 @@ export async function listMasterBaleOptions(ctx: ActiveCompanyPermissionContext)
   return { products, locations: locationRows, canManage: !ctx.posViewOnly };
 }
 
-export async function listMasterBales(
-  ctx: ActiveCompanyPermissionContext,
-  filters: MasterBaleListFilters
-): Promise<MasterBalePage> {
+/** Company, assigned-location and toolbar predicates shared by the list, its rules and its facets. */
+export function masterBaleListTerms(ctx: ActiveCompanyPermissionContext, filters: MasterBaleListFilters): SQL[] {
   if (filters.locationId) assertLocation(ctx, filters.locationId);
   const terms: (SQL | undefined)[] = [eq(m.companyId, ctx.companyId), locationScope(ctx)];
   if (filters.productId) terms.push(eq(m.productId, filters.productId));
@@ -76,6 +74,14 @@ export async function listMasterBales(
     const pattern = "%" + escaped + "%";
     terms.push(or(ilike(m.referenceNumber, pattern), ilike(p.name, pattern), ilike(p.code, pattern)));
   }
+  return terms.filter((term): term is SQL => term !== undefined);
+}
+
+export async function listMasterBales(
+  ctx: ActiveCompanyPermissionContext,
+  filters: MasterBaleListFilters
+): Promise<MasterBalePage> {
+  const terms = masterBaleListTerms(ctx, filters);
   const page = filters.page ?? 1;
   const rows = await db
     .select({

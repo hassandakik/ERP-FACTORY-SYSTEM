@@ -6,9 +6,13 @@ import { DataTable } from "@/components/ui/data-table";
 import { ExternalLink, Ship } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { ViewUsd } from "@/components/ViewUsd";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
-import { formatProjectedUsd } from "@/lib/usdReportProjection";
-import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
+import type { DataTableColumnInput } from "@/components/ui/data-table";
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 const useView = scopedHistoryViewState("factory-container-tracking");
 
@@ -54,9 +58,140 @@ function InvoiceStatus({ status }: { status: string }) {
   );
 }
 
+const TRACKING_COLUMNS: DataTableColumnInput<InvoiceContainerRow>[] = [
+  {
+    id: "index",
+    header: "#",
+    align: "center",
+    phone: "hidden",
+    headerClassName: "w-10",
+    className: "text-muted-foreground text-sm",
+    cell: (_row, idx) => idx + 1,
+  },
+  {
+    id: "container",
+    header: "Container #",
+    phone: "title",
+    className: "font-mono font-medium text-sm whitespace-nowrap",
+    cellProps: (row) => ({ "data-testid": `text-container-num-${row.id}` }),
+    cell: (row) => row.containerNumber,
+  },
+  {
+    id: "customer",
+    header: "Customer",
+    className: "whitespace-nowrap text-sm",
+    cellProps: (row) => ({ "data-testid": `text-customer-${row.id}` }),
+    cell: (row) => row.customerName ?? <span className="text-muted-foreground">—</span>,
+  },
+  {
+    id: "invoice",
+    header: "Invoice",
+    className: "whitespace-nowrap text-sm text-muted-foreground",
+    cellProps: (row) => ({ "data-testid": `text-invoice-${row.id}` }),
+    cell: (row) => row.invoiceNumber ?? "—",
+  },
+  {
+    id: "cost",
+    header: <CostHeader />,
+    label: "Cost",
+    numeric: true,
+    className: "text-sm",
+    cellProps: (row) => ({ "data-testid": `text-cost-${row.id}` }),
+    cell: (row) =>
+      row.grandTotal ? (
+        <ViewUsd value={row.grandTotal} precision={[0, 2]} />
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+  },
+  {
+    id: "eta",
+    header: "ETA",
+    className: "whitespace-nowrap text-sm font-medium",
+    cellProps: (row) => ({ "data-testid": `text-eta-${row.id}` }),
+    cell: (row) =>
+      row.eta ? (
+        <span className="text-foreground">{fmtDate(row.eta)}</span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+  },
+  {
+    id: "status",
+    header: "Invoice Status",
+    cellProps: (row) => ({ "data-testid": `text-invoice-status-${row.id}` }),
+    cell: (row) => <InvoiceStatus status={row.status} />,
+  },
+  {
+    id: "tracking",
+    header: "Manual Tracking Link",
+    cellProps: (row) => ({ "data-testid": `cell-tracking-${row.id}` }),
+    cell: (row) =>
+      row.trackingLink ? (
+        <a
+          href={row.trackingLink.startsWith("http") ? row.trackingLink : `https://${row.trackingLink}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1 text-xs text-primary hover:underline"
+          data-testid={`link-tracking-open-${row.id}`}
+        >
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          <span className="max-w-[160px] truncate">{row.trackingLink}</span>
+        </a>
+      ) : (
+        <span className="text-muted-foreground text-xs">—</span>
+      ),
+  },
+];
+
+/** Cost is shown in the viewing currency; the stored USD amount is unchanged. */
+function CostHeader() {
+  return <>Cost ({useUsdReportProjection().currencyCode})</>;
+}
+
+function exportColumns(
+  rows: InvoiceContainerRow[],
+  projection: ReturnType<typeof useUsdReportProjection>
+): RowsExportColumn<InvoiceContainerRow>[] {
+  return [
+    { header: "#", value: (row) => rows.indexOf(row) + 1, type: "number" },
+    { header: "Container #", value: (row) => row.containerNumber },
+    { header: "Customer", value: (row) => row.customerName },
+    { header: "Invoice", value: (row) => row.invoiceNumber },
+    {
+      header: `Cost (${projection.currencyCode})`,
+      value: (row) => projection.amount(row.grandTotal),
+      type: "money",
+      numberFormatOptions: { currencyCode: projection.currencyCode },
+    },
+    { header: "ETA", value: (row) => (row.eta ? fmtDate(row.eta) : null) },
+    { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
+    { header: "Manual Tracking Link", value: (row) => row.trackingLink },
+  ];
+}
+
+/**
+ * Container Tracking rules over the complete company list of verified and
+ * finalized invoices with a container. Cost is an amount and is never a filter
+ * option; the count, table and export follow the visible rows.
+ */
+export const containerTrackingColumns = defineLoadedTableColumns(
+  ["container", "customer", "invoice", "eta", "status"] as const,
+  { container: "Container #", customer: "Customer", invoice: "Invoice", eta: "ETA", status: "Invoice Status" },
+  { container: "text", customer: "text", invoice: "text", eta: "date", status: "text" },
+  {
+    container: (r: InvoiceContainerRow) => r.containerNumber || null,
+    customer: (r: InvoiceContainerRow) => r.customerName || null,
+    invoice: (r: InvoiceContainerRow) => r.invoiceNumber || null,
+    eta: (r: InvoiceContainerRow) => (r.eta ? r.eta.slice(0, 10) : null),
+    status: (r: InvoiceContainerRow) => INVOICE_STATUS_LABELS[r.status] ?? r.status,
+  }
+);
+
 export default function FactoryContainerTracking() {
   const projection = useUsdReportProjection();
   const [search, setSearch] = useView("search", "");
+  const { selectedCompany } = useCompany();
 
   const {
     data: allRowsData,
@@ -73,6 +208,14 @@ export default function FactoryContainerTracking() {
         return searchAny(search, r.containerNumber, r.customerName, r.invoiceNumber);
       })
     : allRows;
+  const rules = useToolbarColumnRules(
+    filtered,
+    containerTrackingColumns,
+    String(selectedCompany?.id ?? ""),
+    "container-tracking",
+    "Container column filters"
+  );
+  const visible = rules.filteredRows;
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,11 +228,19 @@ export default function FactoryContainerTracking() {
           data-testid="input-tracking-search"
         />
         <span className="text-xs text-muted-foreground">
-          {filtered.length} container{filtered.length !== 1 ? "s" : ""}
+          {visible.length} container{visible.length !== 1 ? "s" : ""}
         </span>
-        <ContainerTrackingExport filtered={filtered} />
+        <RowsExportMenu
+          title="Container Tracking"
+          rows={visible}
+          columns={exportColumns(visible, projection)}
+          resource="factory.customer_orders"
+          className="ms-auto"
+          data-testid="button-export-container-tracking"
+        />
       </div>
 
+      {rules.controls}
       {isLoading ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -98,7 +249,7 @@ export default function FactoryContainerTracking() {
         </div>
       ) : isError && !allRowsData ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
-      ) : filtered.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState
           icon={Ship}
           title={
@@ -109,123 +260,12 @@ export default function FactoryContainerTracking() {
         />
       ) : (
         <DataTable
-          rows={filtered}
+          rows={visible}
           rowKey={(row) => row.id}
           rowProps={(row) => ({ "data-testid": `row-container-tracking-${row.id}` })}
-          columns={[
-            {
-              id: "index",
-              header: "#",
-              align: "center",
-              phone: "hidden",
-              headerClassName: "w-10",
-              className: "text-muted-foreground text-sm",
-              cell: (_row, idx) => idx + 1,
-            },
-            {
-              id: "container",
-              header: "Container #",
-              phone: "title",
-              className: "font-mono font-medium text-sm whitespace-nowrap",
-              cellProps: (row) => ({ "data-testid": `text-container-num-${row.id}` }),
-              cell: (row) => row.containerNumber,
-            },
-            {
-              id: "customer",
-              header: "Customer",
-              className: "whitespace-nowrap text-sm",
-              cellProps: (row) => ({ "data-testid": `text-customer-${row.id}` }),
-              cell: (row) => row.customerName ?? <span className="text-muted-foreground">—</span>,
-            },
-            {
-              id: "invoice",
-              header: "Invoice",
-              className: "whitespace-nowrap text-sm text-muted-foreground",
-              cellProps: (row) => ({ "data-testid": `text-invoice-${row.id}` }),
-              cell: (row) => row.invoiceNumber ?? "—",
-            },
-            {
-              id: "cost",
-              header: `Cost (${projection.currencyCode})`,
-              numeric: true,
-              className: "text-sm",
-              cellProps: (row) => ({ "data-testid": `text-cost-${row.id}` }),
-              cell: (row) =>
-                row.grandTotal ? (
-                  formatProjectedUsd(projection, row.grandTotal, 0, 2)
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                ),
-            },
-            {
-              id: "eta",
-              header: "ETA",
-              className: "whitespace-nowrap text-sm font-medium",
-              cellProps: (row) => ({ "data-testid": `text-eta-${row.id}` }),
-              cell: (row) =>
-                row.eta ? (
-                  <span className="text-foreground">{fmtDate(row.eta)}</span>
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                ),
-            },
-            {
-              id: "status",
-              header: "Invoice Status",
-              cellProps: (row) => ({ "data-testid": `text-invoice-status-${row.id}` }),
-              cell: (row) => <InvoiceStatus status={row.status} />,
-            },
-            {
-              id: "tracking",
-              header: "Manual Tracking Link",
-              cellProps: (row) => ({ "data-testid": `cell-tracking-${row.id}` }),
-              cell: (row) =>
-                row.trackingLink ? (
-                  <a
-                    href={row.trackingLink.startsWith("http") ? row.trackingLink : `https://${row.trackingLink}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-primary hover:underline"
-                    data-testid={`link-tracking-open-${row.id}`}
-                  >
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                    <span className="max-w-[160px] truncate">{row.trackingLink}</span>
-                  </a>
-                ) : (
-                  <span className="text-muted-foreground text-xs">—</span>
-                ),
-            },
-          ]}
+          columns={TRACKING_COLUMNS}
         />
       )}
     </div>
-  );
-}
-
-function ContainerTrackingExport({ filtered }: { filtered: InvoiceContainerRow[] }) {
-  const projection = useUsdReportProjection();
-  return (
-    <RowsExportMenu
-      title="Container Tracking"
-      rows={filtered}
-      columns={[
-        { header: "#", value: (row) => filtered.indexOf(row) + 1, type: "number" },
-        { header: "Container #", value: (row) => row.containerNumber },
-        { header: "Customer", value: (row) => row.customerName },
-        { header: "Invoice", value: (row) => row.invoiceNumber },
-        {
-          header: `Cost (${projection.currencyCode})`,
-          value: (row) => projection.amount(row.grandTotal),
-          type: "money",
-          numberFormatOptions: { currencyCode: projection.currencyCode },
-        },
-        { header: "ETA", value: (row) => (row.eta ? fmtDate(row.eta) : null) },
-        { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
-        { header: "Manual Tracking Link", value: (row) => row.trackingLink },
-      ]}
-      resource="factory.customer_orders"
-      className="ms-auto"
-      data-testid="button-export-container-tracking"
-    />
   );
 }

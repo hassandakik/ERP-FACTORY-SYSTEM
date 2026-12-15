@@ -6,12 +6,15 @@ import { Pencil } from "lucide-react";
 export function PropertyRentalGroupHeaderRow({
   group,
   count,
+  total,
   onRename,
   renameTestId,
   columnCount = 12,
 }: {
   group: string;
   count?: number;
+  /** Unfiltered group size; shown as "count of total" while a column rule is active. */
+  total?: number;
   onRename?: () => void;
   renameTestId: string;
   columnCount?: number;
@@ -37,7 +40,7 @@ export function PropertyRentalGroupHeaderRow({
           )}
           {count !== undefined && (
             <span className="ms-auto font-normal text-muted-foreground tabular-nums">
-              {count} {count === 1 ? "unit" : "units"}
+              {total === undefined ? count : `${count} of ${total}`} {(total ?? count) === 1 ? "unit" : "units"}
             </span>
           )}
         </div>

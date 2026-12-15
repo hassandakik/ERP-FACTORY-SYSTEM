@@ -18,6 +18,131 @@ import { hasHassanPropertiesHistoricalReportingPolicy } from "@/pages/properties
 import { useRentalPayments } from "@/hooks/rental/useRentalPayments";
 import { useRentalPaymentsFilters } from "@/hooks/rental/useRentalPaymentsFilters";
 import { type PaymentRow, type Props } from "./RentalPaymentsLogModel";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { rentalPaymentsLogColumns } from "./rentalPaymentsLogColumns";
+
+function usePaymentsLogColumnRules(
+  rows: PaymentRow[],
+  rentalModule: Props["rentalModule"],
+  companyId: number | undefined,
+  testIdPrefix: string
+) {
+  return useToolbarColumnRules(
+    rows,
+    rentalPaymentsLogColumns,
+    `${rentalModule}|${companyId ?? ""}`,
+    `${testIdPrefix}-payments-log`,
+    "Payment column filters"
+  );
+}
+
+/** Clipboard copies of the visible rows, or of the reconciled full history when it is verified. */
+function usePaymentsLogCopy({
+  filtered,
+  payments,
+  reconciliation,
+  canCopyFullHistory,
+}: {
+  filtered: PaymentRow[];
+  payments: PaymentRow[];
+  reconciliation: ReconciliationSnapshot | null;
+  canCopyFullHistory: boolean;
+}) {
+  const { toast } = useToast();
+  const copyHistory = async () => {
+    try {
+      await navigator.clipboard.writeText(paymentHistoryTsv(filtered));
+      toast({
+        title: "History copied",
+        description:
+          "Paste into Excel; cash receipts and non-cash adjustments have separate numeric columns and totals.",
+      });
+    } catch {
+      toast({
+        title: "Could not copy",
+        description: "Please allow clipboard access and try again.",
+        variant: "destructive",
+      });
+    }
+  };
+  const copyFullHistory = async () => {
+    if (!canCopyFullHistory || reconciliation?.aliCashLedgerId == null || reconciliation.accountSum == null) return;
+    try {
+      await navigator.clipboard.writeText(
+        reconciledHistoryTsv(payments, {
+          aliCashLedgerId: reconciliation.aliCashLedgerId,
+          cashboxLedgerId: reconciliation.cashboxLedgerId,
+          threeAccountsTotal: reconciliation.accountSum,
+        })
+      );
+      toast({
+        title: "Full history copied",
+        description: "Paste into Excel to see all recorded rows and the source-based account reconciliation.",
+      });
+    } catch {
+      toast({
+        title: "Could not copy",
+        description: "Please allow clipboard access and try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return { copyHistory, copyFullHistory };
+}
+
+/** One header for every module: title and icon from the shared rental sections; the export
+ * menu sits in the header actions (Properties adds its clipboard copies to the same menu). */
+function PaymentsLogHeader({
+  isPropertiesPayments,
+  rows,
+  disabled,
+  companyName,
+  testIdPrefix,
+  canCopy,
+  fullHistory,
+  onCopy,
+}: {
+  isPropertiesPayments: boolean;
+  rows: PaymentRow[];
+  disabled: boolean;
+  companyName: string | undefined;
+  testIdPrefix: string;
+  canCopy: boolean;
+  fullHistory: boolean;
+  onCopy: () => void;
+}) {
+  const section = RENTAL_SECTION_DEFINITIONS.payments;
+  const SectionIcon = section.icon;
+  return (
+    <PageHeader
+      title={section.title}
+      subtitle="All payment receipts recorded across all units, sorted by date."
+      icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
+    >
+      {isPropertiesPayments ? (
+        <RentalPaymentsExportMenu
+          rows={rows}
+          cashOnly
+          disabled={disabled}
+          companyName={companyName}
+          testIdPrefix={testIdPrefix}
+          canCopy={canCopy}
+          fullHistory={fullHistory}
+          onCopy={onCopy}
+        />
+      ) : (
+        <RentalPaymentsExportMenu
+          rows={rows}
+          cashOnly={false}
+          disabled={disabled}
+          companyName={companyName}
+          testIdPrefix={testIdPrefix}
+        />
+      )}
+    </PageHeader>
+  );
+}
 
 export function useRentalPaymentsLogState({
   rentalModule,
@@ -52,9 +177,12 @@ export function useRentalPaymentsLogState({
     setSelectedTenant,
     unitOptions,
     tenantOptions,
-    filtered,
+    filtered: toolbarFiltered,
     noFilters,
   } = useRentalPaymentsFilters(payments, isPropertiesPayments, selectedCompany?.id);
+  // Header rules apply after the toolbar filters; every total, copy and export below uses the visible rows.
+  const columnRules = usePaymentsLogColumnRules(toolbarFiltered, rentalModule, selectedCompany?.id, testIdPrefix);
+  const filtered = columnRules.filteredRows;
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -76,7 +204,7 @@ export function useRentalPaymentsLogState({
   // Keep recorded billing allocations visible, but do NOT count them as cash.
   // All amounts come from the visible records and are accumulated in cents.
   const paymentTotals = receiptTotals(filtered);
-  const isFullHistory = isHassanProperties && noFilters;
+  const isFullHistory = isHassanProperties && noFilters && !columnRules.active;
   const reconciliationReady =
     isFullHistory &&
     !isLoading &&
@@ -92,55 +220,15 @@ export function useRentalPaymentsLogState({
   const clipboardIsUsd = hasSingleUsdBasis(filtered);
   const fullHistoryIsUsd = hasSingleUsdBasis(payments);
   const displayedFigure = rentalReportingFigure(clipboardIsUsd ? total : null, "posted-cash");
-  const copyHistory = async () => {
-    try {
-      await navigator.clipboard.writeText(paymentHistoryTsv(filtered));
-      toast({
-        title: "History copied",
-        description:
-          "Paste into Excel; cash receipts and non-cash adjustments have separate numeric columns and totals.",
-      });
-    } catch {
-      toast({
-        title: "Could not copy",
-        description: "Please allow clipboard access and try again.",
-        variant: "destructive",
-      });
-    }
-  };
-  const copyFullHistory = async () => {
-    if (
-      !reconciliationReady ||
-      !fullHistoryIsUsd ||
-      reconciliation?.aliCashLedgerId == null ||
-      reconciliation.accountSum == null
-    )
-      return;
-    try {
-      await navigator.clipboard.writeText(
-        reconciledHistoryTsv(payments, {
-          aliCashLedgerId: reconciliation.aliCashLedgerId,
-          cashboxLedgerId: reconciliation.cashboxLedgerId,
-          threeAccountsTotal: reconciliation.accountSum,
-        })
-      );
-      toast({
-        title: "Full history copied",
-        description: "Paste into Excel to see all recorded rows and the source-based account reconciliation.",
-      });
-    } catch {
-      toast({
-        title: "Could not copy",
-        description: "Please allow clipboard access and try again.",
-        variant: "destructive",
-      });
-    }
-  };
-
+  const { copyHistory, copyFullHistory } = usePaymentsLogCopy({
+    filtered,
+    payments,
+    reconciliation,
+    canCopyFullHistory: reconciliationReady && fullHistoryIsUsd,
+  });
   // One header for every module: title and icon from the shared rental sections; the export
   // menu sits in the header actions (Properties adds its clipboard copies to the same menu).
-  const section = RENTAL_SECTION_DEFINITIONS.payments;
-  const SectionIcon = section.icon;
+  const SectionIcon = RENTAL_SECTION_DEFINITIONS.payments.icon;
   // Full-history export is available only to the verified historical reporting company.
   const copyIsFull = isFullHistory;
   const copyAllowed =
@@ -150,34 +238,16 @@ export function useRentalPaymentsLogState({
     clipboardIsUsd &&
     (!isFullHistory || (reconciliationReady && fullHistoryIsUsd));
   const header = (
-    <PageHeader
-      title={section.title}
-      subtitle="All payment receipts recorded across all units, sorted by date."
-      icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
-    >
-      {isPropertiesPayments ? (
-        <RentalPaymentsExportMenu
-          rows={filtered}
-          cashOnly
-          disabled={isLoading || paymentsError}
-          companyName={selectedCompany?.name}
-          testIdPrefix={testIdPrefix}
-          canCopy={copyAllowed}
-          fullHistory={copyIsFull}
-          onCopy={() => {
-            void (isFullHistory ? copyFullHistory() : copyHistory());
-          }}
-        />
-      ) : (
-        <RentalPaymentsExportMenu
-          rows={filtered}
-          cashOnly={false}
-          disabled={isLoading || paymentsError}
-          companyName={selectedCompany?.name}
-          testIdPrefix={testIdPrefix}
-        />
-      )}
-    </PageHeader>
+    <PaymentsLogHeader
+      isPropertiesPayments={isPropertiesPayments}
+      rows={filtered}
+      disabled={isLoading || paymentsError}
+      companyName={selectedCompany?.name}
+      testIdPrefix={testIdPrefix}
+      canCopy={copyAllowed}
+      fullHistory={copyIsFull}
+      onCopy={() => void (isFullHistory ? copyFullHistory() : copyHistory())}
+    />
   );
   return {
     selectedCompany,
@@ -193,6 +263,8 @@ export function useRentalPaymentsLogState({
     payments,
     isLoading,
     filtered,
+    columnRuleControls: columnRules.controls,
+    columnRulesActive: columnRules.active,
     search,
     setSearch,
     period,

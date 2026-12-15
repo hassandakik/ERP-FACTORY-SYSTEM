@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { Package, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { Package, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,8 @@ import { BalesHistorySection, BalesHistoryRemovalAuthFields } from "./BalesHisto
 import { EmptyState } from "@/components/ui/page-state";
 import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
 import { BalesHistoryTable } from "./BalesHistoryTable";
+import { BalesHistoryColumnFilters } from "./BalesHistoryColumnFilters";
+import { BalesHistoryPagination } from "./BalesHistoryPagination";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { API } from "@/lib/api/endpoints";
 
@@ -75,6 +77,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     bulkUpdateNamesMutation,
     bulkUpdateStatus,
     canChangeExistingRecords,
+    columnRules,
     currentPage,
     dateFilter,
     downloadExport,
@@ -169,6 +172,8 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           statusFilter={statusFilter}
         />
 
+        <BalesHistoryColumnFilters rules={columnRules} shown={serverTotal} />
+
         {/* Selection action bar */}
         {!isLoading && selectedIds.size > 0 && (
           <BalesHistoryBulkActions
@@ -219,33 +224,12 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         </BaleResults>
 
         {/* ── Pagination ── */}
-        {serverTotalPages > 1 && (
-          <div className="bales-modern-pagination flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">
-              Page {currentPage} of {serverTotalPages} &mdash; {serverTotal.toLocaleString()} bales total
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
-                <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
-                Prev
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(currentPage + 1)}
-                disabled={currentPage >= serverTotalPages}
-              >
-                Next
-                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-              </Button>
-            </div>
-          </div>
-        )}
+        <BalesHistoryPagination
+          page={currentPage}
+          pages={serverTotalPages}
+          total={serverTotal}
+          setPage={setCurrentPage}
+        />
       </div>
 
       {/* ── Remove from Stock Dialog ── */}

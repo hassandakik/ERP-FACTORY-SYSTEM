@@ -8,7 +8,7 @@
  */
 import { ConfirmHost } from "@/components/ConfirmHost";
 import React from "react";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Router } from "wouter";
@@ -155,5 +155,104 @@ describe("Factory selections reset on a company switch", () => {
     // The old company's customer is never requested under the new company.
     await waitFor(() => expect(api.callsTo("GET", "/api/factory/customers").length).toBeGreaterThan(1));
     expect(api.callsTo("GET", "/api/factory/customers/3/logos")).toHaveLength(logoReads);
+  });
+
+  it("clears Factory Daybook column rules and shows the new company's complete day", async () => {
+    const { default: FactoryDaybook } = await import("@/pages/factory/daybook/FactoryDaybook");
+    const day = "2026-10-14";
+    window.history.replaceState(null, "", "/factory/daybook");
+    sessionStorage.setItem(
+      "factory-daybook-ui-state",
+      JSON.stringify({ periodFilter: { fromDate: day, toDate: day, preset: "custom" } })
+    );
+    const entry = (id: number, companyId: number, txType: string, currencyCode: string) => ({
+      id,
+      companyId,
+      txDate: day,
+      txType,
+      description: `Entry ${id}`,
+      currencyCode,
+      amountCurrency: "4",
+      amountUsd: "4",
+      fxRateToUsd: "1",
+      optional: false,
+      createdBy: null,
+      referenceId: null,
+      referenceTable: null,
+      metaJson: null,
+      createdAt: day,
+    });
+    const page = (items: unknown[]) => ({ items, total: items.length, page: 1, totalPages: 1, limit: 250 });
+    const { api, switchCompany } = mount(<FactoryDaybook />, (fake) => {
+      fake.get("/api/my-erp-pages", { hiddenErpCostFields: [] });
+      fake.get("/api/factory/daybook", page([entry(1, 71, "PAYMENT", "USD"), entry(2, 71, "RECEIPT", "EUR")]));
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByTestId(`row-condensed-${day}-RECEIPT`)).toBeInTheDocument();
+    await user.click(screen.getByTestId("factory-daybook-desktop-type"));
+    const filter = within(await screen.findByRole("dialog", { name: "Type column filter" }));
+    await user.click(filter.getByRole("button", { name: "Deselect all" }));
+    await user.click(await filter.findByRole("checkbox", { name: "Payment" }));
+    await user.click(filter.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByTestId(`row-condensed-${day}-RECEIPT`)).not.toBeInTheDocument());
+
+    api.get("/api/factory/my-access", { companyId: 72, hasFactoryAccess: true, hiddenCostFields: [] });
+    api.get("/api/factory/daybook", page([entry(3, 72, "PAYMENT", "USD"), entry(4, 72, "RECEIPT", "EUR")]));
+    switchCompany();
+    // Company B's receipt is shown: the Payment-only rule from company A did not follow the switch.
+    expect(await screen.findByTestId(`row-condensed-${day}-RECEIPT`)).toBeInTheDocument();
+    expect(screen.getByTestId(`row-condensed-${day}-PAYMENT`)).toBeInTheDocument();
+    const separator = within(screen.getByTestId(`row-date-${day}`));
+    expect(separator.getByText("$4")).toBeInTheDocument();
+    expect(separator.getByText("€4")).toBeInTheDocument();
+  });
+
+  it("clears Factory Location Inventory column rules", async () => {
+    const { default: FactoryLocationInventory } =
+      await import("@/pages/factory/factorylocationinventory/FactoryLocationInventory");
+    window.history.replaceState(null, "", "/factory/location-inventory");
+    window.localStorage.clear();
+    const product = (productId: number, productName: string, category: string) => ({
+      productId,
+      productName,
+      articleCode: `A-${productId}`,
+      categoryId: productId,
+      category,
+      baleCount: 2,
+      loadingCount: 0,
+      totalWeight: 80,
+      totalCost: 10,
+      productionPrice: 5,
+      sellingPrice: "6",
+    });
+    const stock = [product(7, "Shirts", "Tops"), product(8, "Pants", "Bottoms")];
+    const { api, switchCompany } = mount(<FactoryLocationInventory />, (fake) => {
+      fake.get("/api/locations", [{ id: 11, name: "Main", code: "MN" }]);
+      fake.get("/api/factory/location-inventory/11", stock);
+      fake.get("/api/factory/location-inventory/11/available", stock);
+      fake.get("/api/factory/bale-products", []);
+      fake.get("/api/factory/categories", []);
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("row-location-11"));
+    await screen.findByTestId("row-product-8");
+    await user.click(screen.getByTestId("factory-owned-regular-desktop-category"));
+    const filter = within(await screen.findByRole("dialog", { name: "Category column filter" }));
+    await user.click(filter.getByRole("button", { name: "Deselect all" }));
+    await user.click(await filter.findByRole("checkbox", { name: "Tops" }));
+    await user.click(filter.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByTestId("row-product-8")).not.toBeInTheDocument());
+
+    const next = [product(17, "Coats", "Tops"), product(18, "Skirts", "Bottoms")];
+    api.get("/api/locations", [{ id: 11, name: "Main", code: "MN" }]);
+    api.get("/api/factory/location-inventory/11", next);
+    api.get("/api/factory/location-inventory/11/available", next);
+    api.get("/api/factory/my-access", { companyId: 72, hasFactoryAccess: true, hiddenCostFields: [] });
+    switchCompany();
+    await waitFor(() => expect(screen.queryByTestId("row-product-7")).not.toBeInTheDocument());
+    // The open location reloads Company B's stock.
+    expect(await screen.findByTestId("row-product-17", {}, { timeout: 4000 })).toBeInTheDocument();
+    // Company B's Bottoms product is shown: the Tops-only rule from company A did not follow the switch.
+    expect(screen.getByTestId("row-product-18")).toBeInTheDocument();
   });
 });
