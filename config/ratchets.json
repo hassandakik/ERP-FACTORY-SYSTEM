@@ -1467,7 +1467,6 @@
           "client/src/pages/payroll/BulkBonusReviewStep.tsx": 1,
           "client/src/pages/payroll/BulkDialogs.tsx": 1,
           "client/src/pages/payroll/BulkDialogsContent.tsx": 1,
-          "client/src/pages/payroll/EmployeeStatementDialog.tsx": 1,
           "client/src/pages/payroll/WorkerDialogs.tsx": 1,
           "client/src/pages/poimport/ExistingPoReviewPanel.tsx": 1,
           "client/src/pages/poimport/HistoricalOtwPreviewPanel.tsx": 3,

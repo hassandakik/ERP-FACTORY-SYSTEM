@@ -9098,5 +9098,20 @@
     "en": "Showing ${matching} of ${total} master bales.",
     "ar": "عرض {{0}} من {{1}} بالة رئيسية.",
     "fr": "Affichage de {{0}} balles mères sur {{1}}."
+  },
+  {
+    "en": "Incomplete employee statement",
+    "ar": "كشف حساب الموظف غير مكتمل",
+    "fr": "Relevé de l’employé incomplet"
+  },
+  {
+    "en": "The cards keep every movement of the period.",
+    "ar": "تحتفظ البطاقات بكل حركات الفترة.",
+    "fr": "Les cartes conservent tous les mouvements de la période."
+  },
+  {
+    "en": "Column filters need a paged request",
+    "ar": "تتطلب عوامل تصفية الأعمدة طلبًا مقسّمًا إلى صفحات",
+    "fr": "Les filtres de colonne nécessitent une requête paginée"
   }
 ]
