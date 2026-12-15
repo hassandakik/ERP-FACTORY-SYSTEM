@@ -1,5 +1,5 @@
 // Extracted from ./registerFactoryAttendanceDailyRoutes.ts (daily attendance sheet read and bulk save).
-import type { Database, DbTransaction } from "../../db";
+import type { Database, DatabaseOrTransaction, DbTransaction } from "../../db";
 import { eq, and, inArray } from "drizzle-orm";
 import { factoryAttendance, factoryWorkers } from "@shared/schema";
 import { logAudit } from "../helpers/auditWriteAdapter";
@@ -30,7 +30,7 @@ const allowedStatuses = new Set(["Present", "Absent", "Late", "Half Day", "Leave
  * frontend can split them for the two-sheet Excel export while still only
  * showing active workers in the UI, merged with that date's attendance.
  */
-export async function loadAttendanceSheet(db: Database, companyId: number, date: string) {
+export async function loadAttendanceSheet(db: DatabaseOrTransaction, companyId: number, date: string) {
   const workers = await db
     .select({
       id: factoryWorkers.id,
@@ -96,7 +96,7 @@ export function attendanceBatchError(records: AttendanceBatchRecord[]) {
  * those historical Absent rows). Returns the refusal, or null.
  */
 export async function attendanceWorkerConflict(
-  db: Database,
+  db: DatabaseOrTransaction,
   companyId: number,
   records: AttendanceBatchRecord[]
 ): Promise<{ status: 400 | 409; message: string } | null> {
@@ -209,9 +209,12 @@ async function saveAttendanceRecord(tx: DbTransaction, save: AttendanceBatchSave
 }
 
 export async function saveAttendanceBatch(db: Database, save: AttendanceBatchSave) {
-  await db.transaction(async (tx) => {
-    for (const record of save.records) {
-      await saveAttendanceRecord(tx, save, record);
-    }
-  });
+  await db.transaction((tx) => saveAttendanceBatchTx(tx, save));
+}
+
+/** Caller-owned variant used when idempotency and audit share the business transaction. */
+export async function saveAttendanceBatchTx(tx: DbTransaction, save: AttendanceBatchSave) {
+  for (const record of save.records) {
+    await saveAttendanceRecord(tx, save, record);
+  }
 }
