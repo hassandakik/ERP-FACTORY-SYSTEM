@@ -45,8 +45,9 @@ export function useCombinedStockRows({
     allInventoryData.forEach((item) => {
       const qty = parseFloat(item.quantity || "0");
       if (!showZeroStock && qty === 0) return;
-      if (!itemMap.has(item.stockItemId)) {
-        itemMap.set(item.stockItemId, {
+      let row = itemMap.get(item.stockItemId);
+      if (!row) {
+        row = {
           stockItemId: item.stockItemId,
           stockItemName: item.stockItemName || "",
           stockItemCode: item.stockItemCode || "",
@@ -58,9 +59,9 @@ export function useCombinedStockRows({
           totalQty: 0,
           weightedCostSum: 0,
           totalValue: 0,
-        });
+        };
+        itemMap.set(item.stockItemId, row);
       }
-      const row = itemMap.get(item.stockItemId)!;
       const locName = item.locationName || "";
       row.qtyByLocationName[locName] = (row.qtyByLocationName[locName] || 0) + qty;
       row.totalQty += qty;

@@ -5,6 +5,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import { defined } from "@shared/defined";
 import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import { respond } from "../pageHarness";
 import type { RenderPageOptions } from "../pageHarness";
@@ -141,13 +142,13 @@ describe("Location Inventory – all stock", () => {
     await page.user.click(screen.getByTestId("button-export-location-inventory"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalledTimes(1));
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls[0] as unknown as [
-      { sheets: Array<{ columns: Array<{ header: string; key: string }>; footer: Record<string, number> }> },
-    ];
+    const [workbook] = excel.exportOperationalWorkbook.mock.calls[0];
     const [sheet] = workbook.sheets;
-    const valueColumn = sheet.columns.find((column) => column.header === "Total Value");
-    expect(valueColumn).toBeDefined();
-    expect(sheet.footer[valueColumn!.key]).toBe(-34.99);
+    const valueColumn = defined(
+      sheet.columns.find((column) => column.header === "Total Value"),
+      "the Total Value column"
+    );
+    expect(sheet.footer?.[valueColumn.key]).toBe(-34.99);
     excel.exportOperationalWorkbook.mockClear();
   });
 

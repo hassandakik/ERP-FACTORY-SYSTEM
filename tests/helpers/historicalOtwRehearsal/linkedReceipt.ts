@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { defined } from "@shared/defined";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyDestinationReceipts, intercompanyDestinationReceiptItems, inventory } from "@shared/schema";
 import { reversePeriodicLinkedReceiptTx } from "../../../server/services/intercompany/reversePeriodicLinkedReceiptTx";
@@ -318,7 +319,7 @@ export async function rehearseLinkedReceipt(
             kind: "additional",
             description: "Missed handling",
             amount: "5.00",
-            creditAccountId: localAccount!,
+            creditAccountId: defined(localAccount, "the local charge credit account"),
           },
         ],
       },

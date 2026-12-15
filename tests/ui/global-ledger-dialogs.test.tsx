@@ -6,14 +6,21 @@ import { AddGlobalLedgerDialog } from "@/pages/agents/AddGlobalLedgerDialog";
 import { GlobalLedgerGroupDialog } from "@/pages/agents/GlobalLedgerGroupDialog";
 import type { GlobalAccount } from "@/pages/agents/useGlobalLedger";
 
-const account = {
+const account: GlobalAccount = {
   id: "ledger:12",
+  accountId: 12,
   name: "Transport Agent",
   code: "TA-1",
   type: "agent",
-  balance: "-250",
+  balance: -250,
   balanceSide: "Cr",
-} as unknown as GlobalAccount;
+  active: true,
+  sourceCompanyId: 1,
+  sourceCompanyName: "Alpha",
+  canManage: true,
+  groupId: null,
+  groupName: null,
+};
 
 function renderPicker(overrides: Partial<React.ComponentProps<typeof AddGlobalLedgerDialog>> = {}) {
   const props: React.ComponentProps<typeof AddGlobalLedgerDialog> = {
@@ -65,7 +72,7 @@ describe("Global Ledger dialogs", () => {
         onOpenChange={vi.fn()}
         busy={false}
         onChangeGroup={onChangeGroup}
-        groups={[{ id: "g1", name: "Agents" }] as never}
+        groups={[{ id: "g1", name: "Agents" }]}
       />
     );
 

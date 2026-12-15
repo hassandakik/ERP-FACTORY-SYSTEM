@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroupCard, type BaleScanAudit } from "./BaleGroupCard";
+import { voidAsync } from "@/lib/voidAsync";
 import { useIgnoreProformaApproval } from "./useIgnoreProformaApproval";
 
 const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
@@ -14,7 +15,10 @@ const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": t
 export type { BaleScanAudit } from "./BaleGroupCard";
 
 export function ScanControls({ model }: { model: FactoryContainerLoadingScanModel }) {
-  const { query: approval, mutation: approvalAction } = useIgnoreProformaApproval(model.orderId, model.canChangeExistingRecords);
+  const { query: approval, mutation: approvalAction } = useIgnoreProformaApproval(
+    model.orderId,
+    model.canChangeExistingRecords
+  );
   const state = approval.data;
   const pending = state?.status === "pending";
   const allowed = state?.allowed === true && !approval.isError;
@@ -50,19 +54,35 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
                 if (model.ignoreProforma || allowed) model.toggleIgnoreProforma();
                 else approvalAction.mutate({ action: "request" });
               }}
-              disabled={((!state || approval.isError) && !model.ignoreProforma) || approvalAction.isPending || (pending && !allowed)}
+              disabled={
+                ((!state || approval.isError) && !model.ignoreProforma) ||
+                approvalAction.isPending ||
+                (pending && !allowed)
+              }
               aria-pressed={model.ignoreProforma}
               className={
                 model.ignoreProforma
                   ? "min-w-0 bg-amber-500 px-2 text-white hover:bg-amber-600 sm:px-3"
                   : "min-w-0 px-2 text-muted-foreground sm:px-3"
               }
-              title={model.ignoreProforma ? model.tr("ignoreProformaOnTitle") : allowed ? model.tr("ignoreProformaOffTitle") : model.tr("ignoreApprovalRequired")}
+              title={
+                model.ignoreProforma
+                  ? model.tr("ignoreProformaOnTitle")
+                  : allowed
+                    ? model.tr("ignoreProformaOffTitle")
+                    : model.tr("ignoreApprovalRequired")
+              }
               data-testid="button-ignore-proforma"
             >
               <ShieldOff className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
               <span className="hidden truncate min-[360px]:inline">
-                {model.ignoreProforma ? model.tr("ignoreOn") : pending && !allowed ? model.tr("ignoreApprovalPending") : allowed ? model.tr("ignoreProforma") : model.tr("ignoreApprovalRequired")}
+                {model.ignoreProforma
+                  ? model.tr("ignoreOn")
+                  : pending && !allowed
+                    ? model.tr("ignoreApprovalPending")
+                    : allowed
+                      ? model.tr("ignoreProforma")
+                      : model.tr("ignoreApprovalRequired")}
               </span>
             </Button>
           )}
@@ -83,7 +103,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => model.downloadTemplate("ref")}
+            onClick={voidAsync(() => model.downloadTemplate("ref"))}
             className="px-2"
             data-testid="button-template-ref"
             title={model.tr("downloadRefTemplate")}
@@ -105,13 +125,29 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
       </div>
 
       {state?.canReview && state.pending.length > 0 && (
-        <div className="mb-3 space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3" data-testid="ignore-proforma-approval-requests">
+        <div
+          className="mb-3 space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3"
+          data-testid="ignore-proforma-approval-requests"
+        >
           <p className="text-sm font-semibold">{model.tr("ignoreApprovalReview")}</p>
-          {state.pending.map(row => (
+          {state.pending.map((row) => (
             <div key={row.id} className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 break-words text-sm">{row.requestedByUsername}</span>
-              <Button size="sm" disabled={approvalAction.isPending} onClick={() => approvalAction.mutate({ action: "approve", requestId: row.id })}>{model.tr("ignoreApprove")}</Button>
-              <Button size="sm" variant="outline" disabled={approvalAction.isPending} onClick={() => approvalAction.mutate({ action: "reject", requestId: row.id })}>{model.tr("ignoreReject")}</Button>
+              <Button
+                size="sm"
+                disabled={approvalAction.isPending}
+                onClick={() => approvalAction.mutate({ action: "approve", requestId: row.id })}
+              >
+                {model.tr("ignoreApprove")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={approvalAction.isPending}
+                onClick={() => approvalAction.mutate({ action: "reject", requestId: row.id })}
+              >
+                {model.tr("ignoreReject")}
+              </Button>
             </div>
           ))}
         </div>

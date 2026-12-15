@@ -559,7 +559,11 @@ describe("factory container loading scan behavior", () => {
     expect(button).toHaveTextContent("Request approval for this container");
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "false");
-    await waitFor(() => expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/customer-orders/77/ignore-proforma", { action: "request" }));
+    await waitFor(() =>
+      expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/customer-orders/77/ignore-proforma", {
+        action: "request",
+      })
+    );
   });
 
   it("passes the explicit proforma bypass flag when Ignore Proforma is enabled", async () => {

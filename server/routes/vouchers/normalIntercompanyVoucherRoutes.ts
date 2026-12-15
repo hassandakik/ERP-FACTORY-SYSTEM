@@ -8,7 +8,7 @@ import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/
  * All matched payments use confirmMirroredPayment's existing atomic, audited,
  * idempotent two-company journal (never post the ordinary voucher first).
  */
-import type { Express, NextFunction } from "express";
+import type { Express, NextFunction, Response } from "express";
 import {
   DUPLICATE_TRANSFER_REFERENCE,
   isDuplicateTransferReference,

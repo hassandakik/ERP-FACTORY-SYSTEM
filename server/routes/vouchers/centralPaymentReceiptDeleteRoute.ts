@@ -73,8 +73,13 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     }
     const blockedVoucherReason = voucherMutationBlockReason(voucher);
     if (req.query.daybook === "1") {
-      if (!userId || !voucher.optional || voucher.voucherType !== "Payment" ||
-          voucher.sourceModule !== "INTERCOMPANY_CONTAINER" || phase9PaymentFollowUpCaptureActive()) {
+      if (
+        !userId ||
+        !voucher.optional ||
+        voucher.voucherType !== "Payment" ||
+        voucher.sourceModule !== "INTERCOMPANY_CONTAINER" ||
+        phase9PaymentFollowUpCaptureActive()
+      ) {
         res.status(409).json({ message: "Payment unavailable for Daybook removal. Refresh and review." });
         return;
       }
@@ -83,7 +88,9 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
         res.json({ removedFromDaybook: true });
         return;
       }
-      res.status(409).json({ message: "No removable reversed payment found. Refresh Daybook and check the original offload or transfer." });
+      res.status(409).json({
+        message: "No removable reversed payment found. Refresh Daybook and check the original offload or transfer.",
+      });
       return;
     }
     if (blockedVoucherReason) {

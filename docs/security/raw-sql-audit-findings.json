@@ -3,11 +3,11 @@
   "summary": {
     "scannedFiles": 8652,
     "perRoot": {
-      "server": 4536,
+      "server": 4537,
       "shared": 318,
       "scripts": 362,
       "migrations": 182,
-      "tests": 3251
+      "tests": 3250
     },
     "totalSites": 1526,
     "byCategory": {
@@ -21,11 +21,10 @@
     },
     "byDisposition": {
       "auto-verified": 757,
-      "reviewed": 759,
-      "UNRESOLVED": 10
+      "reviewed": 769
     },
     "userControlledValidated": 1,
-    "unresolved": 10
+    "unresolved": 0
   },
   "findings": [
     {
@@ -3289,7 +3288,7 @@
       "findingId": "RSQL-0139",
       "id": "b1965bf5b302022d9b36",
       "path": "server/lib/columnHeaderSql.ts",
-      "line": 111,
+      "line": 117,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "columnFacetSql",
@@ -3328,7 +3327,7 @@
       "findingId": "RSQL-0140",
       "id": "bfcb8db64454083ef479",
       "path": "server/lib/columnHeaderSql.ts",
-      "line": 168,
+      "line": 174,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "headerSqlForDrizzle",
@@ -4831,7 +4830,7 @@
       "findingId": "RSQL-0201",
       "id": "3880e8995cf6077a4c4e",
       "path": "server/routes/containers/containerCrudRoutes.ts",
-      "line": 61,
+      "line": 78,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerContainerCrudRoutes",
@@ -12513,17 +12512,19 @@
       "context": "voucherIdsTx",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/accounting/factoryPosReceipt.ts:134); every caller in the same file passes a drizzle sql`...` tagged template (only caller removeFactoryPosReceiptTx at factoryPosReceipt.ts:143-150, with companyId/saleId bound)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/factoryPosReceipt.ts; helper not exported; tx.execute<{ id: number }> generic is type-only"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/factoryPosReceipt.ts; helper not exported; tx.execute<{ id: number }> generic is type-only",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/factoryPosReceipt.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
       "findingId": "RSQL-0551",
@@ -12730,17 +12731,19 @@
       "context": "rows",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/accounting/integrity/auditTrailChecks.ts:28); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 35, 52, 68; sql.join at 39 binds AUDIT_TRAIL_TRIGGERS names)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/integrity/auditTrailChecks.ts; helper not exported"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/integrity/auditTrailChecks.ts; helper not exported",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
       "findingId": "RSQL-0559",
@@ -12752,17 +12755,19 @@
       "context": "rows",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "Private helper rows() parameter (ledgerShapeChecks.ts:28); callers at ledgerShapeChecks.ts:57,63,84 pass drizzle sql templates",
+          "validation": "Only sql.raw in the file is the code constant VOUCHER_HISTORY_MARKER_COLUMN (line 75, see separate item); all other values bound"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Only sql.raw in the file is the code constant VOUCHER_HISTORY_MARKER_COLUMN (line 75, see separate item); all other values bound",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/ledgerShapeChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
       "findingId": "RSQL-0560",
@@ -12822,17 +12827,19 @@
       "context": "rows",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/accounting/integrity/retailLedgerChecks.ts:24); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 29, 48, 74; to_regclass name at 29 is a bound parameter)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/integrity/retailLedgerChecks.ts; helper not exported"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/integrity/retailLedgerChecks.ts; helper not exported",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/retailLedgerChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
       "findingId": "RSQL-0563",
@@ -17897,29 +17904,39 @@
       "context": "rewindCheckpointToLegacySales.rewindMovement",
       "dynamicInputs": [
         {
-          "expression": "nextMovement?.movementId ?? movement.movementId"
+          "expression": "nextMovement?.movementId ?? movement.movementId",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:215 movement ids from in-memory replay (nextMovement from nextMovementAtKey at :153)",
+          "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null)"
         },
         {
-          "expression": "defined(costMemoryReset, \"cost memory reset\").movementId"
+          "expression": "defined(costMemoryReset, \"cost memory reset\").movementId",
+          "source": "historicalSalesCostRepairRewind.ts:216 costMemoryReset from costMemoryResetByKey.get(key) at :186; defined() from shared/defined.ts only asserts non-null",
+          "validation": "same: becomes bound $n value"
         },
         {
-          "expression": "movement.movementId"
+          "expression": "movement.movementId",
+          "source": "historicalSalesCostRepairRewind.ts:217 movement.movementId",
+          "validation": "same: becomes bound $n value"
         },
         {
-          "expression": "recorded.toFixed(2)"
+          "expression": "recorded.toFixed(2)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:131)",
+          "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         },
         {
-          "expression": "inferred.toFixed(2)"
+          "expression": "inferred.toFixed(2)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:132)",
+          "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null) / same: becomes bound $n value / same: becomes bound $n value / Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL / Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:not-sql-text",
+      "reason": "Scanner false positive: this template is a human-readable detail message stored in check.detail, which is passed as a bound parameter in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:83-105), never as SQL text."
     },
     {
       "findingId": "RSQL-0819",
@@ -18349,17 +18366,19 @@
       "context": "readAccountStatement",
       "dynamicInputs": [
         {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", column)"
+          "expression": "higherPriorityTargetsAbsent(\"ve\", column)",
+          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:17-24 (null only for kind customer, which takes the other branch at :67-68)",
+          "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "Builds 'IS NULL' checks over the canonical higher-priority target columns, all literal column names owned by partyLineRules.ts; the account id is bound separately as a parameter."
     },
     {
       "findingId": "RSQL-0837",
@@ -28993,17 +29012,19 @@
       "context": "maintenance",
       "dynamicInputs": [
         {
-          "expression": "text"
+          "expression": "text",
+          "source": "Callback q(text, values) of maintenance() in tests/ledger-integrity-guard.test.ts:28-35; callers at lines 47-214 and via attempt() (45-52) whose callers (111-216) pass the constants insertLine (102) / insertBalancedLines (106) or literals",
+          "validation": "Every q(...) call passes an interpolation-free literal (string or template without ${}) or module constants insertLine/insertBalancedLines; values bound via params; client.query<T> generic is type-only."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Every q(...) call passes an interpolation-free literal (string or template without ${}) or module constants insertLine/insertBalancedLines; values bound via params; client.query<T> generic is type-only.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
       "findingId": "RSQL-1318",
@@ -30514,17 +30535,19 @@
       "context": "maintenance",
       "dynamicInputs": [
         {
-          "expression": "text"
+          "expression": "text",
+          "source": "Callback q(text, values) of maintenance() in tests/perpetual-inventory-factory.test.ts:42; callers at lines 72-215; line 212 interpolates `table` from literal array at lines 205-211",
+          "validation": "Every q(...) call passes an interpolation-free literal (string or template without ${}) except line 212 whose ${table} comes from the fixed literal array at lines 205-211; values bound via params."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Every q(...) call passes an interpolation-free literal (string or template without ${}) except line 212 whose ${table} comes from the fixed literal array at lines 205-211; values bound via params.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
       "findingId": "RSQL-1392",
@@ -33362,17 +33385,19 @@
       "context": "one",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "query is a drizzle sql`` object built at tests/voucher-account-group-picker.database.test.ts:130-142 (account()/beforeAll).",
+          "validation": "drizzle sql`` binds all interpolations as parameters; only nested literal fragment sql`now()` (:137); no sql.raw."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "drizzle sql`` binds all interpolations as parameters; only nested literal fragment sql`now()` (:137); no sql.raw.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1523",
@@ -33384,17 +33409,19 @@
       "context": "transaction",
       "dynamicInputs": [
         {
-          "expression": "text"
+          "expression": "text",
+          "source": "q(text) callback from transaction() tests/voucher-balance-guard.test.ts:39; 25 q() call sites (:61-:297).",
+          "validation": "All q() call sites pass literal SQL with $n placeholders and no interpolation."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "All q() call sites pass literal SQL with $n placeholders and no interpolation.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Every statement run through this wrapper is a literal written in this test; values bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1524",

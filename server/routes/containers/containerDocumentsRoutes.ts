@@ -62,12 +62,10 @@ export function registerContainerDocumentsRoutes(app: Express) {
           )
           .limit(2);
         if (linked.length !== 1) {
-          return res
-            .status(linked.length > 1 ? 409 : 404)
-            .json({
-              message:
-                linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found",
-            });
+          return res.status(linked.length > 1 ? 409 : 404).json({
+            message:
+              linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found",
+          });
         }
         purchaseOrders = companyPOs.filter((po) => po.id === linked[0].destinationPoId);
         if (purchaseOrders.length !== 1) return res.status(404).json({ message: "Container not found" });

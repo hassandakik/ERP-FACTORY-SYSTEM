@@ -84,16 +84,14 @@ export async function createSupportTicket(
         .where(and(eq(vouchers.id, input.voucherId), eq(vouchers.companyId, actor.companyId)))
         .limit(1);
       if (!voucher) throw new Error("TICKET_VOUCHER_NOT_FOUND");
-      await tx
-        .insert(supportTicketRecords)
-        .values({
-          ticketId: saved.id,
-          companyId: actor.companyId,
-          recordType: "voucher",
-          recordId: String(voucher.id),
-          displayReference: voucher.voucherNumber,
-          snapshot: { voucherNumber: voucher.voucherNumber, voucherType: voucher.voucherType },
-        });
+      await tx.insert(supportTicketRecords).values({
+        ticketId: saved.id,
+        companyId: actor.companyId,
+        recordType: "voucher",
+        recordId: String(voucher.id),
+        displayReference: voucher.voucherNumber,
+        snapshot: { voucherNumber: voucher.voucherNumber, voucherType: voucher.voucherType },
+      });
     }
     await tx.insert(supportTicketEvents).values({
       ticketId: saved.id,

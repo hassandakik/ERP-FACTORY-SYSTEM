@@ -459,7 +459,7 @@
       "reason": "Row-level security probes on tables from a constant, code-owned list; the probe role name is a constant and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "091527b5fdf8270189ae",
+      "id": "91c1fb4e4e0e350339cc",
       "path": "server/services/accounting/integrity/auditTrailChecks.ts",
       "kind": "indirect-query-text",
       "context": "rows",
@@ -836,7 +836,7 @@
       "reason": "Location predicate for non-manager users: literal SQL plus a bind()-generated `$n` placeholder for the session user id; the value is a bound parameter."
     },
     {
-      "id": "0fa4efd745583501e846",
+      "id": "fe94148fdd7f3dab06e8",
       "path": "tests/perpetual-inventory-factory.test.ts",
       "kind": "indirect-query-text",
       "context": "maintenance",
@@ -953,7 +953,7 @@
       "userControlled": "no"
     },
     {
-      "id": "11f66c90647d3a27a350",
+      "id": "cf65981c5e7fe7b17f3c",
       "path": "server/services/accounting/integrity/retailLedgerChecks.ts",
       "kind": "indirect-query-text",
       "context": "rows",
@@ -3016,7 +3016,7 @@
       "reason": "Test double that captures the query plan of the live production bonus query to prove the physical bale scan does not repeat per worker, then runs the same drizzle SQL object unchanged. Test-only code in a rolled-back transaction; it adds no SQL text of its own beyond the EXPLAIN prefix."
     },
     {
-      "id": "35209f2a579c22ecc9ca",
+      "id": "1b217bde7ef09db56f5c",
       "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts",
       "kind": "assembled-sql-text",
       "context": "rewindCheckpointToLegacySales.rewindMovement",
@@ -3025,31 +3025,31 @@
       "dynamicInputs": [
         {
           "expression": "nextMovement?.movementId ?? movement.movementId",
-          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:621-623 movement ids from in-memory replay",
-          "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepair.ts:139 check.detail ?? null)"
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:215 movement ids from in-memory replay (nextMovement from nextMovementAtKey at :153)",
+          "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null)"
         },
         {
-          "expression": "costMemoryReset!.movementId",
-          "source": "historicalSalesCostRepairRewind.ts:622 costMemoryReset!.movementId",
+          "expression": "defined(costMemoryReset, \"cost memory reset\").movementId",
+          "source": "historicalSalesCostRepairRewind.ts:216 costMemoryReset from costMemoryResetByKey.get(key) at :186; defined() from shared/defined.ts only asserts non-null",
           "validation": "same: becomes bound $n value"
         },
         {
           "expression": "movement.movementId",
-          "source": "historicalSalesCostRepairRewind.ts:623 movement.movementId",
+          "source": "historicalSalesCostRepairRewind.ts:217 movement.movementId",
           "validation": "same: becomes bound $n value"
         },
         {
           "expression": "recorded.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:621)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:131)",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         },
         {
           "expression": "inferred.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:621)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:132)",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         }
       ],
-      "reason": "Scanner false positive: this template is a human-readable detail message stored in check.detail, which is passed as a bound parameter in persistChecks (historicalSalesCostRepair.ts:126-145), never as SQL text."
+      "reason": "Scanner false positive: this template is a human-readable detail message stored in check.detail, which is passed as a bound parameter in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:83-105), never as SQL text."
     },
     {
       "id": "360a06a4fb8827567794",
@@ -4600,7 +4600,7 @@
       "reason": "CREATE ROLE for a random NOBYPASSRLS probe role used to check row-level security (line 110). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "5468bb15e96d9392278c",
+      "id": "009dab3989f3f3ec6b64",
       "path": "tests/ledger-integrity-guard.test.ts",
       "kind": "indirect-query-text",
       "context": "maintenance",
@@ -4609,8 +4609,8 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "Callback q(text, values) of maintenance() in tests/ledger-integrity-guard.test.ts:28; callers at lines 61-239 and via attempt() (45-48) whose callers (112-217) pass the constants insertLine (103) / insertBalancedLines (107) or literals",
-          "validation": "Every q(...) call passes an interpolation-free literal (string or template without ${}) or module constants insertLine/insertBalancedLines; values bound via params."
+          "source": "Callback q(text, values) of maintenance() in tests/ledger-integrity-guard.test.ts:28-35; callers at lines 47-214 and via attempt() (45-52) whose callers (111-216) pass the constants insertLine (102) / insertBalancedLines (106) or literals",
+          "validation": "Every q(...) call passes an interpolation-free literal (string or template without ${}) or module constants insertLine/insertBalancedLines; values bound via params; client.query<T> generic is type-only."
         }
       ],
       "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
@@ -6138,7 +6138,7 @@
       "reason": "The clause is a code-owned constant fragment (selected by a boolean); batch ids and companyId are bound as $1/$2."
     },
     {
-      "id": "72e5ac9ec1643604d3bc",
+      "id": "f41103d900fdfd9e7006",
       "path": "tests/voucher-account-group-picker.database.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
@@ -6147,8 +6147,8 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query is a drizzle sql`` object built at tests/voucher-account-group-picker.database.test.ts:69-77 (account()/beforeAll).",
-          "validation": "drizzle sql`` binds all interpolations as parameters; only nested literal fragment sql`now()` (:72); no sql.raw."
+          "source": "query is a drizzle sql`` object built at tests/voucher-account-group-picker.database.test.ts:130-142 (account()/beforeAll).",
+          "validation": "drizzle sql`` binds all interpolations as parameters; only nested literal fragment sql`now()` (:137); no sql.raw."
         }
       ],
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
@@ -7919,7 +7919,7 @@
       "userControlled": "no"
     },
     {
-      "id": "93890a1f4a29ace85b40",
+      "id": "e64ac04b42c51c0e4edd",
       "path": "tests/voucher-balance-guard.test.ts",
       "kind": "indirect-query-text",
       "context": "transaction",
@@ -7928,7 +7928,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "q(text) callback from transaction() tests/voucher-balance-guard.test.ts:41; 25 q() call sites (:63-:291).",
+          "source": "q(text) callback from transaction() tests/voucher-balance-guard.test.ts:39; 25 q() call sites (:61-:297).",
           "validation": "All q() call sites pass literal SQL with $n placeholders and no interpolation."
         }
       ],
@@ -8239,7 +8239,7 @@
       "reason": "Statements are hard-coded literals in test teardown. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "9c0219d56b0954ef5b74",
+      "id": "75bcb291eec1e4876fa6",
       "path": "server/services/accounting/factoryPosReceipt.ts",
       "kind": "indirect-query-text",
       "context": "voucherIdsTx",
@@ -8248,8 +8248,8 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/accounting/factoryPosReceipt.ts:134); every caller in the same file passes a drizzle sql`...` tagged template (only caller removeFactoryPosReceiptTx at factoryPosReceipt.ts:144-150, with companyId/saleId bound)",
-          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/factoryPosReceipt.ts; helper not exported"
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/accounting/factoryPosReceipt.ts:134); every caller in the same file passes a drizzle sql`...` tagged template (only caller removeFactoryPosReceiptTx at factoryPosReceipt.ts:143-150, with companyId/saleId bound)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/accounting/factoryPosReceipt.ts; helper not exported; tx.execute<{ id: number }> generic is type-only"
         }
       ],
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/factoryPosReceipt.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
@@ -9559,7 +9559,7 @@
       "reason": "The DELETE targets only quoted pg_catalog table names with predicates built from quoted catalog identifiers and `$1`; the id is validated as a positive safe integer (:487) and bound."
     },
     {
-      "id": "b855707ae9acc3270796",
+      "id": "16bc12e2d7a4f3cd3bc6",
       "path": "server/services/accounting/integrity/ledgerShapeChecks.ts",
       "kind": "indirect-query-text",
       "context": "rows",
@@ -11851,7 +11851,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "e442f8929e022b9a1ab7",
+      "id": "cc6249b52872bcff3f40",
       "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
       "kind": "sql.raw",
       "context": "readAccountStatement",
@@ -11859,8 +11859,8 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", column!)",
-          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:8",
+          "expression": "higherPriorityTargetsAbsent(\"ve\", column)",
+          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:17-24 (null only for kind customer, which takes the other branch at :67-68)",
           "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern."
         }
       ],

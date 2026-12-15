@@ -83,6 +83,10 @@ export const API = {
     stock: resource("/api/retail/reporting/stock"),
     variantSales: resource("/api/retail/reporting/variant-sales"),
   },
+  retailCatalog: {
+    /** Issues the signed read-only catalog link token for the company in X-Share-Catalog. */
+    shareLink: resource("/api/retail/products?shareCatalog=1"),
+  },
   debug: {
     importCycle: resource("/api/debug/import-cycle"),
   },

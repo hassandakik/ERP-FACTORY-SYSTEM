@@ -270,21 +270,19 @@ export async function applySupplierTransferRehearsalTx(
         },
       })
       .returning({ id: intercompanyAuditEvents.id });
-    await tx
-      .insert(propertiesSupplierAliases)
-      .values({
-        sourceSupplierId: row.sourceSupplierId,
-        sourceCompanyId: source,
-        targetSupplierId,
-        propertiesCompanyId: target,
-        historyEventId: historyEvent.id,
-        historyDigest: evidence.digest,
-        sourceVoucherId,
-        targetVoucherId,
-        sourceClearingAccountId: sourceVoucherId === null ? null : defined(pair, "clearing pair").sourceId,
-        targetClearingAccountId: targetVoucherId === null ? null : defined(pair, "clearing pair").targetId,
-        effectiveDate: asOf,
-      });
+    await tx.insert(propertiesSupplierAliases).values({
+      sourceSupplierId: row.sourceSupplierId,
+      sourceCompanyId: source,
+      targetSupplierId,
+      propertiesCompanyId: target,
+      historyEventId: historyEvent.id,
+      historyDigest: evidence.digest,
+      sourceVoucherId,
+      targetVoucherId,
+      sourceClearingAccountId: sourceVoucherId === null ? null : defined(pair, "clearing pair").sourceId,
+      targetClearingAccountId: targetVoucherId === null ? null : defined(pair, "clearing pair").targetId,
+      effectiveDate: asOf,
+    });
     results.push(result);
   }
   await assertTransactionCompanyScope(tx, source);

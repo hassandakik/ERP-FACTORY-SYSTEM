@@ -309,14 +309,12 @@ export async function applyHistoricalCostAdjustmentTx(
     const change = cents(plan.after[field]).minus(plan.before[field]);
     // Append signed charge deltas: the immutable original manifest and charge
     // entries remain intact. Discount reduces landed cost.
-    await tx
-      .insert(containerCharges)
-      .values({
-        containerId: data.physical.id,
-        chargeType: displayType[field],
-        amount: (field === "discount" ? change.negated() : change).toFixed(2),
-        ledgerAccountId: null,
-      });
+    await tx.insert(containerCharges).values({
+      containerId: data.physical.id,
+      chargeType: displayType[field],
+      amount: (field === "discount" ? change.negated() : change).toFixed(2),
+      ledgerAccountId: null,
+    });
   }
   await tx
     .update(containers)

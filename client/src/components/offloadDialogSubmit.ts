@@ -240,6 +240,11 @@ export async function submitErpOffload(input: ErpOffloadInput) {
   return await response.json();
 }
 
+/** True for `base` itself, its sub-paths and its query-string variants (vouchers and daybook lists). */
+function isPathOrBelow(key: string, base: string) {
+  return key === base || key.startsWith(`${base}/`) || key.startsWith(`${base}?`);
+}
+
 export function invalidateOffloadQueries(containerId: number) {
   void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
   void queryClient.invalidateQueries({ queryKey: [API.containers.active.path] });
@@ -251,7 +256,12 @@ export function invalidateOffloadQueries(containerId: number) {
   void queryClient.invalidateQueries({
     predicate: (query) => {
       const key = query.queryKey[0];
-      return typeof key === "string" && key.startsWith(`${API.stockItems.list.path}/`);
+      return (
+        typeof key === "string" &&
+        (key.startsWith(`${API.stockItems.list.path}/`) ||
+          isPathOrBelow(key, API.vouchers.root.path) ||
+          isPathOrBelow(key, API.daybook.root.path))
+      );
     },
   });
   void queryClient.invalidateQueries({ queryKey: [API.stats.netProfit.path] });

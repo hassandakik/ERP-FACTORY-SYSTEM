@@ -177,7 +177,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("ERP event registry and nonblocking dispatch", () => {
   it("makes every registered ERP event available for recipient configuration", () => {
-    const configured = new Set(EVENT_TYPES.map(({ id }) => id));
+    const configured = new Set<string>(EVENT_TYPES.map(({ id }) => id));
     const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("ERP_"));
     expect(registered.length).toBeGreaterThan(0);
     for (const event of registered) expect(configured.has(event)).toBe(true);

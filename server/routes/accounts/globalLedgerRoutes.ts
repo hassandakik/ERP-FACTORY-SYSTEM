@@ -252,14 +252,12 @@ export function registerGlobalLedgerRoutes(app: Express) {
       );
       if (result === null || result === "denied") return deny(res);
       if (result !== "saved")
-        return res
-          .status(404)
-          .json({
-            message:
-              result === "missing-group"
-                ? "This group no longer exists."
-                : "This account is no longer on the Global Ledger.",
-          });
+        return res.status(404).json({
+          message:
+            result === "missing-group"
+              ? "This group no longer exists."
+              : "This account is no longer on the Global Ledger.",
+        });
       return res.json({ success: true });
     } catch (error) {
       return fail(res, error);

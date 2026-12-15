@@ -138,8 +138,12 @@ beforeEach(() => {
 
 describe("Factory notification helper contracts", () => {
   it("makes every registered Factory event available for recipient configuration", () => {
-    const configured = new Set(EVENT_TYPES.map(({ id }) => id));
-    const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("FACTORY_"));
+    const configured = new Set<string>(EVENT_TYPES.map(({ id }) => id));
+    // Ignore-proforma approvals go straight to the company's Admin/Owner approvers, not to configurable rules.
+    const approverDirected = new Set<string>([NOTIFICATION_EVENT_TYPES.FACTORY_IGNORE_PROFORMA_APPROVAL]);
+    const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter(
+      (event) => event.startsWith("FACTORY_") && !approverDirected.has(event)
+    );
     expect(registered.length).toBeGreaterThan(0);
     for (const event of registered) expect(configured.has(event)).toBe(true);
   });

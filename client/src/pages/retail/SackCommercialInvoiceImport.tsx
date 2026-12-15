@@ -57,7 +57,13 @@ function SackInvoiceTable({
   );
 }
 
-export function SackCommercialInvoiceImport({ model }: { model: SackManagementModel }) {
+/** The slice of the sack management model the invoice import reads and updates. */
+export type SackInvoiceImportModel = Pick<
+  SackManagementModel,
+  "disabled" | "source" | "invoiceBatch" | "setInvoiceBatch" | "setContentsBusy"
+>;
+
+export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImportModel }) {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const { disabled, source, invoiceBatch, setInvoiceBatch, setContentsBusy } = model;

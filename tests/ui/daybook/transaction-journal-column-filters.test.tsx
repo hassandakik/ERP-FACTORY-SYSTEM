@@ -4,6 +4,7 @@
  * the same endpoint, and no amount column is offered.
  */
 import React from "react";
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";
@@ -34,9 +35,12 @@ describe("All Daybook column filters", () => {
     await view.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => {
-      const query = view.api.callsTo("GET", "/api/global/transactions").at(-1)!.query;
+      const query = defined(
+        view.api.callsTo("GET", "/api/global/transactions").at(-1),
+        "the latest journal request"
+      ).query;
       expect(query.get("headerField")).toBeNull();
-      expect(JSON.parse(query.get("headerFilters")!)).toMatchObject({
+      expect(JSON.parse(defined(query.get("headerFilters"), "the headerFilters parameter"))).toMatchObject({
         filters: { currency: { mode: "include", values: ["CFA"] } },
       });
       expect(query.get("page")).toBe("1");
