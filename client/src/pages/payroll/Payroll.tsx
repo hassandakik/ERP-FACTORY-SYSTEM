@@ -16,7 +16,7 @@ import { WorkersTab } from "./WorkersTab";
 export default function Payroll() {
   const env = usePayrollActionEnv();
   const directory = usePayrollDirectory();
-  const statement = useEmployeeStatement();
+  const statement = useEmployeeStatement(env.companyId);
   const employees = usePayrollEmployeesFeature(env, directory, statement.openStatement);
   const workers = usePayrollWorkersFeature(env, directory, statement.openStatement);
 
