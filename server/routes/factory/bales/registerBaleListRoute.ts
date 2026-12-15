@@ -107,9 +107,7 @@ export function registerBaleListRoute(app: Express) {
       }
 
       if (headerRequest.facet)
-        return res
-          .set("Cache-Control", "private, no-store")
-          .json(await baleHistoryFacet(conditions, headerRequest, headerRequest.facet));
+        return res.set("Cache-Control", "private, no-store").json(await baleHistoryFacet(conditions, headerRequest));
       const { bales, total, extra, cacheControl } = await readBaleHistoryRows(conditions, {
         header: headerRequest,
         legacy,
