@@ -11,6 +11,7 @@ vi.mock("../server/db", () => ({
 import express, { type Request, type RequestHandler, type Response } from "express";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
 import { registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 /** The analysis rows the route answers with. */
 type AnalysisRows = Array<Record<string, unknown>>;
@@ -123,9 +124,9 @@ describe("supplier profit check company scope", () => {
 
     expect(harness.query.mock.calls[1]?.[1]).toEqual([31, 4, 2]);
     expect(res.body).toHaveLength(2);
-    expect(res.body![0].stockItemId).toBe(7);
-    expect(res.body![0].proformaQty).toBe(3);
-    expect(res.body![1]).toMatchObject({
+    expect(defined(res.body, "res.body")[0].stockItemId).toBe(7);
+    expect(defined(res.body, "res.body")[0].proformaQty).toBe(3);
+    expect(defined(res.body, "res.body")[1]).toMatchObject({
       stockItemId: -91,
       code: "LEGACY-1",
       proformaQty: 500,

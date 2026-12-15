@@ -9,7 +9,12 @@ import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilde
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import { defined } from "@shared/defined";
 
 const columns = [
   { key: "companyId", type: "integer", nullable: false },
@@ -87,7 +92,7 @@ function definition() {
   });
 }
 function snapshot(def: TemplateDefinition, rows: ReportSourceRow[]): ReportSnapshot {
-  const request = compileTemplateSnapshot(def, "2026-11-24", "UTC")!;
+  const request = defined(compileTemplateSnapshot(def, "2026-11-24", "UTC"), "request");
   const data: ReportSourceResult = {
     source: "factory-containers",
     companyIds: [1],
@@ -218,7 +223,7 @@ describe("worksheet rendering", () => {
     const output = renderPlannedWorkbook(plan, "Synthetic");
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await output.xlsx.writeBuffer());
-    const sheet = wb.getWorksheet("Synthetic GIT")!;
+    const sheet = defined(wb.getWorksheet("Synthetic GIT"), '"Synthetic GIT" worksheet');
     expect(sheet.getCell("B2").value).toBe(0.1);
     expect(sheet.getCell("B4").value).toBe(0.3);
     expect(sheet.getCell("A6").value).toBe("Next group");
@@ -230,7 +235,7 @@ describe("worksheet rendering", () => {
     if (label.kind !== "label") throw new Error("fixture");
     label.text = "=1+1";
     const plan = planReportWorksheets(def, snapshot(def, []));
-    const sheet = renderPlannedWorkbook(plan, "Synthetic").getWorksheet("Synthetic GIT")!;
+    const sheet = defined(renderPlannedWorkbook(plan, "Synthetic").getWorksheet("Synthetic GIT"), "sheet");
     expect(sheet.getCell("A5").type).toBe(ExcelJS.ValueType.String);
     expect(sheet.getCell("A5").value).toBe("=1+1");
   });

@@ -9,6 +9,7 @@ import {
   withHeaderCondition,
   withHeaderSelection,
 } from "../../client/src/components/ui/data-table-excel-model";
+import { defined } from "@shared/defined";
 
 describe("Phase 2 opt-in Excel column contracts", () => {
   const kinds = { qty: "number", name: "text" } as const;
@@ -23,7 +24,7 @@ describe("Phase 2 opt-in Excel column contracts", () => {
   it("enables strict comparisons only for opted-in loaded contracts", () => {
     const encoded = JSON.stringify({ filters: {}, conditions: { qty: { operator: "gt", value: "3" } } });
     expect(createColumnHeaderContract(fields, kinds).parse(encoded)).toBeNull();
-    const query = createColumnHeaderContract(fields, kinds, true).parse(encoded)!;
+    const query = defined(createColumnHeaderContract(fields, kinds, true).parse(encoded), "query");
     expect(applyLoadedColumnHeaders(rows, query, values, kinds)).toEqual([rows[3]]);
     expect(
       applyLoadedColumnHeaders(

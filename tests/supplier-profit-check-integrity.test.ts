@@ -15,6 +15,7 @@ import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
 import { consolidateProfitSourceItems } from "../server/routes/supplier-profit-check/analysis-core";
 import { registerSupplierProfitExportRoutes } from "../server/routes/supplier-profit-check/export";
+import { defined } from "@shared/defined";
 
 type RouteRequest = RequestDouble;
 interface JsonResponseDouble {
@@ -182,7 +183,10 @@ describe("Supplier Profit Check integrity", () => {
   // PO and landing-cost columns by the internal export totals below.
 
   it("keeps proforma lines whose barcode no longer resolves to a stock item", async () => {
-    const handler = exportRoutes().get("GET /api/supplier-profit-check/proforma/:proformaId/export-supplier")!;
+    const handler = defined(
+      exportRoutes().get("GET /api/supplier-profit-check/proforma/:proformaId/export-supplier"),
+      "handler"
+    );
     harness.query
       .mockReturnValueOnce(result([{ id: 31, reference: "PF-31", notes: "", supplier_name: "Supplier A" }]))
       .mockReturnValueOnce(result([]));
@@ -200,7 +204,7 @@ describe("Supplier Profit Check integrity", () => {
   });
 
   it("writes reconciliation totals at the end of the internal export", async () => {
-    const handler = exportRoutes().get("POST /api/supplier-profit-check/export-internal")!;
+    const handler = defined(exportRoutes().get("POST /api/supplier-profit-check/export-internal"), "handler");
     const res = workbookResponseHarness();
     await handler(
       {
@@ -218,8 +222,8 @@ describe("Supplier Profit Check integrity", () => {
 
     expect(res.sent).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(toArrayBuffer(res.sent!));
-    const sheet = workbook.getWorksheet("Analysis")!;
+    await workbook.xlsx.load(toArrayBuffer(defined(res.sent, "res.sent")));
+    const sheet = defined(workbook.getWorksheet("Analysis"), '"Analysis" worksheet');
     const totalsRow = sheet.getRow(sheet.rowCount);
 
     expect(totalsRow.getCell(1).value).toBe("TOTALS");

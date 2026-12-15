@@ -49,6 +49,7 @@ import { normalizedLineFields } from "./helpers/normalizedVoucherLine";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { routeHandler, type RequestDouble } from "./helpers/routeCapture";
 import express, { type Request, type Response } from "express";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w13pg";
 const AS_OF = "2026-09-30";
@@ -454,7 +455,10 @@ describe("factory supplier pages on the ledger (A2)", () => {
     const { body } = await call<SupplierListRow[]>("GET /api/factory/suppliers/with-balances", {
       session: { factoryCompanyId: factory },
     });
-    const row = body.find((entry) => entry.id === factorySupplier)!;
+    const row = defined(
+      body.find((entry) => entry.id === factorySupplier),
+      "row"
+    );
     expect(row).toMatchObject({ totalValue: "400.00", balanceBasis: "ledger", notInLedgerTotal: "550.00" });
     expect(row.currencyBalances).toEqual([
       { currencyCode: "EUR", balance: 450, fxRateToUsd: expect.closeTo(1.111111, 5) },

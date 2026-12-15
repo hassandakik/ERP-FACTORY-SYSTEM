@@ -53,6 +53,7 @@ vi.mock("../server/lib/logger", () => ({
 }));
 
 import { registerSupplierWithBalancesRoutes } from "../server/routes/factory/suppliers/balance/with-balances";
+import { defined } from "@shared/defined";
 
 interface QueryChain extends PromiseLike<unknown> {
   from: () => QueryChain;
@@ -479,7 +480,10 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
 
     await handler({ session: { currentCompanyId: 7 }, query: {} }, res);
 
-    const parentResult = rowsOf(res).find((row) => row.id === 20)!;
+    const parentResult = defined(
+      rowsOf(res).find((row) => row.id === 20),
+      "parentResult"
+    );
     expect(parentResult.operationalMemo.brokerPoolUsd).toBe("0.00");
     expect(parentResult.operationalMemo.exposureCurrencyBalances).toEqual([
       { currencyCode: "EUR", balance: 100, fxRateToUsd: 1.2 },

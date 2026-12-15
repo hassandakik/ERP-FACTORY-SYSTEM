@@ -29,6 +29,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { cleanupTestData, closeTestServer, seedTestData, setupTestApp, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "p9item";
 const SITE = randomUUID();
@@ -131,7 +132,7 @@ beforeAll(async () => {
     ctx.stockItemIds,
   ]);
   const byId = new Map(items.rows.map((row) => [Number(row.id), String(row.code)]));
-  codes = ctx.stockItemIds.map((id) => byId.get(id)!);
+  codes = ctx.stockItemIds.map((id) => defined(byId.get(id), "byId.get(id)"));
   edge.config = CLOUD;
 }, 120_000);
 

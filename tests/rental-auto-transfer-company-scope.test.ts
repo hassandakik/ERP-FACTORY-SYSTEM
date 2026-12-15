@@ -8,6 +8,7 @@
  */
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describeDatabase = databaseUrl ? describe : describe.skip;
@@ -98,7 +99,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     );
 
     // Load the application against the RLS-bound role, as production runs.
-    const url = new URL(databaseUrl!);
+    const url = new URL(defined(databaseUrl, "databaseUrl"));
     url.username = roleName;
     url.password = rolePassword;
     process.env.DATABASE_URL = url.toString();

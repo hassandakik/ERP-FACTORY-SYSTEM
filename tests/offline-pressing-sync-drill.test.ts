@@ -38,6 +38,7 @@ import {
   relayEventStreamOnce,
   verifyAppliedEventReceipts,
 } from "../scripts/edge/relay-event-outbox.mjs";
+import { defined } from "@shared/defined";
 
 const adminUrl = process.env.PHASE8_TEST_DATABASE_URL;
 const handlers = { "pressing.confirmation.v1": phase9PressingApplyHandler };
@@ -57,7 +58,7 @@ const relayConfig = {
 };
 
 function dbUrl(name: string, user?: string): string {
-  const url = new URL(adminUrl!);
+  const url = new URL(defined(adminUrl, "adminUrl"));
   url.pathname = "/" + name;
   if (user) {
     url.username = user;

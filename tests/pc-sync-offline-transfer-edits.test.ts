@@ -34,6 +34,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcxfer_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -106,7 +107,10 @@ describe("PC offline transfer changes: in the cloud", () => {
     );
     expect(created.status, JSON.stringify(created.body)).toBe(200);
     const cloudTransfer = Number(created.body.cloudRef);
-    const before = await db.transaction((tx) => phase9TransferSnapshotTx(tx, ctx.companyId, cloudTransfer));
+    const before = defined(
+      await db.transaction((tx) => phase9TransferSnapshotTx(tx, ctx.companyId, cloudTransfer)),
+      "before"
+    );
     expect(before).not.toBeNull();
 
     const operationId = randomUUID();
@@ -115,7 +119,7 @@ describe("PC offline transfer changes: in the cloud", () => {
       ...actor(operationId),
       localEditId,
       transfer: { origin: "lan", localTransferId: madeHere },
-      before: before!,
+      before: before,
       after: {
         destinationLocationId: ctx.location2Id,
         notes: "Edited on the PC",
@@ -145,11 +149,11 @@ describe("PC offline transfer changes: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_xfer_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_xfer_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_xfer_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_xfer_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {

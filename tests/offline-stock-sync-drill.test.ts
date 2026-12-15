@@ -42,6 +42,7 @@ import { assertPhase9Reviewer } from "../server/edge/eventStreamOperatorApply";
 import { summarizeLanEvidence } from "../scripts/edge/factory-handover-preflight.mjs";
 import { relayEventStreamOnce } from "../scripts/edge/relay-event-outbox.mjs";
 import { applyMigrations } from "./helpers/migrateDisposableDatabase.mjs";
+import { defined } from "@shared/defined";
 
 const adminUrl = process.env.PHASE8_TEST_DATABASE_URL;
 const approval = {
@@ -60,7 +61,7 @@ const relayConfig = {
 };
 
 function dbUrl(name: string, user?: string): string {
-  const url = new URL(adminUrl!);
+  const url = new URL(defined(adminUrl, "adminUrl"));
   url.pathname = "/" + name;
   if (user) {
     url.username = user;
@@ -137,8 +138,8 @@ function cloudTransport(cloud: Pool): typeof fetch {
   return async (input: string | URL | Request, init?: RequestInit) => {
     // The relay always posts a signed Buffer body to a string URL with plain headers.
     const url = String(input);
-    const sentBody = init!.body as Buffer;
-    const headers = init!.headers as Record<string, string>;
+    const sentBody = defined(init, "init").body as Buffer;
+    const headers = defined(init, "init").headers as Record<string, string>;
     verifyStageSignature(
       sentBody,
       headers["X-Factory-Sync-Timestamp"],

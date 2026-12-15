@@ -27,6 +27,7 @@ import {
   linkRows,
   type SpMigrationPair,
 } from "./helpers/spMigrationCoverageFixture";
+import { defined } from "@shared/defined";
 
 const PREFIX = "spmigcov_gcrecon";
 const CLEAN = "spmigcov_gcreconok";
@@ -47,7 +48,11 @@ const reconcile = async (p: SpMigrationPair) => {
   });
   return { status: result.status, body: result.body as ReconciliationBody };
 };
-const area = (areas: Area[], name: string) => areas.find((a) => a.area === name)!;
+const area = (areas: Area[], name: string) =>
+  defined(
+    areas.find((a) => a.area === name),
+    "areas.find(...)"
+  );
 
 async function container(p: SpMigrationPair, supplierId: number, number: string, status: string) {
   const result = await pool.query<{ id: number }>(

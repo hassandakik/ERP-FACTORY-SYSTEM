@@ -43,6 +43,7 @@ import { seedTestData, cleanupTestData, closeTestServer, getInventoryQty, type T
 import { db } from "../server/db";
 import { eq, and, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "wftest";
 const TODAY = new Date().toISOString().split("T")[0];
@@ -302,13 +303,10 @@ describe("Workflow — POS sale → ledger chain", () => {
   it("POS sale voucher entries are balanced (DR = CR) in the database", async () => {
     const res = await agent.post("/api/pos/sales").send(posSaleBody(4, 25)); // 100
     expect(res.status).toBeGreaterThanOrEqual(200);
-    const voucherId = extractId(res.body);
+    const voucherId = defined(extractId(res.body), "voucherId");
     expect(voucherId).toBeDefined();
 
-    const entries = await db
-      .select()
-      .from(schema.voucherEntries)
-      .where(eq(schema.voucherEntries.voucherId, voucherId!));
+    const entries = await db.select().from(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, voucherId));
 
     expect(entries.length).toBeGreaterThan(0);
     const totalDR = entries.reduce((s, e) => s + parseFloat(e.debitAmount ?? "0"), 0);
@@ -357,13 +355,10 @@ describe("Workflow — Payment voucher → balance change → delete → revert"
   it("Receipt voucher entries are balanced in DB and the voucher is retrievable", async () => {
     const res = await agent.post("/api/vouchers/payment-receipt").send(paymentBody("Receipt", 150));
     expect(res.status).toBeGreaterThanOrEqual(200);
-    const voucherId = extractId(res.body);
+    const voucherId = defined(extractId(res.body), "voucherId");
     expect(voucherId).toBeDefined();
 
-    const entries = await db
-      .select()
-      .from(schema.voucherEntries)
-      .where(eq(schema.voucherEntries.voucherId, voucherId!));
+    const entries = await db.select().from(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, voucherId));
     const dr = entries.reduce((s, e) => s + parseFloat(e.debitAmount ?? "0"), 0);
     const cr = entries.reduce((s, e) => s + parseFloat(e.creditAmount ?? "0"), 0);
     expect(Math.abs(dr - cr)).toBeLessThan(0.01);
@@ -399,7 +394,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
   it("editing a journal voucher (PATCH) updates its entries in the database", async () => {
     const createRes = await agent.post("/api/vouchers/journal").send(journalBody(500, "Initial amount"));
     expect(createRes.status).toBeGreaterThanOrEqual(200);
-    const voucherId = extractId(createRes.body);
+    const voucherId = defined(extractId(createRes.body), "voucherId");
     expect(voucherId).toBeDefined();
 
     const editRes = await agent.patch(`/api/vouchers/${voucherId}/journal`).send(journalBody(800, "Updated amount"));
@@ -409,10 +404,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
     ).toBeGreaterThanOrEqual(200);
     expect(editRes.status).toBeLessThan(300);
 
-    const entries = await db
-      .select()
-      .from(schema.voucherEntries)
-      .where(eq(schema.voucherEntries.voucherId, voucherId!));
+    const entries = await db.select().from(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, voucherId));
 
     const totalDR = entries.reduce((s, e) => s + parseFloat(e.debitAmount ?? "0"), 0);
     const totalCR = entries.reduce((s, e) => s + parseFloat(e.creditAmount ?? "0"), 0);
@@ -422,7 +414,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
 
   it("deleting a journal voucher soft-deletes the voucher (no longer active)", async () => {
     const createRes = await agent.post("/api/vouchers/journal").send(journalBody(250, "Delete test"));
-    const voucherId = extractId(createRes.body);
+    const voucherId = defined(extractId(createRes.body), "voucherId");
     expect(voucherId).toBeDefined();
 
     const delRes = await agent.delete(`/api/vouchers/${voucherId}`);
@@ -431,7 +423,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
 
     // The DELETE route soft-deletes: voucher gets a deletedAt timestamp.
     // Entries remain in DB as an audit trail but are excluded from live calculations.
-    const vRows = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, voucherId!));
+    const vRows = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, voucherId));
     const active = vRows.filter((v) => !v.deletedAt);
     expect(active.length).toBe(0); // no active (non-deleted) voucher row
   });

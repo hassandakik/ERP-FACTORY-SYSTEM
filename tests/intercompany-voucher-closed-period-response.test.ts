@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { shouldReleaseAccountingRequestIdentity } from "../client/src/lib/accountingRequestIdentity";
 import { fail } from "../server/routes/vouchers/normalIntercompanyVoucherRoutes";
+import { defined } from "@shared/defined";
 
 interface RecordingResponse {
   status(code: number): RecordingResponse;
@@ -51,7 +52,12 @@ describe("intercompany voucher failures", () => {
       message:
         "Accounting period closed: the books are closed through 2026-10-31, so an entry dated 2026-10-15 cannot be created, changed or deleted.",
     });
-    expect(shouldReleaseAccountingRequestIdentity(sent.status!, sent.body!.code as string)).toBe(true);
+    expect(
+      shouldReleaseAccountingRequestIdentity(
+        defined(sent.status, "sent.status"),
+        defined(sent.body, "sent.body").code as string
+      )
+    ).toBe(true);
   });
 
   it("still answer an unexpected error as an internal failure the browser keeps open", () => {
@@ -61,6 +67,11 @@ describe("intercompany voucher failures", () => {
 
     expect(sent.status).toBe(500);
     expect(sent.body?.code).toBe("IC_VOUCHER_INTERNAL");
-    expect(shouldReleaseAccountingRequestIdentity(sent.status!, sent.body!.code as string)).toBe(false);
+    expect(
+      shouldReleaseAccountingRequestIdentity(
+        defined(sent.status, "sent.status"),
+        defined(sent.body, "sent.body").code as string
+      )
+    ).toBe(false);
   });
 });

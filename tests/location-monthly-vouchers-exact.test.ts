@@ -44,6 +44,7 @@ vi.mock("../server/db", async () => {
 
 import { registerLocationMonthlyVoucherRoutes } from "../server/routes/stock-summary-location/monthly-vouchers";
 import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 type Row = { closingQty: number; closingRate: number; closingValue: number };
 
@@ -67,7 +68,7 @@ async function ledger() {
     session: { currentCompanyId: 7 },
   };
   await handler(req as Request, res as Response, () => undefined);
-  return body!.transactions;
+  return defined(body, "body").transactions;
 }
 
 const transfer = (day: string, quantity: string, totalAmount: string, inward: boolean) => ({

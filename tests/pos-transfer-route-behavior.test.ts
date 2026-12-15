@@ -142,6 +142,7 @@ vi.mock("drizzle-orm", () => ({
 }));
 
 import { registerStockTransferCreateRoutes } from "../server/routes/fiscal-transfers/create";
+import { defined } from "@shared/defined";
 
 function flushImmediate(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
@@ -174,7 +175,8 @@ describe("stock transfer route POS notification behavior", () => {
     Object.assign(app, {
       // One handler may be registered for several paths: app.post(["/a", "/b"], …).
       post: (path: string | string[], ...callbacks: Handler[]) => {
-        for (const routePath of Array.isArray(path) ? path : [path]) harness.handlers.set(routePath, callbacks.at(-1)!);
+        for (const routePath of Array.isArray(path) ? path : [path])
+          harness.handlers.set(routePath, defined(callbacks.at(-1), "callbacks.at(-1)"));
       },
     });
     registerStockTransferCreateRoutes(app as Express);
@@ -196,7 +198,7 @@ describe("stock transfer route POS notification behavior", () => {
     };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/stock-transfers")!(req, res);
+    await defined(harness.handlers.get("/api/stock-transfers"), 'handlers entry "/api/stock-transfers"')(req, res);
     await flushImmediate();
 
     expect(res.status).toHaveBeenCalledWith(201);
@@ -260,7 +262,7 @@ describe("stock transfer route POS notification behavior", () => {
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/stock-transfers")!(req, res);
+    await defined(harness.handlers.get("/api/stock-transfers"), 'handlers entry "/api/stock-transfers"')(req, res);
     await flushImmediate();
 
     expect(res.status).toHaveBeenCalledWith(201);

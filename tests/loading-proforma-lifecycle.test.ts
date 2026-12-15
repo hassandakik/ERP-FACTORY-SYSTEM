@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "p16load";
 const ARTICLE = "P16-ARTICLE-A";
@@ -174,6 +175,6 @@ describe("Phase 16 reusable proforma loading lifecycle", () => {
 
     const second = await scan(orderTwoId, "P16-B1", { allowBypassProforma: true });
     expect(second.status).toBe(200);
-    expect(await loadedFactoryBaleIds(orderTwoId)).toContain(baleIds.get("P16-B1")!);
+    expect(await loadedFactoryBaleIds(orderTwoId)).toContain(defined(baleIds.get("P16-B1"), 'baleIds.get("P16-B1")'));
   }, 60_000);
 });

@@ -3,6 +3,7 @@ import { inArray, like } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
+import { defined } from "@shared/defined";
 
 // Branch coverage for the smart transfer history analyzer: input validation,
 // the empty-history result, every explanation wording, the legacy voucher-level
@@ -378,7 +379,10 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
       `Analyzed 1 of up to 4 completed transfer order(s) to Dest. ${result.items.length} item(s) considered (including sales-based candidates) through ${AS_OF}.`
     );
 
-    const strong = result.items.find((row) => row.stockItemId === item.strong)!;
+    const strong = defined(
+      result.items.find((row) => row.stockItemId === item.strong),
+      "strong"
+    );
     expect(strong).toMatchObject({
       olderTransferQty: 0,
       newerTransferQty: 100,
@@ -404,7 +408,10 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
 
   it("counts the days it took to sell through the newer transfer", async () => {
     const result = await analyzeLastTwoMultiSourceTransfers(companyId, sourceIds, destinationId, { asOfDate: AS_OF });
-    const quick = result.items.find((row) => row.stockItemId === item.quick)!;
+    const quick = defined(
+      result.items.find((row) => row.stockItemId === item.quick),
+      "quick"
+    );
     expect(quick.daysToSellNewerTransfer).toBe(5);
     expect(quick.estimatedDaysOfStockRemaining).toBe(0);
     expect(quick.classification).toBe("strong_seller");
@@ -412,7 +419,11 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
 
   it("explains every classification in its own words", async () => {
     const result = await analyzeLastTwoMultiSourceTransfers(companyId, sourceIds, destinationId, { asOfDate: AS_OF });
-    const byKey = (key: string) => result.items.find((row) => row.stockItemId === item[key])!;
+    const byKey = (key: string) =>
+      defined(
+        result.items.find((row) => row.stockItemId === item[key]),
+        "items.find(...)"
+      );
 
     expect(byKey("good")).toMatchObject({
       classification: "good_seller",
@@ -453,7 +464,10 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
 
   it("falls back to the voucher-level source when a line has none", async () => {
     const result = await analyzeLastTwoMultiSourceTransfers(companyId, sourceIds, destinationId, { asOfDate: AS_OF });
-    const legacy = result.items.find((row) => row.stockItemId === item.legacy)!;
+    const legacy = defined(
+      result.items.find((row) => row.stockItemId === item.legacy),
+      "legacy"
+    );
     expect(legacy.historicalSourceLocationIds).toEqual([sourceIds[1]]);
     expect(legacy.historicalSourceLocationNames).toEqual(["Src 2"]);
     expect(legacy.classification).toBe("normal_seller");
@@ -473,7 +487,10 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
       expect(ids.has(item[skipped]), skipped).toBe(false);
     }
 
-    const suppGood = result.items.find((row) => row.stockItemId === item.suppGood)!;
+    const suppGood = defined(
+      result.items.find((row) => row.stockItemId === item.suppGood),
+      "suppGood"
+    );
     expect(suppGood).toEqual({
       stockItemId: item.suppGood,
       stockItemName: "Item suppGood",
@@ -500,7 +517,12 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
       explanation:
         "Sales-based candidate: 100 units sold at destination in last 90 days (3.23/day recently). Not in recent transfers.",
     });
-    expect(result.items.find((row) => row.stockItemId === item.suppNormal)!.classification).toBe("normal_seller");
+    expect(
+      defined(
+        result.items.find((row) => row.stockItemId === item.suppNormal),
+        "items.find(...)"
+      ).classification
+    ).toBe("normal_seller");
     expect(result.items.find((row) => row.stockItemId === item.suppSlow)).toMatchObject({
       classification: "slow_seller",
       estimatedDaysOfStockRemaining: 0,
@@ -540,7 +562,10 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
     expect(result.newerTransfer?.voucherNumber).toBe(`${RUN_ID}-FOUR-5`);
     expect(result.olderTransfer?.voucherNumber).toBe(`${RUN_ID}-FOUR-2`);
     expect(result.summary).toMatch(/^Analyzed 4 of up to 4 completed transfer order\(s\) to Dest Four\./);
-    const strong = result.items.find((row) => row.stockItemId === item.strong)!;
+    const strong = defined(
+      result.items.find((row) => row.stockItemId === item.strong),
+      "strong"
+    );
     // Prior orders 2..4 carry 20 + 30 + 40; the newest carries 50.
     expect(strong.olderTransferQty).toBe(90);
     expect(strong.newerTransferQty).toBe(50);
@@ -556,7 +581,10 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
     });
     expect(result.newerTransfer?.voucherNumber).toBe(`${RUN_ID}-FOUR-2`);
     expect(result.olderTransfer?.voucherNumber).toBe(`${RUN_ID}-FOUR-1`);
-    const strong = result.items.find((row) => row.stockItemId === item.strong)!;
+    const strong = defined(
+      result.items.find((row) => row.stockItemId === item.strong),
+      "strong"
+    );
     expect(strong.olderTransferQty).toBe(10);
     expect(strong.newerTransferQty).toBe(20);
     // The 03-15 sale falls between the two orders; only one sale since the newer one.

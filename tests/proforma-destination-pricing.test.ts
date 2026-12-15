@@ -14,6 +14,7 @@ import { registerFactoryCustomerPriceListRoutes } from "../server/routes/factory
 import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/factory/customer-proformas/lines";
 import { registerFactoryCustomerProformaBulkPricingRoutes } from "../server/routes/factory/customer-proformas/bulk-and-pricing";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";
+import { defined } from "@shared/defined";
 
 /** One row of GET /api/factory/customer-price-lists/:customerId, as these tests read it. */
 interface PriceListLine {
@@ -66,8 +67,14 @@ databaseDescribe("destination-scoped proforma prices", () => {
       "SELECT id, proforma_id FROM customer_proforma_lines WHERE proforma_id = ANY($1::integer[])",
       [[firstId, secondId]]
     );
-    firstLineId = rows.find((row) => row.proforma_id === firstId)!.id;
-    secondLineId = rows.find((row) => row.proforma_id === secondId)!.id;
+    firstLineId = defined(
+      rows.find((row) => row.proforma_id === firstId),
+      "rows.find(...)"
+    ).id;
+    secondLineId = defined(
+      rows.find((row) => row.proforma_id === secondId),
+      "rows.find(...)"
+    ).id;
   });
   afterAll(async () => {
     if (fixture) {

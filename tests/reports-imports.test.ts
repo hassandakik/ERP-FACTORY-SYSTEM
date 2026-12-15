@@ -32,6 +32,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 import type { Stream } from "node:stream";
 import type { Request, Response } from "express";
 import type { RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w18c";
 const TIMEZONE = "Pacific/Kiritimati";
@@ -162,7 +163,7 @@ async function excelRows(query: string) {
   const workbook = new ExcelJS.Workbook();
   const { toArrayBuffer } = await import("../server/lib/bufferCompatibility");
   await workbook.xlsx.load(toArrayBuffer(response.body));
-  const sheet = workbook.getWorksheet("Statement")!;
+  const sheet = defined(workbook.getWorksheet("Statement"), '"Statement" worksheet');
   const rows: Array<{ particulars: string; balance: number | null; numFmt: string }> = [];
   let afterHeader = false;
   sheet.eachRow((row) => {

@@ -6,6 +6,7 @@ import { readBoundedWorkbookZip } from "../server/services/reportBuilder/automat
 import { parseXml } from "../server/services/reportBuilder/automation-grant/importXml";
 import { REPORT_IMPORT_LIMITS } from "../server/services/reportBuilder/importLimits";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 async function fixture() {
   const wb = new ExcelJS.Workbook();
@@ -47,7 +48,7 @@ describe("report Excel import", () => {
     const result = await prepareWorkbookImport(await fixture());
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(toArrayBuffer(result.layoutBytes));
-    const sheet = wb.getWorksheet("Summary")!;
+    const sheet = defined(wb.getWorksheet("Summary"), '"Summary" worksheet');
     expect(sheet.getCell("A1").fill).toMatchObject({ fgColor: { argb: "FFFF0000" } });
     expect(sheet.getCell("A1").value).toBeNull();
     expect(sheet.getCell("B2").value).toBeNull();
@@ -76,7 +77,7 @@ describe("report Excel import", () => {
   it("preserves compact full-column formatting ranges", async () => {
     const input = await rewrite(await fixture(), async (zip) => {
       const name = "xl/worksheets/sheet1.xml";
-      const xml = await zip.file(name)!.async("string");
+      const xml = await defined(zip.file(name), "zip.file(name)").async("string");
       zip.file(name, xml.replace(/<col min="1" max="1"/, '<col min="1" max="16384"'));
     });
     const result = await prepareWorkbookImport(input);
@@ -114,7 +115,7 @@ describe("report Excel import", () => {
   it("rejects external non-hyperlink relationships", async () => {
     const input = await rewrite(await fixture(), async (zip) => {
       const name = "xl/_rels/workbook.xml.rels";
-      const xml = await zip.file(name)!.async("string");
+      const xml = await defined(zip.file(name), "zip.file(name)").async("string");
       zip.file(
         name,
         xml.replace(
@@ -128,7 +129,7 @@ describe("report Excel import", () => {
   it("rejects a workbook with no visible worksheets", async () => {
     const input = await rewrite(await fixture(), async (zip) => {
       const name = "xl/workbook.xml";
-      const xml = await zip.file(name)!.async("string");
+      const xml = await defined(zip.file(name), "zip.file(name)").async("string");
       zip.file(name, xml.replace('name="Summary"', 'name="Summary" state="hidden"'));
     });
     await expect(prepareWorkbookImport(input)).rejects.toBeDefined();

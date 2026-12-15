@@ -19,6 +19,7 @@ import {
   sha256,
 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 const usd = { kind: "currency", code: "USD" } as const;
 const cash = { companyId: 1, accountKind: "ledger", accountId: 11 } as const;
@@ -159,7 +160,7 @@ function snapshot(
   def: TemplateDefinition,
   records: Record<string, ReportSourceRow[]> = { assets: [a, b], liabilities: [c] }
 ): ReportSnapshot {
-  const request = compileTemplateSnapshot(def, "2026-11-24", "UTC")!;
+  const request = defined(compileTemplateSnapshot(def, "2026-11-24", "UTC"), "request");
   const datasets = request.datasets.map(({ key, request }) => {
     const rows = records[key];
     const data: ReportSourceResult = {
@@ -199,7 +200,7 @@ const plan = (def: TemplateDefinition, records?: Record<string, ReportSourceRow[
 describe("financial analysis", () => {
   it("combines cross-company account types without counting summary and detail twice", () => {
     const p = plan(definition());
-    const r = p.financialResults![0];
+    const r = defined(p.financialResults, "p.financialResults")[0];
     expect(r.groups[0].values).toMatchObject({
       opening: "140.00",
       debit: "40.00",
@@ -230,7 +231,7 @@ describe("financial analysis", () => {
     ] as const) {
       const p = plan(definition(mode));
       expect(p.sheets[1].sections[0].rowCount).toBe(count);
-      expect(p.financialResults![0].grandTotal?.values.closing).toBe("135.00");
+      expect(defined(p.financialResults, "p.financialResults")[0].grandTotal?.values.closing).toBe("135.00");
     }
   });
   it("reverses signed values only, not debit and credit movement buckets", () => {
@@ -238,7 +239,7 @@ describe("financial analysis", () => {
     section(def).financial.groups.forEach((g) => {
       g.sign = "credit-positive";
     });
-    const r = plan(def).financialResults![0];
+    const r = defined(plan(def).financialResults, "plan(def).financialResults")[0];
     expect(r.groups[1].values).toEqual({
       opening: "20.00",
       debit: "5.00",
@@ -291,7 +292,9 @@ describe("financial analysis", () => {
     const rows = { assets: [{ ...a, openingSideAssumed: true }, b], liabilities: [c] };
     expect(() => plan(def, rows)).toThrow(expect.objectContaining({ code: "FINANCIAL_DATA" }));
     section(def).financial.allowAssumedOpeningSide = true;
-    expect(plan(def, rows).financialResults![0].assumedOpeningSideCount).toBe(1);
+    expect(
+      defined(plan(def, rows).financialResults, "plan(def, rows).financialResults")[0].assumedOpeningSideCount
+    ).toBe(1);
   });
   it("requires uniform signs for grand totals and a row type for combined/detail views", () => {
     const config = section(definition()).financial;
@@ -346,12 +349,12 @@ describe("financial analysis", () => {
   it("renders numeric financial results in native and styled Excel paths", async () => {
     const p = plan(definition("combined"));
     const native = renderPlannedWorkbook(p, "Synthetic");
-    expect(native.getWorksheet("Analysis")!.getCell("I5").value).toBe(135);
+    expect(defined(native.getWorksheet("Analysis"), '"Analysis" worksheet').getCell("I5").value).toBe(135);
     const file = await renderFormattedWorkbook(p);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(toArrayBuffer(file.bytes));
-    expect(workbook.getWorksheet("Analysis")!.getCell("I5").value).toBe(135);
-    expect(workbook.getWorksheet("Summary")!.getCell("A1").value).toBe(135);
+    expect(defined(workbook.getWorksheet("Analysis"), '"Analysis" worksheet').getCell("I5").value).toBe(135);
+    expect(defined(workbook.getWorksheet("Summary"), '"Summary" worksheet').getCell("A1").value).toBe(135);
   });
   it("fails if a group dataset is absent", () => {
     const def = definition();

@@ -38,6 +38,7 @@ import {
   _wrMondayOfWeek,
   buildWeeklyReportExcelBuffer,
 } from "../server/routes/factory/bale-exports/_helpers";
+import { defined } from "@shared/defined";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -52,10 +53,10 @@ async function readWorkbook(buffer: Buffer) {
 }
 
 function worksheetValues(workbook: ExcelJS.Workbook) {
-  const sheet = workbook.getWorksheet("Weekly Report");
+  const sheet = defined(workbook.getWorksheet("Weekly Report"), '"Weekly Report" worksheet');
   expect(sheet).toBeDefined();
   const values: string[] = [];
-  sheet!.eachRow((row) => {
+  sheet.eachRow((row) => {
     row.eachCell((cell) => {
       if (cell.value != null) values.push(String(cell.value));
     });

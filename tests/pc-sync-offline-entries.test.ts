@@ -32,6 +32,7 @@ import { createCloudClient } from "../scripts/pc-sync/local/cloudClient.mjs";
 import type { AddressInfo } from "node:net";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcentry_${Date.now()}`;
 const FEED_TABLES = ["companies", "locations", "vouchers", "users", "user_company_roles"];
@@ -96,7 +97,7 @@ beforeAll(async () => {
   try {
     const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
     expect(problems).toEqual([]);
-    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)!]));
+    const subset = new Map(FEED_TABLES.map((table) => [table, defined(rules.get(table), "rules.get(table)")]));
     await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
   } finally {
     client.release();
@@ -106,7 +107,7 @@ beforeAll(async () => {
   await admin.connect();
   await admin.query("DROP DATABASE IF EXISTS pcsync_local_entries_test WITH (FORCE)");
   await admin.query("CREATE DATABASE pcsync_local_entries_test");
-  const localUrl = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_entries_test");
+  const localUrl = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_entries_test");
   applyMigrations(localUrl);
   local = new Client({ connectionString: localUrl, ssl: false });
   await local.connect();
@@ -229,7 +230,10 @@ describe("PC offline entries: delivery to the cloud", () => {
 
     const open = await cloud.get("/api/offline/pc-sync/negative-stock-flags");
     expect(open.status).toBe(200);
-    const flag = flagsOf(open).find((f) => f.operationId === delivered.rows[0].operation_id)!;
+    const flag = defined(
+      flagsOf(open).find((f) => f.operationId === delivered.rows[0].operation_id),
+      "flag"
+    );
     expect(flag).toMatchObject({ kind: "stock.quick-adjust.v1", conflictCode: expect.stringContaining("NEGATIVE") });
 
     // Only an Admin/Developer of the company sees or closes flags.
@@ -379,7 +383,7 @@ describe("PC offline entries: robustness", () => {
 
   it("refuses a new entry while the sync process is undoing local writes or pulling", async () => {
     const holder = new Client({
-      connectionString: databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_entries_test"),
+      connectionString: databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_entries_test"),
       ssl: false,
     });
     await holder.connect();

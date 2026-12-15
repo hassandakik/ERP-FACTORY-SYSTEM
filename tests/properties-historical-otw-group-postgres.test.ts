@@ -38,6 +38,7 @@ import {
   compactPropertiesCutoverBaseline,
   prepareQuickPropertiesCutoverPlans,
 } from "../server/services/intercompany/historical-otw-conversion/historicalOtwConversionService";
+import { defined } from "@shared/defined";
 
 describe("Historical group OTW rollback-only rehearsal", () => {
   it.each(["conversion", "parent-switch"] as const)(
@@ -353,7 +354,11 @@ describe("Historical group OTW rollback-only rehearsal", () => {
               baselineDigest: baseline.digest,
               childDecisions: [
                 { companyId: child, action: "reparent" as const, evidence: "Reviewed ERP destination" },
-                { companyId: partner!, action: "keep" as const, evidence: "Keep unrelated supplier partner separate" },
+                {
+                  companyId: defined(partner, "partner"),
+                  action: "keep" as const,
+                  evidence: "Keep unrelated supplier partner separate",
+                },
               ],
               legacyCredits: [
                 {
@@ -460,7 +465,10 @@ describe("Historical group OTW rollback-only rehearsal", () => {
               .from(propertiesCutoverReportingPairs)
               .where(inArray(propertiesCutoverReportingPairs.erpCompanyId, [erp, child]));
             expect(registry.filter((p) => p.pairKind === "resale")).toHaveLength(2);
-            const [kept] = await tx.select().from(companies).where(eq(companies.id, partner!));
+            const [kept] = await tx
+              .select()
+              .from(companies)
+              .where(eq(companies.id, defined(partner, "partner")));
             expect(kept.parentCompanyId).toBe(erp);
             // Rejected bypasses must roll back to savepoints, not abort the
             // surrounding disposable accounting verification. Drizzle wraps the SQL

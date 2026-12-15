@@ -25,6 +25,7 @@ import {
   postedTrip,
 } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 describe("linked Factory/Retail correction", () => {
   it.each([false, true])(
@@ -147,7 +148,11 @@ describe("linked Factory/Retail correction", () => {
             );
             return draft.operationId;
           }
-          const first = await receive(0, Number(trip.posting.revision), trip.preview.source!.sourceFingerprint);
+          const first = await receive(
+            0,
+            Number(trip.posting.revision),
+            defined(trip.preview.source, "trip.preview.source").sourceFingerprint
+          );
           const preview = () => run(() => previewFactorySackTripCorrection(retail, first));
           await expect(preview()).rejects.toThrow(/both companies/);
           await w.q("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [
@@ -155,7 +160,12 @@ describe("linked Factory/Retail correction", () => {
             w.companyId,
           ]);
           const early = await preview();
-          const second = await receive(1, Number(trip.posting.revision), trip.preview.source!.sourceFingerprint, true);
+          const second = await receive(
+            1,
+            Number(trip.posting.revision),
+            defined(trip.preview.source, "trip.preview.source").sourceFingerprint,
+            true
+          );
           const input = {
             reason: "Cancel both receipts for the returned truck",
             requestKey: randomUUID(),
@@ -232,7 +242,7 @@ describe("linked Factory/Retail correction", () => {
             const last = await receive(
               2,
               Number(otherTrip.posting.revision),
-              otherTrip.preview.source!.sourceFingerprint,
+              defined(otherTrip.preview.source, "otherTrip.preview.source").sourceFingerprint,
               false,
               otherTrip.dispatchId
             );
@@ -270,7 +280,7 @@ describe("linked Factory/Retail correction", () => {
           const revised = await financialPreview(w, orderId, trip.dispatchId);
           const repost = await finalizeTrip(w, orderId, trip.dispatchId, {
             confirm: true,
-            sourceFingerprint: revised.source!.sourceFingerprint,
+            sourceFingerprint: defined(revised.source, "revised.source").sourceFingerprint,
             chargeFingerprint: revised.chargeFingerprint,
           });
           expect(repost.status, JSON.stringify(repost.body)).toBe(200);
@@ -288,7 +298,11 @@ describe("linked Factory/Retail correction", () => {
               baleId: bales[0].baleId,
             },
           ]);
-          const replacement = await receive(0, Number(repost.body.revision), revised.source!.sourceFingerprint);
+          const replacement = await receive(
+            0,
+            Number(repost.body.revision),
+            defined(revised.source, "revised.source").sourceFingerprint
+          );
           expect(await liability()).toBe(100);
           const secondReview = await run(() => previewFactorySackTripCorrection(retail, replacement));
           expect(secondReview.blockers).toEqual([]);

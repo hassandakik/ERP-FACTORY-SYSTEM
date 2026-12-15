@@ -8,6 +8,7 @@ import {
   posTrackingKinds,
 } from "../../client/src/pages/pos/posTrackingHeaderFilters";
 import { COLUMN_DEFS, type PosContainerRow } from "../../client/src/pages/pos/usePOSContainerTrackingStateHelpers";
+import { defined } from "@shared/defined";
 
 const rows = [
   {
@@ -52,20 +53,26 @@ describe("POS Tracking header rules", () => {
   });
 
   it("combines actual text, calendar dates and the same derived days shown by the table", () => {
-    const query = contract.parse(
-      '{"filters":{"docs":{"mode":"include","values":["Received"]}},"conditions":{"eta":{"operator":"between","value":"2028-02-29","end":"2028-03-01"},"supplier":{"operator":"contains","value":"eG"},"daysSinceDeparture":{"operator":"gte","value":"3"}},"sort":{"field":"daysSinceDeparture","direction":"asc"}}'
-    )!;
+    const query = defined(
+      contract.parse(
+        '{"filters":{"docs":{"mode":"include","values":["Received"]}},"conditions":{"eta":{"operator":"between","value":"2028-02-29","end":"2028-03-01"},"supplier":{"operator":"contains","value":"eG"},"daysSinceDeparture":{"operator":"gte","value":"3"}},"sort":{"field":"daysSinceDeparture","direction":"asc"}}'
+      ),
+      "query"
+    );
     const result = applyLoadedColumnHeaders(rows, query, values, posTrackingKinds);
     expect(result.map((row) => row.id)).toEqual([2, 1]);
     expect(loadedColumnFacet(rows, query, values, "eta", posTrackingKinds)).toEqual(["2028-02-29", "2028-03-01"]);
-    const blanks = contract.parse('{"filters":{"docsSent":{"mode":"include","values":[null]}}}')!;
+    const blanks = defined(contract.parse('{"filters":{"docsSent":{"mode":"include","values":[null]}}}'), "blanks");
     expect(applyLoadedColumnHeaders(rows, blanks, values, posTrackingKinds).map((row) => row.id)).toEqual([1, 3]);
   });
 
   it("does not apply hidden columns and rejects incomplete or mismatched response scope", () => {
-    const query = contract.parse(
-      '{"filters":{"truck":{"mode":"exclude","values":[null]}},"conditions":{"supplier":{"operator":"contains","value":"EG"}},"sort":{"field":"eta","direction":"desc"}}'
-    )!;
+    const query = defined(
+      contract.parse(
+        '{"filters":{"truck":{"mode":"exclude","values":[null]}},"conditions":{"supplier":{"operator":"contains","value":"EG"}},"sort":{"field":"eta","direction":"desc"}}'
+      ),
+      "query"
+    );
     const visible = onlyVisiblePosTrackingHeaders(query, new Set(["container", "supplier"]));
     expect(visible.filters).toEqual({});
     expect(visible.sort).toBeUndefined();

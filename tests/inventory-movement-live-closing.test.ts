@@ -81,6 +81,7 @@ vi.mock("@shared/schema", () => ({
 import { registerInventoryMovementReportRoutes } from "../server/routes/inventory-movement/movement";
 import type { Request, Response } from "express";
 import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 /** The parts of the movement report JSON these tests read. */
 interface MovementBody {
@@ -178,8 +179,8 @@ describe("inventory movement All Locations closing balance", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(res.body!.months).toHaveLength(1);
-    expect(res.body!.months[0]).toMatchObject({
+    expect(defined(res.body, "res.body").months).toHaveLength(1);
+    expect(defined(res.body, "res.body").months[0]).toMatchObject({
       closingQty: 2476,
       closingValue: 37140,
       closingRate: 15,
@@ -187,7 +188,7 @@ describe("inventory movement All Locations closing balance", () => {
       soldValue: 16200,
       openingValue: 48484.8,
     });
-    expect(res.body!.grandTotal).toMatchObject({
+    expect(defined(res.body, "res.body").grandTotal).toMatchObject({
       closingQty: 2476,
       closingValue: 37140,
     });
@@ -210,7 +211,7 @@ describe("inventory movement All Locations closing balance", () => {
       res
     );
     expect(res.statusCode).toBe(200);
-    expect(res.body!.months[0]).toMatchObject({
+    expect(defined(res.body, "res.body").months[0]).toMatchObject({
       openingQty: 9,
       openingValue: 88,
       inwardQty: 1,
@@ -255,9 +256,9 @@ describe("inventory movement All Locations closing balance", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    const last = res.body!.transactions.at(-1);
-    expect(res.body!.transactions[0].closingValue).toBe(0.1);
-    expect(last!.closingValue).toBe(0.3);
-    expect(res.body!.totals.inwardValue).toBe(0.3);
+    const last = defined(defined(res.body, "res.body").transactions.at(-1), "last");
+    expect(defined(res.body, "res.body").transactions[0].closingValue).toBe(0.1);
+    expect(last.closingValue).toBe(0.3);
+    expect(defined(res.body, "res.body").totals.inwardValue).toBe(0.3);
   });
 });

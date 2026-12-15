@@ -24,6 +24,7 @@ import { registerOrderCrudRoutes } from "../server/routes/factory/customer-order
 import { registerOrderLoadingRoutes } from "../server/routes/factory/customer-orders/finalize-loading/loading";
 import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/factory/customer-proformas/lines";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";
+import { defined } from "@shared/defined";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
@@ -71,13 +72,16 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   };
 
   const capacity = async (orderId: number) => {
-    const snapshot = await getProformaCapacitySnapshot(db, {
-      companyId: fixture.companyId,
-      proformaId,
-      currentOrderId: orderId,
-    });
+    const snapshot = defined(
+      await getProformaCapacitySnapshot(db, {
+        companyId: fixture.companyId,
+        proformaId,
+        currentOrderId: orderId,
+      }),
+      "snapshot"
+    );
     return Object.fromEntries(
-      snapshot!.articles.map((article) => [
+      snapshot.articles.map((article) => [
         article.normalizedArticleCode,
         { requested: article.requestedQty, remaining: article.remainingQty },
       ])
@@ -189,7 +193,9 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     const contributionOrders = async (currentOrderId: number | undefined) => {
       fetched.length = 0;
       await getProformaCapacitySnapshot(recording, { companyId: fixture.companyId, proformaId, currentOrderId });
-      return [...new Set(fetched.at(-1)!.map((row) => Number(row.orderId)))].sort((a, b) => a - b);
+      return [...new Set(defined(fetched.at(-1), "fetched.at(-1)").map((row) => Number(row.orderId)))].sort(
+        (a, b) => a - b
+      );
     };
     expect(await contributionOrders(orders.ordinary)).toEqual([orders.ordinary]);
     expect(await contributionOrders(undefined)).toEqual([orders.ordinary, orders.continuation].sort((a, b) => a - b));

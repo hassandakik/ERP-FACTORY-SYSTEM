@@ -13,6 +13,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
 
 import { capturePhase9PressingTx } from "../server/edge/pressingOutbox";
 import { applyMigrations } from "./helpers/migrateDisposableDatabase.mjs";
+import { defined } from "@shared/defined";
 
 const databaseUrl = process.env.PHASE8_TEST_DATABASE_URL;
 const base = {
@@ -38,7 +39,7 @@ afterEach(() => {
 describe.skipIf(!databaseUrl)("Phase 9 pressing outbox, disposable PostgreSQL 17", () => {
   it("commits source + event together; enforces source tenant FK, UUID and immutability", async () => {
     const admin = new Client({ connectionString: databaseUrl, ssl: false });
-    const isolatedUrl = new URL(databaseUrl!);
+    const isolatedUrl = new URL(defined(databaseUrl, "databaseUrl"));
     isolatedUrl.pathname = "/phase9_pressing_capture_test";
     const client = new Client({ connectionString: isolatedUrl.toString(), ssl: false });
     await admin.connect();

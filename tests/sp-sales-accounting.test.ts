@@ -17,6 +17,7 @@ import { pool, db } from "../server/db";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "spsalestest";
 
@@ -220,15 +221,21 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
     // Exactly two entries: Dr Bank, Cr Supplier Cash Payable.
     expect(entries.length).toBe(2);
 
-    const bankEntry = entries.find((e) => e.bankAccountId === bankAccountId);
+    const bankEntry = defined(
+      entries.find((e) => e.bankAccountId === bankAccountId),
+      "bankEntry"
+    );
     expect(bankEntry).toBeDefined();
-    expect(parseFloat(String(bankEntry!.debitAmount))).toBeCloseTo(1000, 2);
-    expect(parseFloat(String(bankEntry!.creditAmount))).toBeCloseTo(0, 2);
+    expect(parseFloat(String(bankEntry.debitAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(bankEntry.creditAmount))).toBeCloseTo(0, 2);
 
-    const payableEntry = entries.find((e) => e.ledgerAccountId === payableAcctId);
+    const payableEntry = defined(
+      entries.find((e) => e.ledgerAccountId === payableAcctId),
+      "payableEntry"
+    );
     expect(payableEntry).toBeDefined();
-    expect(parseFloat(String(payableEntry!.creditAmount))).toBeCloseTo(1000, 2);
-    expect(parseFloat(String(payableEntry!.debitAmount))).toBeCloseTo(0, 2);
+    expect(parseFloat(String(payableEntry.creditAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(payableEntry.debitAmount))).toBeCloseTo(0, 2);
 
     // No Sales credit, no COGS debit, no Stock credit, no Cost-Clearing debit.
     expect(entries.find((e) => e.ledgerAccountId === salesAcctId)).toBeUndefined();
@@ -308,15 +315,21 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
     expect(totalDebit).toBeCloseTo(1000, 2);
     expect(totalCredit).toBeCloseTo(1000, 2);
 
-    const cashEntry = entries.find((e) => e.ledgerAccountId === ctx.cashAccountId);
+    const cashEntry = defined(
+      entries.find((e) => e.ledgerAccountId === ctx.cashAccountId),
+      "cashEntry"
+    );
     expect(cashEntry).toBeDefined();
-    expect(cashEntry!.bankAccountId).toBeNull();
-    expect(parseFloat(String(cashEntry!.debitAmount))).toBeCloseTo(1000, 2);
-    expect(parseFloat(String(cashEntry!.creditAmount))).toBeCloseTo(0, 2);
+    expect(cashEntry.bankAccountId).toBeNull();
+    expect(parseFloat(String(cashEntry.debitAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(cashEntry.creditAmount))).toBeCloseTo(0, 2);
 
-    const payableEntry = entries.find((e) => e.ledgerAccountId === payableAcctId);
+    const payableEntry = defined(
+      entries.find((e) => e.ledgerAccountId === payableAcctId),
+      "payableEntry"
+    );
     expect(payableEntry).toBeDefined();
-    expect(parseFloat(String(payableEntry!.creditAmount))).toBeCloseTo(1000, 2);
+    expect(parseFloat(String(payableEntry.creditAmount))).toBeCloseTo(1000, 2);
   });
 
   it("falls back to bankAccountId when paymentAccountType/paymentAccountId are not sent (legacy callers)", async () => {
@@ -339,10 +352,13 @@ describe("Supplier Partner sale accounting — POST /api/sp/sales", () => {
       .from(schema.voucherEntries)
       .where(eq(schema.voucherEntries.voucherId, sale.voucherId));
 
-    const bankEntry = entries.find((e) => e.bankAccountId === bankAccountId);
+    const bankEntry = defined(
+      entries.find((e) => e.bankAccountId === bankAccountId),
+      "bankEntry"
+    );
     expect(bankEntry).toBeDefined();
-    expect(bankEntry!.ledgerAccountId).toBeFalsy();
-    expect(parseFloat(String(bankEntry!.debitAmount))).toBeCloseTo(1000, 2);
+    expect(bankEntry.ledgerAccountId).toBeFalsy();
+    expect(parseFloat(String(bankEntry.debitAmount))).toBeCloseTo(1000, 2);
   });
 
   it("still requires the Supplier Cash Payable account to be configured", async () => {

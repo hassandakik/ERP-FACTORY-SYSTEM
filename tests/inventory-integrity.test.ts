@@ -4,6 +4,7 @@ import * as schema from "../shared/schema";
 import { db } from "../server/db";
 import { adjustInventory, reverseInventoryByExactValue } from "../server/inventoryHelper";
 import { cleanupTestData, closeTestServer, getInventoryRecord, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "invint";
 
@@ -79,8 +80,8 @@ describe("negative inventory layer integrity", () => {
 
     await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(-60);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(-60);
     expect(await negativeLayerQuantity()).toBe(60);
   });
 
@@ -91,8 +92,8 @@ describe("negative inventory layer integrity", () => {
 
     await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 10, 100, ctx.companyId, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(-60);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(-60);
     expect(await negativeLayerQuantity()).toBe(60);
   });
 
@@ -102,9 +103,9 @@ describe("negative inventory layer integrity", () => {
 
     await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 60, ctx.companyId, 12, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(0);
-    expect(Number(record!.totalValue)).toBe(0);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(0);
+    expect(Number(record.totalValue)).toBe(0);
     expect(await negativeLayerQuantity()).toBe(0);
   });
 });

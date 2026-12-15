@@ -45,6 +45,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w10npb";
 const AS_OF = "2026-09-30";
@@ -323,10 +324,12 @@ describe("banks in every dated net position", () => {
     expect(body).toBeUndefined();
     expect(ended).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(toArrayBuffer(ended!));
+    await workbook.xlsx.load(toArrayBuffer(defined(ended, "ended")));
     const cells = (sheet: string) => {
       const rows: unknown[][] = [];
-      workbook.getWorksheet(sheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+      defined(workbook.getWorksheet(sheet), "workbook.getWorksheet(sheet)").eachRow((row) =>
+        rows.push((row.values as unknown[]).slice(1))
+      );
       return rows;
     };
     const rows = cells("Detailed");
@@ -338,7 +341,9 @@ describe("banks in every dated net position", () => {
     expect(find(assets, `${PREFIX} bank LINKED`)[0]).toContain(250);
     expect(find(assets, `${PREFIX} LINKCASH`)[0]).toContain(600);
     expect(find(liabilities, `${PREFIX} bank OD`)[0]).toContain(300);
-    expect(workbook.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 2140 });
+    expect(defined(workbook.getWorksheet("Detailed"), '"Detailed" worksheet').getCell("E4").value).toMatchObject({
+      result: 2140,
+    });
   });
 
   it("the dated snapshot (monthly Excel, schedulers, WhatsApp)", async () => {

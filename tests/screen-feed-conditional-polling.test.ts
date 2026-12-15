@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
@@ -127,7 +128,7 @@ describe("screen feed conditional polling", () => {
 
     const initial = await request(app).get(`/api/screen-feed/${WATCHED_USER_ID}`);
     screenFeedStore.set(FRAME_KEY, {
-      ...screenFeedStore.get(FRAME_KEY)!,
+      ...defined(screenFeedStore.get(FRAME_KEY), "screenFeedStore.get(FRAME_KEY)"),
       dataUrl: "data:image/jpeg;base64,CCCCDDDD",
       capturedAt: new Date("2026-09-16T12:00:01.000Z"),
     });

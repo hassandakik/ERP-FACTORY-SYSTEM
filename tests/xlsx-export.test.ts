@@ -31,6 +31,7 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { factoryBales } from "../shared/schema/factory";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "xlsexp";
 const BALE_FINALIZED_DATE = "2000-06-15";
@@ -170,7 +171,7 @@ describe("XLSX Export — Bale Stock Register", () => {
   it('"Stock Register" sheet has expected column headers', async () => {
     const res = await getBinary(agent, "/api/factory/bales/stock-register.xlsx");
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Stock Register")!;
+    const ws = defined(wb.getWorksheet("Stock Register"), '"Stock Register" worksheet');
     const headers: string[] = [];
     ws.getRow(1).eachCell((cell) => {
       if (cell.value) headers.push(String(cell.value));
@@ -183,7 +184,7 @@ describe("XLSX Export — Bale Stock Register", () => {
   it('"Summary" sheet has Status, Bale Count, Total Weight headers', async () => {
     const res = await getBinary(agent, "/api/factory/bales/stock-register.xlsx");
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Summary")!;
+    const ws = defined(wb.getWorksheet("Summary"), '"Summary" worksheet');
     const headers: string[] = [];
     ws.getRow(1).eachCell((cell) => {
       if (cell.value) headers.push(String(cell.value));
@@ -200,7 +201,7 @@ describe("XLSX Export — Bale Stock Register", () => {
     // so the export-full.xlsx success-path tests can skip gracefully.
     const res = await getBinary(agent, "/api/factory/bales/stock-register.xlsx");
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Stock Register")!;
+    const ws = defined(wb.getWorksheet("Stock Register"), '"Stock Register" worksheet');
 
     const refNumbers: string[] = [];
     ws.eachRow((row, rowNum) => {
@@ -242,7 +243,7 @@ describe("XLSX Export — Bale Stock Register", () => {
 
       const res = await getBinary(agent, "/api/factory/bales/stock-register.xlsx");
       const wb = await loadWorkbook(res.body as Buffer);
-      const ws = wb.getWorksheet("Stock Register")!;
+      const ws = defined(wb.getWorksheet("Stock Register"), '"Stock Register" worksheet');
 
       const refNumbers: string[] = [];
       ws.eachRow((row, rowNum) => {
@@ -317,7 +318,7 @@ describe("XLSX Export — Location Inventory", () => {
   it('"Stock Summary" sheet has Article Code, Product Name, Total KG headers', async () => {
     const res = await getBinary(agent, `/api/factory/location-inventory/${ctx.locationId}/export/excel`);
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Stock Summary")!;
+    const ws = defined(wb.getWorksheet("Stock Summary"), '"Stock Summary" worksheet');
     const headers: string[] = [];
     ws.getRow(1).eachCell((cell) => {
       if (cell.value) headers.push(String(cell.value));
@@ -373,7 +374,7 @@ describe("XLSX Export — Daily Production Report", () => {
   it('"Production Report" sheet has Date, Batch Code, KG Used, Notes headers', async () => {
     const res = await getBinary(agent, "/api/factory/daily-report/export?format=excel");
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Production Report")!;
+    const ws = defined(wb.getWorksheet("Production Report"), '"Production Report" worksheet');
     // The universal Excel layout puts the report title and metadata above the
     // table, so the column headers are no longer guaranteed to be on row 1.
     let headers: string[] = [];
@@ -446,7 +447,7 @@ describe("XLSX Export — Bale Full Export (success path)", () => {
   it('"Bales" sheet contains the seeded bale reference number', async () => {
     const res = await getBinary(agent, `/api/factory/bales/export-full.xlsx?date=${BALE_FINALIZED_DATE}`);
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Bales")!;
+    const ws = defined(wb.getWorksheet("Bales"), '"Bales" worksheet');
     const refNumbers: string[] = [];
     ws.eachRow((row, rowNum) => {
       if (rowNum === 1) return;
@@ -459,7 +460,7 @@ describe("XLSX Export — Bale Full Export (success path)", () => {
   it('"Bales" sheet has expected column headers (Reference Number, Weight, Status)', async () => {
     const res = await getBinary(agent, `/api/factory/bales/export-full.xlsx?date=${BALE_FINALIZED_DATE}`);
     const wb = await loadWorkbook(res.body as Buffer);
-    const ws = wb.getWorksheet("Bales")!;
+    const ws = defined(wb.getWorksheet("Bales"), '"Bales" worksheet');
     const headers: string[] = [];
     ws.getRow(1).eachCell((cell) => {
       if (cell.value) headers.push(String(cell.value));

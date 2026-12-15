@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { buildSessionConfig } from "../server/startup/sessionMiddleware";
 import { SESSION_TOUCH_INTERVAL_MS, throttleSessionTouch } from "../server/startup/sessionTouchThrottle";
 import { serveProductionStaticAssets, serveProductionClient } from "../server/startup/staticServing";
+import { defined } from "@shared/defined";
 
 const describeDatabase = process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -106,7 +107,7 @@ describeDatabase("PostgreSQL session store (real database)", () => {
       const sid = decodeURIComponent(cookie.split(";")[0].split("=")[1]).replace(/^s:/, "").split(".")[0];
       const expireOf = async () =>
         (await client.query<{ expire: Date }>("SELECT expire FROM session WHERE sid = $1", [sid])).rows[0]?.expire;
-      const before = await expireOf();
+      const before = defined(await expireOf(), "before");
       expect(before).toBeInstanceOf(Date);
 
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -116,7 +117,7 @@ describeDatabase("PostgreSQL session store (real database)", () => {
       await agent.get("/read");
       // connect-pg-simple writes asynchronously after the response.
       await new Promise((resolve) => setTimeout(resolve, 100));
-      expect((await expireOf())?.getTime()).toBe(before!.getTime());
+      expect((await expireOf())?.getTime()).toBe(before.getTime());
 
       await client.query("DELETE FROM session WHERE sid = $1", [sid]);
     } finally {

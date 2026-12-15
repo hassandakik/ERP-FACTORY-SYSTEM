@@ -60,6 +60,7 @@ vi.mock(
 import cron from "node-cron";
 import { logger } from "../server/lib/logger";
 import { runDailyRentalAccrual, startScheduler } from "../server/services/scheduler/scheduled-jobs";
+import { defined } from "@shared/defined";
 
 type Row = Record<string, unknown>;
 const ticks = new Map<string, () => Promise<void>>();
@@ -88,7 +89,7 @@ function answer(sql: string): { rows: Row[]; rowCount: number } {
   return { rows, rowCount: rows.length };
 }
 
-const tick = (expression: string) => ticks.get(expression)!();
+const tick = (expression: string) => defined(ticks.get(expression), "ticks.get(expression)")();
 const nyHour = (hour: number, day = "2026-10-21") => {
   // October 2026 is EDT (UTC-4).
   vi.setSystemTime(new Date(`${day}T${String(hour + 4).padStart(2, "0")}:00:00Z`));

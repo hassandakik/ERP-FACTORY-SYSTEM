@@ -15,6 +15,7 @@ import type { Express } from "express";
 import { registerImmutableStockTransferRevisionRoutes } from "../server/routes/vouchers/immutableStockTransferRevisionRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { line, revisionCount, revisionWorld, transferQuantities } from "./helpers/stockTransferRevisionWorld";
+import { defined } from "@shared/defined";
 
 const sendRevisedTransferWhatsApp = vi.hoisted(() => vi.fn(async (_payload: Record<string, unknown>) => undefined));
 vi.mock("../server/helpers/sendRevisedTransferWhatsApp", () => ({ sendRevisedTransferWhatsApp }));
@@ -239,7 +240,7 @@ async function direct(route: string, params: Record<string, string>, session: Re
       validated = true;
     });
   }
-  if (validated) await handlers.get(route)!(req, res);
+  if (validated) await defined(handlers.get(route), "handlers.get(route)")(req, res);
   return { status, body: payload as { message?: string } };
 }
 

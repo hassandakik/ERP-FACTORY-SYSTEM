@@ -19,6 +19,7 @@ import {
   sha256,
 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/source-engine/sourceCatalog";
+import { defined } from "@shared/defined";
 
 const day = "2026-11-24";
 const logistics = operationalConfigSchema.parse({ mode: "logistics", additionalBindingKeys: ["sp"] });
@@ -74,7 +75,7 @@ function dataset(source: "erp-logistics" | "sp-logistics", rows: ReportSourceRow
   return {
     source,
     companyIds: [1],
-    columns: RECORD_SOURCE_BY_ID.get(source)!.descriptor.columns,
+    columns: defined(RECORD_SOURCE_BY_ID.get(source), "RECORD_SOURCE_BY_ID.get(source)").descriptor.columns,
     rows,
     emptyCompanyIds: rows.length ? [] : [1],
     basis: "current-state",
@@ -162,8 +163,8 @@ function prepare(def = definition(), data = sources()) {
   );
 }
 function snapshot(def: TemplateDefinition, data = sources()): ReportSnapshot {
-  const request = compileTemplateSnapshot(def, day, "Asia/Beirut")!;
-  const datasets = request.datasets.map(({ key }) => ({ key, data: data.get(key)! }));
+  const request = defined(compileTemplateSnapshot(def, day, "Asia/Beirut"), "request");
+  const datasets = request.datasets.map(({ key }) => ({ key, data: defined(data.get(key), "data.get(key)") }));
   const proofs = datasets.map(({ key, data }, i) =>
     describeDataset(key, sha256(JSON.stringify(normalizeSourceRequest(request.datasets[i].request))), data)
   );

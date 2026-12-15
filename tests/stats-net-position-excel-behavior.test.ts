@@ -13,6 +13,7 @@ import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 import { registerStatsNetPositionRoutes } from "../server/routes/stats/statsNetPositionRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -73,7 +74,7 @@ async function exportWorkbook(w: FactoryWorld, query = "") {
 
 function column(workbook: ExcelJS.Workbook, sheet: string, index: number) {
   const values: unknown[] = [];
-  workbook.getWorksheet(sheet)!.eachRow((row) => {
+  defined(workbook.getWorksheet(sheet), "workbook.getWorksheet(sheet)").eachRow((row) => {
     values.push(row.getCell(index).value);
   });
   return values;
@@ -113,8 +114,8 @@ describe("net position Excel behavior", () => {
       const workbook = await exportWorkbook(w);
 
       expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Overview", "Detailed"]);
-      const overview = workbook.getWorksheet("Overview")!;
-      const detail = workbook.getWorksheet("Detailed")!;
+      const overview = defined(workbook.getWorksheet("Overview"), '"Overview" worksheet');
+      const detail = defined(workbook.getWorksheet("Detailed"), '"Detailed" worksheet');
       expect(overview.getCell("A3").value).toBe("WHAT WE HAVE");
       expect(overview.getCell("D3").value).toBe("WHAT WE OWE");
       // Have: cash 100 + stock 40 + OTW 25; owe: loan 50 + Supplier A 30. The export is the
@@ -151,9 +152,13 @@ describe("net position Excel behavior", () => {
       await container(w, "2026-08-02", 700);
 
       const asOf = await exportWorkbook(w, "?toDate=2026-07-31");
-      expect(asOf.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 40 });
+      expect(defined(asOf.getWorksheet("Detailed"), '"Detailed" worksheet').getCell("E4").value).toMatchObject({
+        result: 40,
+      });
       const live = await exportWorkbook(w);
-      expect(live.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 1240 });
+      expect(defined(live.getWorksheet("Detailed"), '"Detailed" worksheet').getCell("E4").value).toMatchObject({
+        result: 1240,
+      });
     }));
 
   it("sums account balances exactly before classifying", () =>
@@ -171,7 +176,7 @@ describe("net position Excel behavior", () => {
     const handlers: Array<(req: unknown, res: unknown) => unknown> = [];
     const app = {
       get: (path: string, ...chain: Array<(req: unknown, res: unknown) => unknown>) => {
-        if (path === "/api/stats/net-position-excel") handlers.push(chain.at(-1)!);
+        if (path === "/api/stats/net-position-excel") handlers.push(defined(chain.at(-1), "chain.at(-1)"));
       },
     } as express.Express;
     registerStatsNetPositionRoutes(app);

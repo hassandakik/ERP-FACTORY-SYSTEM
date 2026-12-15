@@ -13,6 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { findPreviewContainer } from "../server/routes/import/po-import-preview";
+import { defined } from "@shared/defined";
 
 const item = {
   poNumber: "PO-1",
@@ -52,17 +53,20 @@ describe("findPreviewContainer", () => {
   });
 
   it("coerces money fields sent as numeric strings, so totals add rather than concatenate", () => {
-    const found = parseContainer(
-      [
-        {
-          ...container,
-          items: [{ ...item, quantity: "10", rate: "2.5", lineTotal: "25" }],
-          itemsTotal: "25",
-          chargesTotal: "95",
-          grandTotal: "120",
-        },
-      ],
-      "MSKU1234567"
+    const found = defined(
+      parseContainer(
+        [
+          {
+            ...container,
+            items: [{ ...item, quantity: "10", rate: "2.5", lineTotal: "25" }],
+            itemsTotal: "25",
+            chargesTotal: "95",
+            grandTotal: "120",
+          },
+        ],
+        "MSKU1234567"
+      ),
+      "found"
     );
 
     expect(found?.items[0].lineTotal).toBe(25);
@@ -72,7 +76,7 @@ describe("findPreviewContainer", () => {
     expect(found?.grandTotal).toBe(120);
 
     // The sum the import handler computes over line totals.
-    const summed = found!.items.reduce((sum, line) => sum + line.lineTotal, 0);
+    const summed = found.items.reduce((sum, line) => sum + line.lineTotal, 0);
     expect(summed).toBe(25);
     expect(typeof summed).toBe("number");
   });
@@ -100,14 +104,17 @@ describe("findPreviewContainer", () => {
     // quantities yet, so the payload must still parse; the import endpoint
     // refuses on this list instead of summing undefined into NaN.
     for (const bad of [{ lineTotal: undefined }, { lineTotal: "abc" }, { quantity: null }, { rate: {} }]) {
-      const parsed = findPreviewContainer([{ ...container, items: [{ ...item, ...bad }] }], "MSKU1234567");
+      const parsed = defined(
+        findPreviewContainer([{ ...container, items: [{ ...item, ...bad }] }], "MSKU1234567"),
+        "parsed"
+      );
 
       expect(parsed).not.toBeNull();
       expect(parsed?.linesWithUnreadableMoney).toEqual([1]);
       // Never NaN — an unreadable money field reads as 0.
-      expect(Number.isNaN(parsed!.container.items[0].lineTotal)).toBe(false);
-      expect(Number.isNaN(parsed!.container.items[0].quantity)).toBe(false);
-      expect(Number.isNaN(parsed!.container.items[0].rate)).toBe(false);
+      expect(Number.isNaN(parsed.container.items[0].lineTotal)).toBe(false);
+      expect(Number.isNaN(parsed.container.items[0].quantity)).toBe(false);
+      expect(Number.isNaN(parsed.container.items[0].rate)).toBe(false);
     }
   });
 
@@ -123,10 +130,10 @@ describe("findPreviewContainer", () => {
   it("reports a container total that cannot be read, rather than writing NaN", () => {
     for (const key of ["itemsTotal", "chargesTotal", "grandTotal"]) {
       for (const bad of [undefined, "not-a-number"]) {
-        const parsed = findPreviewContainer([{ ...container, [key]: bad }], "MSKU1234567");
+        const parsed = defined(findPreviewContainer([{ ...container, [key]: bad }], "MSKU1234567"), "parsed");
 
         expect(parsed?.unreadableTotals).toEqual([key]);
-        expect(Number.isNaN(parsed!.container[key as "itemsTotal"])).toBe(false);
+        expect(Number.isNaN(parsed.container[key as "itemsTotal"])).toBe(false);
       }
     }
   });
@@ -195,23 +202,26 @@ describe("findPreviewContainer", () => {
     // The wizard builds this payload from spreadsheet cells, so a numeric PO
     // number arrives as a number. Dropping it would collapse every line into
     // one PO group.
-    const found = parseContainer(
-      [
-        {
-          ...container,
-          items: [
-            { ...item, poNumber: 1001, barcode: 8801234 },
-            { ...item, poNumber: 1002, barcode: 8805678 },
-          ],
-        },
-      ],
-      "MSKU1234567"
+    const found = defined(
+      parseContainer(
+        [
+          {
+            ...container,
+            items: [
+              { ...item, poNumber: 1001, barcode: 8801234 },
+              { ...item, poNumber: 1002, barcode: 8805678 },
+            ],
+          },
+        ],
+        "MSKU1234567"
+      ),
+      "found"
     );
 
     expect(found?.items.map((line) => line.poNumber)).toEqual(["1001", "1002"]);
     expect(found?.items.map((line) => line.barcode)).toEqual(["8801234", "8805678"]);
 
-    const groups = new Set(found!.items.map((line) => line.poNumber));
+    const groups = new Set(found.items.map((line) => line.poNumber));
     expect(groups.size).toBe(2);
   });
 

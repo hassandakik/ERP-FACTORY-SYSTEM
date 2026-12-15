@@ -13,6 +13,7 @@ import { correctClosedContainerLineTx } from "../server/services/containers/clos
 import { correctClosedOffloadCostTx } from "../server/services/containers/closedOffloadCostCorrection";
 import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
 import { companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
+import { defined } from "@shared/defined";
 
 async function containerWorld(w: FactoryWorld) {
   await w.q("UPDATE companies SET company_type='erp' WHERE id=$1", [w.companyId]);
@@ -264,7 +265,7 @@ describe("closed container purchase line corrections", () => {
       expect(await accountBalance(w, c.cash)).toBe(-150);
       // Duty expense is excluded from operating expenses here: sold (20) and returned (10) shares left Net Position.
       expect(
-        (await readErpNetPositionReconciliation(w.companyId, result.date!, true, false, []))
+        (await readErpNetPositionReconciliation(w.companyId, defined(result.date, "result.date"), true, false, []))
           .containerCostCorrectionEffect
       ).toBe(-30);
     });

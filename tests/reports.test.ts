@@ -16,6 +16,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "rpttest";
 
@@ -341,11 +342,12 @@ describe("Report Accuracy — Sales totals appear in P&L after posting", () => {
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.incomeItems)).toBe(true);
 
-    const salesItem = (res.body.incomeItems as Array<{ id: number; balance: number }>).find(
-      (i) => i.id === ctx.salesAccountId
+    const salesItem = defined(
+      (res.body.incomeItems as Array<{ id: number; balance: number }>).find((i) => i.id === ctx.salesAccountId),
+      "salesItem"
     );
     expect(salesItem).toBeDefined();
-    expect(salesItem!.balance).toBeCloseTo(KNOWN_AMOUNT, 0);
+    expect(salesItem.balance).toBeCloseTo(KNOWN_AMOUNT, 0);
   });
 });
 

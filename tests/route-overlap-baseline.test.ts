@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareRouteOverlap, measureRouteOverlap } from "../scripts/audit-route-overlap.mjs";
+import { defined } from "@shared/defined";
 
 describe("Phase 3 route registration overlap baseline", () => {
   const manifest = {
@@ -18,7 +19,10 @@ describe("Phase 3 route registration overlap baseline", () => {
     expect(result.repeatedMethodPathCount).toBe(1);
     expect(result.excessRegistrations).toBe(1);
     const repeated = result.repeated as Record<string, { guardChains: string[] }>;
-    expect(repeated["GET /api/x"]!.guardChains).toEqual(["requireAuth > handler", "denyMutation > handler"]);
+    expect(defined(repeated["GET /api/x"], 'repeated["GET /api/x"]').guardChains).toEqual([
+      "requireAuth > handler",
+      "denyMutation > handler",
+    ]);
   });
   it("accepts preexisting registered overlap but prevents unreviewed growth", () => {
     const measured = measureRouteOverlap(manifest);

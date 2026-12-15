@@ -17,6 +17,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { db } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 /** The stock-item / location fields these API assertions read. */
 interface ListedRow {
@@ -170,8 +171,8 @@ describe("Import — Company isolation", () => {
       await db.delete(schema.companies).where(eq(schema.companies.id, otherCompany.id));
     }
 
-    const itemIds = (res!.body as ListedRow[]).map((i) => i.id);
-    expect(res!.status).toBe(200);
+    const itemIds = (defined(res, "res").body as ListedRow[]).map((i) => i.id);
+    expect(defined(res, "res").status).toBe(200);
     expect(itemIds).not.toContain(otherItem.id);
     for (const id of ctx.stockItemIds) {
       expect(itemIds).toContain(id);
@@ -240,15 +241,18 @@ describe("Import — POS import item validation logic", () => {
     // Get the code for the first seeded item
     const itemsRes = await agent.get("/api/stock-items");
     expect(itemsRes.status).toBe(200);
-    const seededItem = (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]);
+    const seededItem = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]),
+      "seededItem"
+    );
     expect(seededItem).toBeDefined();
-    expect(seededItem!.code).toBeDefined();
+    expect(seededItem.code).toBeDefined();
 
     const res = await agent.post("/api/pos-import/validate").send({
       locationId: ctx.locationId,
       items: [
         {
-          barcode: seededItem!.code,
+          barcode: seededItem.code,
           quantity: 1,
           sellingPrice: 10,
           rowNum: 1,
@@ -285,16 +289,22 @@ describe("Import — POS import item validation logic", () => {
   it("two valid different item codes in one batch — each resolves independently", async () => {
     // Verify that multiple valid barcodes in one request all get matched
     const itemsRes = await agent.get("/api/stock-items");
-    const item1 = (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]);
-    const item2 = (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[1]);
+    const item1 = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]),
+      "item1"
+    );
+    const item2 = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[1]),
+      "item2"
+    );
     expect(item1).toBeDefined();
     expect(item2).toBeDefined();
 
     const res = await agent.post("/api/pos-import/validate").send({
       locationId: ctx.locationId,
       items: [
-        { barcode: item1!.code, quantity: 1, sellingPrice: 10, rowNum: 1 },
-        { barcode: item2!.code, quantity: 2, sellingPrice: 15, rowNum: 2 },
+        { barcode: item1.code, quantity: 1, sellingPrice: 10, rowNum: 1 },
+        { barcode: item2.code, quantity: 2, sellingPrice: 15, rowNum: 2 },
       ],
     });
     expect(res.status).toBe(200);
@@ -344,7 +354,10 @@ describe("Import — PO import validate logic", () => {
   it("known stock item code in preview resolves (no 'not found' error for it)", async () => {
     // Get the code for seeded item 1
     const itemsRes = await agent.get("/api/stock-items");
-    const seededItem = (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]);
+    const seededItem = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]),
+      "seededItem"
+    );
     expect(seededItem).toBeDefined();
 
     const res = await agent.post("/api/po-import/validate").send({
@@ -353,7 +366,7 @@ describe("Import — PO import validate logic", () => {
       preview: [
         {
           containerNumber: "TEST-CONT-KNOWN",
-          items: [{ barcode: seededItem!.code, itemName: seededItem!.name, qty: 1, rate: 10, rowNum: 1 }],
+          items: [{ barcode: seededItem.code, itemName: seededItem.name, qty: 1, rate: 10, rowNum: 1 }],
           charges: {},
         },
       ],

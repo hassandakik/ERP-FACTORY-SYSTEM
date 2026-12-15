@@ -25,6 +25,7 @@ import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { deliverOutbox, deliveryDeviceId } from "../scripts/pc-sync/local/outbox.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcfile_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -169,7 +170,7 @@ describe("PC offline file uploads: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_files_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_files_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_files_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_files_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();

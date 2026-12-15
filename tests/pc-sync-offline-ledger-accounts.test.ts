@@ -31,6 +31,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcacct_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -232,7 +233,7 @@ describe("PC offline ledger accounts: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_account_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_account_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_account_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_account_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();

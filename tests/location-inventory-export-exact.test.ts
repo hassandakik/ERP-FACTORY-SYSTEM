@@ -23,7 +23,8 @@ vi.mock("../server/db", async () => {
     return q;
   };
   const rows = (name: string) => {
-    const d = h.d!;
+    const d = h.d;
+    if (!d) throw new Error("Expected test data (h.d) to be set");
     if (name === "factory_settings") return [{ hideAvgCost: false }];
     if (name === "factory_bales") return d.bales;
     if (name === "customer_order_bales") return [];
@@ -46,6 +47,7 @@ vi.mock("../server/db", async () => {
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerFactoryLocationInventoryExportRoutes } from "../server/routes/factory/stock/locationInventoryExportRoutes";
 import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 /** The part of Express's response the export route writes to. */
 interface ExportResponse {
@@ -94,8 +96,8 @@ describe("location inventory export", () => {
     const req: RequestDouble = { session: { currentCompanyId: 7 }, query: {}, headers: {} };
     await handler(req as Request, res as Response, () => undefined);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(toArrayBuffer(buffer!));
-    const summary = workbook.getWorksheet("Stock Summary")!;
+    await workbook.xlsx.load(toArrayBuffer(defined(buffer, "buffer")));
+    const summary = defined(workbook.getWorksheet("Stock Summary"), '"Stock Summary" worksheet');
     expect(summary.getRow(2).getCell(7).value).toBe(163.83);
     expect(summary.getRow(2).getCell(6).value).toBe(163.83);
   });

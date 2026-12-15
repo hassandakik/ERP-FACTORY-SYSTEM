@@ -6,15 +6,30 @@ import {
   type ProductionTargetBonusDayInput,
   type ProductionTargetBonusRate,
 } from "../shared/factoryProductionTargetBonusCore";
+import { defined } from "@shared/defined";
 
 const companyRate: ProductionTargetBonusRate = {
-  id: 1, scope: "company", workerId: null,
-  enabled: true, effectiveFrom: "2026-10-01", ratePerExtraBale: "0.5000",
+  id: 1,
+  scope: "company",
+  workerId: null,
+  enabled: true,
+  effectiveFrom: "2026-10-01",
+  ratePerExtraBale: "0.5000",
 };
 
-const worker = (id: number, target: number | null, produced: number | null, status: "Present" | "Absent" | "New" = "Present") => ({
-  workerId: id, workerName: "Worker " + id, employeeCode: "W" + id,
-  category: "RAGS", targetBales: target, producedBales: produced, status,
+const worker = (
+  id: number,
+  target: number | null,
+  produced: number | null,
+  status: "Present" | "Absent" | "New" = "Present"
+) => ({
+  workerId: id,
+  workerName: "Worker " + id,
+  employeeCode: "W" + id,
+  category: "RAGS",
+  targetBales: target,
+  producedBales: produced,
+  status,
 });
 
 function preview(
@@ -22,7 +37,7 @@ function preview(
   workers: ProductionTargetBonusDayInput["workers"],
   links: ProductionTargetBonusDayInput["links"] = [],
   finalized = true,
-  rates: ProductionTargetBonusRate[] = [companyRate],
+  rates: ProductionTargetBonusRate[] = [companyRate]
 ) {
   return calculateProductionTargetBonusDay({ date, workers, links, finalized }, rates);
 }
@@ -34,18 +49,19 @@ describe("Production Targets bonus core: worker-linked production", () => {
     expect(result.extraBales).toBe(6);
     expect(result.proposedBonusUsd).toBe("3.00");
     expect(result.payoutReady).toBe(true);
-    expect(result.workers.map((row) => [row.creditedBales, row.extraBales, row.bonusUsd]))
-      .toEqual([[10, 3, "1.50"], [10, 3, "1.50"]]);
+    expect(result.workers.map((row) => [row.creditedBales, row.extraBales, row.bonusUsd])).toEqual([
+      [10, 3, "1.50"],
+      [10, 3, "1.50"],
+    ]);
   });
 
   it("calculates linked workers against their own 10- and 12-bale targets", () => {
-    const result = preview("2026-10-29", [
-      worker(1, 10, 22),
-      worker(2, 12, 22),
-    ], [{ id: 50, workerIds: [1, 2] }]);
+    const result = preview("2026-10-29", [worker(1, 10, 22), worker(2, 12, 22)], [{ id: 50, workerIds: [1, 2] }]);
     expect(result.totalProducedBales).toBe(22);
-    expect(result.workers.map((w) => [w.targetBales, w.creditedBales, w.extraBales, w.bonusUsd]))
-      .toEqual([[10, 11, 1, "0.50"], [12, 11, 0, "0.00"]]);
+    expect(result.workers.map((w) => [w.targetBales, w.creditedBales, w.extraBales, w.bonusUsd])).toEqual([
+      [10, 11, 1, "0.50"],
+      [12, 11, 0, "0.00"],
+    ]);
     expect(result.proposedBonusUsd).toBe("0.50");
   });
 
@@ -66,9 +82,19 @@ describe("Production Targets bonus core: worker-linked production", () => {
   });
 
   it("keeps absent workers from earning a linked team's production", () => {
-    const result = preview("2026-10-29", [worker(1, 7, 14, "Absent"), worker(2, 7, 14)], [{ id: 3, workerIds: [1, 2] }]);
-    const absent = result.workers.find((w) => w.workerId === 1)!;
-    const present = result.workers.find((w) => w.workerId === 2)!;
+    const result = preview(
+      "2026-10-29",
+      [worker(1, 7, 14, "Absent"), worker(2, 7, 14)],
+      [{ id: 3, workerIds: [1, 2] }]
+    );
+    const absent = defined(
+      result.workers.find((w) => w.workerId === 1),
+      "absent"
+    );
+    const present = defined(
+      result.workers.find((w) => w.workerId === 2),
+      "present"
+    );
     expect(absent.creditedBales).toBe(0);
     expect(absent.bonusUsd).toBe("0.00");
     expect(present.creditedBales).toBe(14);
@@ -100,20 +126,29 @@ describe("Production Targets bonus core: worker-linked production", () => {
     expect(missing.payoutReady).toBe(false);
     expect(missing.warnings).toContain("LINK_MEMBER_MISSING");
 
-    const overlapping = preview("2026-10-29", [
-      worker(1, 7, 14), worker(2, 7, 14), worker(3, 7, 14),
-    ], [{ id: 3, workerIds: [1, 2] }, { id: 4, workerIds: [2, 3] }]);
+    const overlapping = preview(
+      "2026-10-29",
+      [worker(1, 7, 14), worker(2, 7, 14), worker(3, 7, 14)],
+      [
+        { id: 3, workerIds: [1, 2] },
+        { id: 4, workerIds: [2, 3] },
+      ]
+    );
     expect(overlapping.payoutReady).toBe(false);
     expect(overlapping.warnings).toContain("OVERLAPPING_LINKS");
   });
 
   it("retains each day's link and adds only day-level extra-bale bonuses", () => {
-    const monday = preview("2026-10-26", [
-      worker(1, 7, 14), worker(2, 7, 14), worker(3, 5, 8),
-    ], [{ id: 9, workerIds: [1, 2] }]);
-    const tuesday = preview("2026-10-27", [
-      worker(1, 7, 20), worker(2, 7, 8), worker(3, 7, 20),
-    ], [{ id: 10, workerIds: [1, 3] }]);
+    const monday = preview(
+      "2026-10-26",
+      [worker(1, 7, 14), worker(2, 7, 14), worker(3, 5, 8)],
+      [{ id: 9, workerIds: [1, 2] }]
+    );
+    const tuesday = preview(
+      "2026-10-27",
+      [worker(1, 7, 20), worker(2, 7, 8), worker(3, 7, 20)],
+      [{ id: 10, workerIds: [1, 3] }]
+    );
     const totals = summarizeProductionTargetBonusDays([monday, tuesday]);
     expect(totals.find((row) => row.workerId === 1)?.proposedBonusUsd).toBe("1.50");
     expect(totals.find((row) => row.workerId === 2)?.proposedBonusUsd).toBe("0.50");
@@ -125,8 +160,12 @@ describe("Production Targets bonus core: worker-linked production", () => {
 describe("Production Targets bonus core: settings and money", () => {
   it("prefers an individual worker rate even when the company default changes later", () => {
     const workerRule: ProductionTargetBonusRate = {
-      id: 2, scope: "worker", workerId: 1,
-      enabled: true, effectiveFrom: "2026-10-15", ratePerExtraBale: "1.0000",
+      id: 2,
+      scope: "worker",
+      workerId: 1,
+      enabled: true,
+      effectiveFrom: "2026-10-15",
+      ratePerExtraBale: "1.0000",
     };
     const newerCompanyRate = { ...companyRate, id: 3, effectiveFrom: "2026-10-20", ratePerExtraBale: "2.0000" };
     const rates = [companyRate, workerRule, newerCompanyRate];
@@ -139,8 +178,12 @@ describe("Production Targets bonus core: settings and money", () => {
 
   it("handles disabled worker overrides and no configured rates", () => {
     const disabled: ProductionTargetBonusRate = {
-      id: 4, scope: "worker", workerId: 1,
-      enabled: false, effectiveFrom: "2026-10-02", ratePerExtraBale: "10.0000",
+      id: 4,
+      scope: "worker",
+      workerId: 1,
+      enabled: false,
+      effectiveFrom: "2026-10-02",
+      ratePerExtraBale: "10.0000",
     };
     expect(preview("2026-10-29", [worker(1, 7, 10)], [], true, [companyRate, disabled]).proposedBonusUsd).toBe("0.00");
     expect(preview("2026-10-29", [worker(1, 7, 10)], [], true, []).proposedBonusUsd).toBe("0.00");

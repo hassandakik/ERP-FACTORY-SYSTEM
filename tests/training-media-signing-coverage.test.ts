@@ -29,6 +29,7 @@ import {
   signedTrainingObjectRequest,
 } from "../server/routes/training-media/trainingMediaRoutes";
 import { TRAINING_MANIFEST_KEY } from "../shared/trainingMediaManifest";
+import { defined } from "@shared/defined";
 
 const GATEWAY = "https://erp-training-storage-access.vercel.app";
 const KEY = `training/videos/erp-tracking/${"c".repeat(40)}.mp4`;
@@ -182,7 +183,7 @@ describe("registry and access-check failures", () => {
     const handlers = new Map<string, (req: unknown, res: unknown) => void>();
     registerTrainingMediaRoutes({
       get: (path: string, ...chain: Array<(req: unknown, res: unknown) => void>) => {
-        handlers.set(path, chain.at(-1)!);
+        handlers.set(path, defined(chain.at(-1), "chain.at(-1)"));
       },
     } as Express);
     access.fail = true;
@@ -199,7 +200,7 @@ describe("registry and access-check failures", () => {
             resolve({ status, body });
           },
         };
-        handlers.get(path)!({ params, headers: {}, session: {} }, res);
+        defined(handlers.get(path), "handlers.get(path)")({ params, headers: {}, session: {} }, res);
       });
     expect(await call("/api/training/media/:topic", { topic: "erp-tracking" })).toEqual({
       status: 503,

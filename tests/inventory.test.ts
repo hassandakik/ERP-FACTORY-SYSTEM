@@ -11,6 +11,7 @@ import {
 import { db } from "../server/db";
 import { eq, and, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "invtest";
 
@@ -514,10 +515,10 @@ describe("adjustInventory Helper Tests", () => {
     expect(result.valueDelta).toBe("-1500.00");
     expect(result.averageRate).toBe(10);
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(parseFloat(record!.quantity)).toBe(-50);
-    expect(parseFloat(record!.totalValue!)).toBe(-500);
-    expect(parseFloat(record!.averageRate)).toBe(10);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(parseFloat(record.quantity)).toBe(-50);
+    expect(parseFloat(defined(record.totalValue, "record.totalValue"))).toBe(-500);
+    expect(parseFloat(record.averageRate)).toBe(10);
 
     // Only the new 50-unit shortage is recorded as a negative layer.
     expect((await layerQty()) - layersBefore).toBeCloseTo(50, 3);
@@ -574,10 +575,10 @@ describe("reverseInventoryByExactValue Tests", () => {
 
     await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 200, 500);
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    const qty = parseFloat(record!.quantity);
-    const value = parseFloat(record!.totalValue!);
-    const rate = parseFloat(record!.averageRate);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    const qty = parseFloat(record.quantity);
+    const value = parseFloat(defined(record.totalValue, "record.totalValue"));
+    const rate = parseFloat(record.averageRate);
 
     expect(qty).toBeCloseTo(-10, 1);
     expect(value).toBeCloseTo(556.4, 2);
@@ -589,11 +590,11 @@ describe("reverseInventoryByExactValue Tests", () => {
 
     await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 40, 520);
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
     // 100 @ 10 = 1000; reversing 40 units worth 520 leaves 60 units worth 480.
-    expect(parseFloat(record!.quantity)).toBeCloseTo(60, 3);
-    expect(parseFloat(record!.totalValue!)).toBeCloseTo(480, 2);
-    expect(parseFloat(record!.averageRate)).toBeCloseTo(8, 4);
+    expect(parseFloat(record.quantity)).toBeCloseTo(60, 3);
+    expect(parseFloat(defined(record.totalValue, "record.totalValue"))).toBeCloseTo(480, 2);
+    expect(parseFloat(record.averageRate)).toBeCloseTo(8, 4);
   });
 
   it("should produce idempotent results across reverse/re-offload cycles", async () => {
@@ -616,26 +617,29 @@ describe("reverseInventoryByExactValue Tests", () => {
 
     await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
 
-    const afterFirstOffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    const firstQty = parseFloat(afterFirstOffload!.quantity);
-    const firstValue = parseFloat(afterFirstOffload!.totalValue!);
-    const firstRate = parseFloat(afterFirstOffload!.averageRate);
+    const afterFirstOffload = defined(
+      await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]),
+      "afterFirstOffload"
+    );
+    const firstQty = parseFloat(afterFirstOffload.quantity);
+    const firstValue = parseFloat(defined(afterFirstOffload.totalValue, "afterFirstOffload.totalValue"));
+    const firstRate = parseFloat(afterFirstOffload.averageRate);
 
     for (let cycle = 0; cycle < 3; cycle++) {
       await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, offloadValue);
 
-      const afterReverse = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-      expect(parseFloat(afterReverse!.quantity)).toBeCloseTo(0, 1);
-      expect(parseFloat(afterReverse!.totalValue!)).toBe(0);
+      const afterReverse = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "afterReverse");
+      expect(parseFloat(afterReverse.quantity)).toBeCloseTo(0, 1);
+      expect(parseFloat(defined(afterReverse.totalValue, "afterReverse.totalValue"))).toBe(0);
       // Cost memory survives the reversal, so the re-offload lands on the same rate.
-      expect(parseFloat(afterReverse!.averageRate)).toBeCloseTo(offloadRate, 4);
+      expect(parseFloat(afterReverse.averageRate)).toBeCloseTo(offloadRate, 4);
 
       await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
 
-      const afterReoffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-      expect(parseFloat(afterReoffload!.quantity)).toBeCloseTo(firstQty, 1);
-      expect(parseFloat(afterReoffload!.totalValue!)).toBeCloseTo(firstValue, 2);
-      expect(parseFloat(afterReoffload!.averageRate)).toBeCloseTo(firstRate, 2);
+      const afterReoffload = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "afterReoffload");
+      expect(parseFloat(afterReoffload.quantity)).toBeCloseTo(firstQty, 1);
+      expect(parseFloat(defined(afterReoffload.totalValue, "afterReoffload.totalValue"))).toBeCloseTo(firstValue, 2);
+      expect(parseFloat(afterReoffload.averageRate)).toBeCloseTo(firstRate, 2);
     }
   });
 
@@ -673,29 +677,29 @@ describe("reverseInventoryByExactValue Tests", () => {
     expect(received.shortageSettlementVariance).toBe("10.00");
     expect(Number(received.receiptValue)).toBe(offloadValue);
 
-    const afterOffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(parseFloat(afterOffload!.quantity)).toBeCloseTo(190, 1);
-    expect(parseFloat(afterOffload!.averageRate)).toBeGreaterThanOrEqual(0);
-    expect(parseFloat(afterOffload!.totalValue!)).toBeGreaterThanOrEqual(0);
+    const afterOffload = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "afterOffload");
+    expect(parseFloat(afterOffload.quantity)).toBeCloseTo(190, 1);
+    expect(parseFloat(afterOffload.averageRate)).toBeGreaterThanOrEqual(0);
+    expect(parseFloat(defined(afterOffload.totalValue, "afterOffload.totalValue"))).toBeGreaterThanOrEqual(0);
 
     await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, received.valueDelta);
 
-    const afterReverse = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    const reverseQty = parseFloat(afterReverse!.quantity);
-    const reverseValue = parseFloat(afterReverse!.totalValue!);
-    const reverseRate = parseFloat(afterReverse!.averageRate);
+    const afterReverse = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "afterReverse");
+    const reverseQty = parseFloat(afterReverse.quantity);
+    const reverseValue = parseFloat(defined(afterReverse.totalValue, "afterReverse.totalValue"));
+    const reverseRate = parseFloat(afterReverse.averageRate);
 
     expect(reverseQty).toBeCloseTo(-10, 1);
     expect(reverseValue).toBe(0);
-    expect(reverseRate).toBeCloseTo(parseFloat(afterOffload!.averageRate), 4);
+    expect(reverseRate).toBeCloseTo(parseFloat(afterOffload.averageRate), 4);
 
     await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], offloadQty, ctx.companyId, offloadRate);
 
-    const afterReoffload = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(parseFloat(afterReoffload!.quantity)).toBeCloseTo(190, 1);
-    expect(parseFloat(afterReoffload!.averageRate)).toBeGreaterThanOrEqual(0);
-    expect(parseFloat(afterReoffload!.totalValue!)).toBeGreaterThanOrEqual(0);
-    expect(parseFloat(afterReoffload!.totalValue!)).toBeLessThan(1000);
+    const afterReoffload = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "afterReoffload");
+    expect(parseFloat(afterReoffload.quantity)).toBeCloseTo(190, 1);
+    expect(parseFloat(afterReoffload.averageRate)).toBeGreaterThanOrEqual(0);
+    expect(parseFloat(defined(afterReoffload.totalValue, "afterReoffload.totalValue"))).toBeGreaterThanOrEqual(0);
+    expect(parseFloat(defined(afterReoffload.totalValue, "afterReoffload.totalValue"))).toBeLessThan(1000);
   });
 
   it("should enforce all four invariants after every operation", async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { DEFAULT_UNIVERSAL_EXCEL_APPEARANCE, resolveUniversalExcelAppearance } from "../shared/universal-excel/design";
 import { buildUniversalExcelWorkbook, type UniversalExcelWorkbookSpec } from "../shared/universal-excel/engine";
+import { defined } from "@shared/defined";
 
 function report(overrides: Partial<UniversalExcelWorkbookSpec> = {}): UniversalExcelWorkbookSpec {
   return {
@@ -68,7 +69,7 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
 
   it("renders Dakzo branding and native typed records without changing the Phase 2 header row", async () => {
     const workbook = await reread(report());
-    const ws = workbook.getWorksheet("Stock")!;
+    const ws = defined(workbook.getWorksheet("Stock"), '"Stock" worksheet');
     expect(ws.getCell("A1").value).toBe("Stock Summary");
     expect(ws.getCell("A4").value).toBe("DAKZO SYSTEMS");
     expect(ws.getCell("A5").value).toBe("Article Code");
@@ -87,7 +88,7 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
   });
 
   it("adds full-row alternating fill only to detail rows and a distinct grand-total band", () => {
-    const ws = buildUniversalExcelWorkbook(report()).workbook.getWorksheet("Stock")!;
+    const ws = defined(buildUniversalExcelWorkbook(report()).workbook.getWorksheet("Stock"), "ws");
     expect(ws.getCell("A7").fill).toMatchObject({
       type: "pattern",
       fgColor: { argb: "FFF4F7FB" },
@@ -128,7 +129,7 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
         },
       ],
     });
-    const ws = buildUniversalExcelWorkbook(spec).workbook.getWorksheet("Groups")!;
+    const ws = defined(buildUniversalExcelWorkbook(spec).workbook.getWorksheet("Groups"), "ws");
     expect(ws.getCell("A6").value).toBe("Supplier A");
     expect(ws.getCell("A6").font).toMatchObject({ bold: true });
     expect(ws.getCell("B9").fill).toMatchObject({
@@ -144,7 +145,7 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
 
   it("sets printable A4 page layout, repeated headers, print area and page numbering", async () => {
     const wb = await reread(report());
-    const ws = wb.getWorksheet("Stock")!;
+    const ws = defined(wb.getWorksheet("Stock"), '"Stock" worksheet');
     expect(ws.pageSetup.paperSize).toBe(9);
     expect(ws.pageSetup.orientation).toBe("portrait");
     expect(ws.pageSetup.fitToWidth).toBe(1);
@@ -158,28 +159,34 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
   it("switches to landscape for 9+ columns, with no changed data or headers", () => {
     const columns = Array.from({ length: 9 }, (_, n) => ({ key: "p" + n, header: "Col " + n }));
     const rows = [Object.fromEntries(columns.map((c) => [c.key, "value"]))];
-    const ws = buildUniversalExcelWorkbook(
-      report({
-        sheets: [{ kind: "table", name: "Wide", columns, rows }],
-      })
-    ).workbook.getWorksheet("Wide")!;
+    const ws = defined(
+      buildUniversalExcelWorkbook(
+        report({
+          sheets: [{ kind: "table", name: "Wide", columns, rows }],
+        })
+      ).workbook.getWorksheet("Wide"),
+      "ws"
+    );
     expect(ws.pageSetup.orientation).toBe("landscape");
     expect(ws.getCell("I5").value).toBe("Col 8");
     expect(ws.pageSetup.printArea).toBe("A1:I6");
   });
 
   it("supports alternate branding, disabled zebra rows and disabled print settings", () => {
-    const ws = buildUniversalExcelWorkbook(
-      report({
-        appearance: {
-          preset: "slate",
-          brandName: "Dakzo Systems",
-          accentColor: "#207040",
-          alternateRows: false,
-          printLayout: false,
-        },
-      })
-    ).workbook.getWorksheet("Stock")!;
+    const ws = defined(
+      buildUniversalExcelWorkbook(
+        report({
+          appearance: {
+            preset: "slate",
+            brandName: "Dakzo Systems",
+            accentColor: "#207040",
+            alternateRows: false,
+            printLayout: false,
+          },
+        })
+      ).workbook.getWorksheet("Stock"),
+      "ws"
+    );
     expect(ws.getCell("A4").value).toBe("Dakzo Systems");
     expect(ws.getCell("A5").fill).toMatchObject({
       type: "pattern",
@@ -191,11 +198,14 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
   });
 
   it("can suppress visual branding without changing report rows", () => {
-    const ws = buildUniversalExcelWorkbook(
-      report({
-        appearance: { showBranding: false },
-      })
-    ).workbook.getWorksheet("Stock")!;
+    const ws = defined(
+      buildUniversalExcelWorkbook(
+        report({
+          appearance: { showBranding: false },
+        })
+      ).workbook.getWorksheet("Stock"),
+      "ws"
+    );
     expect(ws.getCell("A4").value).toBeNull();
     expect(ws.getCell("A1").value).toBe("Stock Summary");
     expect(ws.headerFooter.oddHeader).not.toContain("DAKZO SYSTEMS");
@@ -203,12 +213,15 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
   });
 
   it("removes injected Excel header/footer commands from printed title and brand text", () => {
-    const ws = buildUniversalExcelWorkbook(
-      report({
-        title: "Loss &P and &N",
-        appearance: { brandName: "ACME &P" },
-      })
-    ).workbook.getWorksheet("Stock")!;
+    const ws = defined(
+      buildUniversalExcelWorkbook(
+        report({
+          title: "Loss &P and &N",
+          appearance: { brandName: "ACME &P" },
+        })
+      ).workbook.getWorksheet("Stock"),
+      "ws"
+    );
     expect(ws.headerFooter.oddHeader).toContain("ACME P");
     expect(ws.headerFooter.oddHeader).toContain("Loss P and N");
     expect(ws.headerFooter.oddHeader).not.toContain("ACME &P");
@@ -220,23 +233,26 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
       qty: 1,
       amount: 1,
     }));
-    const ws = buildUniversalExcelWorkbook(
-      report({
-        sheets: [
-          {
-            kind: "table",
-            name: "Large",
-            columns: [
-              { key: "code", header: "Article Code" },
-              { key: "qty", header: "Qty", type: "integer" },
-              { key: "amount", header: "Amount", type: "money" },
-            ],
-            rows,
-            footer: { code: "Total", qty: 3001, amount: 3001 },
-          },
-        ],
-      })
-    ).workbook.getWorksheet("Large")!;
+    const ws = defined(
+      buildUniversalExcelWorkbook(
+        report({
+          sheets: [
+            {
+              kind: "table",
+              name: "Large",
+              columns: [
+                { key: "code", header: "Article Code" },
+                { key: "qty", header: "Qty", type: "integer" },
+                { key: "amount", header: "Amount", type: "money" },
+              ],
+              rows,
+              footer: { code: "Total", qty: 3001, amount: 3001 },
+            },
+          ],
+        })
+      ).workbook.getWorksheet("Large"),
+      "ws"
+    );
     const largeBodyFill = ws.getCell("A7").fill;
     expect(largeBodyFill && "pattern" in largeBodyFill && largeBodyFill.pattern === "solid").toBeFalsy();
     expect(ws.getCell("B3006").value).toBe(1);
@@ -258,7 +274,7 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
         ],
       })
     );
-    const ws = wb.getWorksheet("References")!;
+    const ws = defined(wb.getWorksheet("References"), '"References" worksheet');
     expect(ws.getCell("A1").value).toBe("Ref Code");
     expect(ws.getCell("A2").value).toBe("00001");
     expect(ws.getCell("A4").value).toBeNull();
@@ -267,22 +283,25 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
   });
 
   it("does not restyle custom invoice forms, including existing print settings", () => {
-    const ws = buildUniversalExcelWorkbook(
-      report({
-        appearance: { accentColor: "#002244" },
-        sheets: [
-          {
-            kind: "custom",
-            name: "Invoice",
-            build(sheet) {
-              sheet.getCell("A1").value = "Original Invoice";
-              sheet.getCell("B9").value = { formula: "SUM(B4:B8)", result: 50 };
-              sheet.pageSetup.orientation = "landscape";
+    const ws = defined(
+      buildUniversalExcelWorkbook(
+        report({
+          appearance: { accentColor: "#002244" },
+          sheets: [
+            {
+              kind: "custom",
+              name: "Invoice",
+              build(sheet) {
+                sheet.getCell("A1").value = "Original Invoice";
+                sheet.getCell("B9").value = { formula: "SUM(B4:B8)", result: 50 };
+                sheet.pageSetup.orientation = "landscape";
+              },
             },
-          },
-        ],
-      })
-    ).workbook.getWorksheet("Invoice")!;
+          ],
+        })
+      ).workbook.getWorksheet("Invoice"),
+      "ws"
+    );
     expect(ws.getCell("A1").value).toBe("Original Invoice");
     expect(ws.getCell("B9").formula).toBe("SUM(B4:B8)");
     expect(ws.pageSetup.orientation).toBe("landscape");

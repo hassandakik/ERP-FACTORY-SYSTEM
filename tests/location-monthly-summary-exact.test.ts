@@ -38,6 +38,7 @@ vi.mock("../server/db", async () => {
 
 import { registerLocationMonthlySummaryRoutes } from "../server/routes/stock-summary-location/monthly-summary";
 import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 /** The part of Express's response the route under test writes to. */
 interface JsonResponse {
@@ -65,7 +66,7 @@ describe("location monthly summary", () => {
       session: { currentCompanyId: 7 },
     };
     await handler(req as Request, res as Response, () => undefined);
-    const march = body!.monthlyData[2];
+    const march = defined(body, "body").monthlyData[2];
     expect(march).toMatchObject({ openingQty: 0, openingValue: 0, openingRate: 0 });
   });
 

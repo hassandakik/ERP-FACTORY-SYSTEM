@@ -13,6 +13,7 @@ import { pool } from "../server/db";
 import { loadPcSyncPolicy, readPublicSchema, resolvePcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { readPrimaryKeys, renderChangeFeedInstallSql } from "../scripts/pc-sync/changeFeedSql.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcsnap_${Date.now()}`;
 const FEED_TABLES = ["companies", "locations", "vouchers", "stock_transfer_vouchers", "users", "user_company_roles"];
@@ -107,7 +108,7 @@ describe("PC sync full copy: installed", () => {
     try {
       const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
       expect(problems).toEqual([]);
-      const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)!]));
+      const subset = new Map(FEED_TABLES.map((table) => [table, defined(rules.get(table), "rules.get(table)")]));
       await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
     } finally {
       client.release();
@@ -210,7 +211,7 @@ describe("PC sync full copy: installed", () => {
     ]);
     const kept = [...local.entries()]
       .filter(([, entry]) => entry.row)
-      .map(([id, entry]) => ({ id, total_amount: Number(entry.row!.total_amount) }))
+      .map(([id, entry]) => ({ id, total_amount: Number(defined(entry.row, "entry.row").total_amount) }))
       .sort((a, b) => a.id - b.id);
     expect(kept).toEqual(cloud.rows.map((r) => ({ id: Number(r.id), total_amount: Number(r.total_amount) })));
     expect(kept.find((r) => r.id === before)?.total_amount).toBe(7);

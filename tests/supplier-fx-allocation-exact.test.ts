@@ -48,6 +48,7 @@ vi.mock("../server/db", async () => {
 
 import type { Express } from "express";
 import { registerSupplierFxTransferRoutes } from "../server/routes/factory/suppliers/fx/transfers";
+import { defined } from "@shared/defined";
 
 describe("supplier FX transfer allocation", () => {
   it("allocates the exact container value", async () => {
@@ -64,7 +65,7 @@ describe("supplier FX transfer allocation", () => {
       delete: register("DELETE"),
     } as Express);
     const res = { status: () => res, json: () => res };
-    await handlers.get("POST /api/factory/supplier-fx-transfers")!(
+    await defined(handlers.get("POST /api/factory/supplier-fx-transfers"), "handlers.get(...)")(
       {
         session: { currentCompanyId: 7 },
         // No request identity: the create runs in a plain transaction.

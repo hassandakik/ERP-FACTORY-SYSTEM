@@ -29,6 +29,7 @@ import { registerFactoryContainerListRoutes } from "../server/routes/factory/con
 import { registerAccountVoucherSidebarRoutes } from "../server/routes/accounts/voucher-sidebar";
 import { assertPostingLedgerLeavesTx } from "../server/services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../server/services/accounting/centralPostingEngine";
+import { defined } from "@shared/defined";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
@@ -112,7 +113,7 @@ async function call(path: string, companyId: number, query: Record<string, strin
       return res;
     },
   };
-  await handlers.get(path)!({ session: { currentCompanyId: companyId }, query }, res);
+  await defined(handlers.get(path), "handlers.get(path)")({ session: { currentCompanyId: companyId }, query }, res);
   if (res.statusCode !== 200) throw new Error(`${path} -> ${res.statusCode} ${JSON.stringify(res.body)}`);
   return res.body as Array<{ id: number | string; type?: string; code: string }>;
 }
@@ -222,7 +223,7 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   });
 
   it("paged posting pickers return only leaves and count only eligible accounts", async () => {
-    const handler = paginatedHandlers.get("/api/ledger-accounts")!;
+    const handler = defined(paginatedHandlers.get("/api/ledger-accounts"), "handler");
     for (const profile of ["picker", "voucher-picker"]) {
       const result = await callFiltered(handler, companyId, { profile, pagination: "1", limit: "2" });
       expect(result.total).toBe(3);
@@ -234,7 +235,7 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   });
 
   it("Factory transporter account choices do not expose tagged or legacy parent groups", async () => {
-    const handler = transporterHandlers.get("/api/factory/transporter-accounts")!;
+    const handler = defined(transporterHandlers.get("/api/factory/transporter-accounts"), "handler");
     const result = (await readFiltered(handler, companyId)) as Array<{ id: number }>;
     const idsReturned = result.map((account) => account.id);
     expect(idsReturned).toContain(ids.cash);
@@ -245,7 +246,7 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   });
 
   it("Factory container account data retains historical group names but marks them unavailable for posting", async () => {
-    const handler = factoryContainerHandlers.get("/api/factory/containers/account-options")!;
+    const handler = defined(factoryContainerHandlers.get("/api/factory/containers/account-options"), "handler");
     const rows = (await readFiltered(handler, companyId)) as Array<{
       id: number;
       name: string;

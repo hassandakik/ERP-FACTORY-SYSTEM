@@ -29,6 +29,7 @@ import {
   type UniversalExcelWorkbookSpec,
 } from "../shared/universal-excel/engine";
 import { addSheet } from "../server/services/export-excel/sheet-helpers";
+import { defined } from "@shared/defined";
 
 const sheet = (
   columns: readonly UniversalExcelColumn[],
@@ -43,7 +44,7 @@ const sheet = (
     sheets: [{ name: "Dynamic", kind: "table", columns, rows }],
   };
   const result = buildUniversalExcelWorkbook(spec);
-  return { ...result, ws: result.workbook.getWorksheet("Dynamic")! };
+  return { ...result, ws: defined(result.workbook.getWorksheet("Dynamic"), '"Dynamic" worksheet') };
 };
 
 function stockRow(prices: Record<string, string> = {}): Record<string, unknown> {
@@ -92,7 +93,7 @@ describe("Phase 4: ERP stock smart location prices", () => {
     expect(result.ws.getRow(6).getCell(13).value).toBe(12.35); // explicit default fallback
     expect(result.ws.getRow(6).getCell(1).value).toBe("000123");
     const restored = await xlsxRoundTrip(result.workbook);
-    expect(restored.getWorksheet("Dynamic")!.getCell("M6").value).toBe(12.35);
+    expect(defined(restored.getWorksheet("Dynamic"), '"Dynamic" worksheet').getCell("M6").value).toBe(12.35);
   });
 
   it("excludes all cost and price columns when required tags are absent", () => {
@@ -247,7 +248,7 @@ describe("Phase 4: currencies, FX and optional financial fields", () => {
     expect(r.ws.getCell("D6").numFmt).toContain('"$"');
     expect(r.ws.getCell("G6").numFmt).toContain('"$"');
     const restored = await xlsxRoundTrip(r.workbook);
-    expect(restored.getWorksheet("Dynamic")!.getCell("C6").value).toBe(8.5);
+    expect(defined(restored.getWorksheet("Dynamic"), '"Dynamic" worksheet').getCell("C6").value).toBe(8.5);
   });
 
   it("only includes optional FX fields when explicitly enabled", () => {
@@ -383,7 +384,7 @@ describe("Phase 4: custom attributes, conditional columns and strict validation"
     };
     const r = buildUniversalExcelWorkbook(spec);
     expect(r.results[0].columns).toEqual(["code", "production_month__2026-11"]);
-    expect(r.workbook.getWorksheet("Sparse")!.getCell("B235").value).toBe(15);
+    expect(defined(r.workbook.getWorksheet("Sparse"), '"Sparse" worksheet').getCell("B235").value).toBe(15);
   });
 });
 
@@ -393,7 +394,7 @@ describe("Phase 4: full-company data export retains all fields", () => {
     rows[209].late_total_amount = 125.75;
     const wb = new ExcelJS.Workbook();
     addSheet(wb, "Factory Stock", rows);
-    const ws = wb.getWorksheet("Factory Stock")!;
+    const ws = defined(wb.getWorksheet("Factory Stock"), '"Factory Stock" worksheet');
     expect(ws.getRow(1).values).toEqual([undefined, "Ref Code", "Late Total Amount"]);
     expect(ws.getCell("B211").value).toBe(125.75);
     expect(ws.getColumn(2).style?.numFmt).toBe("#,##0.00");

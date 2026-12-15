@@ -27,6 +27,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcrev_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -59,9 +60,12 @@ async function digest(voucherId: number) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9AnyVoucherSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId);
+    const value = defined(
+      await phase9AnyVoucherSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId),
+      "value"
+    );
     await client.query("ROLLBACK");
-    return value!;
+    return value;
   } finally {
     client.release();
   }
@@ -190,11 +194,11 @@ describe("PC offline reversals: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_reversal_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_reversal_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_reversal_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_reversal_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact!);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 

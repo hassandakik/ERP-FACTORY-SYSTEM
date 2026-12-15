@@ -31,6 +31,7 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { factoryBales } from "../shared/schema/factory";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "xlsexpsp";
 const BALE_FINALIZED_DATE = "2000-06-15";
@@ -262,9 +263,9 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
   // ── 2. Date clearing ─────────────────────────────────────────────────────
   it("ENTRY date row: cells for day 6+ are null — no date after July 6", async () => {
     const wb = await loadWorkbook(await getExportBuf());
-    const ws = wb.getWorksheet("ENTRY");
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     expect(ws).toBeTruthy();
-    const dateRow = ws!.getRow(3);
+    const dateRow = ws.getRow(3);
 
     // First triplet beyond export range: d=6, col = E_DATE_START + 6*3 = 25
     const firstUnused = E_DATE_START + DAY_COUNT * 3;
@@ -278,7 +279,7 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
 
   it("ENTRY date row: last exported day triplet (day 5 = July 6) has a non-null value", async () => {
     const wb = await loadWorkbook(await getExportBuf());
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     // Day 5 first col: E_DATE_START + 5*3 = 22
     const lastDayCol = E_DATE_START + (DAY_COUNT - 1) * 3;
     expect(ws.getRow(3).getCell(lastDayCol).value).not.toBeNull();

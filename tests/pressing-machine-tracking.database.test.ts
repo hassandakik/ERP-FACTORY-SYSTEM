@@ -23,6 +23,7 @@ import { registerFactoryPressingMachineManagementRoutes } from "../server/routes
 import { registerFactoryPressingConfirmRoutes } from "../server/routes/factory/factoryPressingConfirmationRoutes";
 import { registerFactoryPressingReportRoutes } from "../server/routes/factory/pressing-report/factoryPressingReportRoutes";
 import { registerFactoryPressingCorrectionRoutes } from "../server/routes/factory/pressing-correction/factoryPressingCorrectionRoutes";
+import { defined } from "@shared/defined";
 
 const databaseDescribe = process.env.DATABASE_URL ? describe : describe.skip;
 interface PressingRow {
@@ -366,11 +367,17 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
       query: { mode: "detailed", status: "active" },
     });
     expect(history.statusCode).toBe(200);
-    const entry = history.body.rows.find((row) => row.operatorUserId === actors.opA1.userId);
-    expect(entry!.operatorName).toBe("Updated Operator One");
-    expect(history.body.summary.byOperator.find((row) => row.userId === actors.opA1.userId)!.name).toBe(
-      "Updated Operator One"
+    const entry = defined(
+      history.body.rows.find((row) => row.operatorUserId === actors.opA1.userId),
+      "entry"
     );
+    expect(entry.operatorName).toBe("Updated Operator One");
+    expect(
+      defined(
+        history.body.summary.byOperator.find((row) => row.userId === actors.opA1.userId),
+        "byOperator.find(...)"
+      ).name
+    ).toBe("Updated Operator One");
     const duplicate = await scan(actors.opA2, "one");
     expect(duplicate.statusCode).toBe(409);
     expect(duplicate.body.previous.operatorName).toBe("Updated Operator One");

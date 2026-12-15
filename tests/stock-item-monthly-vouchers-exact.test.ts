@@ -36,6 +36,7 @@ vi.mock("../server/db", () => ({
 }));
 
 import { registerStockSummaryRoutes } from "../server/routes/stock-summary/stockSummaryRoutes";
+import { defined } from "@shared/defined";
 
 type Row = { closingQty: number; closingRate: number; closingValue: number };
 
@@ -47,11 +48,11 @@ async function ledger() {
     },
   } as Express);
   let body: { transactions: Row[]; totals: Row } | undefined;
-  await handler!(
+  await defined(handler, "handler")(
     { params: { id: "2", year: "2026", month: "3" }, session: { currentCompanyId: 7 } },
     { status: () => ({ json: () => undefined }), json: (b: typeof body) => (body = b) }
   );
-  return body!;
+  return defined(body, "body");
 }
 
 const purchase = (day: string, quantity: string, lineTotal: string) => ({

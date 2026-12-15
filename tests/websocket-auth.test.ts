@@ -97,6 +97,7 @@ vi.mock("ws", () => {
 
 import { WebSocket } from "ws";
 import { broadcast, registerWebSocketHttpFallback, setupWS } from "../server/wsServer";
+import { defined } from "@shared/defined";
 
 async function flush() {
   await Promise.resolve();
@@ -124,7 +125,7 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
   it("refuses upgrades from another site's origin and allows the app's own origins", () => {
     setupWS({} as Server);
     const verify = (origin: string | undefined, host = "erp.example.com") =>
-      harness.options!.verifyClient({ origin, req: { headers: { host } }, secure: true });
+      defined(harness.options, "harness.options").verifyClient({ origin, req: { headers: { host } }, secure: true });
     expect(verify("https://attacker.example")).toBe(false);
     expect(verify("null")).toBe(false);
     expect(verify("https://erp.example.com")).toBe(true);

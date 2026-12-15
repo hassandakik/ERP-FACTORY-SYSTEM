@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item, nextSeq, voucher } from "./helpers/voucherReadFixture";
 import { registerVoucherTransferOnlyRoutes } from "../server/routes/vouchers/transfer/transfer";
+import { defined } from "@shared/defined";
 
 type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 let legacyHandler: Handler | null = null;
@@ -42,7 +43,7 @@ async function direct(
     },
   };
   const session = { currentCompanyId: companyId, currentRole: "Admin", userId: w.userId, username: w.username };
-  await legacyHandler!({ params: { id: String(id) }, body, session }, res);
+  await defined(legacyHandler, "legacyHandler")({ params: { id: String(id) }, body, session }, res);
   return { status, body: payload as Record<string, unknown> };
 }
 

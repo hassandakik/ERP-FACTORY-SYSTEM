@@ -62,6 +62,7 @@ import {
   ActiveCompanyPermissionContextError,
   type ActiveCompanyPermissionContext,
 } from "../server/services/security/activeCompanyPermissionContext";
+import { defined } from "@shared/defined";
 
 const committed = routeAccessManifestJson as RouteAccessManifest;
 
@@ -245,7 +246,7 @@ describe("rule resolution", () => {
     // The session still says Owner; the membership is now ERP Tester, which is refused every settings URL.
     const tester = await send(manifest, { path: "/api/role-settings", role: "ERP Tester", sessionRole: "Owner" });
     expect(tester.status).toBe(403);
-    expect(tester.body!.code).toBe("ERP_TESTER_SETTINGS_DENIED");
+    expect(defined(tester.body, "tester.body").code).toBe("ERP_TESTER_SETTINGS_DENIED");
     expect(tester.nextCalled).toBe(false);
 
     const viewOnly = await send(manifest, {
@@ -255,7 +256,7 @@ describe("rule resolution", () => {
       sessionRole: "Manager",
     });
     expect(viewOnly.status).toBe(403);
-    expect(viewOnly.body!.code).toBe("VIEW_ONLY_WRITE_DENIED");
+    expect(defined(viewOnly.body, "viewOnly.body").code).toBe("VIEW_ONLY_WRITE_DENIED");
     expect(viewOnly.nextCalled).toBe(false);
   });
 
@@ -269,7 +270,7 @@ describe("rule resolution", () => {
     );
     const outcome = await send(manifest, { path: "/api/auth/not-declared", role: null, signedInWithoutCompany: true });
     expect(outcome.status).toBe(404);
-    expect(outcome.body!.code).toBe("API_ROUTE_NOT_FOUND");
+    expect(defined(outcome.body, "outcome.body").code).toBe("API_ROUTE_NOT_FOUND");
     expect(outcome.nextCalled).toBe(false);
   });
 
@@ -393,7 +394,7 @@ describe("role and permission decisions on the committed manifest", () => {
         expect(outcome.nextError, role).toBeUndefined();
       } else if (expected[role] === "role") {
         expect(outcome.status, role).toBe(403);
-        expect(outcome.body!.code, role).toBe(roleRefusalCode(role));
+        expect(defined(outcome.body, "outcome.body").code, role).toBe(roleRefusalCode(role));
         expect(outcome.nextCalled, role).toBe(false);
       } else {
         expect(outcome.status, role).toBe(403);
@@ -428,7 +429,7 @@ describe("role and permission decisions on the committed manifest", () => {
     for (const role of ["View Only", "Create Only"]) {
       const outcome = await send(committed, { method: "POST", path: "/api/pos-import/import", role });
       expect(outcome.status, role).toBe(403);
-      expect(outcome.body!.code, role).toBe(roleRefusalCode(role));
+      expect(defined(outcome.body, "outcome.body").code, role).toBe(roleRefusalCode(role));
     }
   });
 
@@ -450,7 +451,7 @@ describe("role and permission decisions on the committed manifest", () => {
         expect(outcome.nextCalled, role).toBe(true);
       } else {
         expect(outcome.status, role).toBe(403);
-        expect(outcome.body!.code, role).toBe(
+        expect(defined(outcome.body, "outcome.body").code, role).toBe(
           role === "Create Only" ? "BUSINESS_ACTION_NOT_VERIFIED" : "GLOBAL_EXPORT_DEVELOPER_REQUIRED"
         );
         expect(outcome.nextCalled, role).toBe(false);
@@ -470,7 +471,7 @@ describe("role and permission decisions on the committed manifest", () => {
       harness.storage.getUserCompaniesWithRoles.mockResolvedValue(membership);
       const denied = await send(committed, { path: "/api/export/settings", role: "Admin" });
       expect(denied.status).toBe(403);
-      expect(denied.body!.code).toBe("GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
+      expect(defined(denied.body, "denied.body").code).toBe("GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
       expect(denied.nextCalled).toBe(false);
     }
   });
@@ -513,7 +514,7 @@ describe("role and permission decisions on the committed manifest", () => {
     harness.storage.getRoleFeaturePermissions.mockRejectedValue(new Error("database unavailable"));
     const outcome = await send(committed, { path: "/api/stock-items", role: "Manager" });
     expect(outcome.status).toBe(503);
-    expect(outcome.body!.code).toBe("PERMISSION_LOOKUP_UNAVAILABLE");
+    expect(defined(outcome.body, "outcome.body").code).toBe("PERMISSION_LOOKUP_UNAVAILABLE");
     expect(outcome.nextCalled).toBe(false);
   });
 
@@ -526,7 +527,7 @@ describe("role and permission decisions on the committed manifest", () => {
       sessionRole: "Manager",
     });
     expect(outcome.status).toBe(403);
-    expect(outcome.body!.code).toBe("OPERATIONAL_ROLE_DENIED");
+    expect(defined(outcome.body, "outcome.body").code).toBe("OPERATIONAL_ROLE_DENIED");
   });
 });
 
@@ -630,7 +631,7 @@ describe("named policies", () => {
     const mismatched = manifestOf([rule("GET /api/factory/elsewhere#1", { companyScope: "active-company" })]);
     const outcome = await send(mismatched, { path: "/api/factory/elsewhere", factoryCompanyId: 10 });
     expect(outcome.status).toBe(403);
-    expect(outcome.body!.code).toBe("ROUTE_ACCESS_SCOPE_MISMATCH");
+    expect(defined(outcome.body, "outcome.body").code).toBe("ROUTE_ACCESS_SCOPE_MISMATCH");
     expect(outcome.nextCalled).toBe(false);
   });
 });

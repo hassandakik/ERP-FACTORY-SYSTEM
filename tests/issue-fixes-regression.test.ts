@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import Decimal from "decimal.js";
 import { recomputeBatchAndCascadeBales } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "issuefixreg";
 
@@ -263,15 +264,18 @@ describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer p
     });
 
     expect(result.affectedBatches.length).toBeGreaterThan(0);
-    const batch = result.affectedBatches.find((b) => b.batchId === batchId);
+    const batch = defined(
+      result.affectedBatches.find((b) => b.batchId === batchId),
+      "batch"
+    );
     expect(batch).toBeDefined();
 
     // Container A contributed 800 kg to this batch (NOT the full 1200 kg)
-    expect(batch!.weightKgFromContainer).toBeCloseTo(800, 1);
+    expect(batch.weightKgFromContainer).toBeCloseTo(800, 1);
 
     // The CascadeResult shape must have weightKgFromContainer, not weightKg
-    expect("weightKgFromContainer" in batch!).toBe(true);
-    expect("weightKg" in batch!).toBe(false);
+    expect("weightKgFromContainer" in batch).toBe(true);
+    expect("weightKg" in batch).toBe(false);
   });
 });
 

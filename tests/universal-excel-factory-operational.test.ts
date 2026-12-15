@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { buildUniversalExcelWorkbook } from "../shared/universal-excel/engine";
 import { styleFactoryOperationalWorkbook } from "../shared/universal-excel/factoryOperationalStyle";
+import { defined } from "@shared/defined";
 
 function legacyWorkbook() {
   const wb = new ExcelJS.Workbook();
@@ -27,7 +28,7 @@ function legacyWorkbook() {
 describe("Factory operational style bridge", () => {
   it("changes visual header style but preserves all data, formulas, filters, merges and sheet order", async () => {
     const wb = legacyWorkbook();
-    const before = wb.getWorksheet("Summary")!;
+    const before = defined(wb.getWorksheet("Summary"), '"Summary" worksheet');
     const formula = before.getCell("D2").value;
     const filter = JSON.stringify(before.autoFilter);
     const frozen = JSON.stringify(before.views);
@@ -37,7 +38,7 @@ describe("Factory operational style bridge", () => {
     ]);
     expect(wb.creator).toBe("DAKZO SYSTEMS");
     expect(wb.worksheets.map((s) => s.name)).toEqual(["Summary", "Manifest"]);
-    const ws = wb.getWorksheet("Summary")!;
+    const ws = defined(wb.getWorksheet("Summary"), '"Summary" worksheet');
     expect(ws.rowCount).toBe(3);
     expect(ws.getCell("A2").value).toBe("000123");
     expect(ws.getCell("D2").value).toEqual(formula);
@@ -54,13 +55,13 @@ describe("Factory operational style bridge", () => {
       pattern: "solid",
       fgColor: { argb: "FF183153" },
     });
-    expect(wb.getWorksheet("Manifest")!.getCell("A1").value).toBe("TRUCK DISPATCH");
-    expect(wb.getWorksheet("Manifest")!.model.merges).toContain("A1:C2");
+    expect(defined(wb.getWorksheet("Manifest"), '"Manifest" worksheet').getCell("A1").value).toBe("TRUCK DISPATCH");
+    expect(defined(wb.getWorksheet("Manifest"), '"Manifest" worksheet').model.merges).toContain("A1:C2");
     const reopened = new ExcelJS.Workbook();
     await reopened.xlsx.load(await wb.xlsx.writeBuffer());
-    expect(reopened.getWorksheet("Summary")!.getCell("A2").value).toBe("000123");
-    expect(reopened.getWorksheet("Summary")!.getCell("D2").value).toEqual(formula);
-    expect(reopened.getWorksheet("Manifest")!.getCell("B4").value).toBe(36.125);
+    expect(defined(reopened.getWorksheet("Summary"), '"Summary" worksheet').getCell("A2").value).toBe("000123");
+    expect(defined(reopened.getWorksheet("Summary"), '"Summary" worksheet').getCell("D2").value).toEqual(formula);
+    expect(defined(reopened.getWorksheet("Manifest"), '"Manifest" worksheet').getCell("B4").value).toBe(36.125);
   });
 
   it("preserves warning header fills on a Ground Scan layout when requested", () => {
@@ -102,7 +103,7 @@ describe("Factory operational style bridge", () => {
       { name: "Inactive Workers", titleRow: 1, headerRow: 3 },
     ]);
     for (const name of ["Active Workers", "Inactive Workers"]) {
-      const ws = wb.getWorksheet(name)!;
+      const ws = defined(wb.getWorksheet(name), "ws");
       expect(ws.rowCount).toBe(4);
       expect(ws.getCell("A3").value).toBe("#");
       expect(ws.getCell("B3").value).toBe("Worker Name");
@@ -133,7 +134,7 @@ describe("Factory full report and import-safe workbook schemas", () => {
         title: "Bales",
         sheets: [{ kind: "table", name: "Bales", columns, rows }],
       }).workbook;
-      const ws = wb.getWorksheet("Bales")!;
+      const ws = defined(wb.getWorksheet("Bales"), '"Bales" worksheet');
       expect(ws.getCell("A6").value).toBe("000001");
       expect(ws.getCell("B6").value).toBe(25.75);
       expect(ws.getCell("C6").value).toBe(canViewCost ? 19.95 : null);
@@ -158,7 +159,7 @@ describe("Factory full report and import-safe workbook schemas", () => {
         },
       ],
     }).workbook;
-    const ws = wb.getWorksheet("Price List")!;
+    const ws = defined(wb.getWorksheet("Price List"), '"Price List" worksheet');
     expect(ws.getCell("A1").value).toBe("ID (do not edit)");
     expect(ws.getCell("A2").value).toBe(12);
     expect(ws.getCell("B2").value).toBe("000045");

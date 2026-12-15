@@ -9,6 +9,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const PREVIEW = "/api/factory/payrolls/preview";
 const EXCEL = "/api/factory/payrolls/preview-excel";
@@ -166,7 +167,7 @@ describe("payroll preview Excel export", () => {
       expect(res.headers["content-disposition"]).toBe('attachment; filename="Payroll_2026-06-01_2026-06-30.xlsx"');
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(res.body as ExcelJS.Buffer);
-      const ws = wb.getWorksheet("Payroll")!;
+      const ws = defined(wb.getWorksheet("Payroll"), '"Payroll" worksheet');
       const values = (n: number) => (ws.getRow(n).values as unknown[]).slice(1);
       expect(values(2)[0]).toBe(w.tag);
       expect(values(4)[0]).toBe("Period: 2026-06-01  →  2026-06-30");
@@ -184,6 +185,8 @@ describe("payroll preview Excel export", () => {
         .parse(binary);
       const one = new ExcelJS.Workbook();
       await one.xlsx.load(single.body as ExcelJS.Buffer);
-      expect((one.getWorksheet("Payroll")!.getRow(10).values as unknown[])[1]).toBe("1 worker");
+      expect((defined(one.getWorksheet("Payroll"), '"Payroll" worksheet').getRow(10).values as unknown[])[1]).toBe(
+        "1 worker"
+      );
     }));
 });

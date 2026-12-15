@@ -7,6 +7,7 @@ import {
   type UniversalExcelWorkbookSpec,
 } from "../shared/universal-excel/engine";
 import { validateUniversalExcelFilename } from "../shared/universal-excel/filename";
+import { defined } from "@shared/defined";
 
 function report(overrides: Partial<UniversalExcelWorkbookSpec> = {}): UniversalExcelWorkbookSpec {
   return {
@@ -45,7 +46,7 @@ async function roundTrip(spec: UniversalExcelWorkbookSpec): Promise<ExcelJS.Work
 describe("universal Excel engine: report and safety contracts", () => {
   it("creates a valid branded report with real numeric values and text-preserved identifiers", async () => {
     const wb = await roundTrip(report({ allowedColumnTags: ["cost"] }));
-    const sheet = wb.getWorksheet("Stock Items")!;
+    const sheet = defined(wb.getWorksheet("Stock Items"), '"Stock Items" worksheet');
     expect(sheet.getCell("A1").value).toBe("Stock Items");
     expect(sheet.getCell("A2").value).toContain("Factory Test");
     expect(sheet.getCell("A2").value).toContain("13/11/2026");
@@ -62,7 +63,7 @@ describe("universal Excel engine: report and safety contracts", () => {
 
   it("omits restricted cost columns, even when cost data exists in input rows", () => {
     const { workbook, results } = buildUniversalExcelWorkbook(report());
-    const sheet = workbook.getWorksheet("Stock Items")!;
+    const sheet = defined(workbook.getWorksheet("Stock Items"), '"Stock Items" worksheet');
     expect(results[0].columns).toEqual(["code", "qty"]);
     expect(sheet.getCell("B6").value).toBe(2);
     expect(sheet.getCell("C5").value).toBeNull();
@@ -89,7 +90,7 @@ describe("universal Excel engine: report and safety contracts", () => {
     });
     const { workbook, results } = buildUniversalExcelWorkbook(spec);
     expect(results[0].columns).toEqual(["code", "qty", "Price - Lshi"]);
-    expect(workbook.getWorksheet("Stock Items")!.getCell("C255").value).toBe(7.5);
+    expect(defined(workbook.getWorksheet("Stock Items"), '"Stock Items" worksheet').getCell("C255").value).toBe(7.5);
   });
 
   it("rejects unrecognized data keys instead of silently dropping them", () => {
@@ -121,7 +122,7 @@ describe("universal Excel engine: report and safety contracts", () => {
       ],
     });
     const workbook = await roundTrip(spec);
-    const sheet = workbook.getWorksheet("Test")!;
+    const sheet = defined(workbook.getWorksheet("Test"), '"Test" worksheet');
     expect(sheet.getCell("A6").value).toBe('\' =HYPERLINK("https://bad.example")');
     expect(sheet.getCell("B6").formula).toBe("1+2");
     expect(sheet.getCell("B6").result).toBe(3);
@@ -139,7 +140,7 @@ describe("universal Excel engine: report and safety contracts", () => {
         },
       ],
     });
-    const sheet = buildUniversalExcelWorkbook(spec).workbook.getWorksheet("Dates")!;
+    const sheet = defined(buildUniversalExcelWorkbook(spec).workbook.getWorksheet("Dates"), "sheet");
     const date = sheet.getCell("A6").value as Date;
     expect(date).toBeInstanceOf(Date);
     expect([date.getFullYear(), date.getMonth() + 1, date.getDate()]).toEqual([2026, 11, 13]);
@@ -165,7 +166,7 @@ describe("universal Excel engine: report and safety contracts", () => {
       ],
     });
     const { workbook, results } = buildUniversalExcelWorkbook(spec);
-    const sheet = workbook.getWorksheet("Grouped")!;
+    const sheet = defined(workbook.getWorksheet("Grouped"), '"Grouped" worksheet');
     expect(sheet.getCell("A6").value).toBe("Supplier A");
     expect(sheet.getCell("B7").value).toBe(10.5);
     expect(sheet.getCell("B8").value).toBe(10.5);
@@ -231,7 +232,7 @@ describe("universal Excel engine: report and safety contracts", () => {
       ],
     });
     const { workbook, results } = buildUniversalExcelWorkbook(spec);
-    const ws = workbook.getWorksheet("Special Invoice")!;
+    const ws = defined(workbook.getWorksheet("Special Invoice"), '"Special Invoice" worksheet');
     expect(ws.getCell("A1").value).toBe("EXACT INVOICE");
     expect(ws.getCell("B9").formula).toBe("SUM(B6:B8)");
     expect(results[0].kind).toBe("custom");
@@ -253,7 +254,7 @@ describe("universal Excel engine: report and safety contracts", () => {
         },
       ],
     });
-    const ws = buildUniversalExcelWorkbook(valid).workbook.getWorksheet("Required")!;
+    const ws = defined(buildUniversalExcelWorkbook(valid).workbook.getWorksheet("Required"), "ws");
     expect(ws.getCell("A2").value).toContain("Currency: USD");
     expect(ws.getCell("A7").value).toBe("TOTAL");
     expect(ws.getCell("B7").value).toBeNull();

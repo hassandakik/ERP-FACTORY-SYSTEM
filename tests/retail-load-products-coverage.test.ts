@@ -19,6 +19,7 @@ import {
   validateLocations,
 } from "../server/routes/retailRoutesLoadProducts";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { defined } from "@shared/defined";
 
 let seq = 0;
 const idOf = async (result: Promise<QueryResult>) => Number((await result).rows[0].id);
@@ -182,7 +183,10 @@ describe("loadProducts", () => {
         minSellingPrice: 12,
         maxSellingPrice: 20,
       });
-      const redVariant = shirtProduct.variants.find((variant) => variant.id === red)!;
+      const redVariant = defined(
+        shirtProduct.variants.find((variant) => variant.id === red),
+        "redVariant"
+      );
       expect(redVariant).toMatchObject({ quantity: 7, imageUrls: ["https://img/r.png"], lowStockThreshold: 2 });
       expect(redVariant.stocks.map((stock) => [stock.locationName, stock.quantity])).toEqual([
         ["Shop", 3],

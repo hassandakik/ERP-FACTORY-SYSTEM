@@ -9,6 +9,7 @@ import {
 } from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
 import { planScopedHistoricalStock } from "../server/services/intercompany/payment-core/planScopedHistoricalStock";
 import { transactionOver } from "./helpers/fakeClientTransaction";
+import { defined } from "@shared/defined";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -73,7 +74,7 @@ describe("source-qualified Properties stock identity", () => {
   });
   it("hands off a zero-opening Properties item and one append-only proof, without creating a scan alias", async () => {
     const a = {
-      ...planScopedHistoricalStock(input, 10, claims()).get(53)!,
+      ...defined(planScopedHistoricalStock(input, 10, claims()).get(53), "planScopedHistoricalStock.get(53)"),
       group: null,
       category: "Verified category",
     };
