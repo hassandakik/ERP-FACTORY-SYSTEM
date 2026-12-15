@@ -8,6 +8,10 @@ import { assertActiveCompanyAccess } from "../../security/companyAccessBoundary"
 import { allocateSupplierReturnRows } from "./erpSupplierReturnAllocation";
 import { ReturnError, quantity, candidates, type Row } from "./erpSupplierReturnCandidates";
 import { registerErpSupplierReturnCommitRoute } from "./erpSupplierReturnCommitRoutes";
+import {
+  parseSupplierReturnHistoryHeaders,
+  readSupplierReturnHistory,
+} from "../../services/supplier-returns/supplierReturnHistoryQuery";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -36,22 +40,6 @@ async function returnTablesReady(): Promise<boolean> {
   return (await tableExists("erp_supplier_return_batches")) && (await tableExists("erp_supplier_return_lines"));
 }
 
-async function readHistory(companyId: number) {
-  if (!(await returnTablesReady())) return [];
-  return resultRows<Row>(
-    await db.execute(sql`
-    SELECT b.id, b.return_date::text AS "returnDate", b.file_name AS "fileName",
-           b.reason, b.created_by_name AS "createdBy", b.created_at AS "createdAt",
-           b.total_quantity::text AS "totalQty", b.supplier_credit_usd::text AS "supplierCreditUsd",
-           b.inventory_reduction_usd::text AS "inventoryReductionUsd",
-           COUNT(l.id)::int AS "lineCount"
-      FROM erp_supplier_return_batches b
-      LEFT JOIN erp_supplier_return_lines l ON l.batch_id=b.id
-     WHERE b.company_id=${companyId}
-     GROUP BY b.id ORDER BY b.id DESC LIMIT 200
-  `)
-  );
-}
 export function registerErpSupplierReturnRoutes(app: Express) {
   const guards = [requireAuth, requireRole("Admin", "Developer")] as const;
   // Only suppliers linked to this company's already-offloaded ERP containers appear.
@@ -142,7 +130,10 @@ export function registerErpSupplierReturnRoutes(app: Express) {
   app.get("/api/erp/supplier-returns/history", ...guards, async (req, res) => {
     try {
       const { activeCompanyId } = await assertActiveCompanyAccess(req);
-      res.json({ rows: await readHistory(activeCompanyId) });
+      const header = parseSupplierReturnHistoryHeaders(req.query);
+      if (!header) return res.status(400).json({ message: "Invalid return history column filters" });
+      if (header.active || header.facet) res.set("Cache-Control", "private, no-store");
+      res.json(await readSupplierReturnHistory(activeCompanyId, header, await returnTablesReady()));
     } catch (error) {
       res.status(500).json({ message: (error as Error).message });
     }
