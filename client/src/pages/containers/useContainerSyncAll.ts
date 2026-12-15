@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ContainerSyncAllResponse } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { clientLog } from "@/lib/clientLog";
 
 export function useContainerSyncAll() {
   const { toast } = useToast();
@@ -38,7 +39,7 @@ export function useContainerSyncAll() {
         );
       toast({ title: "Sync Complete", description: parts.join(" ") });
       if (data?.errors?.length > 0) {
-        console.warn("[SyncAll] Errors:", data.errors);
+        clientLog.warn("[SyncAll] Errors:", data.errors);
       }
       if (data?.missingParentFreightAccount?.length > 0) {
         toast({

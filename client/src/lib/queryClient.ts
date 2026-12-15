@@ -31,6 +31,7 @@ import {
   fetchWithCsrfFactoryStep,
   fetchWithCsrfFallback,
 } from "./queryClientFetchWithCsrf";
+import { clientLog } from "@/lib/clientLog";
 
 declare global {
   interface Window {
@@ -174,7 +175,7 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
       } catch (error) {
         // Cache invalidation must not turn a successful server write into a
         // client failure or trigger a duplicate POST.
-        console.warn("[Company] Failed to refresh mutation cache.", error);
+        clientLog.warn("[Company] Failed to refresh mutation cache.", error);
       }
     };
 

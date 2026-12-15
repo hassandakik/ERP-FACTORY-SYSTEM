@@ -27,6 +27,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
 
 import { CurrencyProvider, useCurrencyContext } from "@/contexts/CurrencyContext";
 import { installFakeApi, respond } from "./fakeApi";
+import { clientLog } from "@/lib/clientLog";
 
 const n = (v: number, dp: number) =>
   v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -67,7 +68,7 @@ function setup({
 beforeEach(() => {
   localStorage.clear();
   apiRequest.mockClear();
-  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  vi.spyOn(clientLog, "warn").mockImplementation(() => undefined);
 });
 
 describe("CurrencyContext", () => {
@@ -233,7 +234,7 @@ describe("CurrencyContext", () => {
       expect(result.current.exchangeRate).toBeNull();
       expect(result.current.hasExchangeRate).toBe(false);
       await waitFor(() =>
-        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Missing company rate for USD/ZMW"))
+        expect(clientLog.warn).toHaveBeenCalledWith(expect.stringContaining("Missing company rate for USD/ZMW"))
       );
       expect(result.current.convertToUSD(250)).toBeNaN();
       expect(result.current.formatAmount(10, "ZMW")).toBe(`$ ${n(10, 0)}`);

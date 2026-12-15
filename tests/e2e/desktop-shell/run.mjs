@@ -21,6 +21,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { printLine, printError } from "../cliOutput.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -98,30 +99,30 @@ try {
 
     if (!existsSync(resultPath)) {
       failed = true;
-      console.error(`\n${scenario}: Electron produced no result (exit ${run.status}, signal ${run.signal}).`);
-      console.error(run.stderr?.split("\n").slice(-25).join("\n"));
+      printError(`\n${scenario}: Electron produced no result (exit ${run.status}, signal ${run.signal}).`);
+      printError(run.stderr?.split("\n").slice(-25).join("\n"));
       continue;
     }
 
     const result = JSON.parse(readFileSync(resultPath, "utf8"));
-    console.log(`\n${scenario}`);
+    printLine(`\n${scenario}`);
     for (const entry of result.checks) {
-      console.log(
+      printLine(
         `  ${entry.ok ? "ok  " : "FAIL"} ${entry.name}${entry.ok ? "" : ` -> ${JSON.stringify(entry.detail)}`}`
       );
     }
-    if (result.error) console.error(`  ERROR ${result.error}`);
+    if (result.error) printError(`  ERROR ${result.error}`);
     if (!result.ok || run.status !== 0) failed = true;
   }
 } catch (error) {
   failed = true;
-  console.error(String(error.stack || error));
+  printError(String(error.stack || error));
 } finally {
   rmSync(workDir, { recursive: true, force: true });
 }
 
 if (failed) {
-  console.error("\nDesktop shell launch verification FAILED.");
+  printError("\nDesktop shell launch verification FAILED.");
   process.exit(1);
 }
-console.log("\nDesktop shell launch verification passed.");
+printLine("\nDesktop shell launch verification passed.");

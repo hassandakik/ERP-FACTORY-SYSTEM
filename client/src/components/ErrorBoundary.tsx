@@ -1,6 +1,7 @@
 import { Component, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
+import { clientLog } from "@/lib/clientLog";
 
 interface Props {
   children: ReactNode;
@@ -77,11 +78,9 @@ export class ErrorBoundary extends Component<Props, State> {
     if (error instanceof Error) {
       normalized = error;
     } else {
-      const errorLike =
-        error && typeof error === "object" ? (error as { message?: unknown; stack?: unknown }) : null;
+      const errorLike = error && typeof error === "object" ? (error as { message?: unknown; stack?: unknown }) : null;
       const message = typeof errorLike?.message === "string" ? errorLike.message : "";
-      const stackFirstLine =
-        typeof errorLike?.stack === "string" ? errorLike.stack.split("\n")[0] ?? "" : "";
+      const stackFirstLine = typeof errorLike?.stack === "string" ? (errorLike.stack.split("\n")[0] ?? "") : "";
       normalized = new Error(message || stackFirstLine || String(error) || "Unknown error");
     }
     return { hasError: true, error: normalized, isChunkError: isChunk };
@@ -100,7 +99,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown, info: { componentStack: string }) {
-    console.error("[ErrorBoundary] Uncaught error:", error, info.componentStack);
+    clientLog.error("[ErrorBoundary] Uncaught error:", error, info.componentStack);
 
     if (isChunkLoadError(error)) {
       // In development, Vite HMR handles reconnection — never auto-reload here.

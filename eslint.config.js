@@ -190,6 +190,12 @@ export default tseslint.config(
       // Type escapes are forbidden outright; scripts/audit-type-escapes.mjs
       // holds the same rule over files ESLint ignores.
       "@typescript-eslint/no-explicit-any": "error",
+      // Logging goes through a sink: server/lib/logger.ts on the server,
+      // server/runtime/runtimeConsole.mjs for the preloaded runtime modules,
+      // client/src/lib/clientLog.ts in the browser. Command-line entrypoints
+      // print through server/lib/cliOutput.ts or tests/e2e/cliOutput.mjs.
+      // Only those sinks (and repository scripts, which are CLIs) use console.
+      "no-console": "error",
 
       // ── Deliberately disabled, with a reason per rule ──────────────────────
       // unused-imports/no-unused-vars below replaces the base rule to avoid duplicate reports.
@@ -200,9 +206,6 @@ export default tseslint.config(
       // Non-null assertions are an established idiom across the codebase and a
       // separate, large migration lane. Not enabled to avoid a 1k+ violation sweep.
       "@typescript-eslint/no-non-null-assertion": "off",
-      // Client code logs to console in offline/debug paths; routing those
-      // through a client logger is a separate instrumentation migration.
-      "no-console": "off",
 
       "unused-imports/no-unused-imports": "error",
       "unused-imports/no-unused-vars": [
@@ -400,6 +403,17 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // The log sinks named at the no-console rule above.
+    files: ["server/lib/logger.ts", "server/runtime/runtimeConsole.mjs", "client/src/lib/clientLog.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
+    // Repository scripts are command-line programs whose console output is
+    // their interface.
+    files: ["scripts/**/*.mjs"],
+    rules: { "no-console": "off" },
   },
   {
     // Repository scripts (gates, migrations, repairs) and the tests' plain Node

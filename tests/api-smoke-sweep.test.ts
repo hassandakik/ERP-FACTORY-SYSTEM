@@ -30,6 +30,7 @@ import { readRatchet, writeRatchet } from "../scripts/lib/ratchets.mjs";
 import * as authStorage from "../server/storage/auth";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import type { SerializedRouteManifest } from "./helpers/routeManifest";
+import { printError } from "../server/lib/cliOutput";
 
 const TEST_PREFIX = "sweeptest";
 const MANIFEST_PATH = path.join(process.cwd(), "config/route-manifest.json");
@@ -371,7 +372,7 @@ describe("API smoke sweep", () => {
     // suite environment-sensitive for no safety gain - the invariant that
     // actually protects a split is "no unexpected 5xx", asserted above.
     if (stale.length > 0) {
-      console.warn(
+      printError(
         `[api-smoke-sweep] ${stale.length} baselined endpoint(s) now pass and can be removed ` +
           `from the api-smoke-baseline section of config/ratchets.json:\n  ${stale.join("\n  ")}`
       );

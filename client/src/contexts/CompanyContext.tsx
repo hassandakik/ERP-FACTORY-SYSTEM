@@ -11,6 +11,7 @@ import { useCompanySessionFollower } from "@/hooks/useCompanySessionFollower";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
 import { useCompanySelectionState, type Company, type CompanySelectionOptions } from "./useCompanySelectionState";
+import { clientLog } from "@/lib/clientLog";
 export type { Company, CompanySelectionOptions } from "./useCompanySelectionState";
 
 interface CompanyContextType {
@@ -70,7 +71,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
 
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       void selectCompany(target, { offline: true }).catch((error: unknown) => {
-        console.error("[Company] Failed to activate the offline company selection.", error);
+        clientLog.error("[Company] Failed to activate the offline company selection.", error);
         scheduleInitialSyncRetry();
       });
       return;
@@ -111,11 +112,11 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        console.error("[Company] Failed to synchronize the initial company selection; retrying.");
+        clientLog.error("[Company] Failed to synchronize the initial company selection; retrying.");
         scheduleInitialSyncRetry();
       })
       .catch((error: unknown) => {
-        console.error("[Company] Initial company synchronization failed; retrying.", error);
+        clientLog.error("[Company] Initial company synchronization failed; retrying.", error);
         scheduleInitialSyncRetry();
       });
   }, [
@@ -200,7 +201,15 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const error = companyAssignmentsError instanceof Error ? companyAssignmentsError : null;
   // 329 files consume this context; publish a new object only when a field changes.
   const value = useMemo<CompanyContextType>(
-    () => ({ selectedCompany, companies, isLoading: contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany }),
+    () => ({
+      selectedCompany,
+      companies,
+      isLoading: contextIsLoading,
+      isCheckingCompanySession,
+      isSyncingCompany,
+      error,
+      selectCompany,
+    }),
     [selectedCompany, companies, contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany]
   );
 

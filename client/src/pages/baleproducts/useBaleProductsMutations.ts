@@ -5,6 +5,7 @@ import type { FactoryBaleProduct } from "@shared/schema";
 import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { API } from "@/lib/api/endpoints";
+import { clientLog } from "@/lib/clientLog";
 
 export function useBaleProductsMutations({
   activeProducts,
@@ -264,7 +265,7 @@ export function useBaleProductsMutations({
       });
       toast({ title: `Order sheet downloaded — ${priceHeader}` });
     } catch (err) {
-      console.error("Export failed", err);
+      clientLog.error("Export failed", err);
       toast({ title: "Export failed", variant: "destructive" });
     }
   };
@@ -278,7 +279,7 @@ export function useBaleProductsMutations({
       await downloadNoPriceBaleOrderSheet({ products: activeProducts, categoryMap });
       toast({ title: "Order sheet (no prices) downloaded" });
     } catch (err) {
-      console.error("Export failed", err);
+      clientLog.error("Export failed", err);
       toast({ title: "Export failed", variant: "destructive" });
     }
   };

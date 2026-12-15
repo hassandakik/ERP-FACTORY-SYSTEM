@@ -12,6 +12,7 @@ import { StockTransferSidebars } from "./StockTransferSidebars";
 import { StockTransferTotals } from "./StockTransferTotals";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { clientLog } from "@/lib/clientLog";
 
 /** The POS "From" location: a select when the cashier works at several locations. */
 function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
@@ -207,7 +208,7 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
           className={model.isPOS ? "pos-transfer-panel" : undefined}
           onSubmit={voidAsync(
             stockTransferForm.handleSubmit(submitReportingFailuresOnce(onStockTransferSubmit), (errors) => {
-              console.error("Stock Transfer Form Validation Errors:", errors);
+              clientLog.error("Stock Transfer Form Validation Errors:", errors);
               toast({
                 title: "Form Validation Error",
                 description:

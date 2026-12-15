@@ -21,6 +21,7 @@ vi.mock("../server/edge/voucherPosting", () => ({
 }));
 
 import { pool } from "../server/db";
+import { printedLines } from "./helpers/printedLines";
 import { readPhase8OperatorConfig, runPhase8OperatorApply } from "../server/edge/stagedVoucherOperatorApply";
 import { getDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
 
@@ -166,8 +167,8 @@ describe("phase 8 operator CLI", () => {
     const client = { release: vi.fn(), query: vi.fn(async () => ({ rows: [] })) };
     const fakePool = { connect: vi.fn(async () => client), end: vi.fn(async () => undefined) };
     const realDb = await import("../server/db");
-    const out = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const argv = process.argv;
     const exitCode = process.exitCode;
     try {
@@ -179,13 +180,15 @@ describe("phase 8 operator CLI", () => {
       return {
         fakePool,
         exitCode: process.exitCode,
-        log: out.mock.calls.map((call) => call.map(String).join(" ")),
-        error: err.mock.calls.map((call) => call.map(String).join(" ")),
+        log: printedLines(out.mock.calls),
+        error: printedLines(err.mock.calls),
       };
     } finally {
       process.argv = argv;
       process.exitCode = exitCode;
       vi.doUnmock("../server/db");
+      out.mockRestore();
+      err.mockRestore();
     }
   }
 

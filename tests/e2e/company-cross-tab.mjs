@@ -11,6 +11,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import puppeteer from "puppeteer";
 import pg from "pg";
+import { printLine, printError } from "./cliOutput.mjs";
 
 const baseUrl = process.env.ERP_E2E_BASE_URL || "http://127.0.0.1:5000";
 const timeoutMs = Number(process.env.ERP_E2E_TIMEOUT_MS || 45_000);
@@ -54,11 +55,11 @@ async function record(name, fn) {
   try {
     const detail = await fn();
     report.cases.push({ name, result: "passed", detail: detail ?? null });
-    console.log("PASS " + name);
+    printLine("PASS " + name);
   } catch (error) {
     report.cases.push({ name, result: "failed" });
     report.failures.push({ name, error: String(error?.stack || error) });
-    console.error("FAIL " + name + ": " + String(error?.stack || error));
+    printError("FAIL " + name + ": " + String(error?.stack || error));
     throw error;
   }
 }
@@ -306,7 +307,7 @@ try {
   await a.screenshot({ path: `${reportDir}/tab-a-after-switch.png` });
 } catch (error) {
   process.exitCode = 1;
-  console.error(String(error?.stack || error));
+  printError(String(error?.stack || error));
   for (const [name, page] of [
     ["a", a],
     ["b", b],
@@ -321,7 +322,7 @@ try {
         appShell: document.documentElement.dataset.appShell || null,
       }))
       .catch((failure) => ({ error: String(failure) }));
-    console.error("TAB " + name + " DIAGNOSTIC " + JSON.stringify(diagnostic));
+    printError("TAB " + name + " DIAGNOSTIC " + JSON.stringify(diagnostic));
     await page.screenshot({ path: `${reportDir}/failed-tab-${name}.png` }).catch(() => undefined);
   }
 } finally {
@@ -331,7 +332,7 @@ try {
   await pool.end();
 }
 if (report.failures.length) process.exitCode = 1;
-console.log(
+printLine(
   "PHASE6 SUMMARY " +
     JSON.stringify({
       passed: report.cases.filter((entry) => entry.result === "passed").length,

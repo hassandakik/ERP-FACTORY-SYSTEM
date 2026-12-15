@@ -4,6 +4,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
 import { preview } from "vite";
+import { printLine } from "./cliOutput.mjs";
 
 const output = path.resolve(
   process.env.UI_UNIFICATION_BROWSER_OUTPUT ?? "artifacts/ux-regression-browser/ui-unification"
@@ -358,7 +359,7 @@ try {
         for (const scenario of scenarios) {
           const result = await runScenario(browser, baseUrl, scenario, viewport, theme);
           results.push(result);
-          console.log(JSON.stringify(result));
+          printLine(JSON.stringify(result));
         }
       }
     }

@@ -6,6 +6,7 @@ import "./runtimeObservability.mjs";
 import "./runtimeLifecycleGuard.mjs";
 import { Server } from "node:http";
 import process from "node:process";
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 
 const mb = (bytes) => Math.round(bytes / 1024 / 1024);
 const parsePositiveInt = (value, fallback) => {
@@ -61,7 +62,7 @@ function sampleMemory(trigger = "interval") {
   }
 
   if (pressureState.level !== "normal") {
-    console.warn(
+    runtimeConsole.warn(
       JSON.stringify({
         timestamp: new Date().toISOString(),
         level: pressureState.level === "critical" ? "ERROR" : "WARN",
@@ -87,7 +88,7 @@ function sampleMemory(trigger = "interval") {
   }
 
   if (pressureState.hardSamples >= HARD_SAMPLES_BEFORE_EXIT) {
-    console.error(
+    runtimeConsole.error(
       JSON.stringify({
         timestamp: new Date().toISOString(),
         level: "FATAL",
@@ -103,7 +104,7 @@ function sampleMemory(trigger = "interval") {
     if (typeof shutdown === "function") {
       shutdown("memory-hard-limit", 1, null);
     } else {
-      console.error(
+      runtimeConsole.error(
         JSON.stringify({
           timestamp: new Date().toISOString(),
           level: "FATAL",
@@ -279,7 +280,7 @@ Server.prototype.emit = function patchedEmit(event, ...args) {
 const timer = setInterval(() => sampleMemory("interval"), SAMPLE_INTERVAL_MS);
 timer.unref();
 sampleMemory("startup");
-console.log(
+runtimeConsole.log(
   JSON.stringify({
     timestamp: new Date().toISOString(),
     level: "INFO",

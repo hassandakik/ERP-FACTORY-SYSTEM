@@ -6,6 +6,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { DataToolsStockItem, LocationInventoryRow, SilentProdItemRow, SilentProdType } from "./types";
 import { SilentProductionDialogSectionContent } from "./SilentProductionDialogSectionContent";
 import { voidAsync } from "@/lib/voidAsync";
+import { clientLog } from "@/lib/clientLog";
 
 /** Manual-entry mode of the silent production dialog; the dialog owns the state. */
 export interface SilentProductionManualEntryProps {
@@ -99,7 +100,7 @@ export function SilentProductionDialogSection({
               const data = await res.json();
               setSilentProdDone(data.applied || validItems.length);
             } catch (error: unknown) {
-              console.error("Silent production error:", error);
+              clientLog.error("Silent production error:", error);
             } finally {
               setSilentProdApplying(false);
             }

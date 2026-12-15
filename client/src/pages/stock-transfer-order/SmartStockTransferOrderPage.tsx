@@ -6,6 +6,7 @@ import type { SmartPreviewOrderItem } from "@/components/stock-transfer/smartTra
 import BaseStockTransferOrder from "./StockTransferOrder.tsx";
 import { confirmAction } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { clientLog } from "@/lib/clientLog";
 
 const SOURCE_STORAGE_KEY = "stockTransferOrder_selectedLocations";
 const DRAFT_KEY = "stockTransferOrder_autosave_draft";
@@ -71,7 +72,7 @@ export default function SmartStockTransferOrderPage() {
         feedbackSessionId = typeof feedback?.sessionId === "string" ? feedback.sessionId : null;
       }
     } catch (error) {
-      console.warn("[SmartTransferFeedback] Import tracking failed; continuing with the order import.", error);
+      clientLog.warn("[SmartTransferFeedback] Import tracking failed; continuing with the order import.", error);
     }
 
     localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));

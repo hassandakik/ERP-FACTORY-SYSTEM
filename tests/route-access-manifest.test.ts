@@ -38,6 +38,7 @@ import {
   serializeManifest,
   verifyManifestAgainstStack,
 } from "./helpers/routeAccessVerification";
+import { printLine } from "../server/lib/cliOutput";
 
 const MANIFEST_PATH = path.join(process.cwd(), "config/route-access-manifest.json");
 const shouldUpdate = process.env.UPDATE_ROUTE_ACCESS_MANIFEST === "1";
@@ -58,7 +59,7 @@ beforeAll(async () => {
   if (shouldUpdate) {
     const refreshed = refreshManifest(readManifest(), stack);
     fs.writeFileSync(MANIFEST_PATH, serializeManifest(refreshed.manifest));
-    console.log(
+    printLine(
       `route access manifest refreshed: ${refreshed.added.length} added, ${refreshed.removed.length} removed.` +
         (refreshed.added.length ? `\nReview the new rules:\n  ${refreshed.added.join("\n  ")}` : "")
     );

@@ -30,7 +30,7 @@ async function loginAsTestUser() {
   const switchRes = await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
 
   if (switchRes.status !== 200) {
-    console.warn("Switch company response:", switchRes.status, switchRes.body);
+    throw new Error(`Switch company failed: ${switchRes.status} ${JSON.stringify(switchRes.body)}`);
   }
 }
 

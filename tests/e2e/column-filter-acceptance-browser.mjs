@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import puppeteer from "puppeteer";
 import { preview } from "vite";
+import { printLine } from "./cliOutput.mjs";
 
 const inventory = [
   {
@@ -260,7 +261,7 @@ try {
           }
           assert.deepEqual(errors, []);
           passed++;
-          console.log("PASS shared ExcelDataTable pilot " + viewport.width + "x" + viewport.height);
+          printLine("PASS shared ExcelDataTable pilot " + viewport.width + "x" + viewport.height);
           continue;
         }
         await page.goto(base + "/stock-otw", { waitUntil: "domcontentloaded" });
@@ -277,13 +278,13 @@ try {
         if (restricted) assert.equal(await page.$(sel("combined-items-desktop-value")), null);
         assert.deepEqual(errors, []);
         passed++;
-        console.log("PASS Combined Inventory " + viewport.width + "x" + viewport.height + " restricted=" + restricted);
+        printLine("PASS Combined Inventory " + viewport.width + "x" + viewport.height + " restricted=" + restricted);
       } finally {
         await context.close();
       }
     }
     assert.equal(passed, 9);
-    console.log("CHROMIUM " + passed + "/9 passed");
+    printLine("CHROMIUM " + passed + "/9 passed");
   } finally {
     await browser.close();
   }

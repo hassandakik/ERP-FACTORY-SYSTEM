@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { printedLines } from "./helpers/printedLines";
 
 const store = vi.hoisted(() => ({
   apply: vi.fn(),
@@ -203,8 +204,8 @@ describe("phase9OperatorApply CLI", () => {
       end: vi.fn(async () => undefined),
     };
     const realDb = await import("../server/db");
-    const out = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const argv = process.argv;
     const exitCode = process.exitCode;
     try {
@@ -216,8 +217,8 @@ describe("phase9OperatorApply CLI", () => {
       return {
         fakePool,
         exitCode: process.exitCode,
-        log: out.mock.calls.map((call) => call.map(String).join(" ")),
-        error: err.mock.calls.map((call) => call.map(String).join(" ")),
+        log: printedLines(out.mock.calls),
+        error: printedLines(err.mock.calls),
       };
     } finally {
       process.argv = argv;
@@ -262,7 +263,7 @@ describe("phase9OperatorApply CLI", () => {
       throw conflict;
     });
     const run = await runCli(["apply", "pressing"]);
-    expect(run.error).toEqual([`PHASE9_OPERATOR_REFUSED ${messages[0]} [object Object]`]);
+    expect(run.error).toEqual([`PHASE9_OPERATOR_REFUSED ${messages[0]} { sequence: 4 }`]);
     expect(run.exitCode).toBe(1);
   });
 

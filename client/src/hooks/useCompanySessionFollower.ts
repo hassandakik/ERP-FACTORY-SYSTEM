@@ -5,6 +5,7 @@ import { subscribeToCompanySessionChanges, type CompanySessionSignal } from "@/l
 import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
 import { queryClient } from "@/lib/queryClient";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
+import { clientLog } from "@/lib/clientLog";
 
 // Machine-readable diagnostics, not user-facing copy. Keep them out of Error
 // literal arguments so the UI translation audit treats them as identifiers.
@@ -118,7 +119,7 @@ export function useCompanySessionFollower({
               reconcile(attempt + 1);
             }, 2000);
           } else if (!rerunRequested) {
-            console.error("[Company] Could not verify the shared company session.", error);
+            clientLog.error("[Company] Could not verify the shared company session.", error);
           }
         })
         .finally(() => {
