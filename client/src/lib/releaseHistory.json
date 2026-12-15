@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.3.3",
+    "date": "2026-12-15",
+    "changes": [
+      "Show the container number and Container Offload for linked receipts in Stock Movement."
+    ]
+  },
+  {
     "version": "3.3.2",
     "date": "2026-12-15",
     "changes": [

@@ -69,21 +69,21 @@ export async function readPostedStockMovements(
          AND BOOL_OR(e.source_type = 'intercompany-periodic-stock-hold' AND e.quantity_delta < 0)
          AND SUM(e.quantity_delta) = 0 AND SUM(e.value_delta) = 0
     ),
-    lines(day, reference, kind, voucher_id, po_id, qty, cost, selling) AS (
-      SELECT v.movement_day, v.voucher_number, COALESCE(v.voucher_type, 'Sales'), v.id, NULL::int,
+    lines(day, container_number, reference, kind, voucher_id, po_id, qty, cost, selling) AS (
+      SELECT v.movement_day, NULL::text, v.voucher_number, COALESCE(v.voucher_type, 'Sales'), v.id, NULL::int,
              -i.quantity, -SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_cost, i.quantity * i.cost_price, 0)),
              COALESCE(i.total_sales, i.quantity * i.selling_price, 0)
         FROM sales_items i JOIN posted_vouchers v ON v.id = i.voucher_id
         JOIN scope l ON l.id = v.location_id, p WHERE i.stock_item_id = p.item
       UNION ALL
-      SELECT COALESCE(c.offload_date, o.offloaded_at::date), c.container_number, 'Container Offload',
+      SELECT COALESCE(c.offload_date, o.offloaded_at::date), NULL::text, c.container_number, 'Container Offload',
              NULL::int, NULL::int, i.quantity,
              SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_value, i.quantity * i.rate, 0)), NULL::numeric
         FROM container_offload_items i JOIN container_offloads o ON o.id = i.offload_id
         JOIN containers c ON c.id = o.container_id JOIN scope l ON l.id = o.location_id, p
        WHERE c.company_id = p.cid AND c.deleted_at IS NULL AND NOT o.optional AND i.stock_item_id = p.item
       UNION ALL
-      SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int, direction.qty,
+      SELECT v.movement_day, NULL::text, v.voucher_number, v.voucher_type, v.id, NULL::int, direction.qty,
              SIGN(direction.qty) * ABS(COALESCE(i.value_moved, i.total_amount, i.quantity * i.rate, 0)), NULL::numeric
         FROM stock_adjustment_items i JOIN stock_adjustment_vouchers a ON a.id = i.adjustment_id
         JOIN posted_vouchers v ON v.id = a.voucher_id JOIN scope l ON l.id = a.location_id
@@ -93,14 +93,14 @@ export async function readPostedStockMovements(
           ELSE i.quantity END AS qty) direction, p
        WHERE i.stock_item_id = p.item
       UNION ALL
-      SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int,
+      SELECT v.movement_day, NULL::text, v.voucher_number, v.voucher_type, v.id, NULL::int,
              i.quantity * CASE WHEN v.voucher_type = 'Credit Note' THEN 1 ELSE -1 END,
              ABS(COALESCE(i.value_moved, i.quantity * i.inventory_cost, 0)) *
                CASE WHEN v.voucher_type = 'Credit Note' THEN 1 ELSE -1 END, NULL::numeric
         FROM credit_note_items i JOIN posted_vouchers v ON v.id = i.voucher_id
         JOIN scope l ON l.id = i.location_id, p WHERE i.stock_item_id = p.item
       UNION ALL
-      SELECT v.movement_day, v.voucher_number,
+      SELECT v.movement_day, NULL::text, v.voucher_number,
              CASE WHEN target.id IS NULL THEN 'Stock Transfer Out' ELSE 'Stock Transfer In' END,
              v.id, NULL::int,
              i.quantity * CASE WHEN target.id IS NULL THEN -1 ELSE 1 END,
@@ -112,20 +112,28 @@ export async function readPostedStockMovements(
         LEFT JOIN scope target ON target.id = t.destination_location_id, p
        WHERE i.stock_item_id = p.item AND (source.id IS NULL) <> (target.id IS NULL)
       UNION ALL
-      SELECT e.movement_date, e.source_number, e.source_type, NULL::int, NULL::int,
+      SELECT e.movement_date, NULLIF(TRIM(a.source_reference), ''), e.source_number,
+             CASE WHEN r.id IS NOT NULL THEN 'Container Offload' ELSE e.source_type END, NULL::int, NULL::int,
              COALESCE(e.quantity_delta, 0), e.value_delta, NULL::numeric
         FROM dated_evidence e
+        LEFT JOIN intercompany_destination_receipts r
+          ON e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original')
+          AND r.id::text = e.source_id AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+        LEFT JOIN intercompany_audit_events a
+          ON a.event_key = 'ic-destination-stock-received:' || r.id
+          AND a.event_type = 'intercompany-destination-stock-received' AND a.relationship_id = r.relationship_id
+          AND a.payload->>'destinationCompanyId' = r.destination_company_id::text
         LEFT JOIN canceled_receipt_evidence c
           ON c.source_id = e.source_id AND c.location_id = e.location_id AND c.movement_date = e.movement_date
           AND e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
                                 'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
        WHERE c.source_id IS NULL
     )
-    SELECT day::text, reference, kind, voucher_id, po_id, qty::text, cost::text, selling::text
+    SELECT day::text, COALESCE(container_number, reference) AS reference, kind, voucher_id, po_id, qty::text, cost::text, selling::text
       FROM lines, p
      WHERE (p.since IS NULL OR day >= p.since)
        AND (p.until IS NULL OR CASE WHEN p.exclusive THEN day < p.until ELSE day <= p.until END)
-     ORDER BY day, voucher_id NULLS FIRST, reference, qty, cost
+     ORDER BY day, voucher_id NULLS FIRST, lines.reference, qty, cost
   `);
   return (result.rows as unknown as PostedLine[]).map(asMovement);
 }

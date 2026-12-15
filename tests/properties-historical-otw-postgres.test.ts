@@ -600,7 +600,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           expect(updated[0]).toMatchObject({quantity:receivedStock.quantity,totalValue:(Number(expectedCost)+25).toFixed(2)});
           for (const loc of [locationId, null]) {
             expect(await readReport(loc)).toEqual([expect.objectContaining({
-              particulars: "IC-RECEIPT-SETTLEMENT-" + replacement.receiptId,
+              particulars: w.tag+"HIST", vchType: "Container Offload",
               inwardQty: expectedQty, inwardValue: Number(expectedCost) + 25, outwardQty: 0,
             })]);
           }
