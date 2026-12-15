@@ -27,14 +27,17 @@ import { RefreshCw, Loader2 } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 
-/** The name with every match highlighted as its replacement text. */
+/**
+ * The name with every match highlighted as its replacement text. `regex` must
+ * be a fresh global pattern (buildRegex makes one per call): exec advances its
+ * lastIndex.
+ */
 function renderReplacementPreview(name: string, regex: RegExp | null, replaceWith: string) {
   if (!regex) return name;
   const parts: (string | React.JSX.Element)[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
-  const r = new RegExp(regex.source, regex.flags);
-  while ((match = r.exec(name)) !== null) {
+  while ((match = regex.exec(name)) !== null) {
     if (match.index > lastIndex) {
       parts.push(name.slice(lastIndex, match.index));
     }
@@ -45,7 +48,7 @@ function renderReplacementPreview(name: string, regex: RegExp | null, replaceWit
     );
     lastIndex = match.index + match[0].length;
     if (match[0].length === 0) {
-      r.lastIndex++;
+      regex.lastIndex++;
     }
   }
   if (lastIndex < name.length) {
