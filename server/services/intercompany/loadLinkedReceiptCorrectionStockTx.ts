@@ -39,7 +39,12 @@ export async function loadLinkedReceiptCorrectionStockTx(
   const ownerRows = rows<Owner>(await tx.execute(sql`
     SELECT r.trade_id AS "tradeId", r.location_id AS "locationId",
       r.posting_date::text AS "postingDate", a.created_at::text AS "auditAt",
-      a.payload->>'stockEvidenceVersion' AS "evidenceVersion", a.payload->'stockEvidence' AS evidence
+      a.payload->>'stockEvidenceVersion' AS "evidenceVersion", COALESCE((SELECT replay.payload->'stockEvidence' FROM public.intercompany_audit_events replay
+        WHERE replay.event_key='ic-original-cost-replay:'||r.id::text
+          AND replay.event_type='intercompany-original-cost-replay'
+          AND replay.relationship_id=r.relationship_id AND replay.source_company_id=t.source_company_id
+          AND replay.payload->>'destinationCompanyId'=r.destination_company_id::text
+          AND replay.payload->>'tradeId'=r.trade_id::text), a.payload->'stockEvidence') AS evidence
     FROM public.intercompany_destination_receipts r
     JOIN public.intercompany_trades t ON t.id = r.trade_id
       AND t.destination_company_id = r.destination_company_id
