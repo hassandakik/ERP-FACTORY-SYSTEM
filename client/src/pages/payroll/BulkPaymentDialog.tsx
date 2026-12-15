@@ -69,28 +69,13 @@ export function BulkPaymentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="border rounded-md p-4 mb-4 bg-muted/30 max-h-60 overflow-y-auto">
-          <h4 className="font-semibold mb-3">Payment Summary</h4>
-          <div className="space-y-2">
-            {selectedPayments.map((payment) => {
-              const worker = workerStaff.find((w) => w.id === payment.workerId);
-              return (
-                <div key={payment.workerId} className="flex justify-between text-sm">
-                  <span>
-                    {worker?.firstName} {worker?.lastName} ({worker?.code})
-                  </span>
-                  <span className="font-mono">
-                    {formatTransactionAmount(amountFor(payment).toFixed(2), displayCurrency)}
-                  </span>
-                </div>
-              );
-            })}
-            <div className="pt-2 border-t mt-3 flex justify-between font-semibold">
-              <span>Total</span>
-              <span className="font-mono">{formatTransactionAmount(displayTotal, displayCurrency)}</span>
-            </div>
-          </div>
-        </div>
+        <BulkPaymentSummary
+          selectedPayments={selectedPayments}
+          workerStaff={workerStaff}
+          amountFor={amountFor}
+          displayTotal={displayTotal}
+          displayCurrency={displayCurrency}
+        />
 
         <Form {...form}>
           <form
@@ -108,54 +93,11 @@ export function BulkPaymentDialog({
                 An approved exchange rate is required for the native salaries on this payment date.
               </p>
             )}
-            <FormField
-              control={form.control}
-              name="paymentAccountType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Payment From</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-bulk-account-type">
-                        <SelectValue placeholder="Select account type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="bank">Bank Account</SelectItem>
-                      <SelectItem value="cash">Cash Account</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="paymentAccountId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
-                  <UnifiedAccountPicker
-                    options={(form.watch("paymentAccountType") === "cash"
-                      ? cashAccounts
-                      : (bankAccounts ?? [])
-                    ).flatMap((account) =>
-                      account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
-                    )}
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder={
-                      bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
-                        ? "Loading bank accounts..."
-                        : "Select account"
-                    }
-                    disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
-                    testId="select-bulk-account"
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+            <BulkPaymentAccountFields
+              form={form}
+              cashAccounts={cashAccounts}
+              bankAccounts={bankAccounts}
+              bankAccountsLoading={bankAccountsLoading}
             />
 
             <FormField
@@ -207,5 +149,103 @@ export function BulkPaymentDialog({
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BulkPaymentAccountFields({
+  form,
+  cashAccounts,
+  bankAccounts,
+  bankAccountsLoading,
+}: Pick<BulkPaymentDialogProps, "form" | "cashAccounts" | "bankAccounts" | "bankAccountsLoading">) {
+  return (
+    <>
+      <FormField
+        control={form.control}
+        name="paymentAccountType"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Payment From</FormLabel>
+            <Select onValueChange={field.onChange} value={field.value}>
+              <FormControl>
+                <SelectTrigger data-testid="select-bulk-account-type">
+                  <SelectValue placeholder="Select account type" />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                <SelectItem value="bank">Bank Account</SelectItem>
+                <SelectItem value="cash">Cash Account</SelectItem>
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="paymentAccountId"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
+            <UnifiedAccountPicker
+              options={(form.watch("paymentAccountType") === "cash" ? cashAccounts : (bankAccounts ?? [])).flatMap(
+                (account) => (account.name?.trim() ? [{ value: String(account.id), name: account.name }] : [])
+              )}
+              value={field.value}
+              onChange={field.onChange}
+              placeholder={
+                bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
+                  ? "Loading bank accounts..."
+                  : "Select account"
+              }
+              disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
+              testId="select-bulk-account"
+            />
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </>
+  );
+}
+
+function BulkPaymentSummary({
+  selectedPayments,
+  workerStaff,
+  amountFor,
+  displayTotal,
+  displayCurrency,
+}: {
+  selectedPayments: SelectedWorkerPayment[];
+  workerStaff: Employee[];
+  amountFor: (payment: SelectedWorkerPayment) => Decimal;
+  displayTotal: number;
+  displayCurrency: string;
+}) {
+  const { formatTransactionAmount } = useCurrencyContext();
+  return (
+    <div className="border rounded-md p-4 mb-4 bg-muted/30 max-h-60 overflow-y-auto">
+      <h4 className="font-semibold mb-3">Payment Summary</h4>
+      <div className="space-y-2">
+        {selectedPayments.map((payment) => {
+          const worker = workerStaff.find((w) => w.id === payment.workerId);
+          return (
+            <div key={payment.workerId} className="flex justify-between text-sm">
+              <span>
+                {worker?.firstName} {worker?.lastName} ({worker?.code})
+              </span>
+              <span className="font-mono">
+                {formatTransactionAmount(amountFor(payment).toFixed(2), displayCurrency)}
+              </span>
+            </div>
+          );
+        })}
+        <div className="pt-2 border-t mt-3 flex justify-between font-semibold">
+          <span>Total</span>
+          <span className="font-mono">{formatTransactionAmount(displayTotal, displayCurrency)}</span>
+        </div>
+      </div>
+    </div>
   );
 }

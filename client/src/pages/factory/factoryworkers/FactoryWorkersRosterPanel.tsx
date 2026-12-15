@@ -22,6 +22,11 @@ import { FactoryWorkersRosterPanelSection } from "./FactoryWorkersRosterPanelSec
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 
+type RosterActionsMenuProps = Pick<
+  ReturnType<typeof useFactoryWorkersRosterPanelState>,
+  "showCategories" | "onOpenCategories" | "toast" | "canChangeExistingRecords" | "fileInputRef" | "importLoading"
+>;
+
 export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
   const {
     activeFilterCount,
@@ -129,48 +134,14 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
             onClear={clearAllFilters}
           />
           <input ref={fileInputRef} type="file" accept=".xlsx,.csv" hidden onChange={voidAsync(handleImportFile)} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-10" data-testid="button-actions-menu">
-                Actions <ChevronDown className="ms-2 h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              {showCategories && onOpenCategories && (
-                <DropdownMenuItem onClick={onOpenCategories} data-testid="button-open-worker-categories">
-                  <Layers className="h-4 w-4" />
-                  Categories
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                onClick={voidAsync(async () => {
-                  try {
-                    await downloadFromUrl("/api/factory/workers/template.xlsx", { fileName: "workers-template.xlsx" });
-                  } catch (error) {
-                    toast({
-                      title: "Export failed",
-                      description: error instanceof Error ? error.message : "Please try again.",
-                      variant: "destructive",
-                    });
-                  }
-                })}
-                data-testid="button-download-template"
-              >
-                <Download className="h-4 w-4" />
-                Template
-              </DropdownMenuItem>
-              {canChangeExistingRecords && (
-                <DropdownMenuItem
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={importLoading}
-                  data-testid="button-import-workers"
-                >
-                  <Upload className="h-4 w-4" />
-                  {importLoading ? "Importing..." : "Import Excel"}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <WorkerRosterActionsMenu
+            showCategories={showCategories}
+            onOpenCategories={onOpenCategories}
+            toast={toast}
+            canChangeExistingRecords={canChangeExistingRecords}
+            fileInputRef={fileInputRef}
+            importLoading={importLoading}
+          />
         </PeopleRosterToolbar>
 
         {filtersOpen && (
@@ -241,5 +212,59 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
         </div>
       </TabsContent>
     </>
+  );
+}
+
+function WorkerRosterActionsMenu({
+  showCategories,
+  onOpenCategories,
+  toast,
+  canChangeExistingRecords,
+  fileInputRef,
+  importLoading,
+}: RosterActionsMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="h-10" data-testid="button-actions-menu">
+          Actions <ChevronDown className="ms-2 h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {showCategories && onOpenCategories && (
+          <DropdownMenuItem onClick={onOpenCategories} data-testid="button-open-worker-categories">
+            <Layers className="h-4 w-4" />
+            Categories
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={voidAsync(async () => {
+            try {
+              await downloadFromUrl("/api/factory/workers/template.xlsx", { fileName: "workers-template.xlsx" });
+            } catch (error) {
+              toast({
+                title: "Export failed",
+                description: error instanceof Error ? error.message : "Please try again.",
+                variant: "destructive",
+              });
+            }
+          })}
+          data-testid="button-download-template"
+        >
+          <Download className="h-4 w-4" />
+          Template
+        </DropdownMenuItem>
+        {canChangeExistingRecords && (
+          <DropdownMenuItem
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importLoading}
+            data-testid="button-import-workers"
+          >
+            <Upload className="h-4 w-4" />
+            {importLoading ? "Importing..." : "Import Excel"}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

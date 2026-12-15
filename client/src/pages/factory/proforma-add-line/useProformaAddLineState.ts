@@ -49,6 +49,24 @@ interface Proforma {
   lines: ProformaLine[];
 }
 
+function buildBaleWeightMap(baleProducts: BaleProductWeight[]) {
+  const m = new Map<string, string>();
+  baleProducts.forEach((p) => {
+    if (p.articleCode && p.weightPerBaleKg && parseFloat(p.weightPerBaleKg) > 0) {
+      m.set(p.articleCode, p.weightPerBaleKg);
+    }
+  });
+  return m;
+}
+
+function stockGroupFilterOptions(allItems: StockItem[]) {
+  const s = new Set<string>();
+  allItems.forEach((it) => {
+    if (it.stockGroup?.name) s.add(it.stockGroup.name);
+  });
+  return ["all", ...Array.from(s).sort()];
+}
+
 export function useProformaAddLineState() {
   const { proformaId } = useParams<{ proformaId: string }>();
   const [, navigate] = useLocation();
@@ -103,15 +121,7 @@ export function useProformaAddLineState() {
       data.map((p) => ({ articleCode: p.articleCode || p.code || "", weightPerBaleKg: p.weightPerBaleKg ?? null })),
   });
 
-  const baleWeightMap = useMemo(() => {
-    const m = new Map<string, string>();
-    baleProducts.forEach((p) => {
-      if (p.articleCode && p.weightPerBaleKg && parseFloat(p.weightPerBaleKg) > 0) {
-        m.set(p.articleCode, p.weightPerBaleKg);
-      }
-    });
-    return m;
-  }, [baleProducts]);
+  const baleWeightMap = useMemo(() => buildBaleWeightMap(baleProducts), [baleProducts]);
 
   const getEffectiveWeight = (item: StockItem): string | null => {
     if (item.weightPerBaleKg && parseFloat(item.weightPerBaleKg) > 0) return item.weightPerBaleKg;
@@ -133,13 +143,7 @@ export function useProformaAddLineState() {
     return s;
   }, [proforma]);
 
-  const groups = useMemo(() => {
-    const s = new Set<string>();
-    allItems.forEach((it) => {
-      if (it.stockGroup?.name) s.add(it.stockGroup.name);
-    });
-    return ["all", ...Array.from(s).sort()];
-  }, [allItems]);
+  const groups = useMemo(() => stockGroupFilterOptions(allItems), [allItems]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

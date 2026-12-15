@@ -5,6 +5,14 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryPendingInvoiceVerifyData } from "./useFactoryPendingInvoiceVerifyData";
 import { API } from "@/lib/api/endpoints";
 
+function repricedBalesDescription(data: { updated?: number; repriced?: number; skippedPosted?: number } | undefined) {
+  const updated = data?.updated ?? data?.repriced ?? 0;
+  return (
+    `${updated} bale(s) updated` +
+    (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : "")
+  );
+}
+
 export function useFactoryPendingInvoiceVerifyMutations({
   addChargeMutation,
   chargeAmount,
@@ -178,13 +186,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       return res.json();
     },
     onSuccess: (data) => {
-      const updated = data?.updated ?? data?.repriced ?? 0;
-      toast({
-        title: "Production Prices Applied",
-        description:
-          `${updated} bale(s) updated` +
-          (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
-      });
+      toast({ title: "Production Prices Applied", description: repricedBalesDescription(data) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {
@@ -199,13 +201,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       return res.json();
     },
     onSuccess: (data) => {
-      const updated = data?.updated ?? data?.repriced ?? 0;
-      toast({
-        title: "Selling Prices Applied",
-        description:
-          `${updated} bale(s) updated` +
-          (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
-      });
+      toast({ title: "Selling Prices Applied", description: repricedBalesDescription(data) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {

@@ -1,4 +1,4 @@
-import { Trash2, X, Tag, Plus, Folder, Pencil, Check } from "lucide-react";
+import { Tag, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import {
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useSupplierCategoriesData } from "./useSupplierCategoriesData";
 import { labelled } from "../shared/factoryA11yProps";
+import { SupplierCategoryRow } from "./SupplierCategoryRow";
 
 const categoryTrigger = (id: number) => ({
   className: "h-7 w-40 text-xs",
@@ -76,10 +77,6 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
     setNewCatName,
     wrapAdminAction,
     AdminDialog,
-    editingId,
-    setEditingId,
-    editingName,
-    setEditingName,
     deletingId,
     setDeletingId,
     recordChanges,
@@ -87,7 +84,6 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
     categories,
     fullSuppliers,
     createMutation,
-    renameMutation,
     deleteMutation,
     assignMutation,
   } = supplierCategoriesData;
@@ -149,76 +145,12 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                 <label className="text-sm font-medium">Categories</label>
                 <div className="border rounded-md divide-y">
                   {categories.map((cat) => (
-                    <div key={cat.id} className="flex items-center gap-2 px-3 py-2">
-                      <Folder className="h-4 w-4 text-muted-foreground shrink-0" />
-                      {editingId === cat.id ? (
-                        <Input
-                          autoFocus
-                          value={editingName}
-                          onChange={(e) => setEditingName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && editingName.trim())
-                              wrapAdminAction(
-                                () => renameMutation.mutate({ id: cat.id, name: editingName }),
-                                "Rename Category"
-                              );
-                            if (e.key === "Escape") setEditingId(null);
-                          }}
-                          className="h-7 text-sm flex-1"
-                          {...labelled("Rename", `input-rename-category-${cat.id}`)}
-                        />
-                      ) : (
-                        <span className="flex-1 text-sm font-medium">{cat.name}</span>
-                      )}
-                      <span className="text-xs text-muted-foreground shrink-0">
-                        {supplierCountForCat(cat.id)} supplier{supplierCountForCat(cat.id) !== 1 ? "s" : ""}
-                      </span>
-                      {editingId === cat.id ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              if (editingName.trim())
-                                wrapAdminAction(
-                                  () => renameMutation.mutate({ id: cat.id, name: editingName }),
-                                  "Rename Category"
-                                );
-                            }}
-                            {...labelled("Save", `button-save-rename-${cat.id}`)}
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button size="sm" variant="ghost" aria-label="Cancel" onClick={() => setEditingId(null)}>
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
-                        </>
-                      ) : (
-                        recordChanges.allowed && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setEditingId(cat.id);
-                                setEditingName(cat.name);
-                              }}
-                              {...labelled("Rename", `button-rename-category-${cat.id}`)}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setDeletingId(cat.id)}
-                              {...labelled("Delete", `button-delete-category-${cat.id}`)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          </>
-                        )
-                      )}
-                    </div>
+                    <SupplierCategoryRow
+                      key={cat.id}
+                      cat={cat}
+                      data={supplierCategoriesData}
+                      supplierCount={supplierCountForCat(cat.id)}
+                    />
                   ))}
                 </div>
               </div>

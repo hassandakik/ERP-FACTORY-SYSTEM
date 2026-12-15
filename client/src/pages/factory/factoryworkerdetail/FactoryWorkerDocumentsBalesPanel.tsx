@@ -39,7 +39,6 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
   const {
     bales,
     balesLoading,
-    deleteDocMutation,
     docInputRef,
     docsLoading,
     documents,
@@ -47,9 +46,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
     formatDate,
     handleDocUpload,
     setEndDate,
-    setPendingDeleteDocId,
     setStartDate,
-    setViewingDoc,
     showBales,
     showDocuments,
     startDate,
@@ -115,72 +112,9 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
             <Card>
               <CardContent className="p-0">
                 <div className="divide-y">
-                  {documents.map((doc) => {
-                    const isImage = doc.fileType?.startsWith("image/");
-                    const isPdf = doc.fileType === "application/pdf";
-                    const Icon = isImage ? FileImage : isPdf ? FileText : File;
-                    const sizeKb = doc.fileSize ? (doc.fileSize / 1024).toFixed(1) : null;
-                    const uploadDate = doc.uploadedAt ? formatDate(doc.uploadedAt) : "—";
-                    return (
-                      <div key={doc.id} className="flex items-center gap-3 p-3" data-testid={`row-doc-${doc.id}`}>
-                        <div className="shrink-0 text-muted-foreground">
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate" data-testid={`text-doc-name-${doc.id}`}>
-                            {doc.originalName}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {uploadDate}
-                            {sizeKb ? ` · ${sizeKb} KB` : ""}
-                          </p>
-                        </div>
-                        <div className="flex gap-1 shrink-0">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (isImage) {
-                                setViewingDoc(doc);
-                              } else {
-                                window.open(doc.fileUrl, "_blank");
-                              }
-                            }}
-                            data-testid={`button-view-doc-${doc.id}`}
-                          >
-                            <Eye className="h-3.5 w-3.5 me-1.5" />
-                            View
-                          </Button>
-                          <Button
-                            aria-label="Download"
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => {
-                              const a = document.createElement("a");
-                              a.href = doc.fileUrl;
-                              a.download = doc.originalName;
-                              a.click();
-                            }}
-                            data-testid={`button-download-doc-${doc.id}`}
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                          </Button>
-                          {canChangeExistingRecords && (
-                            <Button
-                              aria-label="Delete"
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setPendingDeleteDocId(doc.id)}
-                              disabled={deleteDocMutation.isPending}
-                              data-testid={`button-delete-doc-${doc.id}`}
-                            >
-                              <Trash2 className="h-4 w-4 text-muted-foreground" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {documents.map((doc) => (
+                    <WorkerDocumentRow key={doc.id} doc={doc} model={model} />
+                  ))}
                 </div>
               </CardContent>
             </Card>
@@ -285,5 +219,75 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
         </TabsContent>
       )}
     </>
+  );
+}
+
+type WorkerDocument = NonNullable<FactoryWorkerDetailModelProps["model"]["documents"]>[number];
+
+function WorkerDocumentRow({ doc, model }: FactoryWorkerDetailModelProps & { doc: WorkerDocument }) {
+  const { canChangeExistingRecords, deleteDocMutation, formatDate, setPendingDeleteDocId, setViewingDoc } = model;
+  const isImage = doc.fileType?.startsWith("image/");
+  const isPdf = doc.fileType === "application/pdf";
+  const Icon = isImage ? FileImage : isPdf ? FileText : File;
+  const sizeKb = doc.fileSize ? (doc.fileSize / 1024).toFixed(1) : null;
+  const uploadDate = doc.uploadedAt ? formatDate(doc.uploadedAt) : "—";
+  return (
+    <div className="flex items-center gap-3 p-3" data-testid={`row-doc-${doc.id}`}>
+      <div className="shrink-0 text-muted-foreground">
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium truncate" data-testid={`text-doc-name-${doc.id}`}>
+          {doc.originalName}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {uploadDate}
+          {sizeKb ? ` · ${sizeKb} KB` : ""}
+        </p>
+      </div>
+      <div className="flex gap-1 shrink-0">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            if (isImage) {
+              setViewingDoc(doc);
+            } else {
+              window.open(doc.fileUrl, "_blank");
+            }
+          }}
+          data-testid={`button-view-doc-${doc.id}`}
+        >
+          <Eye className="h-3.5 w-3.5 me-1.5" />
+          View
+        </Button>
+        <Button
+          aria-label="Download"
+          size="icon"
+          variant="ghost"
+          onClick={() => {
+            const a = document.createElement("a");
+            a.href = doc.fileUrl;
+            a.download = doc.originalName;
+            a.click();
+          }}
+          data-testid={`button-download-doc-${doc.id}`}
+        >
+          <Download className="h-3.5 w-3.5" />
+        </Button>
+        {canChangeExistingRecords && (
+          <Button
+            aria-label="Delete"
+            size="icon"
+            variant="ghost"
+            onClick={() => setPendingDeleteDocId(doc.id)}
+            disabled={deleteDocMutation.isPending}
+            data-testid={`button-delete-doc-${doc.id}`}
+          >
+            <Trash2 className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 // Extracted from ./ScannedBalesPanel.tsx to keep that module under the source-size cap.
 import { useEffect } from "react";
-import { Download, Package, ScanLine, ShieldOff, Upload } from "lucide-react";
+import { Download, Package, ScanLine, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
@@ -8,6 +8,11 @@ import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoad
 import { BaleGroupCard, type BaleScanAudit } from "./BaleGroupCard";
 import { voidAsync } from "@/lib/voidAsync";
 import { useIgnoreProformaApproval } from "./useIgnoreProformaApproval";
+import {
+  IgnoreProformaApprovalNotes,
+  IgnoreProformaApprovalRequests,
+  IgnoreProformaButton,
+} from "./IgnoreProformaControls";
 
 const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
@@ -46,45 +51,13 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
 
         <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:items-center">
           {model.canChangeExistingRecords && (
-            <Button
-              type="button"
-              size="sm"
-              variant={model.ignoreProforma ? "default" : "outline"}
-              onClick={() => {
-                if (model.ignoreProforma || allowed) model.toggleIgnoreProforma();
-                else approvalAction.mutate({ action: "request" });
-              }}
-              disabled={
-                ((!state || approval.isError) && !model.ignoreProforma) ||
-                approvalAction.isPending ||
-                (pending && !allowed)
-              }
-              aria-pressed={model.ignoreProforma}
-              className={
-                model.ignoreProforma
-                  ? "min-w-0 bg-amber-500 px-2 text-white hover:bg-amber-600 sm:px-3"
-                  : "min-w-0 px-2 text-muted-foreground sm:px-3"
-              }
-              title={
-                model.ignoreProforma
-                  ? model.tr("ignoreProformaOnTitle")
-                  : allowed
-                    ? model.tr("ignoreProformaOffTitle")
-                    : model.tr("ignoreApprovalRequired")
-              }
-              data-testid="button-ignore-proforma"
-            >
-              <ShieldOff className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
-              <span className="hidden truncate min-[360px]:inline">
-                {model.ignoreProforma
-                  ? model.tr("ignoreOn")
-                  : pending && !allowed
-                    ? model.tr("ignoreApprovalPending")
-                    : allowed
-                      ? model.tr("ignoreProforma")
-                      : model.tr("ignoreApprovalRequired")}
-              </span>
-            </Button>
+            <IgnoreProformaButton
+              model={model}
+              approval={approval}
+              approvalAction={approvalAction}
+              allowed={allowed}
+              pending={pending}
+            />
           )}
 
           {model.canChangeExistingRecords && (
@@ -125,75 +98,10 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
       </div>
 
       {state?.canReview && state.pending.length > 0 && (
-        <div
-          className="mb-3 space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3"
-          data-testid="ignore-proforma-approval-requests"
-        >
-          <p className="text-sm font-semibold">{model.tr("ignoreApprovalReview")}</p>
-          {state.pending.map((row) => (
-            <div key={row.id} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 break-words text-sm">{row.requestedByUsername}</span>
-              <Button
-                size="sm"
-                disabled={approvalAction.isPending}
-                onClick={() => approvalAction.mutate({ action: "approve", requestId: row.id })}
-              >
-                {model.tr("ignoreApprove")}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={approvalAction.isPending}
-                onClick={() => approvalAction.mutate({ action: "reject", requestId: row.id })}
-              >
-                {model.tr("ignoreReject")}
-              </Button>
-            </div>
-          ))}
-        </div>
+        <IgnoreProformaApprovalRequests model={model} state={state} approvalAction={approvalAction} />
       )}
-      {model.canChangeExistingRecords && approval.isError && (
-        <p className="mb-2 text-xs text-muted-foreground">{model.tr("ignoreApprovalUnavailable")}</p>
-      )}
-      {state?.status === "rejected" && !state.allowed && (
-        <p className="mb-2 text-xs text-muted-foreground">{model.tr("ignoreApprovalRejected")}</p>
-      )}
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <ScanLine className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            ref={model.scannerRef}
-            value={model.scanCode}
-            onChange={(e) => model.setScanCode(e.target.value)}
-            onKeyDown={model.handleScan}
-            {...placeholderLabel(model.tr("scanPlaceholder"))}
-            disabled={
-              !model.canChangeExistingRecords ||
-              !model.orderId ||
-              !model.orderDetail ||
-              !model.selectedLocationId ||
-              model.addBaleMutation.isPending
-            }
-            title={model.changeDisabledReason ?? undefined}
-            className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
-            autoFocus
-            data-testid="input-scan-code"
-          />
-        </div>
-        <MobileBarcodeScanner
-          onScan={model.submitScannedCode}
-          requireStableRescan
-          feedback={model.cameraScanFeedback}
-          disabled={
-            !model.canChangeExistingRecords ||
-            !model.orderId ||
-            !model.orderDetail ||
-            !model.selectedLocationId ||
-            model.addBaleMutation.isPending
-          }
-          className="h-14 w-14 shrink-0"
-        />
-      </div>
+      <IgnoreProformaApprovalNotes model={model} approval={approval} />
+      <ScanInputRow model={model} />
     </div>
   );
 }
@@ -257,6 +165,47 @@ export function BaleGroups({
           onRemove={model.setBaleToDelete}
         />
       ))}
+    </div>
+  );
+}
+
+function ScanInputRow({ model }: { model: FactoryContainerLoadingScanModel }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative min-w-0 flex-1">
+        <ScanLine className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={model.scannerRef}
+          value={model.scanCode}
+          onChange={(e) => model.setScanCode(e.target.value)}
+          onKeyDown={model.handleScan}
+          {...placeholderLabel(model.tr("scanPlaceholder"))}
+          disabled={
+            !model.canChangeExistingRecords ||
+            !model.orderId ||
+            !model.orderDetail ||
+            !model.selectedLocationId ||
+            model.addBaleMutation.isPending
+          }
+          title={model.changeDisabledReason ?? undefined}
+          className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
+          autoFocus
+          data-testid="input-scan-code"
+        />
+      </div>
+      <MobileBarcodeScanner
+        onScan={model.submitScannedCode}
+        requireStableRescan
+        feedback={model.cameraScanFeedback}
+        disabled={
+          !model.canChangeExistingRecords ||
+          !model.orderId ||
+          !model.orderDetail ||
+          !model.selectedLocationId ||
+          model.addBaleMutation.isPending
+        }
+        className="h-14 w-14 shrink-0"
+      />
     </div>
   );
 }

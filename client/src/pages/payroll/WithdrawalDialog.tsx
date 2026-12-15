@@ -94,32 +94,11 @@ export function WithdrawalDialog({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="paymentAccountId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
-                  <UnifiedAccountPicker
-                    options={(form.watch("paymentAccountType") === "cash"
-                      ? cashAccounts
-                      : (bankAccounts ?? [])
-                    ).flatMap((account) =>
-                      account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
-                    )}
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder={
-                      bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
-                        ? "Loading bank accounts..."
-                        : "Select account"
-                    }
-                    disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
-                    testId="select-withdrawal-account"
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+            <WithdrawalAccountField
+              form={form}
+              cashAccounts={cashAccounts}
+              bankAccounts={bankAccounts}
+              bankAccountsLoading={bankAccountsLoading}
             />
 
             <FormField
@@ -167,5 +146,39 @@ export function WithdrawalDialog({
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function WithdrawalAccountField({
+  form,
+  cashAccounts,
+  bankAccounts,
+  bankAccountsLoading,
+}: Pick<WithdrawalDialogProps, "form" | "cashAccounts" | "bankAccounts" | "bankAccountsLoading">) {
+  return (
+    <FormField
+      control={form.control}
+      name="paymentAccountId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
+          <UnifiedAccountPicker
+            options={(form.watch("paymentAccountType") === "cash" ? cashAccounts : (bankAccounts ?? [])).flatMap(
+              (account) => (account.name?.trim() ? [{ value: String(account.id), name: account.name }] : [])
+            )}
+            value={field.value}
+            onChange={field.onChange}
+            placeholder={
+              bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
+                ? "Loading bank accounts..."
+                : "Select account"
+            }
+            disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
+            testId="select-withdrawal-account"
+          />
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

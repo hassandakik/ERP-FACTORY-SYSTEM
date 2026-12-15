@@ -188,52 +188,58 @@ export default function EditProformaV5Drawer(props: Props) {
           <EditProformaV5LinesTable m={m} />
 
           {/* Footer */}
-          <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card/90 px-4 py-3 shadow-sm sm:mx-5">
-            <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-              <span>
-                <span className="font-semibold text-foreground">{m.filledLines}</span> line
-                {m.filledLines !== 1 ? "s" : ""} visible
-              </span>
-              <span>
-                <span className="font-semibold text-foreground">{m.totalQty}</span> visible bales
-              </span>
-              {m.totalKg > 0 && (
-                <span>
-                  <span className="font-semibold text-foreground">
-                    {formatNumber(m.totalKg, { maximumFractionDigits: 1 })}
-                  </span>{" "}
-                  kg
-                </span>
-              )}
-              {m.warningCount > 0 && (
-                <span className="flex items-center gap-1 text-destructive">
-                  <AlertTriangle className="h-3 w-3" />
-                  {m.warningCount} product{m.warningCount !== 1 ? "s" : ""} with shortage
-                </span>
-              )}
-              <span className="text-[11px] text-muted-foreground/60">Ctrl/⌘+S to save</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={m.onClose} data-testid="button-edit-v5-cancel">
-                Cancel
-              </Button>
-              <Button
-                onClick={() => m.saveMutation.mutate()}
-                disabled={m.saveMutation.isPending || !m.proformaName.trim()}
-                data-testid="button-edit-v5-save"
-                className="bg-violet-600 text-white hover:bg-violet-700"
-              >
-                {m.saveMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-2" />
-                ) : (
-                  <Save className="h-4 w-4 me-2" />
-                )}
-                Save
-              </Button>
-            </div>
-          </div>
+          <EditProformaV5Footer m={m} />
         </>
       )}
+    </div>
+  );
+}
+
+function EditProformaV5Footer({ m }: { m: ReturnType<typeof useEditProformaV5DrawerModel> }) {
+  return (
+    <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card/90 px-4 py-3 shadow-sm sm:mx-5">
+      <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+        <span>
+          <span className="font-semibold text-foreground">{m.filledLines}</span> line
+          {m.filledLines !== 1 ? "s" : ""} visible
+        </span>
+        <span>
+          <span className="font-semibold text-foreground">{m.totalQty}</span> visible bales
+        </span>
+        {m.totalKg > 0 && (
+          <span>
+            <span className="font-semibold text-foreground">
+              {formatNumber(m.totalKg, { maximumFractionDigits: 1 })}
+            </span>{" "}
+            kg
+          </span>
+        )}
+        {m.warningCount > 0 && (
+          <span className="flex items-center gap-1 text-destructive">
+            <AlertTriangle className="h-3 w-3" />
+            {m.warningCount} product{m.warningCount !== 1 ? "s" : ""} with shortage
+          </span>
+        )}
+        <span className="text-[11px] text-muted-foreground/60">Ctrl/⌘+S to save</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button variant="outline" onClick={m.onClose} data-testid="button-edit-v5-cancel">
+          Cancel
+        </Button>
+        <Button
+          onClick={() => m.saveMutation.mutate()}
+          disabled={m.saveMutation.isPending || !m.proformaName.trim()}
+          data-testid="button-edit-v5-save"
+          className="bg-violet-600 text-white hover:bg-violet-700"
+        >
+          {m.saveMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin me-2" />
+          ) : (
+            <Save className="h-4 w-4 me-2" />
+          )}
+          Save
+        </Button>
+      </div>
     </div>
   );
 }

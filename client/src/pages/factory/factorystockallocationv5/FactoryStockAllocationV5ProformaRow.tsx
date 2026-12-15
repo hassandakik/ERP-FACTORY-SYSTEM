@@ -13,6 +13,8 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 import type { ContainerDetail } from "@/pages/factory/factorystockallocationv5/types";
 import { voidAsync } from "@/lib/voidAsync";
 
+type AllocationModel = ReturnType<typeof useFactoryStockAllocationV5Model>;
+
 export function FactoryStockAllocationV5ProformaRow({
   isFirstFocused,
   model,
@@ -125,41 +127,7 @@ export function FactoryStockAllocationV5ProformaRow({
           {activeContainers.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {activeContainers.map((c) => (
-                <div
-                  key={c.orderId}
-                  className="flex items-center gap-1.5 bg-background border rounded-md px-2 py-1 text-xs"
-                  data-testid={`detail-v5-container-${c.orderId}`}
-                >
-                  <Container className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className="font-medium">{c.containerName}</span>
-                  <Badge variant="outline" className="text-[11px] h-4 px-1">
-                    {STATUS_LABELS[c.status] ?? c.status}
-                  </Badge>
-                  <span className="text-muted-foreground tabular-nums">
-                    {c.loadedQty}/{c.expectedQty}
-                    {c.remainingQty > 0 && <span className="text-warning-soft-foreground ms-1">-{c.remainingQty}</span>}
-                    {c.remainingQty === 0 && c.expectedQty > 0 && (
-                      <span className="text-success-soft-foreground ms-1">✓</span>
-                    )}
-                  </span>
-                  {recordChanges.allowed && (c.status === "DRAFT" || c.status === "LOADING") && (
-                    <button
-                      type="button"
-                      title={`Cancel ${c.containerName}`}
-                      data-testid={`button-v5-cancel-container-${c.orderId}`}
-                      onClick={() => {
-                        model.setCancelDialog({
-                          orderId: c.orderId,
-                          containerName: c.containerName,
-                          status: c.status as "DRAFT" | "LOADING",
-                        });
-                      }}
-                      className="ms-0.5 text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+                <OpenContainerChip key={c.orderId} c={c} model={model} recordChanges={recordChanges} />
               ))}
             </div>
           ) : (
@@ -168,5 +136,50 @@ export function FactoryStockAllocationV5ProformaRow({
         </div>
       </td>
     </tr>
+  );
+}
+
+function OpenContainerChip({
+  c,
+  model,
+  recordChanges,
+}: {
+  c: ContainerDetail;
+  model: AllocationModel;
+  recordChanges: ExistingRecordChangeAccess;
+}) {
+  return (
+    <div
+      className="flex items-center gap-1.5 bg-background border rounded-md px-2 py-1 text-xs"
+      data-testid={`detail-v5-container-${c.orderId}`}
+    >
+      <Container className="h-3 w-3 text-muted-foreground shrink-0" />
+      <span className="font-medium">{c.containerName}</span>
+      <Badge variant="outline" className="text-[11px] h-4 px-1">
+        {STATUS_LABELS[c.status] ?? c.status}
+      </Badge>
+      <span className="text-muted-foreground tabular-nums">
+        {c.loadedQty}/{c.expectedQty}
+        {c.remainingQty > 0 && <span className="text-warning-soft-foreground ms-1">-{c.remainingQty}</span>}
+        {c.remainingQty === 0 && c.expectedQty > 0 && <span className="text-success-soft-foreground ms-1">✓</span>}
+      </span>
+      {recordChanges.allowed && (c.status === "DRAFT" || c.status === "LOADING") && (
+        <button
+          type="button"
+          title={`Cancel ${c.containerName}`}
+          data-testid={`button-v5-cancel-container-${c.orderId}`}
+          onClick={() => {
+            model.setCancelDialog({
+              orderId: c.orderId,
+              containerName: c.containerName,
+              status: c.status as "DRAFT" | "LOADING",
+            });
+          }}
+          className="ms-0.5 text-muted-foreground hover:text-destructive transition-colors"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
+    </div>
   );
 }

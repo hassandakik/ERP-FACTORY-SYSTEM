@@ -6,6 +6,30 @@ import type { PayrollGroup, PreviewWorkerRow } from "./types";
 import { useFactoryPayrollState } from "./useFactoryPayrollState";
 import { API } from "@/lib/api/endpoints";
 
+type PayrollRecord = PayrollGroup["records"][number];
+
+function groupPayrollsByPeriod(payrolls: PayrollRecord[] | undefined): PayrollGroup[] {
+  const map = new Map<string, PayrollGroup>();
+  for (const p of payrolls || []) {
+    const key = `${p.periodStart}|${p.periodEnd}`;
+    let group = map.get(key);
+    if (!group) {
+      group = { key, periodStart: p.periodStart, periodEnd: p.periodEnd, records: [] };
+      map.set(key, group);
+    }
+    group.records.push(p);
+  }
+  return Array.from(map.values());
+}
+
+function toNumericOverrides(overrides: Record<number, string>): Record<string, number> {
+  const numeric: Record<string, number> = {};
+  for (const [wid, amt] of Object.entries(overrides)) {
+    numeric[wid] = parseFloat(amt) || 0;
+  }
+  return numeric;
+}
+
 export function useFactoryPayrollDataModel() {
   const factoryPayrollState = useFactoryPayrollState();
   const {
@@ -88,19 +112,7 @@ export function useFactoryPayrollDataModel() {
   } = factoryPayrollState;
 
   // Group payrolls by period
-  const payrollGroups = useMemo((): PayrollGroup[] => {
-    const map = new Map<string, PayrollGroup>();
-    for (const p of payrolls || []) {
-      const key = `${p.periodStart}|${p.periodEnd}`;
-      let group = map.get(key);
-      if (!group) {
-        group = { key, periodStart: p.periodStart, periodEnd: p.periodEnd, records: [] };
-        map.set(key, group);
-      }
-      group.records.push(p);
-    }
-    return Array.from(map.values());
-  }, [payrolls]);
+  const payrollGroups = useMemo((): PayrollGroup[] => groupPayrollsByPeriod(payrolls), [payrolls]);
 
   const toggleGroup = (key: string) => {
     setExpandedGroups((prev) => {
@@ -155,14 +167,8 @@ export function useFactoryPayrollDataModel() {
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       // Convert advanceOverrides to numeric values keyed by workerId string
-      const numericOverrides: Record<string, number> = {};
-      for (const [wid, amt] of Object.entries(advanceOverrides)) {
-        numericOverrides[wid] = parseFloat(amt) || 0;
-      }
-      const numericTransportOverrides: Record<string, number> = {};
-      for (const [wid, amt] of Object.entries(transportOverrides)) {
-        numericTransportOverrides[wid] = parseFloat(amt) || 0;
-      }
+      const numericOverrides = toNumericOverrides(advanceOverrides);
+      const numericTransportOverrides = toNumericOverrides(transportOverrides);
       const body: Record<string, unknown> = {
         periodStart: runForm.periodStart,
         periodEnd: runForm.periodEnd,

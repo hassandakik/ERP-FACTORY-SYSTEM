@@ -35,6 +35,31 @@ type WalletResponse = {
   factorySuppliers?: Choice[];
 };
 
+type ReversalHistory = {
+  migrationRequired: boolean;
+  conversions: Array<{
+    id: number;
+    date: string;
+    usdAmount: string;
+    eurAmount: string;
+    rate: string;
+    actor: string | null;
+    reversed: boolean;
+    hasLaterSettlement: boolean;
+  }>;
+};
+
+async function fetchWalletConversions(active: Wallet | undefined): Promise<ReversalHistory> {
+  const res = await fetch(
+    "/api/factory/fx-agent-wallets/" + defined(active, "active FX wallet").wallet.id + "/conversions",
+    {
+      credentials: "include",
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 type WalletWrite = { path: string; body: Record<string, unknown> };
 
 export const fmt = (v: string | number) =>
@@ -93,31 +118,10 @@ export function useFactoryFxAgentWalletCardState({
         .slice(0, 100),
     [data?.candidates, accountSearch, scopeAccountId]
   );
-  const { data: reversalHistory } = useQuery<{
-    migrationRequired: boolean;
-    conversions: Array<{
-      id: number;
-      date: string;
-      usdAmount: string;
-      eurAmount: string;
-      rate: string;
-      actor: string | null;
-      reversed: boolean;
-      hasLaterSettlement: boolean;
-    }>;
-  }>({
+  const { data: reversalHistory } = useQuery<ReversalHistory>({
     queryKey: ["/api/factory/fx-agent-wallets", active?.wallet.id, "conversions"],
     enabled: Boolean(active) && open,
-    queryFn: async () => {
-      const res = await fetch(
-        "/api/factory/fx-agent-wallets/" + defined(active, "active FX wallet").wallet.id + "/conversions",
-        {
-          credentials: "include",
-        }
-      );
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
+    queryFn: () => fetchWalletConversions(active),
   });
   const [reversalReason, setReversalReason] = useState("");
   const write = useMutation({

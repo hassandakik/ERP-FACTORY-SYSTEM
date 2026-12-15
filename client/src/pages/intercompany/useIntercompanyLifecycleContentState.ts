@@ -12,6 +12,18 @@ import { useToast } from "@/hooks/use-toast";
 import { API, newKey, dateNow, load } from "./useIntercompanyLifecycleContentStateHelpers";
 export { newKey } from "./useIntercompanyLifecycleContentStateHelpers";
 
+function refreshIntercompanyQueries(companyId: number, physicalContainerId: number | undefined) {
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
+  void queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+  if (physicalContainerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
+  void queryClient.invalidateQueries({
+    queryKey: companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
+  });
+}
+
 export function useIntercompanyLifecycleContentState({
   physicalContainerId,
   embedded = false,
@@ -89,18 +101,7 @@ export function useIntercompanyLifecycleContentState({
     const matching = query.data.trades.find((row) => row.physicalContainerId === physicalContainerId);
     setSelectedTradeId(matching?.tradeId ?? null);
   }, [physicalContainerId, query.data]);
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
-    void queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
-    if (physicalContainerId)
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
-    void queryClient.invalidateQueries({
-      queryKey: companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
-    });
-    void queryClient.invalidateQueries({
-      queryKey: companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
-    });
-  };
+  const refresh = () => refreshIntercompanyQueries(companyId, physicalContainerId);
   const receive = useMutation({
     mutationFn: async () => {
       if (!trade) throw new Error("Select a linked container");

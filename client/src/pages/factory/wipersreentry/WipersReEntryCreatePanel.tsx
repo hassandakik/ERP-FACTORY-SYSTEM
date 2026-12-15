@@ -181,80 +181,111 @@ export function WipersReEntryCreatePanel({
 
       {/* Results section */}
       {createdBales && createdBales.length > 0 && (
-        <Card className="border-primary/30">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2 text-primary">
-              <Tag className="h-4 w-4" />
-              Bales Created Successfully
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="rounded-md border px-4 py-3">
-                <p className="text-xs text-muted-foreground mb-1">Bales Created</p>
-                <p className="text-2xl font-bold font-mono" data-testid="text-result-qty">
-                  {createdBales.length}
-                </p>
-              </div>
-              <div className="rounded-md border px-4 py-3">
-                <p className="text-xs text-muted-foreground mb-1">Entry Date</p>
-                <p className="text-lg font-semibold" data-testid="text-result-date">
-                  {entryDate}
-                </p>
-              </div>
-              <div className="rounded-md border px-4 py-3">
-                <p className="text-xs text-muted-foreground mb-1">Total Weight</p>
-                <p className="text-lg font-bold font-mono" data-testid="text-result-weight">
-                  {formatLabelNum(createdBales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0))} kg
-                </p>
-              </div>
-            </div>
-
-            {/* Print buttons */}
-            <LabelPrintSettings />
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={voidAsync(() => handlePrint("A4"))} variant="outline" data-testid="button-print-a4">
-                <Printer className="h-4 w-4 me-2" />
-                Print A4
-              </Button>
-              <Button
-                onClick={voidAsync(() => handlePrint("sticker"))}
-                variant="outline"
-                data-testid="button-print-sticker"
-              >
-                <Printer className="h-4 w-4 me-2" />
-                Print Sticker
-              </Button>
-              <Button onClick={voidAsync(() => handlePrint("A5"))} variant="outline" data-testid="button-print-a5">
-                <Printer className="h-4 w-4 me-2" />
-                Print A5
-              </Button>
-              <Button onClick={voidAsync(handlePrintAll)} data-testid="button-print-all">
-                <Printer className="h-4 w-4 me-2" />
-                Print All Formats
-              </Button>
-              <ExportButton
-                kind="excel"
-                variant="outline"
-                onClick={voidAsync(exportCsv)}
-                data-testid="button-export-csv"
-              />
-            </div>
-
-            {/* Preview of first few labels */}
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Generated References</p>
-              <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
-                {createdBales.map((b) => (
-                  <Badge key={b.id} variant="secondary" className="font-mono text-xs" data-testid={`badge-ref-${b.id}`}>
-                    {b.referenceNumber}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <CreatedBalesCard
+          createdBales={createdBales}
+          entryDate={entryDate}
+          handlePrint={handlePrint}
+          handlePrintAll={handlePrintAll}
+          exportCsv={exportCsv}
+        />
       )}
     </div>
+  );
+}
+
+function CreatedBalesCard({
+  createdBales,
+  entryDate,
+  handlePrint,
+  handlePrintAll,
+  exportCsv,
+}: {
+  createdBales: CreatedBale[];
+  entryDate: string;
+  handlePrint: (format: "A4" | "A5" | "sticker") => Promise<void>;
+  handlePrintAll: () => Promise<void>;
+  exportCsv: () => Promise<void>;
+}) {
+  return (
+    <Card className="border-primary/30">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base flex items-center gap-2 text-primary">
+          <Tag className="h-4 w-4" />
+          Bales Created Successfully
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="rounded-md border px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">Bales Created</p>
+            <p className="text-2xl font-bold font-mono" data-testid="text-result-qty">
+              {createdBales.length}
+            </p>
+          </div>
+          <div className="rounded-md border px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">Entry Date</p>
+            <p className="text-lg font-semibold" data-testid="text-result-date">
+              {entryDate}
+            </p>
+          </div>
+          <div className="rounded-md border px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">Total Weight</p>
+            <p className="text-lg font-bold font-mono" data-testid="text-result-weight">
+              {formatLabelNum(createdBales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0))} kg
+            </p>
+          </div>
+        </div>
+
+        {/* Print buttons */}
+        <CreatedBalesPrintActions handlePrint={handlePrint} handlePrintAll={handlePrintAll} exportCsv={exportCsv} />
+
+        {/* Preview of first few labels */}
+        <div>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Generated References</p>
+          <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
+            {createdBales.map((b) => (
+              <Badge key={b.id} variant="secondary" className="font-mono text-xs" data-testid={`badge-ref-${b.id}`}>
+                {b.referenceNumber}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CreatedBalesPrintActions({
+  handlePrint,
+  handlePrintAll,
+  exportCsv,
+}: {
+  handlePrint: (format: "A4" | "A5" | "sticker") => Promise<void>;
+  handlePrintAll: () => Promise<void>;
+  exportCsv: () => Promise<void>;
+}) {
+  return (
+    <>
+      <LabelPrintSettings />
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={voidAsync(() => handlePrint("A4"))} variant="outline" data-testid="button-print-a4">
+          <Printer className="h-4 w-4 me-2" />
+          Print A4
+        </Button>
+        <Button onClick={voidAsync(() => handlePrint("sticker"))} variant="outline" data-testid="button-print-sticker">
+          <Printer className="h-4 w-4 me-2" />
+          Print Sticker
+        </Button>
+        <Button onClick={voidAsync(() => handlePrint("A5"))} variant="outline" data-testid="button-print-a5">
+          <Printer className="h-4 w-4 me-2" />
+          Print A5
+        </Button>
+        <Button onClick={voidAsync(handlePrintAll)} data-testid="button-print-all">
+          <Printer className="h-4 w-4 me-2" />
+          Print All Formats
+        </Button>
+        <ExportButton kind="excel" variant="outline" onClick={voidAsync(exportCsv)} data-testid="button-export-csv" />
+      </div>
+    </>
   );
 }

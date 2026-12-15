@@ -9,6 +9,25 @@ import type { DispatchOrderReconciliation } from "./FactoryDispatchOrderFinancia
 import { Comparison, Filter, getComparison, PAGE_SIZE } from "./FactoryLoadingDispatchCompareParts";
 import { API } from "@/lib/api/endpoints";
 
+type ComparisonArticle = Comparison["articles"][number];
+
+async function fetchFinancialReconciliation(reconciliationUrl: string) {
+  const response = await fetch(reconciliationUrl, { credentials: "include", cache: "no-store" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || "Unable to read financial reconciliation");
+  return data as DispatchOrderReconciliation;
+}
+
+function articleMatchesFilter(article: ComparisonArticle, filter: Filter, query: string) {
+  if (filter === "missing" && !((article.missingQty ?? 0) > 0)) return false;
+  if (filter === "extra" && article.extraQty <= 0) return false;
+  if (filter === "match" && article.status !== "MATCH") return false;
+  if (filter === "unplanned" && article.status !== "UNPLANNED") return false;
+  return (
+    !query || article.articleCode.toLowerCase().includes(query) || article.productName.toLowerCase().includes(query)
+  );
+}
+
 export function useFactoryLoadingDispatchCompareState() {
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
   const orderId = Number(orderIdText);
@@ -48,12 +67,7 @@ export function useFactoryLoadingDispatchCompareState() {
   const reconciliationUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation";
   const financialReconciliation = useQuery<DispatchOrderReconciliation>({
     queryKey: companyQueryKey(reconciliationUrl, companyId),
-    queryFn: async () => {
-      const response = await fetch(reconciliationUrl, { credentials: "include", cache: "no-store" });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Unable to read financial reconciliation");
-      return data as DispatchOrderReconciliation;
-    },
+    queryFn: () => fetchFinancialReconciliation(reconciliationUrl),
     enabled: valid && Boolean(companyId) && dispatchId === null,
     refetchInterval: removeOpen ? false : 10000,
   });
@@ -146,15 +160,7 @@ export function useFactoryLoadingDispatchCompareState() {
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return articles.filter((article) => {
-      if (filter === "missing" && !((article.missingQty ?? 0) > 0)) return false;
-      if (filter === "extra" && article.extraQty <= 0) return false;
-      if (filter === "match" && article.status !== "MATCH") return false;
-      if (filter === "unplanned" && article.status !== "UNPLANNED") return false;
-      return (
-        !query || article.articleCode.toLowerCase().includes(query) || article.productName.toLowerCase().includes(query)
-      );
-    });
+    return articles.filter((article) => articleMatchesFilter(article, filter, query));
   }, [articles, filter, search]);
   return {
     allTripsEnded,

@@ -13,6 +13,25 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 /** Enter follows the Save button: a new row needs its date and shipping company. */
 const isCompleteNewRow = (row: { date: string; shippingCompany: string }) => !!row.date && !!row.shippingCompany.trim();
 
+type AvailabilityDraft = {
+  date: string;
+  shippingCompany: string;
+  availableContainers: string;
+  note: string;
+  details: string;
+};
+
+/** Request body for creating or saving an availability row. */
+function availabilityPayload(row: AvailabilityDraft) {
+  return {
+    date: row.date,
+    shippingCompany: row.shippingCompany.trim(),
+    availableContainers: parseInt(row.availableContainers) || 0,
+    note: row.note.trim() || null,
+    details: row.details.trim() || null,
+  };
+}
+
 export function useShippingAvailabilityTableState() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -53,14 +72,7 @@ export function useShippingAvailabilityTableState() {
     });
 
   const addMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("POST", AVAIL_KEY, {
-        date: newRow.date,
-        shippingCompany: newRow.shippingCompany.trim(),
-        availableContainers: parseInt(newRow.availableContainers) || 0,
-        note: newRow.note.trim() || null,
-        details: newRow.details.trim() || null,
-      }),
+    mutationFn: () => apiRequest("POST", AVAIL_KEY, availabilityPayload(newRow)),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
@@ -71,14 +83,7 @@ export function useShippingAvailabilityTableState() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (row: EditingAvail) =>
-      apiRequest("PATCH", `${AVAIL_KEY}/${row.id}`, {
-        date: row.date,
-        shippingCompany: row.shippingCompany.trim(),
-        availableContainers: parseInt(row.availableContainers) || 0,
-        note: row.note.trim() || null,
-        details: row.details.trim() || null,
-      }),
+    mutationFn: (row: EditingAvail) => apiRequest("PATCH", `${AVAIL_KEY}/${row.id}`, availabilityPayload(row)),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       setEditing(null);

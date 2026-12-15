@@ -11,6 +11,25 @@ import { labelledCheck, PRICE_INPUT, QTY_INPUT } from "../shared/proformaA11y";
 import { voidAsync } from "@/lib/voidAsync";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
+type ProductRowPartProps = { prod: FactoryBaleProduct; testIdSuffix: string; inventory: FactoryLocationInventoryModel };
+type ProformaSelection = NonNullable<ReturnType<FactoryLocationInventoryModel["selections"]["get"]>>;
+type DeleteDialogSetters = Pick<
+  FactoryLocationInventoryModel,
+  "setDeleteDialogOpen" | "setDeleteProduct" | "setDeleteQty"
+>;
+
+/** Opens the remove-bales dialog for the bales of `prod` that are still available. */
+export function openRemoveBalesDialog(setters: DeleteDialogSetters, prod: FactoryBaleProduct, availableBales: number) {
+  setters.setDeleteProduct({
+    ...prod,
+    baleCount: availableBales,
+    quantity: availableBales,
+    loadingCount: 0,
+    totalWeight: prod.totalWeight - (prod.lostWeight ?? 0),
+  });
+  setters.setDeleteQty(1);
+  setters.setDeleteDialogOpen(true);
+}
 
 export function createFactoryLocationProductRowRenderer(
   inventory: FactoryLocationInventoryModel,
@@ -24,7 +43,6 @@ export function createFactoryLocationProductRowRenderer(
     handleReprintProduct,
     hideSellingPrice,
     hiddenColumns,
-    myAccess,
     navigate,
     proformaMode,
     selectedLocation,
@@ -100,34 +118,13 @@ export function createFactoryLocationProductRowRenderer(
           )}
         </td>
         {proformaMode && (
-          <td className="text-end px-3">
-            {isSelected && selection ? (
-              <NumericInput
-                value={selection.selectedQty}
-                onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
-                className="w-[70px] text-end ms-auto"
-                {...QTY_INPUT}
-                data-testid={`input-qty${testIdSuffix}-${prod.productId}`}
-              />
-            ) : (
-              <span className="text-muted-foreground">-</span>
-            )}
-          </td>
-        )}
-        {proformaMode && (
-          <td className="text-end px-3">
-            {isSelected && selection ? (
-              <NumericInput
-                value={selection.pricePerBale}
-                onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
-                className="w-[90px] text-end ms-auto"
-                {...PRICE_INPUT}
-                data-testid={`input-price${testIdSuffix}-${prod.productId}`}
-              />
-            ) : (
-              <span className="text-muted-foreground">-</span>
-            )}
-          </td>
+          <ProformaSelectionCells
+            prod={prod}
+            selection={selection}
+            isSelected={isSelected}
+            testIdSuffix={testIdSuffix}
+            inventory={inventory}
+          />
         )}
         {col("avg_kg") && <td className="text-end px-3 font-mono">{fmt(weightPerBale)}</td>}
         {!hideSellingPrice && col("sell_price") && (
@@ -148,54 +145,12 @@ export function createFactoryLocationProductRowRenderer(
         )}
         {col("total_kg") && <td className="text-end px-3 font-mono">{fmt(prod.totalWeight)}</td>}
         {!proformaMode && col("actions") && (
-          <td className="px-1 text-center">
-            <div className="flex items-center justify-center gap-0.5">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7"
-                title="View details"
-                onClick={() => navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)}
-                data-testid={`button-view-details${testIdSuffix}-${prod.productId}`}
-              >
-                <Package className="h-3.5 w-3.5" />
-              </Button>
-              {availableBales > 0 && canReprint && myAccess?.fullAccess && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7"
-                  title="Print barcodes"
-                  onClick={voidAsync(() => handleReprintProduct(prod))}
-                  data-testid={`button-print-barcodes${testIdSuffix}-${prod.productId}`}
-                >
-                  <Tag className="h-3.5 w-3.5" />
-                </Button>
-              )}
-              {availableBales > 0 && canChangeExistingRecords && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-destructive"
-                  title="Remove bales"
-                  onClick={() => {
-                    setDeleteProduct({
-                      ...prod,
-                      baleCount: availableBales,
-                      quantity: availableBales,
-                      loadingCount: 0,
-                      totalWeight: prod.totalWeight - (prod.lostWeight ?? 0),
-                    });
-                    setDeleteQty(1);
-                    setDeleteDialogOpen(true);
-                  }}
-                  data-testid={`button-delete-product${testIdSuffix}-${prod.productId}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-          </td>
+          <ProductRowActions
+            prod={prod}
+            availableBales={availableBales}
+            testIdSuffix={testIdSuffix}
+            inventory={inventory}
+          />
         )}
       </tr>
     );
@@ -219,4 +174,94 @@ export function createFactoryLocationProductRowRenderer(
     updateSelectionQty,
     renderProductRow,
   };
+}
+
+function ProductRowActions({
+  prod,
+  availableBales,
+  testIdSuffix,
+  inventory,
+}: ProductRowPartProps & { availableBales: number }) {
+  const { canChangeExistingRecords, canReprint, handleReprintProduct, myAccess, navigate, selectedLocation } =
+    inventory;
+  return (
+    <td className="px-1 text-center">
+      <div className="flex items-center justify-center gap-0.5">
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-7 w-7"
+          title="View details"
+          onClick={() => navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)}
+          data-testid={`button-view-details${testIdSuffix}-${prod.productId}`}
+        >
+          <Package className="h-3.5 w-3.5" />
+        </Button>
+        {availableBales > 0 && canReprint && myAccess?.fullAccess && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            title="Print barcodes"
+            onClick={voidAsync(() => handleReprintProduct(prod))}
+            data-testid={`button-print-barcodes${testIdSuffix}-${prod.productId}`}
+          >
+            <Tag className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {availableBales > 0 && canChangeExistingRecords && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7 text-destructive"
+            title="Remove bales"
+            onClick={() => openRemoveBalesDialog(inventory, prod, availableBales)}
+            data-testid={`button-delete-product${testIdSuffix}-${prod.productId}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+      </div>
+    </td>
+  );
+}
+
+function ProformaSelectionCells({
+  prod,
+  selection,
+  isSelected,
+  testIdSuffix,
+  inventory,
+}: ProductRowPartProps & { selection: ProformaSelection | undefined; isSelected: boolean }) {
+  const { updateSelectionPrice, updateSelectionQty } = inventory;
+  return (
+    <>
+      <td className="text-end px-3">
+        {isSelected && selection ? (
+          <NumericInput
+            value={selection.selectedQty}
+            onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
+            className="w-[70px] text-end ms-auto"
+            {...QTY_INPUT}
+            data-testid={`input-qty${testIdSuffix}-${prod.productId}`}
+          />
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </td>
+      <td className="text-end px-3">
+        {isSelected && selection ? (
+          <NumericInput
+            value={selection.pricePerBale}
+            onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
+            className="w-[90px] text-end ms-auto"
+            {...PRICE_INPUT}
+            data-testid={`input-price${testIdSuffix}-${prod.productId}`}
+          />
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </td>
+    </>
+  );
 }

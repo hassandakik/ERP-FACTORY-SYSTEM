@@ -79,29 +79,7 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
             {member.positionWorking && <span>{member.positionWorking} · </span>}
             <span>Started {formatDisplayDate(member.startDate)}</span>
           </p>
-          <RowsExportMenu
-            title="Insurance Statement"
-            filters={[{ label: "Member", value: member.name }]}
-            rows={entries}
-            columns={[
-              { header: "Date", value: (e) => formatDisplayDate(e.voucherDate) },
-              { header: "Voucher", value: (e) => e.voucherNumber },
-              { header: "Description", value: (e) => e.narration || e.description },
-              {
-                header: "Credit (USD)",
-                value: (e) => (parseFloat(e.creditAmount || "0") > 0 ? parseFloat(e.creditAmount || "0") : null),
-                type: "number",
-              },
-              {
-                header: "Debit (USD)",
-                value: (e) => (parseFloat(e.debitAmount || "0") > 0 ? parseFloat(e.debitAmount || "0") : null),
-                type: "number",
-              },
-            ]}
-            resource="factory.accounting"
-            className="self-start"
-            data-testid="button-export-insurance-statement"
-          />
+          <InsuranceStatementExportMenu member={member} entries={entries} />
         </SheetHeader>
 
         <div className="flex-1 overflow-auto p-6">
@@ -189,5 +167,34 @@ function InsuranceStatementTotals({ totalCredit, totalDebit }: { totalCredit: nu
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function InsuranceStatementExportMenu({ member, entries }: { member: InsuranceMember; entries: LedgerEntry[] }) {
+  const { formatDisplayDate } = useDateFormat();
+  return (
+    <RowsExportMenu
+      title="Insurance Statement"
+      filters={[{ label: "Member", value: member.name }]}
+      rows={entries}
+      columns={[
+        { header: "Date", value: (e) => formatDisplayDate(e.voucherDate) },
+        { header: "Voucher", value: (e) => e.voucherNumber },
+        { header: "Description", value: (e) => e.narration || e.description },
+        {
+          header: "Credit (USD)",
+          value: (e) => (parseFloat(e.creditAmount || "0") > 0 ? parseFloat(e.creditAmount || "0") : null),
+          type: "number",
+        },
+        {
+          header: "Debit (USD)",
+          value: (e) => (parseFloat(e.debitAmount || "0") > 0 ? parseFloat(e.debitAmount || "0") : null),
+          type: "number",
+        },
+      ]}
+      resource="factory.accounting"
+      className="self-start"
+      data-testid="button-export-insurance-statement"
+    />
   );
 }

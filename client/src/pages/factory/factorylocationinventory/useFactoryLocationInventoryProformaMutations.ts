@@ -5,6 +5,16 @@ import type { FactoryProformaLine, ProformaMutationResult, RemoveBalesResult } f
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { API } from "@/lib/api/endpoints";
 
+function invalidateAfterBaleRemoval(locationId: number | undefined) {
+  void queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${locationId}`] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+  void queryClient.invalidateQueries({
+    queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+  });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+}
+
 export function useFactoryLocationInventoryProformaMutations({
   isSilentAutoSaveRef,
   modeApiRequest,
@@ -106,13 +116,7 @@ export function useFactoryLocationInventoryProformaMutations({
     },
     onSuccess: (result: RemoveBalesResult) => {
       toast({ title: "Removed", description: `${result.removed} bale(s) removed from stock.` });
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${selectedLocation?.id}`] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      invalidateAfterBaleRemoval(selectedLocation?.id);
       setDeleteDialogOpen(false);
       setDeleteProduct(null);
       setDeleteQty(1);

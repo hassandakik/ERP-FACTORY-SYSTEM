@@ -79,43 +79,49 @@ export function FactoryLostBaleList({
             {data.rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">No lost bales on this page.</p>
             ) : (
-              <div className="max-h-96 overflow-auto rounded-md border">
-                <MobileCardsTable className="w-full text-start text-sm">
-                  <thead className="sticky top-0 bg-muted">
-                    <tr>
-                      {["REF code", "Product", "Last known location", "Kg", "Status"].map((h) => (
-                        <th className="p-2" key={h}>
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.rows.map((row) => (
-                      <tr className="border-t" key={row.baleId}>
-                        <td className="p-2">
-                          <Link
-                            className="font-mono text-primary underline"
-                            href={"/factory/barcode-lookup?ref=" + encodeURIComponent(row.reference)}
-                          >
-                            {row.reference}
-                          </Link>
-                        </td>
-                        <td className="p-2">
-                          {row.articleCode} · {row.productName}
-                        </td>
-                        <td className="p-2">{row.locationName || "Unknown"}</td>
-                        <td className="p-2">{row.weightKg}</td>
-                        <td className="p-2 font-semibold text-destructive">Lost</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </MobileCardsTable>
-              </div>
+              <LostBalesTable rows={data.rows} />
             )}
           </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function LostBalesTable({ rows }: { rows: FactoryLostBaleRow[] }) {
+  return (
+    <div className="max-h-96 overflow-auto rounded-md border">
+      <MobileCardsTable className="w-full text-start text-sm">
+        <thead className="sticky top-0 bg-muted">
+          <tr>
+            {["REF code", "Product", "Last known location", "Kg", "Status"].map((h) => (
+              <th className="p-2" key={h}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr className="border-t" key={row.baleId}>
+              <td className="p-2">
+                <Link
+                  className="font-mono text-primary underline"
+                  href={"/factory/barcode-lookup?ref=" + encodeURIComponent(row.reference)}
+                >
+                  {row.reference}
+                </Link>
+              </td>
+              <td className="p-2">
+                {row.articleCode} · {row.productName}
+              </td>
+              <td className="p-2">{row.locationName || "Unknown"}</td>
+              <td className="p-2">{row.weightKg}</td>
+              <td className="p-2 font-semibold text-destructive">Lost</td>
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
   );
 }

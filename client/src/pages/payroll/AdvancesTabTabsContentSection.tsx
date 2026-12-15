@@ -65,85 +65,123 @@ export function AdvancesTabTabsContentSection({
                   </TableCell>
                 </TableRow>
               ) : (
-                workerDeductions.slice((activeDeductionPage - 1) * 100, activeDeductionPage * 100).map((d) => (
-                  <TableRow key={d.id}>
-                    <TableCell>
-                      <span className="font-medium">{d.workerName || `Worker #${d.workerId}`}</span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {d.deductionDate ? formatDisplayDate(d.deductionDate) : "—"}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                      {d.reason || "—"}
-                    </TableCell>
-                    <TableCell className="text-end font-mono font-bold text-destructive-soft-foreground">
-                      {formatAmount(parseFloat(d.amount || "0"))}
-                    </TableCell>
-                    <TableCell>
-                      {d.applied ? (
-                        <Badge variant="success">Paid</Badge>
-                      ) : (
-                        <Badge variant="outline" className="border-warning text-warning-soft-foreground">
-                          Pending
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      {recordChanges.allowed && (
-                        <Button
-                          aria-label="Delete"
-                          size="icon"
-                          variant="ghost"
-                          className="text-destructive"
-                          disabled={deleteWorkerDeductionMutation.isPending}
-                          onClick={voidAsync(async () => {
-                            if (
-                              await confirmAction({
-                                title: `Delete this deduction of ${formatAmount(parseFloat(d.amount || "0"))} for ${d.workerName || "this worker"}?`,
-                                tone: "destructive",
-                              })
-                            ) {
-                              deleteWorkerDeductionMutation.mutate({ workerId: d.workerId, deductionId: d.id });
-                            }
-                          })}
-                          data-testid={`button-delete-deduction-${d.id}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
+                workerDeductions
+                  .slice((activeDeductionPage - 1) * 100, activeDeductionPage * 100)
+                  .map((d) => (
+                    <WorkerDeductionRow
+                      key={d.id}
+                      d={d}
+                      ctx={{ deleteWorkerDeductionMutation, formatAmount, formatDisplayDate, recordChanges }}
+                    />
+                  ))
               )}
             </TableBody>
           </Table>
         </div>
       )}
       {!deductionsLoading && (
-        <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-muted-foreground">
-          <span>
-            {workerDeductions.length} deductions · Page {activeDeductionPage} / {deductionPages}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={activeDeductionPage <= 1}
-              onClick={() => setDeductionPage(activeDeductionPage - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={activeDeductionPage >= deductionPages}
-              onClick={() => setDeductionPage(activeDeductionPage + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <DeductionPager
+          total={workerDeductions.length}
+          activeDeductionPage={activeDeductionPage}
+          deductionPages={deductionPages}
+          setDeductionPage={setDeductionPage}
+        />
       )}
     </TabsContent>
+  );
+}
+
+function DeductionPager({
+  total,
+  activeDeductionPage,
+  deductionPages,
+  setDeductionPage,
+}: {
+  total: number;
+  activeDeductionPage: number;
+  deductionPages: number;
+  setDeductionPage: (page: number) => void;
+}) {
+  return (
+    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-muted-foreground">
+      <span>
+        {total} deductions · Page {activeDeductionPage} / {deductionPages}
+      </span>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={activeDeductionPage <= 1}
+          onClick={() => setDeductionPage(activeDeductionPage - 1)}
+        >
+          Previous
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={activeDeductionPage >= deductionPages}
+          onClick={() => setDeductionPage(activeDeductionPage + 1)}
+        >
+          Next
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+type AdvancesState = ReturnType<typeof useAdvancesTabState>;
+type DeductionRowContext = Pick<
+  AdvancesState,
+  "deleteWorkerDeductionMutation" | "formatAmount" | "formatDisplayDate" | "recordChanges"
+>;
+
+function WorkerDeductionRow({ d, ctx }: { d: AdvancesState["workerDeductions"][number]; ctx: DeductionRowContext }) {
+  const { deleteWorkerDeductionMutation, formatAmount, formatDisplayDate, recordChanges } = ctx;
+  return (
+    <TableRow>
+      <TableCell>
+        <span className="font-medium">{d.workerName || `Worker #${d.workerId}`}</span>
+      </TableCell>
+      <TableCell className="text-muted-foreground text-sm">
+        {d.deductionDate ? formatDisplayDate(d.deductionDate) : "—"}
+      </TableCell>
+      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{d.reason || "—"}</TableCell>
+      <TableCell className="text-end font-mono font-bold text-destructive-soft-foreground">
+        {formatAmount(parseFloat(d.amount || "0"))}
+      </TableCell>
+      <TableCell>
+        {d.applied ? (
+          <Badge variant="success">Paid</Badge>
+        ) : (
+          <Badge variant="outline" className="border-warning text-warning-soft-foreground">
+            Pending
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="text-end">
+        {recordChanges.allowed && (
+          <Button
+            aria-label="Delete"
+            size="icon"
+            variant="ghost"
+            className="text-destructive"
+            disabled={deleteWorkerDeductionMutation.isPending}
+            onClick={voidAsync(async () => {
+              if (
+                await confirmAction({
+                  title: `Delete this deduction of ${formatAmount(parseFloat(d.amount || "0"))} for ${d.workerName || "this worker"}?`,
+                  tone: "destructive",
+                })
+              ) {
+                deleteWorkerDeductionMutation.mutate({ workerId: d.workerId, deductionId: d.id });
+              }
+            })}
+            data-testid={`button-delete-deduction-${d.id}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
   );
 }

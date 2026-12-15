@@ -104,45 +104,17 @@ export function QuickCutoverExceptions({
       {!visibleExceptions.length && (
         <p className="text-sm text-muted-foreground">No manual parent-journal exception currently identified.</p>
       )}
-      {visibleExceptions.map((c) => {
-        const key = keyFor(c),
-          p = draft.proofs[key] ?? emptyProof;
-        return (
-          <div key={key} className="rounded border p-3 space-y-2">
-            <p className="text-sm font-medium">
-              {c.containerNumber} · {name(c.companyId)} · PO #{c.poIds.join(", ")}
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {proofFields.map((f) => (
-                <label className={"text-xs " + (f === "evidence" ? "sm:col-span-2" : "")} key={f}>
-                  {proofLabels[f]}
-                  <input
-                    className="block w-full rounded border bg-background p-2 text-sm"
-                    value={p[f]}
-                    disabled={busy}
-                    maxLength={f === "evidence" ? 2000 : f === "previousNumber" ? 11 : 40}
-                    onChange={(e) => edit({ proofs: { ...draft.proofs, [key]: { ...p, [f]: e.target.value } } })}
-                  />
-                </label>
-              ))}
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                const proofs = { ...draft.proofs };
-                delete proofs[key];
-                edit({ proofs });
-                setExtra((old) => old.filter((x) => x !== key));
-              }}
-            >
-              Clear exception
-            </Button>
-          </div>
-        );
-      })}
+      {visibleExceptions.map((c) => (
+        <QuickCutoverExceptionCard
+          key={keyFor(c)}
+          c={c}
+          draft={draft}
+          busy={busy}
+          name={name}
+          edit={edit}
+          setExtra={setExtra}
+        />
+      ))}
       <label className="text-sm">
         Add another parent-journal exception
         <select
@@ -219,6 +191,60 @@ export function QuickCutoverPreviewSummary({ v, clear }: { v: CompactPreview; cl
         onClick={() => saveJson("properties-quick-review-plan.json", v)}
       >
         Download review summary
+      </Button>
+    </div>
+  );
+}
+
+function QuickCutoverExceptionCard({
+  c,
+  draft,
+  busy,
+  name,
+  edit,
+  setExtra,
+}: {
+  c: Candidate;
+  draft: Draft;
+  busy: boolean;
+  name: (id: number) => string;
+  edit: (patch: Partial<Draft>) => void;
+  setExtra: Dispatch<SetStateAction<string[]>>;
+}) {
+  const key = keyFor(c),
+    p = draft.proofs[key] ?? emptyProof;
+  return (
+    <div className="rounded border p-3 space-y-2">
+      <p className="text-sm font-medium">
+        {c.containerNumber} · {name(c.companyId)} · PO #{c.poIds.join(", ")}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {proofFields.map((f) => (
+          <label className={"text-xs " + (f === "evidence" ? "sm:col-span-2" : "")} key={f}>
+            {proofLabels[f]}
+            <input
+              className="block w-full rounded border bg-background p-2 text-sm"
+              value={p[f]}
+              disabled={busy}
+              maxLength={f === "evidence" ? 2000 : f === "previousNumber" ? 11 : 40}
+              onChange={(e) => edit({ proofs: { ...draft.proofs, [key]: { ...p, [f]: e.target.value } } })}
+            />
+          </label>
+        ))}
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={() => {
+          const proofs = { ...draft.proofs };
+          delete proofs[key];
+          edit({ proofs });
+          setExtra((old) => old.filter((x) => x !== key));
+        }}
+      >
+        Clear exception
       </Button>
     </div>
   );

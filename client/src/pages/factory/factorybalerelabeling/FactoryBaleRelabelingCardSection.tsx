@@ -86,31 +86,7 @@ export function FactoryBaleRelabelingCardSection({
               <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-soft-foreground sm:mt-0" />
               <span>{parsedRows.length} reference code(s) found in file</span>
             </div>
-            <div className="max-h-48 overflow-auto rounded-md border">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead className="w-16">Row</TableHead>
-                    <TableHead>Current Reference Code</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {parsedRows.slice(0, 20).map((r) => (
-                    <TableRow key={r.rowNum} data-testid={`row-preview-${r.rowNum}`}>
-                      <TableCell className="text-muted-foreground text-xs">{r.rowNum}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.currentRef}</TableCell>
-                    </TableRow>
-                  ))}
-                  {parsedRows.length > 20 && (
-                    <TableRow>
-                      <TableCell colSpan={2} className="text-center text-xs text-muted-foreground py-2">
-                        +{parsedRows.length - 20} more rows
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <ParsedRowsPreviewTable parsedRows={parsedRows} />
             <Button
               onClick={() => validateMutation.mutate(parsedRows)}
               disabled={validateMutation.isPending}
@@ -123,5 +99,37 @@ export function FactoryBaleRelabelingCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+type ParsedRowsPreviewTableProps = Pick<ReturnType<typeof useFactoryBaleRelabelingState2>, "parsedRows">;
+
+function ParsedRowsPreviewTable({ parsedRows }: ParsedRowsPreviewTableProps) {
+  return (
+    <div className="max-h-48 overflow-auto rounded-md border">
+      <Table mobileLayout="cards">
+        <TableHeader className="sticky top-0 z-30 bg-background">
+          <TableRow>
+            <TableHead className="w-16">Row</TableHead>
+            <TableHead>Current Reference Code</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {parsedRows.slice(0, 20).map((r) => (
+            <TableRow key={r.rowNum} data-testid={`row-preview-${r.rowNum}`}>
+              <TableCell className="text-muted-foreground text-xs">{r.rowNum}</TableCell>
+              <TableCell className="font-mono text-sm">{r.currentRef}</TableCell>
+            </TableRow>
+          ))}
+          {parsedRows.length > 20 && (
+            <TableRow>
+              <TableCell colSpan={2} className="text-center text-xs text-muted-foreground py-2">
+                +{parsedRows.length - 20} more rows
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

@@ -31,6 +31,26 @@ function formatSmartNumber(value: number): string {
   return formatNumber(value);
 }
 
+/** Account id from the ledger-monthly route in any app mode. */
+function useLedgerAccountIdParam(): number | null {
+  const [, params] = useRoute("/ledger-monthly/:accountId");
+  const [, factoryParams] = useRoute("/factory/ledger-monthly/:accountId");
+  const [, propertiesParams] = useRoute("/properties/ledger-monthly/:accountId");
+  const accountParam = params?.accountId || factoryParams?.accountId || propertiesParams?.accountId;
+  return accountParam ? parseInt(accountParam, 10) : null;
+}
+
+function toChartData(data: LedgerMonthlySummaryData | undefined) {
+  return (
+    (data && Array.isArray(data.months) ? data.months : []).map((m) => ({
+      name: m.monthName.substring(0, 3),
+      debit: m.debit,
+      credit: m.credit,
+      balance: Math.abs(m.closingBalance),
+    })) || []
+  );
+}
+
 export default function LedgerMonthlySummary() {
   const { formatAmount } = useCurrencyContext();
   const { formatShortDate } = useDateFormat();
@@ -38,11 +58,7 @@ export default function LedgerMonthlySummary() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const handleBack = useBackToParent();
-  const [, params] = useRoute("/ledger-monthly/:accountId");
-  const [, factoryParams] = useRoute("/factory/ledger-monthly/:accountId");
-  const [, propertiesParams] = useRoute("/properties/ledger-monthly/:accountId");
-  const accountParam = params?.accountId || factoryParams?.accountId || propertiesParams?.accountId;
-  const accountId = accountParam ? parseInt(accountParam, 10) : null;
+  const accountId = useLedgerAccountIdParam();
 
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(getDefaultPeriodValue("this_year"));
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
@@ -65,13 +81,7 @@ export default function LedgerMonthlySummary() {
     enabled: !!accountId,
   });
 
-  const chartData =
-    (data && Array.isArray(data.months) ? data.months : []).map((m) => ({
-      name: m.monthName.substring(0, 3),
-      debit: m.debit,
-      credit: m.credit,
-      balance: Math.abs(m.closingBalance),
-    })) || [];
+  const chartData = toChartData(data);
 
   const handleMonthClick = (month: number, year: number) => {
     const prefix = getModePrefix(appMode);

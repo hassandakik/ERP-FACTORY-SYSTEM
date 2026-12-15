@@ -9,6 +9,11 @@ import { dispatchBase, printNumber, tripLabel } from "./FactoryLoadingDispatchCo
 import { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
+type MissingBalesTableProps = Pick<
+  ReturnType<typeof useFactoryLoadingDispatchCompareState2>,
+  "missingFromLoading" | "selectedCurrent" | "canReconcile" | "removing" | "setSelectedMissing"
+>;
+
 export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
   allTripsEnded,
   canReconcile,
@@ -77,46 +82,13 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                 Remove {selectedCurrent.length} selected from loading
               </Button>
             </div>
-            <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
-              <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
-                <thead className="sticky top-0 bg-muted dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
-                  <tr>
-                    <th className="px-3 py-2">Select</th>
-                    <th className="px-3 py-2">Bale reference</th>
-                    <th className="px-3 py-2">Article</th>
-                    <th className="px-3 py-2 text-end">KG</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {missingFromLoading.map(
-                    ({ orderBaleId, ...bale }) =>
-                      orderBaleId !== undefined && (
-                        <tr key={orderBaleId} className="border-t dark:border-slate-700">
-                          <td className="px-3 py-2">
-                            <Checkbox
-                              checked={selectedCurrent.includes(orderBaleId)}
-                              disabled={!canReconcile || removing}
-                              onCheckedChange={(value) =>
-                                setSelectedMissing((ids) =>
-                                  value === true
-                                    ? [...ids.filter((id) => id !== orderBaleId), orderBaleId]
-                                    : ids.filter((id) => id !== orderBaleId)
-                                )
-                              }
-                              aria-label={"Select missing bale " + bale.baleReference}
-                            />
-                          </td>
-                          <td className="px-3 py-2 font-mono font-semibold">{bale.baleReference}</td>
-                          <td className="px-3 py-2">
-                            {bale.articleCode} <span className="text-muted-foreground">{bale.productName}</span>
-                          </td>
-                          <td className="px-3 py-2 text-end font-mono">{printNumber(bale.weightKg, 3)}</td>
-                        </tr>
-                      )
-                  )}
-                </tbody>
-              </MobileCardsTable>
-            </div>
+            <MissingBalesTable
+              missingFromLoading={missingFromLoading}
+              selectedCurrent={selectedCurrent}
+              canReconcile={canReconcile}
+              removing={removing}
+              setSelectedMissing={setSelectedMissing}
+            />
           </>
         )}
         <p className="text-[11px] text-muted-foreground">
@@ -212,5 +184,56 @@ export function FactoryLoadingDispatchComparePageHeaderSection({
         <RefreshCw className={"me-1.5 h-4 w-4" + (comparison.isFetching ? " animate-spin" : "")} /> Refresh
       </Button>
     </PageHeader>
+  );
+}
+
+function MissingBalesTable({
+  missingFromLoading,
+  selectedCurrent,
+  canReconcile,
+  removing,
+  setSelectedMissing,
+}: MissingBalesTableProps) {
+  return (
+    <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
+      <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
+        <thead className="sticky top-0 bg-muted dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
+          <tr>
+            <th className="px-3 py-2">Select</th>
+            <th className="px-3 py-2">Bale reference</th>
+            <th className="px-3 py-2">Article</th>
+            <th className="px-3 py-2 text-end">KG</th>
+          </tr>
+        </thead>
+        <tbody>
+          {missingFromLoading.map(
+            ({ orderBaleId, ...bale }) =>
+              orderBaleId !== undefined && (
+                <tr key={orderBaleId} className="border-t dark:border-slate-700">
+                  <td className="px-3 py-2">
+                    <Checkbox
+                      checked={selectedCurrent.includes(orderBaleId)}
+                      disabled={!canReconcile || removing}
+                      onCheckedChange={(value) =>
+                        setSelectedMissing((ids) =>
+                          value === true
+                            ? [...ids.filter((id) => id !== orderBaleId), orderBaleId]
+                            : ids.filter((id) => id !== orderBaleId)
+                        )
+                      }
+                      aria-label={"Select missing bale " + bale.baleReference}
+                    />
+                  </td>
+                  <td className="px-3 py-2 font-mono font-semibold">{bale.baleReference}</td>
+                  <td className="px-3 py-2">
+                    {bale.articleCode} <span className="text-muted-foreground">{bale.productName}</span>
+                  </td>
+                  <td className="px-3 py-2 text-end font-mono">{printNumber(bale.weightKg, 3)}</td>
+                </tr>
+              )
+          )}
+        </tbody>
+      </MobileCardsTable>
+    </div>
   );
 }

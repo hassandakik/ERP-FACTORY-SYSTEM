@@ -16,6 +16,21 @@ type CatalogBaleProduct = {
   active: boolean;
 };
 
+async function fetchLocationInventory(
+  selectedLocation: Location | null,
+  suffix: string,
+  errorMessage: string
+): Promise<FactoryBaleProduct[]> {
+  const response = await fetch(
+    `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}${suffix}`,
+    {
+      credentials: "include",
+    }
+  );
+  if (!response.ok) throw new Error(errorMessage);
+  return response.json();
+}
+
 /** Location stock, proforma-available stock and bale catalog queries for the location inventory view. */
 export function useFactoryLocationStockQueries({
   companyId,
@@ -30,16 +45,7 @@ export function useFactoryLocationStockQueries({
 }) {
   const { data: inventoryData = [], isLoading: inventoryLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId),
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}`,
-        {
-          credentials: "include",
-        }
-      );
-      if (!response.ok) throw new Error("Failed to fetch factory inventory");
-      return response.json();
-    },
+    queryFn: () => fetchLocationInventory(selectedLocation, "", "Failed to fetch factory inventory"),
     enabled: !!selectedLocation && Boolean(companyId),
   });
 
@@ -50,31 +56,13 @@ export function useFactoryLocationStockQueries({
     refetch: refetchBookInventory,
   } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId, "book"),
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}?view=book`,
-        {
-          credentials: "include",
-        }
-      );
-      if (!response.ok) throw new Error("Failed to fetch owned factory inventory");
-      return response.json();
-    },
+    queryFn: () => fetchLocationInventory(selectedLocation, "?view=book", "Failed to fetch owned factory inventory"),
     enabled: !!selectedLocation && !proformaMode && Boolean(companyId),
   });
 
   const { data: availableInventoryData = [], isLoading: availableLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}/available`, companyId),
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}/available`,
-        {
-          credentials: "include",
-        }
-      );
-      if (!response.ok) throw new Error("Failed to fetch available inventory");
-      return response.json();
-    },
+    queryFn: () => fetchLocationInventory(selectedLocation, "/available", "Failed to fetch available inventory"),
     enabled: !!selectedLocation && proformaMode && Boolean(companyId),
   });
 

@@ -20,6 +20,11 @@ const deleteArchivedButton = (id: number) => ({
   "data-testid": `button-avail-delete-archived-${id}`,
 });
 
+type AvailabilityState = ReturnType<typeof useShippingAvailabilityTableState>;
+type ArchivedAvailabilityRowProps = Pick<AvailabilityState, "recordChanges" | "archiveMutation" | "deleteMutation"> & {
+  row: AvailabilityState["archivedRows"][number];
+};
+
 export function ShippingAvailabilityTable() {
   const {
     recordChanges,
@@ -206,42 +211,13 @@ export function ShippingAvailabilityTable() {
                 </TableHeader>
                 <TableBody>
                   {(isError ? archivedRows : archiveRules.filteredRows).map((row) => (
-                    <TableRow key={row.id} className="opacity-70" data-testid={`row-archived-avail-${row.id}`}>
-                      <TableCell>{row.date}</TableCell>
-                      <TableCell>{row.shippingCompany}</TableCell>
-                      <TableCell>{row.availableContainers}</TableCell>
-                      <TableCell className="text-muted-foreground">{row.note || "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{row.details || "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {row.archivedAt ? new Date(row.archivedAt).toLocaleString() : "—"}
-                      </TableCell>
-                      <TableCell>
-                        {recordChanges.allowed && (
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => archiveMutation.mutate({ id: row.id, archived: false })}
-                              disabled={archiveMutation.isPending}
-                              data-testid={`button-avail-restore-${row.id}`}
-                            >
-                              <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={voidAsync(async () => {
-                                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
-                              })}
-                              disabled={deleteMutation.isPending}
-                              {...deleteArchivedButton(row.id)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                    <ArchivedAvailabilityRow
+                      key={row.id}
+                      row={row}
+                      recordChanges={recordChanges}
+                      archiveMutation={archiveMutation}
+                      deleteMutation={deleteMutation}
+                    />
                   ))}
                 </TableBody>
               </Table>
@@ -252,4 +228,48 @@ export function ShippingAvailabilityTable() {
   );
 }
 
-// ─── Main Page ─────────────────────────────────────────────────────────────────
+function ArchivedAvailabilityRow({
+  row,
+  recordChanges,
+  archiveMutation,
+  deleteMutation,
+}: ArchivedAvailabilityRowProps) {
+  return (
+    <TableRow className="opacity-70" data-testid={`row-archived-avail-${row.id}`}>
+      <TableCell>{row.date}</TableCell>
+      <TableCell>{row.shippingCompany}</TableCell>
+      <TableCell>{row.availableContainers}</TableCell>
+      <TableCell className="text-muted-foreground">{row.note || "—"}</TableCell>
+      <TableCell className="text-muted-foreground">{row.details || "—"}</TableCell>
+      <TableCell className="whitespace-nowrap text-muted-foreground">
+        {row.archivedAt ? new Date(row.archivedAt).toLocaleString() : "—"}
+      </TableCell>
+      <TableCell>
+        {recordChanges.allowed && (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => archiveMutation.mutate({ id: row.id, archived: false })}
+              disabled={archiveMutation.isPending}
+              data-testid={`button-avail-restore-${row.id}`}
+            >
+              <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={voidAsync(async () => {
+                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
+              })}
+              disabled={deleteMutation.isPending}
+              {...deleteArchivedButton(row.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+            </Button>
+          </div>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}

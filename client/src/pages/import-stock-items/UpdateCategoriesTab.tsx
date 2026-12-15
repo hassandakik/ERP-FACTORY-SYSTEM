@@ -14,9 +14,7 @@ import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
 
-// ═════════════════════════════════════════════════════════════════════════════
 // Update Categories tab
-// ═════════════════════════════════════════════════════════════════════════════
 
 interface CategoryRow {
   itemCode: string;
@@ -24,18 +22,43 @@ interface CategoryRow {
   status: "ok" | "duplicate" | "empty";
 }
 
+type CategoryUpdateResult = {
+  updated: number;
+  notFound: number;
+  categoryNotFound: number;
+  notFoundCodes: string[];
+  categoryNotFoundNames: string[];
+};
+
+/** Reads Item Code / Category Name columns and flags empty or duplicate item codes. */
+function parseCategoryRows(jsonData: Record<string, unknown>[]): CategoryRow[] {
+  const keys = Object.keys(jsonData[0]);
+  const itemCodeKey = keys.find((k) => k.toLowerCase().replace(/[\s_]/g, "") === "itemcode") ?? keys[0];
+  const catKey = keys.find((k) => k.toLowerCase().replace(/[\s_]/g, "") === "categoryname") ?? keys[1];
+
+  const seen = new Set<string>();
+  return jsonData.map((row) => {
+    const itemCode = String(row[itemCodeKey] || "").trim();
+    const categoryName = String(row[catKey] || "").trim();
+    const key = itemCode.toLowerCase();
+    let status: CategoryRow["status"] = "ok";
+    if (!itemCode || !categoryName) status = "empty";
+    else if (seen.has(key)) status = "duplicate";
+    else seen.add(key);
+    return { itemCode, categoryName, status };
+  });
+}
+
+function updateResultDescription(data: CategoryUpdateResult) {
+  return `${data.updated} items updated${data.notFound ? `, ${data.notFound} item codes not found` : ""}${data.categoryNotFound ? `, ${data.categoryNotFound} category names not found` : ""}`;
+}
+
 export function UpdateCategoriesTab() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<CategoryRow[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [result, setResult] = useState<{
-    updated: number;
-    notFound: number;
-    categoryNotFound: number;
-    notFoundCodes: string[];
-    categoryNotFoundNames: string[];
-  } | null>(null);
+  const [result, setResult] = useState<CategoryUpdateResult | null>(null);
 
   const downloadTemplate = async () => {
     const { ExcelJS } = await import("@/lib/excelHelper");
@@ -70,21 +93,7 @@ export function UpdateCategoriesTab() {
         return;
       }
 
-      const keys = Object.keys(jsonData[0]);
-      const itemCodeKey = keys.find((k) => k.toLowerCase().replace(/[\s_]/g, "") === "itemcode") ?? keys[0];
-      const catKey = keys.find((k) => k.toLowerCase().replace(/[\s_]/g, "") === "categoryname") ?? keys[1];
-
-      const seen = new Set<string>();
-      const parsed: CategoryRow[] = jsonData.map((row) => {
-        const itemCode = String(row[itemCodeKey] || "").trim();
-        const categoryName = String(row[catKey] || "").trim();
-        const key = itemCode.toLowerCase();
-        let status: CategoryRow["status"] = "ok";
-        if (!itemCode || !categoryName) status = "empty";
-        else if (seen.has(key)) status = "duplicate";
-        else seen.add(key);
-        return { itemCode, categoryName, status };
-      });
+      const parsed = parseCategoryRows(jsonData);
 
       setRows(parsed);
       const valid = parsed.filter((r) => r.status === "ok").length;
@@ -111,7 +120,7 @@ export function UpdateCategoriesTab() {
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Update Complete",
-        description: `${data.updated} items updated${data.notFound ? `, ${data.notFound} item codes not found` : ""}${data.categoryNotFound ? `, ${data.categoryNotFound} category names not found` : ""}`,
+        description: updateResultDescription(data),
         variant: data.notFound > 0 || data.categoryNotFound > 0 ? "destructive" : "default",
       });
     } catch (err) {

@@ -1,5 +1,5 @@
 // Extracted from ./FactoryWaste.tsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
 import { addDays, format } from "date-fns";
 import { parsePeriodFilterDate, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -12,6 +12,30 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { getDefaultDateRange, type WasteEntry } from "./FactoryWasteHelpers";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+
+/** Keyboard date navigation: "-" = back 1 day, Shift+"+" = forward 1 day */
+function useShiftPeriodShortcut(setPeriod: Dispatch<SetStateAction<PeriodFilterValue>>) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const shift = e.key === "-" ? -1 : e.key === "+" && e.shiftKey ? 1 : 0;
+      if (!shift) return;
+      e.preventDefault();
+      const shiftDate = (value: string) => {
+        const date = parsePeriodFilterDate(value);
+        return date ? format(addDays(date, shift), "yyyy-MM-dd") : value;
+      };
+      setPeriod((value) => {
+        if (!value.fromDate && !value.toDate) return value;
+        return { fromDate: shiftDate(value.fromDate), toDate: shiftDate(value.toDate), preset: "custom" };
+      });
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [setPeriod]);
+}
+
 export function useFactoryWasteState() {
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
@@ -33,26 +57,7 @@ export function useFactoryWasteState() {
   const [formSupplierId, setFormSupplierId] = useState("");
   const [formContainerId, setFormContainerId] = useState("");
 
-  // Keyboard date navigation: "-" = back 1 day, Shift+"+" = forward 1 day
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const shift = e.key === "-" ? -1 : e.key === "+" && e.shiftKey ? 1 : 0;
-      if (!shift) return;
-      e.preventDefault();
-      const shiftDate = (value: string) => {
-        const date = parsePeriodFilterDate(value);
-        return date ? format(addDays(date, shift), "yyyy-MM-dd") : value;
-      };
-      setPeriod((value) => {
-        if (!value.fromDate && !value.toDate) return value;
-        return { fromDate: shiftDate(value.fromDate), toDate: shiftDate(value.toDate), preset: "custom" };
-      });
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  useShiftPeriodShortcut(setPeriod);
 
   const wasteQuery = useQuery<WasteEntry[]>({
     queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to),

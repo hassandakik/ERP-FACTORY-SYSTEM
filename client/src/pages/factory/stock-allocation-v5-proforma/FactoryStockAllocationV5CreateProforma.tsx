@@ -12,6 +12,17 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { voidAsync } from "@/lib/voidAsync";
 
+function CreateProformaBackHeader({ back }: { back: () => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Button variant="outline" size="sm" onClick={back}>
+        <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
+      </Button>
+      <PageHeader title="Create Proforma" />
+    </div>
+  );
+}
+
 /**
  * Full-page proforma creation reuses the exact V5 stock allocation figures,
  * regardless of the filters selected on the listing page.
@@ -37,12 +48,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
   if (isCreateOnly) {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-denied">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
-          </Button>
-          <PageHeader title="Create Proforma" />
-        </div>
+        <CreateProformaBackHeader back={back} />
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <AlertTriangle className="h-4 w-4" />
           Your role can create bale batches and customer order drafts, but not proformas.
@@ -62,12 +68,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
   if (query.isError) {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-error">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
-          </Button>
-          <PageHeader title="Create Proforma" />
-        </div>
+        <CreateProformaBackHeader back={back} />
         <p className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {query.error.message}

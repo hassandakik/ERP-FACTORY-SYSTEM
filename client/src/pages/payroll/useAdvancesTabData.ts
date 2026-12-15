@@ -24,6 +24,49 @@ import {
 } from "./payrollSchemas";
 import { emptyWorkerDeduction, workerDeductionSchema, type WorkerDeductionFormData } from "./AddWorkerDeductionDialog";
 
+interface AdvanceRepayment {
+  id: number;
+  workerName?: string;
+  employeeId?: number;
+  payrollMonth?: string;
+  deductionAmount?: string;
+  advanceRemaining?: string;
+  createdAt?: string;
+}
+
+interface WorkerDeductionEntry {
+  id: number;
+  workerId: number;
+  workerName?: string;
+  deductionDate?: string;
+  reason?: string | null;
+  amount?: string;
+  applied?: boolean;
+}
+
+/** Every worker deduction for the company; a partial (paged) list is refused. */
+async function fetchWorkerDeductions({
+  factory,
+  base,
+  companyId,
+  signal,
+}: {
+  factory: boolean;
+  base: string;
+  companyId: number | undefined;
+  signal: AbortSignal;
+}): Promise<WorkerDeductionEntry[]> {
+  if (!companyId) return [];
+  if (factory) return readCompleteWorkerDeductions<WorkerDeductionEntry>(companyId, signal);
+  const res = await fetch(`${base}?companyId=${companyId}`, {
+    credentials: "include",
+    signal,
+  });
+  if (!res.ok || res.headers.get("X-Has-More") === "true")
+    throw new Error("Complete worker deductions are unavailable");
+  return res.json();
+}
+
 export function useAdvancesTabData() {
   const appMode = useAppMode();
   const { user } = useAuthenticatedUser();
@@ -57,17 +100,7 @@ export function useAdvancesTabData() {
     enabled: !!selectedCompany,
   });
 
-  const { data: repayments = [], isLoading: repaymentsLoading } = useQuery<
-    {
-      id: number;
-      workerName?: string;
-      employeeId?: number;
-      payrollMonth?: string;
-      deductionAmount?: string;
-      advanceRemaining?: string;
-      createdAt?: string;
-    }[]
-  >({
+  const { data: repayments = [], isLoading: repaymentsLoading } = useQuery<AdvanceRepayment[]>({
     queryKey: ["/api/salary-advance-deductions", selectedCompany?.id],
     enabled: !!selectedCompany,
   });
@@ -79,38 +112,15 @@ export function useAdvancesTabData() {
     isLoading: deductionsLoading,
     isError: deductionsFailed,
     error: deductionsError,
-  } = useQuery<
-    {
-      id: number;
-      workerId: number;
-      workerName?: string;
-      deductionDate?: string;
-      reason?: string | null;
-      amount?: string;
-      applied?: boolean;
-    }[]
-  >({
+  } = useQuery<WorkerDeductionEntry[]>({
     queryKey: [workerDeductionsBase, selectedCompany?.id],
-    queryFn: async ({ signal }) => {
-      if (!selectedCompany?.id) return [];
-      if (appMode === "factory")
-        return readCompleteWorkerDeductions<{
-          id: number;
-          workerId: number;
-          workerName?: string;
-          deductionDate?: string;
-          reason?: string | null;
-          amount?: string;
-          applied?: boolean;
-        }>(selectedCompany.id, signal);
-      const res = await fetch(`${workerDeductionsBase}?companyId=${selectedCompany.id}`, {
-        credentials: "include",
+    queryFn: ({ signal }) =>
+      fetchWorkerDeductions({
+        factory: appMode === "factory",
+        base: workerDeductionsBase,
+        companyId: selectedCompany?.id,
         signal,
-      });
-      if (!res.ok || res.headers.get("X-Has-More") === "true")
-        throw new Error("Complete worker deductions are unavailable");
-      return res.json();
-    },
+      }),
     enabled: !!selectedCompany,
   });
 

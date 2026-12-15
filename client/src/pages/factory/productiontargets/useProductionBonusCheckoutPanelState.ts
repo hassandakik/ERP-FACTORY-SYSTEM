@@ -25,6 +25,29 @@ import {
   type Preview,
 } from "./ProductionBonusCheckoutPanelSummarizeByWorker";
 
+type WorkerBonusGroup = ReturnType<typeof summarizeByWorker>[number];
+
+/** Groups shown in the checkout list. A name search retains linked teammates so the relationship stays visible. */
+function filterVisibleBonusGroups(
+  groups: WorkerBonusGroup[],
+  search: string,
+  mode: { manualMode: boolean; showAll: boolean }
+) {
+  const includeUnpayable = mode.manualMode || mode.showAll;
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const matchingGroups = groups.filter((group) => group.workerName.toLocaleLowerCase().includes(searchTerm));
+  const matchingLinkIds = new Set(
+    matchingGroups.flatMap((group) => group.days.map((day) => day.linkGroupId).filter((id): id is number => id != null))
+  );
+  return groups.filter(
+    (group) =>
+      (includeUnpayable || group.readyDays > 0) &&
+      (group.workerName.toLocaleLowerCase().includes(searchTerm) ||
+        (searchTerm !== "" &&
+          group.days.some((day) => day.linkGroupId != null && matchingLinkIds.has(day.linkGroupId))))
+  );
+}
+
 export function useProductionBonusCheckoutPanelState({ initialDate }: { initialDate: string }) {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -114,19 +137,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
   const payableGroups = groups.filter((group) => group.readyDays > 0);
   const includesWeeklyBonuses = groups.some((group) => group.weeklyDays > 0);
   const projectedWeeklyWorkers = groups.filter((group) => group.weeklyProjected).length;
-  const searchTerm = search.trim().toLocaleLowerCase();
-  const matchingGroups = groups.filter((group) => group.workerName.toLocaleLowerCase().includes(searchTerm));
-  const matchingLinkIds = new Set(
-    matchingGroups.flatMap((group) => group.days.map((day) => day.linkGroupId).filter((id): id is number => id != null))
-  );
-  // A name search retains linked teammates so the relationship stays visible.
-  const visibleGroups = groups.filter(
-    (group) =>
-      (manualMode || showAll || group.readyDays > 0) &&
-      (group.workerName.toLocaleLowerCase().includes(searchTerm) ||
-        (searchTerm !== "" &&
-          group.days.some((day) => day.linkGroupId != null && matchingLinkIds.has(day.linkGroupId))))
-  );
+  const visibleGroups = filterVisibleBonusGroups(groups, search, { manualMode, showAll });
   const visiblePayableGroups = visibleGroups.filter((group) => group.readyDays > 0);
   const manualSelectableGroups = visibleGroups.filter((group) => !manuallyPaidIds.includes(group.workerId));
   const selectableGroups = manualMode ? manualSelectableGroups : visiblePayableGroups;

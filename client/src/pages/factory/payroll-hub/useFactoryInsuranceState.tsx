@@ -30,6 +30,30 @@ const memberColumns = defineLoadedTableColumns(
   }
 );
 
+function insuranceMemberStats(members: InsuranceMember[]) {
+  const active = members.filter((m) => m.active);
+  const inactive = members.filter((m) => !m.active);
+  const totalAmount = active.reduce((s, m) => s + parseFloat(m.amount || "0"), 0);
+  return { total: members.length, active: active.length, inactive: inactive.length, totalAmount };
+}
+
+function GeneratedInsuranceSummary({
+  data,
+  onViewDaybook,
+}: {
+  data: { membersCount: number; totalAmount: string };
+  onViewDaybook: () => void;
+}) {
+  return (
+    <span>
+      {data.membersCount} member(s) · Total {formatUsd(parseFloat(data.totalAmount), 2)}{" "}
+      <button className="underline font-medium ms-1" onClick={onViewDaybook}>
+        View in Daybook
+      </button>
+    </span>
+  );
+}
+
 export function useFactoryInsuranceState() {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -103,14 +127,7 @@ export function useFactoryInsuranceState() {
       setShowGenDialog(false);
       toast({
         title: `Insurance entries posted — ${data.period}`,
-        description: (
-          <span>
-            {data.membersCount} member(s) · Total {formatUsd(parseFloat(data.totalAmount), 2)}{" "}
-            <button className="underline font-medium ms-1" onClick={() => navigate("/factory/daybook")}>
-              View in Daybook
-            </button>
-          </span>
-        ),
+        description: <GeneratedInsuranceSummary data={data} onViewDaybook={() => navigate("/factory/daybook")} />,
       });
     },
     onError: (e: ClientErrorLike) => {
@@ -130,12 +147,7 @@ export function useFactoryInsuranceState() {
     "insurance-members",
     "Insurance member filters"
   );
-  const stats = useMemo(() => {
-    const active = members.filter((m) => m.active);
-    const inactive = members.filter((m) => !m.active);
-    const totalAmount = active.reduce((s, m) => s + parseFloat(m.amount || "0"), 0);
-    return { total: members.length, active: active.length, inactive: inactive.length, totalAmount };
-  }, [members]);
+  const stats = useMemo(() => insuranceMemberStats(members), [members]);
   const canClearInsurance = hasRolePermission(selectedCompany?.role, "system.admin");
   return {
     ...dialogs,

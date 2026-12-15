@@ -63,33 +63,37 @@ export function FactoryPendingInvoiceVerifyDialog5({ model }: { model: Model }) 
       {selectedProformaId && selectedProforma?.lines?.length ? (
         <div className="rounded-md border p-3 space-y-1 max-h-48 overflow-y-auto">
           <p className="text-xs font-medium text-muted-foreground mb-2">Price lines in this proforma:</p>
-          {selectedProforma.lines.map((l, i) => {
-            const perKgPrice = l.pricingMode === "per_kg" ? l.pricePerKg : null;
-            const isPerKg = !!perKgPrice;
-            const wt = parseFloat(l.weightPerBaleKg ?? "0");
-            const pkgKgRate = perKgPrice ? parseFloat(perKgPrice) : 0;
-            // Show weight × rate when weight is known; otherwise just show the rate
-            const effectivePrice = isPerKg ? (wt > 0 ? wt * pkgKgRate : 0) : parseFloat(l.pricePerBale) || 0;
-            return (
-              <div key={i} className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{l.articleCode}</span>
-                <div className="text-end">
-                  {isPerKg ? (
-                    <>
-                      <span className="font-medium">${fmtNum(pkgKgRate)}/kg</span>
-                      {wt > 0 && (
-                        <span className="text-xs text-muted-foreground ms-1">(≈${fmtNum(effectivePrice)}/bale)</span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="font-medium">${fmtNum(effectivePrice)}</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {selectedProforma.lines.map((l, i) => (
+            <ProformaPriceLine key={i} line={l} />
+          ))}
         </div>
       ) : null}
     </FormDialog>
+  );
+}
+
+type ProformaLine = NonNullable<NonNullable<Model["selectedProforma"]>["lines"]>[number];
+
+function ProformaPriceLine({ line }: { line: ProformaLine }) {
+  const perKgPrice = line.pricingMode === "per_kg" ? line.pricePerKg : null;
+  const isPerKg = !!perKgPrice;
+  const wt = parseFloat(line.weightPerBaleKg ?? "0");
+  const pkgKgRate = perKgPrice ? parseFloat(perKgPrice) : 0;
+  // Show weight × rate when weight is known; otherwise just show the rate
+  const effectivePrice = isPerKg ? (wt > 0 ? wt * pkgKgRate : 0) : parseFloat(line.pricePerBale) || 0;
+  return (
+    <div className="flex justify-between text-sm">
+      <span className="text-muted-foreground">{line.articleCode}</span>
+      <div className="text-end">
+        {isPerKg ? (
+          <>
+            <span className="font-medium">${fmtNum(pkgKgRate)}/kg</span>
+            {wt > 0 && <span className="text-xs text-muted-foreground ms-1">(≈${fmtNum(effectivePrice)}/bale)</span>}
+          </>
+        ) : (
+          <span className="font-medium">${fmtNum(effectivePrice)}</span>
+        )}
+      </div>
+    </div>
   );
 }

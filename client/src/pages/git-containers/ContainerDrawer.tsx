@@ -12,6 +12,51 @@ import { EnrichedContainerRow, DrawerForm, seedForm, canEditTrackedContainer } f
 import { ContainerDrawerForm } from "./ContainerDrawerForm";
 import { gitTrackingPatchUrl } from "./gitTrackingPatchUrl";
 
+function computeMaxOffload(form: DrawerForm | null): string | null {
+  if (!form?.borderDate) return null;
+  const d = new Date(form.borderDate);
+  const t = (form.transporter ?? "").toUpperCase();
+  const days = t.includes("FARHAT") || t.includes("CONTINENTAL") ? 11 : 14;
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function computeDaysDelayed(form: DrawerForm | null): number | null {
+  if ((form?.numberPlate ?? "").trim()) return null;
+  if (!form?.eta) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const arrival = new Date(form.eta);
+  if (isNaN(arrival.getTime())) return null;
+  const diff = Math.floor((today.getTime() - arrival.getTime()) / 86400000);
+  return diff > 0 ? diff : null;
+}
+
+/** Empty strings are sent as null. */
+function orNull<T>(value: T): T | null {
+  return value || null;
+}
+
+function drawerFormPayload(form: DrawerForm): Record<string, unknown> {
+  return {
+    eta: orNull(form.eta),
+    status: form.status,
+    transporter: orNull(form.transporter),
+    transportFee: orNull(form.transportFee),
+    numberPlate: orNull(form.numberPlate),
+    trackingLocation: orNull(form.trackingLocation),
+    borderDate: orNull(form.borderDate),
+    agent: orNull(form.agent),
+    dutyFee: orNull(form.dutyFee),
+    docReceived: form.docReceived,
+    docsSentDate: orNull(form.docsSentDate),
+    trackingLink: orNull(form.trackingLink),
+    trackingDescription: orNull(form.trackingDescription),
+    blDocs: orNull(form.blDocs),
+    shopName: orNull(form.shopName),
+  };
+}
+
 export function ContainerDrawer({
   container,
   open,
@@ -40,25 +85,9 @@ export function ContainerDrawer({
 
   const canEdit = canEditTrackedContainer(container, sessionCompanyId, readOnly);
 
-  const maxOffload = (() => {
-    if (!form?.borderDate) return null;
-    const d = new Date(form.borderDate);
-    const t = (form.transporter ?? "").toUpperCase();
-    const days = t.includes("FARHAT") || t.includes("CONTINENTAL") ? 11 : 14;
-    d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
-  })();
+  const maxOffload = computeMaxOffload(form);
 
-  const daysDelayed = (() => {
-    if ((form?.numberPlate ?? "").trim()) return null;
-    if (!form?.eta) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const arrival = new Date(form.eta);
-    if (isNaN(arrival.getTime())) return null;
-    const diff = Math.floor((today.getTime() - arrival.getTime()) / 86400000);
-    return diff > 0 ? diff : null;
-  })();
+  const daysDelayed = computeDaysDelayed(form);
 
   const mutation = useMutation({
     mutationFn: (data: Record<string, unknown>) =>
@@ -79,23 +108,7 @@ export function ContainerDrawer({
 
   function handleSave() {
     if (!container || !form || !canEdit) return;
-    mutation.mutate({
-      eta: form.eta || null,
-      status: form.status,
-      transporter: form.transporter || null,
-      transportFee: form.transportFee || null,
-      numberPlate: form.numberPlate || null,
-      trackingLocation: form.trackingLocation || null,
-      borderDate: form.borderDate || null,
-      agent: form.agent || null,
-      dutyFee: form.dutyFee || null,
-      docReceived: form.docReceived,
-      docsSentDate: form.docsSentDate || null,
-      trackingLink: form.trackingLink || null,
-      trackingDescription: form.trackingDescription || null,
-      blDocs: form.blDocs || null,
-      shopName: form.shopName || null,
-    });
+    mutation.mutate(drawerFormPayload(form));
   }
 
   if (!container || !form) return null;

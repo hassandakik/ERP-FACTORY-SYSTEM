@@ -22,6 +22,11 @@ import {
 import { API } from "@/lib/api/endpoints";
 export { toCents } from "./useLinkedTradesEditorContentStateHelpers";
 
+function invalidateLinkedTradeLists(companyId: number) {
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+}
+
 export function useLinkedTradesEditorContentState({
   physicalContainerId,
   embedded = false,
@@ -122,8 +127,7 @@ export function useLinkedTradesEditorContentState({
         title: "Both companies synchronized",
         description: "The price adjustment and accounting vouchers were posted together.",
       });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+      invalidateLinkedTradeLists(companyId);
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
     },
@@ -174,8 +178,7 @@ export function useLinkedTradesEditorContentState({
       setLookupId(data.invoiceId);
       setProposal(null);
       toast({ title: "Shared invoice confirmed", description: "Every affected linked PO was updated atomically." });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+      invalidateLinkedTradeLists(companyId);
     },
     onError: (e: Error) => toast({ title: "Confirmation refused", description: e.message, variant: "destructive" }),
   });
@@ -201,8 +204,7 @@ export function useLinkedTradesEditorContentState({
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey(BASE + "/shared-charges/" + lookupId, companyId),
       });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+      invalidateLinkedTradeLists(companyId);
     },
     onError: (e: Error) => toast({ title: "Redistribution refused", description: e.message, variant: "destructive" }),
   });

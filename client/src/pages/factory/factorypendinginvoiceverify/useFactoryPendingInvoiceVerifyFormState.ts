@@ -14,6 +14,23 @@ import { useFactoryPendingInvoiceVerifyReviewMutations } from "./useFactoryPendi
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+
+type MasterProforma = {
+  name: string;
+  lines: Array<{ articleCode: string; productName: string; quantity: number; pricePerBale: string }>;
+};
+
+async function fetchMasterProforma(orderDetail: OrderDetail | undefined): Promise<MasterProforma> {
+  const response = await fetch(
+    `/api/factory/customer-proformas/${defined(orderDetail, "order detail").proformaIdUsed}`,
+    {
+      credentials: "include",
+    }
+  );
+  if (!response.ok) throw new Error("Could not load the original proforma");
+  return response.json();
+}
+
 export function useFactoryPendingInvoiceVerifyFormState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -138,21 +155,9 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   // Read the actual reusable master separately: the verification summary
   // intentionally includes container-only supplements, but "View Proforma"
   // must never present those supplements as edits to the master.
-  const { data: viewedMasterProforma } = useQuery<{
-    name: string;
-    lines: Array<{ articleCode: string; productName: string; quantity: number; pricePerBale: string }>;
-  }>({
+  const { data: viewedMasterProforma } = useQuery<MasterProforma>({
     queryKey: ["/api/factory/customer-proformas", orderDetail?.proformaIdUsed, "master-view"],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/factory/customer-proformas/${defined(orderDetail, "order detail").proformaIdUsed}`,
-        {
-          credentials: "include",
-        }
-      );
-      if (!response.ok) throw new Error("Could not load the original proforma");
-      return response.json();
-    },
+    queryFn: () => fetchMasterProforma(orderDetail),
     enabled: showViewProformaDialog && !!orderDetail?.proformaIdUsed,
     staleTime: 60_000,
   });

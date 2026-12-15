@@ -12,6 +12,21 @@ import { fmt, today, type Employee, type CashAccount } from "./FactoryEmployeeWi
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 
+/** POSTs a withdrawal request; a non-2xx response throws the server message. */
+async function postWithdrawal(url: string, body: Record<string, unknown>) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const e = await res.json();
+    throw new Error(e.message);
+  }
+  return res.json();
+}
+
 export function useFactoryEmployeeWithdrawalsTabState() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
@@ -74,22 +89,12 @@ export function useFactoryEmployeeWithdrawalsTabState() {
   const singleMutation = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await fetch(`/api/factory/employees/${singleForm.employeeId}/withdraw`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          amount: singleForm.amount,
-          date: singleForm.date,
-          cashAccountId: singleForm.cashAccountId,
-          notes: singleForm.notes || undefined,
-        }),
+      return postWithdrawal(`/api/factory/employees/${singleForm.employeeId}/withdraw`, {
+        amount: singleForm.amount,
+        date: singleForm.date,
+        cashAccountId: singleForm.cashAccountId,
+        notes: singleForm.notes || undefined,
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
     },
     onSuccess: () => {
       toast({ title: "Withdrawal recorded" });
@@ -109,22 +114,12 @@ export function useFactoryEmployeeWithdrawalsTabState() {
         .filter((e) => bulkAmounts[e.id] && parseFloat(bulkAmounts[e.id]) > 0)
         .map((e) => ({ employeeId: e.id, amount: bulkAmounts[e.id] }));
       if (withdrawals.length === 0) throw new Error("Enter at least one withdrawal amount");
-      const res = await fetch("/api/factory/employees/bulk-withdraw", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          withdrawals,
-          date: bulkForm.date,
-          cashAccountId: bulkForm.cashAccountId,
-          notes: bulkForm.notes || undefined,
-        }),
+      return postWithdrawal("/api/factory/employees/bulk-withdraw", {
+        withdrawals,
+        date: bulkForm.date,
+        cashAccountId: bulkForm.cashAccountId,
+        notes: bulkForm.notes || undefined,
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
     },
     onSuccess: (data) => {
       toast({
