@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoucherSearchResult } from "./chatWidgetTypes";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 // ── Voucher Search Results Card ──────────────────────────────────────
 const VOUCHER_TYPE_TAB: Record<string, string> = {
@@ -24,6 +24,7 @@ export function VoucherSearchResultsCard({
   results: VoucherSearchResult[];
   onDismiss: () => void;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   const [, setLocation] = useLocation();
   return (
     <div

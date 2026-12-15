@@ -7,7 +7,9 @@ import { SalesReportItemMobileView } from "./components/SalesReportItemMobileVie
 import { SalesReportBySaleView } from "./components/SalesReportBySaleView";
 import { SalesReportItemsView } from "./components/SalesReportItemsView";
 
-export default function SalesReportDetail() {
+import type { SalesReportItem } from "./types";
+
+export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQueryEnabled?: boolean } = {}) {
   const {
     handleBack,
     formatAmount,
@@ -32,6 +34,8 @@ export default function SalesReportDetail() {
     displayDate,
     hasSelectedPeriod,
     grouping,
+    allCompanies,
+    selectedCompanyId,
     isCreditSaleParam,
     searchTerm,
     items,
@@ -56,6 +60,14 @@ export default function SalesReportDetail() {
     toggleVoucher,
     lineRules,
   } = useSalesReportDetailModel();
+
+  // Stock Query is scoped to the active company. Never link another company's item into that scope.
+  const stockQueryHref = (item: SalesReportItem) => {
+    if (!stockQueryEnabled || !selectedCompanyId || !Number.isSafeInteger(item.stockItemId) || item.stockItemId <= 0)
+      return undefined;
+    if ((allCompanies || item.companyId !== undefined) && item.companyId !== selectedCompanyId) return undefined;
+    return `/stock-query/${item.stockItemId}`;
+  };
 
   const hasVisibleSales = viewMode === "items" ? itemGroups.length > 0 : voucherGroups.length > 0;
 
@@ -135,6 +147,7 @@ export default function SalesReportDetail() {
           {viewMode === "bySale" && (
             <SalesReportBySaleView
               voucherGroups={voucherGroups}
+              stockQueryHref={stockQueryHref}
               expandedVouchers={expandedVouchers}
               toggleVoucher={toggleVoucher}
               col={col}

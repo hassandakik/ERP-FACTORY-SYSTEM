@@ -41,7 +41,7 @@ export function ShellMobileBottomNav({
   const hasPrimaryMatch = visible.some((tab) => tab.isActive(currentPath));
   const buttonClassName =
     "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors touch-manipulation";
-  const activeClassName = "bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground";
+  const activeClassName = "bg-primary/10 font-semibold text-foreground dark:bg-primary/20";
   const idleClassName = "text-muted-foreground hover:bg-muted/60 hover:text-foreground";
 
   return (

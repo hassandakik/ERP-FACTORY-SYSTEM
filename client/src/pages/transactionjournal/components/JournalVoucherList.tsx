@@ -123,7 +123,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 flex-wrap">
-                          <VoucherTypeBadge type={v.voucherType} />
+                          <VoucherTypeBadge type={v.voucherType} label={v.isImportedPo ? "Import PO" : undefined} />
                           {v.optional && (
                             <Badge variant="outline" className="text-xs">
                               Optional

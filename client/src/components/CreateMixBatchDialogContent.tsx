@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatNumber } from "@/lib/format/numbers";
 
 export function CreateMixBatchDialogContent({
   handleRemoveSource,
   selectedSources,
 }: Pick<ReturnType<typeof useCreateMixBatchDialogState>, "handleRemoveSource" | "selectedSources">) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border rounded-md">
       <Table mobileLayout="cards">

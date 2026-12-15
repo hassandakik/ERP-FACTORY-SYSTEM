@@ -16,7 +16,16 @@ const bundled = await build({
   platform: "browser",
   format: "esm",
   target: "es2022",
-  define: { "import.meta.env": JSON.stringify({ VITE_OFFLINE_POS_CASH_ENABLED: "0" }) },
+  // Match the production Vite environment without enabling POS capture.
+  define: {
+    "import.meta.env": JSON.stringify({
+      MODE: "production",
+      DEV: false,
+      PROD: true,
+      SSR: false,
+      VITE_OFFLINE_POS_CASH_ENABLED: "0",
+    }),
+  },
   write: false,
   logLevel: "warning",
 });

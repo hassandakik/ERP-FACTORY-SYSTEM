@@ -1,4 +1,9 @@
-import { runNetProfitPipeline, runWithGroupCompanyScope, type NetProfitRequest, type NetProfitResponse } from "./runWithGroupCompanyScope";
+import {
+  runNetProfitPipeline,
+  runWithGroupCompanyScope,
+  type NetProfitRequest,
+  type NetProfitResponse,
+} from "./runWithGroupCompanyScope";
 import { getDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
 import { getCompanyRequestRuntimeContext } from "../services/security/companyRequestRuntimeContext";
 import {
@@ -56,7 +61,8 @@ export async function readCanonicalErpNetPosition(
   const databaseScope = getDatabaseScopeRuntimeContext();
   if (
     (requestScope && ![requestScope.companyId, ...(requestScope.authorizedCompanyIds ?? [])].includes(companyId)) ||
-    (databaseScope?.kind === "tenant" && ![databaseScope.companyId, ...databaseScope.authorizedCompanyIds].includes(companyId))
+    (databaseScope?.kind === "tenant" &&
+      ![databaseScope.companyId, ...databaseScope.authorizedCompanyIds].includes(companyId))
   ) {
     throw new Error("Canonical ERP Net Position company is outside the authorized scope");
   }

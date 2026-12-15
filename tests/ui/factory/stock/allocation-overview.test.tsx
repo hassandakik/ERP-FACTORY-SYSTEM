@@ -44,7 +44,7 @@ describe("Stock allocation overview", () => {
     const filter = await screen.findByRole("dialog", { name: "Code column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "B2" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-v5-A1")).not.toBeInTheDocument();
     expect(await tableRow("B2")).toBeInTheDocument();
     expect(cells(screen.getByText("Totals").closest("tr")!)).toEqual(before);

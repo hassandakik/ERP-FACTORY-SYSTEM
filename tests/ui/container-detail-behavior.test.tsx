@@ -205,7 +205,7 @@ describe("Wave H populated container-detail behavior", () => {
     const filter = await screen.findByRole("dialog", { name: "Item Name column filter" });
     await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await userEvent.click(within(filter).getByRole("checkbox", { name: "Alpha Bale" }));
-    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getAllByText("Alpha Bale").length).toBeGreaterThan(0);
     expect(screen.queryByText("Beta Bale")).toBeNull();

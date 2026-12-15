@@ -1,7 +1,7 @@
-import type { Request, Response } from "express";
+import type { Request } from "express";
 import { pool } from "../../db";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
-import { readNetProfitStockValues } from "../../routes/net-profit-excel/readNetProfitStockValues";
+import { readNetProfitStockValues } from "../inventory/stock-valuation/readNetProfitStockValues";
 import { sectionDetails } from "../../routes/net-profit-excel-sheets/netProfitExcelSheetsComputeStats";
 import { calculateNetPositionAsOf } from "../../helpers/calculateNetPositionAsOf";
 import {
@@ -9,27 +9,26 @@ import {
   computeStats,
   type NetProfitSheetContext,
 } from "../../routes/net-profit-excel-sheets/netProfitExcelSheets";
-import { computeNetProfitFigures } from "../../routes/net-profit-excel/computeNetProfitExcelFigures";
+import { computeNetProfitExcelFigures } from "../../routes/net-profit-excel/computeNetProfitExcelFigures";
 import { projectNetProfitStatement } from "./netProfitStatementProjection";
 
 type Scope = { companyId: number; startDate: string | null; endDate: string | null };
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 /** One immutable active-company result on the canonical workbook calculation basis. */
-export async function readNetProfitStatement(req: Request, res: Response, scope: Scope) {
+export async function readNetProfitStatement(req: Request, scope: Scope) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const result = await runWithPinnedDbClient(client, async () => {
       const start = scope.startDate ? new Date(`${scope.startDate}T00:00:00.000Z`) : null;
       const end = scope.endDate ? new Date(`${scope.endDate}T00:00:00.000Z`) : null;
-      const figures = await computeNetProfitFigures(req, res, {
+      const figures = await computeNetProfitExcelFigures(req, {
         companyId: scope.companyId,
         startDate: start,
         endDate: end,
         periodLabel: scope.startDate || scope.endDate ? `${scope.startDate ?? ""}:${scope.endDate ?? ""}` : "All Time",
       });
-      if (figures.done) throw new Error("NET_PROFIT_SCOPE_UNAVAILABLE");
 
       const today = isoDate(new Date());
       const { openingStockValue, closingStockValue } = await readNetProfitStockValues(figures);

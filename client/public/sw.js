@@ -27,7 +27,6 @@ const APP_SHELL = [
 const MAX_STATIC_CACHE_ENTRIES = 200;
 const HASHED_ASSET_RE =
   /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|png|jpe?g|webp|svg|ico)$/i;
-const LABEL_PREVIEW_RE = /^\/labels\/previews\/[^/]+-preview\.webp$/i;
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -84,8 +83,14 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(navigationHandler(event));
   } else if (HASHED_ASSET_RE.test(url.pathname)) {
     event.respondWith(cacheFirstHashedAsset(request));
-  } else if (isVersionedLabelAsset(url)) {
-    event.respondWith(cacheFirstVersionedAsset(request));
+  } else if (url.pathname.startsWith("/labels/")) {
+    // Full-resolution banners are database-backed. Only the new namespace
+    // may use offline image caching; legacy cached bundled artwork is retired.
+    if (/^\/labels\/hmd-[a-z0-9-]+\.jpg$/i.test(url.pathname) && url.searchParams.get("banner") === "v3") {
+      event.respondWith(networkFirstAsset(request));
+    } else {
+      event.respondWith(fetch(request.clone(), { cache: "no-store" }).catch(() => new Response(null, { status: 503 })));
+    }
   } else if (
     url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/node_modules/.vite/") ||
@@ -96,11 +101,6 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(staleWhileRevalidate(request));
   }
 });
-
-function isVersionedLabelAsset(url) {
-  if (LABEL_PREVIEW_RE.test(url.pathname)) return true;
-  return url.pathname.startsWith("/labels/") && url.searchParams.has("t");
-}
 
 async function deleteErpCachesExcept(keepName) {
   const keys = await caches.keys();
@@ -242,25 +242,6 @@ async function navigationHandler(event) {
 async function cacheFirstHashedAsset(request) {
   const cache = await caches.open(CACHE_VERSION);
   const cached = await cache.match(request) || await (await caches.open(OFFLINE_SHELL_CACHE)).match(request);
-  if (cached) return cached;
-
-  try {
-    const response = await fetch(request.clone());
-    const invalidResponse = rejectHtmlAssetResponse(response);
-    if (invalidResponse) return invalidResponse;
-    if (response.ok) await putBounded(cache, request, response.clone());
-    return response;
-  } catch {
-    return new Response("Asset unavailable offline", {
-      status: 503,
-      headers: { "Content-Type": "text/plain" },
-    });
-  }
-}
-
-async function cacheFirstVersionedAsset(request) {
-  const cache = await caches.open(CACHE_VERSION);
-  const cached = await cache.match(request);
   if (cached) return cached;
 
   try {

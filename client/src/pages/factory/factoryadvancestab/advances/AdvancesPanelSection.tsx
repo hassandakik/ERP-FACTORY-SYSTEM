@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdvanceRecord } from "../types";
-import { fmt } from "../utils";
+import { ViewUsd } from "@/components/ViewUsd";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 
@@ -115,10 +115,10 @@ export function AdvancesPanelSection({
                   {formatDate(adv.advanceDate)}
                 </TableCell>
                 <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-amount-${adv.id}`}>
-                  {fmt(adv.amount)}
+                  <ViewUsd value={adv.amount} />
                 </TableCell>
                 <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-remaining-${adv.id}`}>
-                  {fmt(adv.remainingBalance)}
+                  <ViewUsd value={adv.remainingBalance} />
                 </TableCell>
                 <TableCell className="py-3">
                   <Badge

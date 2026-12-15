@@ -136,6 +136,22 @@ describe("Retail stock count — review and finalize", () => {
     );
   });
 
+  it("summarises a finalized count with every line counted and no variance", async () => {
+    const clean = {
+      status: "finalized" as const,
+      countedLineCount: 3,
+      uncountedLineCount: 0,
+      varianceLineCount: 0,
+      varianceQuantityTotal: 0,
+    };
+    const page = openStockCount({ sessions: [session(clean)], detail: session(clean) });
+    await openSession(page);
+    const finalized = await screen.findByTestId("stock-count-finalized");
+    expect(finalized).toHaveTextContent(/3 movements written to the ledger\.$/);
+    expect(finalized).not.toHaveTextContent(/variance lines/);
+    expect(screen.queryByText(/uncounted/)).toBeNull();
+  });
+
   it("filters the complete finalized line list without changing the session totals", async () => {
     const page = openStockCount({
       sessions: [session({ status: "finalized" })],
@@ -147,7 +163,7 @@ describe("Retail stock count — review and finalize", () => {
     const picker = await screen.findByRole("dialog", { name: "Product column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "Linen Shirt · Zara · LS-1" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     const lines = screen.getAllByTestId("stock-count-line");
     expect(lines).toHaveLength(1);
@@ -229,7 +245,7 @@ describe("Retail stock count — review and finalize", () => {
     const picker = await screen.findByRole("dialog", { name: "Session column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "SC-0070" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() =>
       expect(page.api.callsTo("GET", PAGE).at(-1)?.query.get("headerFilters")).toContain('"session"')
     );

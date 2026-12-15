@@ -1,3 +1,5 @@
+import { activeLinkedReceipt } from "../activeLinkedReceipt";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { linkedReceiptEffectiveDate, linkedReceiptEffectiveHold, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion, linkedReceiptEffectiveStockSuspended, linkedReceiptHeldPostingDate } from "../linkedReceiptEffectiveFields";
 import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
@@ -101,6 +103,7 @@ export async function readLinkedOffloadDetail(
       and(
         eq(r.id, receiptId),
         eq(r.destinationCompanyId, companyId),
+        activeLinkedReceipt(),
         sql`NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = ${containers.id})`,
       ),
     )
@@ -165,6 +168,10 @@ export async function readLinkedOffloadDetail(
     linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && !receipt.gitDateOnlyApplied && !receipt.chargedExcelReceipt,
     linkedReceiptHold: receipt.hold === true,
     linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
+    linkedReceiptReverseAvailable:
+      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.accountingBasis === "historical-periodic" &&
+      !receipt.suspended && receipt.offloadedAt === receipt.originalOffloadedAt &&
+      receipt.originalOffloadedAt === await companyBusinessDate(companyId),
     linkedReceiptStockSuspended: receipt.stockSuspended,
     totalBales,
     items,

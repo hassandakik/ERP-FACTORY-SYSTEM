@@ -25,7 +25,9 @@ export function useContainerSummaryStats({ filteredContainers }: ContainerSummar
     arrived,
     delayed,
     offloadOverdue,
-    totalCost: `$${fmt(totalCost)}`,
-    totalTransportDuty: `$${fmt(totalTransport + totalDuty)}`,
+    totalCost: `${fmt(totalCost)}`,
+    totalTransportDuty: `${fmt(totalTransport + totalDuty)}`,
+    totalCostUsd: totalCost,
+    totalTransportDutyUsd: totalTransport + totalDuty,
   };
 }

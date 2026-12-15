@@ -79,7 +79,7 @@ describe("authorized global Daybook preview", () => {
       expect(res.status).toBe(200);
       expect(res.headers["cache-control"]).toBe("private, no-store");
       expect(res.body.voucher).toMatchObject({ id: voucherId, companyId: owner, voucherNumber: `${w.tag}JV` });
-      expect(res.body.entries.map((e: { id: number }) => e.id).sort()).toEqual([rentEntry, cashEntry].sort());
+      expect(res.body.entries.map((e: { id: number }) => e.id)).toEqual([rentEntry, cashEntry]);
       // Opening 200 Dr each: rent 200 + 300 = 500; cash 200 − 300 = −100.
       expect(res.body.cashAccountBalance).toBe("500.00");
       expect(res.body.entryBalances).toEqual({ [rentEntry]: "500.00", [cashEntry]: "-100.00" });
@@ -87,7 +87,7 @@ describe("authorized global Daybook preview", () => {
       expect(me.body.currentCompanyId).toBe(w.companyId);
     }));
 
-  it("includes the JNAH owner's return lines only in its authorized note preview", () =>
+  it("includes return lines for any authorized credit note owner", () =>
     withFactoryWorld(async (w) => {
       const { owner, voucherId } = await ownerWorld(w);
       await w.q("UPDATE vouchers SET voucher_type = 'Credit Note' WHERE id = $1", [voucherId]);
@@ -104,10 +104,6 @@ describe("authorized global Daybook preview", () => {
          VALUES ($1, $2, $3, 2, 150, 300) RETURNING id`,
         [voucherId, stock, location]
       );
-      const before = await preview(w, voucherId);
-      expect(before.status).toBe(200);
-      expect(before.body.noteItems).toBeUndefined();
-      await w.q("UPDATE companies SET code = 'JNAH' WHERE id = $1", [owner]);
       const res = await preview(w, voucherId);
       expect(res.status).toBe(200);
       expect(res.body.noteItems).toEqual([

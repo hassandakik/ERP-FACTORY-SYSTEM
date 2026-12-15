@@ -50,7 +50,11 @@ describe("Retail sales history — search", () => {
     const exported = new URL(url, "https://fixture.invalid");
     expect(exported.pathname).toBe("/api/pos/retail/sales/export.csv");
     expect(Object.fromEntries(exported.searchParams)).toEqual({
-      receipt: "R-001001", search: "linen", barcode: "ZR-0001", locationId: "4", timeZone: "UTC",
+      receipt: "R-001001",
+      search: "linen",
+      barcode: "ZR-0001",
+      locationId: "4",
+      timeZone: "UTC",
     });
   });
 
@@ -126,17 +130,14 @@ describe("Retail sales history — search", () => {
     const picker = await screen.findByRole("dialog", { name: "Receipt column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(picker).getByRole("checkbox", { name: "1001" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(searches(page).at(-1)?.headerFilters).toContain('"receipt"'));
     expect(await screen.findByText("Sale #1001")).toBeInTheDocument();
     expect(screen.queryByText("Sale #1002")).toBeNull();
 
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     expect(screen.getByRole("toolbar", { name: "Sales history column controls" })).toBeInTheDocument();
-    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAttribute(
-      "aria-label",
-      expect.stringContaining("filtered")
-    );
+    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAccessibleName(/filtered/);
   });
 
   it("hides the export from users without the Excel export permission", async () => {

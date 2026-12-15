@@ -35,7 +35,14 @@ const dependencies = {
     "tests/engineering.node.test.mjs",
     "tests/central-posting-engine.test.ts",
   ],
-  "posting-postgres": ["tests/central-posting-idempotency.test.ts", "tests/factory-dispatch-trip-posting-db.test.ts"],
+  "posting-postgres": [
+    "tests/central-posting-idempotency.test.ts",
+    "tests/factory-dispatch-trip-posting-db.test.ts",
+    "server/services/accounting/voucherCorrectionHelpers.ts",
+    "server/routes/pos/submit.ts",
+    "shared/schema/accounting.ts",
+    "migrations/0069_runtime_app_role.sql",
+  ],
 };
 
 for (const [domain, files] of Object.entries(dependencies)) {

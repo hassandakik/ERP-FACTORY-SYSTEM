@@ -316,6 +316,26 @@
     {
       "id": "0079_portable_management_guard_scope",
       "checksum": "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
+    },
+    {
+      "id": "0080_linked_periodic_offload_reversal",
+      "checksum": "bf4912c3cb99e053e0d3fd35724b3c9aa492657d6e4a58b9aacb3e9e85f8088d"
+    },
+    {
+      "id": "0081_pos_draft_currency",
+      "checksum": "a946991348729eb5af44639efb1060b619cb3402a3c25ace37815ac78b0c88d4"
+    },
+    {
+      "id": "0082_reviewed_offload_replay",
+      "checksum": "04da92f30c362161d1be549055879538288ed39e70341cf2b80f00d1705f5763"
+    },
+    {
+      "id": "0083_linked_transport_revaluation",
+      "checksum": "d7e7d709ef59f022153049f81450ded614059e5c7dcd01fb8baa8df44592d0c0"
+    },
+    {
+      "id": "0084_transport_history",
+      "checksum": "d7b15893cfa6a84136e47957ee8f78e79a5818dd849cdd16fd52bf76d74eebd5"
     }
   ]
 }

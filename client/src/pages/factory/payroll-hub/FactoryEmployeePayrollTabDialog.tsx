@@ -12,7 +12,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt, useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import type { useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function FactoryEmployeePayrollTabDialog({
   amounts,
@@ -62,6 +63,7 @@ export function FactoryEmployeePayrollTabDialog({
   | "startDate"
   | "totalNet"
 >) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog open={payrollOpen} onOpenChange={setPayrollOpen}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -133,6 +135,7 @@ export function FactoryEmployeePayrollTabDialog({
             </div>
           </div>
 
+          <p className="text-xs text-muted-foreground">USD input</p>
           {/* Column headers */}
           <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
             <span>Employee</span>
@@ -145,62 +148,12 @@ export function FactoryEmployeePayrollTabDialog({
           </div>
 
           <div className="rounded-md border divide-y">
-            {employees.map((emp) => {
-              const p = previewRows[emp.id];
-              const sal = parseFloat(amounts[emp.id] || "0") || 0;
-              const ded = parseFloat(deductions[emp.id] || "0") || 0;
-              const net = Math.max(0, sal - ded);
-              return (
-                <div
-                  key={emp.id}
-                  className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {emp.firstName} {emp.lastName}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{emp.code || emp.department || ""}</p>
-                  </div>
-                  <div className="text-end text-xs text-muted-foreground">
-                    {p ? (
-                      <span title={`Effective: ${p.presentDays}, Half: ${p.halfDays}, Absent: ${p.absentDays}`}>
-                        {`${p.presentDays}/${p.daysInMonth}`}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">-</span>
-                    )}
-                  </div>
-                  <NumericInput
-                    className="w-20 text-end text-sm"
-                    placeholder="0.00"
-                    value={amounts[emp.id] || ""}
-                    onChange={(e) => setAmounts((a) => ({ ...a, [emp.id]: e.target.value }))}
-                    data-testid={`input-payroll-amount-${emp.id}`}
-                  />
-                  <div className="text-end text-xs text-muted-foreground">
-                    {p && parseFloat(p.outstandingAdvance) > 0 ? (
-                      <span className="text-warning-soft-foreground">{fmt(p.outstandingAdvance)}</span>
-                    ) : (
-                      <span>-</span>
-                    )}
-                  </div>
-                  <Minus className="h-3.5 w-3.5 text-muted-foreground shrink-0 mx-auto" />
-                  <NumericInput
-                    className="w-20 text-end text-sm"
-                    placeholder="0.00"
-                    min="0"
-                    value={deductions[emp.id] || ""}
-                    onChange={(e) => setDeductions((d) => ({ ...d, [emp.id]: e.target.value }))}
-                    data-testid={`input-payroll-deduction-${emp.id}`}
-                  />
-                  <div
-                    className={`text-end font-mono text-sm font-semibold ${ded > 0 ? "text-warning-soft-foreground" : ""}`}
-                  >
-                    {fmt(net)}
-                  </div>
-                </div>
-              );
-            })}
+            {employees.map((emp) => (
+              <EmployeePayrollPreviewRow
+                key={emp.id}
+                {...{ emp, previewRows, amounts, deductions, setAmounts, setDeductions }}
+              />
+            ))}
           </div>
 
           <div className="flex justify-between text-sm font-medium pt-1 border-t">
@@ -227,5 +180,68 @@ export function FactoryEmployeePayrollTabDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EmployeePayrollPreviewRow({
+  emp,
+  previewRows,
+  amounts,
+  deductions,
+  setAmounts,
+  setDeductions,
+}: Pick<
+  ReturnType<typeof useFactoryEmployeePayrollTabState>,
+  "previewRows" | "amounts" | "deductions" | "setAmounts" | "setDeductions"
+> & { emp: ReturnType<typeof useFactoryEmployeePayrollTabState>["employees"][number] }) {
+  const fmt = useDisplayUsdFormatter();
+  const p = previewRows[emp.id];
+  const sal = parseFloat(amounts[emp.id] || "0") || 0;
+  const ded = parseFloat(deductions[emp.id] || "0") || 0;
+  const net = Math.max(0, sal - ded);
+  return (
+    <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 py-2">
+      <div className="min-w-0">
+        <p className="text-sm font-medium truncate">
+          {emp.firstName} {emp.lastName}
+        </p>
+        <p className="text-xs text-muted-foreground">{emp.code || emp.department || ""}</p>
+      </div>
+      <div className="text-end text-xs text-muted-foreground">
+        {p ? (
+          <span title={`Effective: ${p.presentDays}, Half: ${p.halfDays}, Absent: ${p.absentDays}`}>
+            {`${p.presentDays}/${p.daysInMonth}`}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </div>
+      <NumericInput
+        className="w-20 text-end text-sm"
+        placeholder="0.00"
+        value={amounts[emp.id] || ""}
+        onChange={(e) => setAmounts((a) => ({ ...a, [emp.id]: e.target.value }))}
+        data-testid={`input-payroll-amount-${emp.id}`}
+      />
+      <div className="text-end text-xs text-muted-foreground">
+        {p && parseFloat(p.outstandingAdvance) > 0 ? (
+          <span className="text-warning-soft-foreground">{fmt(p.outstandingAdvance)}</span>
+        ) : (
+          <span>-</span>
+        )}
+      </div>
+      <Minus className="h-3.5 w-3.5 text-muted-foreground shrink-0 mx-auto" />
+      <NumericInput
+        className="w-20 text-end text-sm"
+        placeholder="0.00"
+        min="0"
+        value={deductions[emp.id] || ""}
+        onChange={(e) => setDeductions((d) => ({ ...d, [emp.id]: e.target.value }))}
+        data-testid={`input-payroll-deduction-${emp.id}`}
+      />
+      <div className={`text-end font-mono text-sm font-semibold ${ded > 0 ? "text-warning-soft-foreground" : ""}`}>
+        {fmt(net)}
+      </div>
+    </div>
   );
 }

@@ -2,6 +2,8 @@ import React from "react";
 import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
+import { TestUsdCurrencyProvider } from "./testCurrencyProvider";
+import { completeReadAnswer } from "./completeReadStubs";
 
 export type SeededQuery = readonly [queryKey: readonly unknown[], data: unknown];
 
@@ -43,7 +45,9 @@ export function renderWithProviders(ui: React.ReactElement, options: RenderWithP
   const client = makeTestClient(options.seedQueries);
   return render(
     <QueryClientProvider client={client}>
-      <ApplicationLanguageProvider>{ui}</ApplicationLanguageProvider>
+      <ApplicationLanguageProvider>
+        <TestUsdCurrencyProvider>{ui}</TestUsdCurrencyProvider>
+      </ApplicationLanguageProvider>
     </QueryClientProvider>
   );
 }
@@ -54,7 +58,9 @@ export function providersWrapper(seedQueries: readonly SeededQuery[] = []) {
   return function Providers({ children }: { children: React.ReactNode }) {
     return (
       <QueryClientProvider client={client}>
-        <ApplicationLanguageProvider>{children}</ApplicationLanguageProvider>
+        <ApplicationLanguageProvider>
+          <TestUsdCurrencyProvider>{children}</TestUsdCurrencyProvider>
+        </ApplicationLanguageProvider>
       </QueryClientProvider>
     );
   };
@@ -66,11 +72,15 @@ export function providersWrapper(seedQueries: readonly SeededQuery[] = []) {
  * and errors, so loaded and failure states get exercised too.
  */
 export function stubFetch(): void {
-  (global as any).fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: () => Promise.resolve([]),
-    text: () => Promise.resolve(""),
-    headers: new Headers(),
-  });
+  globalThis.fetch = vi.fn(async (input: unknown) => {
+    const body =
+      completeReadAnswer(String(typeof input === "string" ? input : ((input as Request)?.url ?? input)), []) ?? [];
+    return {
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(body),
+      text: () => Promise.resolve(""),
+      headers: new Headers(),
+    };
+  }) as unknown as typeof fetch;
 }

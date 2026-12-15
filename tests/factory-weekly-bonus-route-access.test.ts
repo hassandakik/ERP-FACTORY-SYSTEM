@@ -45,7 +45,7 @@ describe("weekly production bonus route access", () => {
       const all = [[preview, { weekOf: WEEK }] as const, ...reads];
       for (const [path, query] of all) {
         const byRole = await manager.get(path).query(query);
-        expect([byRole.status, byRole.body.code], path).toEqual([403, undefined]);
+        expect([byRole.status, byRole.body.code], path).toEqual([403, "ADMIN_OR_OWNER_REQUIRED"]);
       }
       // With the Production Targets tab hidden, the tab guard refuses first.
       await hideProductionTargets(w, "Manager");

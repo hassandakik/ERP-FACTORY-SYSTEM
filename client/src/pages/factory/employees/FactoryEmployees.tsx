@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { searchAny } from "@shared/searchNormalization";
 import { Users, DollarSign, UserCheck2, UserMinus } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -11,12 +12,14 @@ import {
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/people/EmployeeFormFields";
 import {
+  projectPeopleReport,
   exportPeopleTableExcel,
   exportPeopleTablePdf,
   type PeopleExportColumn,
   type PeopleExportSpec,
 } from "@/pages/factory/people/peopleExport";
-import { emptyForm, fmt, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
+import { emptyForm, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import {
   FactoryEmployeesDialogSection,
   FactoryEmployeesRecalculateResultDialog,
@@ -27,6 +30,8 @@ import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
 import { API } from "@/lib/api/endpoints";
 
 export default function FactoryEmployees() {
+  const exportProjection = useUsdReportProjection();
+  const fmt = useDisplayUsdFormatter();
   const {
     departmentFilter,
     exportBusy,
@@ -119,32 +124,7 @@ export default function FactoryEmployees() {
   const activeFilterCount = departmentFilter !== "all" ? 1 : 0;
   const clearFilters = () => setDepartmentFilter("all");
 
-  const exportSpec = (): PeopleExportSpec<Employee> => {
-    const columns: PeopleExportColumn<Employee>[] = [
-      { header: "#", type: "integer", width: 6, value: (_e, index) => index + 1 },
-      { header: "Code", width: 14, value: (e) => e.code ?? "" },
-      { header: "Name", width: 30, value: (e) => `${e.firstName} ${e.lastName}` },
-      { header: "Department", value: (e) => e.department ?? "" },
-      { header: "Phone", value: (e) => e.phone ?? "" },
-      {
-        header: "Join Date",
-        width: 14,
-        value: (e) => (e.joinDate ? formatDisplayDate(new Date(e.joinDate)) : ""),
-      },
-      { header: "Monthly Salary", type: "money", value: (e) => parseFloat(e.monthlySalary || "0") || 0 },
-      { header: "Balance", type: "money", value: (e) => parseFloat(e.currentBalance || "0") || 0 },
-      { header: "Status", width: 12, value: (e) => (e.active ? "Active" : "Inactive") },
-    ];
-    const salaryTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.monthlySalary || "0") || 0), 0);
-    const balanceTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.currentBalance || "0") || 0), 0);
-    return {
-      title: "Factory Employees",
-      fileStem: "factory employees",
-      columns,
-      rows: filtered,
-      footer: [null, "", `Total Employees: ${filtered.length}`, "", "", "", salaryTotal, balanceTotal, ""],
-    };
-  };
+  const exportSpec = () => employeeDirectoryExportSpec(filtered, formatDisplayDate, exportProjection);
   const runExport = async (format: "excel" | "pdf") => {
     setExportBusy(true);
     try {
@@ -286,5 +266,39 @@ export default function FactoryEmployees() {
         setRecalcResultOpen={setRecalcResultOpen}
       />
     </div>
+  );
+}
+
+function employeeDirectoryExportSpec(
+  filtered: Employee[],
+  formatDisplayDate: ReturnType<typeof useDateFormat>["formatDisplayDate"],
+  exportProjection: ReturnType<typeof useUsdReportProjection>
+): PeopleExportSpec<Employee> {
+  const columns: PeopleExportColumn<Employee>[] = [
+    { header: "#", type: "integer", width: 6, value: (_e, index) => index + 1 },
+    { header: "Code", width: 14, value: (e) => e.code ?? "" },
+    { header: "Name", width: 30, value: (e) => `${e.firstName} ${e.lastName}` },
+    { header: "Department", value: (e) => e.department ?? "" },
+    { header: "Phone", value: (e) => e.phone ?? "" },
+    {
+      header: "Join Date",
+      width: 14,
+      value: (e) => (e.joinDate ? formatDisplayDate(new Date(e.joinDate)) : ""),
+    },
+    { header: "Monthly Salary", type: "money", value: (e) => parseFloat(e.monthlySalary || "0") || 0 },
+    { header: "Balance", type: "money", value: (e) => parseFloat(e.currentBalance || "0") || 0 },
+    { header: "Status", width: 12, value: (e) => (e.active ? "Active" : "Inactive") },
+  ];
+  const salaryTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.monthlySalary || "0") || 0), 0);
+  const balanceTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.currentBalance || "0") || 0), 0);
+  return projectPeopleReport(
+    {
+      title: "Factory Employees",
+      fileStem: "factory employees",
+      columns,
+      rows: filtered,
+      footer: [null, "", `Total Employees: ${filtered.length}`, "", "", "", salaryTotal, balanceTotal, ""],
+    },
+    exportProjection
   );
 }

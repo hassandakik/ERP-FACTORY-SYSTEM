@@ -24,7 +24,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: security-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: security-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.schedule || inputs.only || 'default' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -60,26 +60,24 @@ jobs:
         run: sed -i 's#http://package-firewall.replit.local/npm/#https://registry.npmjs.org/#g' package-lock.json
 
       - name: Install dependencies
+        id: install
         run: npm ci --no-audit --bin-links=true
 
-      - name: Capture production dependency audit
-        run: |
-          npm audit --omit=dev --json > production-audit.json || true
-          npm audit --omit=dev --audit-level=high || true
-
-      - name: Block unreviewed high and critical production vulnerabilities
-        run: npm run verify:dependency-audit
+      - name: Block unreviewed high and critical production vulnerabilities (capture exact report)
+        run: npm run verify:dependency-audit -- --report=production-audit.json
 
       - name: Audit all dependencies on deep scans
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: npm run verify:dependency-audit -- --include-dev
+        if: "!cancelled() && steps.install.outcome == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')"
+        run: npm run verify:dependency-audit -- --include-dev --report=full-dependency-audit.json
 
       - name: Upload production dependency audit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: production-dependency-audit
-          path: production-audit.json
+          path: |
+            production-audit.json
+            full-dependency-audit.json
           if-no-files-found: error
           retention-days: 14
 
@@ -408,3 +406,42 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run property-based security fuzz tests
         run: npm run test:fuzz
+
+  security-gate:
+    name: Security CI
+    if: always() && (github.event_name == 'pull_request' && github.base_ref == 'main')
+    needs: [dependency-audit, dependency-review, secret-scan, focused-security-readiness, regression-scan, fuzz, analyze]
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout gate helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-check-gate.mjs
+          sparse-checkout-cone-mode: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Evaluate selected jobs
+        env:
+          CHANGES_RESULT: "success"
+          DEPENDENCY_AUDIT_SELECTED: "true"
+          DEPENDENCY_AUDIT_RESULT: ${{ needs.dependency-audit.result }}
+          DEPENDENCY_REVIEW_SELECTED: "true"
+          DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
+          SECRET_SCAN_SELECTED: "true"
+          SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
+          FOCUSED_SELECTED: "true"
+          FOCUSED_RESULT: ${{ needs.focused-security-readiness.result }}
+          SEMGREP_SELECTED: ${{ github.actor != 'dependabot[bot]' }}
+          SEMGREP_RESULT: ${{ needs.regression-scan.result }}
+          FUZZ_SELECTED: "true"
+          FUZZ_RESULT: ${{ needs.fuzz.result }}
+          CODEQL_SELECTED: "false"
+          CODEQL_RESULT: ${{ needs.analyze.result }}
+        run: node scripts/ci-check-gate.mjs --group=security

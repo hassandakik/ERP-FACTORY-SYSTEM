@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import releaseHistory from "./client/src/lib/releaseHistory.json";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
@@ -36,6 +37,13 @@ const productionNodeEnvPlugin = {
 };
 
 export default defineConfig({
+  define: {
+    __DAKZO_RELEASE_VERSION__: JSON.stringify(releaseHistory[0].version),
+    __DAKZO_RELEASE_BUILD__: JSON.stringify({
+      commit: process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || "",
+      builtAt: new Date().toISOString(),
+    }),
+  },
   plugins: [
     productionNodeEnvPlugin,
     labelAssetExtractionPlugin(),

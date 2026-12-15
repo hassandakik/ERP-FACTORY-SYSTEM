@@ -13,7 +13,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { ledgerAccounts, propertyContracts, propertyUnits } from "@shared/schema";
 import { getClientDate } from "../../lib/dateUtils";
 import {
-  isPropertiesReceiptAccountType,
   PROPERTIES_RENT_CASH_CODE,
   propertiesRentCashboxSetupValues,
 } from "../../services/rental/rentalCashboxPolicy";
@@ -27,18 +26,17 @@ export function requestActor(req: Request): { userId: string; username: string }
 }
 
 /**
- * New Properties rent money belongs to a company-local cash ledger account.
+ * New Properties rent payments may settle against any active company-local ledger account.
  * Existing rental balances and past voucher entries are never migrated.
  */
 export async function validatePropertiesReceiptAccount(
   companyId: number,
   cashAccountId: number | null | undefined
 ): Promise<string | null> {
-  if (!cashAccountId) return "Choose a Properties cashbox or cash/bank account before receiving rent.";
+  if (!cashAccountId) return "Choose a Properties account before receiving rent.";
   const [account] = await db
     .select({
       id: ledgerAccounts.id,
-      accountType: ledgerAccounts.accountType,
     })
     .from(ledgerAccounts)
     .where(
@@ -50,8 +48,8 @@ export async function validatePropertiesReceiptAccount(
       )
     )
     .limit(1);
-  if (!account || !isPropertiesReceiptAccountType(account.accountType)) {
-    return "Choose an active cash/bank asset account belonging to the current Properties company.";
+  if (!account) {
+    return "Choose an active account belonging to the current Properties company.";
   }
   return null;
 }

@@ -381,7 +381,9 @@ describe("dated payroll and landed cost corrections", () => {
       expect(result).toMatchObject({ changed: true, delta: "100.00", totalNet: "950.00", revision: 1 });
       expect(await original()).toEqual(before);
       await expect(correct("1200", 0)).rejects.toMatchObject({ code: "STALE_DOCUMENT" });
-      const moved = await correct("1050", 1, otherCash);
+      const moved = (await correct("1050", 1, otherCash)) as Awaited<ReturnType<typeof correct>> & {
+        voucherId: number | null;
+      };
       expect(moved).toMatchObject({ changed: true, delta: "-50.00", totalNet: "900.00", revision: 2 });
       expect(await original()).toEqual(before);
       const balances = await w.q(

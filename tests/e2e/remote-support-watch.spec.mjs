@@ -141,7 +141,7 @@ test.describe("remote support canary measurement", () => {
       const passwordInput = controllerPage.getByTestId("input-remote-mouse-password");
       if (await passwordInput.isVisible().catch(() => false)) {
         await passwordInput.fill(controllerPassword);
-        await controllerPage.getByRole("button", { name: "Confirm", exact: true }).click();
+        await controllerPage.getByRole("button", { name: "Confirm" }).click();
       }
       await expect(controllerPage.getByTestId("button-disable-remote-mouse")).toBeVisible({ timeout: 30_000 });
 

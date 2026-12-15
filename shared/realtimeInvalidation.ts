@@ -185,6 +185,10 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
     ])
   ) {
     topics = ["reference"];
+  } else if (/^\/api\/locations(?:\/\d+)?\/?$/.test(path)) {
+    // Location create, rename and archive change the cached reference list as
+    // well as inventory views. Ordinary stock movements must stay inventory-only.
+    topics = ["inventory", "reference"];
   } else if (startsWithAny(path, ["/api/inventory", "/api/locations", "/api/stock", "/api/bales"])) {
     topics = ["inventory"];
   } else if (startsWithAny(path, ["/api/vouchers", "/api/voucher-entries"])) {

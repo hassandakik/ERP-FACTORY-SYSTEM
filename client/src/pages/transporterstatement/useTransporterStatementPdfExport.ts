@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import type { StatementRow } from "./types";
 import { today } from "./utils";
 import type { useTransporterStatementData } from "./useTransporterStatementData";
-import { formatNumber } from "@/lib/format/numbers";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function useTransporterStatementPdfExport({
   transporters,
@@ -19,31 +19,14 @@ export function useTransporterStatementPdfExport({
   ReturnType<typeof useTransporterStatementData>,
   "transporters" | "selectedAccountId" | "statement" | "dateFrom" | "dateTo" | "stats" | "setPdfExporting" | "toast"
 >) {
+  const displayAmount = useDisplayUsdNumberFormatter();
   const selectedTransporter = transporters.find((t) => String(t.id) === selectedAccountId);
 
   // Build an off-screen, light-themed HTML card for capture
   const buildCapture = useCallback(() => {
     if (!statement || !selectedTransporter) return null;
 
-    const esc = (s: unknown) =>
-      String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-
-    const fmt = (v: string | null | undefined) => {
-      if (!v) return "—";
-      const n = parseFloat(v);
-      if (isNaN(n)) return "—";
-      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-
-    const fmtAmt2 = (v: string | null) => {
-      if (!v) return "";
-      const n = parseFloat(v);
-      if (isNaN(n) || n === 0) return "";
-      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
+    const { esc, fmt, fmtAmt2 } = statementCaptureFormatters(displayAmount);
 
     const periodStr = [dateFrom, dateTo].filter(Boolean).join(" → ") || "All time";
     const closingBal = parseFloat(statement.closingBalance ?? "0");
@@ -147,7 +130,7 @@ export function useTransporterStatementPdfExport({
 
     document.body.appendChild(el);
     return el;
-  }, [statement, selectedTransporter, dateFrom, dateTo, stats]);
+  }, [statement, selectedTransporter, dateFrom, dateTo, stats, displayAmount]);
 
   // Export PNG/PDF via html2canvas
   const handleExportPDF = useCallback(async () => {
@@ -181,4 +164,27 @@ export function useTransporterStatementPdfExport({
     }
   }, [buildCapture, selectedTransporter, toast, setPdfExporting]);
   return { selectedTransporter, buildCapture, handleExportPDF };
+}
+
+function statementCaptureFormatters(displayAmount: ReturnType<typeof useDisplayUsdNumberFormatter>) {
+  const esc = (s: unknown) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+  const fmt = (v: string | null | undefined) => {
+    if (!v) return "—";
+    const n = parseFloat(v);
+    if (isNaN(n)) return "—";
+    return displayAmount(n, 2);
+  };
+
+  const fmtAmt2 = (v: string | null) => {
+    if (!v) return "";
+    const n = parseFloat(v);
+    if (isNaN(n) || n === 0) return "";
+    return displayAmount(n, 2);
+  };
+  return { esc, fmt, fmtAmt2 };
 }

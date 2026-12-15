@@ -23,6 +23,7 @@
         "/api/insurance",
         "/api/freight-accounts",
         "/api/agent-accounts",
+        "/api/global-ledger",
         "/api/transporter-entry-due-dates",
         "/api/transporter-statement",
         "/api/fix-",

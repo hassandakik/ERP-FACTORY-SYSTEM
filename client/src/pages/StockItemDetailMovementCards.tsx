@@ -4,7 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package, TrendingUp } from "lucide-react";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { formatSmartNumber, StockItemDetailCardSection, type InventoryLocation, type Sale } from "./useStockItemDetailState";
+import {
+  formatSmartNumber,
+  StockItemDetailCardSection,
+  type InventoryLocation,
+  type Sale,
+} from "./useStockItemDetailState";
 import type { StockItemDetails } from "@/pages/useStockItemDetailStateTypes";
 import type { useStockItemDetailState } from "./useStockItemDetailState";
 import { purchaseColumns, saleColumns } from "./stockItemDetailColumnHeaders";
@@ -13,6 +18,8 @@ import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFil
 type FormatAmount = ReturnType<typeof useStockItemDetailState>["formatAmount"];
 const sum = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
   rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
+
+const PURCHASE_MENUS_ID = "stock-detail-purchases";
 
 export function StockItemDetailMovementCards({
   itemDetails,
@@ -32,7 +39,7 @@ export function StockItemDetailMovementCards({
   /** Company, item, period and location toolbar scope; a change starts with no header rules. */
   filterScope: string;
 }) {
-  const purchases = useLoadedTableColumnMenus(itemDetails.purchases, purchaseColumns, filterScope, "stock-detail-purchases");
+  const purchases = useLoadedTableColumnMenus(itemDetails.purchases, purchaseColumns, filterScope, PURCHASE_MENUS_ID);
   const sales = useLoadedTableColumnMenus(filteredSales, saleColumns, filterScope, "stock-detail-sales");
   const purchaseRows = purchases.filteredRows;
   const saleRows = sales.filteredRows;
@@ -46,7 +53,7 @@ export function StockItemDetailMovementCards({
             Purchases
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
+        <CardContent className="flex-1 overflow-hidden max-sm:overflow-visible phone-land:overflow-visible">
           {itemDetails.purchases.length ? (
             <>
               <MobileFilters testId="stock-detail-purchases-mobile-filters">
@@ -61,7 +68,7 @@ export function StockItemDetailMovementCards({
                   testId="stock-detail-purchases-filtered"
                 />
               )}
-              <div className="h-64 overflow-y-auto">
+              <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>
@@ -124,7 +131,7 @@ export function StockItemDetailMovementCards({
             Sales
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
+        <CardContent className="flex-1 overflow-hidden max-sm:overflow-visible phone-land:overflow-visible">
           {filteredSales.length ? (
             <>
               <MobileFilters testId="stock-detail-sales-mobile-filters">
@@ -141,7 +148,7 @@ export function StockItemDetailMovementCards({
                   testId="stock-detail-sales-filtered"
                 />
               )}
-              <div className="h-64 overflow-y-auto">
+              <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>

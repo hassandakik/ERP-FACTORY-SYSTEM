@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { readNetProfitStatement as readStatementSnapshot } from "../../services/reports/readNetProfitStatement";
 
@@ -17,20 +17,23 @@ export async function readNetProfitStatement(req: Request, res: Response) {
     if (req.query.companyId !== undefined && req.query.companyId !== String(companyId))
       return res.status(403).json({ message: "Switch the active company to view its report" });
     const { startDate, endDate } = req.query;
-    if ((startDate !== undefined && !validDate(startDate)) || (endDate !== undefined && !validDate(endDate)) ||
-        (typeof startDate === "string" && typeof endDate === "string" && startDate > endDate))
+    if (
+      (startDate !== undefined && !validDate(startDate)) ||
+      (endDate !== undefined && !validDate(endDate)) ||
+      (typeof startDate === "string" && typeof endDate === "string" && startDate > endDate)
+    )
       return res.status(400).json({ message: "Invalid report date range" });
     // This company-wide statement combines sales, stock valuation and account balances.
     // Resolve both financial grants before any workbook or ledger reads.
     if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
     if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
     res.setHeader("Cache-Control", "private, no-store");
-    return res.json(await readStatementSnapshot(req, res, {
+    return res.json(await readStatementSnapshot(req, {
       companyId,
       startDate: typeof startDate === "string" ? startDate : null,
       endDate: typeof endDate === "string" ? endDate : null,
     }));
   } catch (error: unknown) {
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }

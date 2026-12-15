@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -65,7 +66,9 @@ vi.mock("@/contexts/CompanyContext", () => {
   return { useCompany: () => company, useOptionalCompany: () => company };
 });
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  // The real client classes stay available to the request pipeline the page imports.
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: ({ queryKey }: any) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me")

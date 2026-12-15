@@ -80,6 +80,10 @@ function EndContractForm({
       });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+      if (apiBase === "/api/properties/rental") {
+        queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+      }
       onClose();
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),

@@ -79,6 +79,9 @@ export default function RetailInventory() {
       ) : (
         <>
           <RetailInventoryOverview
+            key={state.companyKey}
+            companyId={state.companyKey}
+            canManageLocations={state.canManageLocations}
             overview={state.overview}
             locations={locations}
             locationId={state.locationId}

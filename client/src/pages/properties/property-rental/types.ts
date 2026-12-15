@@ -75,6 +75,7 @@ export type LedgerRow = {
 export type Payment = {
   id: number;
   amount: string;
+  currency?: string | null;
   paymentDate: string;
   forYear: number;
   forMonth: number;

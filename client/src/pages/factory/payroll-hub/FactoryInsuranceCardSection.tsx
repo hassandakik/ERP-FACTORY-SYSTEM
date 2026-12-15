@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 function InsuranceMemberActions({
@@ -168,7 +168,7 @@ export function FactoryInsuranceCardSection({
                 header: "Monthly Amount",
                 numeric: true,
                 className: "font-mono font-semibold text-foreground",
-                cell: (m) => formatUsd(parseFloat(m.amount), 2),
+                cell: (m) => <ViewUsd value={parseFloat(m.amount)} />,
               },
               {
                 id: "status",

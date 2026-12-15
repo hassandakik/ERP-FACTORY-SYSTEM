@@ -57,7 +57,7 @@ describe("Stock on the way", () => {
     const menu = await screen.findByRole("dialog", { name: "Container column filter" });
     await page.user.click(within(menu).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(menu).getByRole("checkbox", { name: "MSKU2" }));
-    await page.user.click(within(menu).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(menu).getByRole("button", { name: "Apply" }));
     expect(screen.queryAllByTestId("row-container-0-0")).toHaveLength(0);
     expect(screen.getAllByTestId("row-container-0-1")).toHaveLength(2);
     expect(screen.getByTestId("text-summary-quantity")).toHaveTextContent("170");
@@ -177,9 +177,16 @@ describe("Stock on the way", () => {
   });
 
   it("switches to the combined inventory and back", async () => {
-    const page = openStockOtw({ api: (api) => api.get("/api/inventory", {
-      data: [], total: 0, page: 1, pageSize: 100, totalPages: 0,
-    }) });
+    const page = openStockOtw({
+      api: (api) =>
+        api.get("/api/inventory", {
+          data: [],
+          total: 0,
+          page: 1,
+          pageSize: 100,
+          totalPages: 0,
+        }),
+    });
     await page.user.click(await screen.findByRole("button", { name: "Combined" }));
     const back = await screen.findByRole("button", { name: "Stock OTW" });
     await page.user.click(back);
@@ -193,15 +200,20 @@ describe("Stock on the way", () => {
 it("qualifies grouped OTW supplier and cost facets with the resolved grant", async () => {
   const page = openStockOtw();
   await screen.findByTestId("stock-otw-desktop-cost");
-  for (const [id,label,value] of [
-    ["item","Item Name","Denim Roll"],["grade","Grade","B"],["category","Category","Denim"],
-    ["qty","Quantity","20"],["containers","Containers","1"],["supplier","Supplier","Bolt"],["cost","Total Cost","400"],
+  for (const [id, label, value] of [
+    ["item", "Item Name", "Denim Roll"],
+    ["grade", "Grade", "B"],
+    ["category", "Category", "Denim"],
+    ["qty", "Quantity", "20"],
+    ["containers", "Containers", "1"],
+    ["supplier", "Supplier", "Bolt"],
+    ["cost", "Total Cost", "400"],
   ]) {
-    await page.user.click(screen.getByTestId("stock-otw-desktop-"+id));
-    const menu=await screen.findByRole("dialog",{name:label+" column filter"});
-    await page.user.click(within(menu).getByRole("button",{name:"Deselect all"}));
-    await page.user.click(await within(menu).findByRole("checkbox",{name:value,exact:true}));
-    await page.user.click(within(menu).getByRole("button",{name:"Apply",exact:true}));
+    await page.user.click(screen.getByTestId("stock-otw-desktop-" + id));
+    const menu = await screen.findByRole("dialog", { name: label + " column filter" });
+    await page.user.click(within(menu).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(menu).findByRole("checkbox", { name: value }));
+    await page.user.click(within(menu).getByRole("button", { name: "Apply" }));
     expect(screen.queryByText("Cotton Bale")).toBeNull();
     expect(screen.getAllByTestId("row-item-0")[0]).toHaveTextContent("Denim Roll");
     expect(screen.getByTestId("text-summary-quantity")).toHaveTextContent("20");
@@ -209,4 +221,4 @@ it("qualifies grouped OTW supplier and cost facets with the resolved grant", asy
     await screen.findAllByText("Cotton Bale");
   }
   expect(page.writes()).toEqual([]);
-},60000);
+}, 60000);

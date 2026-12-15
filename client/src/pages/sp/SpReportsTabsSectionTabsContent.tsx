@@ -1,10 +1,11 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpReportsTabsSection.tsx
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { QuickMonthlyClose } from "./golden-coast/QuickMonthlyClose";
-import { fmt, useSpReportsState } from "./useSpReportsState";
+import { useSpReportsState } from "./useSpReportsState";
 import { PeriodFilter } from "@/components/ui/period-filter";
 
 export function SpReportsTabsSectionTabsContent({
@@ -80,6 +81,7 @@ export function SpReportsTabsSectionTabsContent({
   | "splitsLoading"
   | "startDate"
 >) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <TabsContent value="profit" className="mt-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
@@ -127,7 +129,11 @@ export function SpReportsTabsSectionTabsContent({
             <CardContent>
               <div className="space-y-1">
                 {[
-                  { label: "Total Revenue", value: profit.totalRevenue ?? 0, className: "text-success-soft-foreground" },
+                  {
+                    label: "Total Revenue",
+                    value: profit.totalRevenue ?? 0,
+                    className: "text-success-soft-foreground",
+                  },
                   {
                     label: "COGS (base + landed)",
                     value: -(profit.totalCogs ?? 0),
@@ -182,25 +188,30 @@ export function SpReportsTabsSectionTabsContent({
         </>
       ) : null}
 
-      {!splitsLoading && splits.length > 0 && (
-        <div className="space-y-1">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Finalized Splits</h3>
-          {splits.map((s) => (
-            <div
-              key={s.id}
-              className="flex items-center justify-between text-xs py-1.5 border-b border-border/30"
-              data-testid={`row-sp-split-${s.id}`}
-            >
-              <span className="font-mono">{s.periodMonth}</span>
-              <span className="text-muted-foreground">
-                Net {fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0))}
-              </span>
-              <span className="text-success-soft-foreground">Our: {fmt(s.ourShare)}</span>
-              <span className="text-warning-soft-foreground">Sup: {fmt(s.supplierShare)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {!splitsLoading && splits.length > 0 && <FinalizedProfitSplits splits={splits} />}
     </TabsContent>
+  );
+}
+
+function FinalizedProfitSplits({ splits }: Pick<ReturnType<typeof useSpReportsState>, "splits">) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <div className="space-y-1">
+      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Finalized Splits</h3>
+      {splits.map((s) => (
+        <div
+          key={s.id}
+          className="flex items-center justify-between text-xs py-1.5 border-b border-border/30"
+          data-testid={`row-sp-split-${s.id}`}
+        >
+          <span className="font-mono">{s.periodMonth}</span>
+          <span className="text-muted-foreground">
+            Net {fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0))}
+          </span>
+          <span className="text-success-soft-foreground">Our: {fmt(s.ourShare)}</span>
+          <span className="text-warning-soft-foreground">Sup: {fmt(s.supplierShare)}</span>
+        </div>
+      ))}
+    </div>
   );
 }

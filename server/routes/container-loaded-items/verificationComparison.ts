@@ -161,15 +161,26 @@ export function compareProformaToLoaded({
   loadedItems,
   aliasMap,
   stockItemNames,
+  destinationCodes = new Map<string, string>(),
 }: {
   proformaLines: ComparisonSourceRow[];
   loadedItems: ComparisonSourceRow[];
   aliasMap: Map<string, string>;
+  /** Comparison-only candidates for this container and proforma destination. */
+  destinationCodes?: ReadonlyMap<string, string>;
   /** Stock-item name by upper-cased primary code. */
   stockItemNames: Map<string, string>;
 }): ComparisonRow[] {
   const expected = groupRows(proformaLines, aliasMap);
-  const loaded = groupRows(loadedItems, aliasMap);
+  const loadedKeys = new Set(loadedItems.map((row) => comparisonKey(row.barcode, aliasMap)));
+  const comparableItems = loadedItems.map((row) => {
+    const original = (row.barcode ?? "").trim().toUpperCase();
+    const key = comparisonKey(row.barcode, aliasMap);
+    const target = destinationCodes.get(original);
+    if (!target || key !== original || expected.has(key) || loadedKeys.has(target) || !expected.has(target)) return row;
+    return { ...row, barcode: target };
+  });
+  const loaded = groupRows(comparableItems, aliasMap);
   const keys = new Set([...expected.keys(), ...loaded.keys()]);
   return [...keys].map((key) =>
     buildRow(key, expected.get(key) ?? NO_ROWS, loaded.get(key) ?? NO_ROWS, stockItemNames.get(key))

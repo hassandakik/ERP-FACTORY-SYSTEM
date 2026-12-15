@@ -10,9 +10,10 @@ import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { rentalActionInput } from "./rentalWriteRouteSchemas";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { ledgerAccounts, propertyContracts, propertyPayments, propertyUnits } from "@shared/schema";
+import { companies, ledgerAccounts, propertyContracts, propertyPayments, propertyUnits } from "@shared/schema";
+import { readPropertiesRentCashBalance } from "../../services/rental/propertiesRentCashBalance";
 import { getClientDate } from "../../lib/dateUtils";
-import { isPropertiesReceiptAccountType } from "../../services/rental/rentalCashboxPolicy";
+import { isRentalAccountPickerTypeAllowed } from "../../services/rental/rentalCashboxPolicy";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 
 export function registerRentalPaymentLogRoutes(
@@ -36,8 +37,9 @@ export function registerRentalPaymentLogRoutes(
             isNull(ledgerAccounts.deletedAt)
           )
         );
-      const receiptAccounts =
-        module === "PROPERTIES" ? accts.filter((a) => isPropertiesReceiptAccountType(a.accountType)) : accts;
+      const receiptAccounts = accts.filter((a) =>
+        isRentalAccountPickerTypeAllowed(module, req.query.purpose, a.accountType)
+      );
       res.json(receiptAccounts.sort((a, b) => a.name.localeCompare(b.name)));
     } catch (e: unknown) {
       res.status(500).json({ message: getErrorMessage(e) });
@@ -49,6 +51,23 @@ export function registerRentalPaymentLogRoutes(
     try {
       const companyId = getCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+      if (req.query.view === "warehouse-balance-summary") {
+        // This is the current KPI for the explicitly verified HP company only.
+        // It does not change the historical warehouse-reconciliation view.
+        if (module !== "PROPERTIES" || Number(companyId) !== 13) {
+          return res.status(404).json({ message: "Warehouse balance summary is unavailable." });
+        }
+        const [company] = await db
+          .select({ code: companies.code, type: companies.companyType, currency: companies.baseCurrency })
+          .from(companies)
+          .where(eq(companies.id, companyId));
+        if (company?.code !== "HP" || company.type !== "properties" || company.currency !== "USD") {
+          return res.status(404).json({ message: "Warehouse balance summary is unavailable." });
+        }
+        res.setHeader("Cache-Control", "no-store");
+        return res.json(await readPropertiesRentCashBalance(companyId));
+      }
 
       const statusFilter = req.query.status as string | undefined;
       // This is exclusively a read-side reporting view. Payments are still posted,

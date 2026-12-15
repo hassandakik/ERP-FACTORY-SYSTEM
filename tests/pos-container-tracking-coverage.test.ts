@@ -6,8 +6,11 @@
  * container detail with PO line quantities. Refusals leave the row unchanged.
  */
 import { describe, expect, it } from "vitest";
+import bcrypt from "bcryptjs";
+import request from "supertest";
+import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 
-import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { rolledBackApp, withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 type Agent = Awaited<ReturnType<FactoryWorld["agentFor"]>>;
 
@@ -104,6 +107,17 @@ describe("POS containers on the way", () => {
          VALUES ($1, $2, 'raw', 3, 1, 3), ($1, $3, '', 2.5, 1, 2.5)`,
         [poId, itemId, foreignItem]
       );
+      // A separate legitimate PO in the same company may repeat an item.
+      const secondPoId = await w.one(
+        `INSERT INTO purchase_orders (company_id, container_id, supplier_id, po_number, items_total, currency, status)
+         VALUES ($1, $2, $3, $4, 0, 'USD', 'Open') RETURNING id`,
+        [w.companyId, mine, supplierId, `${w.tag}PO2`]
+      );
+      await w.q(
+        `INSERT INTO po_line_items (po_id, stock_item_id, item_name, quantity, rate, line_total)
+         VALUES ($1, $2, 'raw', 3, 1, 3)`,
+        [secondPoId, itemId]
+      );
       const pos = await posAgent(w, w.locationId);
       expect((await pos.get("/api/pos/containers-otw/abc")).status).toBe(400);
       expect((await pos.get(`/api/pos/containers-otw/${other}`)).status).toBe(404);
@@ -112,10 +126,54 @@ describe("POS containers on the way", () => {
       expect(detail.body.items).toEqual([
         { itemName: "Bales", itemCode: `${w.tag}SI`, quantity: expect.any(String) },
         { itemName: "Item", itemCode: "", quantity: expect.any(String) },
+        { itemName: "Bales", itemCode: `${w.tag}SI`, quantity: expect.any(String) },
       ]);
-      expect(detail.body.totalQty).toBe(5.5);
+      expect(detail.body.totalQty).toBe(8.5);
       const empty = await container(w, "G", "Yard");
       expect((await pos.get(`/api/pos/containers-otw/${empty}`)).body).toMatchObject({ items: [], totalQty: 0 });
+    }));
+
+  it("counts only the destination PO for a Properties-linked container, not both mirrored POs", () =>
+    withFactoryWorld(async (w) => {
+      const tradeWorld = await createIntercompanyTradeWorld(w.client, { quantity: 784, separateSourceStock: true });
+      const trade = await tradeWorld.trade();
+      const companyId = tradeWorld.destinationCompanyId;
+      const locationId = await tradeWorld.one(
+        "INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'Depot') RETURNING id",
+        [companyId, tradeWorld.tag]
+      );
+      await tradeWorld.q("UPDATE containers SET shop_name = 'Depot' WHERE id = $1", [trade.containerId]);
+      const userId = await tradeWorld.otherUser([[companyId, "POS"]]);
+      const password = "pos-linked-container-test-pass";
+      const [{ username }] = await tradeWorld.q<{ username: string }>(
+        "UPDATE users SET password = $1 WHERE id = $2 RETURNING username",
+        [await bcrypt.hash(password, 4), userId]
+      );
+      await tradeWorld.q(
+        "UPDATE user_company_roles SET assigned_location_id = $1 WHERE user_id = $2 AND company_id = $3",
+        [locationId, userId, companyId]
+      );
+      const pos = request.agent(await rolledBackApp());
+      const login = await pos
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", "10.78.29.91")
+        .send({ username, password });
+      expect(login.status, login.text).toBe(200);
+      const selected = await pos.post("/api/auth/set-company").send({ companyId });
+      expect(selected.status, selected.text).toBe(200);
+      const detail = await pos.get(`/api/pos/containers-otw/${trade.containerId}`);
+      expect(detail.status, detail.text).toBe(200);
+      expect(detail.body.totalQty).toBe(784);
+      expect(detail.body.items).toEqual([
+        { itemName: "Bales", itemCode: `SI-${tradeWorld.tag}`, quantity: expect.any(String) },
+      ]);
+      expect(Number(detail.body.items[0].quantity)).toBe(784);
+      // Read-only correction: both underlying accounting PO lines still exist.
+      const lines = await tradeWorld.q<{ quantity: string }>(
+        "SELECT quantity::text FROM po_line_items WHERE po_id IN ($1, $2) ORDER BY id",
+        [trade.sourcePoId, trade.destinationPoId]
+      );
+      expect(lines.map((line) => Number(line.quantity))).toEqual([784, 784]);
     }));
 
   it("lets only POS users set a valid, non-future departure date", () =>

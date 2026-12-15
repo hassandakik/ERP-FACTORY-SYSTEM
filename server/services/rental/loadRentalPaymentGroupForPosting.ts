@@ -115,7 +115,7 @@ export async function loadRentalPaymentGroupForPosting(
     return posted.voucher;
   }
 
-  // Never mark a rent payment POSTED without a cash/bank counterpart.
+  // Never mark a rent payment POSTED without a valid company-local ledger counterpart.
   // Historically this returned null yet the caller still marked monthly
   // allocations as paid, leaving a missing cash voucher and phantom settlement.
   if (!cashAccountId || !Number.isSafeInteger(cashAccountId) || cashAccountId <= 0) {

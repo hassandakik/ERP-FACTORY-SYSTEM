@@ -48,27 +48,25 @@ describe("Daybook filters", () => {
     expect(view.writes()).toEqual([]);
   });
 
-  it("hides historical OTW by default and can show it without writing vouchers", async () => {
+  it("hides historical OTW by default without exposing a toggle", async () => {
     const view = open();
     await screen.findAllByText("Payment desc 1");
     expect(lastQuery(view).hideHistoricalOtw).toBe("1");
-    const toggle = screen.getByTestId("daybook-show-historical-otw");
-    expect(toggle).toHaveAttribute("aria-checked", "false");
-    await view.user.click(toggle);
-    await waitFor(() => expect(lastQuery(view).hideHistoricalOtw).toBeUndefined());
-    await view.user.click(toggle);
-    // Returning to the default can reuse the already-fetched filtered page.
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+    expect(screen.queryByTestId("daybook-show-historical-otw")).toBeNull();
+    expect(screen.queryByText("Show historical transfers")).toBeNull();
     expect(view.writes()).toEqual([]);
   });
 
-  it("hides the Properties historical-transfer control and ignores a saved enabled filter", async () => {
+  it.each([
+    ["erp", "/daybook"],
+    ["properties", "/properties/daybook"],
+  ] as const)("ignores a saved enabled historical-transfer filter in %s", async (companyType, route) => {
     const saved = createDaybookFilters();
     saved.filters.showHistoricalOtw = true;
     sessionStorage.setItem("erp-daybook-filters-v1:13", JSON.stringify({ version: 1, filters: saved }));
     const view = renderPage(<Daybook user={ADMIN} />, {
-      route: "/properties/daybook",
-      company: { id: 13, companyType: "properties" },
+      route,
+      company: { id: 13, companyType },
       api: daybookApi(page(ROWS)),
     });
     await screen.findAllByText("Payment desc 1");

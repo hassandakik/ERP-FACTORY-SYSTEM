@@ -13,23 +13,41 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/pages/retail/retailPhotoUpload", () => ({ uploadRetailPhoto: mocks.upload }));
 vi.mock("@/lib/queryClient", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/queryClient")>(),
+  ...(await importOriginal<typeof import("@/lib/queryClient")>()),
   apiRequest: mocks.request,
   queryClient: { invalidateQueries: mocks.invalidate },
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
 
 const red: RetailVariant = {
-  id: 11, color: "Red", size: "M", barcode: "10001", sku: null,
-  imageUrls: ["/api/retail/media/1"], cost: 1, sellingPrice: 10,
-  quantity: 1, stocks: [], lowStockThreshold: 0, active: true,
+  id: 11,
+  color: "Red",
+  size: "M",
+  barcode: "10001",
+  sku: null,
+  imageUrls: ["/api/retail/media/1"],
+  cost: 1,
+  sellingPrice: 10,
+  quantity: 1,
+  stocks: [],
+  lowStockThreshold: 0,
+  active: true,
 };
 const blue: RetailVariant = { ...red, id: 12, color: "Blue", size: "L", barcode: "10002", imageUrls: [] };
 const product: RetailProduct = {
-  id: 5, code: "P5", name: "Coat", category: "Jackets",
-  brand: { id: 1, name: "Brand" }, imageUrls: [], active: true,
-  variants: [red, blue], availableColors: ["Red", "Blue"], availableSizes: ["M", "L"],
-  totalQuantity: 2, minSellingPrice: 10, maxSellingPrice: 10,
+  id: 5,
+  code: "P5",
+  name: "Coat",
+  category: "Jackets",
+  brand: { id: 1, name: "Brand" },
+  imageUrls: [],
+  active: true,
+  variants: [red, blue],
+  availableColors: ["Red", "Blue"],
+  availableSizes: ["M", "L"],
+  totalQuantity: 2,
+  minSellingPrice: 10,
+  maxSellingPrice: 10,
 };
 
 beforeEach(() => {
@@ -37,10 +55,13 @@ beforeEach(() => {
   mocks.upload.mockResolvedValue("/api/retail/media/42");
   mocks.request.mockResolvedValue(new Response("{}"));
   mocks.invalidate.mockResolvedValue(undefined);
-  vi.stubGlobal("URL", Object.assign(class extends URL {}, {
-    createObjectURL: vi.fn(() => "blob:retail-photo"),
-    revokeObjectURL: vi.fn(),
-  }));
+  vi.stubGlobal(
+    "URL",
+    Object.assign(class extends URL {}, {
+      createObjectURL: vi.fn(() => "blob:retail-photo"),
+      revokeObjectURL: vi.fn(),
+    })
+  );
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -67,11 +88,25 @@ describe("Retail inventory quick photos", () => {
     expect((await screen.findByAltText("New product photo preview")).classList.contains("object-contain")).toBe(true);
     expect(mocks.upload).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Save photo" }));
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("PATCH", "/api/retail/products/5", {
-      appendPhoto: { variantId: 12, fileId: 42, makeMain: true },
-    }));
+    await waitFor(() =>
+      expect(mocks.request).toHaveBeenCalledWith("PATCH", "/api/retail/products/5", {
+        appendPhoto: { variantId: 12, fileId: 42, makeMain: true },
+      })
+    );
     expect(mocks.upload).toHaveBeenCalledWith(file);
     await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["retail-pos-items"] }));
+  });
+
+  it("opens the photo picker from Upload photo and closes without saving", () => {
+    render(<RetailQuickPhotoButton product={product} variants={[red, blue]} disabledReason={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    const picker = screen.getByLabelText("Choose variant photo") as HTMLInputElement;
+    const click = vi.spyOn(picker, "click").mockImplementation(() => undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Upload photo" }));
+    expect(click).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByTestId("retail-quick-photo-dialog"), { key: "Escape" });
+    expect(screen.queryByTestId("retail-quick-photo-dialog")).toBeNull();
+    expect(mocks.request).not.toHaveBeenCalled();
   });
 
   it("requests native camera capture directly even when browser webcam access is available", async () => {
@@ -100,9 +135,11 @@ describe("Retail inventory quick photos", () => {
       expect(screen.getByAltText("New product photo preview")).toBeTruthy();
       expect(mocks.upload).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "Save photo" }));
-      await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("PATCH", "/api/retail/products/5", {
-        appendPhoto: { variantId: 11, fileId: 42, makeMain: true },
-      }));
+      await waitFor(() =>
+        expect(mocks.request).toHaveBeenCalledWith("PATCH", "/api/retail/products/5", {
+          appendPhoto: { variantId: 11, fileId: 42, makeMain: true },
+        })
+      );
       expect(mocks.upload).toHaveBeenCalledWith(photo);
     } finally {
       if (descriptor) Object.defineProperty(navigator, "mediaDevices", descriptor);
@@ -141,9 +178,17 @@ describe("Retail inventory quick photos", () => {
   });
 
   it("blocks users without permission and variants at the photo limit", () => {
-    const { rerender } = render(<RetailQuickPhotoButton product={product} variants={[red]} disabledReason="Read only" />);
+    const { rerender } = render(
+      <RetailQuickPhotoButton product={product} variants={[red]} disabledReason="Read only" />
+    );
     expect((screen.getByRole("button", { name: "Add photo" }) as HTMLButtonElement).disabled).toBe(true);
-    rerender(<RetailQuickPhotoButton product={product} variants={[{ ...red, imageUrls: ["a", "b", "c", "d"] }]} disabledReason={null} />);
+    rerender(
+      <RetailQuickPhotoButton
+        product={product}
+        variants={[{ ...red, imageUrls: ["a", "b", "c", "d"] }]}
+        disabledReason={null}
+      />
+    );
     expect((screen.getByRole("button", { name: "Add photo" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -155,7 +200,9 @@ describe("Retail inventory quick photos", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     try {
       const { unmount } = render(<RetailPhotoCamera onCapture={vi.fn()} onFallback={vi.fn()} />);
-      await waitFor(() => expect((screen.getByRole("button", { name: "Capture photo" }) as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() =>
+        expect((screen.getByRole("button", { name: "Capture photo" }) as HTMLButtonElement).disabled).toBe(false)
+      );
       expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false }));
       unmount();
       expect(stop).toHaveBeenCalled();

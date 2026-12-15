@@ -336,7 +336,7 @@ export function useOffloadDialogModel({
       queryClient.invalidateQueries({
         predicate: (query) => {
           const key = query.queryKey[0];
-          return typeof key === "string" && key.startsWith("/api/stock-items/");
+          return typeof key === "string" && (key.startsWith("/api/stock-items/") || /^\/api\/(vouchers|daybook)([/?]|$)/.test(key));
         },
       });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });

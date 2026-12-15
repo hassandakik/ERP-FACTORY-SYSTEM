@@ -1,8 +1,9 @@
 import { Switch, Route, Redirect } from "wouter";
-import LinkedTradesEditor from "@/pages/intercompany/LinkedTradesEditor";
 import { legacyErpIntercompanyPaymentDestination } from "@/pages/intercompany/intercompanyLegacyNavigation";
-import IntercompanyLifecycle from "@/pages/intercompany/IntercompanyLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
+const LinkedTradesEditor = lazy(() => import("@/pages/intercompany/LinkedTradesEditor"));
+const IntercompanyLifecycle = lazy(() => import("@/pages/intercompany/IntercompanyLifecycle"));
+const GlobalLedger = lazy(() => import("@/pages/agents/GlobalLedger"));
 const ErpHelpTraining = lazy(() =>
   import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.ErpHelpTraining }))
 );
@@ -193,6 +194,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {R("/ai-command-center", true, AICommandCenter)}
       {G("/pos-import", "pos", POSImport)}
       <Route path="/agents" component={Agents} />
+      {canAccess("accounts") && effectiveRole !== "POS" && <Route path="/global-ledger" component={GlobalLedger} />}
       {G("/analytics", "analytics", Analytics)}
 
       {R("/accounts/historical-openings", canAccess("accounts"), HistoricalOpenings)}

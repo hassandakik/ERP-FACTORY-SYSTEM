@@ -37,7 +37,7 @@ export function useViewEntryModalModel({
   }["entry"];
 }) {
   const { selectedCompany } = useCompany();
-  const { formatHistoricalBaseAmount: formatCurrentLedgerBalance } = useCurrencyContext();
+  const { formatAmount: formatCurrentLedgerBalance } = useCurrencyContext();
   const isVoucherBacked = entry.referenceTable === "vouchers" && !!entry.referenceId;
   const isBaleStockEntry = entry.txType === "BALE_STOCK_ENTRY";
   const isBaleRemoval = entry.txType === "BALE_REMOVAL";

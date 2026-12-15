@@ -38,7 +38,7 @@ export default function PropertyRentalPage(props: Props) {
     units,
     unitsQuery,
     contractTotalsAvailable,
-    kwachaView,
+    localCurrencyView,
     currentRole,
     reconciledAccountTotalsReady,
     ledgerUsdMoney,
@@ -148,20 +148,21 @@ export default function PropertyRentalPage(props: Props) {
             currencies. Individual contracts and ledger balances remain unchanged.
           </p>
         )}
-        {kwachaView && (
+        {localCurrencyView && (
           <p className="text-xs text-muted-foreground">
-            Rental overview uses the current company exchange rate. Contracts, payment entry and posted statements
-            retain their recorded currency.
+            Rental viewing amounts use the current company exchange rate. Contract records, payment entry and official
+            statement exports retain their recorded currency.
           </p>
         )}
         {hasRolePermission(currentRole, "system.developer") && showHistoricalPaid && reconciledAccountTotalsReady && (
           <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
-            Combined account balances:{" "}
+            Historical reconciliation balances:{" "}
             <span className="font-semibold tabular-nums">
               {ledgerUsdMoney(historyReconciliation!.accountSum! / 100)}
             </span>{" "}
             (historical rent withdrawal through 26 Oct 2026; current ALI cash, Properties cashbox if present, and tenant
-            deposits). These are account balances, not unique rent receipts.
+            deposits). The live Rent + Cash Balances card also includes subsequent withdrawals and posted rental
+            receipts in other accounts, net of direct transfers. These are not unique rent receipts.
             {historyReconciliation!.guaranteeCashOverlap != null && historyReconciliation!.guaranteeCashOverlap > 0 && (
               <>
                 {" "}

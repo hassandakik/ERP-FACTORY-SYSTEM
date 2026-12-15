@@ -60,7 +60,8 @@ const toggleOptionalInput = {
       .optional(),
     linkedReceipt: z
       .strictObject({
-        action: z.enum(["suspend", "restore", "correct-date"]),
+        action: z.enum(["suspend", "restore", "correct-date", "reverse"]),
+        confirmedErroneousCharges: z.literal(true).optional(),
         expectedVersion: z.number().int().min(1).max(1_000_000),
         expectedPostingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         postingDate: z

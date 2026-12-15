@@ -10,11 +10,8 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
 import { voucherBookedOnSql } from "../../services/accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../../services/accounting/balances/periodReportRules";
-import type { Request, Response } from "express";
-
-export async function computeNetProfitExcelFigures(req: Request, res: Response) {
-  return computeNetProfitFigures(req, res);
-}
+import type { Request } from "express";
+import { HttpError } from "../../lib/httpError";
 
 export type FixedNetProfitScope = {
   companyId: number;
@@ -24,21 +21,21 @@ export type FixedNetProfitScope = {
 };
 
 /** Reuse the workbook loader with a company and period already verified by a caller. */
-export async function computeNetProfitFigures(req: Request, res: Response, fixedScope?: FixedNetProfitScope) {
+export async function computeNetProfitExcelFigures(req: Request, fixedScope?: FixedNetProfitScope) {
   const role = req.user?.role;
   const isAdminOrDev = hasRolePermission(role, "system.admin");
   const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
   const companyId =
     fixedScope?.companyId ?? (isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) throw new HttpError(400, "No company selected");
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
 
-  const startDate = fixedScope?.startDate ?? (req.query.startDate ? new Date(req.query.startDate as string) : null);
-  const endDate = fixedScope?.endDate ?? (req.query.endDate ? new Date(req.query.endDate as string) : null);
-  const periodLabel = fixedScope?.periodLabel ?? ((req.query.periodLabel as string) || "All Time");
+  const startDate = fixedScope ? fixedScope.startDate : (req.query.startDate ? new Date(req.query.startDate as string) : null);
+  const endDate = fixedScope ? fixedScope.endDate : (req.query.endDate ? new Date(req.query.endDate as string) : null);
+  const periodLabel = fixedScope ? fixedScope.periodLabel : ((req.query.periodLabel as string) || "All Time");
   // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
   // period end, cost of sales is in the ledger (COGS) and the periodic opening
   // and closing stock terms, and the computed stock in net position, drop out.
@@ -180,7 +177,6 @@ export async function computeNetProfitFigures(req: Request, res: Response, fixed
     }
   }
   return {
-    done: false as const,
     companyId,
     companyName,
     startDate,

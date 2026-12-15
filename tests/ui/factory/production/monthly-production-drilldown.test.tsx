@@ -48,7 +48,7 @@ describe("Monthly production by worker", () => {
     const picker = await screen.findByRole("dialog", { name: "Oct 2026 column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "30" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("worker-production-bales-0")).toBeNull();
     expect(screen.queryByTestId("worker-mobile-bales-0")).toBeNull();
     expect(screen.getByTestId("worker-production-bales-7")).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("Produced bales for one worker", () => {
     const picker = await screen.findByRole("dialog", { name: "Reference number column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "REF-0101" }));
-    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     expect(await screen.findByTestId("monthly-production-bale-filtered")).toHaveTextContent("Matching 1 of 30");
     expect(tableRows("[data-testid=bales-detailed-table] tbody tr")).toHaveLength(1);
     expect(screen.getByText("Total produced bales").nextSibling).toHaveTextContent("30");

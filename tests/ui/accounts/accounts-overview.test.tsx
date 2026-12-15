@@ -51,7 +51,7 @@ describe("Accounts Overview list", () => {
     const filter = await screen.findByRole("dialog", { name: "Account Name column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "Diallo Trading" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByTestId("row-account-customer-7")).toBeInTheDocument();
     expect(screen.queryByTestId("row-account-ledger-3")).toBeNull();

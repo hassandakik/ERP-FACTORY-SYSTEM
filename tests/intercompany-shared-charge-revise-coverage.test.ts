@@ -256,7 +256,8 @@ describe("charge evidence on containers imported without confirmed charges", () 
   it("refuses a charge change with no evidence at all before writing anything", async () => {
     const data = {
       trade: { id: -1 },
-      policy: {},
+      // The destination's goods-in-transit account, so the evidence check is what refuses.
+      policy: { destinationGitAccountId: 1 },
       source: [],
       destination: {
         po: {

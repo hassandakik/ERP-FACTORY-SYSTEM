@@ -1,0 +1,303 @@
+[
+  {
+    "version": "3.3.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Transport payment edits now follow corrected offload dates, restored stock, replaced transfers, repeated sale lines and mixed stock adjustments."
+    ]
+  },
+  {
+    "version": "3.3.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Editing a linked periodic offload transport payment recalculates bale costs, stock value and profit on supported sales in the same transaction."
+    ]
+  },
+  {
+    "version": "3.3.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Open Stock Query in a new tab from Sales Report MHD item names, keeping the current report open.",
+      "Global Ledger account and group dialogs and the sack invoice import table now use the shared table and form dialogs, with Arabic and French translations for the new Global Ledger and sack invoice messages."
+    ]
+  },
+  {
+    "version": "3.3.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Permanently reversed linked offload charges now leave Optional Vouchers and Daybook automatically, including earlier reversals."
+    ]
+  },
+  {
+    "version": "3.3.4",
+    "date": "2026-12-15",
+    "changes": [
+      "Reconcile By Location stock values and exports to saved inventory costs instead of recalculating from rounded unit rates."
+    ]
+  },
+  {
+    "version": "3.3.3",
+    "date": "2026-12-15",
+    "changes": [
+      "Show the container number and Container Offload for linked receipts in Stock Movement."
+    ]
+  },
+  {
+    "version": "3.3.2",
+    "date": "2026-12-15",
+    "changes": [
+      "Hide fully canceled linked offloads from Stock Movement without hiding their corrected replacements or changing stock balances."
+    ]
+  },
+  {
+    "version": "3.3.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Include the latest edited sale in the reviewed offload recalculation."
+    ]
+  },
+  {
+    "version": "3.3.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Show or hide zero-stock items in the By Location inventory table and its export."
+    ]
+  },
+  {
+    "version": "3.2.11",
+    "date": "2026-12-15",
+    "changes": [
+      "Register the reviewed offload correction for deployment."
+    ]
+  },
+  {
+    "version": "3.2.10",
+    "date": "2026-12-15",
+    "changes": [
+      "Recalculate reviewed original linked receipts, transfers, sold costs and remaining stock by bale quantity while retaining voucher numbers and audit history."
+    ]
+  },
+  {
+    "version": "3.2.9",
+    "date": "2026-12-15",
+    "changes": [
+      "Spread freight and other landed charges by bale quantity on new linked container offloads without changing the total container cost."
+    ]
+  },
+  {
+    "version": "3.2.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Match Eurogulf -LSHI codes to requested base codes in cross-company container comparisons and Excel exports even when PO links are missing."
+    ]
+  },
+  {
+    "version": "3.2.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Remove optional local payments from Daybook after a permanent offload reversal while retaining the audit history."
+    ]
+  },
+  {
+    "version": "3.2.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Match linked Eurogulf Lubumbashi stock codes to the original proforma codes in container comparisons and exports without changing stock records."
+    ]
+  },
+  {
+    "version": "3.2.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore Global Ledger and Agent Ledger customer statements by returning the actual voucher entry IDs for customer and customer-linked ledger rows. No balances, vouchers or permissions are changed."
+    ]
+  },
+  {
+    "version": "3.2.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix the same-day linked periodic offload reversal and corrected-receipt check so it reconciles the replacement receipt the way production does (at commit), instead of failing on an internal timing detail of the test harness. No change to app behaviour; the underlying posting logic was already correct."
+    ]
+  },
+  {
+    "version": "3.2.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Keep the engineering documentation index accurate: register the layering/i18n/list-limit status note, link it from the docs index, and correct the registered-route count in the system-quality program page to match the live route manifest (2,618). Documentation only; no change to the application."
+    ]
+  },
+  {
+    "version": "3.2.2",
+    "date": "2026-12-14",
+    "changes": [
+      "Route three client data reads (role permissions, deleted-voucher entries, credit-note exchange rate) through the shared API client instead of raw fetch, so they carry the standard credentials and app-date headers and surface server errors consistently. No change to what users see."
+    ]
+  },
+  {
+    "version": "3.2.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Strengthen the internal unbounded-list safety check so it also catches list endpoints that shape rows inline, return a raw query result, or read with raw SQL; this surfaces 35 previously untracked endpoints (including customer proformas) for follow-up and prevents new ones of the same kind from slipping through. No change to app behaviour."
+    ]
+  },
+  {
+    "version": "3.2.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
+      "Move the banner download read into a shared client helper and show the active users list as a phone-friendly two-column table."
+    ]
+  },
+  {
+    "version": "3.1.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Hide zero-balance accounts by default in Global Ledger and add a Show 0 / Hide 0 toggle without changing saved selections."
+    ]
+  },
+  {
+    "version": "3.1.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Pin Global Ledger directly after Agent Ledger, place account balances on the right, consolidate account actions into a three-dot menu, and use subtle green debit and red credit badges in both themes."
+    ]
+  },
+  {
+    "version": "3.1.2",
+    "date": "2026-12-14",
+    "changes": [
+      "Use a subtle green account initials badge for debit and credit accounts in Global Ledger in both light and dark mode."
+    ]
+  },
+  {
+    "version": "3.1.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Hide accounting group headings and the group selector in the Global Ledger Add Account popup without changing saved selections or group assignments.",
+      "Start Global Ledger groups collapsed, add Show all and Hide all, and move per-account group assignment into a compact action."
+    ]
+  },
+  {
+    "version": "3.1.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Share Global Ledger selections and account groups across authorized users; add alphabetical sorting, group and balance search, a larger account picker and a resizable list."
+    ]
+  },
+  {
+    "version": "3.0.15",
+    "date": "2026-12-14",
+    "changes": [
+      "Show real saved names in the global active-users list instead of the generic User placeholder, including when the active company has an incomplete profile."
+    ]
+  },
+  {
+    "version": "3.0.14",
+    "date": "2026-12-14",
+    "changes": [
+      "External retail sack invoice imports now post the supplier payable and pending inventory when saved, without adding any sellable products."
+    ]
+  },
+  {
+    "version": "3.0.13",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a status audit for the layering/ratchet-debt and i18n/list-limit roadmap items: records that both previously-failing CI gates (raw-fetch layering and test-typecheck) are now green, and documents the remaining already-passing baseline cleanup and the safe patterns for it. Documentation only; no behavior changed."
+    ]
+  },
+  {
+    "version": "3.0.12",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the stock query, closing-stock detail and legacy account-groups reads through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change."
+    ]
+  },
+  {
+    "version": "3.0.11",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the country-activity KPI, the FX history report and the daily-rate check through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change — caching and error messaging are handled by the shared layer."
+    ]
+  },
+  {
+    "version": "3.0.10",
+    "date": "2026-12-14",
+    "changes": [
+      "Type the request/response fakes in the read-microcache test suite against the real Express types so it type-checks cleanly, clearing the last outstanding test-typecheck gate failure. Test-only change; no application behavior affected."
+    ]
+  },
+  {
+    "version": "3.0.9",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix type errors in the open-items rental-filter and container-loading scan-audit test suites so they type-check again, clearing two outstanding test-typecheck gate failures. Test-only change; no application behavior affected."
+    ]
+  },
+  {
+    "version": "3.0.8",
+    "date": "2026-12-14",
+    "changes": [
+      "Route the global active-users counter and the property-rental overview KPIs through the shared request layer instead of raw fetch calls (no behavior change — caching is already enforced server-side), clearing two outstanding layering-debt gate failures."
+    ]
+  },
+  {
+    "version": "3.0.7",
+    "date": "2026-12-14",
+    "changes": [
+      "Load complete release history only when opened, keeping the initial application bundle within its existing size budget."
+    ]
+  },
+  {
+    "version": "3.0.6",
+    "date": "2026-12-14",
+    "changes": [
+      "Show recorded returned items and quantities in credit note previews across companies, including All Daybook.",
+      "Link Sales Report MHD item names to their stock query details in the active company.",
+      "Remove the Send to WhatsApp action from Net Position Details; keep export and refresh."
+    ]
+  },
+  {
+    "version": "3.0.5",
+    "date": "2026-12-14",
+    "changes": [
+      "Add a read-only audit of customer-specific (per-company/contract/date) logic in core: records that currency and Golden Coast handling are already correctly data-driven, and documents the remaining hardcoded tenant literals with a safe/risky disposition for the area owner. Documentation only; no code or posting behavior changed."
+    ]
+  },
+  {
+    "version": "3.0.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove the redundant Stock Adjustment row from Net Position Details while preserving inventory, indirect expenses, reconciliation and all totals."
+    ]
+  },
+  {
+    "version": "3.0.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Route request-path error logging in the ticket reporting, intercompany daybook/voucher and factory bilingual-snapshot paths through the structured logger, so failures carry the request's trace context and pass through secret redaction instead of landing as raw console output."
+    ]
+  },
+  {
+    "version": "3.0.2",
+    "date": "2026-12-14",
+    "changes": [
+      "Remove a dead v2 stock-allocation cache invalidation left over from the V5 allocation migration, and correct the factory-flow doc to note V3 is retained only for offline replay."
+    ]
+  },
+  {
+    "version": "3.0.1",
+    "date": "2026-12-14",
+    "changes": [
+      "Bound the second-party (SP) workspace list endpoints — stock, sales and containers — so they page in SQL instead of loading whole tables into memory."
+    ]
+  },
+  {
+    "version": "3.0.0",
+    "date": "2026-12-14",
+    "changes": [
+      "Introduce a single Git-tracked ERP release version across shared module sidebars.",
+      "Open release history and build details from the sidebar version.",
+      "Require a new semantic version and release notes for every pull request to main."
+    ]
+  }
+]

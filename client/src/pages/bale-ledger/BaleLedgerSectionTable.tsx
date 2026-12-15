@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { fmtMoney, fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
+import { fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
+import { ViewUsd, ViewUsdCell, ViewUsdText } from "@/components/ViewUsd";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -101,8 +102,13 @@ export function SectionTable({
                   {fmtN(total.baleCount)} bales
                 </Badge>
                 <span className="text-muted-foreground">{fmtKg(total.totalWeightKg)} kg</span>
-                <span className="font-semibold">{fmtMoney(total.totalCost)}</span>
-                {avgRate > 0 && <span className="text-muted-foreground">avg {fmtMoney(avgRate)}/bale</span>}
+                <ViewUsdText className="font-semibold" value={total.totalCost} />
+                {avgRate > 0 && (
+                  <span className="text-muted-foreground">
+                    avg <ViewUsd value={avgRate} />
+                    /bale
+                  </span>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -166,8 +172,13 @@ export function SectionTable({
                             <div className="flex items-center gap-4 font-normal">
                               <span>{fmtN(catBales)} bales</span>
                               <span>{fmtKg(catWeight)} kg</span>
-                              {catAvg > 0 && <span>avg {fmtMoney(catAvg)}/bale</span>}
-                              {catCost > 0 && <span className="font-semibold">{fmtMoney(catCost)}</span>}
+                              {catAvg > 0 && (
+                                <span>
+                                  avg <ViewUsd value={catAvg} />
+                                  /bale
+                                </span>
+                              )}
+                              {catCost > 0 && <ViewUsdText className="font-semibold" value={catCost} />}
                             </div>
                           </div>
                         </TableCell>
@@ -202,10 +213,10 @@ export function SectionTable({
                             <TableCell className="py-2 px-3 text-end text-xs">{fmtN(r.baleCount)}</TableCell>
                             <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(r.totalWeightKg)}</TableCell>
                             <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
-                              {rowAvgRate > 0 ? fmtMoney(rowAvgRate) : "—"}
+                              {rowAvgRate > 0 ? <ViewUsd value={rowAvgRate} /> : "—"}
                             </TableCell>
                             <TableCell className="py-2 px-3 text-end text-xs font-medium">
-                              {r.totalCost > 0 ? fmtMoney(r.totalCost) : "—"}
+                              {r.totalCost > 0 ? <ViewUsd value={r.totalCost} /> : "—"}
                             </TableCell>
                             {showSoldPrice && (
                               <>
@@ -230,23 +241,7 @@ export function SectionTable({
                       }),
                     ];
                   })}
-                  <TableRow className="bg-muted/30 font-semibold">
-                    <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
-                      {avgRate > 0 ? fmtMoney(avgRate) : "—"}
-                    </TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3">
-                      {total.totalCost > 0 ? fmtMoney(total.totalCost) : "—"}
-                    </TableCell>
-                    {showSoldPrice && (
-                      <>
-                        <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
-                        <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
-                      </>
-                    )}
-                  </TableRow>
+                  <BaleSectionSubtotal {...{ total, avgRate, showSoldPrice }} />
                 </TableBody>
               </Table>
             )}
@@ -254,5 +249,33 @@ export function SectionTable({
         </CollapsibleContent>
       </Collapsible>
     </Card>
+  );
+}
+
+function BaleSectionSubtotal({
+  total,
+  avgRate,
+  showSoldPrice,
+}: {
+  total: SectionProps["total"];
+  avgRate: number;
+  showSoldPrice: boolean;
+}) {
+  return (
+    <TableRow className="bg-muted/30 font-semibold">
+      <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
+      <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
+      <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
+      <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
+        {avgRate > 0 ? <ViewUsd value={avgRate} /> : "—"}
+      </TableCell>
+      <ViewUsdCell className="text-end text-xs py-2 px-3" value={total.totalCost} positiveOnly />
+      {showSoldPrice && (
+        <>
+          <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
+          <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
+        </>
+      )}
+    </TableRow>
   );
 }

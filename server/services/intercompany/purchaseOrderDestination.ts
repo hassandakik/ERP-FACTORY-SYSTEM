@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
+import { logger } from "../../lib/logger";
 
 export type PurchaseOrderDestination = { companyId: number; companyName: string | null };
 
@@ -35,7 +36,7 @@ export async function resolvePurchaseOrderDestination(
     return { companyId, companyName: row.company_name == null ? null : String(row.company_name) };
   } catch (error) {
     // Display-only enrichment: never fail the voucher view because of it.
-    console.warn("[view-entries] PO destination lookup skipped:", error instanceof Error ? error.message : error);
+    logger.warn("PO destination lookup skipped", { module: "view-entries", error });
     return null;
   }
 }

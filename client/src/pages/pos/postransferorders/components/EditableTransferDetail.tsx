@@ -196,10 +196,7 @@ function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; on
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs text-muted-foreground">{formatDate(detail.voucherDate)}</span>
           {detail.inventoryApplied && (
-            <Badge
-              variant="secondary"
-              className="text-xs gap-1 text-success-soft-foreground bg-success-soft"
-            >
+            <Badge variant="success" className="text-xs gap-1">
               <Lock className="h-3 w-3" />
               {t("pos.editableTransferDetail.applied")}
             </Badge>

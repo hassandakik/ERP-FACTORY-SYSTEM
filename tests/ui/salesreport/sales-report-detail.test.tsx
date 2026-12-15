@@ -93,6 +93,31 @@ describe("Sales Report detail by sale", () => {
     expect(screen.getByText("Total (2 sales)")).toBeInTheDocument();
   });
 
+  it("opens Stock Query item links in a new tab on desktop and mobile", async () => {
+    const page = open();
+    await page.user.click(await screen.findByTestId("button-view-by-sale"));
+    await page.user.click(screen.getByTestId("row-voucher-41"));
+    const desktop = within(screen.getByTestId("row-vitem-1")).getByRole("link", { name: "Linen Shirt" });
+    expect(desktop).toHaveAttribute("href", "/stock-query/101");
+    const links = screen.getAllByRole("link", { name: "Linen Shirt", hidden: true });
+    expect(links).toHaveLength(2);
+    expect(links.every((link) => link.getAttribute("href") === "/stock-query/101")).toBe(true);
+    for (const link of links) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+  });
+
+  it("does not link another company's stock item in the all-company MHD report", async () => {
+    const page = open(`${PERIOD}&allCompanies=true`, (a) =>
+      a.get("/api/dashboard/sales-report-all", [{ ...SALES[0], companyId: 2 }])
+    );
+    await page.user.click(await screen.findByTestId("button-view-by-sale"));
+    await page.user.click(screen.getByTestId("row-voucher-41"));
+    expect(screen.getByTestId("row-vitem-1")).toHaveTextContent("Linen Shirt");
+    expect(within(screen.getByTestId("row-vitem-1")).queryByRole("link")).toBeNull();
+  });
+
   it("expands a sale into its lines, and Expand All / Collapse All toggles every sale", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("button-view-by-sale"));
@@ -194,7 +219,7 @@ describe("Sales Report detail column filters", () => {
     const filter = await screen.findByRole("dialog", { name: "Location column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "Downtown Store" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByTestId("sales-report-lines-filtered")).toHaveTextContent(/2.*3/);
     expect(kpi("Total Qty")).toHaveTextContent("3");

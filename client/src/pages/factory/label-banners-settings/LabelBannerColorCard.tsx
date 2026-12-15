@@ -3,8 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Upload, RotateCcw, CheckCircle, Pencil, Trash2, X, Check } from "lucide-react";
+import { Loader2, Upload, Download, RotateCcw, CheckCircle, Pencil, Trash2, X, Check } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { downloadBlob } from "@/lib/downloadBlob";
 import { confirmAction } from "@/components/ConfirmHost";
+import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
+import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
 import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
 
 type BannerState = ReturnType<typeof useLabelBannersSettingsState>;
@@ -139,25 +144,66 @@ function BannerPreview({ c, busy }: { c: BannerColor; busy: boolean }) {
   const ts = c.lastModified ?? 0;
   return (
     <div className="relative rounded-md overflow-hidden border bg-muted h-20 flex items-center justify-center">
-      {/* Use small WebP preview for screen display when no custom image is uploaded.
-          Custom images use the original URL with stable ?t= cache key (now immutable-cached). */}
-      <img
-        key={ts}
-        src={ts > 0 ? `/labels/hmd-${c.slug}.jpg?t=${ts}` : `/labels/previews/hmd-${c.slug}-preview.webp`}
-        alt={`${c.label} banner`}
-        className="w-full h-full object-cover"
-        loading="lazy"
-        onError={(e) => {
-          (e.target as HTMLImageElement).style.display = "none";
-        }}
-        data-testid={`img-banner-preview-${c.slug}`}
-      />
+      {c.hasCustom ? (
+        <img
+          key={ts}
+          src={getLabelBannerImageUrl(c.slug, c.lastModified)}
+          alt={`${c.label} banner`}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={(e) => {
+            (e.target as HTMLImageElement).style.display = "none";
+          }}
+          data-testid={`img-banner-preview-${c.slug}`}
+        />
+      ) : (
+        <span className="text-xs text-muted-foreground">No image uploaded</span>
+      )}
       {busy && (
         <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       )}
     </div>
+  );
+}
+
+function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boolean }) {
+  const { toast } = useToast();
+  const [downloading, setDownloading] = useState(false);
+
+  async function handleDownload() {
+    setDownloading(true);
+    try {
+      const { blob, filename } = await fetchLabelBannerImage(c.slug, c.lastModified);
+      downloadBlob(blob, filename);
+    } catch (error) {
+      toast({
+        title: "Banner download failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      disabled={disabled || downloading || !c.hasCustom}
+      onClick={handleDownload}
+      data-testid={`button-download-banner-${c.slug}`}
+    >
+      {downloading ? (
+        <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
+      ) : (
+        <Download className="h-3.5 w-3.5 me-1.5" />
+      )}
+      {downloading ? "Downloading…" : "Download"}
+    </Button>
   );
 }
 
@@ -205,12 +251,23 @@ function BannerUploadControls({
         )}
         {isUploading ? "Uploading…" : "Upload"}
       </Button>
+      <BannerDownloadButton c={c} disabled={isBusy} />
       {c.hasCustom && (
         <Button
           size="sm"
           variant="ghost"
           disabled={isBusy}
-          onClick={() => revertMutation.mutate(c.slug)}
+          onClick={async () => {
+            if (
+              await confirmAction({
+                title: "Remove uploaded banner image?",
+                confirmText: "Remove image",
+                tone: "destructive",
+              })
+            ) {
+              revertMutation.mutate(c.slug);
+            }
+          }}
           data-testid={`button-revert-banner-${c.slug}`}
         >
           {isReverting ? (
@@ -218,7 +275,7 @@ function BannerUploadControls({
           ) : (
             <RotateCcw className="h-3.5 w-3.5 me-1.5" />
           )}
-          Revert
+          Remove image
         </Button>
       )}
     </div>

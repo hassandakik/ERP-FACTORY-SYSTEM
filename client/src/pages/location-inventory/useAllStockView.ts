@@ -9,6 +9,8 @@ import type { InventoryItem } from "./locationInventoryTypes";
 
 export type AllStockViewState = Pick<
   CombinedStockViewProps,
+  | "showZeroStock"
+  | "setShowZeroStock"
   | "allInventoryLoading"
   | "filteredCombinedRows"
   | "allInventoryData"
@@ -28,6 +30,7 @@ export type AllStockViewState = Pick<
 
 /** Lives with the page so the expensive read keeps its cache observer while the view is hidden. */
 export function useAllStockView(companyId: number | undefined, showAllStock: boolean): AllStockViewState {
+  const [showZeroStock, setShowZeroStock] = useLocationInventoryView("allStockShowZeroStock", false);
   const [allStockGroupFilter, setAllStockGroupFilter] = useLocationInventoryView<string>("allStockGroupFilter", "");
   const [allStockSearchTerm, setAllStockSearchTerm] = useLocationInventoryView("allStockSearchTerm", "");
   const [allStockLocationFilter, setAllStockLocationFilter] = useLocationInventoryView<string>(
@@ -46,19 +49,17 @@ export function useAllStockView(companyId: number | undefined, showAllStock: boo
     queryKey: companyId ? [PATHS.inventory, companyId, "all-locations"] : [],
     queryFn: () => fetchAllLocationInventory<InventoryItem>(),
     enabled: showAllStock && !!companyId,
-    // Extended stale time: the full inventory list is expensive; avoid re-downloading
-    // it on every mutation or focus event. Users can navigate away and back to refresh.
-    staleTime: 10 * 60 * 1000,
+    // Refresh on reopening a stale view; it is compared with live Net Position.
+    staleTime: 30 * 1000,
     gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchOnMount: false,
     retry: false,
   });
   // queryFn always resolves to a flat array of inventory rows.
   const allInventoryData = Array.isArray(allInventoryRaw) ? allInventoryRaw : [];
 
   const { allInventoryLocations, allInventoryGroups, filteredCombinedRows } = useCombinedStockRows({
+    showZeroStock,
     allInventoryData,
     allStockGroupFilter,
     allStockCategoryFilter,
@@ -67,6 +68,8 @@ export function useAllStockView(companyId: number | undefined, showAllStock: boo
   });
 
   return {
+    showZeroStock,
+    setShowZeroStock,
     allInventoryLoading,
     filteredCombinedRows,
     allInventoryData,

@@ -1,23 +1,54 @@
+import { ERP_PHONE_LAYOUT_QUERY } from "@/hooks/use-erp-phone-layout";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ExcelDataTable, type ExcelColumn, type ScopedHeaderState } from "./data-table-excel";
 
-const viewport = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => viewport.phone }));
+const viewport = { phone: false };
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+});
 
-const rows = [{ id: 1, name: "A", qty: 0 }, { id: 2, name: "B", qty: 3 }, { id: 3, name: "C", qty: 8 }];
-type Row = typeof rows[number];
+const rows = [
+  { id: 1, name: "A", qty: 0 },
+  { id: 2, name: "B", qty: 3 },
+  { id: 3, name: "C", qty: 8 },
+];
+type Row = (typeof rows)[number];
 const columns: ExcelColumn<Row>[] = [
-  { id: "name", header: "Name", value: (r) => r.name, excelFilter: { label: "Name", kind: "text", value: (r) => r.name } },
-  { id: "qty", header: "Qty", value: (r) => r.qty, numeric: true, excelFilter: { label: "Qty", kind: "number", value: (r) => r.qty } },
+  {
+    id: "name",
+    header: "Name",
+    value: (r) => r.name,
+    excelFilter: { label: "Name", kind: "text", value: (r) => r.name },
+  },
+  {
+    id: "qty",
+    header: "Qty",
+    value: (r) => r.qty,
+    numeric: true,
+    excelFilter: { label: "Qty", kind: "number", value: (r) => r.qty },
+  },
   { id: "actions", header: "Actions", phone: "actions", cell: () => null },
 ];
 function loaded(scope: string, complete = true) {
-  return <ExcelDataTable columns={columns} rows={rows} rowKey={(r) => r.id}
-    rowProps={(r) => ({ "data-testid": `row-${r.id}` })}
-    filtering={{ mode: "loaded", scope, complete }} />;
+  return (
+    <ExcelDataTable
+      columns={columns}
+      rows={rows}
+      rowKey={(r) => r.id}
+      rowProps={(r) => ({ "data-testid": `row-${r.id}` })}
+      filtering={{ mode: "loaded", scope, complete }}
+    />
+  );
 }
 function harness(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -25,15 +56,19 @@ function harness(node: React.ReactNode) {
   const result = render(wrap(node));
   return { ...result, rerender: (child: React.ReactNode) => result.rerender(wrap(child)) };
 }
-afterEach(() => { cleanup(); viewport.phone = false; });
+afterEach(() => {
+  cleanup();
+  viewport.phone = false;
+  vi.unstubAllGlobals();
+});
 
 describe("shared ExcelDataTable", () => {
   it("keeps controls mounted for zero matches and clears all rules", async () => {
     harness(loaded("company-a"));
     fireEvent.click(screen.getByRole("button", { name: "Filter Name" }));
     const menu = within(await screen.findByRole("dialog", { name: "Name column filter" }));
-    fireEvent.click(menu.getByRole("button", { name: "Deselect all", exact: true }));
-    fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(menu.getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-1")).toBeNull();
     expect(screen.getByRole("button", { name: "Filter Name (filtered)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear all column filters" }));
@@ -43,8 +78,8 @@ describe("shared ExcelDataTable", () => {
     const page = harness(loaded("company-a"));
     fireEvent.click(screen.getByRole("button", { name: "Filter Name" }));
     const menu = within(await screen.findByRole("dialog", { name: "Name column filter" }));
-    fireEvent.click(menu.getByRole("button", { name: "Deselect all", exact: true }));
-    fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(menu.getByRole("button", { name: "Apply" }));
     page.rerender(loaded("company-b"));
     expect(screen.getByTestId("row-1")).toBeInTheDocument();
     page.rerender(loaded("company-a"));
@@ -65,21 +100,31 @@ describe("shared ExcelDataTable", () => {
   it("server mode submits rules and does not render a stale page", async () => {
     function Server() {
       const [state, setState] = useState<ScopedHeaderState>({ scope: "server", encoded: "" });
-      return <ExcelDataTable columns={columns} rows={rows.slice(0, 1)} rowKey={(r) => r.id}
-        rowProps={(r) => ({ "data-testid": `row-${r.id}` })}
-        filtering={{
-          mode: "server", scope: "server", state, onChange: setState,
-          requestKey: "page-1", resultState: { scope: "server", encoded: "", requestKey: "page-1" },
-          loadOptions: async () => ({ values: ["A", "B"], nextOffset: null }),
-          total: 100,
-        }} />;
+      return (
+        <ExcelDataTable
+          columns={columns}
+          rows={rows.slice(0, 1)}
+          rowKey={(r) => r.id}
+          rowProps={(r) => ({ "data-testid": `row-${r.id}` })}
+          filtering={{
+            mode: "server",
+            scope: "server",
+            state,
+            onChange: setState,
+            requestKey: "page-1",
+            resultState: { scope: "server", encoded: "", requestKey: "page-1" },
+            loadOptions: async () => ({ values: ["A", "B"], nextOffset: null }),
+            total: 100,
+          }}
+        />
+      );
     }
     harness(<Server />);
     expect(screen.getByText("Showing 1 of 100 matching records")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Filter Name" }));
     const menu = within(await screen.findByRole("dialog", { name: "Name column filter" }));
-    fireEvent.click(menu.getByRole("button", { name: "Deselect all", exact: true }));
-    fireEvent.click(menu.getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(menu.getByRole("button", { name: "Deselect all" }));
+    fireEvent.click(menu.getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-1")).toBeNull();
     expect(screen.getByText("Updating filtered records…")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear all column filters" }));

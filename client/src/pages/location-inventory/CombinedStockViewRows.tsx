@@ -1,3 +1,4 @@
+import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockViewContent.tsx
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export function CombinedStockGroupRow({
   formatAmount: CombinedStockViewProps["formatAmount"];
 }) {
   const groupTotal = groupRows.reduce((s, r) => s + r.totalQty, 0);
-  const groupValue = groupRows.reduce((s, r) => s + r.totalValue, 0);
+  const groupValue = sumFinancialInventoryRows(groupRows);
   return (
     <tr className="bg-muted/30">
       <td colSpan={colSpan} className="px-4 py-1.5 sticky start-0 bg-muted/30 z-10">

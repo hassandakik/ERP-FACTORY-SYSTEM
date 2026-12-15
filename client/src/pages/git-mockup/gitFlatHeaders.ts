@@ -15,6 +15,7 @@ export const gitFlatFields = [
   "docs",
   "transporter",
   "agent",
+  "notes",
 ] as const;
 type Field = (typeof gitFlatFields)[number];
 
@@ -29,6 +30,7 @@ export const gitFlatLabels: Readonly<Record<Field, string>> = {
   docs: "Docs Rcvd",
   transporter: "Transporter",
   agent: "Agent",
+  notes: "Notes",
 };
 
 export const gitFlatKinds: Readonly<Record<Field, HeaderKind>> = {
@@ -42,6 +44,7 @@ export const gitFlatKinds: Readonly<Record<Field, HeaderKind>> = {
   docs: "text",
   transporter: "text",
   agent: "text",
+  notes: "text",
 };
 
 function date(value: string | null) {
@@ -59,6 +62,7 @@ export const gitFlatValues: ColumnValues<EnrichedContainerApi, Field> = {
   docs: (row) => (row.docReceived ? "Yes" : "No"),
   transporter: (row) => row.transporter || null,
   agent: (row) => row.agent || null,
+  notes: (row) => row.trackingDescription || null,
 };
 
 export function gitDetailTotals(rows: readonly EnrichedContainerApi[]) {

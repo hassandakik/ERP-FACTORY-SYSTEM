@@ -100,11 +100,12 @@ export const intercompanyReceiptLocalChargeVouchers = pgTable("intercompany_rece
   id: serial("id").primaryKey(),
   tradeId: integer("trade_id").notNull().references(() => intercompanyTrades.id, { onDelete: "restrict" }),
   destinationCompanyId: integer("destination_company_id").notNull(),
+  receiptGeneration: text("receipt_generation").notNull().default(""),
   position: integer("position").notNull(),
   kind: text("kind").notNull(),
   amount: decimal("amount", { precision: 20, scale: 2 }).notNull(),
   voucherId: integer("voucher_id").notNull().unique("ic_receipt_local_charge_voucher_one").references(() => vouchers.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
-  positionOne: unique("ic_receipt_local_charge_position_one").on(t.tradeId, t.position),
+  positionOne: unique("ic_receipt_local_charge_position_one").on(t.tradeId, t.receiptGeneration, t.position),
 }));

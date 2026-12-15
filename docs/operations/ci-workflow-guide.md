@@ -4,14 +4,15 @@ PR validation protects a proposed change. Main Certification verifies the exact 
 
 ## Required PR checks
 
-The ten contexts in `config/pr-protection-policy.json` match the active `Protect main` ruleset observed on 2026-11-24. This change does not modify GitHub settings.
+The three aggregate contexts below are the intended repository policy. The live ruleset was observed without required status checks on 2026-12-11; applying the new required contexts is a separate administrative step after verification. This branch does not modify GitHub settings.
 
 | Producer | Required contexts |
 | --- | --- |
-| `pr-checks.yml` | `Check / Build / Lint / Test`, `actionlint`, `zizmor`, `Classified untranslated-text audit` |
-| `security.yml` | `Secret scan`, `Dependency audit`, `Focused security readiness`, `Analyze JavaScript / TypeScript`, `Semgrep CE new-findings gate`, `Dependency Review` |
+| `pr-checks.yml` | `Check / Build / Lint / Test` — core and applicable UI, migration and Actions quality checks |
+| `security.yml` | `Security CI` — dependency, secrets, focused permissions, Semgrep and fuzz |
+| `domain-contracts.yml` | `Business CI` — domain selection, accounting/stock/offline and reusable browser contracts |
 
-`Dependency Review` remains an explicit compatibility producer that fails when its dependency audit does not succeed. The policy previously called it retired even though GitHub still required it; both the policy and this documentation now reflect the live requirement.
+Individual check names remain visible for diagnosis. The aggregate rejects failed, cancelled, missing or unexpectedly skipped selected jobs. Scheduled CodeQL and explicitly excluded bot/fork checks retain their existing scope; a skip is not a pass for a selected test.
 
 Required producer workflows must run on every PR targeting `main`. They cannot use workflow-level path filters. The policy verifier parses YAML, checks exact job names, and rejects missing PR events, restricted paths, branch exclusions, and missing synchronization events. It runs inside the always-selected Repository Audits lane, whose result is enforced by the aggregate check. The read-only maintenance audit also checks the live rules against this policy.
 
@@ -19,17 +20,18 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 
 | Workflow | Automatic events | Manual entry point and purpose |
 | --- | --- | --- |
-| `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, or `database-migrations` |
+| `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, `database-migrations`, or `runner-smoke` |
 | `security.yml` | PR, main CodeQL, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
-| `domain-contracts.yml` | Relevant PR changes | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
-| `e2e.yml` | Relevant PR changes; main business journeys and post-merge validation | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
-| `native-builds.yml` | Relevant PR/main shell checks; weekly Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
-| `nightly-training-audit.yml` (workflow name `Nightly`) | 02:15 UTC audit; 02:17 UTC mutation testing; Sunday 03:17 UTC disposable backup/restore rehearsal; main push of training/audit files; every PR to main (only path-filtered mutation tests and the recorder smoke run) | `audit` (plan, record, publish, fake transactions, whole-system regression), `mutation-testing`, `resilience-rehearsal`, `record` (with `topic`), `publish` (one `topic` from `source_run_id`), or `system-regression` |
+| `domain-contracts.yml` | Relevant PR changes targeting main | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
+| `e2e.yml` | Reusable workflow called by Domain Contracts on PRs to main | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` runs browser/query suites only; use PR Checks for source-size and migrations |
+| `native-builds.yml` | Weekly desktop, mobile and Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
+| `nightly-training-audit.yml` (workflow name `Nightly`) | 02:15 UTC audit; 00:17 UTC mutation testing; Sunday 01:17 UTC disposable backup/restore rehearsal (no PR or push triggers) | `audit` (plan, record, publish, fake transactions, whole-system regression), `mutation-testing`, `resilience-rehearsal`, `record` (with `topic`), `publish` (one `topic` from `source_run_id`), or `system-regression` |
 | `bots.yml` | Dependabot PR events | No manual entry point |
-| `main-certification.yml` | Main push | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
+| `main-ci.yml` | Main pushes | Lightweight exact-SHA build, migration and startup proof; manual smoke on the chosen branch |
+| `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
-| `repair-intake.yml` | Completed Security runs originating from a main push | Evidence intake with summary, HTTPS evidence URL, and validated main base |
-| `repo-maintenance.yml` | Main push, canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
+| `repair-intake.yml` | Completed main smoke, main certification and scheduled Security runs | Evidence intake with summary, HTTPS evidence URL, and validated main base |
+| `repo-maintenance.yml` | Canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
@@ -41,7 +43,7 @@ On 2026-12-01 the owner removed four workflows that had been disabled in GitHub:
 
 ## Per-phase workflows are not allowed
 
-Do not add a workflow per audit phase, program wave, or one-time branch task. Add a job (or a step) to the owning workflow, with a `paths` filter and an `only` dispatch option. The historical engineering phase 1 and 3–6 gates and the phase 2 central-posting unit test now run in the `Engineering Evidence Gates` job of `domain-contracts.yml`; the phase 2 disposable PostgreSQL contracts run in its `posting-postgres` job. `tests/ci-workflow-inventory.node.test.mjs` fails when a new workflow file appears that is not on the approved list.
+Do not add a workflow per audit phase, program wave, or one-time branch task. The permanent `main-ci.yml` is a deliberate separate owner for automatic smoke validation: the authoritative manual Main Certification must never be reported successful by a lightweight smoke. Add a job (or a step) to the owning workflow, with a `paths` filter and an `only` dispatch option. The historical engineering phase 1 and 3–6 gates and the phase 2 central-posting unit test now run in the `Engineering Evidence Gates` job of `domain-contracts.yml`; the phase 2 disposable PostgreSQL contracts run in its `posting-postgres` job. `tests/ci-workflow-inventory.node.test.mjs` fails when a new workflow file appears that is not on the approved list.
 
 ## Historical phase checks and retained coverage
 
@@ -51,7 +53,7 @@ Do not add a workflow per audit phase, program wave, or one-time branch task. Ad
 | Stock-transfer source checks and schema integration | Stock Transfer Approval Contracts | 15 distinct test files; focused source tests run without a database URL; migration/certification steps use disposable PostgreSQL 18 and their original guard flags |
 | Hardcoded intercompany feature-branch job | Intercompany Contracts | 22 distinct test files, 70 fixed formatting inputs, PostgreSQL 18 migration/apply/verification; functional dependency paths replace the branch name |
 | Standalone full repository typecheck, frontend regression, and production-build wrappers | Core PR lanes; manual domain fallbacks | Full checks run once in their applicable core lane; manual domain runs retain equivalent full checks |
-| Factory theme | Post-merge jobs in `e2e.yml` | Theme contracts and the responsive browser matrix retain their original commands |
+| Factory theme | Manual jobs in `e2e.yml` | Theme contracts and the responsive browser matrix retain their original commands |
 
 The offline phase 8/9 merge uses the union of both suites, including the phase 9 boundary and policy tests. Focused backend and browser tests remain in the domain jobs because the core lane selection differs for client-only, server-only, and edge-script changes. Being included in a global test configuration is not enough to prove equivalent trigger coverage.
 
@@ -101,3 +103,41 @@ Main Certification's successful [exact-baseline run](https://github.com/Hassan-M
 Local validation covers workflow syntax/security, executable classifier/gate/policy regression cases, domain selectors, focused offline and stock-transfer suites, formatting, type checking, production build, and repository audits. The PR checks provide the final hosted evidence for its head. Docker-backed integration and online security publication are verified in their hosted jobs, not inferred from a YAML parser.
 
 `render.yaml`, `build.mjs`, release scripts, production settings, and deployment credentials are unchanged. The repository records a difference between the intended `checksPass` Blueprint setting and the last observed live Render setting; see `docs/RUNBOOK.md`. This CI cleanup does not establish or change a live Render deployment gate. A release still requires the governed PR and successful certification of the resulting main SHA under the release policy.
+
+
+## Runner startup and queue triage
+
+Use **PR Checks → Run workflow → only: runner-smoke** to test the three Linux hosted-runner labels used by repository CI, Docker availability, and the pinned Node.js runtime independently of the application and database suites. It intentionally has no write permissions or required check context. Dispatch it on the branch being tested; do not treat its result as application certification.
+
+PR workflows cancel superseded runs for the same PR. Do not rerun outdated commits merely to clear cancellation history. Manual dispatch selectors and schedule expressions are separated in concurrency groups so different diagnostic selections and scheduled lanes cannot replace each other's pending runs. Scorecards still runs on main pushes and scheduled maintenance remains enabled. A queued run may not yet have a runner; inspect job start times before diagnosing an application failure.
+
+A startup_failure with no jobs cannot be diagnosed from application logs. Inspect the Actions run annotation and repository/owner Actions settings (permissions, billing/spending, hosted-runner availability, and workflow approval). The historical BuildFailed placeholder returned a deleted workflow record and zero jobs during the December 11, 2026 investigation; recent successful hosted-runner jobs show that execution has resumed, but the historical cause is not established. Do not disable required checks or grant broader tokens to work around a runner delay. If the diagnostic itself is queued, the owner must inspect the repository's Actions settings and runner capacity. If it passes but application jobs fail, fix those specific jobs.
+
+
+## CI duplicate execution ownership
+
+- **PR Checks** is the sole owner of the source-line policy and disposable database migration jobs. Both E2E copies were identical from permissions through their final step. E2E `only: all` now runs all E2E specialists, not those two unrelated checks; use PR Checks `only: all`, `code-file-line-policy`, or `database-migrations` for the canonical jobs.
+- **Security** owns weekly production and all-dependency vulnerability audits at 04:17 UTC Monday. Repository Maintenance keeps lockfile registry, workspace hygiene and toolchain coherence on that schedule, while its manual `dependency-toolchain-health` selection still runs both vulnerability scopes in the same install/job. The former duplicate full-tooling job and unreachable push-only path detector are removed.
+- The dependency gate captures the exact npm v2 JSON response it enforces using `--report=path`. Production-only runs perform one npm audit call, and deep runs perform one call per scope. Error or incomplete reports fail closed. No advisory exception or severity threshold changes.
+- Preserve fresh isolated installs and builds for parallel database shards, the independent no-DDL boot proof, browser bundles and exact-main certification until a measured replacement demonstrates equivalent isolation and coverage. Fixed-file formatting and specialist TypeScript checks are not identical to changed-file-selected gates; retain them until their selection parity is proven.
+
+
+## Migration CI race and exact-main smoke
+
+Migration tests share one PostgreSQL cluster even though their databases differ. PostgreSQL roles are cluster-wide: concurrent test processes previously raced while applying migration 0069 (`pg_authid_rolname_index`). `test:db:migrations` now runs files serially; intra-test concurrency proofs remain unchanged. No shipped migration or checksum was changed.
+
+Main CI runs on main pushes and builds and migrates a disposable PostgreSQL 18 database, then proves production-mode startup without DDL. It uses no production credentials and does not publish Main Certification or authorize deployment. Full certification remains explicit and unchanged. Concurrency allows the active run to finish and retains only the newest pending run on the same ref; do not assume every intermediate main SHA was certified.
+
+### Scheduled workload isolation
+
+The nightly mutation and restore jobs start before the 02:15 UTC audit, instead of competing for runners during its heavy regression and recording jobs. The eight recording shards retain their full coverage with at most four running at once. Queue delays can still overlap schedules. Weekly native checks now exercise the desktop and mobile shell as well as Gradle integrity, without a dormant PR path detector. All manual specialist selectors remain available. Nightly manual `system-regression` failures also trigger the existing investigation report.
+
+### Ruleset and Render rollout
+
+The owner must enable the three aggregate required status checks, strict up-to-date mode, PR-only changes, non-fast-forward protection and deletion protection in the existing Protect main ruleset, with no routine bypass. Do this after a current PR has successfully produced all three contexts; do not require scheduled-only or post-merge contexts on PR heads. The live ruleset was missing required checks and non-fast-forward protection when inspected on 2026-12-11. No live settings are modified by the repository branch.
+
+Before a production release under the full manual certification policy, set Render Auto-Deploy Off and use the exact-SHA preflight and postdeploy evidence checker in the production deployment checklist. Render's After CI Checks Pass setting does not guarantee the completion of an undispatched manual workflow. The blueprint is not linked to the live service, so no blueprint edit alone changes production. Main smoke/certification failures now feed repair intake; a stale success cannot close a newer main issue, and a successful security schedule cannot close an unrelated security failure.
+
+### Workflow linter compatibility
+
+The browser reusable workflow retains GitHub's supported `./.github/workflows/e2e.yml` syntax, which resolves to the caller's exact commit. The single `self-repository` annotation is a temporary compatibility exception: pinned actionlint 1.7.12 rejects the new `$/` syntax (rhysd/actionlint#760). Remove the annotation and adopt `$/` once the pinned linter supports it. All other zizmor findings and actionlint errors still gate Core CI. The Main CI summary uses a shell environment variable for job status rather than interpolating an expression into the shell program.

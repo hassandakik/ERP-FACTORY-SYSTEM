@@ -43,7 +43,8 @@ export async function sendLinkedReceiptCorrection(
     return res.status(409).json({ message: "Linked receipt corrections have not been activated" });
   }
   const linked = req.body.linkedReceipt;
-  if (!linked || !requestId || !req.session.userId || (linked.action === "correct-date") !== !!linked.postingDate) {
+  if (!linked || !requestId || !req.session.userId || (linked.action === "correct-date") !== !!linked.postingDate ||
+      (linked.action === "reverse") !== (linked.confirmedErroneousCharges === true)) {
     return res.status(422).json({ message: "Select the correction, date if required, and a reason" });
   }
   const outcome = await runLinkedReceiptCorrection(

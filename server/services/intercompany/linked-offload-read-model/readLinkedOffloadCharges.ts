@@ -73,7 +73,11 @@ export async function readLinkedOffloadCharges(
     localVoucherId === null
       ? []
       : await db
-          .select({ payload: intercompanyAuditEvents.payload })
+          .select({ payload: sql<unknown>`coalesce((select edit.payload from intercompany_audit_events edit
+          where edit.event_type='linked-transport-edit' and edit.source_reference=${String(receiptId)}
+            and edit.source_company_id=${sourceCompanyId}
+            and edit.payload->>'destinationCompanyId'=${String(companyId)}
+          order by edit.id desc limit 1),${intercompanyAuditEvents.payload})` })
           .from(intercompanyAuditEvents)
           .where(
             and(
@@ -203,6 +207,7 @@ async function readLiveLocalCharges(input: {
       and(
         eq(intercompanyReceiptLocalChargeVouchers.tradeId, tradeId),
         eq(intercompanyReceiptLocalChargeVouchers.destinationCompanyId, companyId),
+        eq(intercompanyReceiptLocalChargeVouchers.receiptGeneration, sql<string>`(SELECT c.receipt_generation FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=${voucherId})`),
       ),
     )
     .orderBy(intercompanyReceiptLocalChargeVouchers.position);
