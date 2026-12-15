@@ -1,23 +1,18 @@
 // Editor state and dialog for adding a new Production Bonus category-rate version.
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
+import type { UseFormReturn } from "react-hook-form";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormCheckboxField, FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { FORM_MESSAGES, requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { bonusText } from "@/i18n/factoryProductionBonusCheckoutTranslations";
+import { API } from "@/lib/api/endpoints";
 import { queryClient } from "@/lib/queryClient";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { isBonusCategoryDate, parseBonusCategoryRate } from "@shared/productionTargetBonusCategoryRates";
@@ -30,34 +25,49 @@ import {
 
 type Language = Parameters<typeof bonusText>[1];
 
+const categoryRateSchema = z
+  .object({
+    category: requiredChoice(),
+    rate: z.string(),
+    enabled: z.boolean(),
+    note: z.string(),
+  })
+  .superRefine((values, ctx) => {
+    const validRate = parseBonusCategoryRate(values.rate);
+    if (validRate === null) ctx.addIssue({ code: "custom", path: ["rate"], message: FORM_MESSAGES.number });
+    else if (values.enabled && Number(validRate) <= 0)
+      ctx.addIssue({ code: "custom", path: ["rate"], message: FORM_MESSAGES.positive });
+  });
+
+export type CategoryRateValues = z.infer<typeof categoryRateSchema>;
+
+const emptyValues: CategoryRateValues = { category: "", rate: "", enabled: true, note: "" };
+
 export function useCategoryRateEditor({
-  data,
   recordChanges,
   language,
 }: {
-  data: CategoryResponse | undefined;
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
   language: Language;
 }) {
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
-  const [category, setCategory] = useState("");
+  const [initialValues, setInitialValues] = useState<CategoryRateValues>(emptyValues);
   const [effectiveFrom, setEffectiveFrom] = useState(() => localDateStr(new Date()));
-  const [rate, setRate] = useState("");
-  const [enabled, setEnabled] = useState(true);
-  const [note, setNote] = useState("");
   const [requestKey, setRequestKey] = useState("");
   function openEditor(label = "", current: CategoryRate | null = null) {
-    setCategory(label);
+    setInitialValues({
+      category: label,
+      rate: current?.ratePerExtraBale ?? "",
+      enabled: current?.enabled ?? true,
+      note: "",
+    });
     setEffectiveFrom(localDateStr(new Date()));
-    setRate(current?.ratePerExtraBale ?? "");
-    setEnabled(current?.enabled ?? true);
-    setNote("");
     setRequestKey(crypto.randomUUID());
     setEditing(true);
   }
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: ({ category, rate, enabled, note }: CategoryRateValues) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api("POST", endpoint, {
         category,
@@ -72,34 +82,13 @@ export function useCategoryRateEditor({
       setEditing(false);
       toast({ title: "Category rate saved", description: bonusText("categorySavedToast", language) });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/category-preview"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/checkout"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCategoryPreview.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCheckout.path] });
     },
     onError: (cause: Error) =>
       toast({ title: "Category rate not saved", description: cause.message, variant: "destructive" }),
   });
-  const validRate = parseBonusCategoryRate(rate);
-  const canSave =
-    Boolean(data?.categories.some((item) => item.categoryLabel === category)) &&
-    isBonusCategoryDate(effectiveFrom) &&
-    validRate !== null &&
-    (!enabled || Number(validRate) > 0) &&
-    !save.isPending;
-  return {
-    editing,
-    setEditing,
-    category,
-    setCategory,
-    rate,
-    setRate,
-    enabled,
-    setEnabled,
-    note,
-    setNote,
-    openEditor,
-    save,
-    canSave,
-  };
+  return { editing, setEditing, initialValues, effectiveFrom, openEditor, save };
 }
 
 export function CategoryRateEditorDialog({
@@ -111,95 +100,75 @@ export function CategoryRateEditorDialog({
   data: CategoryResponse | undefined;
   language: Language;
 }) {
-  const {
-    editing,
-    setEditing,
-    category,
-    setCategory,
-    rate,
-    setRate,
-    enabled,
-    setEnabled,
-    note,
-    setNote,
-    save,
-    canSave,
-  } = editor;
+  const { editing, setEditing, initialValues, effectiveFrom, save } = editor;
+  const form = useFormDialogForm(categoryRateSchema, emptyValues);
+  const category = form.watch("category");
+  const knownCategory = Boolean(data?.categories.some((item) => item.categoryLabel === category));
   return (
-    <Dialog
+    <FormDialog
       open={editing}
       onOpenChange={(open) => {
         if (!open) setEditing(false);
       }}
+      form={form}
+      title="Category bonus rate"
+      description={bonusText("categoryEditHelp", language)}
+      resetValues={initialValues}
+      onSubmit={(values) => save.mutateAsync(values)}
+      pending={save.isPending}
+      submitDisabled={!knownCategory || !isBonusCategoryDate(effectiveFrom)}
+      submitLabel="Save rate"
+      otherErrors="caller"
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Category bonus rate</DialogTitle>
-          <DialogDescription>{bonusText("categoryEditHelp", language)}</DialogDescription>
-        </DialogHeader>
-        <CategorySelectField category={category} setCategory={setCategory} data={data} />
-        <label className="space-y-1 text-sm">
-          Amount per extra bale (USD)
-          <NumericInput
-            aria-label="Category rate USD per extra bale"
-            min="0"
-            max="10000"
-            step="0.0001"
-            value={rate}
-            onChange={(event) => setRate(event.target.value)}
-          />
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={enabled} onCheckedChange={(value) => setEnabled(value === true)} />
-          Enabled
-        </label>
-        <label className="space-y-1 text-sm">
-          Reason / note (optional)
-          <Input
-            aria-label="Category rate note"
-            value={note}
-            maxLength={500}
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </label>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setEditing(false)}>
-            Cancel
-          </Button>
-          <Button type="button" disabled={!canSave} onClick={() => save.mutate()}>
-            {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-            Save rate
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <CategorySelectField form={form} data={data} />
+      <FormNumberField
+        control={form.control}
+        name="rate"
+        label="Amount per extra bale (USD)"
+        inputProps={{ "aria-label": "Category rate USD per extra bale", min: "0", max: "10000", step: "0.0001" }}
+      />
+      <FormCheckboxField control={form.control} name="enabled" label="Enabled" />
+      <FormTextField
+        control={form.control}
+        name="note"
+        label="Reason / note (optional)"
+        inputProps={{ "aria-label": "Category rate note", maxLength: 500 }}
+      />
+    </FormDialog>
   );
 }
 
 function CategorySelectField({
-  category,
-  setCategory,
+  form,
   data,
 }: {
-  category: string;
-  setCategory: (value: string) => void;
+  form: UseFormReturn<CategoryRateValues>;
   data: CategoryResponse | undefined;
 }) {
   return (
-    <label className="space-y-1 text-sm">
-      Category
-      <Select value={category} onValueChange={setCategory}>
-        <SelectTrigger aria-label="Production Targets category">
-          <SelectValue placeholder="Choose a Production Targets category" />
-        </SelectTrigger>
-        <SelectContent>
-          {(data?.categories ?? []).map((item) => (
-            <SelectItem key={item.categoryKey} value={item.categoryLabel}>
-              {item.categoryLabel}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+    <FormField
+      control={form.control}
+      name="category"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Category</FormLabel>
+          <Select value={field.value} onValueChange={field.onChange}>
+            <FormControl>
+              <SelectTrigger ref={field.ref} onBlur={field.onBlur} aria-label="Production Targets category">
+                <SelectValue placeholder="Choose a Production Targets category" />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {(data?.categories ?? []).map((item) => (
+                <SelectItem key={item.categoryKey} value={item.categoryLabel}>
+                  {item.categoryLabel}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage data-i18n-ui="" />
+        </FormItem>
+      )}
+    />
   );
 }

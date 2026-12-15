@@ -1,20 +1,10 @@
 import Decimal from "decimal.js";
 import type { Request } from "express";
 import type { ContainerOffload, poLineItems } from "@shared/schema";
-import type { DbTransaction } from "../../../db";
 import { buildItemMap, ContainerOffloadLifecycleError } from "../../../services/containers/offload-lifecycle/types";
 import { OffloadLinkedSupplierReturnError } from "../../../services/containers/offload-lifecycle/assertNoLinkedSupplierReturnsTx";
-import { verifiedLocalOffloadChargeVoucherIdsTx } from "../../../services/containers/offload-lifecycle/verifiedLocalOffloadChargeVoucherIdsTx";
 
 // Values and guards used by POST /api/containers/:id/reverse-offload.
-
-/** 409 raised when the container or its offload changed while the reversal waited for its locks. */
-export function offloadChangedError(
-  message: string,
-  code = "CONTAINER_OFFLOAD_CHANGED"
-): ContainerOffloadLifecycleError {
-  return new ContainerOffloadLifecycleError(message, 409, code);
-}
 
 /** The date the offload is booked at, before the reversal clears it (wave 15, C1). */
 export function bookedOffloadDate(
@@ -39,17 +29,6 @@ export function reverseOffloadActor(req: Request, containerNumber: string) {
     username: req.session.username,
     reason: `Reverse offload for container ${containerNumber}`,
   };
-}
-
-/** Verified local offload charge vouchers, only for a container enrolled in Properties local receiving. */
-export async function verifiedChargeIdsWhenEnrolled(
-  tx: DbTransaction,
-  enrolled: boolean,
-  target: { companyId: number; containerId: number; containerNumber: string }
-): Promise<number[] | null> {
-  return enrolled
-    ? await verifiedLocalOffloadChargeVoucherIdsTx(tx, target.companyId, target.containerId, target.containerNumber)
-    : null;
 }
 
 /** Per stock item totals of the PO lines, for a legacy offload that stored no items. */

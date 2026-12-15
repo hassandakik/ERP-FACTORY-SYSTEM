@@ -1,6 +1,5 @@
 import type { Response } from "express";
-import { removeRetiredLocalChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
-import { pool } from "../../db";
+import { removeRetiredPaymentFromDaybook } from "../../services/intercompany/removeRetiredDaybookPayment";
 import type { storage } from "../../storage";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 
@@ -25,8 +24,7 @@ export async function removeRetiredDaybookPayment(
     res.status(409).json({ message: "Payment unavailable for Daybook removal. Refresh and review." });
     return;
   }
-  const removed = await pool.query(removeRetiredLocalChargeSql, [companyId, voucherId, userId]);
-  if (removed.rows.length) {
+  if (await removeRetiredPaymentFromDaybook(companyId, voucherId, userId)) {
     res.json({ removedFromDaybook: true });
     return;
   }

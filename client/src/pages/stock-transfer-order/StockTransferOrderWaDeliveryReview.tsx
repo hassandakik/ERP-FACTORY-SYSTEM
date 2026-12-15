@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { getErrorDetails } from "@shared/errorUtils";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -33,7 +34,7 @@ export type Delivery = {
 };
 type ReconcileAction = "verify_delivered" | "authorize_retry";
 
-export const deliveryReviewBase = "/api/stock-transfer-order/wa-approval";
+export const deliveryReviewBase = API.stockTransferOrder.waApproval.path;
 
 export function useDeliveryReviewForm() {
   const [action, setAction] = useState<ReconcileAction>("verify_delivered");

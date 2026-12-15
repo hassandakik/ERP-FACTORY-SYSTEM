@@ -28,7 +28,7 @@ import {
   linkedRowsCoverEveryLine,
   storedPoCharges,
 } from "./purchaseOrderDetailCharges";
-import { linkedEditFreightContext } from "./purchaseOrderLinkedEdit";
+import { linkedEditFreightContext } from "../../services/containers/purchaseOrderLinkedEdit";
 
 export function registerContainerFreightReadRoutes(app: Express) {
   registerPurchaseOrderFreightRoutes(app);

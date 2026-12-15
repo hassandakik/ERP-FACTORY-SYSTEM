@@ -1,6 +1,9 @@
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { normalizeFactoryPriceCode, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
 import type { ArticleRow, ExistingLine, AgreedPriceRow, BaleProduct } from "./useEditProformaV5DrawerStateTypes";
+
+const PROFORMA_LINES_PATH = API.factory.customerProformaLines.path;
 
 type PricingMode = "per_bale" | "per_kg";
 
@@ -101,10 +104,10 @@ function existingLineChanged(existing: ExistingLine, v: LineValues) {
 
 function existingLineOp(existing: ExistingLine, v: LineValues): Promise<unknown> | null {
   if (v.validQty === 0) {
-    return apiRequest("DELETE", `/api/factory/customer-proforma-lines/${existing.id}`, undefined);
+    return apiRequest("DELETE", `${PROFORMA_LINES_PATH}/${existing.id}`, undefined);
   }
   if (!existingLineChanged(existing, v)) return null;
-  return apiRequest("PUT", `/api/factory/customer-proforma-lines/${existing.id}`, {
+  return apiRequest("PUT", `${PROFORMA_LINES_PATH}/${existing.id}`, {
     quantity: v.validQty,
     pricePerBale: v.effectivePrice,
     pricingMode: v.mode,
@@ -118,7 +121,7 @@ export function buildLineOp(row: ArticleRow, ctx: LineOpContext): Promise<unknow
   const existing = ctx.lineMap.get(row.articleCode);
   if (existing) return existingLineOp(existing, v);
   if (v.validQty <= 0) return null;
-  return apiRequest("POST", "/api/factory/customer-proforma-lines", {
+  return apiRequest("POST", PROFORMA_LINES_PATH, {
     proformaId: ctx.proformaId,
     articleCode: row.articleCode,
     productName: row.productName,

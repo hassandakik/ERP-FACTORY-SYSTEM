@@ -1,4 +1,5 @@
 // Shared types and request helper for the Production Bonus category-rate settings.
+import { API } from "@/lib/api/endpoints";
 import { factoryApiRequest } from "@/lib/factoryApi";
 
 export interface CategoryRate {
@@ -19,7 +20,7 @@ export interface CategoryResponse {
   configuredForPayments: boolean;
 }
 
-export const categoryRatesEndpoint = "/api/factory/production-target-bonuses/category-rates";
+export const categoryRatesEndpoint = API.factory.productionTargetBonusCategoryRates.path;
 
 export async function categoryRatesApi<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
   const response = await factoryApiRequest(method, url, body);

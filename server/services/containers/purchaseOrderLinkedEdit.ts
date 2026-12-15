@@ -1,6 +1,6 @@
 import { db } from "../../db";
-import { readHistoricalFreightContext } from "../../services/intercompany/historicalFreightAccount";
-import { withTradeScope, assertTradeAccess } from "../../services/intercompany/tradeSync";
+import { readHistoricalFreightContext } from "../intercompany/historicalFreightAccount";
+import { withTradeScope, assertTradeAccess } from "../intercompany/tradeSync";
 
 type EditIdentity = Parameters<typeof assertTradeAccess>[1];
 

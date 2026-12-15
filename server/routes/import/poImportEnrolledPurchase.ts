@@ -9,7 +9,8 @@ type VerifiedFactoryPurchaseInput = Parameters<typeof importVerifiedFactoryPurch
 
 /**
  * An enrolled verified Factory purchase posts to its LOCAL supplier through
- * the verified-purchase importer and answers the request itself.
+ * the verified-purchase importer and answers the request itself; the caller
+ * ends its step with the returned response.
  */
 export async function importEnrolledFactoryPurchase({
   req,
@@ -21,7 +22,10 @@ export async function importEnrolledFactoryPurchase({
   req: Request;
   res: Response;
   currentCompanyId: number;
-  validated: Extract<Awaited<ReturnType<typeof poImportStepValidation>>, { done: false }>;
+  validated: Pick<
+    Extract<Awaited<ReturnType<typeof poImportStepValidation>>, { supplier: unknown }>,
+    "supplier" | "containerPreview" | "factoryTripCheck"
+  >;
   purchase: Pick<
     VerifiedFactoryPurchaseInput,
     "freightPaidBy" | "freightParentAccountId" | "fileHash" | "fileName" | "importDate"
@@ -54,5 +58,5 @@ export async function importEnrolledFactoryPurchase({
     result.containerNumber,
     "Verified Factory purchase order imported"
   );
-  return { done: true as const, value: res.json(result) };
+  return res.json(result);
 }

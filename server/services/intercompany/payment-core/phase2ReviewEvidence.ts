@@ -2,7 +2,7 @@
 import { type Entry, type Documents, type Balance } from "./phase2ReviewTypes";
 import { norm, cents, live, booked, exactContainerToken, legacyParentNumberMatches } from "./phase2ReviewMath";
 
-import { reviewChildPoParentJournal } from "./phase2ParentJournalCandidates";
+import { reviewChildPoParentJournal } from "./phase2ParentCandidateReview";
 
 export { exactContainerToken, legacyParentNumberMatches };
 

@@ -21,7 +21,7 @@ import {
   originalParentReceivableId,
   originalParentVoucherId,
   reviewedPhase2ParentCandidate,
-} from "./historicalSubsidiaryParentJournal";
+} from "./historicalSubsidiaryPurchaseParentEvidence";
 
 export type { HistoricalParentProof };
 /** Exact, read-only proof of the original periodic purchase. Not a posting plan. */

@@ -94,7 +94,7 @@ export function IgnoreProformaButton({ model, approval, approvalAction, allowed,
       aria-pressed={model.ignoreProforma}
       className={
         model.ignoreProforma
-          ? "min-w-0 bg-amber-500 px-2 text-white hover:bg-amber-600 sm:px-3"
+          ? "min-w-0 bg-warning px-2 text-warning-foreground hover:bg-warning/90 sm:px-3"
           : "min-w-0 px-2 text-muted-foreground sm:px-3"
       }
       title={ignoreProformaTitle(model, allowed)}

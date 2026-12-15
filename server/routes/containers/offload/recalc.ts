@@ -33,15 +33,17 @@ import { assertNoLinkedSupplierReturnsTx } from "../../../services/containers/of
 import { getSessionCompanyId } from "../../../lib/requestContext";
 import {
   bookedOffloadDate,
-  offloadChangedError,
   reverseOffloadActor,
   legacyEstimatedValue,
   legacyReverseItemMap,
   reverseOffloadRefusal,
   reverseUnitCost,
-  verifiedChargeIdsWhenEnrolled,
 } from "./reverseOffloadInputs";
-import { reverseUnrecordedOffloadTx } from "./reverseUnrecordedOffload";
+import {
+  offloadChangedError,
+  reverseUnrecordedOffloadTx,
+  verifiedChargeIdsWhenEnrolled,
+} from "../../../services/containers/offload-lifecycle/reverseUnrecordedOffloadTx";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 

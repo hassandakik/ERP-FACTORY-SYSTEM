@@ -16,7 +16,7 @@ export type GroupedLocRow = {
 
 type ExportBale = Extract<
   Awaited<ReturnType<typeof loadLocationInventoryExportBales>>,
-  { done: false }
+  { bales: unknown }
 >["bales"][number];
 
 function addBaleToGroup(

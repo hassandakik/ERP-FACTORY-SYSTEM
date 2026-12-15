@@ -75,7 +75,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   if (validated.done) return validated;
   const { supplier, containerPreview, factoryTripCheck } = validated;
   if (enrollment) {
-    return importEnrolledFactoryPurchase({
+    const value = await importEnrolledFactoryPurchase({
       req,
       res,
       currentCompanyId,
@@ -88,6 +88,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
         importDate,
       },
     });
+    return { done: true as const, value };
   }
 
   // Historical ZMW is converted once before container, subsidiary voucher,

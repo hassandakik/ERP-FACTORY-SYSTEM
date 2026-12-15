@@ -1,9 +1,11 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { DollarSign, HandCoins, Calendar, User } from "lucide-react";
+import { z } from "zod";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 
 // Extracted from ./ContainerDetailErpView.tsx: sold-container card, linked receipt cost
@@ -103,57 +105,58 @@ export function LinkedReceivedCostCard({
   );
 }
 
+const uploadDocSchema = z.object({ docTypeId: requiredChoice() });
+
 export function ContainerUploadDocDialog({ m }: { m: ContainerDetailErpViewModel }) {
+  const form = useFormDialogForm(uploadDocSchema, { docTypeId: "" });
+  const docTypeOptions = (m.docsData?.docTypes || []).map((dt) => ({
+    value: String(dt.id),
+    label: (
+      <>
+        {dt.label}
+        {dt.isRequired ? " *" : ""}
+      </>
+    ),
+  }));
   return (
-    <Dialog open={m.showUploadDialog} onOpenChange={m.setShowUploadDialog}>
-      <DialogContent data-testid="dialog-upload-doc">
-        <DialogHeader>
-          <DialogTitle>Upload Document</DialogTitle>
-          <DialogDescription>Upload a document for this container</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div>
-            <label className="text-sm font-medium">Document Type</label>
-            <Select value={m.uploadDocTypeId} onValueChange={m.setUploadDocTypeId}>
-              <SelectTrigger data-testid="select-doc-type">
-                <SelectValue placeholder="Select document type" />
-              </SelectTrigger>
-              <SelectContent>
-                {(m.docsData?.docTypes || []).map((dt) => (
-                  <SelectItem key={dt.id} value={String(dt.id)}>
-                    {dt.label}
-                    {dt.isRequired ? " *" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-sm font-medium">File</label>
-            <Input
-              type="file"
-              ref={m.fileInputRef}
-              onChange={(e) => m.setUploadFile(e.target.files?.[0] || null)}
-              data-testid="input-doc-file"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => m.setShowUploadDialog(false)} data-testid="button-cancel-upload">
-              Cancel
-            </Button>
-            <Button
-              disabled={!m.uploadDocTypeId || !m.uploadFile || m.uploadDocMutation.isPending}
-              onClick={() => {
-                if (m.uploadFile)
-                  m.uploadDocMutation.mutate({ docTypeId: Number(m.uploadDocTypeId), file: m.uploadFile });
-              }}
-              data-testid="button-submit-upload"
-            >
-              {m.uploadDocMutation.isPending ? "Uploading..." : "Upload"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={m.showUploadDialog}
+      onOpenChange={m.setShowUploadDialog}
+      form={form}
+      title="Upload Document"
+      description="Upload a document for this container"
+      resetValues={() => ({ docTypeId: m.uploadDocTypeId })}
+      onSubmit={async (values) => {
+        if (m.uploadFile)
+          await m.uploadDocMutation.mutateAsync({ docTypeId: Number(values.docTypeId), file: m.uploadFile });
+      }}
+      pending={m.uploadDocMutation.isPending}
+      submitDisabled={!m.uploadFile}
+      submitLabel="Upload"
+      pendingLabel="Uploading..."
+      otherErrors="caller"
+      contentTestId="dialog-upload-doc"
+      cancelTestId="button-cancel-upload"
+      submitTestId="button-submit-upload"
+    >
+      <FormSelectField
+        control={form.control}
+        name="docTypeId"
+        label="Document Type"
+        placeholder="Select document type"
+        options={docTypeOptions}
+        onValueChange={m.setUploadDocTypeId}
+        testId="select-doc-type"
+      />
+      <div>
+        <label className="text-sm font-medium">File</label>
+        <Input
+          type="file"
+          ref={m.fileInputRef}
+          onChange={(e) => m.setUploadFile(e.target.files?.[0] || null)}
+          data-testid="input-doc-file"
+        />
+      </div>
+    </FormDialog>
   );
 }

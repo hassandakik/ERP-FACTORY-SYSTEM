@@ -34,7 +34,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
     queryFn: () => api("GET", endpoint + "?" + new URLSearchParams({ asOf })),
   });
   const historyState = useCategoryRateHistory(companyId, asOf);
-  const editor = useCategoryRateEditor({ data, recordChanges, language });
+  const editor = useCategoryRateEditor({ recordChanges, language });
   const { openEditor } = editor;
 
   return (
