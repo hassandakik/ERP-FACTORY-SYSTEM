@@ -600,6 +600,7 @@
     "docs/archive/unified-accounting/unified-accounting-phase8.md": "record",
     "docs/archive/unified-accounting/unified-accounting-phase9.md": "record",
     "docs/audits/customer-specific-logic-2026-12-14.md": "reference",
+    "docs/audits/layering-i18n-list-limit-status-2026-12-14.md": "reference",
     "docs/audits/erp-phase1-financial-integrity-2026-11-11.md": "reference",
     "docs/audits/erp-phase3-navigation-permissions-ux-2026-11-11.md": "reference",
     "docs/audits/erp-phase4-confirmed-defect-remediation-2026-11-11.md": "reference",
