@@ -11,6 +11,7 @@ import { collectCutoverCompanyControls } from "../../../server/services/intercom
 import { rehearseHistoricalLinkedReceiptTx } from "../../../server/services/intercompany/receipt";
 import { assertOriginalVoucherEvidence } from "../../../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../../../server/services/security/transactionCompanyScope";
+import { readPostedStockMovements } from "../../../server/routes/inventory-movement/readPostedStockMovements";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
 /** Receipt request used by the shortage, receipt and reverse-receipt phases. */
@@ -258,7 +259,25 @@ export async function rehearseLinkedReceipt(
       businessDate: day,
       actor,
     };
+    const readReport = (loc: number | null) =>
+      readPostedStockMovements(
+        {
+          companyId: erp,
+          stockItemId: expectedStockItemId,
+          locationId: loc,
+          fromDate: day,
+          toDate: day,
+          toDateExclusive: false,
+        },
+        tx
+      );
     await holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 1, action: "suspend" });
+    const heldReport = await readReport(locationId);
+    // A temporary, restorable hold is not a permanent cancellation.
+    expect(heldReport.map(({ inwardQty, outwardQty }) => [inwardQty, outwardQty])).toEqual([
+      [expectedQty, 0],
+      [0, expectedQty],
+    ]);
     await holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 2, action: "restore" });
     const reversal = {
       companyId: erp,
@@ -276,6 +295,8 @@ export async function rehearseLinkedReceipt(
       state: "reversed",
       reversed: true,
     });
+    expect(await readReport(locationId)).toEqual([]);
+    expect(await readReport(null)).toEqual([]);
     await expect(holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 4, action: "restore" })).rejects.toThrow();
     const afterReverse = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
     expect(afterReverse[0]).toMatchObject({ quantity: "0.000", totalValue: "0.00" });
@@ -316,6 +337,16 @@ export async function rehearseLinkedReceipt(
       quantity: receivedStock.quantity,
       totalValue: (Number(expectedCost) + 25).toFixed(2),
     });
+    for (const loc of [locationId, null]) {
+      expect(await readReport(loc)).toEqual([
+        expect.objectContaining({
+          particulars: "IC-RECEIPT-SETTLEMENT-" + replacement.receiptId,
+          inwardQty: expectedQty,
+          inwardValue: Number(expectedCost) + 25,
+          outwardQty: 0,
+        }),
+      ]);
+    }
     const payments = await w.q<{ optional: boolean; generation: string }>(
       `SELECT v.optional,c.receipt_generation AS generation
             FROM intercompany_receipt_local_charge_vouchers c JOIN vouchers v ON v.id=c.voucher_id

@@ -1,13 +1,49 @@
 [
   {
-    "version": "3.3.0",
-    "date": "2026-12-14",
+    "version": "3.4.0",
+    "date": "2026-12-15",
     "changes": [
       "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
       "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
       "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
       "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
-      "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger."
+      "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger.",
+      "Fix the Daybook error when Retail transfer and supplier receipt documents are shown alongside retired local payments."
+    ]
+  },
+  {
+    "version": "3.3.2",
+    "date": "2026-12-15",
+    "changes": [
+      "Hide fully canceled linked offloads from Stock Movement without hiding their corrected replacements or changing stock balances."
+    ]
+  },
+  {
+    "version": "3.3.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Include the latest edited sale in the reviewed offload recalculation."
+    ]
+  },
+  {
+    "version": "3.3.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Show or hide zero-stock items in the By Location inventory table and its export."
+    ]
+  },
+  {
+    "version": "3.2.11",
+    "date": "2026-12-15",
+    "changes": [
+      "Register the reviewed offload correction for deployment."
+    ]
+  },
+  {
+    "version": "3.2.10",
+    "date": "2026-12-15",
+    "changes": [
+      "Recalculate reviewed original linked receipts, transfers, sold costs and remaining stock by bale quantity while retaining voucher numbers and audit history."
     ]
   },
   {

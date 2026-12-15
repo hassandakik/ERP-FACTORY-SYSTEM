@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 import { MoneyDecimal as D, toMoney } from "../../lib/money";
 import type { StockMovementTx } from "./fetchStockMovementRows";
 
@@ -23,11 +23,14 @@ type MovementScope = {
   toDateExclusive: boolean;
 };
 
-export async function readPostedStockMovements(scope: MovementScope): Promise<StockMovementTx[]> {
+export async function readPostedStockMovements(
+  scope: MovementScope,
+  executor: DatabaseOrTransaction = db
+): Promise<StockMovementTx[]> {
   const { companyId, stockItemId, locationId, fromDate, toDate, toDateExclusive } = scope;
   // Use the same location set as the live inventory anchor. A transfer inside
   // the set nets to zero; a transfer across its boundary still changed stock.
-  const result = await db.execute(sql`
+  const result = await executor.execute(sql`
     WITH p AS (SELECT ${companyId}::int cid, ${stockItemId}::int item, ${locationId}::int loc,
                       ${fromDate}::date since, ${toDate}::date until, ${toDateExclusive}::boolean exclusive),
     scope AS (
@@ -37,6 +40,34 @@ export async function readPostedStockMovements(scope: MovementScope): Promise<St
     posted_vouchers AS NOT MATERIALIZED (
       SELECT v.*, COALESCE(v.effective_date, v.voucher_date) AS movement_day
         FROM vouchers v, p WHERE v.company_id = p.cid AND v.deleted_at IS NULL AND NOT v.optional
+    ),
+    dated_evidence AS (
+      SELECT e.* FROM inventory_value_movements e JOIN scope l ON l.id = e.location_id, p
+       WHERE e.company_id = p.cid AND e.stock_item_id = p.item
+         AND (p.since IS NULL OR e.movement_date >= p.since)
+         AND (p.until IS NULL OR CASE WHEN p.exclusive THEN e.movement_date < p.until ELSE e.movement_date <= p.until END)
+    ),
+    -- A same-day permanent void is a reporting no-op only when the exact
+    -- dated receipt and all its hold/restore entries net to zero. A plain
+    -- suspension has no void event, and a repost owns a different receipt ID.
+    canceled_receipt_evidence AS (
+      SELECT e.source_id, e.location_id, e.movement_date
+        FROM dated_evidence e
+        JOIN intercompany_destination_receipts r ON e.source_id = r.id::text
+          AND r.destination_company_id = e.company_id AND r.location_id = e.location_id
+          AND r.accounting_basis = 'historical-periodic'
+        JOIN intercompany_audit_events a ON a.event_key = 'ic-linked-receipt-reversed:' || r.id
+          AND a.event_type = 'intercompany-linked-receipt-reversed'
+          AND a.relationship_id = r.relationship_id
+          AND a.payload->>'mode' = 'periodic-same-day-void'
+          AND a.payload->>'postingDate' = e.movement_date::text
+       WHERE e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
+                               'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
+       GROUP BY e.source_id, e.location_id, e.movement_date
+      HAVING COUNT(*) FILTER (WHERE e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original')
+                              AND e.quantity_delta > 0) = 1
+         AND BOOL_OR(e.source_type = 'intercompany-periodic-stock-hold' AND e.quantity_delta < 0)
+         AND SUM(e.quantity_delta) = 0 AND SUM(e.value_delta) = 0
     ),
     lines(day, reference, kind, voucher_id, po_id, qty, cost, selling) AS (
       SELECT v.movement_day, v.voucher_number, COALESCE(v.voucher_type, 'Sales'), v.id, NULL::int,
@@ -83,8 +114,12 @@ export async function readPostedStockMovements(scope: MovementScope): Promise<St
       UNION ALL
       SELECT e.movement_date, e.source_number, e.source_type, NULL::int, NULL::int,
              COALESCE(e.quantity_delta, 0), e.value_delta, NULL::numeric
-        FROM inventory_value_movements e JOIN scope l ON l.id = e.location_id, p
-       WHERE e.company_id = p.cid AND e.stock_item_id = p.item
+        FROM dated_evidence e
+        LEFT JOIN canceled_receipt_evidence c
+          ON c.source_id = e.source_id AND c.location_id = e.location_id AND c.movement_date = e.movement_date
+          AND e.source_type IN ('intercompany-receipt-settlement', 'linked-periodic-original',
+                                'intercompany-periodic-stock-hold', 'intercompany-periodic-stock-hold-restore')
+       WHERE c.source_id IS NULL
     )
     SELECT day::text, reference, kind, voucher_id, po_id, qty::text, cost::text, selling::text
       FROM lines, p
