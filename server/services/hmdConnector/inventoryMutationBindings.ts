@@ -8,11 +8,21 @@ import type { DbTransaction } from "../../db";
 import { issueOutcome, receiptOutcome } from "../../inventoryHelperReceiptOutcome";
 import { money, toDecimal } from "../../inventoryHelperCreateNegativeLayer";
 import { writeAuditEvent } from "../audit/auditService";
+import { inventoryMovementVoucherNumber } from "../accounting/perpetualInventory/inventoryMovementJournal";
 import { createStockTransferTx } from "../inventory/createStockTransfer";
 import { lineValueMoved } from "../inventory/value-exact-reversal/valueExactReversal";
 import { deleteStockTransferVoucher } from "../stock-transfer-deletion/stockTransferDeletion";
 import { createHmdContainerTrackingBindings } from "./containerTrackingBindings";
-import { inventory, locations, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import {
+  inventory,
+  locations,
+  stockItems,
+  stockTransferItems,
+  stockTransferVouchers,
+  voucherEntries,
+  vouchers,
+} from "@shared/schema";
+import { applyQuickAdjustmentCoreTx, planQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 
@@ -25,6 +35,14 @@ type TransferRequest = {
   reason: string;
 };
 type TransferReverseRequest = { voucherId: number; businessDate: string; reason: string };
+type StockAdjustRequest = {
+  stockItemId: number;
+  locationId: number;
+  direction: "add" | "subtract";
+  quantity: string;
+  businessDate: string;
+  reason: string;
+};
 type BalanceEffect = {
   stockItemId: number;
   locationId: number;
@@ -82,12 +100,81 @@ async function authorizeMutation(context: unknown, actor: ConnectorActor, compan
   return row?.active === true && row.pos_view_only !== true && SYSTEM_WRITE_ROLES.has(row.role);
 }
 
+async function planStockAdjustDetailed(context: unknown, companyId: number, request: StockAdjustRequest, lock = false) {
+  const canonical = await planQuickAdjustmentCoreTx(
+    asTransaction(context),
+    {
+      companyId,
+      stockItemId: request.stockItemId,
+      locationId: request.locationId,
+      direction: request.direction,
+      quantity: request.quantity,
+      businessDate: request.businessDate,
+    },
+    { lock }
+  );
+  if (canonical.status === "blocked") return canonical;
+  const sourceRevision = revision({ companyId, request, canonical });
+  const operationId = `hmd-${createHash("sha256").update(sourceRevision).digest("hex").slice(0, 32)}`;
+  const voucherKey = inventoryMovementVoucherNumber({ companyId, sourceType: "quick-adjust", sourceId: operationId });
+  const journals = canonical.journal
+    ? [
+        {
+          voucherKey,
+          accountId: canonical.journal.inventoryAccountId,
+          side: canonical.journal.inventorySide,
+          amount: canonical.journal.amount,
+        },
+        {
+          voucherKey,
+          accountId: canonical.journal.adjustmentAccountId,
+          side: canonical.journal.inventorySide === "debit" ? ("credit" as const) : ("debit" as const),
+          amount: canonical.journal.amount,
+        },
+      ]
+    : [];
+  return {
+    status: "ready" as const,
+    operationId,
+    canonical,
+    effect: {
+      companyId,
+      revision: revision({ sourceRevision, operationId, journals, kind: "stock-adjust" }),
+      sourceRevision,
+      stock: [
+        {
+          stockItemId: request.stockItemId,
+          locationId: request.locationId,
+          beforeQuantity: canonical.beforeQuantity,
+          afterQuantity: canonical.afterQuantity,
+          beforeValue: canonical.beforeValue,
+          afterValue: canonical.afterValue,
+        },
+      ],
+      originalStock: [],
+      journals,
+      retirements: [],
+      originalRetirements: [],
+    },
+  };
+}
+
+async function planStockAdjust(context: unknown, companyId: number, request: StockAdjustRequest) {
+  const planned = await planStockAdjustDetailed(context, companyId, request);
+  return planned.status === "ready" ? { status: planned.status, effect: planned.effect } : planned;
+}
+
 async function planTransfer(context: unknown, companyId: number, request: TransferRequest, lock = false) {
   const tx = asTransaction(context);
   const locationRows = await tx
     .select({ id: locations.id })
     .from(locations)
-    .where(and(eq(locations.companyId, companyId), inArray(locations.id, [request.sourceLocationId, request.destinationLocationId])));
+    .where(
+      and(
+        eq(locations.companyId, companyId),
+        inArray(locations.id, [request.sourceLocationId, request.destinationLocationId])
+      )
+    );
   if (locationRows.length !== 2) return { status: "blocked" as const, code: "invalid_location" as const };
   const itemIds = request.items.map((item) => item.stockItemId);
   const itemRows = await tx
@@ -120,7 +207,13 @@ async function planTransfer(context: unknown, companyId: number, request: Transf
     }
     const sourceAfter = issueOutcome(source.quantity, source.value, source.rate, quantity);
     const relieved = source.value.minus(money(sourceAfter.newValue));
-    const destinationAfter = receiptOutcome(destination.quantity, destination.value, destination.rate, quantity, relieved);
+    const destinationAfter = receiptOutcome(
+      destination.quantity,
+      destination.value,
+      destination.rate,
+      quantity,
+      relieved
+    );
     effects.push(effectRow(item.stockItemId, request.sourceLocationId, source, sourceAfter));
     effects.push(effectRow(item.stockItemId, request.destinationLocationId, destination, destinationAfter));
   }
@@ -141,12 +234,7 @@ async function planTransfer(context: unknown, companyId: number, request: Transf
   };
 }
 
-async function planTransferReverse(
-  context: unknown,
-  companyId: number,
-  request: TransferReverseRequest,
-  lock = false
-) {
+async function planTransferReverse(context: unknown, companyId: number, request: TransferReverseRequest, lock = false) {
   if (request.businessDate !== new Date().toISOString().slice(0, 10)) {
     return { status: "blocked" as const, code: "invalid_period" as const };
   }
@@ -174,8 +262,11 @@ async function planTransferReverse(
   const items = await itemQuery;
   if (!items.length) return { status: "blocked" as const, code: "invalid_state" as const };
   const effects: BalanceEffect[] = [];
-  const originalStock: Array<{ stockItemId: number; locationId: number; quantityDelta: string; valueDelta: string }> = [];
-  for (const item of items.sort((a, b) => Number(a.sourceLocationId) - Number(b.sourceLocationId) || a.stockItemId - b.stockItemId)) {
+  const originalStock: Array<{ stockItemId: number; locationId: number; quantityDelta: string; valueDelta: string }> =
+    [];
+  for (const item of items.sort(
+    (a, b) => Number(a.sourceLocationId) - Number(b.sourceLocationId) || a.stockItemId - b.stockItemId
+  )) {
     const sourceLocationId = Number(item.sourceLocationId ?? transfer.sourceLocationId);
     if (!Number.isSafeInteger(sourceLocationId) || sourceLocationId <= 0) {
       return { status: "blocked" as const, code: "invalid_state" as const };
@@ -189,7 +280,9 @@ async function planTransferReverse(
     let destinationQuery = tx
       .select({ quantity: inventory.quantity, averageRate: inventory.averageRate, totalValue: inventory.totalValue })
       .from(inventory)
-      .where(and(eq(inventory.locationId, transfer.destinationLocationId), eq(inventory.stockItemId, item.stockItemId)));
+      .where(
+        and(eq(inventory.locationId, transfer.destinationLocationId), eq(inventory.stockItemId, item.stockItemId))
+      );
     if (lock) {
       sourceQuery = sourceQuery.for("update") as typeof sourceQuery;
       destinationQuery = destinationQuery.for("update") as typeof destinationQuery;
@@ -265,6 +358,97 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
   return [
     ...createHmdContainerTrackingBindings(input),
     Object.freeze({
+      key: "stock_adjust",
+      reviewId: `erp-stock-adjust-${input.erpCommit.slice(0, 12)}`,
+      authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
+        authorizeMutation(context, actor, companyId),
+      plan: (context: unknown, _actor: ConnectorActor, companyId: number, request: StockAdjustRequest) =>
+        planStockAdjust(context, companyId, request),
+      async applyTx(
+        context: unknown,
+        actor: ConnectorActor,
+        companyId: number,
+        plan: { request: StockAdjustRequest; effect: unknown },
+        idempotencyKey: string
+      ) {
+        if (!(await authorizeMutation(context, actor, companyId))) throw new Error("HMD access revoked");
+        const locked = await planStockAdjustDetailed(context, companyId, plan.request, true);
+        if (locked.status !== "ready" || !sameEffect(locked.effect, plan.effect)) {
+          throw new Error("HMD approved plan changed");
+        }
+        const tx = asTransaction(context);
+        const applied = await applyQuickAdjustmentCoreTx(tx, {
+          companyId,
+          stockItem: locked.canonical.stockItem,
+          location: locked.canonical.location,
+          direction: plan.request.direction,
+          quantity: plan.request.quantity,
+          actor: { userId: actor.employeeId, username: "hmd-connector" },
+          operationId: locked.operationId,
+          occurredAt: `${plan.request.businessDate}T12:00:00.000Z`,
+          allowNegative: false,
+        });
+        const [current] = await tx
+          .select({ quantity: inventory.quantity, totalValue: inventory.totalValue })
+          .from(inventory)
+          .where(
+            and(
+              eq(inventory.companyId, companyId),
+              eq(inventory.locationId, plan.request.locationId),
+              eq(inventory.stockItemId, plan.request.stockItemId)
+            )
+          )
+          .limit(1);
+        if (
+          !current ||
+          toDecimal(current.quantity).toFixed(3) !== locked.canonical.afterQuantity ||
+          money(toDecimal(current.totalValue)).toFixed(2) !== locked.canonical.afterValue
+        ) {
+          throw new Error("HMD stock adjustment read-back mismatch");
+        }
+        const expectedJournals = locked.effect.journals;
+        if (expectedJournals.length) {
+          const actualJournals = await tx
+            .select({
+              voucherKey: vouchers.voucherNumber,
+              accountId: voucherEntries.ledgerAccountId,
+              debit: voucherEntries.debitAmount,
+              credit: voucherEntries.creditAmount,
+            })
+            .from(voucherEntries)
+            .innerJoin(vouchers, eq(vouchers.id, voucherEntries.voucherId))
+            .where(and(eq(vouchers.companyId, companyId), eq(vouchers.voucherNumber, expectedJournals[0].voucherKey)));
+          const actual = actualJournals
+            .map((row) => ({
+              voucherKey: row.voucherKey,
+              accountId: row.accountId,
+              side: toDecimal(row.debit).greaterThan(0) ? "debit" : "credit",
+              amount: money(toDecimal(row.debit).plus(toDecimal(row.credit))).toFixed(2),
+            }))
+            .sort((left, right) => left.accountId - right.accountId);
+          const expected = [...expectedJournals].sort((left, right) => left.accountId - right.accountId);
+          if (!sameEffect(actual, expected)) {
+            throw new Error(`HMD stock adjustment journal read-back mismatch: ${JSON.stringify({ actual, expected })}`);
+          }
+        }
+        await writeAuditEvent(
+          {
+            userId: actor.employeeId,
+            username: "hmd-connector",
+            companyId,
+            action: "adjust",
+            tableName: "hmd_stock_adjustment",
+            recordId: applied.movementId,
+            recordIdentifier: idempotencyKey,
+            reason: plan.request.reason,
+            changes: { approvedEffect: { new: plan.effect } },
+          },
+          tx
+        );
+        return { receiptId: `stock-adjust-${applied.movementId}` };
+      },
+    }),
+    Object.freeze({
       key: "stock_transfer",
       reviewId: `erp-stock-transfer-${input.erpCommit.slice(0, 12)}`,
       authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
@@ -280,7 +464,8 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
       ) {
         if (!(await authorizeMutation(context, actor, companyId))) throw new Error("HMD access revoked");
         const locked = await planTransfer(context, companyId, plan.request, true);
-        if (locked.status !== "ready" || !sameEffect(locked.effect, plan.effect)) throw new Error("HMD approved plan changed");
+        if (locked.status !== "ready" || !sameEffect(locked.effect, plan.effect))
+          throw new Error("HMD approved plan changed");
         const tx = asTransaction(context);
         const created = await createStockTransferTx(tx, {
           companyId,
@@ -309,7 +494,10 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
                 and(
                   eq(inventory.companyId, companyId),
                   inArray(inventory.locationId, [plan.request.sourceLocationId, plan.request.destinationLocationId]),
-                  inArray(inventory.stockItemId, plan.request.items.map((item) => item.stockItemId))
+                  inArray(
+                    inventory.stockItemId,
+                    plan.request.items.map((item) => item.stockItemId)
+                  )
                 )
               )
           ).map((row) => [`${row.stockItemId}:${row.locationId}`, row])
@@ -359,7 +547,8 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
       ) {
         if (!(await authorizeMutation(context, actor, companyId))) throw new Error("HMD access revoked");
         const locked = await planTransferReverse(context, companyId, plan.request, true);
-        if (locked.status !== "ready" || !sameEffect(locked.effect, plan.effect)) throw new Error("HMD approved plan changed");
+        if (locked.status !== "ready" || !sameEffect(locked.effect, plan.effect))
+          throw new Error("HMD approved plan changed");
         const tx = asTransaction(context);
         await deleteStockTransferVoucher({
           companyId,
@@ -417,4 +606,3 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
     }),
   ];
 }
-
