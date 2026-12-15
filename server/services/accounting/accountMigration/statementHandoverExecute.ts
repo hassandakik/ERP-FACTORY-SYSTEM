@@ -23,6 +23,7 @@ import {
 import { previewStatementHandoverTx, type StatementHandoverInput } from "./statementHandoverPreview";
 import { recordFreightStatementHandoverTx } from "./statementHandoverFreight";
 import { relinkHandoverTx } from "./statementHandoverLinks";
+import { defined } from "@shared/defined";
 
 export const STATEMENT_HANDOVER_ACTION = "ACCOUNT_STATEMENT_HANDOVER";
 export type StatementHandoverActor = { userId: string; username: string };
@@ -218,7 +219,11 @@ export async function executeStatementHandoverTx(
   const kind = d.customer ? ("customer" as const) : ("ledger" as const);
   const [after, moved, clearingSource, clearingDestination] = await Promise.all([
     getPartyBalance(tx, { companyId: src, kind, id: d.customer ? d.customer.id : accountId }),
-    getPartyBalance(tx, { companyId: dest, kind, id: d.customer ? successorCustomerId! : successor.id }),
+    getPartyBalance(tx, {
+      companyId: dest,
+      kind,
+      id: d.customer ? defined(successorCustomerId, "successor customer id") : successor.id,
+    }),
     getPartyBalance(tx, { companyId: src, kind: "ledger", id: d.clearing.sourceAccountId }),
     getPartyBalance(tx, { companyId: dest, kind: "ledger", id: d.clearing.destinationAccountId }),
   ]);

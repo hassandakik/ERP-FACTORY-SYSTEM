@@ -37,6 +37,7 @@ import {
   type DecisionEvent,
   type StockTransferOrderWaBatchExecution,
 } from "./stockTransferOrderWhatsAppBatchExecutionHelpers";
+import { defined } from "@shared/defined";
 export type { StockTransferOrderWaBatchExecution } from "./stockTransferOrderWhatsAppBatchExecutionHelpers";
 
 // prettier-ignore
@@ -66,14 +67,15 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
   `);
   const rows = decisions.rows as DecisionEvent[];
   if (rows.length !== 1) return { outcome: "waiting", batchId, reason: "verified_decision_not_unique" };
-  const decision = rows[0]!.event_type === "done_received" ? "DONE" : "DECLINE";
-  const senderChat = rows[0]!.sender_chat_id;
+  const decisionEvent = defined(rows[0], "verified decision event");
+  const decision = decisionEvent.event_type === "done_received" ? "DONE" : "DECLINE";
+  const senderChat = decisionEvent.sender_chat_id;
   const expectedSender = header.authorized_phone_e164.slice(1) + "@c.us";
-  if (senderChat !== expectedSender || !rows[0]!.provider_message_id ||
+  if (senderChat !== expectedSender || !decisionEvent.provider_message_id ||
       !header.whatsapp_instance_id || !header.request_message_id ||
-      rows[0]!.whatsapp_instance_id !== header.whatsapp_instance_id ||
-      rows[0]!.approval_group_chat_id !== header.approval_group_chat_id ||
-      rows[0]!.quoted_message_id !== header.request_message_id) {
+      decisionEvent.whatsapp_instance_id !== header.whatsapp_instance_id ||
+      decisionEvent.approval_group_chat_id !== header.approval_group_chat_id ||
+      decisionEvent.quoted_message_id !== header.request_message_id) {
     throw new StockTransferOrderApprovalError("STO_WA_AUTH_CHANGED",
       "The stored verified decision does not match the original group, WhatsApp instance, sender, or quoted request.");
   }
@@ -96,7 +98,7 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
     // The existing lifecycle approves/merges ALL pending revisions per
     // transfer. Call it once per selected order, not once per location.
     for (const transferId of snapshot.transferIds) {
-      const revisionId = leaders.get(transferId)!;
+      const revisionId = defined(leaders.get(transferId), `approval leader for transfer ${transferId}`);
       const result = await approveImmutableStockTransferRevision(
         companyId,
         revisionId,
@@ -156,7 +158,7 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
         batchKey: { new: batchKey },
         transferId: { new: Number(revision.transfer_id) },
         reviewerPhone: { new: header.authorized_phone_e164 },
-        providerMessageId: { new: rows[0]!.provider_message_id },
+        providerMessageId: { new: decisionEvent.provider_message_id },
       },
     }, tx);
   }
@@ -190,8 +192,8 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
     INSERT INTO stock_transfer_order_approval_events
       (company_id,batch_id,event_type,details)
     VALUES (${companyId},${batchId},${newStatus},
-      ${JSON.stringify({ ...outcome, decisionEventId: rows[0]!.id,
-        decisionMessageId: rows[0]!.provider_message_id })}::jsonb)
+      ${JSON.stringify({ ...outcome, decisionEventId: decisionEvent.id,
+        decisionMessageId: decisionEvent.provider_message_id })}::jsonb)
   `);
 
   if (newStatus === "approved") {

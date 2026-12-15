@@ -10,7 +10,11 @@ import type { QualityEvidence } from "@shared/reportBuilder/quality";
 import { TemplateError } from "../templateAccess";
 import type { loadRunTemplate, ReportRunGrant, InternalGenerateCommand } from "../automation-grant/runAccess";
 import { templateReadinessIssues } from "../financial-amounts/templateValidation";
-import { verifyArtifactBytes, type renderReportArtifact, type ReportPrivateStore } from "../automation-grant/generatedArtifact";
+import {
+  verifyArtifactBytes,
+  type renderReportArtifact,
+  type ReportPrivateStore,
+} from "../automation-grant/generatedArtifact";
 import type { finishReportRun } from "./runRepository";
 import type { ScheduledClaim } from "../automation-grant/scheduledRunQueue";
 
@@ -79,7 +83,8 @@ export async function applyValidationVerdict(
   plan: WorksheetPlan,
   output: RenderedReport
 ): Promise<void> {
-  const verdict = await run.grant.validateGenerated!({
+  if (!run.grant.validateGenerated) throw new Error("Expected report validation gate to be defined");
+  const verdict = await run.grant.validateGenerated({
     command: structuredClone(run.command),
     snapshot: outcome.snapshot,
     plan,

@@ -32,6 +32,7 @@ import type {
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import type { buildPriorCanonicalCostMemoryRateHints } from "./historicalSalesCostRepairEvidence";
 import type { historicalSalesCostRepairRecoveryStep } from "./historicalSalesCostRepairRecoveryStep";
+import { defined } from "@shared/defined";
 
 export function splitRecoveredMergeOpenings({
   hrr1,
@@ -91,7 +92,7 @@ export function splitRecoveredMergeOpenings({
         for (const before of befores) {
           if (
             isRecordedLiveRateObservation(movement) &&
-            !repairRate(movement.unitCost!).eq(repairRate(before.averageRate))
+            !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
           ) {
             continue;
           }
@@ -162,7 +163,7 @@ export function splitRecoveredMergeOpenings({
   const sourceAtMergeByLocation = new Map<number, HistoricalInventoryState>();
   let subtractionFailure: { locationId: number; detail: string } | null = null;
   for (const locationId of relevantLocations) {
-    const combined = combinedAtMergeByLocation.get(locationId)!;
+    const combined = defined(combinedAtMergeByLocation.get(locationId), "combined state at merge");
     const keptBefore = keptBeforeByLocation.get(locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
     const sourceQty = repairQuantity(combined.quantity.minus(keptBefore.quantity));
     const sourceValue = repairMoney(combined.totalValue.minus(keptBefore.totalValue));
@@ -205,7 +206,7 @@ export function splitRecoveredMergeOpenings({
   let sourceRewindFailure: { locationId: number; detail: string } | null = null;
 
   for (const locationId of relevantLocations) {
-    const sourceAtMerge = sourceAtMergeByLocation.get(locationId)!;
+    const sourceAtMerge = defined(sourceAtMergeByLocation.get(locationId), "source state at merge");
     const movements = sourcePreMovements
       .filter((movement) => movement.locationId === locationId)
       .sort(compareMovementMutationDescending);

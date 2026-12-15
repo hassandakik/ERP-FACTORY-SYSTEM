@@ -14,6 +14,7 @@ import {
   isRecordedLiveRateObservation,
 } from "./historicalSalesCostRepairEngineReplay";
 import type { EraProofContext, EraProofCounts } from "./historicalSalesCostRepairErasTypes";
+import { defined } from "@shared/defined";
 
 // V53: the opening era. An evidenced location opening (see
 // evidencedOpeningStates) is a determined start just like a receipt into
@@ -104,7 +105,7 @@ export function proveOpeningEra(
       const movement = movements[cursor];
       if (isRecordedLiveRateObservation(movement)) {
         sawObservation = true;
-        if (!repairRate(movement.unitCost!).eq(repairRate(state.averageRate))) {
+        if (!repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(state.averageRate))) {
           rejected = true;
           break;
         }

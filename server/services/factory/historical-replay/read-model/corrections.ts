@@ -44,7 +44,8 @@ export function computeBatchCorrections(
   const order: number[] = [];
   const visited = new Set<number>();
   while (queue.length) {
-    const current = queue.shift()!;
+    const current = queue.shift();
+    if (current === undefined) break;
     if (visited.has(current)) continue;
     visited.add(current);
     order.push(current);

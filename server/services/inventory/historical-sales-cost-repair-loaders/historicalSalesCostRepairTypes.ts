@@ -14,6 +14,7 @@ import type {
   HistoricalValuationResetEvidence,
   RepairBlockerIndex,
 } from "./historicalSalesCostRepairTypesTypes";
+import { defined } from "@shared/defined";
 export type {
   RepairCheck,
   InventoryRow,
@@ -78,16 +79,17 @@ export function legacyInverseNotUniqueBlock(
   alternatives: HistoricalInventoryState[],
   path: string
 ): RepairCheck {
+  const { salesItemId } = defined(movement.sale, "sale on legacy inverse movement");
   return {
     companyId,
     locationId: movement.locationId,
     stockItemId: movement.stockItemId,
-    salesItemId: movement.sale!.salesItemId,
+    salesItemId,
     code: "LEGACY_SALE_INVERSE_NOT_UNIQUE",
     status: "block",
     expected: repairRate(primaryBefore.averageRate).toFixed(2),
     actual: alternatives.map((candidate) => repairRate(candidate.averageRate).toFixed(2)).join(","),
-    detail: `Sales item ${movement.sale!.salesItemId}: the ${path} admits more than one exact pre-sale rate, so its cost is not uniquely proven`,
+    detail: `Sales item ${salesItemId}: the ${path} admits more than one exact pre-sale rate, so its cost is not uniquely proven`,
   };
 }
 

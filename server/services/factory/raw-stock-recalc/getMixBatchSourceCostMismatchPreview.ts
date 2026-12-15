@@ -115,8 +115,9 @@ export async function getMixBatchSourceCostMismatchPreview(
 
   const chargesByContainer = new Map();
   for (const c of allAdditionalCharges) {
-    if (!chargesByContainer.has(c.containerId)) chargesByContainer.set(c.containerId, []);
-    chargesByContainer.get(c.containerId)!.push(c);
+    const bucket = chargesByContainer.get(c.containerId);
+    if (bucket) bucket.push(c);
+    else chargesByContainer.set(c.containerId, [c]);
   }
   const commissionByContainer = new Map();
   for (const c of allCommissions) {
@@ -125,8 +126,9 @@ export async function getMixBatchSourceCostMismatchPreview(
   }
   const otherChargesByContainer = new Map();
   for (const oc of allOtherCharges) {
-    if (!otherChargesByContainer.has(oc.containerId)) otherChargesByContainer.set(oc.containerId, []);
-    otherChargesByContainer.get(oc.containerId)!.push(oc);
+    const bucket = otherChargesByContainer.get(oc.containerId);
+    if (bucket) bucket.push(oc);
+    else otherChargesByContainer.set(oc.containerId, [oc]);
   }
 
   // Compute corrected USD cost per container

@@ -170,8 +170,11 @@ export async function loadSpSalesFormTemplateData(params: SpSalesFormParams) {
     if (!resolved) continue;
     const dateKey = String(r.sale_date).slice(0, 10);
 
-    if (!salesData.has(resolved)) salesData.set(resolved, new Map());
-    const dm = salesData.get(resolved)!;
+    let dm = salesData.get(resolved);
+    if (!dm) {
+      dm = new Map();
+      salesData.set(resolved, dm);
+    }
     const prev = dm.get(dateKey) ?? { qty: 0, totalSales: 0, totalCost: 0, totalDeduction: 0 };
     dm.set(dateKey, {
       qty: prev.qty + pn(r.qty),

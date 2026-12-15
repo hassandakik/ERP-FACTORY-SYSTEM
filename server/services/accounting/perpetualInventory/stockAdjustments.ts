@@ -60,6 +60,7 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getOrCreateInventoryControlAccount } from "../inventoryControlAccount";
 import { isPerpetualInventoryActive } from "./cutover";
 import { isSupplierPartnerCompany, systemAccountIdsTx } from "./linkedJournal";
+import { defined } from "@shared/defined";
 
 /** The voucher types the stock adjustment writers create. */
 export const STOCK_ADJUSTMENT_VOUCHER_TYPES: ReadonlySet<string> = new Set([
@@ -194,7 +195,10 @@ export async function syncStockAdjustmentInventoryTx(
     });
   }
   if (!settlement.isZero()) {
-    const cogsAccountId = (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS")!;
+    const cogsAccountId = defined(
+      (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS"),
+      "COGS system account"
+    );
     entries.push({
       voucherId,
       ledgerAccountId: cogsAccountId,
@@ -204,9 +208,10 @@ export async function syncStockAdjustmentInventoryTx(
     });
   }
   if (!difference.isZero()) {
-    const adjustmentAccountId = (await systemAccountIdsTx(tx, companyId, ["INVENTORY_ADJUSTMENT"])).get(
-      "INVENTORY_ADJUSTMENT"
-    )!;
+    const adjustmentAccountId = defined(
+      (await systemAccountIdsTx(tx, companyId, ["INVENTORY_ADJUSTMENT"])).get("INVENTORY_ADJUSTMENT"),
+      "INVENTORY_ADJUSTMENT system account"
+    );
     entries.push({
       voucherId,
       ledgerAccountId: adjustmentAccountId,

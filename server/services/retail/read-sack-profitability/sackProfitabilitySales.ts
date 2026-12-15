@@ -3,6 +3,7 @@ import { savedSackSaleAllocationSchema } from "../retail-sack-custody/retailSack
 import { rangeMicros, type OriginalCostLine, type SaleRange } from "../retail-sack-custody/retailSackPosAllocation.mjs";
 import { moneyMicros, moneyCents, rowKey, eachOverlap, type PieceIndex } from "./sackProfitabilityPieces";
 import { requireEvidence } from "./sackProfitabilityFilters";
+import { defined } from "@shared/defined";
 
 const amount = z.string().regex(/^\d+(?:\.\d+)?$/);
 const signed = z.string().regex(/^-?\d+(?:\.\d+)?$/);
@@ -78,7 +79,7 @@ function rangeWriter(index: PieceIndex, lines: Map<string, OriginalCostLine>, sa
     const key = rowKey(r.sackId, r.rowNumber),
       ranges = index.get(key);
     if (!ranges) return null; // mixed sale may also include another sack outside this query
-    const line = lines.get(key)!;
+    const line = defined(lines.get(key), `sack line ${key}`);
     requireEvidence(
       r.variantId === sale.variantId &&
         r.locationId === sale.locationId &&

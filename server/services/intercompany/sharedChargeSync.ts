@@ -32,6 +32,7 @@ import {
   type ChargeField,
 } from "./previewSharedChargeAllocation";
 import { withGrantedInvoiceScope, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
+import { defined } from "@shared/defined";
 export { sharedInvoiceDetail, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
 export { previewSharedChargeAllocation } from "./previewSharedChargeAllocation";
 export type { ConfirmSharedChargeInput, SharedChargeEntry } from "./previewSharedChargeAllocation";
@@ -96,7 +97,10 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
           requireUnreceived(snap);
           if (snap.trade.version !== item.expectedVersion)
             rejectEdit("Linked PO changed; reload invoice allocations", "IC_CHARGE_STALE");
-          const existing = current.find((a) => a.tradeId === item.tradeId)!;
+          const existing = defined(
+            current.find((a) => a.tradeId === item.tradeId),
+            `current allocation for trade ${item.tradeId}`
+          );
           const next = cents(item.amount),
             old = cents(existing.amount);
           if (old.eq(next)) continue;
@@ -167,7 +171,7 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
           });
           // The source PO allocation updates must be awaited before deferred total checks.
           for (const p of allocated) {
-            const previous = byPo.get(p.poId)!;
+            const previous = defined(byPo.get(p.poId), `source PO invoice allocation ${p.poId}`);
             await tx
               .update(intercompanySharedChargePoAllocations)
               .set({ amount: p.amount.toFixed(2) })

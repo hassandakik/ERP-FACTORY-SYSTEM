@@ -26,6 +26,7 @@ import {
   removeLinkedJournalTx,
   systemAccountIdsTx,
 } from "./linkedJournal";
+import { defined } from "@shared/defined";
 
 export const factoryPosCogsVoucherNumber = (saleId: number) => `FPOS-COGS-${saleId}`;
 
@@ -64,13 +65,13 @@ export async function postFactoryPosCogsTx(
     identity: { sourceType: "perpetual-factory-pos-cogs", sourceId: params.saleId },
     lines: [
       {
-        ledgerAccountId: accounts.get("COGS")!,
+        ledgerAccountId: defined(accounts.get("COGS"), "COGS system account"),
         debit: amount,
         credit: zero,
         narration: "Cost of bales sold at the factory POS",
       },
       {
-        ledgerAccountId: accounts.get("FACTORY_FINISHED_GOODS")!,
+        ledgerAccountId: defined(accounts.get("FACTORY_FINISHED_GOODS"), "FACTORY_FINISHED_GOODS system account"),
         debit: zero,
         credit: amount,
         narration: "Bales sold at the factory POS",

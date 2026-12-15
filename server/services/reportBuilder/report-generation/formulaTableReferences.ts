@@ -5,6 +5,7 @@ import type { SectionRange, PlannedCell, CellRectangle } from "@shared/reportBui
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import { recordsUnit, tableTotalUnit } from "@shared/reportBuilder/formulaUnits";
 import { boundedAmount, checked, type NumericFormulaValue } from "./formulaArithmetic";
+import { defined } from "@shared/defined";
 
 export type TableReference = Extract<FormulaInstruction, { sheetKey: string }> & {
   op: Exclude<FormulaInstruction["op"], "formula">;
@@ -63,8 +64,8 @@ function aggregateColumn(node: TableReference, ref: ColumnReference): NumericFor
   if (!column.data) return fail();
   ref.consume(range.rowCount);
   const { sum, min, max } = columnStatistics(column.data, column.column, ref.cellAt);
-  if (node.op === "min") return checked(min!, unit);
-  if (node.op === "max") return checked(max!, unit);
+  if (node.op === "min") return checked(defined(min, "column minimum"), unit);
+  if (node.op === "max") return checked(defined(max, "column maximum"), unit);
   if (node.op === "average")
     return checked(sum.div(range.rowCount).toDecimalPlaces(node.scale, Decimal.ROUND_HALF_UP), unit);
   if (node.op === "sum") return checked(sum, unit);

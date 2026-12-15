@@ -130,8 +130,8 @@ export async function runPhase1CustomerStatement({
     r.voucherDate || "—",
     r.voucherType || "—",
     (r.description || "").slice(0, 40),
-    toMoney(r.debitAmount).toNumber() > 0 ? fmtDec(toMoney(r.debitAmount!).toNumber()) : "—",
-    toMoney(r.creditAmount).toNumber() > 0 ? fmtDec(toMoney(r.creditAmount!).toNumber()) : "—",
+    toMoney(r.debitAmount).toNumber() > 0 ? fmtDec(toMoney(r.debitAmount).toNumber()) : "—",
+    toMoney(r.creditAmount).toNumber() > 0 ? fmtDec(toMoney(r.creditAmount).toNumber()) : "—",
   ]);
   return {
     queryType: "customer_statement",

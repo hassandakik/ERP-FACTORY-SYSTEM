@@ -9,6 +9,7 @@ import { sumMoney } from "../../lib/money";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { cents, fullPoCost, signedPair } from "./payment-core/tradeRevisionMath";
 import { isNettedIntercompanyTradeTx, rejectEdit, type TradeData } from "./tradeSyncLoadTradeTx";
+import { defined } from "@shared/defined";
 
 /** Exact source PO deltas, mirrored sale/COGS and destination GIT/supplier payable, without touching old vouchers. */
 /** The parts of the loaded trade that a cost revision reads. */
@@ -97,14 +98,16 @@ export async function applyCostDeltasTx(
     if (!po) rejectEdit("Source PO does not belong to the linked container");
     const lines = [
       ...signedPair(
-        { ledgerAccountId: p.sourcePurchaseAccountId! },
+        { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
         { supplierId: po.supplierId },
         change.goods,
         "External supplier price adjustment, PO " + po.poNumber
       ),
       ...signedPair(
-        { ledgerAccountId: p.sourcePurchaseAccountId! },
-        netted ? { supplierId: po.supplierId } : { ledgerAccountId: p.sourceChargeAccrualAccountId! },
+        { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
+        netted
+          ? { supplierId: po.supplierId }
+          : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
         change.charge,
         "Confirmed charge accrual adjustment, PO " + po.poNumber
       ),
@@ -144,8 +147,8 @@ export async function applyCostDeltasTx(
         companyId: data.trade.sourceCompanyId,
         key: "source-sale",
         lines: signedPair(
-          { ledgerAccountId: p.sourceReceivableAccountId! },
-          { ledgerAccountId: p.sourceSalesAccountId! },
+          { ledgerAccountId: defined(p.sourceReceivableAccountId, "policy sourceReceivableAccountId") },
+          { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
           totalDelta,
           "At-cost intercompany resale adjustment"
         ),
@@ -154,15 +157,15 @@ export async function applyCostDeltasTx(
         companyId: data.trade.sourceCompanyId,
         key: "source-cost",
         lines: signedPair(
-          { ledgerAccountId: p.sourceCostAccountId! },
-          { ledgerAccountId: p.sourcePurchaseAccountId! },
+          { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
+          { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
           totalDelta,
           "Cost of goods sold reclassification"
         ).concat(
           netted
             ? signedPair(
-                { ledgerAccountId: p.sourceSalesAccountId! },
-                { ledgerAccountId: p.sourceCostAccountId! },
+                { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
+                { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
                 totalDelta,
                 "Eliminate internal sales and COGS at cost"
               )
@@ -174,7 +177,7 @@ export async function applyCostDeltasTx(
         key: "destination-git",
         lines: signedPair(
           { ledgerAccountId: destinationBasisId },
-          { supplierId: p.destinationSupplierId! },
+          { supplierId: defined(p.destinationSupplierId, "policy destinationSupplierId") },
           totalDelta,
           "Destination GIT / Hassan Properties supplier payable"
         ),

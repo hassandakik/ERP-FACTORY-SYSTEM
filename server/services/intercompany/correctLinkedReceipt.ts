@@ -32,6 +32,7 @@ import {
   type ReceiveIntercompanyTradeInput,
 } from "./loadReceivableLinkedTrade";
 import { linkedSaleEventKey } from "./postLinkedContainerSale";
+import { defined } from "@shared/defined";
 
 export type CorrectLinkedReceiptInput = {
   tradeId: number;
@@ -86,7 +87,7 @@ async function reverseStockTx(tx: DbTransaction, proof: Proof, day: string, acto
   const adapter = createDatabaseStockMovementAdapter();
   const movementIds: number[] = [];
   for (const row of items) {
-    const original = images.get(row.stockItemId)!;
+    const original = defined(images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
     const removed = await reverseInventoryByExactValue(
       tx,
       receipt.locationId,
@@ -283,7 +284,7 @@ async function correctTx(
     localCharges: proof.receipt.localChargeTotal,
     ...journals,
     items: proof.items.map((row) => {
-      const image = proof.images.get(row.stockItemId)!;
+      const image = defined(proof.images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
       return {
         receiptId: proof.receipt.id,
         stockItemId: row.stockItemId,

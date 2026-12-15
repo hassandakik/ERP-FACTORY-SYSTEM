@@ -14,6 +14,7 @@ import {
 import { resolveMixSourcePricingBasis } from "../mixSourcePricingBasis";
 import { fixed, type BaleRecostPlan, type RecostBaleLine, type RecostMixLine } from "./baleRecostTypes";
 import { loadBaleRecostInputs } from "./loadBaleRecostInputs";
+import { defined } from "@shared/defined";
 
 /** The plan, computed inside `tx` (read-only). */
 export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Promise<BaleRecostPlan> {
@@ -21,7 +22,8 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
     await loadBaleRecostInputs(tx, companyId);
   const sourceRate = new Map<number, Decimal | null>();
   const rateOf = async (mixId: number, depth: number): Promise<Decimal | null> => {
-    if (mixRate.has(mixId)) return mixRate.get(mixId)!;
+    const known = mixRate.get(mixId);
+    if (known !== undefined) return known;
     if (depth > 8) return null;
     await loadMixes([mixId]);
     const sources = sourcesByMix.get(mixId);
@@ -40,12 +42,13 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
         containerId: source.container_id,
       });
       let rate: Decimal | null = null;
-      if (basis === "BATCH") rate = await rateOf(source.source_batch_id!, depth + 1);
+      if (basis === "BATCH") rate = await rateOf(defined(source.source_batch_id, "source batch id"), depth + 1);
       else if (basis === "SUPPLIER_LOCKED_RATE") {
         rate =
           (await rawSourceUsdRate(tx, companyId, { supplierId: source.supplier_id, containerId: source.container_id }))
             ?.rate ?? null;
-      } else if (basis === "CONTAINER_DIRECT") rate = await containerUsdRate(tx, companyId, source.container_id!);
+      } else if (basis === "CONTAINER_DIRECT")
+        rate = await containerUsdRate(tx, companyId, defined(source.container_id, "source container id"));
       sourceRate.set(source.id, rate);
       weight = weight.plus(toMoney(source.weight_kg));
       if (rate === null) priced = false;
@@ -68,7 +71,7 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
       continue;
     }
     const sources = (sourcesByMix.get(mixId) ?? []).map((source) => {
-      const newRate = sourceRate.get(source.id)!;
+      const newRate = defined(sourceRate.get(source.id), "mix source USD rate");
       return {
         id: source.id,
         oldCostPerKg: fixed(toMoney(source.cost_per_kg)),

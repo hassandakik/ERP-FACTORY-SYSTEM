@@ -42,12 +42,13 @@ export async function hydrateActiveCredentialVersion(
   const checkedAt = Number(session.credentialVersionCheckedAt) || 0;
 
   if (
+    typeof session.activeCredentialVersion === "number" &&
     Number.isInteger(session.activeCredentialVersion) &&
-    session.activeCredentialVersion! >= 0 &&
+    session.activeCredentialVersion >= 0 &&
     checkedAt > 0 &&
     now - checkedAt < refreshMs
   ) {
-    return session.activeCredentialVersion!;
+    return session.activeCredentialVersion;
   }
 
   const active = await loadCredentialVersion(db, userId);
@@ -56,7 +57,11 @@ export async function hydrateActiveCredentialVersion(
 
   // One-time deployment bridge for sessions created before credential versions existed.
   // After the first refresh, all sessions carry an explicit version and fail closed on mismatch.
-  if (!Number.isInteger(session.credentialVersion) || session.credentialVersion! < 0) {
+  if (
+    typeof session.credentialVersion !== "number" ||
+    !Number.isInteger(session.credentialVersion) ||
+    session.credentialVersion < 0
+  ) {
     session.credentialVersion = active;
   }
 

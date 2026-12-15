@@ -26,6 +26,7 @@ import {
   type OffloadCostContext,
   type OffloadCostSource,
 } from "./closedOffloadCostSource";
+import { defined } from "@shared/defined";
 
 type Allocation = { stockItemId: number; locationId: number; quantity: string };
 type Payload = {
@@ -164,7 +165,7 @@ async function buildCostCorrectionLinesTx(
     return lines;
   }
   const inventoryId = (await getOrCreateInventoryControlAccount(tx, companyId)).id,
-    cogsId = (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS")!;
+    cogsId = defined((await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS"), "COGS system account");
   if (!stockDelta.isZero()) lines.push(signed(inventoryId, stockDelta));
   if (!sold.isZero()) lines.push(signed(cogsId, sold));
   if (!plan.returnedDelta.isZero())

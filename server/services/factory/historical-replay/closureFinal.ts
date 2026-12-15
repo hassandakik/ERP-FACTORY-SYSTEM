@@ -62,7 +62,8 @@ export function buildSelectedSupplierCorrectionPlan(params: {
   const processOrder: number[] = [];
   const visited = new Set<number>();
   while (queue.length > 0) {
-    const batchId = queue.shift()!;
+    const batchId = queue.shift();
+    if (batchId === undefined) break;
     if (visited.has(batchId)) continue;
     visited.add(batchId);
     processOrder.push(batchId);

@@ -58,6 +58,7 @@ import {
 } from "./factoryStockJournalHelpers";
 import { syncFactoryStockJournalStep1, syncFactoryStockJournalStep2 } from "./factoryStockJournalSteps";
 import type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
+import { defined } from "@shared/defined";
 
 export { factoryStockJournalNumber } from "./factoryStockJournalHelpers";
 export type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
@@ -195,9 +196,10 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
       ? clamp(before.plus(value), carriedAmount).minus(clamp(before, carriedAmount))
       : new MoneyDecimal(0);
     if (!transit.isZero()) {
-      transitAccountId ??= (await systemAccountIdsTx(tx, companyId, ["FACTORY_GOODS_IN_TRANSIT"])).get(
-        "FACTORY_GOODS_IN_TRANSIT"
-      )!;
+      transitAccountId ??= defined(
+        (await systemAccountIdsTx(tx, companyId, ["FACTORY_GOODS_IN_TRANSIT"])).get("FACTORY_GOODS_IN_TRANSIT"),
+        "FACTORY_GOODS_IN_TRANSIT system account"
+      );
       add(transitAccountId, transit);
     }
     const rest = value.minus(transit);
@@ -218,9 +220,10 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
     );
     const total = expensed.reduce((sum, row) => sum.plus(toMoney(row.amount)), new MoneyDecimal(0));
     if (!total.gt(0)) {
-      importCostAccountId ??= (await systemAccountIdsTx(tx, companyId, ["FACTORY_IMPORT_COST"])).get(
-        "FACTORY_IMPORT_COST"
-      )!;
+      importCostAccountId ??= defined(
+        (await systemAccountIdsTx(tx, companyId, ["FACTORY_IMPORT_COST"])).get("FACTORY_IMPORT_COST"),
+        "FACTORY_IMPORT_COST system account"
+      );
       add(importCostAccountId, rest);
       continue;
     }

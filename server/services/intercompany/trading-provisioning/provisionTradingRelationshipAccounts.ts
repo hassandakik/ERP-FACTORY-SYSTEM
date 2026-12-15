@@ -11,6 +11,7 @@ import {
   type TradingAccountSpec,
 } from "./tradingProvisioningPlan";
 import type { DbTransaction } from "../../../db";
+import { defined } from "@shared/defined";
 
 type AccountRow = typeof ledgerAccounts.$inferSelect;
 
@@ -111,7 +112,8 @@ export async function provisionTradingRelationshipAccounts(
     specs.every((spec) => existing[spec.field] !== null) &&
     existing.destinationSupplierId !== null
   ) {
-    for (const spec of specs) validatedMappedAccount(accounts, spec, existing[spec.field]!);
+    for (const spec of specs)
+      validatedMappedAccount(accounts, spec, defined(existing[spec.field], `existing ${spec.field}`));
     const supplier = supplierForPolicy(suppliers, existing, source.name);
     return {
       done: true as const,

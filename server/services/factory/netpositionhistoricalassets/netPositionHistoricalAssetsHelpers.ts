@@ -7,6 +7,7 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getRentalBillingDay, getRentalPeriodDueDate, rentalBillingTerms } from "../../rental/rentalPeriodService";
 import { netPositionRecordedThrough } from "../netPositionAsOf";
 import { loadFactoryRowsKnownAt, type HistoricalRow } from "../shared/netPositionRowHistoryReader";
+import { defined } from "@shared/defined";
 
 export const value = (v: string | number | null | undefined) => toMoney(v);
 
@@ -74,7 +75,13 @@ function rentalDueDateLookup(contracts: readonly RentalTermsContract[]) {
   );
   return (contractId: number, year: number, month: number): string => {
     const terms = billingTerms.get(contractId);
-    return getRentalPeriodDueDate(year, month, billingDays.get(contractId)!, contractId, terms);
+    return getRentalPeriodDueDate(
+      year,
+      month,
+      defined(billingDays.get(contractId), `billing day for contract ${contractId}`),
+      contractId,
+      terms
+    );
   };
 }
 

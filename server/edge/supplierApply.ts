@@ -32,6 +32,7 @@ import {
 } from "./supplierEnvelope.mjs";
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
 import { clientTransaction } from "../lib/clientTransaction";
+import { defined } from "@shared/defined";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -245,7 +246,7 @@ async function applyUpdate(
   const clashes = [];
   const patch: Record<string, string | boolean> = {};
   for (const field of editFields(event)) {
-    const { before, after } = p.changes[field]!;
+    const { before, after } = defined(p.changes[field], `change for ${field}`);
     const cloud = supplierEditValue(field, row[COLUMNS[field]]);
     if (cloud === after) continue;
     if (cloud !== before) clashes.push({ field, before, pc: after, cloud });
@@ -276,7 +277,9 @@ async function verifyUpdate(client: Queryable, event: Phase9SupplierUpdateEvent,
   return (
     !!row &&
     editFields(event).every(
-      (field) => supplierEditValue(field, row[COLUMNS[field]]) === event.payload.changes[field]!.after
+      (field) =>
+        supplierEditValue(field, row[COLUMNS[field]]) ===
+        defined(event.payload.changes[field], `change for ${field}`).after
     )
   );
 }

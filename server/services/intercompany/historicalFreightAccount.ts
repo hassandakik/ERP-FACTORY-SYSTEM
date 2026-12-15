@@ -3,6 +3,7 @@ import { intercompanyAuditEvents, ledgerAccounts } from "@shared/schema";
 import type { DatabaseOrTransaction } from "../../db";
 import { auditDigest, exactAmount } from "./payment-core/cutoverAuditCore";
 import { lastEffectiveFreightTx, freightCreditorChoices } from "./historicalFreightReallocation";
+import { defined } from "@shared/defined";
 
 export const FREIGHT_HANDOVER_EVENT = "properties-historical-freight-account-handover";
 export const freightHandoverKey = (propertiesId: number, accountId: number) =>
@@ -55,18 +56,19 @@ export function originalFreightIdentity(payload: unknown, tradeId: number, conta
         : null;
   if (
     m.originalPo.freightPaidBy !== "parent" ||
+    !e ||
     !accountId ||
     !owner ||
     m.originalPo.freightParentAccountId !== accountId ||
-    !exactAmount(e!.freightCredit).eq(exactAmount(m.originalPo.freight)) ||
-    !exactAmount(e!.freightCredit).gt(0)
+    !exactAmount(e.freightCredit).eq(exactAmount(m.originalPo.freight)) ||
+    !exactAmount(e.freightCredit).gt(0)
   )
     throw new Error("Original freight creditor must be reviewed before editing");
   return {
     payer: "parent" as const,
     originalAccountId: accountId,
     originalOwnerId: owner,
-    originalFreight: exactAmount(e!.freightCredit).toFixed(2),
+    originalFreight: exactAmount(e.freightCredit).toFixed(2),
     manifestDigest: p.manifestDigest,
   };
 }
@@ -124,7 +126,7 @@ async function readOriginalHistoricalFreightContext(
     !evidence.tradeIds?.includes(input.tradeId)
   )
     return { ...identity, successorAccountId: null, accountName: null, handoverEventId: null, freightEditable: false };
-  const id = evidence.successorAccountId!;
+  const id = defined(evidence.successorAccountId, "successor account id");
   const [account] = await tx
     .select({
       id: ledgerAccounts.id,
@@ -159,20 +161,45 @@ async function readOriginalHistoricalFreightContext(
 }
 
 /** The original payer is preserved separately from the effective creditor. */
-export async function readHistoricalFreightContext(tx:DatabaseOrTransaction,input:{tradeId:number;containerId:number;propertiesId:number},includeChoices=false){
-  const original=await readOriginalHistoricalFreightContext(tx,input);
-  const effective=await lastEffectiveFreightTx(tx,input.tradeId);
-  const choices=includeChoices?await freightCreditorChoices(tx,input.tradeId,input.propertiesId):undefined;
-  const unchanged={...original,originalPayer:original.payer,originalSuccessorAccountId:original.successorAccountId,
-    effectiveCorrection:false,creditorChoices:choices};
-  if(!effective)return unchanged;
-  if(!original.freightEditable)throw new Error("Original freight handover must remain verified");
-  const verified=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_historical_cost_chain_ok(${input.tradeId},NULL::date,
+export async function readHistoricalFreightContext(
+  tx: DatabaseOrTransaction,
+  input: { tradeId: number; containerId: number; propertiesId: number },
+  includeChoices = false
+) {
+  const original = await readOriginalHistoricalFreightContext(tx, input);
+  const effective = await lastEffectiveFreightTx(tx, input.tradeId);
+  const choices = includeChoices ? await freightCreditorChoices(tx, input.tradeId, input.propertiesId) : undefined;
+  const unchanged = {
+    ...original,
+    originalPayer: original.payer,
+    originalSuccessorAccountId: original.successorAccountId,
+    effectiveCorrection: false,
+    creditorChoices: choices,
+  };
+  if (!effective) return unchanged;
+  if (!original.freightEditable) throw new Error("Original freight handover must remain verified");
+  const verified = await tx.execute<{
+    ok: boolean;
+  }>(sql`SELECT public.properties_historical_cost_chain_ok(${input.tradeId},NULL::date,
       (SELECT confirmed_landed_cost FROM intercompany_import_batch_containers WHERE trade_id=${input.tradeId})) AS ok`);
-  if(verified.rows[0]?.ok!==true)throw new Error("Effective freight creditor revision chain failed reconciliation");
-  const account=effective.accountId===null?null:(await tx.select({name:ledgerAccounts.name}).from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.id,effective.accountId),eq(ledgerAccounts.companyId,input.propertiesId))).limit(1))[0];
-  if(effective.accountId!==null&&!account)throw new Error("Effective freight account missing");
-  return {...unchanged,payer:effective.payer,successorAccountId:effective.accountId,accountName:account?.name??null,
-    freightEditable:true,effectiveCorrection:true};
+  if (verified.rows[0]?.ok !== true) throw new Error("Effective freight creditor revision chain failed reconciliation");
+  const account =
+    effective.accountId === null
+      ? null
+      : (
+          await tx
+            .select({ name: ledgerAccounts.name })
+            .from(ledgerAccounts)
+            .where(and(eq(ledgerAccounts.id, effective.accountId), eq(ledgerAccounts.companyId, input.propertiesId)))
+            .limit(1)
+        )[0];
+  if (effective.accountId !== null && !account) throw new Error("Effective freight account missing");
+  return {
+    ...unchanged,
+    payer: effective.payer,
+    successorAccountId: effective.accountId,
+    accountName: account?.name ?? null,
+    freightEditable: true,
+    effectiveCorrection: true,
+  };
 }

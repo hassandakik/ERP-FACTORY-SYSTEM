@@ -25,6 +25,7 @@ import {
   validateWorkbookSelections,
   type WorkbookPreview,
 } from "./container-trading-workbook/containerTradingWorkbook";
+import { defined } from "@shared/defined";
 
 export const IMPORT_LOCK = 741235;
 
@@ -236,7 +237,12 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   const partners = await tx
     .select()
     .from(companyScopedSuppliers)
-    .where(inArray(companyScopedSuppliers.id, policies.map((p) => p.destinationSupplierId!).filter(Boolean)));
+    .where(
+      inArray(
+        companyScopedSuppliers.id,
+        policies.flatMap((p) => (p.destinationSupplierId ? [p.destinationSupplierId] : []))
+      )
+    );
   for (const p of policies) {
     const partner = partners.find(
       (s) => s.id === p.destinationSupplierId && s.companyId === p.destinationCompanyId && s.active && !s.deletedAt
@@ -273,7 +279,10 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     allowedDestinationIds: destinations,
     kinshasaEurogulfStockGroupId: verifiedGroupId,
     lines: plans.flatMap((plan) => {
-      const policy = policies.find((p) => p.id === plan.relationshipId)!;
+      const policy = defined(
+        policies.find((p) => p.id === plan.relationshipId),
+        `trading relationship ${plan.relationshipId}`
+      );
       return plan.lines.map((line) => ({
         containerNumber: plan.containerNumber,
         destinationCompanyId: policy.destinationCompanyId,

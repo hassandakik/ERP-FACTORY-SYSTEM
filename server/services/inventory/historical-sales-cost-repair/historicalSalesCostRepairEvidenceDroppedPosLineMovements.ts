@@ -6,7 +6,12 @@ import {
   repairQuantity,
   repairRate,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import { CANONICAL_SALE_SOURCE_TYPES, d, RepairCheck, SaleRow } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  CANONICAL_SALE_SOURCE_TYPES,
+  d,
+  RepairCheck,
+  SaleRow,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import {
   COLLAPSED_ORIGINAL_POS_KEY,
   EDIT_LEG_REVISION_KEY,
@@ -91,13 +96,14 @@ export function droppedPosLineMovements(
           ? itemRows.filter((row) => EDIT_LEG_REVISION_KEY.exec(row.idempotencyKey ?? "")?.[1] === firstRevision)
           : [];
         const reversals = firstEdit.filter((row) => d(row.quantityDelta).gt(0));
-        const lineLegs = reversals
-          .map((row) => ({ row, line: EDIT_REVERSAL_LINE_KEY.exec(row.idempotencyKey ?? "") }))
-          .filter((entry) => entry.line !== null);
+        const lineLegs = reversals.flatMap((row) => {
+          const line = EDIT_REVERSAL_LINE_KEY.exec(row.idempotencyKey ?? "");
+          return line ? [{ row, line }] : [];
+        });
         if (reversals.length > 1 && lineLegs.length === reversals.length) {
-          lineLegs.sort((a, b) => Number(a.line![2]) - Number(b.line![2]));
+          lineLegs.sort((a, b) => Number(a.line[2]) - Number(b.line[2]));
           lineQuantities = lineLegs.map((entry) => repairQuantity(d(entry.row.quantityDelta).abs()));
-          basis = `rev${firstRevision} line reversals ` + lineLegs.map((entry) => entry.line![2]).join(",");
+          basis = `rev${firstRevision} line reversals ` + lineLegs.map((entry) => entry.line[2]).join(",");
         }
       }
       if (!lineQuantities) continue;

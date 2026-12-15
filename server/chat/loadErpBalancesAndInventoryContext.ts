@@ -38,13 +38,13 @@ export async function loadErpBalancesAndInventoryContext({
   const supplierMasterById = new Map(supplierMasters.map((supplier) => [supplier.id, supplier]));
 
   const filteredSupplierBalances = supplierEngine.parties
-    .filter((party) => party.id !== null && !party.deleted)
-    .filter((party) => supplierMasterById.get(party.id!)?.active !== false)
-    .map((party) => {
-      const master = supplierMasterById.get(party.id!);
+    .flatMap((party) => (party.id !== null && !party.deleted ? [{ party, id: party.id }] : []))
+    .filter(({ id }) => supplierMasterById.get(id)?.active !== false)
+    .map(({ party, id }) => {
+      const master = supplierMasterById.get(id);
       const balance = toMoney(party.closing).negated(); // Cr positive: we owe the supplier
       return {
-        supplierId: party.id!,
+        supplierId: id,
         supplierCode: master?.code ?? party.code ?? "",
         supplierName: master?.legalName || party.name || "Unknown",
         openingBalance: toMoney(party.masterOpening).negated().toNumber(),
@@ -56,9 +56,9 @@ export async function loadErpBalancesAndInventoryContext({
     .filter((supplier) => supplier.exact.abs().greaterThan(0.01));
 
   const customerRows = customerEngine.parties
-    .filter((party) => party.id !== null && !party.deleted)
-    .map((party) => ({
-      customerId: party.id!,
+    .flatMap((party) => (party.id !== null && !party.deleted ? [{ party, id: party.id }] : []))
+    .map(({ party, id }) => ({
+      customerId: id,
       customerName: customers.find((customer) => customer.id === party.id)?.legalName || party.name || "Unknown",
       exact: toMoney(party.closing),
       memo: toMoney(party.memoTotal),

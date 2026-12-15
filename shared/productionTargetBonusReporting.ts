@@ -9,13 +9,7 @@
  * different currencies together or recompute a historical award using today's
  * bale rate, team membership, or targets.
  */
-export type ProductionTargetBonusStatus =
-  | "DRAFT"
-  | "PENDING"
-  | "APPROVED"
-  | "POSTED"
-  | "REJECTED"
-  | "VOIDED";
+export type ProductionTargetBonusStatus = "DRAFT" | "PENDING" | "APPROVED" | "POSTED" | "REJECTED" | "VOIDED";
 
 export interface ProductionTargetBonusHistoryRow {
   id: number;
@@ -93,27 +87,55 @@ export function isBonusReportDate(date: string): boolean {
 }
 
 type Accumulator = {
-  pendingProposed: number; approvedUnpaid: number; paid: number;
-  rejected: number; draft: number; totalRows: number;
-  paidCount: number; approvedCount: number; pendingCount: number;
+  pendingProposed: number;
+  approvedUnpaid: number;
+  paid: number;
+  rejected: number;
+  draft: number;
+  totalRows: number;
+  paidCount: number;
+  approvedCount: number;
+  pendingCount: number;
 };
 
 const empty = (): Accumulator => ({
-  pendingProposed: 0, approvedUnpaid: 0, paid: 0, rejected: 0,
-  draft: 0, totalRows: 0, paidCount: 0, approvedCount: 0, pendingCount: 0,
+  pendingProposed: 0,
+  approvedUnpaid: 0,
+  paid: 0,
+  rejected: 0,
+  draft: 0,
+  totalRows: 0,
+  paidCount: 0,
+  approvedCount: 0,
+  pendingCount: 0,
 });
 
 function add(acc: Accumulator, row: ProductionTargetBonusHistoryRow): void {
   const cents = bonusMoneyToCents(row.amount);
   acc.totalRows++;
   switch (row.status) {
-    case "DRAFT": acc.draft += cents; break;
-    case "PENDING": acc.pendingProposed += cents; acc.pendingCount++; break;
-    case "APPROVED": acc.approvedUnpaid += cents; acc.approvedCount++; break;
-    case "POSTED": acc.paid += cents; acc.paidCount++; break;
-    case "REJECTED": acc.rejected += cents; break;
-    case "VOIDED": break;
-    default: throw new Error("Unknown bonus reporting status");
+    case "DRAFT":
+      acc.draft += cents;
+      break;
+    case "PENDING":
+      acc.pendingProposed += cents;
+      acc.pendingCount++;
+      break;
+    case "APPROVED":
+      acc.approvedUnpaid += cents;
+      acc.approvedCount++;
+      break;
+    case "POSTED":
+      acc.paid += cents;
+      acc.paidCount++;
+      break;
+    case "REJECTED":
+      acc.rejected += cents;
+      break;
+    case "VOIDED":
+      break;
+    default:
+      throw new Error("Unknown bonus reporting status");
   }
 }
 
@@ -126,8 +148,10 @@ function snapshot(currency: string, acc: Accumulator): BonusMoneyTotals {
     accepted: bonusCentsToMoney(acc.approvedUnpaid + acc.paid),
     rejected: bonusCentsToMoney(acc.rejected),
     draft: bonusCentsToMoney(acc.draft),
-    totalRows: acc.totalRows, paidCount: acc.paidCount,
-    approvedCount: acc.approvedCount, pendingCount: acc.pendingCount,
+    totalRows: acc.totalRows,
+    paidCount: acc.paidCount,
+    approvedCount: acc.approvedCount,
+    pendingCount: acc.pendingCount,
   };
 }
 
@@ -140,7 +164,7 @@ export function buildProductionTargetBonusReport(
   start: string,
   end: string,
   rows: ProductionTargetBonusHistoryRow[],
-  generatedAt: string = new Date().toISOString(),
+  generatedAt: string = new Date().toISOString()
 ): ProductionTargetBonusReport {
   if (!isBonusReportDate(start) || !isBonusReportDate(end) || end < start) {
     throw new Error("Invalid production bonus report period");
@@ -149,7 +173,10 @@ export function buildProductionTargetBonusReport(
   const seen = new Set<number>();
   let expectedCompanyId: number | null = null;
   const currencies = new Map<string, Accumulator>();
-  const workers = new Map<string, { workerId: number; workerName: string; workerCode: string | null; currency: string; totals: Accumulator }>();
+  const workers = new Map<
+    string,
+    { workerId: number; workerName: string; workerCode: string | null; currency: string; totals: Accumulator }
+  >();
   const validated: ProductionTargetBonusHistoryRow[] = [];
 
   for (const row of rows) {
@@ -157,8 +184,11 @@ export function buildProductionTargetBonusReport(
       throw new Error("Duplicate or invalid bonus award id");
     }
     seen.add(row.id);
-    if (!Number.isSafeInteger(row.companyId) || row.companyId <= 0 ||
-      (expectedCompanyId !== null && row.companyId !== expectedCompanyId)) {
+    if (
+      !Number.isSafeInteger(row.companyId) ||
+      row.companyId <= 0 ||
+      (expectedCompanyId !== null && row.companyId !== expectedCompanyId)
+    ) {
       throw new Error("Bonus history contains mixed or invalid company IDs");
     }
     expectedCompanyId = row.companyId;
@@ -169,7 +199,7 @@ export function buildProductionTargetBonusReport(
       throw new Error("Bonus award is outside requested production dates");
     }
     if (!/^[A-Z]{3}$/.test(row.currency)) throw new Error("Invalid bonus currency");
-    if (![row.targetBales, row.creditedBales, row.excessBales].every(n => Number.isFinite(n) && n >= 0)) {
+    if (![row.targetBales, row.creditedBales, row.excessBales].every((n) => Number.isFinite(n) && n >= 0)) {
       throw new Error("Invalid bonus bale snapshot");
     }
     if (!/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(row.bonusPerExtraBale)) {
@@ -177,36 +207,63 @@ export function buildProductionTargetBonusReport(
     }
     bonusMoneyToCents(row.amount);
     if (row.status === "POSTED") {
-      if (!Number.isSafeInteger(row.paymentVoucherId) || (row.paymentVoucherId ?? 0) <= 0 ||
-        !row.postedAt || !row.paymentAccountNameSnapshot?.trim()) {
+      if (
+        !Number.isSafeInteger(row.paymentVoucherId) ||
+        (row.paymentVoucherId ?? 0) <= 0 ||
+        !row.postedAt ||
+        !row.paymentAccountNameSnapshot?.trim()
+      ) {
         throw new Error("Posted bonus lacks verifiable payment voucher/account snapshot");
       }
     } else if (row.paymentVoucherId != null || row.postedAt) {
       throw new Error("Unposted bonus has payment fields");
     }
     validated.push(row);
-    if (!currencies.has(row.currency)) currencies.set(row.currency, empty());
-    add(currencies.get(row.currency)!, row);
+    let currencyTotals = currencies.get(row.currency);
+    if (!currencyTotals) {
+      currencyTotals = empty();
+      currencies.set(row.currency, currencyTotals);
+    }
+    add(currencyTotals, row);
     const key = `${row.workerId}:${row.currency}`;
     let worker = workers.get(key);
     if (!worker) {
-      worker = { workerId: row.workerId, workerName: row.workerNameSnapshot,
-        workerCode: row.workerCodeSnapshot, currency: row.currency, totals: empty() };
+      worker = {
+        workerId: row.workerId,
+        workerName: row.workerNameSnapshot,
+        workerCode: row.workerCodeSnapshot,
+        currency: row.currency,
+        totals: empty(),
+      };
       workers.set(key, worker);
     }
     add(worker.totals, row);
   }
 
-  validated.sort((a, b) => a.productionDate.localeCompare(b.productionDate) ||
-    a.workerNameSnapshot.localeCompare(b.workerNameSnapshot) || a.id - b.id);
+  validated.sort(
+    (a, b) =>
+      a.productionDate.localeCompare(b.productionDate) ||
+      a.workerNameSnapshot.localeCompare(b.workerNameSnapshot) ||
+      a.id - b.id
+  );
   return {
-    start, end, generatedAt, rows: validated,
-    currencies: [...currencies.entries()].sort(([a], [b]) => a.localeCompare(b))
+    start,
+    end,
+    generatedAt,
+    rows: validated,
+    currencies: [...currencies.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
       .map(([currency, total]) => snapshot(currency, total)),
-    workers: [...workers.values()].map(w => ({ workerId: w.workerId,
-      workerName: w.workerName, workerCode: w.workerCode,
-      ...snapshot(w.currency, w.totals) }))
-      .sort((a, b) => a.workerName.localeCompare(b.workerName) ||
-        a.currency.localeCompare(b.currency) || a.workerId - b.workerId),
+    workers: [...workers.values()]
+      .map((w) => ({
+        workerId: w.workerId,
+        workerName: w.workerName,
+        workerCode: w.workerCode,
+        ...snapshot(w.currency, w.totals),
+      }))
+      .sort(
+        (a, b) =>
+          a.workerName.localeCompare(b.workerName) || a.currency.localeCompare(b.currency) || a.workerId - b.workerId
+      ),
   };
 }

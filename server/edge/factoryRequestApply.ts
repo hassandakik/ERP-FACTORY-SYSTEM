@@ -128,7 +128,12 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     if (insertedKeys.has(ident) || seen.has(ident)) continue;
     seen.add(ident);
     const key = translateLocalIds(write.key, map);
-    if (Object.values(write.key).some((value) => localIdOf(value) !== null && !map.has(localIdOf(value)!))) {
+    if (
+      Object.values(write.key).some((value) => {
+        const id = localIdOf(value);
+        return id !== null && !map.has(id);
+      })
+    ) {
       throw new Phase9PcRecordNotYetSynced([`row:${write.table}`]);
     }
     const found = await client.query("SELECT factory_edge_lock_row_json($1, $2::jsonb) AS row", [
@@ -217,9 +222,10 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     const local = Object.keys(write.key).length === 1 ? localIdOf(write.key.id) : null;
     const cloudKey =
       write.op === "I" && local !== null
-        ? await filedIds(client, site, event.companyId, [local]).then((m) =>
-            m.has(local) ? { id: m.get(local)! } : null
-          )
+        ? await filedIds(client, site, event.companyId, [local]).then((m) => {
+            const id = m.get(local);
+            return id === undefined ? null : { id };
+          })
         : Object.values(key).some((value) => localIdOf(value) !== null)
           ? null
           : key;

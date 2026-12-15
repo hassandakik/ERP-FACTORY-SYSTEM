@@ -33,6 +33,7 @@ import type { MonetaryFxCategory, MonetaryFxRate } from "./monetary-fx/monetaryF
 import { ensureSystemAccounts } from "./system-accounts/systemAccounts";
 import { findLegacyManualFxConflicts, legacyManualFxConflictReason } from "./shared/legacyManualFxGuard";
 import { postedFxRevaluationAdjustmentUsd } from "./shared/fxRevaluationAmount";
+import { defined } from "@shared/defined";
 
 export const FX_REVALUATION_SOURCE_TYPE = "fx-unrealized-revaluation";
 /** The only line kind the database accepts with a base amount and no native amount (migration 0011). */
@@ -191,7 +192,7 @@ export async function postFxRevaluation(input: {
         const amount = new Decimal(line.adjustmentUsd);
         const text = amount.abs().toFixed(2);
         const debit = amount.gt(0);
-        const rate = rates.get(line.currency)!;
+        const rate = defined(rates.get(line.currency), `revaluation rate for ${line.currency}`);
         const perUsd = foreignPerUsd(rate);
         const entry: VoucherEntryInsertFields = {
           debitAmount: debit ? text : "0",
@@ -231,7 +232,10 @@ export async function postFxRevaluation(input: {
         });
       }
       const rateText = [...new Set(lines.map((line) => line.currency))]
-        .map((currency) => `1 USD = ${new Decimal(foreignPerUsd(rates.get(currency)!)).toFixed(4)} ${currency}`)
+        .map(
+          (currency) =>
+            `1 USD = ${new Decimal(foreignPerUsd(defined(rates.get(currency), `revaluation rate for ${currency}`))).toFixed(4)} ${currency}`
+        )
         .join(", ");
       const voucher = await postErpEntriesTx(tx, {
         companyId,

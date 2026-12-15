@@ -9,7 +9,10 @@ import {
   RE_STOCK_TRANSFER_ANALYSIS_STRICT,
   RE_TARGET_QTY_HINT,
 } from "./intent";
-import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
+import {
+  buildStockTransferByTargetQuantityContext,
+  matchLocationByName,
+} from "../services/stock-transfer-analysis/stockTransferAnalysis";
 
 // ── Early hard-return route: deterministic multi-source, target-quantity
 // stock transfer (e.g. "410 bales to Kolwezi from Hadi 1, Hadi 2, Hadi 3, and
@@ -117,6 +120,7 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
     };
   }
 
+  const destination = destMatch.matched;
   const sourceMatches = await Promise.all(sourceNames.map((n) => matchLocationByName(companyId, n)));
   const matchedSources: { id: number; name: string }[] = [];
   const unresolvedSources: string[] = [];
@@ -125,8 +129,8 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
     else unresolvedSources.push(sourceNames[idx]);
   });
 
-  const usableSources = matchedSources.filter((s) => s.id !== destMatch.matched!.id);
-  const sameAsDestination = matchedSources.filter((s) => s.id === destMatch.matched!.id);
+  const usableSources = matchedSources.filter((s) => s.id !== destination.id);
+  const sameAsDestination = matchedSources.filter((s) => s.id === destination.id);
 
   if (matchedSources.length === 0) {
     return {
@@ -170,7 +174,7 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
     destinationLocationId: d.destinationLocationId,
     destinationLocationName: d.destinationLocationName,
     notes: onlyDestinationStockGroups
-      ? `Auto-selected using stock groups already carried at ${destMatch.matched!.name}.`
+      ? `Auto-selected using stock groups already carried at ${destination.name}.`
       : undefined,
     optional,
     analysisSummary: ctx.shortfall

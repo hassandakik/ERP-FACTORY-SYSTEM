@@ -3,15 +3,28 @@ import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { loadTargetBonusRows, type TargetBonusRow } from "./target-bonus-review/targetBonusReview";
 import type { ProductionBonusHistoryLoadQuery } from "../../routes/factory/factoryProductionTargetBonusReportRoutes";
-import type { ProductionTargetBonusHistoryRow, ProductionTargetBonusStatus } from "@shared/productionTargetBonusReporting";
+import type {
+  ProductionTargetBonusHistoryRow,
+  ProductionTargetBonusStatus,
+} from "@shared/productionTargetBonusReporting";
 
 type StoredReview = {
-  id: number | string; workerId: number | string; date: string;
-  name: string; employeeCode: string | null;
-  target: string; produced: string; extra: string; rate: string; amount: string;
-  decision: "approved" | "rejected"; reviewedAt: string;
-  paymentStatus: "POSTED" | "REVERSED" | null; postedAt: string | null;
-  verifiedVoucherId: number | string | null; accountName: string | null;
+  id: number | string;
+  workerId: number | string;
+  date: string;
+  name: string;
+  employeeCode: string | null;
+  target: string;
+  produced: string;
+  extra: string;
+  rate: string;
+  amount: string;
+  decision: "approved" | "rejected";
+  reviewedAt: string;
+  paymentStatus: "POSTED" | "REVERSED" | null;
+  postedAt: string | null;
+  verifiedVoucherId: number | string | null;
+  accountName: string | null;
 };
 function addDays(day: string, offset: number): string {
   const d = new Date(day + "T12:00:00Z");
@@ -23,7 +36,10 @@ const rate = (amount: number) => amount.toFixed(4);
 
 /** Report only verified posted vouchers as paid. Reversed claims stay VOIDED. */
 export async function loadProductionTargetBonusHistory({
-  companyId, start, end, workerId,
+  companyId,
+  start,
+  end,
+  workerId,
 }: ProductionBonusHistoryLoadQuery): Promise<ProductionTargetBonusHistoryRow[]> {
   const response = await db.execute(sql`
     SELECT review.id, review.worker_id AS "workerId",
@@ -50,7 +66,7 @@ export async function loadProductionTargetBonusHistory({
     ORDER BY review.production_date, review.worker_id
   `);
   const stored = resultRows(response) as StoredReview[];
-  const byKey = new Map(stored.map(r => [r.date + ":" + r.workerId, r]));
+  const byKey = new Map(stored.map((r) => [r.date + ":" + r.workerId, r]));
   const seen = new Set<string>();
   const rows: ProductionTargetBonusHistoryRow[] = [];
   let pendingId = Number.MAX_SAFE_INTEGER;
@@ -61,21 +77,28 @@ export async function loadProductionTargetBonusHistory({
     if (seen.has(key)) return;
     seen.add(key);
     const saved = byKey.get(key);
-    if (saved?.paymentStatus === "POSTED" &&
-      (!saved.verifiedVoucherId || !saved.accountName || !saved.postedAt))
+    if (saved?.paymentStatus === "POSTED" && (!saved.verifiedVoucherId || !saved.accountName || !saved.postedAt))
       throw new Error("Posted bonus lacks matching voucher/account evidence");
     const status: ProductionTargetBonusStatus =
-      saved?.paymentStatus === "POSTED" ? "POSTED" :
-      saved?.paymentStatus === "REVERSED" ? "VOIDED" :
-      saved?.decision === "approved" ? "APPROVED" :
-      saved?.decision === "rejected" ? "REJECTED" :
-      current.extraBales > 0 && (current.ratePerBale ?? 0) > 0 ? "PENDING" : "DRAFT";
+      saved?.paymentStatus === "POSTED"
+        ? "POSTED"
+        : saved?.paymentStatus === "REVERSED"
+          ? "VOIDED"
+          : saved?.decision === "approved"
+            ? "APPROVED"
+            : saved?.decision === "rejected"
+              ? "REJECTED"
+              : current.extraBales > 0 && (current.ratePerBale ?? 0) > 0
+                ? "PENDING"
+                : "DRAFT";
     rows.push({
       id: saved ? Number(saved.id) : pendingId--,
-      companyId, workerId: current.workerId,
+      companyId,
+      workerId: current.workerId,
       workerNameSnapshot: saved?.name ?? current.workerName,
       workerCodeSnapshot: saved?.employeeCode ?? null,
-      productionDate: current.date, currency: "USD",
+      productionDate: current.date,
+      currency: "USD",
       targetBales: saved ? Number(saved.target) : current.targetBales,
       creditedBales: saved ? Number(saved.produced) : current.producedBales,
       excessBales: saved ? Number(saved.extra) : current.extraBales,
@@ -83,10 +106,10 @@ export async function loadProductionTargetBonusHistory({
       amount: money(saved ? Number(saved.amount) : current.proposedAmount),
       status,
       approvedAt: saved?.decision === "approved" ? saved.reviewedAt : null,
-      postedAt: status === "POSTED" ? saved!.postedAt : null,
-      paymentVoucherId: status === "POSTED" ? Number(saved!.verifiedVoucherId) : null,
+      postedAt: status === "POSTED" && saved ? saved.postedAt : null,
+      paymentVoucherId: status === "POSTED" && saved ? Number(saved.verifiedVoucherId) : null,
       paymentVoucherNumber: null,
-      paymentAccountNameSnapshot: status === "POSTED" ? saved!.accountName : null,
+      paymentAccountNameSnapshot: status === "POSTED" && saved ? saved.accountName : null,
       productionSnapshotId: companyId + ":" + current.date + ":" + current.workerId,
     });
   }
@@ -103,11 +126,19 @@ export async function loadProductionTargetBonusHistory({
   for (const saved of stored) {
     if (seen.has(saved.date + ":" + saved.workerId)) continue;
     add({
-      date: saved.date, workerId: Number(saved.workerId), workerName: saved.name,
-      category: "", linkGroupId: null, targetBales: Number(saved.target),
-      producedBales: Number(saved.produced), extraBales: Number(saved.extra),
-      ratePerBale: Number(saved.rate), proposedAmount: Number(saved.amount),
-      status: saved.decision, reviewedBy: null, reviewedAt: saved.reviewedAt,
+      date: saved.date,
+      workerId: Number(saved.workerId),
+      workerName: saved.name,
+      category: "",
+      linkGroupId: null,
+      targetBales: Number(saved.target),
+      producedBales: Number(saved.produced),
+      extraBales: Number(saved.extra),
+      ratePerBale: Number(saved.rate),
+      proposedAmount: Number(saved.amount),
+      status: saved.decision,
+      reviewedBy: null,
+      reviewedAt: saved.reviewedAt,
       lockedAmount: Number(saved.amount),
     });
   }

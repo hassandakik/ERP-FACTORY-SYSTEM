@@ -17,6 +17,7 @@ import {
   rows,
   type OpeningInventoryPlan,
 } from "./planOpeningInventoryJournal";
+import { defined } from "@shared/defined";
 export {
   OpeningJournalRefusal,
   factoryGoodsInTransitAtEve,
@@ -180,7 +181,8 @@ export async function applyOpeningInventoryJournal(
             },
             infrastructurePostingIdentity("perpetual-inventory-opening", companyId)
           );
-          id = voucher.id;
+          const voucherId = voucher.id;
+          id = voucherId;
           // A line whose ledger balance exceeds its target credits the account.
           const sides = (amount: string) => {
             const value = toMoney(amount);
@@ -191,8 +193,8 @@ export async function applyOpeningInventoryJournal(
           const equity = toMoney(plan.total).negated().toFixed(2);
           await tx.insert(voucherEntries).values([
             ...plan.lines.map((line) => ({
-              voucherId: id!,
-              ledgerAccountId: accountId.get(line.accountCode)!,
+              voucherId,
+              ledgerAccountId: defined(accountId.get(line.accountCode), `${line.accountCode} system account`),
               ...sides(line.amount),
               narration: line.basis,
             })),
@@ -200,8 +202,11 @@ export async function applyOpeningInventoryJournal(
               ? []
               : [
                   {
-                    voucherId: id,
-                    ledgerAccountId: accountId.get("OPENING_BALANCE_EQUITY")!,
+                    voucherId,
+                    ledgerAccountId: defined(
+                      accountId.get("OPENING_BALANCE_EQUITY"),
+                      "OPENING_BALANCE_EQUITY system account"
+                    ),
                     ...sides(equity),
                     narration: "Stock on hand capitalised at the cut-over",
                   },

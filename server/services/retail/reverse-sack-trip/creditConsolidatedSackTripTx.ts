@@ -10,12 +10,16 @@ import {
 } from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { companyClosedThroughTx } from "../../accounting/voucherCorrectionHelpers";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  type FactoryVoucherLine,
+} from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { readFactorySackAllocationsTx } from "../retail-sack-custody/readFactorySackOrderChargesTx";
 import { readFactorySackSourceTx } from "../retail-sack-custody/readFactorySackSourceTx";
 import { requireAuthorizedSackPairTx } from "../retail-sack-custody/factoryRetailSackPair";
 import { hasCashRoleTx } from "../retail-sack-custody/factorySackSettlementEvidence";
+import { defined } from "@shared/defined";
 
 const id = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const money = (value: unknown) => new MoneyDecimal(String(value));
@@ -276,7 +280,7 @@ function buildReturnLines(
     : undefined;
   if (clear && !goodsLine) throw Error("No original goods-clearing line found for this truck");
   const lines: FactoryVoucherLine[] = entries.map((e) => ({
-    ledgerAccountId: e === goodsLine ? id.parse(revenue!.ledger) : e.ledger,
+    ledgerAccountId: e === goodsLine ? id.parse(defined(revenue, "original revenue line").ledger) : e.ledger,
     customerId: e.customer,
     debit: e.credit,
     credit: e.debit,

@@ -118,7 +118,11 @@ async function resolveMergedProofItems(
   }
   for (const proof of live) {
     let id = proof.propertiesStockItemId;
-    for (let depth = 0; keptBy.has(id) && depth < 5; depth++) id = keptBy.get(id)!;
+    for (let depth = 0; depth < 5; depth++) {
+      const kept = keptBy.get(id);
+      if (kept === undefined) break;
+      id = kept;
+    }
     proof.resolvedPropertiesStockItemId = id;
   }
 }

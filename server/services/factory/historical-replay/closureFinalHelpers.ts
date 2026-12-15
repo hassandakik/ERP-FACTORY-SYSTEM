@@ -37,7 +37,8 @@ export function buildSelectedSupplierBatchClosure(
   const closureBatchIds = new Set(rootBatchIds);
   const queue = [...rootBatchIds];
   while (queue.length > 0) {
-    const current = queue.shift()!;
+    const current = queue.shift();
+    if (current === undefined) break;
     for (const dependent of dependentsByUpstream.get(current) ?? []) {
       if (closureBatchIds.has(dependent)) continue;
       closureBatchIds.add(dependent);

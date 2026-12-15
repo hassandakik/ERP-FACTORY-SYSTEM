@@ -168,7 +168,7 @@ export async function monetaryAccountValuationTx(
       buckets.set("UNRESOLVED", b);
       continue;
     }
-    const code = complete ? original! : "USD";
+    const code = complete && original ? original : "USD";
     const b = buckets.get(code) ?? { native: new Decimal(0), historical: new Decimal(0), issues: [] };
     const native = complete
       ? dec(e.native_debit).minus(dec(e.native_credit))
@@ -189,7 +189,7 @@ export async function monetaryAccountValuationTx(
     const verified = !!rate && issues.length === 0;
     // Preserve the exact stored USD->foreign rate: never multiply by a
     // presentation-rounded reciprocal for large CFA/CDF balances.
-    const translated = verified ? dec(translateMonetaryAmount(entry.native.toFixed(), rate!)) : null;
+    const translated = verified && rate ? dec(translateMonetaryAmount(entry.native.toFixed(), rate)) : null;
     result.push({
       currency: code,
       nativeBalance: fmt(entry.native),

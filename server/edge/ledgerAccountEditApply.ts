@@ -24,6 +24,7 @@ import {
   type Phase9LedgerAccountUpdatePayload,
 } from "./ledgerAccountEnvelope.mjs";
 import { clientTransaction } from "../lib/clientTransaction";
+import { defined } from "@shared/defined";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[] };
@@ -94,7 +95,9 @@ async function apply(client: Queryable, event: Phase9LedgerAccountEditEvent, con
       cloudNow: Object.fromEntries(fields.map((field) => [field, now[field] ?? null])),
     });
   }
-  const input = Object.fromEntries(fields.map((field) => [field, p.changes[field]!.after]));
+  const input = Object.fromEntries(
+    fields.map((field) => [field, defined(p.changes[field], `change for ${String(field)}`).after])
+  );
   const tx = clientTransaction(client as PoolClient);
   try {
     await updateLedgerAccountTx(tx, {
@@ -122,11 +125,12 @@ async function apply(client: Queryable, event: Phase9LedgerAccountEditEvent, con
 async function verify(client: Queryable, event: Phase9LedgerAccountEditEvent, result: Result): Promise<boolean> {
   const now = await accountNow(client, event.companyId, result.cloudRef);
   if (!now) return false;
-  return Object.entries(event.payload.changes).every(([field, change]) => {
+  return Object.entries(event.payload.changes).every(([field, entry]) => {
+    const change = defined(entry, `change for ${field}`);
     const value = now[field];
-    if (field === "openingBalance") return toMoney(String(value ?? "0")).eq(String(change!.after));
-    if (field === "subType") return (value ? String(value) : null) === change!.after;
-    return (value ?? null) === change!.after;
+    if (field === "openingBalance") return toMoney(String(value ?? "0")).eq(String(change.after));
+    if (field === "subType") return (value ? String(value) : null) === change.after;
+    return (value ?? null) === change.after;
   });
 }
 

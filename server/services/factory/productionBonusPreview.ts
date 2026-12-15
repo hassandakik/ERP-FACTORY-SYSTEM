@@ -76,7 +76,9 @@ export function calculateProductionBonusPreview(input: {
   for (const rawGroup of input.linkedWorkerGroups ?? []) {
     const group = [...new Set(rawGroup)]
       .map((workerId) => membersById.get(Number(workerId)))
-      .filter((member): member is ProductionBonusMemberSnapshot => Boolean(member) && !assigned.has(member!.workerId))
+      .filter(
+        (member): member is ProductionBonusMemberSnapshot => member !== undefined && !assigned.has(member.workerId)
+      )
       .sort((a, b) => a.workerId - b.workerId);
 
     if (group.length < 2) continue;

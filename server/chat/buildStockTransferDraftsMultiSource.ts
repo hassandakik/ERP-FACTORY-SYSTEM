@@ -4,7 +4,10 @@ import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { type AIProvider, callAIWithFallback } from "./aiProviders";
 import { deterministicParseMultiSourceTransfer, RE_STOCK_GROUP_FILTER_HINT } from "./intent";
-import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
+import {
+  buildStockTransferByTargetQuantityContext,
+  matchLocationByName,
+} from "../services/stock-transfer-analysis/stockTransferAnalysis";
 import type { StockTransferChatDraft } from "./stockTransferDraftsTypes";
 
 /**
@@ -134,6 +137,7 @@ If this is not this kind of quantity-target multi-source transfer request, respo
     } else if (!targetQty) {
       stockTransferResponseOverride = `How many bales/items in total would you like transferred to ${destMatch.matched.name}?`;
     } else {
+      const destination = destMatch.matched;
       const sourceMatches = await Promise.all(sourceNames.map((n) => matchLocationByName(companyId, n)));
       const matchedSources: { id: number; name: string }[] = [];
       const unresolvedSources: string[] = [];
@@ -142,8 +146,8 @@ If this is not this kind of quantity-target multi-source transfer request, respo
         else unresolvedSources.push(sourceNames[idx]);
       });
 
-      const usableSources = matchedSources.filter((s) => s.id !== destMatch.matched!.id);
-      const sameAsDestination = matchedSources.filter((s) => s.id === destMatch.matched!.id);
+      const usableSources = matchedSources.filter((s) => s.id !== destination.id);
+      const sameAsDestination = matchedSources.filter((s) => s.id === destination.id);
 
       if (matchedSources.length === 0) {
         stockTransferResponseOverride = `I couldn't find any of the source locations you mentioned (${sourceNames.join(", ")}). Please give the exact source location name(s).`;
@@ -172,7 +176,7 @@ If this is not this kind of quantity-target multi-source transfer request, respo
             destinationLocationId: d.destinationLocationId,
             destinationLocationName: d.destinationLocationName,
             notes: onlyDestinationStockGroups
-              ? `Auto-selected using stock groups already carried at ${destMatch.matched!.name}.`
+              ? `Auto-selected using stock groups already carried at ${destination.name}.`
               : undefined,
             optional,
             analysisSummary: ctx.shortfall

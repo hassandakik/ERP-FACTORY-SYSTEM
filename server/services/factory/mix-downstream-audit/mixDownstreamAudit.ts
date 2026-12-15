@@ -17,6 +17,7 @@ import type {
   Phase5MixBatchLine,
   Phase5DownstreamReconciliation,
 } from "./mixDownstreamAuditTypes";
+import { defined } from "@shared/defined";
 export type {
   DownstreamLineageClassification,
   Phase5MixBatchLine,
@@ -204,7 +205,13 @@ export async function getPhase5MixDownstreamReconciliation(companyId: number): P
       )
     ).rows;
     if (batches.length > 50000) throw new Error("Phase 5 mix reconciliation exceeded safe batch bound");
-    const report = summarizePhase5MixDownstream(companyId, batches, totals!, ledger!, sales!);
+    const report = summarizePhase5MixDownstream(
+      companyId,
+      batches,
+      defined(totals, "bale totals row"),
+      defined(ledger, "ledger state row"),
+      defined(sales, "sale links row")
+    );
     await client.query("COMMIT");
     open = false;
     return report;

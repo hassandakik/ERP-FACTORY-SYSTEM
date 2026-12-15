@@ -14,6 +14,7 @@ import { db } from "../../../db";
 import { TradingImportError } from "../container-trading-workbook/containerTradingWorkbook";
 import { classifyExistingPo, existingPoTransferScope } from "./existingPoReview";
 import { eligibleDestinations, withinTrustedPair } from "../getTradingSetup";
+import { defined } from "@shared/defined";
 
 const PAGE_SIZE = 100;
 
@@ -35,7 +36,9 @@ export async function listExistingPoReview(input: {
   if (destinationCompanyId !== undefined && !companies.some((company) => company.id === destinationCompanyId)) {
     throw new TradingImportError(403, "The requested ERP company is not authorized for Properties trading");
   }
-  const selected = companies.filter((company) => destinationCompanyId === undefined || company.id === destinationCompanyId);
+  const selected = companies.filter(
+    (company) => destinationCompanyId === undefined || company.id === destinationCompanyId
+  );
   const ids = selected.map((company) => company.id);
   const empty = { sourceCompanyId, companies, rows: [], nextAfterId: null };
   if (ids.length === 0) return empty;
@@ -111,10 +114,7 @@ export async function listExistingPoReview(input: {
       .from(purchaseOrders)
       .leftJoin(
         containers,
-        and(
-          eq(containers.id, purchaseOrders.containerId),
-          inArray(containers.companyId, [sourceCompanyId, ...ids])
-        )
+        and(eq(containers.id, purchaseOrders.containerId), inArray(containers.companyId, [sourceCompanyId, ...ids]))
       )
       .leftJoin(
         companyScopedSuppliers,
@@ -132,7 +132,10 @@ export async function listExistingPoReview(input: {
       .limit(PAGE_SIZE + 1);
 
     const rows = candidates.slice(0, PAGE_SIZE).map((row) => {
-      const company = selected.find((entry) => entry.id === row.companyId)!;
+      const company = defined(
+        selected.find((entry) => entry.id === row.companyId),
+        `selected company ${row.companyId}`
+      );
       const usesPropertiesSupplier = policies.some(
         (policy) => policy.destinationCompanyId === row.companyId && policy.destinationSupplierId === row.supplierId
       );

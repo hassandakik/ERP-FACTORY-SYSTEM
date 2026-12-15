@@ -98,12 +98,12 @@ function classify(row: LegacyRow, dated: FactoryFxRateOnDate | null, useFixedHis
       ? "approved-fixed"
       : own
         ? "line"
-        : datedRate
-          ? dated!.source === "manual"
+        : datedRate && dated
+          ? dated.source === "manual"
             ? "dated-manual"
             : "dated-auto"
           : null,
-    rateEffectiveDate: datedRate ? dated!.effectiveDate : null,
+    rateEffectiveDate: datedRate && dated ? dated.effectiveDate : null,
     target: targetOf(row),
     side,
     storedAmount: amount.toFixed(2),

@@ -171,8 +171,10 @@ export async function enforceIntercompanyConfigurationScope(req: Request, res: R
     return deny(req, res, "INTERCOMPANY_COMPANY_ID_INVALID", 400, "Invalid company ID");
   }
 
-  const sourceCompanyId = sourceCompanyInput.provided ? sourceCompanyInput.value! : link.sourceCompanyId;
-  const destCompanyId = destCompanyInput.provided ? destCompanyInput.value! : link.destCompanyId;
+  const sourceCompanyId =
+    sourceCompanyInput.provided && sourceCompanyInput.value != null ? sourceCompanyInput.value : link.sourceCompanyId;
+  const destCompanyId =
+    destCompanyInput.provided && destCompanyInput.value != null ? destCompanyInput.value : link.destCompanyId;
   if (!canManageIntercompanyPair(scope, sourceCompanyId, destCompanyId)) {
     return deny(req, res, "INTERCOMPANY_LINK_SCOPE_DENIED");
   }
@@ -187,8 +189,12 @@ export async function enforceIntercompanyConfigurationScope(req: Request, res: R
       return deny(req, res, "INTERCOMPANY_LEDGER_ID_INVALID", 400, "Invalid ledger account ID");
     }
 
-    const sourceLedgerAccountId = sourceLedgerInput.provided ? sourceLedgerInput.value! : link.sourceLedgerAccountId;
-    const destLedgerAccountId = destLedgerInput.provided ? destLedgerInput.value! : link.destLedgerAccountId;
+    const sourceLedgerAccountId =
+      sourceLedgerInput.provided && sourceLedgerInput.value != null
+        ? sourceLedgerInput.value
+        : link.sourceLedgerAccountId;
+    const destLedgerAccountId =
+      destLedgerInput.provided && destLedgerInput.value != null ? destLedgerInput.value : link.destLedgerAccountId;
     if (
       !(await ledgersBelongToPair({
         sourceCompanyId,

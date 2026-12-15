@@ -25,6 +25,7 @@ import { rewindMovementState } from "./rewindMovementState";
 import { resolveRewindInverseConflicts } from "./resolveRewindInverseConflicts";
 import { recordRewoundMovement } from "./recordRewoundMovement";
 import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
+import { defined } from "@shared/defined";
 
 /** Rewinds the immutable checkpoint through every durable movement to price legacy sales, tracking alternate branches. */
 export function rewindCheckpointToLegacySales({
@@ -155,7 +156,7 @@ export function rewindCheckpointToLegacySales({
         if (
           nextMovement &&
           isRecordedLiveRateObservation(nextMovement) &&
-          repairRate(nextMovement.unitCost!)
+          repairRate(defined(nextMovement.unitCost, "recorded unit cost"))
             .minus(recorded)
             .abs()
             .gt(UNRECORDED_REVALUATION_MIN_JUMP.plus(new Decimal(issuesBetween).times("0.01")))
@@ -167,10 +168,10 @@ export function rewindCheckpointToLegacySales({
             code: "UNRECORDED_REVALUATION_DETECTED",
             status: "warning",
             expected: recorded.toFixed(2),
-            actual: repairRate(nextMovement.unitCost!).toFixed(2),
+            actual: repairRate(defined(nextMovement.unitCost, "recorded unit cost")).toFixed(2),
             detail: `Locked live rate moved from ${recorded.toFixed(2)} (${movement.movementId}, ${
               movement.createdAt ?? movement.occurredAt
-            }) to ${repairRate(nextMovement.unitCost!).toFixed(2)} (${nextMovement.movementId}, ${
+            }) to ${repairRate(defined(nextMovement.unitCost, "recorded unit cost")).toFixed(2)} (${nextMovement.movementId}, ${
               nextMovement.createdAt ?? nextMovement.occurredAt
             }) with ${issuesBetween ? issuesBetween + " outbound movement(s)" : "no stock movement"} between them`,
           });
@@ -179,7 +180,7 @@ export function rewindCheckpointToLegacySales({
         const unresolvedSales = (targetLegacySaleMovementsByKey.get(key) ?? []).filter(
           (saleMovement) =>
             compareMovementMutationAscending(saleMovement, movement) < 0 &&
-            !forwardResetProvenSaleIds.has(saleMovement.sale!.salesItemId)
+            !forwardResetProvenSaleIds.has(defined(saleMovement.sale, "legacy sale").salesItemId)
         );
         rewindBoundaryReached.add(key);
         const costMemoryReset = costMemoryResetByKey.get(key);
@@ -199,7 +200,7 @@ export function rewindCheckpointToLegacySales({
             transition: unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET",
             transitionMovementId: unrecordedRevaluation
               ? (nextMovement?.movementId ?? movement.movementId)
-              : costMemoryReset!.movementId,
+              : defined(costMemoryReset, "cost memory reset").movementId,
           });
           checks.push({
             companyId,
@@ -210,7 +211,9 @@ export function rewindCheckpointToLegacySales({
             expected: recorded.toFixed(2),
             actual: inferred.toFixed(2),
             detail: `transition=${unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET"} at ${
-              unrecordedRevaluation ? (nextMovement?.movementId ?? movement.movementId) : costMemoryReset!.movementId
+              unrecordedRevaluation
+                ? (nextMovement?.movementId ?? movement.movementId)
+                : defined(costMemoryReset, "cost memory reset").movementId
             }; anchor=${movement.movementId} recorded live rate ${recorded.toFixed(2)}, checkpoint rewind inferred ${inferred.toFixed(2)}`,
           });
         } else if (unresolvedSales.length === 0) {
@@ -230,12 +233,12 @@ export function rewindCheckpointToLegacySales({
               companyId,
               locationId: saleMovement.locationId,
               stockItemId: saleMovement.stockItemId,
-              salesItemId: saleMovement.sale!.salesItemId,
+              salesItemId: defined(saleMovement.sale, "legacy sale").salesItemId,
               code: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
               status: "block",
               expected: recorded.toFixed(2),
               actual: inferred.toFixed(2),
-              detail: `Sales item ${saleMovement.sale!.salesItemId} predates canonical cost boundary ${movement.movementId}`,
+              detail: `Sales item ${defined(saleMovement.sale, "legacy sale").salesItemId} predates canonical cost boundary ${movement.movementId}`,
             });
           }
         }

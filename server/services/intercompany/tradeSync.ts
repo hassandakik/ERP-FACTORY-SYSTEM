@@ -229,22 +229,23 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
           });
           changed = true;
         }
-        let total: Decimal;
-        try {
-          total = lineTotal(edited.quantity, edited.rate);
-        } catch (e) {
-          rejectEdit(String(e), "IC_EDIT_INPUT", 422);
-        }
+        const total = ((): Decimal => {
+          try {
+            return lineTotal(edited.quantity, edited.rate);
+          } catch (e) {
+            return rejectEdit(String(e), "IC_EDIT_INPUT", 422);
+          }
+        })();
         const row = {
           sourceId: a.id,
           destId: c.id,
           quantity: String(edited.quantity),
           rate: cents(edited.rate).toFixed(2),
-          lineTotal: total!.toFixed(2),
+          lineTotal: total.toFixed(2),
           itemName: replacementName,
         };
         updates.push(row);
-        goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total!));
+        goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total));
         if (
           !new MoneyDecimal(String(a.quantity)).eq(new MoneyDecimal(row.quantity)) ||
           cents(a.rate).toFixed(2) !== row.rate ||

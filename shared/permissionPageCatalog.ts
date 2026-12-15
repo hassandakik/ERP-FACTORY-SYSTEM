@@ -171,8 +171,8 @@ export function matchPagePattern(pattern: string, location: string): Record<stri
   if (want.length !== have.length) return null;
   const params: Record<string, string> = {};
   for (let index = 0; index < want.length; index += 1) {
-    const segment = want[index]!;
-    const actual = have[index]!;
+    const segment = want[index];
+    const actual = have[index];
     if (segment.startsWith(":")) {
       if (!actual) return null;
       params[segment.slice(1)] = actual;

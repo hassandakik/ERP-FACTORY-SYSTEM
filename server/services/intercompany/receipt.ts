@@ -31,6 +31,7 @@ import {
 } from "./loadReceivableLinkedTrade";
 export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 import { planLinkedTradeReceipt } from "./planLinkedTradeReceipt";
+import { defined } from "@shared/defined";
 export { exactDestinationReceiptPlan, type Phase5ReceivedStockLine } from "./planLinkedTradeReceipt";
 
 export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
@@ -111,7 +112,7 @@ export async function applyLinkedTradeReceiptTx(
           lines: [
             { ledgerAccountId: account.id, debit: value, narration: "Confirmed inventory received" },
             {
-              ledgerAccountId: data.policy.destinationGitAccountId!,
+              ledgerAccountId: defined(data.policy.destinationGitAccountId, "policy destinationGitAccountId"),
               credit: value,
               narration: "Release same goods from GIT",
             },
@@ -128,7 +129,7 @@ export async function applyLinkedTradeReceiptTx(
       destinationCompanyId: data.trade.destinationCompanyId,
       locationId: input.locationId,
       inventoryAccountId: account.id,
-      gitAccountId: data.policy.destinationGitAccountId!,
+      gitAccountId: defined(data.policy.destinationGitAccountId, "policy destinationGitAccountId"),
       receiptVoucherId: voucher?.voucher.id ?? null,
       accountingBasis,
       requestKey: input.requestKey,

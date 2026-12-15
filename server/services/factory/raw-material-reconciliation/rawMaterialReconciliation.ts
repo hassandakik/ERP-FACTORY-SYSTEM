@@ -107,18 +107,15 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
   const supplierCompanyById = new Map<number, number>(allSuppliersEverywhere.map((s) => [s.id, s.companyId]));
 
   for (const c of allContainersById.values()) {
-    if (
-      c.supplierId &&
-      supplierCompanyById.has(c.supplierId) &&
-      supplierCompanyById.get(c.supplierId) !== c.companyId
-    ) {
+    const supplierCompanyId = c.supplierId ? supplierCompanyById.get(c.supplierId) : undefined;
+    if (supplierCompanyId !== undefined && supplierCompanyId !== c.companyId) {
       crossCompanyContamination.push({
         table: "factory_containers",
         rowId: c.id,
         rowCompanyId: c.companyId,
         referencedEntity: `supplier #${c.supplierId}`,
-        referencedCompanyId: supplierCompanyById.get(c.supplierId)!,
-        detail: `Container ${c.containerNumber} (company ${c.companyId}) references supplier #${c.supplierId} which belongs to company ${supplierCompanyById.get(c.supplierId)}`,
+        referencedCompanyId: supplierCompanyId,
+        detail: `Container ${c.containerNumber} (company ${c.companyId}) references supplier #${c.supplierId} which belongs to company ${supplierCompanyId}`,
       });
     }
   }

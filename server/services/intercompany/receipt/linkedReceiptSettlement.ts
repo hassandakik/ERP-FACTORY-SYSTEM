@@ -6,6 +6,7 @@ import { systemAccountIdsTx } from "../../accounting/perpetualInventory/linkedJo
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { cents } from "../payment-core/tradeRevisionMath";
 import { rejectEdit } from "../tradeSync";
+import { defined } from "@shared/defined";
 
 type SettlementLine = {
   stockItemId: number;
@@ -62,11 +63,20 @@ export async function postLinkedReceiptSettlementTx(
       source: { type: "ic-linked-receipt-stock-settlement", id: input.tradeId },
       actor: { userId: input.actorUserId, reason: input.reason },
       lines: [
-        { ledgerAccountId: cogsAccountId!, ...(variance.gt(0) ? { debit: amount } : { credit: amount }), narration },
-        { ledgerAccountId: input.inventoryAccountId, ...(variance.gt(0) ? { credit: amount } : { debit: amount }), narration },
+        {
+          ledgerAccountId: defined(cogsAccountId, "COGS system account"),
+          ...(variance.gt(0) ? { debit: amount } : { credit: amount }),
+          narration,
+        },
+        {
+          ledgerAccountId: input.inventoryAccountId,
+          ...(variance.gt(0) ? { credit: amount } : { debit: amount }),
+          narration,
+        },
       ],
     });
-    if (posted.replayed) rejectEdit("Stock settlement journal already exists without matching receipt", "IC_RECEIPT_REPLAY");
+    if (posted.replayed)
+      rejectEdit("Stock settlement journal already exists without matching receipt", "IC_RECEIPT_REPLAY");
     voucherId = posted.voucher.id;
   }
   // Linked receipts have no legacy container_offload_items rows. Store their

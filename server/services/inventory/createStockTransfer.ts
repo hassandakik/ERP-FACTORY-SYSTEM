@@ -139,6 +139,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
   // so the header always equals the lines it carries.
   let totalAmount = new MoneyDecimal(0);
   const transferItems = [];
+  const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
 
   for (const item of normalizedMovementItems) {
     const quantity = toMoney(item.quantity);
@@ -161,6 +162,12 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       .returning();
 
     transferItems.push(insertedItem);
+    inventoryItems.push({
+      sourceLocationId: item.sourceLocationId,
+      stockItemId: insertedItem.stockItemId,
+      quantity: insertedItem.quantity,
+      rate: insertedItem.rate,
+    });
   }
 
   if (!optional) {
@@ -169,12 +176,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       transferId: transfer.id,
       sourceVoucherId: newVoucher.id,
       destinationLocationId: Number(destinationLocationId),
-      items: transferItems.map((item) => ({
-        sourceLocationId: item.sourceLocationId!,
-        stockItemId: item.stockItemId,
-        quantity: item.quantity,
-        rate: item.rate,
-      })),
+      items: inventoryItems,
       allowNegativeInventory: allowNegativeInventory !== false,
     });
   }

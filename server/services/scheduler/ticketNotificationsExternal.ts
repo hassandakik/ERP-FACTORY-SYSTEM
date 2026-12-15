@@ -6,6 +6,7 @@ import { sendWhatsAppTextToChatId } from "../whatsappService";
 import { ticketEventCopy, ticketDestinationUrl } from "./ticketNotificationPolicy";
 import { sendTicketEmail } from "./ticketNotificationsChannels";
 import type { Delivery } from "./ticketNotificationsTypes";
+import { defined } from "@shared/defined";
 
 /** Sends one claimed email or WhatsApp delivery; claimDelivery is the runner's claim step. */
 export async function deliverExternal(
@@ -20,9 +21,12 @@ export async function deliverExternal(
   const deepLink = ticketDestinationUrl(process.env.TICKET_APP_BASE_URL, d.source_mode, d.ticket_id);
   const message = deepLink ? `${copy.message}\n${deepLink}` : copy.message;
   try {
-    if (channel === "email") await sendTicketEmail(d.email!, copy.title, message);
+    if (channel === "email") await sendTicketEmail(defined(d.email, "recipient email"), copy.title, message);
     else {
-      const { success, error } = await sendWhatsAppTextToChatId(d.whatsapp_chat_id!, message);
+      const { success, error } = await sendWhatsAppTextToChatId(
+        defined(d.whatsapp_chat_id, "recipient WhatsApp chat"),
+        message
+      );
       if (!success) throw new Error(error || "WhatsApp provider rejected the message");
     }
     await pool.query(

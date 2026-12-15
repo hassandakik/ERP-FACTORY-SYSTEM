@@ -47,14 +47,18 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
     const byWorker = new Map<string, BaleDetail[]>();
     for (const b of allBales) {
       const w = b.workerName || "Unassigned";
-      if (!byWorker.has(w)) byWorker.set(w, []);
-      byWorker.get(w)!.push(b);
+      let list = byWorker.get(w);
+      if (!list) {
+        list = [];
+        byWorker.set(w, list);
+      }
+      list.push(b);
     }
     const sortedWorkers = Array.from(byWorker.keys()).sort((a, b) => a.localeCompare(b, "ar"));
 
     const summaryRows = sortedWorkers
       .map((w) => {
-        const bales = byWorker.get(w)!;
+        const bales = byWorker.get(w) ?? [];
         return {
           worker: w,
           count: bales.length,
@@ -181,7 +185,9 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
 
     // ── Detail rows ───────────────────────────────────────────────────────────
     for (const worker of sortedWorkers) {
-      const bales = byWorker.get(worker)!.sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
+      const bales = (byWorker.get(worker) ?? []).sort((a, b) =>
+        (a.productName || "").localeCompare(b.productName || "")
+      );
       const workerBaleCount = bales.length;
       const workerTotalKg = bales.reduce((s, b) => plusMoney(s, b.weightKg), 0);
 

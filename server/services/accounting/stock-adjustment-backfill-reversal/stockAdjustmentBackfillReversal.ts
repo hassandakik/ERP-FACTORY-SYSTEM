@@ -63,6 +63,7 @@ import {
   type BackfillReversalOptions,
   type BackfillReversalPlan,
 } from "./deriveBackfillReversalPlanBody";
+import { defined } from "@shared/defined";
 export {
   BACKFILL_REVERSAL_OFFSET_CODES,
   BACKFILL_REVERSAL_MIN_REASON,
@@ -131,7 +132,7 @@ export function applyStockAdjustmentBackfillReversal(
     if (plan.blockers.length) throw new BackfillReversalRefusal(plan.blockers[0]);
 
     const accounts = await systemAccountIdsTx(tx, companyId, [plan.offsetAccount.code]);
-    const offsetAccountId = accounts.get(plan.offsetAccount.code)!;
+    const offsetAccountId = defined(accounts.get(plan.offsetAccount.code), `${plan.offsetAccount.code} system account`);
     const reversals: { voucherId: number; reversalVoucherId: number }[] = [];
     for (const voucher of plan.vouchers) {
       const narration = `Reversal of stock adjustment backfill - ${voucher.voucherNumber}`;

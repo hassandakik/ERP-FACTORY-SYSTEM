@@ -19,6 +19,7 @@ import {
   type BaleRecostPlan,
 } from "./baleRecostTypes";
 import { planBaleRecostTx } from "./planBaleRecostTx";
+import { defined } from "@shared/defined";
 export {
   BaleRecostRefusal,
   FACTORY_BALE_RECOST_MOVED_MESSAGE,
@@ -137,14 +138,18 @@ export async function applyBaleRecost(
         description: ["Factory bale re-cost", number].join(" - "),
         identity: { sourceType: "factory-bale-recost", sourceId: run.id },
         lines: [
-          { ledgerAccountId: accounts.get("FACTORY_WIP")!, ...side(wip), narration: "Open mixes re-costed in USD" },
           {
-            ledgerAccountId: accounts.get("FACTORY_FINISHED_GOODS")!,
+            ledgerAccountId: defined(accounts.get("FACTORY_WIP"), "FACTORY_WIP system account"),
+            ...side(wip),
+            narration: "Open mixes re-costed in USD",
+          },
+          {
+            ledgerAccountId: defined(accounts.get("FACTORY_FINISHED_GOODS"), "FACTORY_FINISHED_GOODS system account"),
             ...side(finished),
             narration: "Unsold bales re-costed in USD",
           },
           {
-            ledgerAccountId: accounts.get("FACTORY_REVALUATION")!,
+            ledgerAccountId: defined(accounts.get("FACTORY_REVALUATION"), "FACTORY_REVALUATION system account"),
             ...side(total.negated()),
             narration: "Factory stock revaluation: reviewed bale re-cost",
           },

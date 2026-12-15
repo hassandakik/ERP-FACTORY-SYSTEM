@@ -11,6 +11,7 @@ import {
   type ProtectedAssetRecord,
 } from "./protectedAssetAccessPolicy";
 import { AuthorizationDeniedError, type AuthorizationActor } from "./authorizationPolicy";
+import { defined } from "@shared/defined";
 
 interface ContainerDocumentAsset extends ProtectedAssetRecord {
   fileData: string | null;
@@ -103,7 +104,7 @@ export function createContainerDocumentDownloadHandler(db: Pick<Database, "selec
       const asset = decision.asset as ContainerDocumentAsset;
       const safeFileName = decision.safeFileName ?? "download";
       const mimeType = asset.mimeType || "application/octet-stream";
-      const diskPath = path.join(process.cwd(), "uploads", asset.storageKey!);
+      const diskPath = path.join(process.cwd(), "uploads", defined(asset.storageKey, "container document storage key"));
 
       res.setHeader("Content-Type", mimeType);
       res.setHeader("Content-Disposition", attachmentContentDisposition(safeFileName));

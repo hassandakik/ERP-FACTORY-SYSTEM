@@ -133,7 +133,10 @@ function purchasesAccountOf(entries: PurchaseEntry[], supplierId: number) {
     new Set(purchaseDebits.map((e) => e.ledgerAccountId)).size !== 1
   )
     sourceRefuse("The original purchase voucher is not a verified Purchases and supplier pair.");
-  return purchaseDebits[0].ledgerAccountId!;
+  const purchasesAccountId = purchaseDebits[0].ledgerAccountId;
+  if (purchasesAccountId == null)
+    sourceRefuse("The original purchase voucher is not a verified Purchases and supplier pair.");
+  return purchasesAccountId;
 }
 
 /** The original purchase voucher must be a verified Purchases debit and supplier

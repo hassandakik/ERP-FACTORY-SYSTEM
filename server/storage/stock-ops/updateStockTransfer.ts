@@ -21,6 +21,7 @@ import {
   reverseTransferLegExactTx,
 } from "../../services/inventory/conservedStockTransfer";
 import { assertNoBaleMirrorMovementTx } from "../../services/accounting/perpetualInventory/cutoverRefusal";
+import { defined } from "@shared/defined";
 
 export const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -89,6 +90,10 @@ export async function updateStockTransfer(
         const totalAmount = lineValueMoved({ valueMoved: oldItem.valueMoved, total: oldItem.totalAmount });
         const rate = quantity.gt(0) ? totalAmount.dividedBy(quantity) : toInventoryDecimal(oldItem.rate);
         const sourceLocationId = oldItem.sourceLocationId || existingTransfer.sourceLocationId;
+        const existingDestinationLocationId = defined(
+          existingTransfer.destinationLocationId,
+          "existing transfer destination location"
+        );
         if (!sourceLocationId) {
           throw Object.assign(new Error(), {
             code: "STOCK_TRANSFER_SOURCE_LOCATION_MISSING",
@@ -103,7 +108,7 @@ export async function updateStockTransfer(
         const reversed = await reverseTransferLegExactTx(tx, {
           companyId: voucher.companyId,
           sourceLocationId,
-          destinationLocationId: existingTransfer.destinationLocationId!,
+          destinationLocationId: existingDestinationLocationId,
           stockItemId: oldItem.stockItemId,
           quantity,
           value: totalAmount,
@@ -121,7 +126,7 @@ export async function updateStockTransfer(
               kind: "transfer",
               quantity: inventoryQuantity(quantity),
               unitCost: inventoryUnitCost(rate),
-              fromLocationId: existingTransfer.destinationLocationId!,
+              fromLocationId: existingDestinationLocationId,
               toLocationId: sourceLocationId,
               occurredAt: new Date().toISOString(),
               source: {

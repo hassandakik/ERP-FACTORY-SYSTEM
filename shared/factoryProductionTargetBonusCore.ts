@@ -120,9 +120,10 @@ function groupBales(
 
   for (const worker of workers) {
     if (linkedWorkers.has(worker.workerId)) continue;
-    const valid = validBales(worker.producedBales);
+    const producedBales = worker.producedBales;
+    const valid = validBales(producedBales);
     if (!valid) warnings.push("INVALID_PRODUCTION");
-    const credited = valid ? worker.producedBales! : 0;
+    const credited = valid ? producedBales : 0;
     produced += credited;
     shares.set(worker.workerId, {
       credited,
@@ -158,9 +159,10 @@ export function calculateProductionTargetBonusDay(
     const extra =
       validBales(worker.targetBales) && worker.targetBales > 0 ? Math.max(0, credited - worker.targetBales) : 0;
     const blocking = issues.some((issue) => issue !== "ODD_LINKED_BALES");
-    const bonusUsd = blocking
-      ? "0.00"
-      : new Decimal(rate!.ratePerExtraBale).times(extra).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+    const bonusUsd =
+      blocking || !rate
+        ? "0.00"
+        : new Decimal(rate.ratePerExtraBale).times(extra).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 
     return {
       date: day.date,

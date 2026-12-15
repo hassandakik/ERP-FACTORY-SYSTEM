@@ -13,12 +13,17 @@ import {
   isRecordedLiveRateObservation,
 } from "./historicalSalesCostRepairEngineReplay";
 import { reverseHistoricalSalesRepairMovement } from "./historicalSalesCostRepairEngineReverse";
-import { RewindAlternate, legacyInverseNotUniqueBlock, traceState } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  RewindAlternate,
+  legacyInverseNotUniqueBlock,
+  traceState,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movementKey } from "./historicalSalesCostRepairEvidence";
 import { historicalInventoryStatesEqual } from "./historicalSalesCostRepairRecovery";
 import type { HistoricalSalesRepairMovement } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import type { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
 import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
+import { defined } from "@shared/defined";
 
 export function rewindMovementState({
   movement,
@@ -140,7 +145,7 @@ export function rewindMovementState({
     let surviving = next;
     let promotedBy: string | null = null;
     if (isRecordedLiveRateObservation(movement)) {
-      const recorded = repairRate(movement.unitCost!);
+      const recorded = repairRate(defined(movement.unitCost, "recorded unit cost"));
       surviving = next.filter((alternate) => repairRate(alternate.state.averageRate).eq(recorded));
       const primaryAgrees = reversed.reversible && repairRate(reversed.stateBefore.averageRate).eq(recorded);
       if (!primaryAgrees && surviving.length > 0) promotedBy = "recorded live rate " + recorded.toFixed(2);
@@ -148,7 +153,7 @@ export function rewindMovementState({
       promotedBy = "exact inverse";
     }
     if (promotedBy) {
-      const promoted = surviving.shift()!;
+      const promoted = defined(surviving.shift(), "surviving alternate");
       reversed = { reversible: true, stateBefore: promoted.state };
       const promotedHistory = new Map(promoted.history);
       if (movement.sale) promotedHistory.delete(movement.sale.salesItemId);
@@ -185,6 +190,7 @@ export function rewindMovementState({
     }
     finishedAlternates.set(key, finished);
   }
+  const alternateCount = rewindAlternates.get(key)?.length ?? 0;
   traceRewind(
     key,
     [
@@ -199,7 +205,7 @@ export function rewindMovementState({
         ? "before=" + traceState(reversed.stateBefore) + (reversed.recovery ? " via " + reversed.recovery : "")
         : "IRREVERSIBLE " + reversed.reason,
       movement.sale ? "sale=" + movement.sale.salesItemId : "",
-      (rewindAlternates.get(key)?.length ?? 0) > 0 ? "alts=" + rewindAlternates.get(key)!.length : "",
+      alternateCount > 0 ? "alts=" + alternateCount : "",
     ]
       .filter(Boolean)
       .join(" ")

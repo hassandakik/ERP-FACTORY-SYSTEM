@@ -16,6 +16,7 @@ import { resolveParentCompanyId } from "../../../routes/helpers/supplierBalanceH
 import { toMoney } from "../../../lib/money";
 import { amountOf, plus, minus, times, EPS } from "./rawMaterialReconciliationHelpers";
 import type { KgSummary, SupplierCurrencyExposureRow, UnresolvedFxRow } from "./rawMaterialReconciliation";
+import { defined } from "@shared/defined";
 
 export async function rawMaterialReconciliationStep({ companyId }: { companyId: number }) {
   // ── 1. Received / used / reserved / free kg, negative stock ──────────────
@@ -90,14 +91,15 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
   const exposureBySupplier = new Map<number, SupplierCurrencyExposureRow>();
   function bumpExposure(supplierId: number | null, currencyCode: string, nativeAmount: number, resolved: boolean) {
     if (!supplierId) return;
-    if (!exposureBySupplier.has(supplierId)) {
-      exposureBySupplier.set(supplierId, {
+    let row = exposureBySupplier.get(supplierId);
+    if (!row) {
+      row = {
         supplierId,
         supplierName: supplierNameById.get(supplierId) || "Unknown Supplier",
         byCurrency: {},
-      });
+      };
+      exposureBySupplier.set(supplierId, row);
     }
-    const row = exposureBySupplier.get(supplierId)!;
     if (!row.byCurrency[currencyCode]) {
       row.byCurrency[currencyCode] = { resolvedNative: 0, unresolvedNative: 0, unresolvedCount: 0 };
     }
@@ -138,7 +140,7 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
     const supplierId = oc.supplierId ?? container?.supplierId ?? null;
     // The currency_code <> 'USD' filter above also excludes NULL currencies,
     // so every row here carries a currency code.
-    bumpExposure(supplierId, oc.currencyCode!, amountOf(oc.amount), looksSet);
+    bumpExposure(supplierId, defined(oc.currencyCode, "non-USD charge currency"), amountOf(oc.amount), looksSet);
   }
 
   const nonUsdCommissions = await db
@@ -172,16 +174,18 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
     }
   >();
   function getBalanceAcc(supplierId: number) {
-    if (!balanceBySupplier.has(supplierId)) {
-      balanceBySupplier.set(supplierId, {
+    let acc = balanceBySupplier.get(supplierId);
+    if (!acc) {
+      acc = {
         grossNative: new Map(),
         paymentsNative: new Map(),
         usdGrossResolved: 0,
         usdPayments: 0,
         hasUnresolvedFx: false,
-      });
+      };
+      balanceBySupplier.set(supplierId, acc);
     }
-    return balanceBySupplier.get(supplierId)!;
+    return acc;
   }
   function addGross(supplierId: number | null, cc: string, nativeAmount: number, usdAmount: number | null) {
     if (!supplierId || !nativeAmount) return;

@@ -5,6 +5,7 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getOrCreateInventoryControlAccount } from "../inventoryControlAccount";
 import { type LinkedJournalLine, systemAccountIdsTx } from "./linkedJournal";
 import type { OffloadRow } from "./stockReceiptsSyncPurchaseOrderGitTxTypes";
+import { defined } from "@shared/defined";
 
 export const zero = () => new MoneyDecimal(0);
 
@@ -74,16 +75,20 @@ export async function stockInOffloadLinesTx(
       lines: [
         signed(inventoryAccountId, inventoryValue, "Stock received at landed cost"),
         signed(
-          accounts.get("COGS")!,
+          defined(accounts.get("COGS"), "COGS system account"),
           cogsValue,
           "Landed cost of stock already sold (shortage settled, charge re-priced)"
         ),
-        signed(accounts.get("GOODS_IN_TRANSIT")!, transit.negated(), "Goods in transit received"),
+        signed(
+          defined(accounts.get("GOODS_IN_TRANSIT"), "GOODS_IN_TRANSIT system account"),
+          transit.negated(),
+          "Goods in transit received"
+        ),
         ...[...ownCharges.entries()].map(([ledgerAccountId, amount]) =>
           signed(ledgerAccountId, amount.negated(), "Offload charge capitalised into stock")
         ),
         signed(
-          accounts.get("PURCHASES")!,
+          defined(accounts.get("PURCHASES"), "PURCHASES system account"),
           residual.negated(),
           "Difference between purchase cost and landed stock value"
         ),

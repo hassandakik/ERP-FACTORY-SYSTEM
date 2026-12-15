@@ -30,7 +30,8 @@ import {
 } from "../security/companyRequestRuntimeContext";
 import { cents, fullPoCost, requireCostEqual } from "./payment-core/tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
-import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./payment-core/historicalOtwProvenance";
+import { isHistoricalOtwTradeTx, verifyHistoricalOtwManifestTx } from "./payment-core/historicalOtwProvenance";
+import { defined } from "@shared/defined";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -53,7 +54,13 @@ const REQUEST_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export type EditIdentity = { initiatingCompanyId: number; actorUserId: string; actorRole: string };
 
-export type LinkedLineEdit = { lineLinkId: number; quantity: string; rate: string; itemName: string; replacementStockItemId?: number };
+export type LinkedLineEdit = {
+  lineLinkId: number;
+  quantity: string;
+  rate: string;
+  itemName: string;
+  replacementStockItemId?: number;
+};
 
 export type LinkedTradeEditInput = {
   tradeId: number;
@@ -80,7 +87,7 @@ export type TradeData = {
   imported: typeof intercompanyImportBatchContainers.$inferSelect;
   received: typeof intercompanyDestinationReceipts.$inferSelect | null;
   originKind: "excel" | "historical-po";
-  historicalReceiptBasis?: {mode:"git"|"historical-periodic";accountId:number|null};
+  historicalReceiptBasis?: { mode: "git" | "historical-periodic"; accountId: number | null };
 };
 
 export const postingDay = (value: string) => {
@@ -141,12 +148,20 @@ export async function withTradeScope<T>(identity: EditIdentity, affected: readon
     : run();
 }
 
-export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = true, historicalReceiptRehearsal = false): Promise<TradeData> {
+export async function loadTradeTx(
+  tx: DbTransaction,
+  tradeId: number,
+  lock = true,
+  historicalReceiptRehearsal = false
+): Promise<TradeData> {
   const query = tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id, tradeId));
   const [trade] = lock ? await query.for("update") : await query;
   if (!trade || trade.state !== "active" || !trade.destinationPoId) rejectEdit("Trade is not active");
   const [[physical], [policy], sourceLinks, [dest], links, [imported], [received]] = await Promise.all([
-    tx.select({ ...getTableColumns(containers), deletedAt: sql<string | null>`to_jsonb(${containers})->>'deleted_at'` }).from(containers).where(eq(containers.id, trade.physicalContainerId)),
+    tx
+      .select({ ...getTableColumns(containers), deletedAt: sql<string | null>`to_jsonb(${containers})->>'deleted_at'` })
+      .from(containers)
+      .where(eq(containers.id, trade.physicalContainerId)),
     tx
       .select()
       .from(intercompanyRelationshipPolicies)
@@ -155,22 +170,49 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     tx.select().from(purchaseOrders).where(eq(purchaseOrders.id, trade.destinationPoId)),
     tx.select().from(intercompanyTradeLineLinks).where(eq(intercompanyTradeLineLinks.tradeId, trade.id)),
     tx.select().from(intercompanyImportBatchContainers).where(eq(intercompanyImportBatchContainers.tradeId, trade.id)),
-    tx.select().from(intercompanyDestinationReceipts).where(and(eq(intercompanyDestinationReceipts.tradeId, trade.id), activeLinkedReceipt())),
+    tx
+      .select()
+      .from(intercompanyDestinationReceipts)
+      .where(and(eq(intercompanyDestinationReceipts.tradeId, trade.id), activeLinkedReceipt())),
   ]);
   if (!physical || !policy || !dest || !imported || !sourceLinks.length) rejectEdit("Trade documents are incomplete");
-  const [batch] = await tx.select().from(intercompanyImportBatches).where(eq(intercompanyImportBatches.id, imported.batchId));
+  const [batch] = await tx
+    .select()
+    .from(intercompanyImportBatches)
+    .where(eq(intercompanyImportBatches.id, imported.batchId));
   if (!batch) rejectEdit("Trade provenance is missing");
-  let historicalReceiptBasis:TradeData["historicalReceiptBasis"];
+  let historicalReceiptBasis: TradeData["historicalReceiptBasis"];
   if (batch.originKind === "historical-po") {
-    if (links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId)) rejectEdit("Historical PO line provenance is inconsistent");
+    if (links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId))
+      rejectEdit("Historical PO line provenance is inconsistent");
     // The original supplier liability was transferred through a migration
     // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
     // paths must not assume a pristine workbook import.
-    if (lock&&(!historicalReceiptRehearsal||(process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,trade.id)))) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
-    historicalReceiptBasis=await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
-      sourcePoId:trade.originalSupplierPoId!,destinationPoId:dest.id,manifestDigest:batch.fileSha256,
-      landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId),policy,destinationPurchaseVoucherId:dest.voucherId});
-  } else if (batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)) {
+    if (
+      lock &&
+      (!historicalReceiptRehearsal ||
+        (process.env.NODE_ENV !== "test" && !hasCommittedHistoricalLifecycleAuthority(tx, trade.id)))
+    )
+      rejectEdit(
+        "Historical PO conversion requires its dedicated lifecycle reconciliation",
+        "IC_HISTORICAL_LIFECYCLE_HELD"
+      );
+    historicalReceiptBasis = await verifyHistoricalOtwManifestTx(tx, {
+      tradeId: trade.id,
+      containerId: physical.id,
+      sourceCompanyId: trade.sourceCompanyId,
+      sourcePoId: defined(trade.originalSupplierPoId, "original supplier PO"),
+      destinationPoId: dest.id,
+      manifestDigest: batch.fileSha256,
+      landedCost: imported.confirmedLandedCost,
+      lineIds: links.map((l) => l.destinationLineId),
+      policy,
+      destinationPurchaseVoucherId: dest.voucherId,
+    });
+  } else if (
+    batch.originKind !== "excel" ||
+    links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)
+  ) {
     rejectEdit("Trade line provenance is inconsistent");
   }
   if (
@@ -226,7 +268,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     imported,
     received: received ?? null,
     originKind: batch.originKind === "historical-po" ? "historical-po" : "excel",
-    ...(historicalReceiptBasis?{historicalReceiptBasis}:{}),
+    ...(historicalReceiptBasis ? { historicalReceiptBasis } : {}),
   };
 }
 

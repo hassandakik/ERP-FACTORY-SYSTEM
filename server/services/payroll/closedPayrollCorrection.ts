@@ -30,6 +30,7 @@ import {
   verifyOriginalPayrollJournalTx,
   buildPayrollCorrectionLines,
 } from "./closedPayrollCorrectionEvidence";
+import { defined } from "@shared/defined";
 type Item = typeof erpPayrollRunItems.$inferSelect;
 type Run = typeof erpPayrollRuns.$inferSelect;
 type Money = ReturnType<typeof toMoney>;
@@ -110,7 +111,10 @@ function readRequestedItems(items: CorrectionItemInput[], old: Item[]) {
   return requested;
 }
 const originalItemOf = (ctx: ItemCorrectionContext, i: Item) =>
-  ctx.original.find((o) => o.employeeId === i.employeeId)!;
+  defined(
+    ctx.original.find((o) => o.employeeId === i.employeeId),
+    `original payroll item for employee ${i.employeeId}`
+  );
 async function reviewWorkerDeductionChangeTx(ctx: ItemCorrectionContext, i: Item, previous: Money, worker: Money) {
   const originalItem = originalItemOf(ctx, i);
   const rows = await ctx.tx
@@ -302,7 +306,14 @@ export async function correctClosedPayrollTx(
     advanceDeductionEvidence: [],
   };
   const next: Item[] = [];
-  for (const i of old) next.push(await correctPayrollItemTx(ctx, i, requested.get(i.employeeId)!));
+  for (const i of old)
+    next.push(
+      await correctPayrollItemTx(
+        ctx,
+        i,
+        defined(requested.get(i.employeeId), `corrected salary for employee ${i.employeeId}`)
+      )
+    );
   const groupIds = await verifyOriginalPayrollJournalTx(tx, companyId, original, entries, run);
   const { lines, oldTotal, newTotal } = buildPayrollCorrectionLines({
     runId,

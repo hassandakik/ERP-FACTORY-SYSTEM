@@ -1,5 +1,6 @@
 import { HttpError } from "./httpError";
 import type { UploadedCell, UploadedWorkbook } from "./uploadedWorkbook";
+import { defined } from "@shared/defined";
 
 /**
  * Reads an uploaded CSV into the same sheet shape as an .xlsx upload, giving the
@@ -63,7 +64,7 @@ function utcDate(y: number, m: number, d: number, hh = 0, mm = 0, ss = 0): Date 
 }
 
 function parseDate(text: string): Date | undefined {
-  const time = /^(.*?)(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text)!;
+  const time = defined(/^(.*?)(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text), "date/time match");
   const [hh, mm, ss] = [Number(time[2] ?? 0), Number(time[3] ?? 0), Number(time[4] ?? 0)];
   const day = time[1];
   let match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(day);

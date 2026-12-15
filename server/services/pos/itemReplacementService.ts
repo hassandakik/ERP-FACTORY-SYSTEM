@@ -6,6 +6,7 @@ import { applyPosSaleUpdateTx } from "./edit/updateSaleService";
 import { fetchSpEditAccountingContext } from "./edit/posEditSaleHelpers";
 import { logAudit } from "../../routes/helpers/auditHelpers";
 import { buildPosReplacementSaleItems, type PosItemReplacementInput } from "./itemReplacementPlan";
+import { defined } from "@shared/defined";
 
 export type { PosItemReplacementInput } from "./itemReplacementPlan";
 
@@ -171,7 +172,7 @@ export async function applyPosItemReplacements(
         if (!Number.isFinite(replacement.quantity) || replacement.quantity <= 0) {
           throw new PosReplacementAbort(400, { message: "Replacement quantity must be greater than zero" });
         }
-        const sourceRow = saleRowById.get(replacement.saleItemId)!;
+        const sourceRow = defined(saleRowById.get(replacement.saleItemId), `sale item ${replacement.saleItemId}`);
         if (sourceRow.saleItem.stockItemId === replacement.replacementStockItemId) {
           throw new PosReplacementAbort(400, { message: "Replacement item must be different from the original item" });
         }
@@ -181,7 +182,9 @@ export async function applyPosItemReplacements(
       }
 
       for (const [saleItemId, rows] of replacementsBySaleItem) {
-        const originalQty = toInventoryDecimal(saleRowById.get(saleItemId)!.saleItem.quantity);
+        const originalQty = toInventoryDecimal(
+          defined(saleRowById.get(saleItemId), `sale item ${saleItemId}`).saleItem.quantity
+        );
         const totalReplaceQty = rows.reduce(
           (sum, row) => sum.plus(toInventoryDecimal(row.quantity)),
           toInventoryDecimal(0)
@@ -248,7 +251,8 @@ export async function applyPosItemReplacements(
           .filter((row) => saleRowById.get(row.saleItemId)?.voucherId === voucherId)
           .map((row) => ({
             saleItemId: row.saleItemId,
-            fromStockItemId: saleRowById.get(row.saleItemId)!.saleItem.stockItemId,
+            fromStockItemId: defined(saleRowById.get(row.saleItemId), `sale item ${row.saleItemId}`).saleItem
+              .stockItemId,
             toStockItemId: row.replacementStockItemId,
             quantity: row.quantity,
           }));

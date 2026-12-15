@@ -18,6 +18,7 @@ import {
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
 import { hasSharedChargeGrant, type SharedChargeEntry } from "./previewSharedChargeAllocation";
+import { defined } from "@shared/defined";
 
 export type ReviseSharedChargeInput = {
   invoiceId: number;
@@ -105,7 +106,10 @@ export async function sharedInvoiceDetail(invoiceId: number, identity: EditIdent
         evidenceReference: invoice.evidenceReference,
         version: invoice.version,
         allocations: entries.map((e) => {
-          const trade = trades.find((t) => t.id === e.tradeId)!;
+          const trade = defined(
+            trades.find((t) => t.id === e.tradeId),
+            `allocated trade ${e.tradeId}`
+          );
           return {
             tradeId: e.tradeId,
             amount: e.amount,

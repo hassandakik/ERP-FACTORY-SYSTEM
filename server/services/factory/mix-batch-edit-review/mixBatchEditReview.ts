@@ -20,6 +20,7 @@ import { getStableSupplierCost } from "../rawStockStableCost";
 import { supplierLockedUsdRate } from "../bale-cost-basis/baleCostBasis";
 import { mixEditReviewHash, type MixEditSelection } from "../mixBatchEditRequest";
 import { diffMixSourceEdit, type MixBatchForSourceReview, type MixSourceForReview } from "./diffMixSourceEdit";
+import { defined } from "@shared/defined";
 export type { MixBatchForSourceReview, MixSourceForReview } from "./diffMixSourceEdit";
 
 export interface MixSourceEditReview {
@@ -107,10 +108,17 @@ export async function prepareMixSourceEditReview(
     );
   }
   const supplierIds = [
-    ...new Set([...oldBySupplier.keys(), ...proposed.supplierSources.map((item) => item.supplierId!)]),
+    ...new Set([
+      ...oldBySupplier.keys(),
+      ...proposed.supplierSources.map((item) => defined(item.supplierId, "proposed supplier id")),
+    ]),
   ].sort((a, b) => a - b);
-  const proposedSuppliers = new Map(proposed.supplierSources.map((s) => [s.supplierId!, toMoney(s.weightKg)]));
-  const proposedBatches = new Map(proposed.batchSources.map((s) => [s.sourceBatchId!, toMoney(s.weightKg)]));
+  const proposedSuppliers = new Map(
+    proposed.supplierSources.map((s) => [defined(s.supplierId, "proposed supplier id"), toMoney(s.weightKg)])
+  );
+  const proposedBatches = new Map(
+    proposed.batchSources.map((s) => [defined(s.sourceBatchId, "proposed source batch id"), toMoney(s.weightKg)])
+  );
   let estimatedCost = new MoneyDecimal(0);
   let costAvailable = true;
 

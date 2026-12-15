@@ -165,8 +165,8 @@ export function drawInvoicePdfItemRows(
   // A Kwacha sale posts its USD value as the exact Kwacha taken ÷ the locked
   // rate; show that ledger figure rather than a sum of rounded USD lines.
   const totalUSD =
-    isZmwInvoice && d.nativeZmwTotal != null
-      ? new Decimal(d.nativeZmwTotal).div(d.exchangeRate!).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
+    isZmwInvoice && d.nativeZmwTotal != null && d.exchangeRate != null
+      ? new Decimal(d.nativeZmwTotal).div(d.exchangeRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
       : totalAmt;
 
   // ── TOTAL + TOTAL PAID + footer — keep together on the same page ─────────────

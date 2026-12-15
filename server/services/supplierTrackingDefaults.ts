@@ -17,14 +17,15 @@ export function resolveTrackingDefaults(
   current: { shopName?: string | null; agent?: string | null },
   defaults: { locationName?: string | null; agentName?: string | null }
 ) {
+  const { locationName, agentName } = defaults;
   return {
     shopName:
-      isBlankTrackingValue(current.shopName) && !isBlankTrackingValue(defaults.locationName)
-        ? defaults.locationName!.trim()
+      isBlankTrackingValue(current.shopName) && locationName && !isBlankTrackingValue(locationName)
+        ? locationName.trim()
         : current.shopName,
     agent:
-      isBlankTrackingValue(current.agent) && !isBlankTrackingValue(defaults.agentName)
-        ? defaults.agentName!.trim()
+      isBlankTrackingValue(current.agent) && agentName && !isBlankTrackingValue(agentName)
+        ? agentName.trim()
         : current.agent,
   };
 }
@@ -206,12 +207,12 @@ export async function backfillSupplierTrackingDefaults(companyId: number) {
       const resolvedDutyFee = resolveTrackingDutyFee(row.dutyFee, row.defaultDutyFee);
       const patch: { shopName?: string; agent?: string; dutyFee?: string } = {};
 
-      if (isBlankTrackingValue(row.shopName) && !isBlankTrackingValue(resolved.shopName)) {
-        patch.shopName = resolved.shopName!;
+      if (isBlankTrackingValue(row.shopName) && resolved.shopName && !isBlankTrackingValue(resolved.shopName)) {
+        patch.shopName = resolved.shopName;
         shopsFilled++;
       }
-      if (isBlankTrackingValue(row.agent) && !isBlankTrackingValue(resolved.agent)) {
-        patch.agent = resolved.agent!;
+      if (isBlankTrackingValue(row.agent) && resolved.agent && !isBlankTrackingValue(resolved.agent)) {
+        patch.agent = resolved.agent;
         agentsFilled++;
       }
       if (row.dutyFee == null && resolvedDutyFee != null) {

@@ -7,6 +7,7 @@ import Decimal from "decimal.js";
 import { HttpError } from "../../../lib/httpError";
 import { assertApprovedZmwVoucherRate } from "./zambiaVoucherRatePolicy";
 import { isUnsupportedNativeZmwPurchase } from "./zambiaPurchaseCurrencyGuard";
+import { defined } from "@shared/defined";
 
 const ZERO = "0";
 const chargeNames = ["freight", "surcharge", "fumigation", "documentCharges", "discount", "otherCharges"] as const;
@@ -201,7 +202,9 @@ export async function assertPreparedZmwPurchaseCost(
   const original = nonNegative(input.nativeItemsTotal, "Original items total");
   const base = nonNegative(input.itemsTotal, "USD items total");
   const expected = original.div(new Decimal(rate));
-  const tolerance = new Decimal("0.005").times(input.nativeLineCount!).plus("0.005");
+  const tolerance = new Decimal("0.005")
+    .times(defined(input.nativeLineCount, "native purchase line count"))
+    .plus("0.005");
   // Every USD line is rounded independently to cents; any larger variance
   // indicates an incorrect conversion or a Kwacha-as-USD financial value.
   const linkedCharges: Array<[string, string]> = [

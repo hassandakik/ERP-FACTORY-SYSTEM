@@ -23,6 +23,7 @@ import {
   type Phase9CustomerUpdatePayload,
 } from "./customerUpdateEnvelope.mjs";
 import { clientTransaction } from "../lib/clientTransaction";
+import { defined } from "@shared/defined";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -121,7 +122,7 @@ async function apply(
   const clashes = [];
   const patch: Record<string, Phase9CustomerEditValue> = {};
   for (const field of fieldsOf(event)) {
-    const { before, after } = p.changes[field]!;
+    const { before, after } = defined(p.changes[field], `change for ${field}`);
     const cloud = cloudValue(field, row[COLUMNS[field]]);
     if (cloud === after) continue;
     if (cloud !== before) clashes.push({ field, before, pc: after, cloud });
@@ -161,7 +162,10 @@ async function verify(
   const row = await currentRow(client, event, false);
   return (
     !!row &&
-    fieldsOf(event).every((field) => cloudValue(field, row[COLUMNS[field]]) === event.payload.changes[field]!.after)
+    fieldsOf(event).every(
+      (field) =>
+        cloudValue(field, row[COLUMNS[field]]) === defined(event.payload.changes[field], `change for ${field}`).after
+    )
   );
 }
 

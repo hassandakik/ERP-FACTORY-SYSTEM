@@ -150,11 +150,11 @@ export function buildContainerOptimizationPlan(input: {
     for (const line of customer.lines) {
       const stock = available.get(line.articleCode);
       const take = Math.min(line.qty, stock?.qty ?? 0);
-      if (take > 0) {
+      if (take > 0 && stock) {
         servable.push({ articleCode: line.articleCode, productName: line.productName, qty: take });
         available.set(line.articleCode, {
-          productName: stock!.productName,
-          qty: stock!.qty - take,
+          productName: stock.productName,
+          qty: stock.qty - take,
         });
       }
       if (take < line.qty) {

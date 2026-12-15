@@ -13,6 +13,7 @@
  */
 import type ExcelJS from "exceljs";
 import { resolveUniversalExcelAppearance, type UniversalExcelAppearance } from "./design";
+import { defined } from "../defined";
 
 export type SpecializedSheetPurpose = "report" | "import-template" | "formula-support";
 
@@ -40,10 +41,11 @@ export function styleSpecializedWorkbook(
 ): void {
   const design = resolveUniversalExcelAppearance(options.appearance);
   const existing = workbook.worksheets.map((sheet) => sheet.name);
+  const expectedSheetNames = options.expectedSheetNames;
   if (
-    options.expectedSheetNames !== undefined &&
-    (existing.length !== options.expectedSheetNames.length ||
-      existing.some((name, index) => name !== options.expectedSheetNames![index]))
+    expectedSheetNames !== undefined &&
+    (existing.length !== expectedSheetNames.length ||
+      existing.some((name, index) => name !== expectedSheetNames[index]))
   ) {
     throw new Error("Specialized workbook sheet order changed");
   }
@@ -58,10 +60,11 @@ export function styleSpecializedWorkbook(
     if (settings.brandHeader) {
       if (
         settings.purpose !== "report" ||
+        typeof settings.headerRow !== "number" ||
         !Number.isSafeInteger(settings.headerRow) ||
-        (settings.headerRow ?? 0) < 1 ||
-        (settings.headerRow ?? 0) > ws.rowCount ||
-        ws.getRow(settings.headerRow!).cellCount === 0
+        settings.headerRow < 1 ||
+        settings.headerRow > ws.rowCount ||
+        ws.getRow(settings.headerRow).cellCount === 0
       ) {
         throw new Error("Invalid specialized report header position");
       }
@@ -76,13 +79,13 @@ export function styleSpecializedWorkbook(
 
   workbook.creator = design.brandName;
   for (const settings of sheetSettings) {
-    const ws = workbook.getWorksheet(settings.name)!;
+    const ws = defined(workbook.getWorksheet(settings.name), "validated worksheet");
     const purpose = settings.purpose ?? "report";
     if (purpose === "import-template" || purpose === "formula-support") continue;
     // Existing report colors are intentionally preserved by default. Table
     // reports use the regular engine, not this specialized adapter.
     if (settings.brandHeader) {
-      const row = ws.getRow(settings.headerRow!);
+      const row = ws.getRow(defined(settings.headerRow, "validated report header row"));
       row.height = Math.max(row.height || 0, 23);
       for (let col = 1; col <= row.cellCount; col += 1) {
         const cell = row.getCell(col);

@@ -7,7 +7,10 @@ import type Decimal from "decimal.js";
 import type { PosEditSaleItemInput } from "./posEditSaleTypes";
 import { fetchSpEditDeductionPerQty } from "./posEditSaleHelpers";
 import { reverseOriginalSaleInventory, clearOldSaleRecords } from "./reverseOriginalSaleInventory";
-import { postReversalResidualTx, saleCogsInventoryCreditTx } from "../../inventory/value-exact-reversal/valueExactReversal";
+import {
+  postReversalResidualTx,
+  saleCogsInventoryCreditTx,
+} from "../../inventory/value-exact-reversal/valueExactReversal";
 import { rebuildSaleItems } from "./rebuildSaleItems";
 import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
 import { updateVoucherRecord } from "./updateSaleVoucher";
@@ -26,6 +29,7 @@ import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
 import { editedZmwSaleAmounts } from "./posZmwEditedAmounts";
 import { phase9PosFollowUpCaptureActive } from "../../../edge/posOutbox";
 import type { preparePosSaleUpdate } from "./preparePosSaleUpdate";
+import { defined } from "@shared/defined";
 
 export async function rebuildPosSaleUpdate(
   {
@@ -97,16 +101,32 @@ export async function rebuildPosSaleUpdate(
 
   const oldItemsMap = new Map(oldSalesItems.map((item) => [item.id, item]));
   const cogsBefore = await saleCogsInventoryCreditTx(tx, lockedVoucher.companyId, voucherId);
-  const preservedItems = matchUnchangedPosEditLines(oldSalesItems, items as PosEditSaleItemInput[], locationChanged || isSpCompanyEdit);
-  const preservedIds = new Set([...preservedItems.values()].map(row => row.id));
-  const changedOldItems = oldSalesItems.filter(row => !preservedIds.has(row.id));
+  const preservedItems = matchUnchangedPosEditLines(
+    oldSalesItems,
+    items as PosEditSaleItemInput[],
+    locationChanged || isSpCompanyEdit
+  );
+  const preservedIds = new Set([...preservedItems.values()].map((row) => row.id));
+  const changedOldItems = oldSalesItems.filter((row) => !preservedIds.has(row.id));
   const restatementResiduals: Array<{ stockItemId: number; locationId: number; value: Decimal }> = [];
   const restoredDelta = await reverseOriginalSaleInventory(
-    tx, lockedVoucher, changedOldItems, canonicalRevision,
+    tx,
+    lockedVoucher,
+    changedOldItems,
+    canonicalRevision,
     isSpCompanyEdit ? undefined : (row) => restatementResiduals.push(row)
   );
   if (!preservedIds.size) await clearOldSaleRecords(tx, voucherId);
-  else if (changedOldItems.length) await tx.delete(salesItems).where(and(eq(salesItems.voucherId, voucherId), inArray(salesItems.id, changedOldItems.map(row => row.id))));
+  else if (changedOldItems.length)
+    await tx.delete(salesItems).where(
+      and(
+        eq(salesItems.voucherId, voucherId),
+        inArray(
+          salesItems.id,
+          changedOldItems.map((row) => row.id)
+        )
+      )
+    );
 
   const rebuildResult = await rebuildSaleItems(tx, {
     voucherId,
@@ -187,7 +207,7 @@ export async function rebuildPosSaleUpdate(
       amountUsd: rebuildResult.grandTotal,
       paymentAccountType: normalizedPaymentType,
       paymentAccountId: normalizedPaymentId,
-      supplierPayableAccountId: editSpPayableAccountId!,
+      supplierPayableAccountId: defined(editSpPayableAccountId, "SP POS payable account"),
       payableAmountUsd: payableAmount,
       actor: { userId, username, reason: `Edit Golden Coast itemized POS sale ${lockedVoucher.voucherNumber}` },
     });

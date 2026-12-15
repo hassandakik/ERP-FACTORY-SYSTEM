@@ -68,8 +68,8 @@ ${
 SUMMARY:
 - Items making profit: ${context.itemProfitabilityReport.filter((i) => !i.isLosing).length}
 - Items losing money: ${context.itemProfitabilityReport.filter((i) => i.isLosing).length}
-- Biggest loser: ${context.itemProfitabilityReport.find((i) => i.isLosing)?.itemName || "None"} (${context.itemProfitabilityReport.find((i) => i.isLosing) ? "$" + context.itemProfitabilityReport.find((i) => i.isLosing)!.totalProfit : "N/A"} profit)
-- Biggest winner: ${[...context.itemProfitabilityReport].reverse().find((i) => !i.isLosing)?.itemName || "None"} (${[...context.itemProfitabilityReport].reverse().find((i) => !i.isLosing) ? "$" + [...context.itemProfitabilityReport].reverse().find((i) => !i.isLosing)!.totalProfit : "N/A"} profit)
+- Biggest loser: ${context.itemProfitabilityReport.find((i) => i.isLosing)?.itemName || "None"} (${((loser) => (loser ? "$" + loser.totalProfit : "N/A"))(context.itemProfitabilityReport.find((i) => i.isLosing))} profit)
+- Biggest winner: ${[...context.itemProfitabilityReport].reverse().find((i) => !i.isLosing)?.itemName || "None"} (${((winner) => (winner ? "$" + winner.totalProfit : "N/A"))([...context.itemProfitabilityReport].reverse().find((i) => !i.isLosing))} profit)
 
 ### 🏷️ PRICING HEALTH — CURRENT SELLING PRICE vs AVG COST (items where cost is known):
 Format: CODE | NAME | SELL_PRICE | AVG_COST | GAP | QTY_IN_STOCK | STATUS | POTENTIAL_LOSS

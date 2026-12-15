@@ -20,6 +20,7 @@ import {
   type HistoricalTransferOrder,
   type SmartTransferHistoryOptions,
 } from "./smartTransferHistoryAnalysisTypes";
+import { defined } from "@shared/defined";
 
 export async function loadRecentMultiSourceTransferHistory(
   companyId: number,
@@ -105,7 +106,9 @@ export async function loadRecentMultiSourceTransferHistory(
         destinationLocationId,
         destinationLocationName,
         selectedSourceLocationIds: uniqueSourceIds,
-        selectedSourceLocationNames: uniqueSourceIds.map((id) => locationNameById.get(id)!),
+        selectedSourceLocationNames: uniqueSourceIds.map((id) =>
+          defined(locationNameById.get(id), `source location ${id}`)
+        ),
         asOfDate,
         newerTransfer: null,
         olderTransfer: null,
@@ -165,12 +168,12 @@ export async function loadRecentMultiSourceTransferHistory(
   });
 
   // orders[0] = newest, orders[last] = oldest (up to 4 total)
-  const newerTransfer = orders[0] ?? null;
+  const newerTransfer = defined(orders[0], "newest transfer order");
   const olderTransfer = orders[orders.length - 1] ?? null;
   const priorOrders = orders.slice(1); // all orders except the newest
   const allLines = orders.flatMap((order) => order.items);
   const stockItemIds = Array.from(new Set(allLines.map((line) => line.stockItemId)));
-  const earliestTransferDate = olderTransfer?.voucherDate ?? newerTransfer!.voucherDate;
+  const earliestTransferDate = olderTransfer?.voucherDate ?? newerTransfer.voucherDate;
 
   const [saleRows, destinationInventoryRows] = await Promise.all([
     db
@@ -232,7 +235,7 @@ export async function loadRecentMultiSourceTransferHistory(
     itemIdentity.set(line.stockItemId, { name: line.stockItemName, code: line.stockItemCode });
   }
 
-  const latestWindowDays = calendarDaysInclusive(newerTransfer!.voucherDate, asOfDate);
+  const latestWindowDays = calendarDaysInclusive(newerTransfer.voucherDate, asOfDate);
   const fullWindowDays = calendarDaysInclusive(earliestTransferDate, asOfDate);
   const itemPerformance: HistoricalTransferItemPerformance[] = [];
   return {

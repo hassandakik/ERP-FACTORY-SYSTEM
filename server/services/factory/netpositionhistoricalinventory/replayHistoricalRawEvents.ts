@@ -186,17 +186,21 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
       usdRate: r.usd_rate,
       basis: r.basis,
     })),
-    ...sources
-      .filter((r) => r.key != null)
-      .map((r) => ({
-        key: r.key!,
-        kind: "CONSUME" as const,
-        day: r.day,
-        recordedAt: r.recorded_at,
-        stableId: Number(r.stable_id),
-        kg: r.kg,
-        usdRate: null,
-      })),
+    ...sources.flatMap((r) =>
+      r.key == null
+        ? []
+        : [
+            {
+              key: r.key,
+              kind: "CONSUME" as const,
+              day: r.day,
+              recordedAt: r.recorded_at,
+              stableId: Number(r.stable_id),
+              kg: r.kg,
+              usdRate: null,
+            },
+          ]
+    ),
   ];
   const replay = replayHistoricalRawEvents(events);
   const warnings = new Set(replay.warnings);

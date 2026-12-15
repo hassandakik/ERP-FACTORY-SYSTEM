@@ -13,8 +13,12 @@ import type { DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
 import { systemAccountIdsTx } from "../../accounting/perpetualInventory/linkedJournal";
 import type { LockedPosCurrency } from "../../pos/posZmwRatePolicy";
-import { getOrCreateSalesReturnsAccount, normEntryAmounts } from "../../../routes/credit-note/getOrCreateSalesReturnsAccount";
+import {
+  getOrCreateSalesReturnsAccount,
+  normEntryAmounts,
+} from "../../../routes/credit-note/getOrCreateSalesReturnsAccount";
 import type { NoteType } from "../creditNoteInventory";
+import { defined } from "@shared/defined";
 
 /** A note's voucher line before it is written. */
 export type NoteEntry = Omit<typeof voucherEntries.$inferInsert, "voucherId">;
@@ -73,7 +77,10 @@ export async function noteClosingEntriesTx(
   const difference = params.documentValue.minus(params.subLedgerValue).toDecimalPlaces(2);
   if (!difference.isZero()) {
     const code = noteType === "Credit Note" ? "COGS" : "INVENTORY_REVALUATION";
-    const accountId = (await systemAccountIdsTx(tx, params.companyId, [code])).get(code)!;
+    const accountId = defined(
+      (await systemAccountIdsTx(tx, params.companyId, [code])).get(code),
+      `${code} system account`
+    );
     // A credit note debits Inventory: a shortfall of the sub-ledger is a debit
     // here; a debit note credits Inventory: a shortfall is a credit here.
     const debitSide = noteType === "Credit Note" ? difference.isPositive() : difference.isNegative();

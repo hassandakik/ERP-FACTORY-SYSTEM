@@ -28,7 +28,7 @@ export async function getStockByLocation(companyId: number, stockItemId: number)
   return rows
     .map((r) => ({
       locationId: r.locationId,
-      location: locationMap.get(r.locationId!) || "Unknown",
+      location: (r.locationId == null ? undefined : locationMap.get(r.locationId)) || "Unknown",
       quantity: toMoney(r.quantity).toFixed(3),
       avgCost: toMoney(r.averageRate).toFixed(2),
       totalValue: toMoney(r.totalValue).toFixed(2),

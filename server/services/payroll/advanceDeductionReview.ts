@@ -8,6 +8,7 @@ import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { companyClosedThroughTx } from "../accounting/voucherCorrectionHelpers";
 import { PayrollServiceError } from "./payrollServiceError";
 import { recordDeductionSourceTx } from "./advanceDeductionSources";
+import { defined } from "@shared/defined";
 
 /**
  * Review queue for legacy salary-advance deductions that have no provable
@@ -162,7 +163,7 @@ async function linkReviewedDeductionTx(
     deductionId: row.id,
     kind: decision.kind,
     runId,
-    runItemId: decision.kind === "payroll" ? decision.runItemId! : null,
+    runItemId: decision.kind === "payroll" ? defined(decision.runItemId, "payroll run item id") : null,
     evidence: `reviewed allocation by ${actor.username}`,
     linkedBy: actor.userId,
     reason,
@@ -263,7 +264,10 @@ export async function resolveDeductionReviewTx(
     await linkReviewedDeductionTx(
       ctx,
       decision,
-      rows.find((r) => r.id === decision.deductionId)!
+      defined(
+        rows.find((r) => r.id === decision.deductionId),
+        `locked deduction ${decision.deductionId}`
+      )
     );
   for (const decision of missing) await recordMissingDeductionTx(ctx, decision);
   await writeAuditEvent(

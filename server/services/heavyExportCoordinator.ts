@@ -57,7 +57,8 @@ function waitTimeoutMs(): number {
 
 function dispatch(): void {
   while (state.active < maxConcurrent() && state.queue.length > 0) {
-    const entry = state.queue.shift()!;
+    const entry = state.queue.shift();
+    if (!entry) break;
     clearTimeout(entry.timeout);
     state.active += 1;
 

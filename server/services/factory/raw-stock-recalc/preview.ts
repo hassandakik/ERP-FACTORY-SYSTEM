@@ -133,8 +133,9 @@ export async function getRawStockRecalcPreview(companyId: number): Promise<Recal
   // Build lookup maps
   const chargesByContainer = new Map<number, (typeof factoryOffloadAdditionalCharges.$inferSelect)[]>();
   for (const c of allAdditionalCharges) {
-    if (!chargesByContainer.has(c.containerId)) chargesByContainer.set(c.containerId, []);
-    chargesByContainer.get(c.containerId)!.push(c);
+    const bucket = chargesByContainer.get(c.containerId);
+    if (bucket) bucket.push(c);
+    else chargesByContainer.set(c.containerId, [c]);
   }
   const commissionByContainer = new Map<number, typeof factoryContainerCommissions.$inferSelect>();
   for (const c of allCommissions) {
@@ -143,8 +144,9 @@ export async function getRawStockRecalcPreview(companyId: number): Promise<Recal
   }
   const otherChargesByContainer = new Map<number, (typeof factoryContainerOtherCharges.$inferSelect)[]>();
   for (const oc of allOtherCharges) {
-    if (!otherChargesByContainer.has(oc.containerId)) otherChargesByContainer.set(oc.containerId, []);
-    otherChargesByContainer.get(oc.containerId)!.push(oc);
+    const bucket = otherChargesByContainer.get(oc.containerId);
+    if (bucket) bucket.push(oc);
+    else otherChargesByContainer.set(oc.containerId, [oc]);
   }
   const sourceCountByContainer = new Map<
     number,

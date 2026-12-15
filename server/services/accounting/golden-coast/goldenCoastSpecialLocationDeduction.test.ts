@@ -6,6 +6,7 @@ import {
   planGoldenCoastPhase6SpecialLocationDeduction,
 } from "./goldenCoastSpecialLocationDeduction";
 import type { GoldenCoastPhase5SalePlan } from "../golden-coast-pos-sale/goldenCoastPosSale";
+import { defined } from "@shared/defined";
 
 function salePlan(overrides: Partial<GoldenCoastPhase5SalePlan> = {}): GoldenCoastPhase5SalePlan {
   return {
@@ -77,7 +78,7 @@ describe("Golden Coast Phase 6 special-location deduction", () => {
     });
     expect(plan).not.toBeNull();
     const request = buildGoldenCoastPhase6SpecialLocationDeductionPosting({
-      plan: plan!,
+      plan: defined(plan, "plan"),
       gcSalesCashAccountId: 101,
       hassanSavingsAccountId: 202,
       saleDigest: "abc123",

@@ -27,6 +27,7 @@ import {
   verifyOriginalPurchaseVoucherTx,
   type ContainerLineSource,
 } from "./closedContainerLineSource";
+import { defined } from "@shared/defined";
 
 export type ContainerLinePayload = {
   poId: number;
@@ -153,7 +154,7 @@ async function buildLineCorrectionLinesTx(
   const lines: ErpVoucherLine[] = [signed({ supplierId: plan.s.supplierId }, plan.keptDelta.negated())];
   if (amounts.perpetual) {
     const inventoryId = (await getOrCreateInventoryControlAccount(tx, companyId)).id,
-      cogsId = (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS")!;
+      cogsId = defined((await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS"), "COGS system account");
     if (!stockDelta.isZero()) lines.push(signed({ ledgerAccountId: inventoryId }, stockDelta));
     if (!sold.isZero()) lines.push(signed({ ledgerAccountId: cogsId }, sold));
   } else lines.push(signed({ ledgerAccountId: plan.purchasesAccountId }, plan.keptDelta));

@@ -8,6 +8,7 @@ import { loadCompanyIntercompanyAccounts } from "../../helpers/groupIntercompany
 import { getPartyBalances } from "../accounting/balances/ledgerBalanceEngine";
 import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { eligibleDestinations, withinTrustedPair } from "./getTradingSetup";
+import { defined } from "@shared/defined";
 
 const normalized = (value: string | null) => (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -29,7 +30,10 @@ export async function reviewSupplierParentCutover(input: {
       .select({ id: companies.id, name: companies.name, parentCompanyId: companies.parentCompanyId })
       .from(companies)
       .where(and(eq(companies.id, propertiesCompanyId), eq(companies.companyType, "properties")));
-    const erp = destinations.find((company) => company.id === erpCompanyId)!;
+    const erp = defined(
+      destinations.find((company) => company.id === erpCompanyId),
+      "authorized ERP company"
+    );
     if (!properties) throw new TradingImportError(403, "Properties company not found");
 
     const [suppliers, erpBalances, propertiesBalances, parentAccounts, globalParentId] = await Promise.all([

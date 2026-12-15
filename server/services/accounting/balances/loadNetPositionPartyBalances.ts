@@ -187,7 +187,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
         // The balance engine has already applied the voucher cutoff and opening side.
         const payrollBalance = options.canonicalErpPayroll
           ? round2(value.negated().toNumber())
-          : round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
+          : round2(toMoney((party.id == null ? undefined : types.get(party.id))?.currentBalance).toNumber());
         if (payrollBalance > 0) {
           onUs.push({
             name: party.name,
@@ -240,18 +240,18 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       options.canonicalErpPayroll && options.employees === "erp"
         ? await readErpWorkerAdvanceBalance(companyId, asOf)
         : options.employees === "erp" && !asOf
-        ? round2(
-            Number(
-              (
-                await db.execute(sql`
+          ? round2(
+              Number(
+                (
+                  await db.execute(sql`
           SELECT COALESCE(SUM(remaining_balance::numeric), 0) AS outstanding
           FROM salary_advances
           WHERE company_id = ${companyId} AND fully_paid = false
         `)
-              ).rows[0]?.outstanding ?? 0
+                ).rows[0]?.outstanding ?? 0
+              )
             )
-          )
-        : round2(workersDr.toNumber());
+          : round2(workersDr.toNumber());
     if (workers > 0) {
       forUs.push({
         name: "Worker Advances (Prepaid)",
