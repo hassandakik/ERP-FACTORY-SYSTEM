@@ -5,7 +5,7 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
 import { parseId } from "../../../../lib/parseId";
 import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
-import { canIgnoreProforma } from "./ignoreProformaApproval";
+import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { storage } from "../../../../storage";
 import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
@@ -36,7 +36,8 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
   }
 
   const locationPolicy = await factoryOperationalLocationPolicy(req);
-  if (!operationalLocationAllowed(locationPolicy, locationId)) return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+  if (!operationalLocationAllowed(locationPolicy, locationId))
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
 
   const isPriorityScan = req.body.priorityScan === true;
   if (isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true)) {
