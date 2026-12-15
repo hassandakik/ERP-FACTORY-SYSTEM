@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.8.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Add a source-pinned HMD connector binding that delegates report history and row authorization to the canonical Report Builder service."
+    ]
+  },
+  {
     "version": "3.7.0",
     "date": "2026-12-15",
     "changes": [

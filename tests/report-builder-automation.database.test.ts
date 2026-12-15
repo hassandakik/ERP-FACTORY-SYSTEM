@@ -10,6 +10,8 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { makeReportWorkerGrant } from "../server/services/reportBuilder/report-grant/reportGrant";
+import { createHmdReportHistoryBinding } from "../server/services/hmdConnector/reportHistoryBinding";
+import { createPhase11Reporting } from "../../hmd-system-connector/src/reports/index.mjs";
 
 const flags = [
   "REPORT_BUILDER_ENABLED",
@@ -90,6 +92,32 @@ describe("configured automation with current database authorization", () => {
           async () => {
             const grant = await makeReportWorkerGrant(world.userId, world.companyId);
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
+            const reportLayer = createPhase11Reporting({
+              environment: "isolated",
+              productionEnabled: false,
+              erpCommit: "e82a2aa88b69db311f8878f76053e9295c320be7",
+              bindings: [
+                createHmdReportHistoryBinding({
+                  erpCommit: "e82a2aa88b69db311f8878f76053e9295c320be7",
+                  principalUserId: world.userId,
+                }),
+              ],
+            });
+            const operation = reportLayer.tools[0].operation;
+            const report = await operation.execute({}, {}, {
+              operationId: operation.id,
+              version: operation.version,
+              resource: "reports.builder",
+              action: "export",
+              risk: "read",
+              companyId: world.companyId,
+              input: { limit: 10, offset: 0, format: "json", filters: {} },
+            });
+            expect(report.companyId).toBe(world.companyId);
+            expect(report.sourceRevision).toBe("e82a2aa88b69db311f8878f76053e9295c320be7");
+            expect(report.provenance).toEqual([
+              { service: "report-builder-history", version: "e82a2aa88b69db311f8878f76053e9295c320be7" },
+            ]);
             expect(await grant.canManage("create", world.companyId)).toBe(false);
             const send = {
               companyId: world.companyId,
@@ -123,6 +151,17 @@ describe("configured automation with current database authorization", () => {
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
             await world.setRole("Manager");
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+            await expect(
+              operation.execute({}, {}, {
+                operationId: operation.id,
+                version: operation.version,
+                resource: "reports.builder",
+                action: "export",
+                risk: "read",
+                companyId: world.companyId,
+                input: { limit: 10, offset: 0, format: "json", filters: {} },
+              })
+            ).rejects.toThrow();
           }
         );
       });
