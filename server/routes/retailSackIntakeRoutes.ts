@@ -3,7 +3,7 @@ import { buildRetailSackLocationWorkbook } from "../services/retail/retailSackLo
 import { registerRetailSackProfitabilityRoutes } from "./retailSackProfitabilityRoutes";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
-import { saveSackInvoiceBatch, sackInvoiceBatchSchema } from "../services/retail/saveSackInvoiceBatch";
+import { saveSackInvoiceBatch } from "../services/retail/saveSackInvoiceBatch";
 import { requireAuth, requireNonPOS } from "../auth";
 import { SackCompanyAccessError } from "../services/retail/sackCompanyPermissions";
 import { hasCompanyFeaturePermissions } from "../lib/permissionMiddleware";
@@ -12,15 +12,13 @@ import {
   getActiveCompanyPermissionContext,
 } from "../services/security/activeCompanyPermissionContext";
 import { requireRetailCompany } from "./retailCompanyGuard";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { emptyQuery, validateRequest } from "../lib/validateRequest";
 import { getErrorMessage } from "../lib/httpHandlers";
 import {
   getSackIntake,
   listFactorySackReservations,
   listSackIntakes,
   saveSackIntakeDraft,
-  sackIntakeDraftSchema,
-  discardSackIntakeSchema,
   discardSackIntakeDraft,
 } from "../services/retail/retailSackIntakeDraft";
 
@@ -28,17 +26,11 @@ import {
   findFactorySackCandidates,
   findFactorySackSchema,
   linkFactorySackForIntake,
-  linkFactorySackSchema,
 } from "../services/retail/factorySackIntakeLink";
 
-import {
-  confirmSackIntake,
-  confirmSackIntakeSchema,
-  sackConfirmationEnabled,
-} from "../services/retail/confirm-sack-intake/confirmSackIntake";
+import { confirmSackIntake, sackConfirmationEnabled } from "../services/retail/confirm-sack-intake/confirmSackIntake";
 
-import { changeSackContents, sackContentChangeSchema } from "../services/retail/change-sack-contents/changeSackContents";
-
+import { changeSackContents } from "../services/retail/change-sack-contents/changeSackContents";
 import {
   previewSackSubmission,
   sackSubmissionEnabled,
@@ -52,77 +44,35 @@ import {
   sackLocationQuerySchema,
 } from "../services/retail/readSackLocationInventory";
 
-import {
-  offloadSubmittedSacks,
-  sackBulkOffloadSchema,
-  sackOffloadEnabled,
-} from "../services/retail/offloadSubmittedSack";
+import { offloadSubmittedSacks, sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
 import { previewSackOffload, listSackOffloadHistory } from "../services/retail/readSackOffload";
 
 import {
   reverseExternalPendingSack,
-  reversePendingSackSchema,
   sackReversalEnabled,
 } from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { readFactorySackTripForIntake } from "../services/retail/readFactorySackTripReconciliation";
 
-import {
-  confirmFactorySackPayment,
-  reverseFactorySackPayment,
-  confirmFactorySackPaymentSchema,
-  reverseFactorySackPaymentSchema,
-} from "../services/retail/factorySackSettlement";
+import { confirmFactorySackPayment, reverseFactorySackPayment } from "../services/retail/factorySackSettlement";
 import {
   previewFactorySackTripCorrection,
   reverseFactorySackTrip,
-  reverseFactorySackTripSchema,
 } from "../services/retail/reverse-sack-trip/reverseFactorySackTrip";
-const routeId = z.coerce.number().int().positive().max(2147483647);
-const sackParams = z.strictObject({ id: routeId });
-const paymentInput = {
-  params: sackParams,
-  query: emptyQuery,
-  body: confirmFactorySackPaymentSchema,
-} satisfies RequestSchemas;
-const paymentReversalInput = {
-  params: sackParams.extend({ paymentId: routeId }),
-  query: emptyQuery,
-  body: reverseFactorySackPaymentSchema,
-} satisfies RequestSchemas;
-const correctionReviewInput = { params: sackParams, query: emptyQuery } satisfies RequestSchemas;
-const correctionInput = {
-  params: sackParams,
-  query: emptyQuery,
-  body: reverseFactorySackTripSchema,
-} satisfies RequestSchemas;
-const reverseSackInput = {
-  params: z.strictObject({ id: z.coerce.number().int().positive().max(2147483647) }),
-  query: emptyQuery,
-  body: reversePendingSackSchema,
-} satisfies RequestSchemas;
-const offloadInput = { query: emptyQuery, body: sackBulkOffloadSchema } satisfies RequestSchemas;
-const submissionInput = {
-  params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }),
-  query: emptyQuery,
-  body: submitSackInputSchema,
-} satisfies RequestSchemas;
-const contentsInput = {
-  params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }),
-  query: emptyQuery,
-  body: sackContentChangeSchema,
-} satisfies RequestSchemas;
-const confirmInput = {
-  params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }),
-  query: emptyQuery,
-  body: confirmSackIntakeSchema,
-} satisfies RequestSchemas;
-const factoryLinkInput = { query: emptyQuery, body: linkFactorySackSchema } satisfies RequestSchemas;
-const createInput = { query: emptyQuery, body: z.union([sackIntakeDraftSchema, sackInvoiceBatchSchema]) } satisfies RequestSchemas;
-const discardInput = {
-  params: z.strictObject({ id: z.coerce.number().int().positive() }),
-  query: emptyQuery,
-  body: discardSackIntakeSchema,
-} satisfies RequestSchemas;
+import { defined } from "@shared/defined";
+import {
+  paymentInput,
+  paymentReversalInput,
+  correctionReviewInput,
+  correctionInput,
+  reverseSackInput,
+  offloadInput,
+  submissionInput,
+  contentsInput,
+  confirmInput,
+  factoryLinkInput,
+  createInput,
+  discardInput,
+} from "./retailSackIntakeRouteSchemas";
 async function intakeCompany(req: Request, res: Response) {
   const companyId = await requireRetailCompany(req, res);
   if (!companyId) return null;
@@ -230,9 +180,10 @@ function registerSackDraftRoutes(app: Express) {
           return res.status(403).json({ message: "Voucher posting permission is required for invoice sack imports" });
         }
       }
-      const result = req.body.sourceType === "external_invoice"
-        ? await saveSackInvoiceBatch(companyId, String(req.user!.id), req.body)
-        : await saveSackIntakeDraft(companyId, String(req.user!.id), req.body);
+      const result =
+        req.body.sourceType === "external_invoice"
+          ? await saveSackInvoiceBatch(companyId, defined(req.user, "authenticated user").id, req.body)
+          : await saveSackIntakeDraft(companyId, defined(req.user, "authenticated user").id, req.body);
       return res.status(result.replayed ? 200 : 201).json(result);
     })
   );
@@ -242,7 +193,14 @@ function registerSackDraftRoutes(app: Express) {
     requireNonPOS,
     validateRequest(discardInput),
     sackRoute(async (req, res, companyId) => {
-      return res.json(await discardSackIntakeDraft(companyId, Number(req.params.id), String(req.user!.id), req.body));
+      return res.json(
+        await discardSackIntakeDraft(
+          companyId,
+          Number(req.params.id),
+          defined(req.user, "authenticated user").id,
+          req.body
+        )
+      );
     })
   );
 }
@@ -260,7 +218,7 @@ function registerSackReceiptRoutes(app: Express) {
       const result = await confirmSackIntake(
         companyId,
         Number(req.params.id),
-        { userId: String(req.user!.id), username: req.user?.username },
+        { userId: defined(req.user, "authenticated user").id, username: req.user?.username },
         req.body
       );
       return res.status(result.replayed ? 200 : 201).json(result);
@@ -272,7 +230,9 @@ function registerSackReceiptRoutes(app: Express) {
     requireNonPOS,
     validateRequest(contentsInput),
     sackRoute(async (req, res, companyId) => {
-      return res.json(await changeSackContents(companyId, Number(req.params.id), String(req.user!.id), req.body));
+      return res.json(
+        await changeSackContents(companyId, Number(req.params.id), defined(req.user, "authenticated user").id, req.body)
+      );
     })
   );
   app.get(
@@ -367,7 +327,7 @@ function registerSackSubmission(app: Express) {
         companyId,
         Number(req.params.id),
         input.expectedVersion,
-        { userId: String(req.user!.id), username: req.user?.username },
+        { userId: defined(req.user, "authenticated user").id, username: req.user?.username },
         input.allocationFingerprint
       );
       return res.status(result.replayed ? 200 : 201).json(result);
@@ -456,7 +416,7 @@ function registerSackMovementRoutes(app: Express) {
           .status(409)
           .json({ message: "Sack offload is disabled pending complete stock-writer and accounting verification" });
       const result = await offloadSubmittedSacks(companyId, req.body, {
-        userId: String(req.user!.id),
+        userId: defined(req.user, "authenticated user").id,
         username: req.user?.username,
       });
       return res.status(result.replayed ? 200 : 201).json(result);
