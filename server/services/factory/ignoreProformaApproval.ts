@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { approvalRequests, customerOrders, notifications, userCompanyRoles, users } from "@shared/schema";
-import { db, type DatabaseOrTransaction, type DbTransaction } from "../../../../db";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
+import { logAudit } from "../../routes/helpers/auditHelpers";
 
 export const IGNORE_PROFORMA_ACTION = "factory_ignore_proforma_v1";
 const TARGET_TABLE = "customer_orders";

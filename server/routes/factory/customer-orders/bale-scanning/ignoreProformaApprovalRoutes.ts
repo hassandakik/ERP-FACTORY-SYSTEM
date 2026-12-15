@@ -4,7 +4,7 @@ import { requireAuth } from "../../../../auth";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { parseId } from "../../../../lib/parseId";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../../../lib/validateRequest";
-import { ignoreProformaApprovalState, requestIgnoreProforma, reviewIgnoreProforma } from "./ignoreProformaApproval";
+import { ignoreProformaApprovalState, requestIgnoreProforma, reviewIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 
 const approvalInput = {
   params: idParams,

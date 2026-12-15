@@ -5,7 +5,7 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
 import { parseId } from "../../../../lib/parseId";
 import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
-import { canIgnoreProforma } from "./ignoreProformaApproval";
+import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { storage } from "../../../../storage";
 import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";

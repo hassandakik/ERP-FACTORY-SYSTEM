@@ -1,11 +1,24 @@
 [
   {
+    "version": "3.6.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Re-pin the architecture regression baseline to the current route list and report snapshot, with owner approval.",
+      "Clear the dispatch batch scan feedback timer when the page closes, which fixes an error at the end of the frontend test run."
+    ]
+  },
+  {
+    "version": "3.6.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Share a read-only Online Retail catalog with product photos and automatically updated availability."
+    ]
+  },
+  {
     "version": "3.5.1",
     "date": "2026-12-15",
     "changes": [
-      "Add the access rules for the Ignore Proforma approval routes, which had none, so the route access check passes again.",
-      "Re-pin the architecture regression baseline to the current route list and report snapshot, with owner approval.",
-      "Clear the dispatch batch scan feedback timer when the page closes, which fixes an error at the end of the frontend test run."
+      "Restore the Ignore Proforma approval request button by declaring the protected Factory approval endpoints in the production access manifest."
     ]
   },
   {
