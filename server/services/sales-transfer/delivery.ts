@@ -1,3 +1,4 @@
+import { kinds, chargeTotals, cost, type Charge } from "@shared/salesTransferCharges";
 import ExcelJS from "exceljs";
 import Decimal from "decimal.js";
 import type { PoolClient } from "pg";
@@ -15,6 +16,9 @@ type FileRow = {
 type Item = { code: string; quantity: string; rate: string; amount: string; item: number };
 type Document = FileRow & {
   items: Item[];
+  goods: string;
+  charges: Charge[];
+  amounts: string[];
   supplier: string;
   approved: { item: number; quantity: string; amount: string }[];
   count: number;
@@ -36,7 +40,7 @@ const linked = `
  AND NOT EXISTS (SELECT FROM sales_transfer_revisions later WHERE later.order_id=o.id AND later.version>r.version
  AND later.action IN ('reverse','revise'))`;
 const fields = `o.id AS "orderId",p.po_number AS "poNumber",c.container_number AS container,d.name AS destination,
- r.goods_value::text AS value,r.effective_date::text AS date`;
+ (r.goods_value+coalesce((SELECT sum(amount) FROM sales_transfer_charges WHERE order_id=o.id AND version=r.version),0))::text AS value,r.effective_date::text AS date`;
 
 export async function deliveryList(db: PoolClient, a: Access) {
   return (
@@ -52,7 +56,9 @@ export async function deliveryData(db: PoolClient, a: Access, id: string) {
   const {
     rows: [doc],
   } = await db.query<Document>(
-    `SELECT ${fields},s.code AS supplier,
+    `SELECT ${fields},s.code AS supplier,r.goods_value::text AS goods,
+ ARRAY[p.freight::text,p.surcharge::text,p.fumigation::text,p.document_charges::text] AS amounts,
+ (SELECT coalesce(jsonb_agg(jsonb_build_object('narration',narration,'amount',amount::text)),'[]') FROM sales_transfer_charges WHERE order_id=o.id AND version=r.version) AS charges,
  (SELECT count(*)::int FROM po_line_items WHERE po_id=p.id) AS count,
  (SELECT jsonb_agg(jsonb_build_object('item',destination_item_id,'quantity',quantity::text,'amount',relieved_value::text))
  FROM sales_transfer_lines WHERE order_id=o.id AND version=r.version) AS approved,
@@ -65,9 +71,9 @@ export async function deliveryData(db: PoolClient, a: Access, id: string) {
  WHERE x.trade_id=t.id AND (dl.quantity,dl.rate,dl.line_total)=(sl.quantity,sl.rate,sl.line_total)) AS items
  ${linked} AND o.id=$3 AND p.items_total=r.goods_value AND p.currency='USD'
  AND p.po_number=o.order_number||'-D' AND c.container_number=o.order_number
- AND coalesce(p.freight,0)=0 AND coalesce(p.surcharge,0)=0 AND coalesce(p.discount,0)=0
- AND coalesce(p.document_charges,0)=0 AND coalesce(p.fumigation,0)=0 AND coalesce(p.other_charges,0)=0
- AND NOT EXISTS(SELECT FROM sales_transfer_charges WHERE order_id=o.id AND version=r.version)`,
+ AND coalesce(p.discount,0)=0 AND coalesce(p.other_charges,0)=0
+ AND c.items_total=p.items_total AND c.grand_total=p.items_total+c.charges_total
+ AND c.charges_total=coalesce((SELECT sum(amount) FROM sales_transfer_charges WHERE order_id=o.id AND version=r.version),0)`,
     [a.companyId, a.companies, id],
   );
   if (!doc?.items?.length || doc.items.length !== doc.count || !doc.approved?.length)
@@ -101,7 +107,9 @@ export async function deliveryWorkbook(doc: Document) {
     "Quantity",
     "Rate",
     "Currency",
-  ].map((header, i) => ({ header, width: [25, 24, 23, 28, 16, 16, 13][i] }));
+    "Charge_Type",
+    "Charge_Amount",
+  ].map((header, i) => ({ header, width: [25, 24, 23, 28, 16, 16, 13, 24, 19][i] }));
   const header = sheet.getRow(1);
   header.height = 23;
   header.eachCell((cell) => {
@@ -138,8 +146,22 @@ export async function deliveryWorkbook(doc: Document) {
       "USD",
     ]);
   }
-  if (!total.eq(doc.value) || [...remaining.values()].some((x) => !x.qty.isZero() || !x.amount.isZero()))
+  if (!total.eq(doc.goods) || [...remaining.values()].some((x) => !x.qty.isZero() || !x.amount.isZero()))
     throw new DraftError("The destination PO no longer reconciles to the approved quantities and cost.");
+  const amounts = chargeTotals(doc.charges);
+  if (
+    cost(
+      doc.goods,
+      amounts.map((amount) => ({ amount })),
+    ) !== doc.value ||
+    amounts.some((amount, i) => !new Exact(doc.amounts[i] ?? 0).eq(amount))
+  )
+    throw new DraftError("The PO charges no longer match this transfer.");
+  sheet.getColumn(9).numFmt = "0.00";
+  amounts.forEach((amount, i) => {
+    if (amount !== "0.00")
+      sheet.addRow([doc.poNumber, doc.container, null, null, null, null, null, kinds[i], numeric(amount)]);
+  });
   return {
     filename: doc.poNumber.replace(/[^a-zA-Z0-9_-]/g, "_") + ".xlsx",
     bytes: Buffer.from(await book.xlsx.writeBuffer()),

@@ -1,3 +1,5 @@
+import { preview, type InputCharge } from "@shared/salesTransferCharges";
+import { ChargeEditor } from "./ChargeEditor";
 import { useState } from "react";
 import type { Catalog, Draft } from "@shared/salesTransferDraft";
 
@@ -6,10 +8,11 @@ interface PreviewProps {
   draft: Draft;
   currentValue: string;
   problem: boolean;
-  onConfirm: (supplier: number) => void;
+  onConfirm: (supplier: number, charges: InputCharge[]) => void;
 }
 
 export function SourcePreview({ data, draft, currentValue, problem, onConfirm }: PreviewProps) {
+  const [charges, setCharges] = useState<InputCharge[]>([]);
   const [partner, setPartner] = useState(0);
   const choices = data.poSuppliers?.filter((s) => s.company === draft.properties) ?? [];
   const company = data.properties.find((c) => c.id === draft.properties);
@@ -22,6 +25,7 @@ export function SourcePreview({ data, draft, currentValue, problem, onConfirm }:
   if (problem || !snapshot.savedValue || snapshot.savedValue !== currentValue) {
     return <p role="alert">Stock or cost needs review. Refresh and save an updated draft.</p>;
   }
+  const total = preview(snapshot.savedValue, charges);
   if (data.currency !== "USD") return <p>Sales transfer posting currently requires a USD source company.</p>;
   return (
     <section aria-label="Source journal preview" className="mt-4 space-y-2 border-t pt-3 text-sm">
@@ -37,7 +41,7 @@ export function SourcePreview({ data, draft, currentValue, problem, onConfirm }:
         <tbody>
           <tr className="border-b">
             <td className="break-words py-2 text-left">{supplier.name}</td>
-            <td>{snapshot.savedValue}</td>
+            <td>{total ?? "—"}</td>
             <td>—</td>
           </tr>
           <tr>
@@ -45,12 +49,22 @@ export function SourcePreview({ data, draft, currentValue, problem, onConfirm }:
             <td>—</td>
             <td>{snapshot.savedValue}</td>
           </tr>
+          {charges.map((c) => (
+            <tr key={c.id}>
+              <td className="text-left">
+                {c.type} · {data.payees?.find((p) => p.id === c.accountId)?.name || "Select account"}
+              </td>
+              <td>—</td>
+              <td>{c.amount}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
         Confirming deducts USD {snapshot.savedValue} from inventory and creates one OTW PO in {company?.name}. Resale
         and offloading remain pending.
       </p>
+      <ChargeEditor base={snapshot.savedValue} rows={charges} change={setCharges} payees={data.payees ?? []} />
       {choices.length ? (
         <>
           <label className="block">
@@ -71,16 +85,17 @@ export function SourcePreview({ data, draft, currentValue, problem, onConfirm }:
           </label>
           <button
             type="button"
-            disabled={!selected}
+            disabled={!selected || !total}
             className="min-h-11 rounded-md bg-primary px-4 text-primary-foreground disabled:opacity-50"
             onClick={() => {
               if (
                 selected &&
+                total &&
                 window.confirm(
                   "Post " +
                     draft.number +
                     " for USD " +
-                    snapshot.savedValue +
+                    total +
                     " and create an OTW PO in " +
                     company?.name +
                     " for " +
@@ -88,7 +103,7 @@ export function SourcePreview({ data, draft, currentValue, problem, onConfirm }:
                     "?",
                 )
               )
-                onConfirm(selected.id);
+                onConfirm(selected.id, charges);
             }}
           >
             Confirm transfer and create OTW PO

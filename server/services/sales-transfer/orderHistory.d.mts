@@ -26,7 +26,7 @@ export interface DraftCommand {
     average_rate: string;
     relieved_value: string;
   }[];
-  charges: never[];
+  charges: import("@shared/salesTransferCharges").Charge[];
 }
 
 export function appendSalesTransferTx(

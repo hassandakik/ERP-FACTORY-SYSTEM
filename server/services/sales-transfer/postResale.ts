@@ -1,3 +1,5 @@
+import { kinds } from "@shared/salesTransferCharges";
+import { credits, totals, applyCharges } from "./charges";
 import { createHash } from "node:crypto";
 import ExcelJS from "exceljs";
 import type { PoolClient } from "pg";
@@ -16,22 +18,44 @@ export async function postResale(
   cmd: ResaleCommand,
 ): Promise<ResaleLink[]> {
   const mid = cmd.route.properties;
+  const previous = cmd.charges.filter((c) => c.stage === "source");
+  const added = cmd.charges.filter((c) => c.stage === "properties");
+  const prior = totals(r.value, previous);
+  const final = totals(r.value, cmd.charges);
+  const chargeLines = await credits(db, mid, added);
   const locked = await db.query(
     `SELECT p.id FROM purchase_orders p JOIN containers c ON c.id=p.container_id
  JOIN suppliers s ON s.id=p.supplier_id AND s.company_id=$2 AND s.active AND s.deleted_at IS NULL
  WHERE p.id=$1 AND p.company_id=$2 AND c.company_id=$2 AND p.po_number=$3 AND c.container_number=$3
  AND p.status='Open' AND c.status='OTW' AND c.deleted_at IS NULL AND c.offload_date IS NULL
- AND p.currency='USD' AND p.items_total=$4 AND c.items_total=$4 AND c.grand_total=$4 AND c.charges_total=0
+ AND p.currency='USD' AND p.items_total=$4 AND c.items_total=$4 AND c.grand_total=$6 AND c.charges_total=$7
  AND p.voucher_id IS NULL AND c.supplier_id=p.supplier_id AND c.import_date=$5
- AND coalesce(p.freight,0)=0 AND coalesce(p.discount,0)=0 AND coalesce(p.surcharge,0)=0
- AND coalesce(p.fumigation,0)=0 AND coalesce(p.document_charges,0)=0 AND coalesce(p.other_charges,0)=0
- AND NOT EXISTS(SELECT FROM container_charges WHERE container_id=c.id)
+ AND coalesce(p.freight,0)=$8 AND coalesce(p.discount,0)=0 AND coalesce(p.surcharge,0)=$9
+ AND coalesce(p.fumigation,0)=$10 AND coalesce(p.document_charges,0)=$11 AND coalesce(p.other_charges,0)=0
+ AND NOT EXISTS(SELECT FROM
+ (SELECT charge_type,amount FROM container_charges WHERE container_id=c.id) x
+ FULL JOIN (SELECT * FROM unnest($12::text[], $13::numeric[]) AS u(charge_type,amount) WHERE amount>0) y
+ USING(charge_type) WHERE x.amount IS DISTINCT FROM y.amount)
+ AND (SELECT count(*) FROM container_charges WHERE container_id=c.id)=$14
  AND NOT EXISTS(SELECT FROM intercompany_trades WHERE physical_container_id=c.id)
- AND NOT EXISTS(SELECT FROM sales_transfer_charges WHERE order_id=$6 AND version=$7)
+
  FOR UPDATE OF p,c`,
-    [r.po, mid, r.number, r.value, r.date, r.id, r.version],
+    [
+      r.po,
+      mid,
+      r.number,
+      r.value,
+      r.date,
+      prior.landed,
+      prior.extra,
+      ...prior.amounts,
+      kinds,
+      prior.amounts,
+      prior.amounts.filter((a) => a !== "0.00").length,
+    ],
   );
-  if (!locked.rowCount) throw new DraftError("The Properties PO is no longer an unchanged, uncharged OTW order.");
+  if (!locked.rowCount) throw new DraftError("The Properties PO is no longer an unchanged OTW order.");
+  await applyCharges(db, r.po, mid, r.value, cmd.charges, previous);
   const checked = await db.query(
     `WITH expected AS (
  SELECT properties_item_id AS item,sum(quantity) AS qty,sum(relieved_value) AS amount FROM sales_transfer_lines
@@ -53,11 +77,23 @@ export async function postResale(
   );
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet("Purchase Orders");
-  sheet.addRow(["PO_Number", "Container_Number", "Item_Barcode", "Quantity", "Rate", "Currency"]);
+  sheet.addRow([
+    "PO_Number",
+    "Container_Number",
+    "Item_Barcode",
+    "Quantity",
+    "Rate",
+    "Currency",
+    "Charge_Type",
+    "Charge_Amount",
+  ]);
   const rowMap = rows.rows.map((l) => ({
     id: l.id,
     row: sheet.addRow([r.number, r.number, l.code, l.quantity, l.rate, "USD"]).number,
   }));
+  final.amounts.forEach((amount, i) => {
+    if (amount !== "0.00") sheet.addRow([r.number, r.number, null, null, null, null, kinds[i], amount]);
+  });
   const digest = createHash("sha256")
     .update(new Uint8Array(await book.xlsx.writeBuffer()))
     .digest("hex");
@@ -70,8 +106,9 @@ export async function postResale(
     actor,
     source: { type: "sales-transfer-resale", id: r.id },
     lines: [
-      { ledgerAccountId: r.ar!, debit: r.value, narration: "At-cost intercompany receivable" },
-      { supplierId: r.partner, credit: r.value, narration: "Original supplier payable" },
+      { ledgerAccountId: r.ar!, debit: final.landed, narration: "At-cost intercompany receivable" },
+      { supplierId: r.partner, credit: prior.landed, narration: "Original supplier payable" },
+      ...chargeLines,
     ],
   });
   const destination = await withAuthorizedPostingCompany(r.destination, () =>
@@ -85,7 +122,7 @@ export async function postResale(
       lines: destinationContainerGitPostingLines({
         goodsInTransitLedgerAccountId: r.git!,
         propertiesSupplierId: r.payable!,
-        confirmedLandedCost: r.value,
+        confirmedLandedCost: final.landed,
         sourceCompanyName: r.propertiesName,
       }),
     }),
@@ -99,8 +136,8 @@ export async function postResale(
     rows: [po],
   } = await db.query<{ id: number }>(
     `INSERT INTO purchase_orders(company_id,container_id,po_number,supplier_id,
- voucher_id,currency,items_total,status,native_items_total,native_line_count)
- SELECT $1,container_id,$2,$3,$4,'USD',items_total,'Open',items_total,native_line_count FROM purchase_orders WHERE id=$5 RETURNING id`,
+ voucher_id,currency,items_total,status,native_items_total,native_line_count,freight,surcharge,fumigation,document_charges,native_freight,native_surcharge,native_fumigation,native_document_charges)
+ SELECT $1,container_id,$2,$3,$4,'USD',items_total,'Open',items_total,native_line_count,freight,surcharge,fumigation,document_charges,freight,surcharge,fumigation,document_charges FROM purchase_orders WHERE id=$5 RETURNING id`,
     [r.destination, r.number + "-D", r.payable, dv, r.po],
   );
   const {
@@ -148,7 +185,7 @@ export async function postResale(
       r.destination,
       r.container,
       trade.id,
-      r.value,
+      final.landed,
       "Sales transfer " + r.id,
       digest,
     ],
@@ -172,7 +209,7 @@ export async function postResale(
         destinationPoId: po.id,
         destinationVoucherId: dv,
         destinationStockItemIds: cmd.lines.map((l) => l.destination_item_id),
-        landedCost: r.value,
+        landedCost: final.landed,
         chargesConfirmed: true,
       }),
     ],

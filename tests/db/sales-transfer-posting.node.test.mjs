@@ -379,6 +379,7 @@ test("atomic periodic source posting and OTW boundary", async (t) => {
     await assert.rejects(downloadResale(db, exporter, randomUUID()), /No current/);
     await assert.rejects(
       deliveryWorkbook({
+        goods: "86.67",
         value: "86.67",
         approved: [{ quantity: "2", item: 903, amount: "86.67" }],
         items: [{ quantity: "2", item: 903, code: "00042", rate: "44", amount: "88" }],
@@ -422,4 +423,95 @@ test("atomic periodic source posting and OTW boundary", async (t) => {
       );
     }
   });
+  await t.test(
+    "source and Properties charges reconcile once through both POs, vouchers, container and Excel",
+    async () => {
+      await db.query(
+        "UPDATE inventory SET quantity=2,total_value=100,average_rate=50 WHERE location_id=901 AND stock_item_id=901",
+      );
+      await db.query(
+        "INSERT INTO ledger_accounts(id,company_id,code,name,account_type) VALUES (910,901,'AG1','Driver','Transporter Agent'),(911,902,'AG2','Agent','Accounts Payable')",
+      );
+      const id = randomUUID();
+      await db.query("BEGIN");
+      await saveDraft(db, scope, {
+        ...draft,
+        id,
+        requestKey: randomUUID(),
+        lines: [{ ...draft.lines[0], quantity: "2", available: "2.000", value: "100.00" }],
+      });
+      await db.query("COMMIT");
+      const freight = { id: randomUUID(), type: "Freight", amount: "12.25", accountId: 910, note: "Driver" };
+      const source = { ...approval, orderId: id, requestKey: randomUUID(), charges: [freight] };
+      await assert.rejects(confirm(902, { ...source, charges: [{ ...freight, accountId: 911 }] }), /payable/);
+      await assert.rejects(confirm(902, { ...source, charges: [freight, freight] }), /charge/);
+      await assert.rejects(confirm(902, { ...source, charges: [{ ...freight, amount: "-1" }] }), /charge/);
+      const first = await confirm(902, source);
+      assert.equal((await confirm(902, source)).replayed, true);
+      const [pending] = (await resale(db, exporter)).orders;
+      assert.equal(pending.sourceCharges, "12.25");
+      const charges = [
+        { ...freight, id: randomUUID(), accountId: 911, amount: "2.75" },
+        { ...freight, id: randomUUID(), type: "Document Charges", accountId: 911, amount: "5" },
+      ];
+      const input = {
+        companyId: 902,
+        orderId: id,
+        requestKey: randomUUID(),
+        version: pending.version,
+        review: pending.review,
+        charges,
+      };
+      await assert.rejects(resale(db, exporter, { ...input, charges: [{ ...charges[0], accountId: 910 }] }), /payable/);
+      const receipt = await resale(db, exporter, input);
+      assert.deepEqual(await resale(db, exporter, input), receipt);
+      await assert.rejects(resale(db, exporter, { ...input, charges: [] }), /changed/);
+      const container = (await rows("SELECT * FROM containers WHERE container_number=$1", [first.poNumber]))[0];
+      assert.equal(container.grand_total, "120.00");
+      assert.equal(container.charges_total, "20.00");
+      assert.equal(
+        (
+          await rows(
+            "SELECT FROM purchase_orders WHERE container_id=$1 AND items_total=100 AND freight=15 AND document_charges=5",
+            [container.id],
+          )
+        ).length,
+        2,
+      );
+      assert.equal((await rows("SELECT FROM container_charges WHERE container_id=$1", [container.id])).length, 2);
+      assert.equal(
+        (
+          await rows("SELECT confirmed_landed_cost FROM intercompany_import_batch_containers WHERE trade_id=$1", [
+            receipt.tradeId,
+          ])
+        )[0].confirmed_landed_cost,
+        "120.00",
+      );
+      const entries = await rows(
+        "SELECT e.* FROM voucher_entries e JOIN sales_transfer_links l ON l.voucher_id=e.voucher_id WHERE l.order_id=$1",
+        [id],
+      );
+      for (const [ledger, amount] of [
+        [910, 12.25],
+        [911, 7.75],
+      ])
+        assert.equal(
+          entries.filter((e) => e.ledger_account_id === ledger).reduce((v, e) => v + Number(e.credit_amount), 0),
+          amount,
+        );
+      assert.equal(entries.find((e) => e.supplier_id === 901).debit_amount, "112.25");
+      assert.equal(entries.find((e) => e.supplier_id === 902).credit_amount, "112.25");
+      assert.equal(entries.find((e) => e.supplier_id === 903).credit_amount, "120.00");
+      const file = await downloadResale(db, exporter, id);
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(file.bytes);
+      const [header, ...data] = book.worksheets[0].getSheetValues().slice(1);
+      assert.equal(data.length, 3);
+      const parsed = await parsePoImportSheetRows(
+        data.map((row) => Object.fromEntries(header.slice(1).map((key, n) => [key, row[n + 1]]))),
+        { allStockItems: [], getStockItemByCodeOrAlias: async () => ({ id: 903, name: "Mix" }) },
+      );
+      assert.equal(parsed.preview[0].grandTotal, 120);
+    },
+  );
 });

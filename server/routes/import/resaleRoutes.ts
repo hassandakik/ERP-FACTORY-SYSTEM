@@ -1,3 +1,4 @@
+import { chargeInput } from "@shared/salesTransferCharges";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { loadErpReportHiddenFields } from "../../services/security/filterReportReadAccess";
 import { reportFinancialFieldsAllowed } from "../../services/security/filterReportReadPolicy";
@@ -15,6 +16,7 @@ const approval = {
   body: z.strictObject({
     orderId: z.uuid(),
     requestKey: z.uuid(),
+    charges: chargeInput.optional(),
     version: z.number().int().positive(),
     companyId: z.number().int().positive(),
     review: z.string().regex(/^[a-f0-9]{64}$/),

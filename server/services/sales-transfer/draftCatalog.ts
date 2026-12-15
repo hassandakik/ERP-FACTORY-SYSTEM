@@ -91,7 +91,7 @@ export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<C
       FROM suppliers WHERE company_id=ANY($1::int[]) AND active AND deleted_at IS NULL ORDER BY legal_name,id`,
       [ids],
     );
-    Object.assign(options, { poSuppliers: partners.rows });
+    Object.assign(options, { poSuppliers: partners.rows, payees: await payees(tx, scope.source) });
   }
   const { rows: drafts } = await tx.query<Catalog["drafts"][number]>(
     `
@@ -119,4 +119,18 @@ export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<C
       row.storedRate = null;
     }
   return { ...options, drafts, inventory };
+}
+
+export async function payees(db: PoolClient, company: number, ids?: number[]) {
+  return (
+    await db.query<{ id: number; name: string }>(
+      `SELECT a.id,concat(a.code,' · ',a.name) AS name FROM ledger_accounts a
+ WHERE a.company_id=$1 AND a.active AND a.deleted_at IS NULL AND NOT coalesce(a.is_hidden,false)
+ AND a.account_type IN ('Liability','Loans','Accounts Payable','Duty Agent','Transporter Agent')
+ AND NOT EXISTS (SELECT FROM ledger_accounts child WHERE child.parent_id=a.id AND child.deleted_at IS NULL)
+ AND ($2::int[] IS NULL OR a.id=ANY($2::int[]))
+ ORDER BY a.name,a.id ${ids ? "FOR SHARE OF a" : ""}`,
+      [company, ids ?? null],
+    )
+  ).rows;
 }

@@ -1,3 +1,5 @@
+import { preview, cost, type InputCharge } from "@shared/salesTransferCharges";
+import { ChargeEditor } from "../vouchers/sales-transfer/ChargeEditor";
 import { useState, useEffect, useRef } from "react";
 import { apiRequest } from "@/lib/queryClient";
 const endpoint = "/api/intercompany-container-trading/resales";
@@ -5,6 +7,7 @@ type PoFile = { orderId: string; poNumber: string; destination: string; value: s
 type Order = {
   id: string;
   version: number;
+  sourceCharges: string;
   review: string;
   number: string;
   value: string;
@@ -18,6 +21,10 @@ type Order = {
   git: number | null;
 };
 export function ResaleQueue({ companyId }: { companyId: number }) {
+  const [payees, setPayees] = useState<{ id: number; name: string }[]>([]);
+  const [extras, setExtras] = useState<Record<string, InputCharge[]>>({});
+  const base = (o: Order) => cost(o.value, [{ amount: o.sourceCharges }]);
+  const full = (o: Order) => preview(base(o), extras[o.id] ?? []);
   const [files, setFiles] = useState<PoFile[]>([]);
   const [canExport, setCanExport] = useState(false);
   const [filter, setFilter] = useState("");
@@ -75,6 +82,8 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
         if (data.companyId !== companyId) throw new Error();
         if (active) {
           setOrders(data.orders);
+          setPayees(data.payees);
+          setExtras({});
           setFiles(data.files);
           setCanExport(data.canExport);
         }
@@ -87,6 +96,8 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
     };
   }, [companyId, refresh]);
   async function sell(o: Order) {
+    const total = full(o);
+    if (!total) return;
     if (
       busy ||
       !window.confirm(
@@ -95,7 +106,7 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           " to " +
           o.destinationName +
           " at cost for USD " +
-          o.value +
+          total +
           " dated " +
           o.date +
           "? This posts both vouchers and creates one OTW PO.",
@@ -113,9 +124,15 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           version: o.version,
           requestKey: o.id,
           review: o.review,
+          charges: extras[o.id] ?? [],
         })
       ).json();
       if (!mounted.current) return;
+      setExtras((old) => {
+        const next = { ...old };
+        delete next[o.id];
+        return next;
+      });
       setOrders((old) => old?.filter((item) => item.id !== o.id));
       setReceipt(o.destinationName + " · OTW PO " + result.poNumber + " created. Awaiting offload.");
       if (canExport) {
@@ -123,7 +140,7 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           orderId: o.id,
           poNumber: result.poNumber,
           destination: o.destinationName,
-          value: o.value,
+          value: total,
           date: o.date,
         };
         setFiles((old) => [file, ...old.filter((f) => f.orderId !== file.orderId)]);
@@ -149,7 +166,13 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           type="button"
           className="rounded-md border px-3 py-2 text-sm"
           disabled={!!busy}
-          onClick={() => setRefresh((n) => n + 1)}
+          onClick={() => {
+            if (
+              !Object.values(extras).some((rows) => rows.length) ||
+              window.confirm("Discard unposted charges and refresh?")
+            )
+              setRefresh((n) => n + 1);
+          }}
         >
           Refresh transfers
         </button>
@@ -162,10 +185,14 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
       {receipt && <p role="status">{receipt}</p>}
       {!orders && !error && <p>Loading transfers…</p>}
       {orders?.map((o) => (
-        <article key={o.id} className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
+        <fieldset
+          disabled={!!busy}
+          key={o.id}
+          className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm"
+        >
           <div className="min-w-0 break-words">
             <strong>
-              {o.number} · USD {o.value}
+              {o.number} · Goods USD {o.value} · Source charges USD {o.sourceCharges}
             </strong>
             <p>
               {o.sourceName} → {o.destinationName} · {o.date}
@@ -173,11 +200,17 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
             <p>Properties supplier · {o.partnerName}</p>
             <p>Destination supplier · {o.destinationSupplier || "Not configured"}</p>
           </div>
+          <ChargeEditor
+            base={base(o)}
+            payees={payees}
+            rows={extras[o.id] ?? []}
+            change={(charges) => setExtras((old) => ({ ...old, [o.id]: charges }))}
+          />
           {o.policy && o.ar && o.git && o.destinationSupplier ? (
             <button
               type="button"
               className="min-h-11 rounded-md bg-primary px-4 text-primary-foreground disabled:opacity-50"
-              disabled={!!busy}
+              disabled={!!busy || !full(o)}
               onClick={() => sell(o)}
             >
               {busy === o.id ? "Posting…" : "Sell to " + o.destinationName + " at cost"}
@@ -185,7 +218,7 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           ) : (
             <p>Complete destination trading setup before selling.</p>
           )}
-        </article>
+        </fieldset>
       ))}
       {canExport && files.length > 0 && (
         <div className="space-y-2 border-t pt-3 text-sm">

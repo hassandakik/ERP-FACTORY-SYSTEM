@@ -26,6 +26,7 @@ export type Draft = {
   note: string;
 };
 export type Catalog = {
+  payees?: Choice[];
   poSuppliers?: (Choice & { company: number })[];
   canReview: boolean;
   source: number;
@@ -55,8 +56,7 @@ export function quote(stock: Stock, quantity: string) {
   // The retained inventory is rounded first. A final issue takes every remaining cent.
   // Match inventoryHelperReceiptOutcome.averageAnchor, including residual cents.
   const stored = new Exact(stock.storedRate ?? 0);
-  const rate = stored.gt(0) && stored.times(available).toDecimalPlaces(2).eq(value)
-    ? stored : value.div(available);
+  const rate = stored.gt(0) && stored.times(available).toDecimalPlaces(2).eq(value) ? stored : value.div(available);
   const retained = available.minus(qty).times(rate).toDecimalPlaces(2);
   return { rate: rate.toFixed(7), amount: value.minus(retained).toFixed(2) };
 }

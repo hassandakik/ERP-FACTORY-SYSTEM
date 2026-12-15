@@ -1,3 +1,4 @@
+import { credits, totals } from "./charges";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../../db";
 import { adjustInventory } from "../../inventoryHelper";
@@ -136,7 +137,7 @@ export async function postSourceTx(client: PoolClient, tx: DbTransaction, scope:
     cmd.actorId !== scope.userId ||
     cmd.basis !== "periodic" ||
     cmd.route.currency !== "USD" ||
-    cmd.charges.length ||
+    cmd.charges.some((c) => c.stage !== "source") ||
     !toMoney(cmd.goodsValue).gt(0)
   )
     throw new DraftError("This transfer requires periodic USD inventory and a positive merchandise value.");
@@ -157,6 +158,7 @@ export async function postSourceTx(client: PoolClient, tx: DbTransaction, scope:
   await lockStock(client, scope, cmd);
   const account = await soldStockAccount(client, source);
   const narration = "Sales transfer " + cmd.route.number;
+  const chargeLines = await credits(client, source, cmd.charges);
   const result = await postErpVoucherTx(tx, {
     companyId: source,
     voucherDate: cmd.effectiveDate,
@@ -165,8 +167,9 @@ export async function postSourceTx(client: PoolClient, tx: DbTransaction, scope:
     source: { type: "sales-transfer", id: cmd.orderId },
     actor: { userId: cmd.actorId, reason: cmd.reason },
     lines: [
-      { supplierId: cmd.supplierId, debit: cmd.goodsValue, narration },
+      { supplierId: cmd.supplierId, debit: totals(cmd.goodsValue, cmd.charges).landed, narration },
       { ledgerAccountId: account, credit: cmd.goodsValue, narration },
+      ...chargeLines,
     ],
   });
   if (result.replayed) throw new DraftError("Unexpected existing sales transfer voucher.");

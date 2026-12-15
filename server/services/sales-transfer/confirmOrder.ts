@@ -1,3 +1,5 @@
+import type { InputCharge } from "@shared/salesTransferCharges";
+import { normalize, applyCharges } from "./charges";
 import { prepareProperties } from "./propertiesOtw";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
@@ -14,6 +16,7 @@ export type Confirmation = {
   expectedVersion: number;
   requestKey: string;
   reason: string;
+  charges?: InputCharge[];
 };
 
 // These mappings and the writer are provided by the Properties service, never by a browser.
@@ -96,7 +99,7 @@ async function approvedSnapshot(
     effectiveDate: header.effective,
     basis: header.basis,
     goodsValue: header.total,
-    charges: [],
+    charges: normalize(input.charges, "source"),
     lines,
     route: {
       source: scope.source,
@@ -154,6 +157,7 @@ export async function confirmSalesTransfer(
           const links = await postSourceTx(client, tx, scope, command);
           const poId = await handoff.createOtw(tx, command);
           await assertTransactionCompanyScope(tx, scope.source);
+          await applyCharges(client, poId, command.route.properties, command.goodsValue, command.charges, []);
           await verifyOtw(client, command, poId);
           return [...links, { stage: "properties" as const, po_id: poId }];
         },

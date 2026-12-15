@@ -1,3 +1,4 @@
+import type { InputCharge } from "@shared/salesTransferCharges";
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { itemKey, type Catalog } from "@shared/salesTransferDraft";
@@ -115,7 +116,7 @@ function EditorPanel({ initial }: { initial: Catalog }) {
     }
   }
 
-  async function confirmOrder(supplier: number) {
+  async function confirmOrder(supplier: number, charges: InputCharge[]) {
     if (busy || dirty || summary.problem) return;
     setBusy(true);
     setError("");
@@ -127,6 +128,7 @@ function EditorPanel({ initial }: { initial: Catalog }) {
         expectedVersion: draft.version,
         requestKey: draft.requestKey,
         supplier,
+        charges,
       });
       const receipt = await response.json();
       setMessage("Transfer confirmed · OTW PO " + receipt.poNumber + " · Awaiting resale.");

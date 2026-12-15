@@ -1,15 +1,24 @@
+import type { Charge, InputCharge } from "@shared/salesTransferCharges";
+import { normalize } from "./charges";
 import { deliveryList, deliveryData, deliveryWorkbook } from "./delivery";
 import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { DraftError } from "./draftCatalog";
+import { DraftError, payees } from "./draftCatalog";
 import { appendSalesTransferTx, type ResaleCommand } from "./orderHistory.mjs";
 import { postResale } from "./postResale";
 
 export type Access = { companyId: number; userId: string; companies: number[]; canExport?: boolean };
-export type Approval = { orderId: string; version: number; requestKey: string; review: string; companyId: number };
+export type Approval = {
+  charges?: InputCharge[];
+  orderId: string;
+  version: number;
+  requestKey: string;
+  review: string;
+  companyId: number;
+};
 export type Pending = {
   id: string;
   number: string;
@@ -18,6 +27,7 @@ export type Pending = {
   entire: number | null;
   version: number;
   value: string;
+  sourceCharges: string;
   date: string;
   supplier: number;
   po: number;
@@ -39,7 +49,7 @@ async function pending(db: PoolClient, a: Access, id?: string) {
   const { rows } = await db.query<Pending>(
     `
  SELECT o.id,o.order_number AS number,o.source_company_id AS source,o.destination_company_id AS destination,
- o.entire_location_id AS entire,r.version,r.goods_value::text AS value,r.effective_date::text AS date,
+ o.entire_location_id AS entire,r.version,r.goods_value::text AS value,coalesce((SELECT sum(amount) FROM sales_transfer_charges WHERE order_id=o.id AND version=r.version),0)::text AS "sourceCharges",r.effective_date::text AS date,
  r.supplier_id AS supplier,p.id AS po,p.container_id AS container,p.supplier_id AS partner,
  d.name AS "destinationName",s.name AS "sourceName",b.name AS "propertiesName",e.legal_name AS "partnerName",
  k.id AS policy,k.version AS "policyVersion",k.destination_supplier_id AS payable,k.source_receivable_account_id AS ar,
@@ -72,10 +82,15 @@ export async function resale(db: PoolClient, a: Access, input?: Approval) {
         return {
           companyId: a.companyId,
           orders: await pending(db, a),
+          payees: await payees(db, a.companyId),
           canExport: !!a.canExport,
           files: a.canExport ? await deliveryList(db, a) : [],
         };
-      const reason = "At-cost resale " + input.review;
+      const extra = normalize(input.charges, "properties");
+      const reason =
+        "At-cost resale " +
+        input.review +
+        (extra.length ? " " + createHash("sha256").update(JSON.stringify(extra)).digest("hex") : "");
       const receipt = async () =>
         (
           await db.query<{ poNumber: string; tradeId: number }>(
@@ -120,6 +135,14 @@ export async function resale(db: PoolClient, a: Access, input?: Approval) {
           );
         return line;
       });
+      const previous = (
+        await db.query<Charge>(
+          "SELECT charge_id,account_id,stage,narration,amount::text FROM sales_transfer_charges WHERE order_id=$1 AND version=$2 ORDER BY charge_id",
+          [r.id, r.version],
+        )
+      ).rows;
+      if (previous.some((c) => c.stage !== "source" || extra.some((n) => n.charge_id === c.charge_id)))
+        throw new DraftError("Conflicting charge history.");
       const cmd: ResaleCommand = {
         orderId: r.id,
         expectedVersion: r.version,
@@ -130,7 +153,7 @@ export async function resale(db: PoolClient, a: Access, input?: Approval) {
         goodsValue: r.value,
         effectiveDate: r.date,
         basis: "periodic",
-        charges: [],
+        charges: [...previous, ...extra],
         reason,
         lines,
         route: {

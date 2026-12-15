@@ -1,3 +1,4 @@
+import { chargeInput } from "@shared/salesTransferCharges";
 import { z } from "zod";
 import { confirmSalesTransfer } from "../../services/sales-transfer/confirmOrder";
 import type { Express, Request, Response } from "express";
@@ -45,6 +46,7 @@ const confirmation = {
     orderId: z.uuid(),
     expectedVersion: z.number().int().positive(),
     requestKey: z.uuid(),
+    charges: chargeInput.optional(),
     supplier: z.number().int().positive().max(2147483647),
   }),
 };
