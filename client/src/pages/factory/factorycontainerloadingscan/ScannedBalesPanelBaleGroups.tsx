@@ -1,4 +1,5 @@
 // Extracted from ./ScannedBalesPanel.tsx to keep that module under the source-size cap.
+import { useEffect } from "react";
 import { Download, Package, ScanLine, ShieldOff, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,11 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
   const { query: approval, mutation: approvalAction } = useIgnoreProformaApproval(model.orderId, model.canChangeExistingRecords);
   const state = approval.data;
   const pending = state?.status === "pending";
+  const allowed = state?.allowed === true && !approval.isError;
+  const { ignoreProforma, toggleIgnoreProforma } = model;
+  useEffect(() => {
+    if (ignoreProforma && !allowed) toggleIgnoreProforma();
+  }, [allowed, ignoreProforma, toggleIgnoreProforma]);
   if (!model.orderId) return null;
 
   return (
@@ -41,22 +47,22 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
               size="sm"
               variant={model.ignoreProforma ? "default" : "outline"}
               onClick={() => {
-                if (model.ignoreProforma || state?.allowed) model.toggleIgnoreProforma();
+                if (model.ignoreProforma || allowed) model.toggleIgnoreProforma();
                 else approvalAction.mutate({ action: "request" });
               }}
-              disabled={(!state && !model.ignoreProforma) || approvalAction.isPending || (pending && !state?.allowed)}
+              disabled={((!state || approval.isError) && !model.ignoreProforma) || approvalAction.isPending || (pending && !allowed)}
               aria-pressed={model.ignoreProforma}
               className={
                 model.ignoreProforma
                   ? "min-w-0 bg-amber-500 px-2 text-white hover:bg-amber-600 sm:px-3"
                   : "min-w-0 px-2 text-muted-foreground sm:px-3"
               }
-              title={model.ignoreProforma ? model.tr("ignoreProformaOnTitle") : state?.allowed ? model.tr("ignoreProformaOffTitle") : model.tr("ignoreApprovalRequired")}
+              title={model.ignoreProforma ? model.tr("ignoreProformaOnTitle") : allowed ? model.tr("ignoreProformaOffTitle") : model.tr("ignoreApprovalRequired")}
               data-testid="button-ignore-proforma"
             >
               <ShieldOff className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
               <span className="hidden truncate min-[360px]:inline">
-                {model.ignoreProforma ? model.tr("ignoreOn") : pending && !state?.allowed ? model.tr("ignoreApprovalPending") : model.tr("ignoreProforma")}
+                {model.ignoreProforma ? model.tr("ignoreOn") : pending && !allowed ? model.tr("ignoreApprovalPending") : allowed ? model.tr("ignoreProforma") : model.tr("ignoreApprovalRequired")}
               </span>
             </Button>
           )}

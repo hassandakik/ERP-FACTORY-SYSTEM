@@ -7,6 +7,13 @@
     ]
   },
   {
+    "version": "3.4.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Reduce the Properties workspace startup bundle to restore production builds without changing bundle-size limits."
+    ]
+  },
+  {
     "version": "3.4.0",
     "date": "2026-12-15",
     "changes": [

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
+import { API } from "@/lib/api/endpoints";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -17,7 +18,7 @@ export function useIgnoreProformaApproval(orderId: number | null, enabled: boole
   const mode = useAppMode();
   const request = getApiRequest(mode);
   const { toast } = useToast();
-  const url = `/api/factory/customer-orders/${orderId}/ignore-proforma`;
+  const url = `${API.factory.customerOrders.path}/${orderId}/ignore-proforma`;
   const query = useQuery<ApprovalState>({
     queryKey: [url],
     enabled: !!orderId && enabled,
