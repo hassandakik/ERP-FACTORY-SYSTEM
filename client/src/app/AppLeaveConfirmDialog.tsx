@@ -1,3 +1,5 @@
+import { workspaceNavigation } from "@/i18n/workspaceNavigation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,19 +18,18 @@ interface AppLeaveConfirmDialogProps {
 }
 
 export function AppLeaveConfirmDialog({ open, onOpenChange, onConfirm }: AppLeaveConfirmDialogProps) {
+  const { t } = useModuleTranslation(workspaceNavigation);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Your changes on this page haven’t been saved. You can keep editing or discard them and go back.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("message")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-leave">Keep editing</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-leave">{t("keep")}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} data-testid="button-confirm-leave">
-            Discard changes
+            {t("discard")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

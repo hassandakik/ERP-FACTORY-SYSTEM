@@ -1,4 +1,4 @@
-import { useLayoutEffect, type Dispatch, type SetStateAction } from "react";
+import { useState, useLayoutEffect, type Dispatch, type SetStateAction } from "react";
 import { onForwardPruned } from "@/lib/workspace-memory";
 
 type Entry = { key: string };
@@ -28,6 +28,7 @@ export function limitVisits<T extends Entry>(ordered: T[], sizes: ReadonlyMap<st
 }
 
 export function useWorkspaceMemory<T extends Entry>(update: Dispatch<SetStateAction<T[]>>) {
+  const [sizes] = useState(() => new Map<string, number>());
   useLayoutEffect(() => {
     let timer: number | undefined;
     const pressure = () => update((previous) => previous.slice(0, 1));
@@ -51,4 +52,5 @@ export function useWorkspaceMemory<T extends Entry>(update: Dispatch<SetStateAct
       unsubscribe();
     };
   }, [update]);
+  return sizes;
 }

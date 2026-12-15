@@ -174,7 +174,6 @@ export default function StockInSalesReportComparison() {
       <PageHeader
         title="Stock & Sales Comparison"
         subtitle="Compare one location and stock-group selection against another"
-        onBack={() => window.history.back()}
         meta={<span>Difference is Side A minus Side B{selectedCompany?.name ? ` · ${selectedCompany.name}` : ""}</span>}
       >
         <Button variant="outline" size="sm" onClick={clearComparison}>

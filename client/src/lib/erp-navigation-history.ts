@@ -1,5 +1,6 @@
+import { listenForSystemBack } from "./system-back";
 import { clearViewFields, pruneForward } from "./workspace-memory";
-import { hasUnsavedEdits, REQUEST_LEAVE } from "./escape-guards";
+import { backInterruption, createBackTraversal } from "./workspace-back";
 import { isRecord } from "@shared/typeGuards";
 import type { ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
 import {
@@ -15,9 +16,11 @@ import {
   withMeta,
 } from "./erp-navigation-history-meta";
 
+const traversal = createBackTraversal();
 let installCount = 0;
 let workspaceScope: string | undefined;
 let nextEntryId = 0;
+let documentId: string | undefined;
 // A second keydown before popstate still sees the departing entry.
 let departingEntry: string | null = null;
 let originalPushState: History["pushState"] | null = null;
@@ -58,26 +61,16 @@ function currentMode(): WorkspaceMode {
   return modeForUrl(currentRelativeUrl());
 }
 
-function persistCurrentEntryScroll(): void {
-  if (!originalReplaceState || typeof window === "undefined") return;
-
-  const existing = readMeta();
-  const entryUrl = currentRelativeUrl();
-  const meta: ErpHistoryMeta = {
-    version: 1,
-    mode: currentMode(),
-    scope: workspaceScope,
-    entryId: existing?.entryId ?? String(++nextEntryId),
-    from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
-    entryUrl,
-    scrollTop: getMainScrollTop(),
-    regions: captureRegions(),
-  };
-
-  originalReplaceState(withMeta(window.history.state, meta), "", entryUrl);
+// Carry only the browser stack position across an in-document company
+// switch. Never restore another workspace's path, form or scroll snapshot.
+function documentDepth(state: unknown): number | undefined {
+  if (!documentId || !isRecord(state)) return;
+  const meta = state[ERP_HISTORY_STATE_KEY];
+  if (!isRecord(meta) || meta.documentId !== documentId || typeof meta.depth !== "number") return;
+  return Number.isSafeInteger(meta.depth) ? meta.depth : undefined;
 }
 
-function markCurrentEntry(): void {
+function markCurrentEntry(capture = false): void {
   if (!originalReplaceState || typeof window === "undefined") return;
 
   const existing = readMeta();
@@ -86,14 +79,17 @@ function markCurrentEntry(): void {
     version: 1,
     mode: currentMode(),
     scope: workspaceScope,
+    documentId,
+    depth: documentDepth(window.history.state) ?? 0,
     entryId: existing?.entryId ?? String(++nextEntryId),
     from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
-    scrollTop: existing?.scrollTop ?? getMainScrollTop(),
-    regions: existing?.regions,
+    scrollTop: capture ? getMainScrollTop() : (existing?.scrollTop ?? getMainScrollTop()),
+    regions: capture ? captureRegions() : existing?.regions,
   };
 
   originalReplaceState(withMeta(window.history.state, meta), "", entryUrl);
+  traversal.remember(meta);
 }
 
 function trackedPushState(data: unknown, unused: string, url?: string | URL | null): void {
@@ -101,7 +97,7 @@ function trackedPushState(data: unknown, unused: string, url?: string | URL | nu
   pendingScrollRestore = null;
   const origin = currentRelativeUrl();
   const originMeta = readMeta();
-  persistCurrentEntryScroll();
+  markCurrentEntry(true);
 
   const entryUrl = resolveRelativeUrl(url);
   const mode = modeForUrl(entryUrl);
@@ -110,13 +106,16 @@ function trackedPushState(data: unknown, unused: string, url?: string | URL | nu
     version: 1,
     mode,
     scope: workspaceScope,
+    documentId,
     entryId: String(++nextEntryId),
+    depth: (documentDepth(window.history.state) ?? 0) + 1,
     from: linked ? origin : null,
     entryUrl,
     scrollTop: 0,
   };
 
   originalPushState?.(withMeta(data, meta), unused, url);
+  traversal.remember(meta);
   pruneForward(workspaceScope, originMeta?.entryId, meta.entryId);
 }
 
@@ -129,7 +128,9 @@ function trackedReplaceState(data: unknown, unused: string, url?: string | URL |
     version: 1,
     mode,
     scope: workspaceScope,
+    documentId,
     entryId: previous?.entryId ?? String(++nextEntryId),
+    depth: documentDepth(window.history.state) ?? 0,
     from: previous?.from ?? null,
     entryUrl,
     scrollTop: getMainScrollTop(),
@@ -137,11 +138,14 @@ function trackedReplaceState(data: unknown, unused: string, url?: string | URL |
   };
 
   originalReplaceState?.(withMeta(data, meta), unused, url);
+  traversal.remember(meta);
 }
 
 function handleTrackedPopState(event: PopStateEvent): void {
-  departingEntry = null;
   const meta = readMeta(event.state);
+  if (traversal.intercept(event, meta, departingEntry !== null, documentDepth(event.state))) return;
+  traversal.remember(meta);
+  departingEntry = null;
   pendingScrollRestore =
     meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
   pendingRegions = pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null;
@@ -156,14 +160,14 @@ function handleLegacyBackClick(event: MouseEvent): void {
   const target = event.target;
   if (!(target instanceof Element)) return;
   const backControl = target.closest(ERP_BACK_CONTROL_SELECTOR);
-  if (!backControl || !canGoBackToPreviousErpLocation()) return;
+  if (!backControl || backControl.matches(":disabled, [aria-disabled=true]")) return;
+  if (!canGoBackToPreviousErpLocation()) return;
   if (backControl.closest('[role="dialog"], [role="alertdialog"], dialog[open]')) return;
 
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation();
-  if (hasUnsavedEdits()) window.dispatchEvent(new Event(REQUEST_LEAVE));
-  else goBackToPreviousErpLocation();
+  requestWorkspaceBack();
 }
 
 /**
@@ -191,15 +195,18 @@ export function installErpNavigationHistory(scope?: string): () => void {
     };
   }
 
+  if (scope !== undefined) documentId ??= crypto.getRandomValues(new Uint32Array(4)).join("-");
   workspaceScope = scope === undefined ? undefined : `${scope}:${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
   originalPushState = window.history.pushState.bind(window.history);
   originalReplaceState = window.history.replaceState.bind(window.history);
   markCurrentEntry();
+  const stopBack = listenForSystemBack(requestWorkspaceBack);
 
   window.history.pushState = trackedPushState;
   window.history.replaceState = trackedReplaceState;
   popstateHandler = handleTrackedPopState;
   window.addEventListener("popstate", popstateHandler, true);
+  window.addEventListener("hashchange", traversal.guardHash, true);
   legacyBackClickHandler = handleLegacyBackClick;
   window.addEventListener("click", legacyBackClickHandler, true);
 
@@ -223,6 +230,9 @@ export function installErpNavigationHistory(scope?: string): () => void {
     pendingScrollRestore = null;
     pendingRegions = null;
     departingEntry = null;
+    stopBack();
+    window.removeEventListener("hashchange", traversal.guardHash, true);
+    traversal.remember(null);
     clearViewFields();
     workspaceScope = undefined;
   };
@@ -247,10 +257,11 @@ export function canGoBackToPreviousErpLocation(): boolean {
  * to use the deterministic parent-route registry as a safe fallback.
  */
 export function goBackToPreviousErpLocation(): boolean {
+  if (traversal.pending()) return true;
   if (!canGoBackToPreviousErpLocation()) return false;
   const key = getWorkspaceHistoryEntryKey();
   if (key && key === departingEntry) return true;
-  persistCurrentEntryScroll();
+  markCurrentEntry(true);
   departingEntry = key;
   window.dispatchEvent(new Event("workspace:before-back"));
   window.history.back();
@@ -277,4 +288,16 @@ export function consumeWorkspaceScrollRegions(): ScrollRegionSnapshot[] | null {
   const value = pendingRegions;
   pendingRegions = null;
   return value;
+}
+
+/** Shared app controls and Android Back stop at the signed-in workspace boundary. */
+export function requestWorkspaceBack(): boolean {
+  if (traversal.pending()) return true;
+  const available = canGoBackToPreviousErpLocation();
+  const interrupt = backInterruption(available);
+  if (interrupt) {
+    interrupt();
+    return true;
+  }
+  return goBackToPreviousErpLocation() || hasScopedWorkspaceHistory();
 }

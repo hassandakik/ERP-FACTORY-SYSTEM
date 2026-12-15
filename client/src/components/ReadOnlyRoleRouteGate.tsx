@@ -14,6 +14,7 @@
  * browser shows.
  */
 import { useEffect, useMemo, type ReactNode } from "react";
+import { requestSystemBack } from "@/lib/system-back";
 import { useLocation } from "wouter";
 import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export function ReadOnlyRoleRouteGate({ role, children }: { role: string | null 
               size="sm"
               data-testid="read-only-role-route-back"
               onClick={() => {
+                if (requestSystemBack()) return;
                 if (window.history.length > 1) window.history.back();
                 else navigate("/", { replace: true });
               }}

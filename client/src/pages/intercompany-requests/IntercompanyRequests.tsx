@@ -53,7 +53,6 @@ export default function IntercompanyRequests() {
       <PageHeader
         title="Intercompany Payment Requests"
         subtitle="Review and approve cross-company payment notifications"
-        onBack={() => window.history.back()}
       >
         <Select value={statusFilter} onValueChange={setStatusFilter} data-testid="select-status-filter">
           <SelectTrigger className="w-full sm:w-36" data-testid="select-trigger-status">

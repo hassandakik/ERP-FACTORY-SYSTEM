@@ -5,7 +5,12 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { getParentRoute } from "@/lib/parent-routes";
-import { getWorkspaceHistoryEntryKey, goBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
+import {
+  getWorkspaceHistoryEntryKey,
+  goBackToPreviousErpLocation,
+  hasScopedWorkspaceHistory,
+  requestWorkspaceBack,
+} from "@/lib/erp-navigation-history";
 import { useGlobalScrollKeys } from "./useGlobalScrollKeys";
 
 declare global {
@@ -70,6 +75,10 @@ export function useAppNavigation() {
   }, [setLocation]);
 
   const handleGoBack = useCallback(() => {
+    if (hasScopedWorkspaceHistory()) {
+      requestWorkspaceBack();
+      return;
+    }
     if (hasUnsavedEdits()) {
       setShowLeaveConfirm(true);
       return;

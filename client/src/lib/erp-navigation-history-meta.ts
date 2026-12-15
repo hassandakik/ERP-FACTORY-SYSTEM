@@ -12,12 +12,14 @@ export type ErpHistoryMeta = {
   entryUrl: string;
   scrollTop: number;
   entryId?: string;
+  depth?: number;
+  documentId?: string;
   regions?: ScrollRegionSnapshot[];
 };
 
 export const ERP_HISTORY_STATE_KEY = "__erpNavigation";
 export const ERP_BACK_CONTROL_SELECTOR =
-  '[data-testid="button-back"], [data-testid^="button-back-to-"], [data-testid^="button-"][data-testid$="-back"]';
+  '[data-page-back-owner="shared"], [data-testid="button-back"], [data-testid^="button-back-to-"], [data-testid^="button-"][data-testid$="-back"]';
 
 export function currentRelativeUrl(): string {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`;

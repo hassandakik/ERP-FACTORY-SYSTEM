@@ -1,3 +1,4 @@
+import { registerBackLayer, topBackLayer } from "@/lib/workspace-back";
 import { hasAnyOpenDialog, ignoredEscape } from "@/lib/escape-overlays";
 import { hasUnsavedEdits } from "@/lib/escape-guards";
 import { useCallback, useLayoutEffect, useRef } from "react";
@@ -40,8 +41,8 @@ function focusedEditableElement(): HTMLElement | null {
 /** Returns true when the event has been fully resolved by a layer or guard step. */
 function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | undefined): boolean {
   // Inline detail panels must close before a route is left.
-  const layer = activeHandler("layer");
-  if (layer) return consumeEscape(event, layer.callback);
+  const layer = topBackLayer();
+  if (layer) return consumeEscape(event, layer);
   // Never bypass the unsaved-edit confirmation with a direct history.back().
   // The app handler owns the guard/confirmation flow.
   // A direct entry or scope boundary has no destination. Never invoke a
@@ -125,9 +126,11 @@ export function useEscapeBack(
       priority,
       order: ++nextOrder,
     };
+    const removeLayer = priority === "layer" ? registerBackLayer(stableHandler) : undefined;
     escapeHandlers.push(registration);
     attachListener();
     return () => {
+      removeLayer?.();
       const index = escapeHandlers.indexOf(registration);
       if (index >= 0) escapeHandlers.splice(index, 1);
       detachListenerWhenUnused();

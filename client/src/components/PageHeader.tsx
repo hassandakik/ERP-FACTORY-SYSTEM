@@ -1,4 +1,5 @@
-import { Children, useEffect, useRef, useState } from "react";
+import { VisitContext } from "@/lib/workspace-visit";
+import { Children, useContext, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ChevronUp, ChevronDown } from "lucide-react";
@@ -6,7 +7,6 @@ import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { getParentRoute } from "@/lib/parent-routes";
 import { canGoBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
-import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation } from "wouter";
 
 export interface PageHeaderProps {
@@ -28,7 +28,7 @@ export interface PageHeaderProps {
   backTarget?: string | null;
   /**
    * Page-specific Back behaviour (for example returning to a tab with its query
-   * state). Replaces the shared history/parent-route handler when provided.
+   * state). Used when rendered outside the tracked workspace.
    */
   onBack?: () => void;
   /** Stable test id for the Back control; legacy pages keep their historical ids. */
@@ -51,6 +51,17 @@ function isManualPageBackControl(element: HTMLElement): boolean {
   return /^back(?:\s+to\b|\s*$)/.test(label);
 }
 
+function useHeaderBack(location: string, backTarget: PageHeaderProps["backTarget"], onBack: PageHeaderProps["onBack"]) {
+  const resolvedBackTarget = backTarget === undefined ? getParentRoute(location) : backTarget;
+  const visit = useContext(VisitContext);
+  const hasTrackedBack = canGoBackToPreviousErpLocation();
+  const handleSharedBack = useBackToParent(resolvedBackTarget);
+  const handleBack = visit ? handleSharedBack : (onBack ?? handleSharedBack);
+
+  const available = hasTrackedBack || (!visit && Boolean(onBack || resolvedBackTarget));
+  return { handleBack, available };
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -65,13 +76,9 @@ export function PageHeader({
 }: PageHeaderProps) {
   const { config } = useCursorNav();
   const [location] = useLocation();
-  const mode = useAppMode();
   const headerRef = useRef<HTMLElement>(null);
   const [hasNearbyManualBack, setHasNearbyManualBack] = useState(false);
-  const resolvedBackTarget = backTarget === undefined ? getParentRoute(location) : backTarget;
-  const hasTrackedErpBack = mode === "erp" && canGoBackToPreviousErpLocation();
-  const handleSharedBack = useBackToParent(resolvedBackTarget);
-  const handleBack = onBack ?? handleSharedBack;
+  const { handleBack, available } = useHeaderBack(location, backTarget, onBack);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -106,7 +113,7 @@ export function PageHeader({
     return () => observer.disconnect();
   }, [location]);
 
-  const hasBack = showBackButton && !hasNearbyManualBack && (!!onBack || !!resolvedBackTarget || hasTrackedErpBack);
+  const hasBack = showBackButton && !hasNearbyManualBack && available;
   const hasNav = hasBack || (showCursorNavButtons && !!config);
   // Permission-gated actions render `false`/`null`; only reserve the action row
   // when at least one action is actually visible.

@@ -1,14 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import type { PosAutoSaveState, SaleRow } from "../pos-components/posTypes";
-import { hasUnsavedSale } from "./usePosAutosave";
-
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
-vi.mock("@/api/posApi", () => ({ upsertPosDraftSummary: vi.fn() }));
-vi.mock("../sale/posDraftDisplay", () => ({
-  draftSaveFields: () => ({}),
-  draftItemFingerprint: (rows: SaleRow[]) =>
-    rows.map((row) => ({ id: row.stockItemId, qty: row.quantity, rate: row.rate })),
-}));
+import { describe, expect, it } from "vitest";
+import type { PosAutoSaveState } from "../pos-components/posTypes";
+import { hasUnsavedSale } from "./posDraftFingerprint";
 
 const line = { id: "1", itemName: "Cotton", stockItemId: 3, quantity: 2, rate: 5, rateUSD: 5, amount: 10 };
 const settlement = {

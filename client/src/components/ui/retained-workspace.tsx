@@ -84,8 +84,7 @@ function VisitList({ children, entry, main }: Props & { entry: string; main: HTM
   const [path] = useLocation();
   const search = useSearch();
   const [visits, setVisits] = useState<Visit[]>([]);
-  const [sizes] = useState(() => new Map<string, number>());
-  useWorkspaceMemory(setVisits);
+  const sizes = useWorkspaceMemory(setVisits);
   const [discard, setDiscard] = useState<string | null>(null);
   useLayoutEffect(() => {
     const drop = () => setDiscard(entry);
