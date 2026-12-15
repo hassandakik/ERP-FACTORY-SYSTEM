@@ -22,6 +22,12 @@ const flags = [
   "REPORT_BUILDER_DELIVERY_ENABLED",
   "ENABLE_SCHEDULERS",
 ] as const;
+type ReportResult = {
+  companyId: number;
+  sourceRevision: string;
+  provenance: unknown;
+  rows: Array<{ recordId: string; data: Record<string, unknown> }>;
+};
 describe("configured automation with current database authorization", () => {
   it("requires exact current approval and membership and immediately respects revocation", async () => {
     const saved = Object.fromEntries(flags.map((key) => [key, process.env[key]]));
@@ -193,20 +199,25 @@ describe("configured automation with current database authorization", () => {
                 ...sourceBindings,
               ],
             });
+            const reportActor = {
+              employeeId: world.userId,
+              authEpoch: "synthetic-auth-epoch",
+              enrollmentEpoch: "synthetic-enrollment-epoch",
+              clientId: "synthetic-report-client",
+              familyId: "synthetic-report-family",
+              resource: "hmd-system-connector",
+            };
             const operation = reportLayer.tools[0].operation;
-            const report = await operation.execute(
-              {},
-              {},
-              {
-                operationId: operation.id,
-                version: operation.version,
-                resource: "reports.builder",
-                action: "export",
-                risk: "read",
-                companyId: world.companyId,
-                input: { limit: 10, offset: 0, format: "json", filters: {} },
-              }
-            );
+            const report = (await operation.execute({}, reportActor, {
+              operationId: operation.id,
+              version: operation.version,
+              resource: "reports.builder",
+              action: "export",
+              risk: "read",
+              companyId: world.companyId,
+              idempotencyKey: null,
+              input: { limit: 10, offset: 0, format: "json", filters: {} },
+            })) as ReportResult;
             expect(report.companyId).toBe(world.companyId);
             expect(report.sourceRevision).toBe("e82a2aa88b69db311f8878f76053e9295c320be7");
             expect(report.provenance).toEqual([
@@ -214,19 +225,16 @@ describe("configured automation with current database authorization", () => {
             ]);
             const stockBindingIndex = sourceBindings.findIndex((binding) => binding.name === "hmd_report_stock_items");
             const sourceOperation = reportLayer.tools[stockBindingIndex + 1].operation;
-            const sourceReport = await sourceOperation.execute(
-              {},
-              {},
-              {
-                operationId: sourceOperation.id,
-                version: sourceOperation.version,
-                resource: "inventory.items",
-                action: "export",
-                risk: "read",
-                companyId: world.companyId,
-                input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
-              }
-            );
+            const sourceReport = (await sourceOperation.execute({}, reportActor, {
+              operationId: sourceOperation.id,
+              version: sourceOperation.version,
+              resource: "inventory.items",
+              action: "export",
+              risk: "read",
+              companyId: world.companyId,
+              idempotencyKey: null,
+              input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
+            })) as ReportResult;
             expect(sourceReport.rows).toEqual([
               {
                 recordId: String(Number(stockItem.id)),
@@ -245,19 +253,16 @@ describe("configured automation with current database authorization", () => {
             for (const [index, binding] of sourceBindings.entries()) {
               const source = binding.reviewId.slice("erp-source-".length, -13);
               const operation = reportLayer.tools[index + 1].operation;
-              const result = await operation.execute(
-                {},
-                {},
-                {
-                  operationId: operation.id,
-                  version: operation.version,
-                  resource: binding.resource,
-                  action: "export",
-                  risk: "read",
-                  companyId: world.companyId,
-                  input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [sourceRecordIds[source]] } },
-                }
-              );
+              const result = (await operation.execute({}, reportActor, {
+                operationId: operation.id,
+                version: operation.version,
+                resource: binding.resource,
+                action: "export",
+                risk: "read",
+                companyId: world.companyId,
+                idempotencyKey: null,
+                input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [sourceRecordIds[source]] } },
+              })) as ReportResult;
               expect(result.rows, source).toHaveLength(1);
               expect(result.rows[0].recordId, source).toBe(String(sourceRecordIds[source]));
             }
@@ -295,57 +300,48 @@ describe("configured automation with current database authorization", () => {
             await world.setRole("Manager");
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
             await expect(
-              operation.execute(
-                {},
-                {},
-                {
-                  operationId: operation.id,
-                  version: operation.version,
-                  resource: "reports.builder",
-                  action: "export",
-                  risk: "read",
-                  companyId: world.companyId,
-                  input: { limit: 10, offset: 0, format: "json", filters: {} },
-                }
-              )
+              operation.execute({}, reportActor, {
+                operationId: operation.id,
+                version: operation.version,
+                resource: "reports.builder",
+                action: "export",
+                risk: "read",
+                companyId: world.companyId,
+                idempotencyKey: null,
+                input: { limit: 10, offset: 0, format: "json", filters: {} },
+              })
             ).rejects.toThrow();
             await expect(
-              sourceOperation.execute(
-                {},
-                {},
-                {
-                  operationId: sourceOperation.id,
-                  version: sourceOperation.version,
-                  resource: "inventory.items",
-                  action: "export",
-                  risk: "read",
-                  companyId: world.companyId,
-                  input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
-                }
-              )
+              sourceOperation.execute({}, reportActor, {
+                operationId: sourceOperation.id,
+                version: sourceOperation.version,
+                resource: "inventory.items",
+                action: "export",
+                risk: "read",
+                companyId: world.companyId,
+                idempotencyKey: null,
+                input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
+              })
             ).rejects.toThrow();
             for (const [index, binding] of sourceBindings.entries()) {
               const source = binding.reviewId.slice("erp-source-".length, -13);
               const revokedOperation = reportLayer.tools[index + 1].operation;
               await expect(
-                revokedOperation.execute(
-                  {},
-                  {},
-                  {
-                    operationId: revokedOperation.id,
-                    version: revokedOperation.version,
-                    resource: binding.resource,
-                    action: "export",
-                    risk: "read",
-                    companyId: world.companyId,
-                    input: {
-                      limit: 10,
-                      offset: 0,
-                      format: "json",
-                      filters: { recordIds: [sourceRecordIds[source]] },
-                    },
-                  }
-                )
+                revokedOperation.execute({}, reportActor, {
+                  operationId: revokedOperation.id,
+                  version: revokedOperation.version,
+                  resource: binding.resource,
+                  action: "export",
+                  risk: "read",
+                  companyId: world.companyId,
+                  idempotencyKey: null,
+                  input: {
+                    limit: 10,
+                    offset: 0,
+                    format: "json",
+                    filters: { recordIds: [sourceRecordIds[source]] },
+                  },
+                })
               ).rejects.toThrow();
             }
           }

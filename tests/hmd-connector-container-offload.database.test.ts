@@ -26,6 +26,7 @@ import {
 import { createPhase7Inventory, ERP_COMMIT } from "../../hmd-system-connector/src/inventory/index.mjs";
 import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
 import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
+import type { Intent } from "../../hmd-system-connector/src/security/index.mjs";
 import { createOperationService } from "../../hmd-system-connector/src/security/operations.mjs";
 import { createPostgresSecurityStore } from "../../hmd-system-connector/src/security/postgres-store.mjs";
 
@@ -38,6 +39,11 @@ let locationId = 0;
 let otherLocationId = 0;
 let itemId = 0;
 let containerId = 0;
+let dutiesFundingAccountId = 0;
+let transportFundingAccountId = 0;
+let officeAssetAccountId = 0;
+let officeCashAccountId = 0;
+let additionalFundingAccountId = 0;
 let isolated: Pool;
 
 const actor = Object.freeze({
@@ -131,12 +137,85 @@ beforeAll(async () => {
     rate: "7.00",
     lineTotal: "70.00",
   });
-  await db.insert(ledgerAccounts).values([
-    { companyId, code: "INVENTORY", name: "Inventory", accountType: "Asset", openingBalanceSide: "Dr" },
-    { companyId, code: "GOODS_IN_TRANSIT", name: "Goods in Transit", accountType: "Asset", openingBalanceSide: "Dr" },
-    { companyId, code: "PURCHASES", name: "Purchases", accountType: "Expense", openingBalanceSide: "Dr" },
-    { companyId, code: "COGS", name: "Cost of Goods Sold", accountType: "Expense", openingBalanceSide: "Dr" },
-  ]);
+  const accounts = await db
+    .insert(ledgerAccounts)
+    .values([
+      { companyId, code: "INVENTORY", name: "Inventory", accountType: "Asset", openingBalanceSide: "Dr" },
+      { companyId, code: "GOODS_IN_TRANSIT", name: "Goods in Transit", accountType: "Asset", openingBalanceSide: "Dr" },
+      { companyId, code: "PURCHASES", name: "Purchases", accountType: "Expense", openingBalanceSide: "Dr" },
+      { companyId, code: "COGS", name: "Cost of Goods Sold", accountType: "Expense", openingBalanceSide: "Dr" },
+      {
+        companyId,
+        code: "IMPORT_CHARGES",
+        name: "Import Charges",
+        accountType: "Direct Expense",
+        openingBalanceSide: "Dr",
+      },
+      { companyId, code: "DUTIES", name: "Duties", accountType: "Direct Expense", openingBalanceSide: "Dr" },
+      {
+        companyId,
+        code: "TRANSPORT",
+        name: "Transport Charges",
+        accountType: "Direct Expense",
+        openingBalanceSide: "Dr",
+      },
+      {
+        companyId,
+        code: "TRANSFER_CHARGES",
+        name: "Transfer Charges",
+        accountType: "Direct Expense",
+        openingBalanceSide: "Dr",
+      },
+      {
+        companyId,
+        code: "TRANSFER_PAYABLE",
+        name: "Transfer Payable",
+        accountType: "Liability",
+        openingBalanceSide: "Cr",
+      },
+      {
+        companyId,
+        code: "ADDITIONAL_CHARGES",
+        name: "Additional Charges",
+        accountType: "Direct Expense",
+        openingBalanceSide: "Dr",
+      },
+      {
+        companyId,
+        code: `DUTY-FUND-${suffix}`,
+        name: "Duties funding",
+        accountType: "Liability",
+        openingBalanceSide: "Cr",
+      },
+      {
+        companyId,
+        code: `TRANS-FUND-${suffix}`,
+        name: "Transport funding",
+        accountType: "Liability",
+        openingBalanceSide: "Cr",
+      },
+      {
+        companyId,
+        code: `OFFICE-ASSET-${suffix}`,
+        name: "Office asset",
+        accountType: "Asset",
+        openingBalanceSide: "Dr",
+      },
+      { companyId, code: `OFFICE-CASH-${suffix}`, name: "Office cash", accountType: "Asset", openingBalanceSide: "Dr" },
+      {
+        companyId,
+        code: `ADDITIONAL-FUND-${suffix}`,
+        name: "Additional funding",
+        accountType: "Liability",
+        openingBalanceSide: "Cr",
+      },
+    ])
+    .returning({ id: ledgerAccounts.id, code: ledgerAccounts.code });
+  dutiesFundingAccountId = accounts.find((account) => account.code === `DUTY-FUND-${suffix}`)!.id;
+  transportFundingAccountId = accounts.find((account) => account.code === `TRANS-FUND-${suffix}`)!.id;
+  officeAssetAccountId = accounts.find((account) => account.code === `OFFICE-ASSET-${suffix}`)!.id;
+  officeCashAccountId = accounts.find((account) => account.code === `OFFICE-CASH-${suffix}`)!.id;
+  additionalFundingAccountId = accounts.find((account) => account.code === `ADDITIONAL-FUND-${suffix}`)!.id;
   await db.insert(glInventoryCutovers).values({
     companyId,
     effectiveFrom: "2000-01-01",
@@ -173,7 +252,7 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       clock: { now: () => Date.now() },
       crypto: createNodeSecurityCrypto(),
     });
-    const registry = buildMcpRegistry(layer.tools, "0.18.0");
+    const registry = buildMcpRegistry(layer.tools, "0.20.0");
     const store = createPostgresSecurityStore(isolated);
     const operationMap = new Map(registry.operations.map((operation: { id: string }) => [operation.id, operation]));
     const service = createOperationService({
@@ -181,11 +260,11 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       crypto: createNodeSecurityCrypto(),
       registry: operationMap,
       policy: {
-        allowOperation: async (_context: unknown, current: typeof actor, intent: { companyId: number }) =>
+        allowOperation: async (_context: unknown, current: typeof actor, intent: Intent) =>
           current.employeeId === actorId &&
           intent.companyId === companyId &&
           layer.checkApprovalIntent(current, intent),
-        projectRead: async (_context: unknown, _current: typeof actor, intent: unknown, value: unknown) =>
+        projectRead: async (_context: unknown, _current: typeof actor, intent: Intent, value: unknown) =>
           layer.checkProjection(intent, value, value),
         allowApproval: async (_context: unknown, approverUserId: string) => approverUserId === approverId,
       },
@@ -223,11 +302,17 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       locationId,
       businessDate: new Date().toISOString().slice(0, 10),
       currency: "USD",
-      duties: "0.00",
-      transportFees: "0.00",
-      officeCharges: "0.00",
-      transferCharges: "0.00",
-      additionalCharges: [],
+      duties: "10.00",
+      dutiesAccountId: dutiesFundingAccountId,
+      transportFees: "5.00",
+      transportAccountId: transportFundingAccountId,
+      officeCharges: "4.00",
+      officeChargesAccountId: officeAssetAccountId,
+      officeCashAccountId,
+      transferCharges: "3.00",
+      additionalCharges: [
+        { description: "Synthetic inspection", amount: "2.00", accountId: additionalFundingAccountId },
+      ],
       reason: "Synthetic approved first offload",
     };
 
@@ -250,13 +335,15 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
         beforeQuantity: "0.000",
         afterQuantity: "10.000",
         beforeValue: "0.00",
-        afterValue: "70.00",
+        afterValue: "94.00",
       },
     ]);
     expect(preview.plan.effect.journals).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ side: "debit", amount: "70.00" }),
+        expect.objectContaining({ side: "debit", amount: "94.00" }),
         expect.objectContaining({ side: "credit", amount: "70.00" }),
+        expect.objectContaining({ side: "debit", amount: "10.00" }),
+        expect.objectContaining({ side: "credit", amount: "10.00" }),
       ])
     );
     const exactInput = { previewId: preview.previewId, plan: preview.plan };
@@ -291,6 +378,18 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       .set({ role: "Admin" })
       .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, actorId)));
 
+    await db.update(ledgerAccounts).set({ active: false }).where(eq(ledgerAccounts.id, additionalFundingAccountId));
+    await expect(
+      registry.call(service, "hmd-offload-token", "hmd_inventory_container_offload_execute", {
+        companyId,
+        input: exactInput,
+        idempotencyKey: "hmd-offload-exact-1",
+        approvalId,
+      })
+    ).rejects.toThrow();
+    expect(await balance()).toMatchObject({ quantity: "0.000", totalValue: "0.00" });
+    await db.update(ledgerAccounts).set({ active: true }).where(eq(ledgerAccounts.id, additionalFundingAccountId));
+
     await isolated.query(`CREATE FUNCTION hmd_force_offload_security_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN RAISE EXCEPTION 'forced HMD offload security audit failure'; END $$`);
     await isolated.query(`CREATE TRIGGER hmd_force_offload_security_audit_failure BEFORE INSERT ON hmd_connector_security_audit
@@ -322,10 +421,10 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
     expect(concurrent.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(concurrent.filter((result) => result.status === "rejected")).toHaveLength(1);
     expect((await execute()).replayed).toBe(true);
-    expect(await balance()).toMatchObject({ quantity: "10.000", totalValue: "70.00" });
+    expect(await balance()).toMatchObject({ quantity: "10.000", totalValue: "94.00" });
 
     const [offload] = await db.select().from(containerOffloads).where(eq(containerOffloads.containerId, containerId));
-    expect(offload).toMatchObject({ locationId, totalBales: "10.000", totalCharges: "0.00" });
+    expect(offload).toMatchObject({ locationId, totalBales: "10.000", totalCharges: "24.00" });
     const liveJournalRows = await db
       .select({
         voucherId: vouchers.id,
@@ -336,14 +435,24 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       .from(voucherEntries)
       .innerJoin(vouchers, eq(vouchers.id, voucherEntries.voucherId))
       .where(and(eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt)));
-    expect(liveJournalRows).toHaveLength(2);
-    expect(liveJournalRows.map((row) => [row.debit, row.credit])).toEqual([
-      ["70.00", "0.00"],
-      ["0.00", "70.00"],
-    ]);
+    expect(liveJournalRows).toHaveLength(17);
     expect(new Set(liveJournalRows.map((row) => row.voucherNumber))).toEqual(
-      new Set([`STOCK-IN-${containerId}-${offload.id}`])
+      new Set([
+        `STOCK-IN-${containerId}-${offload.id}`,
+        `DUTY-HMD-OFF-${suffix}-${containerId}`,
+        `TRANS-HMD-OFF-${suffix}-${containerId}`,
+        `OFFICE-HMD-OFF-${suffix}-${containerId}`,
+        `XFER-HMD-OFF-${suffix}-${containerId}`,
+        `CHG-HMD-OFF-${suffix}-${containerId}-0`,
+      ])
     );
+    for (const voucherNumber of new Set(liveJournalRows.map((row) => row.voucherNumber))) {
+      const rows = liveJournalRows.filter((row) => row.voucherNumber === voucherNumber);
+      const debit = rows.reduce((sum, row) => sum + Number(row.debit), 0);
+      const credit = rows.reduce((sum, row) => sum + Number(row.credit), 0);
+      expect(debit).toBeGreaterThan(0);
+      expect(debit).toBe(credit);
+    }
 
     const reverseRequest = {
       containerId,
@@ -363,14 +472,14 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
         locationId,
         beforeQuantity: "10.000",
         afterQuantity: "0.000",
-        beforeValue: "70.00",
+        beforeValue: "94.00",
         afterValue: "0.00",
       },
     ]);
     expect(reversePreview.plan.effect.originalStock).toEqual([
-      { stockItemId: itemId, locationId, quantityDelta: "10.000", valueDelta: "70.00" },
+      { stockItemId: itemId, locationId, quantityDelta: "10.000", valueDelta: "94.00" },
     ]);
-    expect(reversePreview.plan.effect.retirements).toHaveLength(1);
+    expect(reversePreview.plan.effect.retirements).toHaveLength(6);
     const reverseInput = { previewId: reversePreview.previewId, plan: reversePreview.plan };
     const reverseApprovalId = await approve("offload_reverse", reverseInput, "hmd-offload-reverse-1");
     const reversed = await registry.call(service, "hmd-offload-token", "hmd_inventory_offload_reverse_execute", {
@@ -402,8 +511,8 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       .select({ id: vouchers.id, deletedAt: vouchers.deletedAt })
       .from(vouchers)
       .where(inArray(vouchers.id, [...new Set(liveJournalRows.map((row) => row.voucherId))]));
-    expect(retired).toHaveLength(1);
-    expect(retired[0].deletedAt).not.toBeNull();
+    expect(retired).toHaveLength(6);
+    expect(retired.every((voucher) => voucher.deletedAt !== null)).toBe(true);
     const audits = await db
       .select()
       .from(auditLog)

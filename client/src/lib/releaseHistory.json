@@ -6,7 +6,8 @@
       "Add a source-pinned HMD connector binding that delegates report history and row authorization to the canonical Report Builder service.",
       "Add isolated HMD connector bindings for approved stock transfers, exact stock adjustments and exact adjustment reversals, restricted container-tracking metadata, and same-day Factory attendance through canonical caller-owned transactions.",
       "Add current-permission, company-scoped HMD inventory and stored offload-charge reads.",
-      "Add approval-bound first container offload and exact offload reversal bindings through the canonical caller-owned ERP lifecycle, with balanced posting, rollback, concurrency and persisted read-back checks."
+      "Add approval-bound first container offload and exact offload reversal bindings through the canonical caller-owned ERP lifecycle, with balanced posting, rollback, concurrency and persisted read-back checks.",
+      "Bind explicit ordinary offload charges to pre-existing active company accounts, exact landed valuation and separate balanced vouchers; reverse the exact stock-in and charge-voucher set."
     ]
   },
   {

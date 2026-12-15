@@ -2,6 +2,86 @@
   "description": "Manually reviewed raw SQL construction sites. Each entry is bound to a scanner fingerprint; see docs/security/raw-sql-audit.md. Never bulk-approve.",
   "entries": [
     {
+      "id": "d71ca4e79a2e8c3b687c",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "DROP TABLE targets only the randomized automation table created by this isolated PostgreSQL test; no request, import or stored business value reaches the identifier."
+    },
+    {
+      "id": "b69520b8dab3f5126139",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "INSERT targets only the randomized automation table created by this isolated PostgreSQL test; schedule and due values use bound parameters and no external value reaches SQL syntax."
+    },
+    {
+      "id": "ccb8c267e79d9ec4a1c6",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test; the timestamp value is bound and no external value reaches SQL syntax."
+    },
+    {
+      "id": "7c8ce655f5f59875480e",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "INSERT targets only the randomized automation table created by this isolated PostgreSQL test; the cron schedule uses a bound parameter and no external value reaches SQL syntax."
+    },
+    {
+      "id": "96856f4c58d089920197",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test; all remaining SQL text is a code-owned literal."
+    },
+    {
+      "id": "2235d82e336ab60b384b",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "UPDATE targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "9a61fb8300afbde1c691",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "UPDATE targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "74c7e8f85d1c43b700d9",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "table", "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)", "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters" }],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
       "id": "004abb54b89a4224287b",
       "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "kind": "indirect-query-text",

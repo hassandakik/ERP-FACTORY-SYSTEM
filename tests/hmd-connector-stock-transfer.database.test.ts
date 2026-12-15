@@ -23,6 +23,7 @@ import {
 import { createPhase7Inventory, ERP_COMMIT } from "../../hmd-system-connector/src/inventory/index.mjs";
 import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
 import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
+import type { Intent } from "../../hmd-system-connector/src/security/index.mjs";
 import { createOperationService } from "../../hmd-system-connector/src/security/operations.mjs";
 import { createPostgresSecurityStore } from "../../hmd-system-connector/src/security/postgres-store.mjs";
 
@@ -174,11 +175,11 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
       crypto: createNodeSecurityCrypto(),
       registry: operationMap,
       policy: {
-        allowOperation: async (_context: unknown, current: typeof actor, intent: { companyId: number }) =>
+        allowOperation: async (_context: unknown, current: typeof actor, intent: Intent) =>
           current.employeeId === actorId &&
           intent.companyId === companyId &&
           layer.checkApprovalIntent(current, intent),
-        projectRead: async (_context: unknown, _current: typeof actor, intent: unknown, value: unknown) =>
+        projectRead: async (_context: unknown, _current: typeof actor, intent: Intent, value: unknown) =>
           layer.checkProjection(intent, value, value),
         allowApproval: async (_context: unknown, approverUserId: string) => approverUserId === approverId,
       },

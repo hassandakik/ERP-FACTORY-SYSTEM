@@ -12,6 +12,7 @@ import {
 import { factoryAttendanceToday } from "../../routes/factory/attendanceEditPolicy";
 import { writeAuditEvent } from "../audit/auditService";
 import { factoryAttendance } from "@shared/schema";
+import type { FactoryBinding } from "../../../../hmd-system-connector/src/factory/index.mjs";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 
@@ -125,7 +126,7 @@ function sameEffect(left: unknown, right: unknown): boolean {
 }
 
 /** Canonical Factory bindings reviewed for the pinned HMD connector revision. */
-export function createHmdFactoryMutationBindings(input: { erpCommit: string }) {
+export function createHmdFactoryMutationBindings(input: { erpCommit: string }): readonly FactoryBinding<unknown>[] {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
   return [
     Object.freeze({
@@ -218,5 +219,5 @@ export function createHmdFactoryMutationBindings(input: { erpCommit: string }) {
         return { receiptId: `factory-attendance-${persisted.id}`, effect };
       },
     }),
-  ];
+  ] as unknown as readonly FactoryBinding<unknown>[];
 }

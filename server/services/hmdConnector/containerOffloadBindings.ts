@@ -1,7 +1,6 @@
 import Decimal from "decimal.js";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 
-import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { writeAuditEvent } from "../audit/auditService";
 import { executeContainerOffloadLifecycleTx } from "../containers/offload-lifecycle/execute";
@@ -9,8 +8,10 @@ import { assertNoLinkedSupplierReturnsTx } from "../containers/offload-lifecycle
 import { assertPropertiesLocalReceivingTx } from "../containers/offload-lifecycle/assertPropertiesLocalReceivingTx";
 import { prepareContainerOffloadLifecycle } from "../containers/offload-lifecycle/prepareContainerOffloadLifecycle";
 import { reverseContainerOffloadLifecycleTx } from "../containers/offload-lifecycle/reverseContainerOffloadLifecycleTx";
+import { planContainerOffloadChargeJournals, plannedLandedValues } from "./containerOffloadChargePlan";
 import {
   asTransaction,
+  assertStockReadback,
   authorizeMutation,
   balance,
   blockedCode,
@@ -39,14 +40,6 @@ async function planOffloadDetailed(context: unknown, companyId: number, request:
   if (request.businessDate !== new Date().toISOString().slice(0, 10) || request.currency !== "USD") {
     return { status: "blocked" as const, code: "invalid_period" as const };
   }
-  if (
-    [request.duties, request.transportFees, request.officeCharges, request.transferCharges].some(
-      (amount) => !toMoney(amount).isZero()
-    ) ||
-    request.additionalCharges.length > 0
-  ) {
-    return { status: "blocked" as const, code: "unsupported_workflow" as const };
-  }
   const tx = asTransaction(context);
   const [company] = await tx
     .select({ companyType: companies.companyType, baseCurrency: companies.baseCurrency })
@@ -66,11 +59,14 @@ async function planOffloadDetailed(context: unknown, companyId: number, request:
     prepared.replacing ||
     prepared.existingOffload ||
     prepared.requestsCorrection ||
-    !prepared.totalCharges.isZero() ||
+    !toMoney(prepared.container.chargesTotal).isZero() ||
     prepared.entries.length === 0
   ) {
     return { status: "blocked" as const, code: "already_posted" as const };
   }
+  const chargeJournals = await planContainerOffloadChargeJournals(tx, prepared, request);
+  if (!chargeJournals) return { status: "blocked" as const, code: "invalid_account" as const };
+  const landedValues = plannedLandedValues(prepared);
   const [cutover] = await tx
     .select({ effectiveFrom: glInventoryCutovers.effectiveFrom, status: glInventoryCutovers.status })
     .from(glInventoryCutovers)
@@ -97,6 +93,7 @@ async function planOffloadDetailed(context: unknown, companyId: number, request:
 
   const stock: StockEffect[] = [];
   let receivedValue = toMoney(0);
+  let purchaseValue = toMoney(0);
   for (const [stockItemId, item] of prepared.entries) {
     if (!item.totalQuantity.isPositive() || !item.weightedRateSum.isPositive()) {
       return { status: "blocked" as const, code: "unsupported_workflow" as const };
@@ -123,8 +120,9 @@ async function planOffloadDetailed(context: unknown, companyId: number, request:
     if (before.quantity.isNegative() || before.value.isNegative()) {
       return { status: "blocked" as const, code: "unsupported_workflow" as const };
     }
-    const lineValue = item.weightedRateSum.toDecimalPlaces(2);
+    const lineValue = toMoney(landedValues.get(stockItemId) ?? "0");
     receivedValue = receivedValue.plus(lineValue);
+    purchaseValue = purchaseValue.plus(item.weightedRateSum);
     stock.push({
       stockItemId,
       locationId: request.locationId,
@@ -138,7 +136,11 @@ async function planOffloadDetailed(context: unknown, companyId: number, request:
   const voucherKey = `STOCK-IN-PENDING-${request.containerId}`;
   const journals = [
     { voucherKey, accountId: accounts.get("INVENTORY")!, side: "debit" as const, amount: receivedValue.toFixed(2) },
-    { voucherKey, accountId: accounts.get("PURCHASES")!, side: "credit" as const, amount: receivedValue.toFixed(2) },
+    { voucherKey, accountId: accounts.get("PURCHASES")!, side: "credit" as const, amount: purchaseValue.toFixed(2) },
+    ...chargeJournals
+      .filter((entry) => entry.side === "debit")
+      .map((entry) => ({ ...entry, voucherKey, side: "credit" as const })),
+    ...chargeJournals,
   ];
   const sourceRevision = revision({ companyId, request, stock, journals });
   return {
@@ -184,7 +186,7 @@ async function planReverseDetailed(context: unknown, companyId: number, request:
     .limit(1);
   if (lock) offloadQuery = offloadQuery.for("update") as typeof offloadQuery;
   const [offload] = await offloadQuery;
-  if (!offload || offload.optional || !toMoney(offload.totalCharges).isZero()) {
+  if (!offload || offload.optional) {
     return { status: "blocked" as const, code: "unsupported_workflow" as const };
   }
   const policy = await assertPropertiesLocalReceivingTx(tx, companyId, request.containerId);
@@ -261,9 +263,62 @@ async function planReverseDetailed(context: unknown, companyId: number, request:
   if (entries.length < 2 || !debit.isPositive() || !debit.equals(credit)) {
     return { status: "blocked" as const, code: "unverified_valuation" as const };
   }
-  const retiredRevision = revision({ journal, entries });
-  const sourceRevision = revision({ companyId, request, stock, originalStock, retiredRevision });
-  const retirements = [{ voucherId: journal.id, revision: retiredRevision }];
+  const chargeVoucherNumbers = [
+    `DUTY-${container.containerNumber}-${container.id}`,
+    `OFFICE-${container.containerNumber}-${container.id}`,
+    `TRANS-${container.containerNumber}-${container.id}`,
+    `XFER-${container.containerNumber}-${container.id}`,
+  ];
+  const chargeVouchers = await tx
+    .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber, voucherDate: vouchers.voucherDate })
+    .from(vouchers)
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt),
+        or(
+          inArray(vouchers.voucherNumber, chargeVoucherNumbers),
+          like(vouchers.voucherNumber, `CHG-${container.containerNumber}-${container.id}-%`)
+        )
+      )
+    );
+  const chargeEntries = chargeVouchers.length
+    ? await tx
+        .select({
+          voucherId: voucherEntries.voucherId,
+          accountId: voucherEntries.ledgerAccountId,
+          debit: voucherEntries.debitAmount,
+          credit: voucherEntries.creditAmount,
+        })
+        .from(voucherEntries)
+        .where(
+          inArray(
+            voucherEntries.voucherId,
+            chargeVouchers.map((voucher) => voucher.id)
+          )
+        )
+    : [];
+  const chargeDebit = chargeEntries.reduce((sum, entry) => sum.plus(toMoney(entry.debit)), toMoney(0));
+  const chargeCredit = chargeEntries.reduce((sum, entry) => sum.plus(toMoney(entry.credit)), toMoney(0));
+  if (
+    (!toMoney(offload.totalCharges).isZero() && chargeVouchers.length === 0) ||
+    !chargeDebit.equals(chargeCredit) ||
+    !chargeDebit.equals(toMoney(offload.totalCharges)) ||
+    chargeVouchers.some((voucher) => chargeEntries.filter((entry) => entry.voucherId === voucher.id).length < 2)
+  ) {
+    return { status: "blocked" as const, code: "unverified_valuation" as const };
+  }
+  const retirements = [
+    { voucherId: journal.id, revision: revision({ journal, entries }) },
+    ...chargeVouchers.map((voucher) => ({
+      voucherId: voucher.id,
+      revision: revision({
+        voucher,
+        entries: chargeEntries.filter((entry) => entry.voucherId === voucher.id),
+      }),
+    })),
+  ].sort((left, right) => left.voucherId - right.voucherId);
+  const sourceRevision = revision({ companyId, request, stock, originalStock, retirements });
   return {
     status: "ready" as const,
     effect: {
@@ -282,29 +337,6 @@ async function planReverseDetailed(context: unknown, companyId: number, request:
 async function planReverse(context: unknown, companyId: number, request: OffloadReverseRequest) {
   const planned = await planReverseDetailed(context, companyId, request);
   return planned.status === "ready" ? { status: planned.status, effect: planned.effect } : planned;
-}
-
-async function assertStockReadback(tx: DbTransaction, companyId: number, expectedRows: StockEffect[]) {
-  for (const expected of expectedRows) {
-    const [row] = await tx
-      .select({ quantity: inventory.quantity, totalValue: inventory.totalValue })
-      .from(inventory)
-      .where(
-        and(
-          eq(inventory.companyId, companyId),
-          eq(inventory.locationId, expected.locationId),
-          eq(inventory.stockItemId, expected.stockItemId)
-        )
-      )
-      .limit(1);
-    if (
-      !row ||
-      new Decimal(row.quantity).toFixed(3) !== expected.afterQuantity ||
-      toMoney(row.totalValue).toFixed(2) !== expected.afterValue
-    ) {
-      throw new Error("HMD container offload stock read-back mismatch");
-    }
-  }
 }
 
 export function createHmdContainerOffloadBindings(input: { erpCommit: string }) {
@@ -332,8 +364,14 @@ export function createHmdContainerOffloadBindings(input: { erpCommit: string }) 
         const result = await executeContainerOffloadLifecycleTx(tx, locked.canonical);
         if (result.replacedExistingOffload) throw new Error("HMD offload unexpectedly replaced an existing receipt");
         await assertStockReadback(tx, companyId, locked.effect.stock);
+        const expectedVoucherKeys = [...new Set(locked.effect.journals.map((entry) => entry.voucherKey))];
+        const stockVoucherNumber = `STOCK-IN-${plan.request.containerId}-${result.offload.id}`;
+        const actualVoucherKeys = expectedVoucherKeys.map((key) =>
+          key === `STOCK-IN-PENDING-${plan.request.containerId}` ? stockVoucherNumber : key
+        );
         const actualEntries = await tx
           .select({
+            voucherKey: vouchers.voucherNumber,
             accountId: voucherEntries.ledgerAccountId,
             debit: voucherEntries.debitAmount,
             credit: voucherEntries.creditAmount,
@@ -343,19 +381,24 @@ export function createHmdContainerOffloadBindings(input: { erpCommit: string }) 
           .where(
             and(
               eq(vouchers.companyId, companyId),
-              eq(vouchers.voucherNumber, `STOCK-IN-${plan.request.containerId}-${result.offload.id}`),
+              inArray(vouchers.voucherNumber, actualVoucherKeys),
               isNull(vouchers.deletedAt)
             )
           );
         const actual = actualEntries
           .map((entry) => ({
-            voucherKey: `STOCK-IN-PENDING-${plan.request.containerId}`,
+            voucherKey:
+              entry.voucherKey === stockVoucherNumber
+                ? `STOCK-IN-PENDING-${plan.request.containerId}`
+                : entry.voucherKey,
             accountId: Number(entry.accountId),
             side: toMoney(entry.debit).greaterThan(0) ? "debit" : "credit",
             amount: toMoney(entry.debit).plus(toMoney(entry.credit)).toFixed(2),
           }))
-          .sort((left, right) => left.accountId - right.accountId);
-        const expected = [...locked.effect.journals].sort((left, right) => left.accountId - right.accountId);
+          .sort((left, right) => left.voucherKey.localeCompare(right.voucherKey) || left.accountId - right.accountId);
+        const expected = [...locked.effect.journals].sort(
+          (left, right) => left.voucherKey.localeCompare(right.voucherKey) || left.accountId - right.accountId
+        );
         if (!sameEffect(actual, expected)) {
           throw new Error(
             `HMD container offload journal read-back mismatch: ${JSON.stringify({ actualEntries, actual, expected })}`

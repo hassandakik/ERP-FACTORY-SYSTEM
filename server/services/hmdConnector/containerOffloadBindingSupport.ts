@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 
@@ -9,6 +10,7 @@ import {
   ContainerOffloadLifecycleError,
   type ContainerOffloadLifecycleInput,
 } from "../containers/offload-lifecycle/types";
+import { inventory } from "@shared/schema";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 
@@ -120,4 +122,27 @@ export function blockedCode(error: unknown) {
   if (error.code?.includes("ACCOUNT")) return "invalid_account" as const;
   if (error.code?.includes("CURRENCY") || error.code?.includes("CUTOVER")) return "invalid_period" as const;
   return "unsupported_workflow" as const;
+}
+
+export async function assertStockReadback(tx: DbTransaction, companyId: number, expectedRows: StockEffect[]) {
+  for (const expected of expectedRows) {
+    const [row] = await tx
+      .select({ quantity: inventory.quantity, totalValue: inventory.totalValue })
+      .from(inventory)
+      .where(
+        and(
+          eq(inventory.companyId, companyId),
+          eq(inventory.locationId, expected.locationId),
+          eq(inventory.stockItemId, expected.stockItemId)
+        )
+      )
+      .limit(1);
+    if (
+      !row ||
+      new Decimal(row.quantity).toFixed(3) !== expected.afterQuantity ||
+      toMoney(row.totalValue).toFixed(2) !== expected.afterValue
+    ) {
+      throw new Error("HMD container offload stock read-back mismatch");
+    }
+  }
 }
