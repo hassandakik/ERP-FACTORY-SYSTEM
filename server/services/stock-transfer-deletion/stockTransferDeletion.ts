@@ -55,6 +55,8 @@ export function shouldReverseStockTransferOnDelete(input: {
 export async function deleteStockTransferVoucher(input: {
   companyId: number;
   voucherId: number;
+  /** Reuse a trusted caller transaction so approval, reversal, audit and receipt commit together. */
+  existingTx?: DbTransaction;
   /**
    * Wave 16 (B): writes the delete's audit row in the deleting transaction
    * (not called on a replay); a failure rolls the delete back.
@@ -73,7 +75,7 @@ export async function deleteStockTransferVoucher(input: {
     throw new StockTransferDeletionError("VOUCHER_ID_INVALID", "Invalid voucher ID", 400);
   }
 
-  return db.transaction(async (tx) => {
+  const work = async (tx: DbTransaction): Promise<StockTransferDeletionResult> => {
     const [lockedVoucher] = await tx.select().from(vouchers).where(eq(vouchers.id, voucherId)).for("update");
 
     if (!lockedVoucher) {
@@ -275,5 +277,6 @@ export async function deleteStockTransferVoucher(input: {
       reversedInventory,
       transferId: transfer?.id ?? null,
     };
-  });
+  };
+  return input.existingTx ? work(input.existingTx) : db.transaction(work);
 }
