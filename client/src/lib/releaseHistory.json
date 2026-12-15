@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.8.0",
+    "version": "3.9.0",
     "date": "2026-12-15",
     "changes": [
       "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab.",
@@ -9,6 +9,16 @@
       "Esc dismisses one open layer at a time and asks before leaving an editor with unsaved changes.",
       "Limit memory used by recent pages and release abandoned visits when you open a new page after going back.",
       "Use Esc, page Back, browser Back and supported phone gestures to close open controls first and return to the previous workspace view."
+    ]
+  },
+  {
+    "version": "3.8.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Read the complete employee running statement in Payroll and filter it by Date, Type and Particulars; balances, totals and cards keep the whole statement.",
+      "Filter Stock Entry History by date, location, worker, product and article on the server before the group count and paging; the summary cards keep the unfiltered totals.",
+      "Filter the Sheets & Sacks movement log on the server before its 500-row limit and show how many movements match.",
+      "Filter the supplier return history on the server before its 200-batch cap and show how many batches match."
     ]
   },
   {
