@@ -40,7 +40,7 @@ describe("Phase 4 voucher outbox durability policy", () => {
   it("does nothing to cloud-posted vouchers", async () => {
     vi.stubEnv("FACTORY_EDGE_MODE", "cloud");
     const execute = vi.fn();
-    await captureEdgeVoucherTx({ execute } as never, {
+    await captureEdgeVoucherTx({ execute }, {
       companyId: 1,
       actorUserId: "worker",
       localVoucherId: 1,
@@ -72,7 +72,7 @@ describe("Phase 4 voucher outbox durability policy", () => {
   it("captures an ordered source event only on LAN primary", async () => {
     setLan();
     const execute = vi.fn().mockResolvedValue([]);
-    await captureEdgeVoucherTx({ execute } as never, {
+    await captureEdgeVoucherTx({ execute }, {
       companyId: 5,
       actorUserId: "u5",
       localVoucherId: 42,
@@ -89,7 +89,7 @@ describe("Phase 4 voucher outbox durability policy", () => {
     setLan();
     const execute = vi.fn().mockResolvedValue([]);
     await expect(
-      captureEdgeVoucherTx({ execute } as never, {
+      captureEdgeVoucherTx({ execute }, {
         companyId: 0,
         actorUserId: "u",
         localVoucherId: 5,
@@ -99,7 +99,7 @@ describe("Phase 4 voucher outbox durability policy", () => {
     ).rejects.toThrow("EDGE_OUTBOX_SCOPE_INVALID");
     expect(execute).not.toHaveBeenCalled();
     setLan(false);
-    await captureEdgeVoucherTx({ execute } as never, {
+    await captureEdgeVoucherTx({ execute }, {
       companyId: 5,
       actorUserId: "u",
       localVoucherId: 5,

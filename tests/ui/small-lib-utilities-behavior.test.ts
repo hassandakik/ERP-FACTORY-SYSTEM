@@ -197,7 +197,7 @@ describe("installForcedApiRefresh", () => {
   });
 
   function install() {
-    const inner = vi.fn(async (_input: RequestInfo | URL, _init: RequestInit) => new Response("{}"));
+    const inner = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response("{}"));
     window.fetch = inner;
     delete (window as Flagged).__forcedApiRefreshInstalled;
     installForcedApiRefresh();
@@ -228,11 +228,11 @@ describe("installForcedApiRefresh", () => {
 
     const calls = inner.mock.calls;
     expect(String(calls[0][0])).toMatch(/\/api\/items\?page=2&__refresh=1$/);
-    expect(calls[0][1].cache).toBe("reload");
+    expect(calls[0][1]!.cache).toBe("reload");
     expect(calls[1][0]).toBeInstanceOf(URL);
     expect((calls[1][0] as URL).searchParams.get("__refresh")).toBe("1");
     expect((calls[2][0] as Request).url).toMatch(/__refresh=1$/);
-    expect(new Headers(calls[2][1].headers).get("b")).toBe("2");
+    expect(new Headers(calls[2][1]!.headers).get("b")).toBe("2");
     expect(calls[3][1]).toEqual({ method: "POST" });
     expect(calls[4][1]).toBeUndefined();
 

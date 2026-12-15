@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, type Query } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, type Query, type QueryKey } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
   resetWsInvalidationManagerForTests,
@@ -16,7 +16,8 @@ function wrapper(client: QueryClient) {
 /** A real cache entry for `key` (the invalidation predicate reads only its key). */
 function queryWithKey(key: string): Query {
   const keyClient = new QueryClient();
-  return keyClient.getQueryCache().build(keyClient, { queryKey: [key] });
+  const queryKey: QueryKey = [key];
+  return keyClient.getQueryCache().build(keyClient, { queryKey });
 }
 
 describe("Wave 2 live-page websocket events", () => {

@@ -25,15 +25,15 @@ vi.spyOn(companyContext, "useCompany").mockImplementation(
       typeof companyContext.useCompany
     >
 );
-vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(
-  () =>
-    ({
-      prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
-      isLoading: selection.loading,
-      isPending: false,
-      updatePref: () => undefined,
-    }) as ReturnType<typeof userPreferences.useUserPreferences>
-);
+vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(() => {
+  const preferences: Partial<ReturnType<typeof userPreferences.useUserPreferences>> = {
+    prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
+    isLoading: selection.loading,
+    isPending: false,
+    updatePref: vi.fn(),
+  };
+  return preferences as ReturnType<typeof userPreferences.useUserPreferences>;
+});
 vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
   () => ({ formatAmount: (amount: number) => String(amount) }) as ReturnType<typeof currencyContext.useCurrencyContext>
 );

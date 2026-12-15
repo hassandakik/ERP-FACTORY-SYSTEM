@@ -110,11 +110,13 @@ describe("Phase 8 historical source completeness", () => {
         missing_scan_time: "not-a-number",
       })
     ).toThrow("HISTORICAL_COVERAGE_COUNT_INVALID");
+    // A NULL count from the database, which the counter type does not admit.
+    const nullCount: unknown = null;
     expect(() =>
       summarizeHistoricalEvidence(scope, {
         ...emptyEvidence(),
-        backdated_fx: null,
-      } as never)
+        backdated_fx: nullCount as Parameters<typeof summarizeHistoricalEvidence>[1]["backdated_fx"],
+      })
     ).toThrow("HISTORICAL_COVERAGE_COUNT_INVALID");
   });
 });

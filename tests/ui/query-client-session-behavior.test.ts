@@ -18,6 +18,8 @@ vi.mock("@/lib/offline/offlineReadCache", () => ({
   isServiceWorkerOfflineResponse: vi.fn(async () => false),
 }));
 
+import type { QueryKey } from "@tanstack/react-query";
+
 type Network = ReturnType<typeof vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>>;
 type QueryClientModule = typeof import("@/lib/queryClient");
 
@@ -324,8 +326,10 @@ describe("queryClient request helpers", () => {
     const { client } = await loadWith(network);
 
     const queryFn = client.getQueryFn({ on401: "returnNull" });
+    // The query function reads only the key (and an optional abort signal).
+    const statusKey: QueryKey = ["/api/auth/status"];
 
-    await expect(queryFn({ queryKey: ["/api/auth/status"] } as Parameters<typeof queryFn>[0])).resolves.toBeNull();
+    await expect(queryFn({ queryKey: statusKey } as Parameters<typeof queryFn>[0])).resolves.toBeNull();
   });
 
   it("getAppDate formats today in the company timezone and ignores an invalid one", async () => {

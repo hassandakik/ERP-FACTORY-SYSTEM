@@ -133,10 +133,10 @@ describe("payroll production bonuses", () => {
           productionBonus: "16.00",
           otherBonuses: "5.00",
         };
-        const query = w.client.query.bind(w.client) as (...args: unknown[]) => Promise<unknown>;
+        const query = w.client.query;
         let interleaved = false;
-        const querySpy = vi.spyOn(w.client, "query").mockImplementation((async (...args: unknown[]) => {
-          const result = await query(...args);
+        const querySpy = vi.spyOn(w.client, "query").mockImplementation(async (...args: unknown[]) => {
+          const result = await Reflect.apply(query, w.client, args);
           const statement = typeof args[0] === "string" ? args[0] : ((args[0] as { text?: string })?.text ?? "");
           if (!interleaved && /^\s*select\b/i.test(statement) && /from "factory_payrolls"/i.test(statement)) {
             interleaved = true;
@@ -147,7 +147,7 @@ describe("payroll production bonuses", () => {
             expect(selectPayroll(competing.body)).toMatchObject(expected);
           }
           return result;
-        }) as never);
+        });
         try {
           const response = await w.agent.get(endpoint).expect(200);
           expect(interleaved).toBe(true);
@@ -190,10 +190,10 @@ describe("payroll production bonuses", () => {
           );
           expect(Number(payroll.netSalary)).toBe(gross - Number(payroll.deductions) - Number(payroll.advances));
         };
-        const query = w.client.query.bind(w.client) as (...args: unknown[]) => Promise<unknown>;
+        const query = w.client.query;
         let interleaved = false;
-        const querySpy = vi.spyOn(w.client, "query").mockImplementation((async (...args: unknown[]) => {
-          const result = await query(...args);
+        const querySpy = vi.spyOn(w.client, "query").mockImplementation(async (...args: unknown[]) => {
+          const result = await Reflect.apply(query, w.client, args);
           const statement = typeof args[0] === "string" ? args[0] : ((args[0] as { text?: string })?.text ?? "");
           if (!interleaved && /^\s*select\b/i.test(statement) && /from "factory_payrolls"/i.test(statement)) {
             interleaved = true;
@@ -203,7 +203,7 @@ describe("payroll production bonuses", () => {
             assertAmounts(changed.body);
           }
           return result;
-        }) as never);
+        });
         try {
           const response = await w.agent.get(endpoint).expect(200);
           expect(interleaved).toBe(true);

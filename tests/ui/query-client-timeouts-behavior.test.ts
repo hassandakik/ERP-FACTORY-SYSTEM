@@ -5,7 +5,7 @@
  * AbortError while the page is still mounted, and how a mutation saved
  * offline is announced once for every page.
  */
-import { QueryObserver } from "@tanstack/react-query";
+import { QueryObserver, type QueryKey } from "@tanstack/react-query";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-toast", () => ({ toast }));
@@ -14,6 +14,8 @@ type Network = ReturnType<typeof vi.fn<(input: RequestInfo | URL, init?: Request
 type QueryClientModule = typeof import("@/lib/queryClient");
 
 const realFetch = window.fetch;
+/** The query function reads only the key (and an optional abort signal). */
+const slowKey: QueryKey = ["/api/slow"];
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -139,7 +141,7 @@ describe("timeouts and cancellation", () => {
     vi.useFakeTimers();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"] } as Parameters<typeof queryFn>[0]);
+    const pending = queryFn({ queryKey: slowKey } as Parameters<typeof queryFn>[0]);
     const settled = expect(pending).rejects.toThrow("Request timed out after 30 seconds: GET /api/slow");
     await vi.advanceTimersByTimeAsync(300_000);
     await settled;
@@ -150,7 +152,7 @@ describe("timeouts and cancellation", () => {
     const controller = new AbortController();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"], signal: controller.signal } as Parameters<typeof queryFn>[0]);
+    const pending = queryFn({ queryKey: slowKey, signal: controller.signal } as Parameters<typeof queryFn>[0]);
     controller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });

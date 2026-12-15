@@ -36,6 +36,7 @@ vi.mock("../server/services/export-excel/summary-sheet", () => ({
 }));
 
 import { buildCompanyWorkbook, streamCompanyWorkbookDirect } from "../server/services/export-excel/workbook";
+import type { CompanyExportData } from "../server/services/export-data/types";
 
 describe("full company workbook export behavior", () => {
   beforeEach(() => {
@@ -61,13 +62,13 @@ describe("full company workbook export behavior", () => {
   });
 
   it("writes every in-memory ERP dataset into the company workbook", async () => {
-    const loaded = {
+    const loaded: Partial<CompanyExportData> = {
       company: { id: 4, name: "GC Lshi" },
       companySettings: [{ companyId: 4 }],
       locations: [{ id: 2, name: "Main" }],
-    } as CompanyExportData;
+    };
     // Every dataset the fixture does not name reads as an empty list.
-    const data = new Proxy(loaded, {
+    const data = new Proxy(loaded as CompanyExportData, {
       get(target, property) {
         if (property in target) return Reflect.get(target, property);
         return [];

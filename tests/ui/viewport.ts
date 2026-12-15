@@ -30,16 +30,16 @@ export function emulateViewport(width: number, height = 844) {
       },
       media: query,
       onchange: null,
-      addEventListener: (_: string, listener: () => void) => {
+      addEventListener: (_: string, listener: (...args: never[]) => void) => {
         listeners.add(listener);
       },
-      removeEventListener: (_: string, listener: () => void) => {
+      removeEventListener: (_: string, listener: (...args: never[]) => void) => {
         listeners.delete(listener);
       },
-      addListener: (listener: () => void) => {
+      addListener: (listener: (...args: never[]) => void) => {
         listeners.add(listener);
       },
-      removeListener: (listener: () => void) => {
+      removeListener: (listener: (...args: never[]) => void) => {
         listeners.delete(listener);
       },
       dispatchEvent: () => true,

@@ -53,7 +53,7 @@ describe("Phase 2 Web Push transport", () => {
     process.env.WEB_PUSH_VAPID_SUBJECT = "mailto:test@example.com";
     const receiver = createECDH("prime256v1");
     receiver.generateKeys();
-    const mock = vi.fn(async () => ({ status: 201 }));
+    const mock = vi.fn(async (_url: string, _init: RequestInit) => ({ status: 201 }));
     vi.stubGlobal("fetch", mock);
     const status = await sendBrowserPush(
       {
@@ -64,7 +64,7 @@ describe("Phase 2 Web Push transport", () => {
       { notificationId: 7, companyId: 9, title: "Order updated" }
     );
     expect(status).toBe(201);
-    const args = mock.mock.calls[0] as [string, RequestInit];
+    const args = mock.mock.calls[0];
     expect(args[0]).toBe("https://fcm.googleapis.com/fcm/send/test");
     expect((args[1].headers as Record<string, string>)["Content-Encoding"]).toBe("aes128gcm");
     expect((args[1].headers as Record<string, string>).Authorization).toMatch(/^vapid t=/);

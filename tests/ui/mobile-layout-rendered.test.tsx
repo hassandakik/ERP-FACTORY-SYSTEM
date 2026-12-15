@@ -165,8 +165,6 @@ describe("ERP operations on phones", () => {
       containerNumber: "MSCU1234567",
       supplierId: 2,
       status: "OTW",
-      totalAmount: "100",
-      invoiceDate: "2026-11-01",
     } as Container;
     renderWithProviders(
       <>

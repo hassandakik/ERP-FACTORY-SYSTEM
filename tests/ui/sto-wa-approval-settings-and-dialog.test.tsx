@@ -161,7 +161,7 @@ describe("STO Send to WhatsApp dialog", () => {
       locations: [{ id: 9, name: "Depot" }],
       destinationLocationId: 9,
       transferDate: new Date("2026-11-01"),
-      orderItems: [{ stockItemName: "Sacks", sourceLocationName: "Yard", quantity: "5" }],
+      orderItems: [{ stockItemName: "Sacks", sourceLocationName: "Yard", quantity: 5 }],
     } as React.ComponentProps<typeof SendStockTransferWhatsAppDialog>["model"];
     wrap(<SendStockTransferWhatsAppDialog model={model} open onOpenChange={vi.fn()} />);
     expect(await screen.findByTestId("transfer-wa-send-selected")).toBeInTheDocument();

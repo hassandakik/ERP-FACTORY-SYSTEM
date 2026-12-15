@@ -28,29 +28,31 @@ vi.mock("../server/db", () => {
 });
 
 import { registerRawStockOpeningBalanceRoutes } from "../server/routes/factory/raw-stock/opening-balance/crud";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
+
+const ROUTES = {
+  post: "POST /api/factory/raw-stock/opening-balance",
+  patch: "PATCH /api/factory/raw-stock/opening-balance/:id",
+} as const;
+
+/** The part of Express's response the opening-balance routes write to. */
+interface MessageResponse {
+  status(code: number): { json(body: { message: string }): unknown };
+  json(body: unknown): unknown;
+}
 
 async function call(method: "post" | "patch", body: Record<string, unknown>) {
-  const handlers: Record<string, (req: unknown, res: unknown) => Promise<unknown>> = {};
-  const register =
-    (m: string) =>
-    (_path: string, ...chain: never[]) =>
-      (handlers[m] = chain.at(-1)!);
-  registerRawStockOpeningBalanceRoutes({
-    get: register("get"),
-    post: register("post"),
-    patch: register("patch"),
-    delete: register("delete"),
-  });
+  const handler = routeHandler(appWithRoutes(registerRawStockOpeningBalanceRoutes), ROUTES[method]);
   harness.writes = [];
   let status = 200;
   let message = "";
-  await handlers[method](
-    { params: { id: "8" }, body, session: { factoryCompanyId: 7 }, headers: {} },
-    {
-      status: (code: number) => ((status = code), { json: (b: { message: string }) => (message = b.message) }),
-      json: () => undefined,
-    }
-  );
+  const req: RequestDouble = { params: { id: "8" }, body, session: { factoryCompanyId: 7 }, headers: {} };
+  const res: MessageResponse = {
+    status: (code) => ((status = code), { json: (b) => (message = b.message) }),
+    json: () => undefined,
+  };
+  await handler(req as Request, res as Response, () => undefined);
   return { status, message };
 }
 

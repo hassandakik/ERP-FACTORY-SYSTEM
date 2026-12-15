@@ -4,6 +4,7 @@
  * 2.1749999999999998 was written as "2.17".
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const state = vi.hoisted(() => ({ updates: [] as Array<Record<string, unknown>> }));
 
@@ -48,24 +49,27 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerOrderPricingRoutes } from "../server/routes/factory/customer-orders/order-pricing/orderPricingRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("order pricing exact money", () => {
   it("prices per-kg bales exactly in the repair", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    registerOrderPricingRoutes({
-      post: (path: string, ...rest: unknown[]) => handlers.set(path, rest[rest.length - 1]),
-      patch: () => undefined,
-      get: () => undefined,
-    });
+    const handler = routeHandler(appWithRoutes(registerOrderPricingRoutes), "POST /api/factory/repair-perkg-prices");
     let body: Record<string, unknown> = {};
-    const res = {
+    const res: JsonResponse = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
     };
-    await handlers.get("/api/factory/repair-perkg-prices")!({ session: { currentCompanyId: 7 } }, res);
+    const req: RequestDouble = { session: { currentCompanyId: 7 } };
+    await handler(req as Request, res as Response, () => undefined);
 
     expect(body).toMatchObject({ balesRepaired: 1, changedOrderIds: [1] });
     expect(state.updates).toEqual([{ priceUsed: "2.18" }]);

@@ -32,6 +32,8 @@ import { customerService } from "../server/routes/customers/customerService";
 import { registerStatsNetProfitRoutes } from "../server/routes/stats/statsNetProfitRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import express, { type Request, type Response } from "express";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -50,18 +52,15 @@ function asCompany<T>(companyId: number, read: () => Promise<T>): Promise<T> {
   return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), read);
 }
 
-type Handler = (req: unknown, res: unknown, next?: () => void) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-);
+const app = express();
+
+/** The part of Express's response the net position routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+  set(field: string, value?: string | string[]): JsonResponse;
+  setHeader(name: string, value: number | string | readonly string[]): JsonResponse;
+}
 
 interface NetPositionAccount {
   id?: number;
@@ -82,12 +81,11 @@ interface NetPositionBody {
   pendingOrders: unknown;
 }
 
-async function call(route: string, req: Record<string, unknown>) {
-  const handler = routes.get(route);
-  if (!handler) throw new Error(`route not registered: ${route}`);
+async function call(route: string, req: RequestDouble & { session: { currentCompanyId: number } }) {
+  const handler = routeHandler(app, route);
   let statusCode = 200;
   let body: unknown;
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -99,10 +97,9 @@ async function call(route: string, req: Record<string, unknown>) {
     set: () => res,
     setHeader: () => res,
   };
-  const { currentCompanyId } = req.session as { currentCompanyId: number };
-  await asCompany(currentCompanyId, async () =>
-    handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res)
-  );
+  const { currentCompanyId } = req.session;
+  const request: RequestDouble = { params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req };
+  await asCompany(currentCompanyId, async () => handler(request as Request, res as Response, () => undefined));
   return { statusCode, body: body as NetPositionBody };
 }
 
@@ -340,8 +337,8 @@ beforeAll(async () => {
     "2026-09-02"
   );
 
-  registerStatsNetProfitRoutes(fakeApp);
-  registerEmployeeNetPositionRoutes(fakeApp);
+  registerStatsNetProfitRoutes(app);
+  registerEmployeeNetPositionRoutes(app);
 }, 120_000);
 
 afterAll(async () => {

@@ -60,11 +60,12 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let seq = 0;
 
-type Handler = {
-  authorize: (client: PoolClient, event: never) => Promise<void>;
-  apply: (client: PoolClient, event: never, context: never) => Promise<{ outcome: string; cloudRef: number }>;
-  verify: (client: PoolClient, event: never, result: never) => Promise<boolean>;
-};
+/** The cloud apply handler contract every replayed stream follows. */
+interface ApplyHandler<TEvent, TResult extends { outcome: string; cloudRef: number }> {
+  authorize(client: PoolClient, event: TEvent): Promise<void>;
+  apply(client: PoolClient, event: TEvent, context: { overrideConflicts: readonly string[]; siteId: string }): Promise<TResult>;
+  verify(client: PoolClient, event: TEvent, result: TResult): Promise<boolean>;
+}
 
 function actor() {
   return {
@@ -105,7 +106,12 @@ async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promi
   });
 }
 
-async function replay(client: PoolClient, handler: Handler, event: unknown, overrideConflicts: string[] = []) {
+async function replay<TEvent, TResult extends { outcome: string; cloudRef: number }>(
+  client: PoolClient,
+  handler: ApplyHandler<TEvent, TResult>,
+  event: TEvent,
+  overrideConflicts: string[] = []
+) {
   await handler.authorize(client, event);
   const result = await handler.apply(client, event, { overrideConflicts, siteId: SITE });
   expect(await handler.verify(client, event, result)).toBe(true);
@@ -303,17 +309,17 @@ describe("Cloud replay of transfer changes", () => {
     await inRolledBackTx(async (client) => {
       const applied = await replay(
         client,
-        phase9StockTransferEditApplyHandler as Handler,
+        phase9StockTransferEditApplyHandler,
         editEvent({ origin: "cloud", transferId: transfer.id }, snapshot(4), 8)
       );
       expect(applied).toMatchObject({ outcome: "cloud-applied", cloudRef: transfer.id });
       // The cloud now holds 8; an edit made against 4 is held.
       const stale = editEvent({ origin: "cloud", transferId: transfer.id }, snapshot(4), 2);
-      expect(await conflictCode(replay(client, phase9StockTransferEditApplyHandler as Handler, stale))).toBe(
+      expect(await conflictCode(replay(client, phase9StockTransferEditApplyHandler, stale))).toBe(
         PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT
       );
       expect(phase9OverridableConflicts("stock", stale.kind)).toContain(PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT);
-      const approved = await replay(client, phase9StockTransferEditApplyHandler as Handler, stale, [
+      const approved = await replay(client, phase9StockTransferEditApplyHandler, stale, [
         PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT,
       ]);
       expect(approved.outcome).toBe("cloud-applied");
@@ -325,11 +331,11 @@ describe("Cloud replay of transfer changes", () => {
     await inRolledBackTx(async (client) => {
       await markApplied(client, "stock.transfer.v1", 777_001, transfer.id);
       const viaLan = editEvent({ origin: "lan", localTransferId: 777_001 }, snapshot(4), 5);
-      expect((await replay(client, phase9StockTransferEditApplyHandler as Handler, viaLan)).cloudRef).toBe(transfer.id);
+      expect((await replay(client, phase9StockTransferEditApplyHandler, viaLan)).cloudRef).toBe(transfer.id);
 
       await markApplied(client, "stock.transfer.v1", 777_002, null);
       const orphan = editEvent({ origin: "lan", localTransferId: 777_002 }, snapshot(4), 5);
-      expect(await conflictCode(replay(client, phase9StockTransferEditApplyHandler as Handler, orphan))).toBe(
+      expect(await conflictCode(replay(client, phase9StockTransferEditApplyHandler, orphan))).toBe(
         "PHASE9_STOCK_TRANSFER_MISSING"
       );
     });
@@ -347,10 +353,10 @@ describe("Cloud replay of transfer changes", () => {
         });
         return wrap(payload, payload.localEditId);
       };
-      expect((await replay(client, phase9StockTransferFinalizeApplyHandler as Handler, make())).outcome).toBe(
+      expect((await replay(client, phase9StockTransferFinalizeApplyHandler, make())).outcome).toBe(
         "cloud-applied"
       );
-      expect((await replay(client, phase9StockTransferFinalizeApplyHandler as Handler, make())).outcome).toBe(
+      expect((await replay(client, phase9StockTransferFinalizeApplyHandler, make())).outcome).toBe(
         "already-present"
       );
     });
@@ -385,7 +391,7 @@ describe("Cloud replay of transfer changes", () => {
     await inRolledBackTx(async (client) => {
       const created = await replay(
         client,
-        phase9StockTransferRevisionApplyHandler as Handler,
+        phase9StockTransferRevisionApplyHandler,
         revisionEvent(888_001, 5)
       );
       await markApplied(client, "stock.transfer-revision.v1", 888_001, created.cloudRef);
@@ -397,11 +403,11 @@ describe("Cloud replay of transfer changes", () => {
         reason: null,
       });
       const review = wrap(reviewPayload, reviewPayload.localEditId);
-      const approved = await replay(client, phase9StockTransferRevisionReviewApplyHandler as Handler, review);
+      const approved = await replay(client, phase9StockTransferRevisionReviewApplyHandler, review);
       expect(approved).toMatchObject({ outcome: "cloud-applied", cloudRef: created.cloudRef });
 
       const stale = revisionEvent(888_002, 1);
-      expect(await conflictCode(replay(client, phase9StockTransferRevisionApplyHandler as Handler, stale))).toBe(
+      expect(await conflictCode(replay(client, phase9StockTransferRevisionApplyHandler, stale))).toBe(
         PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT
       );
       expect(phase9OverridableConflicts("stock", stale.kind)).toEqual([]);
@@ -452,7 +458,7 @@ describe("Excel transfer import on the factory LAN server (plan gate: 50 rows, r
     // Same database stands in for the cloud: the replay finds the transfer by its LAN request id.
     await inRolledBackTx(async (client) => {
       const event = wrap(recorded as { kind: string; requestId: string }, localTransferId);
-      const result = await replay(client, phase9StockTransferApplyHandler as Handler, event);
+      const result = await replay(client, phase9StockTransferApplyHandler, event);
       expect(result).toMatchObject({ outcome: "already-present", cloudRef: localTransferId });
       expect(await movements()).toBe(before);
     });

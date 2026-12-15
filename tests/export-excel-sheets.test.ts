@@ -171,12 +171,13 @@ describe("export summary sheet", () => {
     const wb = workbook();
     // An export whose voucher entries could not be read carries null for them.
     const unreadable: unknown = null;
-    addSummarySheet(wb, {
+    const data: Partial<CompanyExportData> = {
       company: { name: "Test Company" },
       locations: [{ id: 1 }, { id: 2 }],
       vouchers: [{ id: 1 }],
       voucherEntries: unreadable as CompanyExportData["voucherEntries"],
-    } as CompanyExportData);
+    };
+    addSummarySheet(wb, data as CompanyExportData);
 
     const ws = wb.getWorksheet("SUMMARY")!;
     const rows: Array<[string, unknown]> = [];

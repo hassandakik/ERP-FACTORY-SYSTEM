@@ -13,6 +13,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const calculateNetPositionAsOf = vi.fn();
 const calculateIncomeStatementForPeriod = vi.fn();
@@ -144,7 +145,7 @@ describe("net position workbook", () => {
     expect(buffer.byteLength).toBeGreaterThan(0);
 
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as ArrayBuffer);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
 
     const names = workbook.worksheets.map((sheet) => sheet.name);
     expect(names[0]).toBe("Overview");
@@ -162,7 +163,7 @@ describe("net position workbook", () => {
 
     const buffer = await generateNetPositionExcel(7, "Owing Company", "2026-01-01", "2026-01-31");
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as ArrayBuffer);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
 
     const overview = workbook.getWorksheet("Overview")!;
     const values: unknown[] = [];

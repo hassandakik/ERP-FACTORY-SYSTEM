@@ -88,8 +88,8 @@ describe("Factory stock entry", () => {
           close: ignore,
           focus: ignore,
           print: ignore,
-          location: { replace: ignore, href: "" },
-          document: { open: ignore, write: ignore, close: ignore },
+          location: { replace: (_url: string | URL): void => undefined, href: "" },
+          document: { open: ignore, write: (..._markup: string[]): void => undefined, close: ignore },
         }) as Window
     );
     await waitFor(async () => {

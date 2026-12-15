@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   MixRawStockShortageError,
   requireMixRawStockCapacity,
@@ -10,6 +10,8 @@ import {
   classifySupplierStockCoverage,
   phase4MixProvenanceCsv,
 } from "../server/services/factory/mix-provenance-audit/mixProvenanceAudit";
+
+type AllowanceTx = Parameters<typeof availableSupplierAddAllowance>[0];
 
 describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
   it("covers a negative receipt row only when a corresponding ADD stock pool exists", () => {
@@ -67,29 +69,31 @@ describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
   });
 
   it("rejects an invalid business date before using any supplier ADD history", async () => {
-    const tx = {
-      select: () => {
+    const txDouble: Pick<AllowanceTx, "select"> = {
+      select: vi.fn().mockImplementation(() => {
         throw new Error("Unexpected query");
-      },
+      }),
     };
-    await expect(availableSupplierAddAllowance(tx as never, 12, 26, [], "tomorrow")).rejects.toThrow(
+    const tx = txDouble as AllowanceTx;
+    await expect(availableSupplierAddAllowance(tx, 12, 26, [], "tomorrow")).rejects.toThrow(
       MixRawStockShortageError
     );
   });
 
   it("deducts existing receipt overuse from new ADD allowance", async () => {
     const payload = [{ kg: "3516.000" }];
-    const tx = {
-      select: () => ({
+    const txDouble: Pick<AllowanceTx, "select"> = {
+      select: vi.fn().mockImplementation(() => ({
         from() {
           return this;
         },
         where() {
           return Promise.resolve(payload);
         },
-      }),
+      })),
     };
-    const remaining = await availableSupplierAddAllowance(tx as never, 12, 26, [
+    const tx = txDouble as AllowanceTx;
+    const remaining = await availableSupplierAddAllowance(tx, 12, 26, [
       { receivedKg: "46181", usedKg: "49697" },
     ]);
     expect(remaining.toFixed(3)).toBe("0.000");
@@ -97,8 +101,8 @@ describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
 
   it("subtracts manual supplier-only consumption when no physical receipt rows exist", async () => {
     const queues = [[{ kg: "500.000" }], [{ kg: "300.000" }]];
-    const tx = {
-      select: () => ({
+    const txDouble: Pick<AllowanceTx, "select"> = {
+      select: vi.fn().mockImplementation(() => ({
         from() {
           return this;
         },
@@ -108,9 +112,10 @@ describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
         where() {
           return Promise.resolve(queues.shift());
         },
-      }),
+      })),
     };
-    const allowance = await availableSupplierAddAllowance(tx as never, 12, 26, []);
+    const tx = txDouble as AllowanceTx;
+    const allowance = await availableSupplierAddAllowance(tx, 12, 26, []);
     expect(allowance.toFixed(3)).toBe("200.000");
   });
 });

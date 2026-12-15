@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { applyReferenceMutationResponse } from "@/lib/referenceMutationCache";
 import { isSingleAmountVoucherType } from "@/pages/daybook/voucherdetailsdialog/utils";
 
@@ -11,7 +11,7 @@ describe("Supplier Partner profit report refresh", () => {
   ])("refreshes every cached profit-report date range after %s %s", async (method, pathname) => {
     const client = new QueryClient();
     const invalidateQueries = vi.spyOn(client, "invalidateQueries").mockResolvedValue(undefined);
-    const cachedQuery = (queryKey: string[]) => client.getQueryCache().build(client, { queryKey });
+    const cachedQuery = (queryKey: QueryKey) => client.getQueryCache().build(client, { queryKey });
     const response = new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },

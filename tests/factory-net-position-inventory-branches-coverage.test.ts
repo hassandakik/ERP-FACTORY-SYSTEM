@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { computeNetPositionInventory } from "../server/routes/factory/employee-pos/netPositionInventory";
+import type { NetPositionInventoryContext } from "../server/routes/factory/employee-pos/loadNetPositionInventoryInputs";
 
 const AS_OF = "2026-03-31";
 
@@ -131,7 +132,7 @@ describe("net position inventory branches", () => {
         getConfigFx: (cc) => (cc === "EUR" ? 1.1 : 1),
         configFxRates: { EUR: 1.1 },
         supplierLockedRateMapNp: new Map([[a, 2.5]]),
-        allContainersF: containers as never,
+        allContainersF: containers as NetPositionInventoryContext["allContainersF"],
       });
 
       // A: 80 kg x 2.5 = 200; unattached EUR row 10 kg x USD 5 = 50, AUD row unvalued;

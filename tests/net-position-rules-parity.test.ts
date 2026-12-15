@@ -24,6 +24,8 @@ import {
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
 
 const PREFIX = "np38par";
 const PIN_PATH = path.join(process.cwd(), "tests/snapshots/net-position-rules-parity.json");
@@ -190,9 +192,17 @@ async function seedCompany(type: string, suffix: string) {
   return companyId;
 }
 
+/** The part of Express's response the net position routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+  set(field: string, value?: string | string[]): JsonResponse;
+  setHeader(name: string, value: number | string | readonly string[]): JsonResponse;
+}
+
 function fakeRes() {
   const out: { status: number; body: unknown } = { status: 200, body: undefined };
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       out.status = code;
       return res;
@@ -204,7 +214,7 @@ function fakeRes() {
     set: () => res,
     setHeader: () => res,
   };
-  return { res, out };
+  return { res: res as Response, out };
 }
 
 /** Drop ids and generated values that differ per seed. */
@@ -220,8 +230,8 @@ function normalize(value: unknown): unknown {
 
 async function excelFigures(companyId: number, toDate: string | null) {
   const { res } = fakeRes();
-  const req = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {} };
-  const figures = await computeNetPositionFigures(req, res);
+  const req: RequestDouble = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {} };
+  const figures = await computeNetPositionFigures(req as Request, res);
   if (figures.done) throw new Error("excel figures stopped early");
   const { parties: _parties, companyId: _id, ...rest } = figures;
   return rest;
@@ -229,21 +239,19 @@ async function excelFigures(companyId: number, toDate: string | null) {
 
 /** The route's own handler (the last one registered); auth middleware is not under test here. */
 function liveHandler() {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  const app = {
-    get: (path: string, ...handlers: Array<(req: unknown, res: unknown) => Promise<unknown>>) => {
-      if (path === "/api/stats/net-profit") handler = handlers.at(-1);
-    },
-  };
-  registerStatsNetProfitRoutes(app);
-  if (!handler) throw new Error("net-profit route not registered");
-  return handler;
+  return routeHandler(appWithRoutes(registerStatsNetProfitRoutes), "GET /api/stats/net-profit");
 }
 
 async function liveFigures(companyId: number, toDate: string | null) {
   const { res, out } = fakeRes();
-  const req = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {}, headers: {}, params: {}, body: {} };
-  await liveHandler()(req, res);
+  const req: RequestDouble = {
+    session: { currentCompanyId: companyId },
+    query: toDate ? { toDate } : {},
+    headers: {},
+    params: {},
+    body: {},
+  };
+  await liveHandler()(req as Request, res, () => undefined);
   const body = out.body as Record<string, unknown> | undefined;
   if (!body) throw new Error("live net profit gave no body");
   const { forUs, onUs, equity, netPosition, netWorth, totalIncome, totalExpenses } = body;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildGenericVoucherPostingRequest,
   supportsCentralGenericVoucher,
+  type GenericVoucherInput,
 } from "../server/services/accounting/genericVoucherPosting";
 import { PostingValidationError } from "../server/services/accounting/centralPostingEngine";
 
@@ -18,7 +19,7 @@ const entries = [
   { ledgerAccountId: 20, debitAmount: "0", creditAmount: "25" },
 ];
 
-function request(overrides: Record<string, unknown> = {}) {
+function request(overrides: Partial<GenericVoucherInput> = {}): GenericVoucherInput {
   return {
     companyId: 1,
     clientRequestId: "generic-validation-1",
@@ -38,14 +39,14 @@ describe("generic voucher validation coverage", () => {
   });
 
   it("rejects invalid company and request identifiers", () => {
-    expect(() => buildGenericVoucherPostingRequest(request({ companyId: 0 }) as never)).toThrowError(
+    expect(() => buildGenericVoucherPostingRequest(request({ companyId: 0 }))).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_COMPANY_INVALID" })
     );
-    expect(() => buildGenericVoucherPostingRequest(request({ clientRequestId: "" }) as never)).toThrowError(
+    expect(() => buildGenericVoucherPostingRequest(request({ clientRequestId: "" }))).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_REQUIRED" })
     );
     expect(() =>
-      buildGenericVoucherPostingRequest(request({ clientRequestId: "bad request id" }) as never)
+      buildGenericVoucherPostingRequest(request({ clientRequestId: "bad request id" }))
     ).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_INVALID" })
     );
@@ -53,11 +54,11 @@ describe("generic voucher validation coverage", () => {
 
   it("rejects invalid currency and target identifiers", () => {
     const cfaVoucher = { ...voucher, currency: "CFA" };
-    expect(() => buildGenericVoucherPostingRequest(request({ voucher: cfaVoucher }) as never)).toThrowError(
+    expect(() => buildGenericVoucherPostingRequest(request({ voucher: cfaVoucher }))).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_CURRENCY_INVALID" })
     );
     const badEntries = [{ ...entries[0], ledgerAccountId: "abc" }, entries[1]];
-    expect(() => buildGenericVoucherPostingRequest(request({ entries: badEntries }) as never)).toThrowError(
+    expect(() => buildGenericVoucherPostingRequest(request({ entries: badEntries }))).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_TARGET_ID_INVALID" })
     );
   });
@@ -78,7 +79,7 @@ describe("generic voucher validation coverage", () => {
       },
       { ledgerAccountId: 20, debitAmount: "0", creditAmount: "25", narration: "   " },
     ];
-    const built = buildGenericVoucherPostingRequest(request({ entries: targetEntries }) as never);
+    const built = buildGenericVoucherPostingRequest(request({ entries: targetEntries }));
 
     expect(built.request.entries[0]).toMatchObject({
       ledgerAccountId: 10,

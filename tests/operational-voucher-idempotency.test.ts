@@ -136,11 +136,11 @@ describe("Phase 4 operational voucher retry boundary", () => {
   it("resolves the posting company from authenticated server-owned session context", () => {
     const erpRequest = {
       path: "/api/payroll/pay-worker",
-      session: { userId: 7, currentCompanyId: 12 },
+      session: { userId: "7", currentCompanyId: 12 },
     } as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
     const factoryRequest = {
       path: "/api/factory/payrolls/mark-paid-bulk",
-      session: { userId: 7, currentCompanyId: 12, factoryCompanyId: 34 },
+      session: { userId: "7", currentCompanyId: 12, factoryCompanyId: 34 },
     } as Parameters<typeof resolvePhase4OperationalVoucherCompanyId>[0];
     const unauthenticatedRequest = {
       path: "/api/payroll/pay-worker",

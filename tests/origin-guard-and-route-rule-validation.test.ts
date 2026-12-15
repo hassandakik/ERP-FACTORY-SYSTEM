@@ -10,7 +10,8 @@
  *   each structural mistake in a route access rule is reported, and a valid
  *   rule reports nothing.
  */
-import express from "express";
+import express, { type Request, type Response } from "express";
+import type { RequestDouble } from "./helpers/routeCapture";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
@@ -97,13 +98,18 @@ describe("originGuard", () => {
   });
 });
 
+/** The part of Express's response the origin guard writes a refusal to. */
+interface StatusResponse {
+  status(code: number): { json(body: unknown): unknown };
+}
+
 describe("originGuard without a Host header", () => {
   it("leaves a request with no Host to downstream handling", () => {
     let passed = 0;
     let status: number | null = null;
-    const req = { method: "post", path: "/api/vouchers", headers: { origin: "https://evil.example" } };
-    const res = { status: (code: number) => ((status = code), { json: () => undefined }) };
-    originGuard(req, res, () => {
+    const req: RequestDouble = { method: "post", path: "/api/vouchers", headers: { origin: "https://evil.example" } };
+    const res: StatusResponse = { status: (code) => ((status = code), { json: () => undefined }) };
+    originGuard(req as Request, res as Response, () => {
       passed += 1;
     });
     expect([passed, status]).toEqual([1, null]);

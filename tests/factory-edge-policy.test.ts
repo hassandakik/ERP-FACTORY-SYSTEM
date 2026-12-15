@@ -4,6 +4,7 @@ import {
   edgeStatusPayload,
   readFactoryEdgeConfiguration,
   shouldStartEdgeBackgroundJobs,
+  type EdgeConfiguration,
 } from "../server/edge/edgeRuntimePolicy.mjs";
 
 const safe = {
@@ -256,7 +257,7 @@ describe("factory LAN edge deployment policy", () => {
     }
   });
   it("lets only the conflict decision route through a fenced cloud", () => {
-    const fenced = { mode: "cloud", primary: false, siteId: null, writeMode: "fenced" } as never;
+    const fenced: EdgeConfiguration = { mode: "cloud", primary: false, siteId: null, hostname: null, writeMode: "fenced" };
     expect(edgeBlocksWrite(fenced, "POST", "/api/edge/operator/conflicts/decide")).toBe(false);
     expect(edgeBlocksWrite(fenced, "POST", "/api/edge/operator/sync-control")).toBe(true);
     expect(edgeBlocksWrite(fenced, "POST", "/api/vouchers/with-entries")).toBe(true);

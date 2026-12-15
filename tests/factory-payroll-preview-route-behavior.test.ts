@@ -1,15 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-interface PayrollResponse {
-  status(code: number): PayrollResponse;
-  json(body: unknown): unknown;
-}
-
-type PayrollHandler = (
-  request: { query?: Record<string, string>; body?: Record<string, unknown> },
-  response: PayrollResponse
-) => unknown;
-
 interface SelectBuilder extends PromiseLike<unknown[]> {
   from(table: unknown): SelectBuilder;
   where(condition: unknown): SelectBuilder;
@@ -18,7 +8,7 @@ interface SelectBuilder extends PromiseLike<unknown[]> {
 }
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, PayrollHandler>(),
+  handlers: new Map<string, RouteTestHandler>(),
   selectResults: [] as unknown[][],
   dbSelect: vi.fn(),
   dueInputs: vi.fn(),
@@ -94,6 +84,15 @@ vi.mock("@shared/schema", () => ({
 
 import { registerWorkerAmountDueRoutes } from "../server/routes/payroll/core/registerWorkerAmountDueRoutes";
 import { registerPayrollPreviewRoutes } from "../server/routes/payroll/core/preview";
+import type { Express } from "express";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
+
+/** Keeps each registered route's final handler, keyed by path. */
+function recordHandlers(register: (app: Express) => void) {
+  for (const [key, handler] of captureRouteHandlers(register)) {
+    harness.handlers.set(key.slice(key.indexOf(" ") + 1), handler);
+  }
+}
 
 describe("factory payroll preview route behavior", () => {
   beforeEach(() => {
@@ -103,19 +102,11 @@ describe("factory payroll preview route behavior", () => {
     harness.dbSelect.mockImplementation(() => makeSelectBuilder(harness.selectResults.shift() ?? []));
     harness.getFactoryCompanyId.mockReturnValue(4);
 
-    registerPayrollPreviewRoutes({
-      post: (path: string, ...callbacks: PayrollHandler[]) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    recordHandlers(registerPayrollPreviewRoutes);
   });
 
   it("matches Due Today to the default preview for the unpaid period, including missing days, leave and deductions", async () => {
-    registerWorkerAmountDueRoutes({
-      get: (path: string, ...callbacks: PayrollHandler[]) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    recordHandlers(registerWorkerAmountDueRoutes);
     const workers = [
       { id: 91, baseSalary: "500", transportAllowance: "80", payFrequency: "Monthly" },
       { id: 92, baseSalary: "900", transportAllowance: "120", payFrequency: "Monthly" },

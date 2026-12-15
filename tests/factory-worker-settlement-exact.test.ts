@@ -16,6 +16,9 @@ vi.mock("../server/lib/factoryWorkerCategoryMembership", () => ({ removeFactoryW
 
 import { getTableName } from "drizzle-orm";
 import { registerFactoryWorkerBaleSettleRoutes } from "../server/routes/factory-workers/bales-settle";
+import type { RequestHandler, Response } from "express";
+import type { Database } from "../server/db";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
 const worker = {
   id: 5,
@@ -37,31 +40,30 @@ function fakeDb() {
       Promise.resolve(value).then(resolve, reject);
     return q;
   };
-  return {
-    select: () => ({ from: (table: never) => chain(getTableName(table) === "factory_workers" ? [worker] : []) }),
+  const double: Pick<Database, "select"> = {
+    select: vi
+      .fn()
+      .mockImplementation(() => ({
+        from: (table: never) => chain(getTableName(table) === "factory_workers" ? [worker] : []),
+      })),
   };
+  return double as Database;
 }
 
 describe("worker contract settlement", () => {
   it("prices hourly pay exactly in the dry run", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    registerFactoryWorkerBaleSettleRoutes(
-      {
-        get: () => undefined,
-        post: (path: string, ...rest: unknown[]) => handlers.set(path, rest[rest.length - 1] as never),
-      } as never,
-      (() => undefined) as never,
-      fakeDb() as never
-    );
+    const passAuth: RequestHandler = () => undefined;
+    const handlers = captureRouteHandlers((app) => registerFactoryWorkerBaleSettleRoutes(app, passAuth, fakeDb()));
     let body: Record<string, unknown> = {};
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: typeof body) => {
         body = value;
         return res;
       },
     };
-    await handlers.get("/api/factory/workers/:id/settle-and-end")!(
+    const res = double as Response;
+    await handlers.get("POST /api/factory/workers/:id/settle-and-end")!(
       {
         params: { id: "5" },
         body: { startDate: "2026-09-01", endDate: "2026-09-30", hoursWorked: "1.3", dryRun: true },

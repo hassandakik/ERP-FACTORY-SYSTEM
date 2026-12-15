@@ -6,6 +6,7 @@
  * client is a scripted stand-in for the transaction client the caller passes.
  */
 import { describe, expect, it } from "vitest";
+import type { DaybookRow } from "../server/services/factory/post-offload-reconciliation/postOffloadReconciliationReconcileActiveVoucherTypes";
 
 import {
   closeEnough,
@@ -123,7 +124,7 @@ describe("helpers", () => {
 });
 
 describe("verifyOriginalDaybook", () => {
-  const good = {
+  const good: DaybookRow = {
     id: 1,
     company_id: 3,
     tx_type: "OTHER_CHARGE",
@@ -133,7 +134,7 @@ describe("verifyOriginalDaybook", () => {
     amount_usd: "110",
     meta_json: { sourceType: "POST_OFFLOAD_ADDITIONAL", chargeId: 7 },
   };
-  const verify = (row: typeof good | null) => {
+  const verify = (row: DaybookRow | null) => {
     const issues: string[] = [];
     verifyOriginalDaybook({ row, companyId: 3, containerId: 44, charge: charge(), issues });
     return issues;
@@ -149,7 +150,7 @@ describe("verifyOriginalDaybook", () => {
       verify({
         ...good,
         tx_type: "OTHER",
-        meta_json: '{"sourceType":"X","chargeId":7}' as never,
+        meta_json: '{"sourceType":"X","chargeId":7}',
         amount_currency: "90",
         fx_rate_to_usd: "1.2",
         amount_usd: "1",

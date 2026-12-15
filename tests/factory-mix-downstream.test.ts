@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReplayQueryExecutor } from "../server/services/factory/historical-replay/types";
 const stub = vi.hoisted(() => ({
   queries: [] as string[],
   released: false,
@@ -208,16 +209,16 @@ describe("Phase 5 mandatory historical replay safety", () => {
   });
 
   it("returns an explicit 409 safety violation before any replay cost write", async () => {
-    const q = {
-      query: async (sql: string) => {
+    const q: ReplayQueryExecutor = {
+      query: vi.fn().mockImplementation(async (sql: string) => {
         if (sql.includes("FROM factory_mix_batches m")) return { rows: [{ id: 231 }] };
         if (sql.includes("FROM gl_inventory_cutovers")) return { rows: [{ active: false }] };
         return { rows: [] };
-      },
+      }),
     };
-    const inspection = await inspectPhase5ReplayScopeSafety(q as never, 12, scope);
+    const inspection = await inspectPhase5ReplayScopeSafety(q, 12, scope);
     expect(inspection.safeToApply).toBe(false);
-    await expect(assertPhase5ReplayScopeSafe(q as never, 12, scope)).rejects.toMatchObject({
+    await expect(assertPhase5ReplayScopeSafe(q, 12, scope)).rejects.toMatchObject({
       code: "HISTORICAL_REPLAY_DOWNSTREAM_UNRECONCILED",
       statusCode: 409,
     });
