@@ -252,10 +252,10 @@
       "reason": "sql.raw receives a literal predicate selected by an integer comparison; the only interpolated token is the literal-typed alias, so no external data enters."
     },
     {
-      "id": "0331de606104c811a933",
+      "id": "f1bae3e0dc716cf19a52",
       "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
       "kind": "sql.raw",
-      "context": "readAccountStatement",
+      "context": "accountLinePredicate",
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
@@ -11931,10 +11931,10 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "e442f8929e022b9a1ab7",
+      "id": "5fc31f10e18f1886d93b",
       "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
       "kind": "sql.raw",
-      "context": "readAccountStatement",
+      "context": "accountLinePredicate",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [

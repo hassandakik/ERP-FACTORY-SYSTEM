@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8675,
+    "scannedFiles": 8678,
     "perRoot": {
-      "server": 4538,
+      "server": 4540,
       "shared": 317,
       "scripts": 362,
       "migrations": 182,
-      "tests": 3273
+      "tests": 3274
     },
     "totalSites": 1534,
     "byCategory": {
@@ -18334,12 +18334,12 @@
     },
     {
       "findingId": "RSQL-0835",
-      "id": "0331de606104c811a933",
+      "id": "f1bae3e0dc716cf19a52",
       "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
-      "line": 68,
+      "line": 31,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "readAccountStatement",
+      "context": "accountLinePredicate",
       "dynamicInputs": [
         {
           "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
@@ -18358,12 +18358,12 @@
     },
     {
       "findingId": "RSQL-0836",
-      "id": "e442f8929e022b9a1ab7",
+      "id": "5fc31f10e18f1886d93b",
       "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
-      "line": 69,
+      "line": 32,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "readAccountStatement",
+      "context": "accountLinePredicate",
       "dynamicInputs": [
         {
           "expression": "higherPriorityTargetsAbsent(\"ve\", column!)",
