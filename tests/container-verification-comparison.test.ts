@@ -3,6 +3,7 @@
  * and its exports: names for code-only rows, code matching that ignores case
  * and spaces, and averaged prices when a code appears on several rows.
  */
+import { eurogulfComparisonCodes } from "../server/routes/container-loaded-items/eurogulfComparisonCodes";
 import { describe, expect, it } from "vitest";
 import {
   compareProformaToLoaded,
@@ -130,7 +131,26 @@ describe("linked destination identities", () => {
     expect(result[0]).toMatchObject({ barcode: "EG11311", expectedQty: 2, loadedQty: 2, statusQty: "MATCH" });
   });
 
-  it("does not guess identity from a suffix without the destination link", () => {
+  it("matches Football on a cross-company comparison without PO links and preserves the loaded value", () => {
+    const loadedItems = [row(" eg84451-lshi ", 1, { pricePerBale: "240" })];
+    const result = compareProformaToLoaded({
+      ...context, loadedItems, proformaLines: [row("EG84451", 1)],
+      destinationCodes: eurogulfComparisonCodes(loadedItems, []),
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ barcode: "EG84451", statusQty: "MATCH", loadedTotalValue: 240 });
+    expect(loadedItems[0].barcode).toBe(" eg84451-lshi ");
+  });
+
+  it("rejects conflicting links, other suffixes and other code families", () => {
+    const loaded = ["EG84451-LSHI", "EG1-KIN", "MJS1-LSHI", "EGX-LSHI"].map(code => row(code, 1));
+    expect(eurogulfComparisonCodes(loaded, [
+      { source: "EG84451-LSHI", destination: "EG2" },
+      { source: "EG84451-LSHI", destination: "EG84451" },
+    ]).size).toBe(0);
+  });
+
+  it("keeps codes separate outside a destination comparison", () => {
     const result = compareProformaToLoaded({
       ...context, proformaLines: [row("EG11311", 1)], loadedItems: [row("EG11311-LSHI", 1)],
     });

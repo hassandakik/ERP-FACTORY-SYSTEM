@@ -60,7 +60,7 @@ export async function loadVerificationExportData(req: Request, res: Response) {
 
   const { map: aliasMap, names: stockItemNames } = await buildAliasMap(companyId);
 
-  const destinationCodes = await readVerificationDestinationCodes(containerId, companyId, proforma.destinationCompanyId);
+  const destinationCodes = await readVerificationDestinationCodes(containerId, companyId, proforma.destinationCompanyId, loadedItemsList);
   const comparison = compareProformaToLoaded({
     destinationCodes,
     proformaLines: proformaLinesList,

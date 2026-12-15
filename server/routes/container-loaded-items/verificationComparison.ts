@@ -166,7 +166,7 @@ export function compareProformaToLoaded({
   proformaLines: ComparisonSourceRow[];
   loadedItems: ComparisonSourceRow[];
   aliasMap: Map<string, string>;
-  /** Scoped, unambiguous source → destination identities from linked PO lines. */
+  /** Comparison-only candidates for this container and proforma destination. */
   destinationCodes?: ReadonlyMap<string, string>;
   /** Stock-item name by upper-cased primary code. */
   stockItemNames: Map<string, string>;
@@ -177,7 +177,7 @@ export function compareProformaToLoaded({
     const original = (row.barcode ?? "").trim().toUpperCase();
     const key = comparisonKey(row.barcode, aliasMap);
     const target = destinationCodes.get(original);
-    if (!target || expected.has(key) || loadedKeys.has(target) || !expected.has(target)) return row;
+    if (!target || key !== original || expected.has(key) || loadedKeys.has(target) || !expected.has(target)) return row;
     return { ...row, barcode: target };
   });
   const loaded = groupRows(comparableItems, aliasMap);

@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Match Eurogulf -LSHI codes to requested base codes in cross-company container comparisons and Excel exports even when PO links are missing."
+    ]
+  },
+  {
     "version": "3.2.7",
     "date": "2026-12-15",
     "changes": [
