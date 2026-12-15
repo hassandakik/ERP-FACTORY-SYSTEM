@@ -5,10 +5,7 @@ import {
   type ReportSourceRequest,
 } from "@shared/reportBuilder/dataSources";
 import { makeReportWorkerGrant } from "../reportBuilder/report-grant/reportGrant";
-import {
-  listReportSourceDescriptors,
-  readReportSource,
-} from "../reportBuilder/source-engine/sourceEngine";
+import { listReportSourceDescriptors, readReportSource } from "../reportBuilder/source-engine/sourceEngine";
 
 const CURRENT_STATE_SOURCES = [
   "erp-logistics",
@@ -131,7 +128,9 @@ export function createHmdCurrentStateSourceBindings(input: {
           companyId: intent.companyId,
           rows: result.rows.map((row) => ({
             recordId: String(row.recordId),
-            data: Object.fromEntries(Object.entries(row).filter(([key, value]) => key !== "companyId" && key !== "recordId" && value !== null)),
+            data: Object.fromEntries(
+              Object.entries(row).filter(([key, value]) => key !== "companyId" && key !== "recordId" && value !== null)
+            ),
           })),
           hasMore: false,
           sourceRevision: input.erpCommit,
@@ -143,7 +142,11 @@ export function createHmdCurrentStateSourceBindings(input: {
         const id = Number(recordId);
         if (!Number.isSafeInteger(id) || id <= 0) return false;
         const grant = await makeReportWorkerGrant(input.principalUserId, intent.companyId);
-        return grant.canRead(source, intent.companyId, sourceRequest(source, { ...intent, input: { ...intent.input, filters: { recordIds: [id] } } }));
+        return grant.canRead(
+          source,
+          intent.companyId,
+          sourceRequest(source, { ...intent, input: { ...intent.input, filters: { recordIds: [id] } } })
+        );
       },
     });
   });

@@ -5,7 +5,11 @@ export const HMD_REPORT_HISTORY_OPERATION = "phase11.report.hmd_report_history";
 
 type ConnectorIntent = {
   companyId: number;
-  input: { limit: number; offset: number; filters: { templateId?: string; mode?: "manual" | "scheduled"; state?: string } };
+  input: {
+    limit: number;
+    offset: number;
+    filters: { templateId?: string; mode?: "manual" | "scheduled"; state?: string };
+  };
 };
 
 /** Canonical host binding for the connector. It delegates both data selection

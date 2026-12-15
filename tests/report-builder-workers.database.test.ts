@@ -202,9 +202,7 @@ describe("Report Builder workers on real PostgreSQL", () => {
     const { runId, artifactSha256 } = await validatedScheduledRun(world);
 
     const downloaded = await world.scope(() => downloadGeneratedReport({ runId }, world.grant, store));
-    expect(downloaded.contentType).toBe(
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    );
+    expect(downloaded.contentType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(downloaded.filename).toMatch(/^report-\d{4}-\d{2}-\d{2}\.xlsx$/);
     expect(downloaded.cacheControl).toBe("private, no-store");
     expect(downloaded.bytes.subarray(0, 4).toString("hex")).toBe("504b0304");

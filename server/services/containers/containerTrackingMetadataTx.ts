@@ -14,7 +14,14 @@ export type ContainerTrackingPatch = Partial<{
   docsSentDate: string;
 }>;
 
-const TRACKING_FIELDS = new Set(["eta", "transporter", "numberPlate", "trackingLocation", "borderDate", "docsSentDate"]);
+const TRACKING_FIELDS = new Set([
+  "eta",
+  "transporter",
+  "numberPlate",
+  "trackingLocation",
+  "borderDate",
+  "docsSentDate",
+]);
 const CLOSED_STATUSES = new Set(["offloaded", "closed", "completed"]);
 
 type TrackingRow = typeof containers.$inferSelect;
@@ -58,7 +65,8 @@ function validatePatch(patch: ContainerTrackingPatch) {
     if (typeof value !== "string" || !value || value.trim() !== value || /[\u0000-\u001f\u007f]/.test(value)) {
       throw new Error("Invalid tracking value");
     }
-    if (["eta", "borderDate", "docsSentDate"].includes(key) && !validDay(value)) throw new Error("Invalid tracking date");
+    if (["eta", "borderDate", "docsSentDate"].includes(key) && !validDay(value))
+      throw new Error("Invalid tracking date");
     const maximum = key === "transporter" ? 100 : key === "numberPlate" ? 40 : key === "trackingLocation" ? 120 : 10;
     if (value.length > maximum) throw new Error("Tracking value too long");
   }
@@ -91,9 +99,15 @@ export async function updateContainerTrackingMetadataTx(
   }
 ): Promise<TrackingRow> {
   validatePatch(input.patch);
-  const before = await loadContainerTrackingTx(tx, { companyId: input.companyId, containerId: input.containerId, lock: true });
-  if (CLOSED_STATUSES.has(before.status.trim().toLowerCase())) throw new Error("Closed container tracking is read only");
-  if (containerTrackingRevision(before) !== input.expectedRevision) throw new Error("Container tracking revision changed");
+  const before = await loadContainerTrackingTx(tx, {
+    companyId: input.companyId,
+    containerId: input.containerId,
+    lock: true,
+  });
+  if (CLOSED_STATUSES.has(before.status.trim().toLowerCase()))
+    throw new Error("Closed container tracking is read only");
+  if (containerTrackingRevision(before) !== input.expectedRevision)
+    throw new Error("Container tracking revision changed");
   if (Object.entries(input.patch).every(([key, value]) => before[key as keyof TrackingRow] === value)) {
     throw new Error("Container tracking already matches");
   }
@@ -113,7 +127,10 @@ export async function updateContainerTrackingMetadataTx(
       recordId: input.containerId,
       recordIdentifier: input.idempotencyKey,
       changes: Object.fromEntries(
-        Object.entries(input.patch).map(([field, value]) => [field, { old: before[field as keyof TrackingRow], new: value }])
+        Object.entries(input.patch).map(([field, value]) => [
+          field,
+          { old: before[field as keyof TrackingRow], new: value },
+        ])
       ),
     },
     tx

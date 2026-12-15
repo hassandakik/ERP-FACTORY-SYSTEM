@@ -50,7 +50,9 @@ async function stock() {
     .select({ locationId: inventory.locationId, quantity: inventory.quantity, totalValue: inventory.totalValue })
     .from(inventory)
     .where(and(eq(inventory.companyId, companyId), eq(inventory.stockItemId, itemId)));
-  return Object.fromEntries(rows.map((row) => [row.locationId, { quantity: row.quantity, totalValue: row.totalValue }]));
+  return Object.fromEntries(
+    rows.map((row) => [row.locationId, { quantity: row.quantity, totalValue: row.totalValue }])
+  );
 }
 
 beforeAll(async () => {
@@ -80,8 +82,22 @@ beforeAll(async () => {
     .returning();
   itemId = item.id;
   await db.insert(inventory).values([
-    { companyId, locationId: sourceId, stockItemId: itemId, quantity: "10.000", averageRate: "5.0000000", totalValue: "50.00" },
-    { companyId, locationId: destinationId, stockItemId: itemId, quantity: "2.000", averageRate: "4.0000000", totalValue: "8.00" },
+    {
+      companyId,
+      locationId: sourceId,
+      stockItemId: itemId,
+      quantity: "10.000",
+      averageRate: "5.0000000",
+      totalValue: "50.00",
+    },
+    {
+      companyId,
+      locationId: destinationId,
+      stockItemId: itemId,
+      quantity: "2.000",
+      averageRate: "4.0000000",
+      totalValue: "8.00",
+    },
   ]);
   await db.insert(users).values([
     { id: actorId, username: actorId, password: "synthetic-not-a-login", active: true },
@@ -103,9 +119,24 @@ afterAll(async () => {
     .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
     .where(eq(vouchers.companyId, companyId));
   if (transferRows.length) {
-    await db.delete(stockTransferItems).where(inArray(stockTransferItems.transferId, transferRows.map((row) => row.transferId)));
-    await db.delete(stockTransferVouchers).where(inArray(stockTransferVouchers.id, transferRows.map((row) => row.transferId)));
-    await db.delete(vouchers).where(inArray(vouchers.id, transferRows.map((row) => row.voucherId)));
+    await db.delete(stockTransferItems).where(
+      inArray(
+        stockTransferItems.transferId,
+        transferRows.map((row) => row.transferId)
+      )
+    );
+    await db.delete(stockTransferVouchers).where(
+      inArray(
+        stockTransferVouchers.id,
+        transferRows.map((row) => row.transferId)
+      )
+    );
+    await db.delete(vouchers).where(
+      inArray(
+        vouchers.id,
+        transferRows.map((row) => row.voucherId)
+      )
+    );
   }
   await db.delete(canonicalStockMovements).where(eq(canonicalStockMovements.companyId, companyId));
   await db.delete(canonicalStockMovementAudit).where(eq(canonicalStockMovementAudit.companyId, companyId));
@@ -144,7 +175,9 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
       registry: operationMap,
       policy: {
         allowOperation: async (_context: unknown, current: typeof actor, intent: { companyId: number }) =>
-          current.employeeId === actorId && intent.companyId === companyId && layer.checkApprovalIntent(current, intent),
+          current.employeeId === actorId &&
+          intent.companyId === companyId &&
+          layer.checkApprovalIntent(current, intent),
         projectRead: async (_context: unknown, _current: typeof actor, intent: unknown, value: unknown) =>
           layer.checkProjection(intent, value, value),
         allowApproval: async (_context: unknown, approverUserId: string) => approverUserId === approverId,
@@ -214,7 +247,10 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
     ).rejects.toThrow();
     expect(await stock()).toEqual(before);
 
-    await db.update(userCompanyRoles).set({ role: "View Only" }).where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, actorId)));
+    await db
+      .update(userCompanyRoles)
+      .set({ role: "View Only" })
+      .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, actorId)));
     await expect(
       registry.call(service, "hmd-test-token", "hmd_inventory_stock_transfer_execute", {
         companyId,
@@ -223,7 +259,10 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
         approvalId: pending.approvalId,
       })
     ).rejects.toThrow();
-    await db.update(userCompanyRoles).set({ role: "Admin" }).where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, actorId)));
+    await db
+      .update(userCompanyRoles)
+      .set({ role: "Admin" })
+      .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, actorId)));
     expect(await stock()).toEqual(before);
 
     await isolated.query(`CREATE FUNCTION hmd_force_security_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -239,7 +278,13 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
       })
     ).rejects.toThrow("forced HMD security audit failure");
     expect(await stock()).toEqual(before);
-    expect(await db.select().from(stockTransferVouchers).innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId)).where(eq(vouchers.companyId, companyId))).toHaveLength(0);
+    expect(
+      await db
+        .select()
+        .from(stockTransferVouchers)
+        .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
+        .where(eq(vouchers.companyId, companyId))
+    ).toHaveLength(0);
     await isolated.query("DROP TRIGGER hmd_force_security_audit_failure ON hmd_connector_security_audit");
     await isolated.query("DROP FUNCTION hmd_force_security_audit_failure()");
 
@@ -258,14 +303,22 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
       [sourceId]: { quantity: "7.000", totalValue: "35.00" },
       [destinationId]: { quantity: "5.000", totalValue: "23.00" },
     });
-    expect(await db.select().from(stockTransferVouchers).innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId)).where(eq(vouchers.companyId, companyId))).toHaveLength(1);
+    expect(
+      await db
+        .select()
+        .from(stockTransferVouchers)
+        .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
+        .where(eq(vouchers.companyId, companyId))
+    ).toHaveLength(1);
     const audits = await db
       .select()
       .from(auditLog)
       .where(and(eq(auditLog.companyId, companyId), eq(auditLog.tableName, "stock_transfer_vouchers")));
     expect(audits).toHaveLength(1);
     expect(audits[0].recordIdentifier).toBe("hmd-transfer-exact-1");
-    expect(await isolated.query("SELECT event_payload->>'type' AS type FROM hmd_connector_security_audit ORDER BY audit_id")).toMatchObject({ rowCount: expect.any(Number) });
+    expect(
+      await isolated.query("SELECT event_payload->>'type' AS type FROM hmd_connector_security_audit ORDER BY audit_id")
+    ).toMatchObject({ rowCount: expect.any(Number) });
 
     const [createdDocument] = await db
       .select({ voucherId: vouchers.id })
@@ -311,7 +364,10 @@ describe("HMD public stock-transfer connector binding on PostgreSQL", () => {
       ).replayed
     ).toBe(true);
     expect(await stock()).toEqual(before);
-    const [retired] = await db.select({ deletedAt: vouchers.deletedAt }).from(vouchers).where(eq(vouchers.id, createdDocument.voucherId));
+    const [retired] = await db
+      .select({ deletedAt: vouchers.deletedAt })
+      .from(vouchers)
+      .where(eq(vouchers.id, createdDocument.voucherId));
     expect(retired.deletedAt).not.toBeNull();
     expect(
       await db

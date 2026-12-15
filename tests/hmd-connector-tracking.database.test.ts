@@ -48,8 +48,18 @@ beforeAll(async () => {
   const createdSuppliers = await db
     .insert(suppliers)
     .values([
-      { companyId, code: `TRACK-${suffix}`, legalName: "Synthetic tracking supplier", email: "tracking@example.invalid" },
-      { companyId: otherCompanyId, code: `OTHER-${suffix}`, legalName: "Other tracking supplier", email: "other@example.invalid" },
+      {
+        companyId,
+        code: `TRACK-${suffix}`,
+        legalName: "Synthetic tracking supplier",
+        email: "tracking@example.invalid",
+      },
+      {
+        companyId: otherCompanyId,
+        code: `OTHER-${suffix}`,
+        legalName: "Other tracking supplier",
+        email: "other@example.invalid",
+      },
     ])
     .returning();
   const createdContainers = await db
@@ -81,7 +91,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!isolated) return;
-  await isolated.query("DROP TRIGGER IF EXISTS hmd_force_tracking_security_audit_failure ON hmd_connector_security_audit");
+  await isolated.query(
+    "DROP TRIGGER IF EXISTS hmd_force_tracking_security_audit_failure ON hmd_connector_security_audit"
+  );
   await isolated.query("DROP FUNCTION IF EXISTS hmd_force_tracking_security_audit_failure() CASCADE");
   await isolated.end();
 });
@@ -178,7 +190,9 @@ describe("HMD public container-tracking binding on PostgreSQL", () => {
     expect(await audits()).toHaveLength(1);
     expect((await execute(firstInput, "tracking-update-1")).replayed).toBe(true);
     expect(await audits()).toHaveLength(1);
-    await expect(execute({ ...firstInput, patch: { ...firstInput.patch, numberPlate: "ALTERED" } }, "tracking-update-1")).rejects.toThrow();
+    await expect(
+      execute({ ...firstInput, patch: { ...firstInput.patch, numberPlate: "ALTERED" } }, "tracking-update-1")
+    ).rejects.toThrow();
 
     const afterFirst = await read();
     await expect(execute(firstInput, "tracking-stale-1")).rejects.toThrow();
@@ -201,8 +215,12 @@ describe("HMD public container-tracking binding on PostgreSQL", () => {
       BEGIN RAISE EXCEPTION 'forced HMD tracking security audit failure'; END $$`);
     await isolated.query(`CREATE TRIGGER hmd_force_tracking_security_audit_failure BEFORE INSERT ON hmd_connector_security_audit
       FOR EACH ROW EXECUTE FUNCTION hmd_force_tracking_security_audit_failure()`);
-    await expect(execute(secondInput, "tracking-update-2")).rejects.toThrow("forced HMD tracking security audit failure");
-    expect((await db.select().from(containers).where(eq(containers.id, containerId)))[0].trackingLocation).toBe("Synthetic Border");
+    await expect(execute(secondInput, "tracking-update-2")).rejects.toThrow(
+      "forced HMD tracking security audit failure"
+    );
+    expect((await db.select().from(containers).where(eq(containers.id, containerId)))[0].trackingLocation).toBe(
+      "Synthetic Border"
+    );
     expect(await audits()).toHaveLength(1);
     await isolated.query("DROP TRIGGER hmd_force_tracking_security_audit_failure ON hmd_connector_security_audit");
     await isolated.query("DROP FUNCTION hmd_force_tracking_security_audit_failure()");

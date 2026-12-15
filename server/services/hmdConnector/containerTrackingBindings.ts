@@ -46,7 +46,14 @@ async function trackingOutput(context: unknown, companyId: number, containerId: 
     revision: containerTrackingRevision(row),
     status: row.status,
   };
-  for (const field of ["eta", "transporter", "numberPlate", "trackingLocation", "borderDate", "docsSentDate"] as const) {
+  for (const field of [
+    "eta",
+    "transporter",
+    "numberPlate",
+    "trackingLocation",
+    "borderDate",
+    "docsSentDate",
+  ] as const) {
     if (row[field]) output[field] = row[field];
   }
   return output;

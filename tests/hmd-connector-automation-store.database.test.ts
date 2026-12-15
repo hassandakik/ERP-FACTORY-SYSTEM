@@ -52,7 +52,9 @@ describe("HMD durable automation store on PostgreSQL", () => {
       `SELECT state,attempt_count,last_result,next_run_at>$1 AS advanced FROM "${table}" WHERE job_id='job-1'`,
       [due]
     );
-    expect(completed.rows).toEqual([{ state: "scheduled", attempt_count: 0, last_result: { rows: 1 }, advanced: true }]);
+    expect(completed.rows).toEqual([
+      { state: "scheduled", attempt_count: 0, last_result: { rows: 1 }, advanced: true },
+    ]);
 
     await isolated.query(
       `INSERT INTO "${table}" (job_id,company_id,owner_employee_id,operation_id,mode,schedule,next_run_at)

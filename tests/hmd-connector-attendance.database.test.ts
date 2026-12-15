@@ -6,14 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
 import { createHmdFactoryMutationBindings } from "../server/services/hmdConnector/factoryMutationBindings";
-import {
-  auditLog,
-  companies,
-  factoryAttendance,
-  factoryWorkers,
-  userCompanyRoles,
-  users,
-} from "../shared/schema";
+import { auditLog, companies, factoryAttendance, factoryWorkers, userCompanyRoles, users } from "../shared/schema";
 import { createPhase9Factory, ERP_COMMIT } from "../../hmd-system-connector/src/factory/index.mjs";
 import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
 import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
@@ -212,7 +205,10 @@ describe("HMD public attendance connector binding on PostgreSQL", () => {
     await expect(execute(lateInput, "attendance-late-1")).rejects.toThrow(
       "forced HMD attendance security audit failure"
     );
-    expect(await attendanceRow()).toMatchObject({ status: "Present", notes: "Synthetic public connector qualification" });
+    expect(await attendanceRow()).toMatchObject({
+      status: "Present",
+      notes: "Synthetic public connector qualification",
+    });
     expect(await attendanceAudits()).toHaveLength(1);
     await isolated.query("DROP TRIGGER hmd_force_security_audit_failure ON hmd_connector_security_audit");
     await isolated.query("DROP FUNCTION hmd_force_security_audit_failure()");

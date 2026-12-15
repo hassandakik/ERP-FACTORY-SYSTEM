@@ -9,9 +9,9 @@ describe("HMD connector canonical report binding", () => {
     });
     expect(Object.isFrozen(binding)).toBe(true);
     expect(binding.name).toBe("hmd_report_history");
-    await expect(
-      binding.run({}, {}, { companyId: 1, input: { limit: 10, offset: 1, filters: {} } })
-    ).rejects.toThrow("Canonical report cursor required");
+    await expect(binding.run({}, {}, { companyId: 1, input: { limit: 10, offset: 1, filters: {} } })).rejects.toThrow(
+      "Canonical report cursor required"
+    );
   });
   it("rejects mutable or unpinned construction", () => {
     expect(() => createHmdReportHistoryBinding({ erpCommit: "main", principalUserId: "x" })).toThrow();

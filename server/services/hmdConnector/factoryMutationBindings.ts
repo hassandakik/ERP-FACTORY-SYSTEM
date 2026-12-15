@@ -62,7 +62,10 @@ async function attendanceState(
   lock = false
 ): Promise<AttendanceState> {
   if (lock) {
-    await asClient(context).query("SELECT pg_advisory_xact_lock($1::integer,$2::integer)", [companyId, request.workerId]);
+    await asClient(context).query("SELECT pg_advisory_xact_lock($1::integer,$2::integer)", [
+      companyId,
+      request.workerId,
+    ]);
   }
   const sheet = await loadAttendanceSheet(asTransaction(context), companyId, request.date);
   const worker = sheet.workers.find((candidate) => candidate.id === request.workerId);
@@ -74,7 +77,15 @@ async function attendanceState(
     active: worker.active,
     notes,
     recordId: row?.id ?? null,
-    revision: revision({ companyId, workerId: request.workerId, date: request.date, status, notes, shift: row?.shift ?? null, active: worker.active }),
+    revision: revision({
+      companyId,
+      workerId: request.workerId,
+      date: request.date,
+      status,
+      notes,
+      shift: row?.shift ?? null,
+      active: worker.active,
+    }),
     status,
   };
 }
@@ -83,7 +94,8 @@ function attendanceEffect(companyId: number, request: AttendanceSetRequest, befo
   if (request.date !== factoryAttendanceToday()) throw new Error("HMD attendance date unavailable");
   if (before.revision !== request.expectedRevision) throw new Error("HMD attendance revision changed");
   if (!before.active && request.status !== "Absent") throw new Error("HMD inactive attendance is read only");
-  if (before.status === request.status && before.notes === request.notes) throw new Error("HMD attendance already matches");
+  if (before.status === request.status && before.notes === request.notes)
+    throw new Error("HMD attendance already matches");
   return {
     companyId,
     revision: request.expectedRevision,
@@ -138,13 +150,11 @@ export function createHmdFactoryMutationBindings(input: { erpCommit: string }) {
       reviewId: `erp-factory-attendance-set-${input.erpCommit.slice(0, 12)}`,
       authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
         authorizeFactory(context, actor, companyId),
-      async plan(
-        context: unknown,
-        _actor: ConnectorActor,
-        companyId: number,
-        request: AttendanceSetRequest
-      ) {
-        return { status: "ready", effect: attendanceEffect(companyId, request, await attendanceState(context, companyId, request)) };
+      async plan(context: unknown, _actor: ConnectorActor, companyId: number, request: AttendanceSetRequest) {
+        return {
+          status: "ready",
+          effect: attendanceEffect(companyId, request, await attendanceState(context, companyId, request)),
+        };
       },
       async applyTx(
         context: unknown,
