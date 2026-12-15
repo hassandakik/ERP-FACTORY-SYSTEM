@@ -4,7 +4,7 @@
  * matching movement of the period, not only the latest rows. Every user value
  * is a bound parameter; header fields read fixed text columns of `log_rows`.
  */
-import { and, eq, gte, lt, sql, type SQL } from "drizzle-orm";
+import { and, sql, type SQL } from "drizzle-orm";
 import {
   sheetsSacksLogHeaderContract,
   sheetsSacksLogHeaderFields,
@@ -69,14 +69,12 @@ export function parseSheetsSacksLogRequest(
   };
 }
 
-const col = (name: string) => sql.identifier(name);
-
 function toolbarConditions(request: SheetsSacksLogRequest): SQL[] {
-  const conditions: SQL[] = [eq(col("company_id"), request.companyId)];
-  if (request.from) conditions.push(gte(col("created_at"), sql`${request.from}::date`));
-  if (request.to) conditions.push(lt(col("created_at"), sql`(${request.to}::date + interval '1 day')`));
-  if (request.action) conditions.push(eq(col("action"), request.action));
-  if (request.itemId !== undefined) conditions.push(eq(col("item_id"), request.itemId));
+  const conditions: SQL[] = [sql`company_id = ${request.companyId}`];
+  if (request.from) conditions.push(sql`created_at >= ${request.from}::date`);
+  if (request.to) conditions.push(sql`created_at < (${request.to}::date + interval '1 day')`);
+  if (request.action) conditions.push(sql`action = ${request.action}`);
+  if (request.itemId !== undefined) conditions.push(sql`item_id = ${request.itemId}`);
   return conditions;
 }
 
