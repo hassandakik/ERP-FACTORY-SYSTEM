@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "mbstable";
 
@@ -136,7 +137,7 @@ async function getSupplierRow(supplierName: string): Promise<SupplierRawStockRow
   expect(response.status).toBe(200);
   const row = (response.body as SupplierRawStockRow[]).find((entry) => entry.supplierName === supplierName);
   expect(row).toBeTruthy();
-  return row!;
+  return defined(row, "row");
 }
 
 beforeAll(async () => {

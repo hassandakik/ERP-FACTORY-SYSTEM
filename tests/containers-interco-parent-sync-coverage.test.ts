@@ -20,6 +20,7 @@ import {
 import { toMoney } from "../server/lib/money";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import type { RequestDouble } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -111,7 +112,7 @@ describe("syncIntercoParentVoucher", () => {
       const opts = { freightAmount: "40", freightParentAccountId: acc.freight, subsidiaryCompanyId: sub };
       const created = await syncIntercoParentVoucher(db, `${w.tag}NEW`, "500", "CONT-1", opts);
       expect(created).toMatchObject({ found: true, updated: true, amount: "40.00" });
-      const lines = await entriesOf(w, created.voucherId!);
+      const lines = await entriesOf(w, defined(created.voucherId, "created.voucherId"));
       expect(lines.map((l) => [l.ledger_account_id, l.debit_amount, l.credit_amount])).toEqual([
         [acc.freight, "0.00", "40.00"],
         [acc.receivable, "40.00", "0.00"],
@@ -122,7 +123,7 @@ describe("syncIntercoParentVoucher", () => {
         freightAmount: "55",
       });
       expect(updated).toMatchObject({ found: true, updated: true, voucherId: created.voucherId, amount: "55.00" });
-      const after = await entriesOf(w, created.voucherId!);
+      const after = await entriesOf(w, defined(created.voucherId, "created.voucherId"));
       expect(after.map((l) => [l.debit_amount, l.credit_amount])).toEqual([
         ["0.00", "55.00"],
         ["55.00", "0.00"],
@@ -200,7 +201,10 @@ describe("syncIntercoParentVoucher", () => {
       );
       const renamed = await syncIntercoParentVoucher(db, `${w.tag}PO-1`, "100", "CONT-9", opts, w.companyId);
       expect(renamed.updated).toBe(true);
-      const freightLine = (await entriesOf(w, id)).find((l) => l.ledger_account_id === acc.freight)!;
+      const freightLine = defined(
+        (await entriesOf(w, id)).find((l) => l.ledger_account_id === acc.freight),
+        "freight journal line"
+      );
       expect(freightLine.narration).toBe(`Freight - ${w.tag}PO-1 (CONT-9)`);
 
       const unchanged = await syncIntercoParentVoucher(db, `${w.tag}PO-1`, "100", "CONT-9", opts, w.companyId);

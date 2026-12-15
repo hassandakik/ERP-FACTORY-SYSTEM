@@ -25,6 +25,7 @@ import { db, pool } from "../server/db";
 import { eq, and } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { computeCorrectContainerCost } from "../server/services/factory/raw-stock-recalc";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "partialoffload";
 
@@ -278,7 +279,7 @@ describe("POST /api/factory/raw-stock/offload — multi-receipt flow", () => {
       .from(schema.factoryContainers)
       .where(eq(schema.factoryContainers.id, container.id));
     expect(updated.status).toBe("PARTIALLY_RECEIVED");
-    expect(parseFloat(updated.actualReceivedKg!)).toBeCloseTo(10000, 1);
+    expect(parseFloat(defined(updated.actualReceivedKg, "updated.actualReceivedKg"))).toBeCloseTo(10000, 1);
 
     const rawStocks = await db
       .select()
@@ -289,9 +290,12 @@ describe("POST /api/factory/raw-stock/offload — multi-receipt flow", () => {
     expect(rawStocks).toHaveLength(1);
     const fixedTotal = 20000 * 0.46 + 900;
     const expectedRate = fixedTotal / 10000;
-    expect(parseFloat(rawStocks[0].costPerKg!)).toBeCloseTo(expectedRate, 4);
-    expect(parseFloat(rawStocks[0].costPerKg!) * parseFloat(rawStocks[0].receivedKg!)).toBeCloseTo(fixedTotal, 1);
-    expect(parseFloat(rawStocks[0].receivedKg!)).toBeCloseTo(10000, 1);
+    expect(parseFloat(defined(rawStocks[0].costPerKg, "rawStocks[0].costPerKg"))).toBeCloseTo(expectedRate, 4);
+    expect(
+      parseFloat(defined(rawStocks[0].costPerKg, "rawStocks[0].costPerKg")) *
+        parseFloat(defined(rawStocks[0].receivedKg, "rawStocks[0].receivedKg"))
+    ).toBeCloseTo(fixedTotal, 1);
+    expect(parseFloat(defined(rawStocks[0].receivedKg, "rawStocks[0].receivedKg"))).toBeCloseTo(10000, 1);
   });
 
   it("second receipt: accepted, receivedKg updated, daybook NOT doubled", async () => {
@@ -339,7 +343,7 @@ describe("POST /api/factory/raw-stock/offload — multi-receipt flow", () => {
         and(eq(schema.factoryRawStock.companyId, ctx.companyId), eq(schema.factoryRawStock.containerId, container.id))
       );
     expect(rawStocks).toHaveLength(1);
-    expect(parseFloat(rawStocks[0].receivedKg!)).toBeCloseTo(18000, 1);
+    expect(parseFloat(defined(rawStocks[0].receivedKg, "rawStocks[0].receivedKg"))).toBeCloseTo(18000, 1);
 
     const [updated] = await db
       .select()
@@ -377,7 +381,7 @@ describe("POST /api/factory/raw-stock/offload — multi-receipt flow", () => {
       .from(schema.factoryContainers)
       .where(eq(schema.factoryContainers.id, container.id));
     expect(updated.status).toBe("OFFLOADED");
-    expect(parseFloat(updated.actualReceivedKg!)).toBeCloseTo(20000, 1);
+    expect(parseFloat(defined(updated.actualReceivedKg, "updated.actualReceivedKg"))).toBeCloseTo(20000, 1);
   });
 
   it("OFFLOADED container: second receipt returns 400", async () => {
@@ -479,13 +483,19 @@ describe("POST /api/factory/raw-stock/offload — multi-receipt flow", () => {
         )
       );
 
-    const fullRate = parseFloat(fullRawStock.costPerKg!);
-    const partialRate = parseFloat(partialRawStock.costPerKg!);
+    const fullRate = parseFloat(defined(fullRawStock.costPerKg, "fullRawStock.costPerKg"));
+    const partialRate = parseFloat(defined(partialRawStock.costPerKg, "partialRawStock.costPerKg"));
     expect(partialRate).toBeGreaterThan(fullRate);
     expect(fullRate).toBeCloseTo(fixedTotal / 20000, 4);
     expect(partialRate).toBeCloseTo(fixedTotal / 10000, 4);
-    expect(fullRate * parseFloat(fullRawStock.receivedKg!)).toBeCloseTo(fixedTotal, 1);
-    expect(partialRate * parseFloat(partialRawStock.receivedKg!)).toBeCloseTo(fixedTotal, 1);
+    expect(fullRate * parseFloat(defined(fullRawStock.receivedKg, "fullRawStock.receivedKg"))).toBeCloseTo(
+      fixedTotal,
+      1
+    );
+    expect(partialRate * parseFloat(defined(partialRawStock.receivedKg, "partialRawStock.receivedKg"))).toBeCloseTo(
+      fixedTotal,
+      1
+    );
   });
 
   it("factory_container_receipts row is inserted on first and subsequent receipts", async () => {

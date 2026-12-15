@@ -72,7 +72,12 @@ import {
 
 import { withGitContainerReadScope } from "../server/lib/gitHelpersHelpers";
 import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
-import { createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  getDatabaseScopeRuntimeContext,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
+import { defined } from "@shared/defined";
 
 beforeEach(() => {
   h.accessible.mockReset().mockResolvedValue(new Set([3, 1, 2]));
@@ -108,18 +113,30 @@ describe("resolveGitCompanyScope", () => {
   });
 
   it("does not let a stale Admin session override the current company role", async () => {
-    const context = {userId:"u",companyId:1,role:"View Only",developerBypass:false,method:"GET",path:"/api/git/containers"};
-    await expect(runWithCompanyRequestRuntimeContext(context, () =>
-      resolveGitCompanyScope("u","Admin",{allCompanies:"true"},1))).resolves.toEqual(forbidden);
+    const context = {
+      userId: "u",
+      companyId: 1,
+      role: "View Only",
+      developerBypass: false,
+      method: "GET",
+      path: "/api/git/containers",
+    };
+    await expect(
+      runWithCompanyRequestRuntimeContext(context, () =>
+        resolveGitCompanyScope("u", "Admin", { allCompanies: "true" }, 1)
+      )
+    ).resolves.toEqual(forbidden);
   });
 
   it("retains the narrow RLS scope for single-company reads", () => {
-    const group = createTenantDatabaseScope(1,[2,3],"authorized-companies");
+    const group = createTenantDatabaseScope(1, [2, 3], "authorized-companies");
     runWithDatabaseScopeRuntimeContext(group, () => {
-      expect(withGitContainerReadScope({mode:"single",companyId:1}, getDatabaseScopeRuntimeContext))
-        .toEqual(createTenantDatabaseScope(1));
-      expect(withGitContainerReadScope({mode:"all",companyIds:[1,2,3]}, getDatabaseScopeRuntimeContext))
-        .toEqual(group);
+      expect(withGitContainerReadScope({ mode: "single", companyId: 1 }, getDatabaseScopeRuntimeContext)).toEqual(
+        createTenantDatabaseScope(1)
+      );
+      expect(withGitContainerReadScope({ mode: "all", companyIds: [1, 2, 3] }, getDatabaseScopeRuntimeContext)).toEqual(
+        group
+      );
     });
   });
 
@@ -397,11 +414,11 @@ describe("database helpers", () => {
     const dialect = new PgDialect();
     for (const ids of [[1], [2], [1, 2], [2, 3]]) {
       await fetchActiveContainers(ids, { includeOffloaded: true });
-      const { sql } = dialect.sqlToQuery(h.selections.at(-1)!.poFreight);
+      const { sql } = dialect.sqlToQuery(defined(h.selections.at(-1), "h.selections.at(-1)").poFreight);
       expect(sql).toMatch(/CASE WHEN EXISTS \(/);
-      expect(sql).toContain("trade.source_company_id = \"containers\".\"company_id\"");
+      expect(sql).toContain('trade.source_company_id = "containers"."company_id"');
       expect(sql).toContain("SUM(COALESCE(po.freight::numeric, 0))");
-      expect(sql).toContain("po.company_id = \"containers\".\"company_id\"");
+      expect(sql).toContain('po.company_id = "containers"."company_id"');
       expect(sql).toContain("trade.destination_po_id = po.id");
       expect(sql).toContain("trade.destination_company_id = po.company_id");
       expect(sql).toContain("trade.state = 'active'");

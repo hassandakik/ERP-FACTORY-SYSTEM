@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { createTrip, dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const charges = { freight: "10.00", surcharge: "0.00", fumigation: "0.00", discount: "0.00", documentCharges: "0.00" };
 const choice = (supplierCode = "SUP-1") => ({ supplierCode, rates: [{ articleCode: "ART-A", rate: "3.50" }], charges });
@@ -36,7 +37,7 @@ async function posted(w: FactoryWorld) {
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 

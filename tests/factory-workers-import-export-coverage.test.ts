@@ -15,6 +15,7 @@ import { db } from "../server/db";
 import { registerFactoryWorkerImportExportRoutes } from "../server/routes/factory-workers/import-export";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const IMPORT = "/api/factory/workers/import-excel";
 const REASSIGN = "/api/factory/workers/reassign-codes";
@@ -48,7 +49,7 @@ describe("worker import template", () => {
       expect(res.headers["content-disposition"]).toContain("worker_import_template.xlsx");
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(res.body as Parameters<typeof wb.xlsx.load>[0]);
-      const sheet = wb.getWorksheet("Workers")!;
+      const sheet = defined(wb.getWorksheet("Workers"), "Workers worksheet");
       expect(sheet.getRow(1).getCell(1).value).toBe("Full Name");
       expect(sheet.getRow(2).getCell(5).value).toBe("YYYY-MM-DD");
       expect(sheet.getRow(3).getCell(1).value).toBe("Ahmed Hassan");
@@ -107,7 +108,11 @@ describe("POST /api/factory/workers/import-excel", () => {
            FROM factory_workers WHERE company_id = $1 ORDER BY id`,
         [w.companyId]
       );
-      const by = (id: number) => rows.find((r) => r.id === id)!;
+      const by = (id: number) =>
+        defined(
+          rows.find((r) => r.id === id),
+          "rows entry with id === id"
+        );
       expect(by(byCode)).toMatchObject({ full_name: "New Code", date_of_birth: "1990-05-15" });
       expect(by(byPassport)).toMatchObject({
         full_name: "New Passport",
@@ -156,7 +161,11 @@ describe("worker import with blank numeric cells", () => {
            FROM factory_workers WHERE company_id = $1 ORDER BY employee_code`,
         [w.companyId]
       );
-      const by = (code: string) => rows.find((r) => r.employee_code === `${w.tag}${code}`)!;
+      const by = (code: string) =>
+        defined(
+          rows.find((r) => r.employee_code === `${w.tag}${code}`),
+          "rows entry with employee_code === `${w.tag}${code}`"
+        );
       expect(by("B1")).toMatchObject({ base_salary: "0.00", per_kg_rate: "0.0000", hourly_rate: "0.0000" });
       expect(by("K1")).toMatchObject({ base_salary: "500.00", per_kg_rate: "0.2500", hourly_rate: "3.0000" });
       expect(by("S1")).toMatchObject({ base_salary: "0.00", per_kg_rate: "0.5000" });

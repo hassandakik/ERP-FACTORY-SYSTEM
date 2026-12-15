@@ -39,6 +39,7 @@ vi.mock("../server/routes/git/_helpers", () => ({ buildAgentsForCompany: async (
 import { resetGitContinuousSnapshotsForTests } from "../server/routes/git/gitContinuousSnapshots";
 import { registerGitReportRoutes } from "../server/routes/git/gitReportRoutes";
 import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const previousNodeEnv = process.env.NODE_ENV;
 const previousSecret = process.env.CONTINUOUS_CURSOR_SECRET;
@@ -83,7 +84,7 @@ describe("GIT continuous listing route", () => {
     const firstRes = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     firstRes.status.mockReturnValue(firstRes);
 
-    await harness.handlers.get("/api/git/containers")!(firstReq, firstRes);
+    await defined(harness.handlers.get("/api/git/containers"), "/api/git/containers handler")(firstReq, firstRes);
 
     const firstPayload = firstRes.json.mock.calls[0][0];
     expect(firstPayload).toMatchObject({
@@ -106,7 +107,7 @@ describe("GIT continuous listing route", () => {
     const secondRes = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     secondRes.status.mockReturnValue(secondRes);
 
-    await harness.handlers.get("/api/git/containers")!(secondReq, secondRes);
+    await defined(harness.handlers.get("/api/git/containers"), "/api/git/containers handler")(secondReq, secondRes);
 
     expect(secondRes.json).toHaveBeenCalledWith(
       expect.objectContaining({

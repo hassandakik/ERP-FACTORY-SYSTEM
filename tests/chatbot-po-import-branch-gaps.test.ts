@@ -70,6 +70,7 @@ vi.mock("../server/lib/logger", () => ({
 import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
 import type { Request, Response } from "express";
 import { appWithRoutes, registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 type ParseBody = {
   lines: Array<Record<string, unknown>>;
@@ -149,7 +150,10 @@ beforeEach(() => {
 
 describe("Phase 30 chatbot PO import branch gaps", () => {
   it("rejects parse requests without a selected company", async () => {
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ session: {} }), res);
@@ -160,7 +164,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
   });
 
   it("rejects parse requests without an uploaded file", async () => {
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: undefined }), res);
@@ -171,7 +178,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("honors AI draft permission denial before reading supplier or stock data", async () => {
     harness.requireAIActionPermission.mockResolvedValue({ code: 403, message: "AI draft denied" });
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest(), res);
@@ -188,7 +198,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       "PO-30,MSKU1234567,SUP-A,USD,WID,Widget,2,3.5,10,2,1,4,3,5",
       "PO-30,MSKU1234567,SUP-A,USD,,,0,9,10,2,1,4,3,5",
     ].join("\n");
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.CSV", buffer: Buffer.from(csv) } }), res);
@@ -212,7 +225,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
   it("matches supplier by partial name and stock item by in-memory name after code lookup misses", async () => {
     harness.getStockItemByCodeOrAlias.mockResolvedValue(null);
     const csv = ["Supplier,Barcode,Description,Qty,Unit Price", "Beta,UNKNOWN,Widget,3,4"].join("\n");
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.csv", buffer: Buffer.from(csv) } }), res);
@@ -228,7 +244,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("keeps unresolved supplier/items explicit instead of guessing", async () => {
     const csv = ["Vendor,SKU,Product,Units,Unit Cost", "Mystery Co,NOPE,Unknown Bale,5,2"].join("\n");
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.csv", buffer: Buffer.from(csv) } }), res);
@@ -243,7 +262,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
   });
 
   it("rejects a CSV with headers but no data rows", async () => {
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(
@@ -276,7 +298,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
       otherCharges: 6,
     });
     const csv = ["Odd Header,Something", "abc,def", ","].join("\n");
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "odd.csv", buffer: Buffer.from(csv) } }), res);
@@ -297,7 +322,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("rejects AI fallback data when no purchase-order items can be extracted", async () => {
     harness.extractPOFromText.mockResolvedValue({ items: [] });
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(
@@ -312,7 +340,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("returns a controlled error when Excel parsing throws", async () => {
     harness.readExcel.mockRejectedValue(new Error("broken workbook"));
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.xlsx", buffer: Buffer.from("broken") } }), res);
@@ -323,7 +354,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("rejects an Excel workbook without a sheet", async () => {
     harness.readExcel.mockResolvedValue({ SheetNames: [], Sheets: {} });
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.xlsx", buffer: Buffer.from("xlsx") } }), res);
@@ -334,7 +368,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("rejects an Excel sheet that has no rows", async () => {
     harness.sheetToJson.mockReturnValue([]);
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.xlsx", buffer: Buffer.from("xlsx") } }), res);
@@ -355,7 +392,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
         Discount: "bad",
       },
     ]);
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest({ file: { originalname: "po.xlsx", buffer: Buffer.from("xlsx") } }), res);
@@ -371,7 +411,10 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
 
   it("converts an unexpected parser failure into a controlled 500 response", async () => {
     harness.listSuppliers.mockRejectedValue(new Error("supplier lookup exploded"));
-    const handler = captureRoutes().get("/api/chatbot/parse-po-file")!;
+    const handler = defined(
+      captureRoutes().get("/api/chatbot/parse-po-file"),
+      "captureRoutes().get('/api/chatbot/parse-po-file')"
+    );
     const res = responseHarness();
 
     await handler(parseRequest(), res);

@@ -7,6 +7,7 @@ import {
   appendUniqueHistoryRows,
   type CompleteHistoryPage,
 } from "../client/src/lib/completeHistoryPageValidation";
+import { defined } from "@shared/defined";
 
 const ctx = {
   userId: "history-regression",
@@ -57,10 +58,10 @@ describe("complete history snapshots", () => {
     };
     const first = await page({}, source);
     expect(first.status).toBe(200);
-    expect(first.body!.metadata).toEqual({ opening: 99 });
+    expect(defined(first.body, "first.body").metadata).toEqual({ opening: 99 });
     const items: { id: number }[] = [];
     const seen = new Set<string>();
-    const token = first.body!.snapshotToken;
+    const token = defined(first.body, "first.body").snapshotToken;
     let body = first.body;
     let offset = 0;
     rows = [{ id: 99999 }];
@@ -143,6 +144,8 @@ describe("complete history snapshots", () => {
         throw new Error("injected read failure");
       })
     ).rejects.toThrow("injected read failure");
-    expect((await page({}, async () => ({ items: [{ id: 2 }] }))).body!.items).toEqual([{ id: 2 }]);
+    expect(defined((await page({}, async () => ({ items: [{ id: 2 }] }))).body, "page body").items).toEqual([
+      { id: 2 },
+    ]);
   });
 });

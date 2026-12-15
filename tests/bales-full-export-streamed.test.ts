@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { resolveUniversalExcelAppearance } from "../shared/universal-excel/design";
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 function binary(test: request.Test): request.Test {
   return test.buffer(true).parse((res, done) => {
@@ -49,11 +50,13 @@ describe("GET /api/factory/bales/export-full.xlsx", () => {
           200
         );
       });
-      expect(res!.headers["content-disposition"]).toBe('attachment; filename="bales_export_2026-05-04.xlsx"');
+      expect(defined(res, "res").headers["content-disposition"]).toBe(
+        'attachment; filename="bales_export_2026-05-04.xlsx"'
+      );
 
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res!.body as ArrayBuffer);
-      const sheet = workbook.getWorksheet("Bales")!;
+      await workbook.xlsx.load(defined(res, "res").body as ArrayBuffer);
+      const sheet = defined(workbook.getWorksheet("Bales"), "Bales worksheet");
       const header = (sheet.getRow(1).values as unknown[]).slice(1);
       expect(header).toEqual([
         "Reference Number",
@@ -127,11 +130,11 @@ describe("GET /api/factory/bales/stock-register.xlsx", () => {
       const issued = await recordWorldQueries(w.client, async () => {
         res = await binary(w.agent.get("/api/factory/bales/stock-register.xlsx")).expect(200);
       });
-      expect(res!.headers["content-disposition"]).toBe('attachment; filename="stock_register_all.xlsx"');
+      expect(defined(res, "res").headers["content-disposition"]).toBe('attachment; filename="stock_register_all.xlsx"');
 
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res!.body as ArrayBuffer);
-      const sheet = workbook.getWorksheet("Stock Register")!;
+      await workbook.xlsx.load(defined(res, "res").body as ArrayBuffer);
+      const sheet = defined(workbook.getWorksheet("Stock Register"), "Stock Register worksheet");
       const refs: string[] = [];
       sheet.eachRow((row, n) => {
         if (n > 1) refs.push(String(row.getCell(1).value));
@@ -146,7 +149,7 @@ describe("GET /api/factory/bales/stock-register.xlsx", () => {
         resolveUniversalExcelAppearance().palette.primary
       );
 
-      const summary = workbook.getWorksheet("Summary")!;
+      const summary = defined(workbook.getWorksheet("Summary"), "Summary worksheet");
       const summaryRows: unknown[][] = [];
       summary.eachRow((row, n) => {
         if (n > 1) summaryRows.push((row.values as unknown[]).slice(1));
@@ -189,11 +192,13 @@ describe("GET /api/factory/bales/export-names.xlsx", () => {
       const issued = await recordWorldQueries(w.client, async () => {
         res = await binary(w.agent.get("/api/factory/bales/export-names.xlsx")).expect(200);
       });
-      expect(res!.headers["content-disposition"]).toBe(`attachment; filename="bale_names_${w.companyId}.xlsx"`);
+      expect(defined(res, "res").headers["content-disposition"]).toBe(
+        `attachment; filename="bale_names_${w.companyId}.xlsx"`
+      );
 
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res!.body as ArrayBuffer);
-      const sheet = workbook.getWorksheet("Bales")!;
+      await workbook.xlsx.load(defined(res, "res").body as ArrayBuffer);
+      const sheet = defined(workbook.getWorksheet("Bales"), "Bales worksheet");
       expect((sheet.getRow(1).values as unknown[]).slice(1)).toEqual([
         "ID (do not edit)",
         "Bale Code",

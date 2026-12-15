@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 /** Collect a binary response body (ZIP/PDF/XLSX) as a Buffer. */
 function binary(test: request.Test): request.Test {
@@ -58,7 +59,7 @@ const pdf = (agent: FactoryWorld["agent"], id: number | string) =>
 async function sheetText(body: Buffer) {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(toArrayBuffer(body));
-  const sheet = workbook.getWorksheet("Proforma Invoice")!;
+  const sheet = defined(workbook.getWorksheet("Proforma Invoice"), "Proforma Invoice worksheet");
   const rows: string[][] = [];
   sheet.eachRow((row) => rows.push((row.values as unknown[]).slice(1).map((v) => (v == null ? "" : String(v)))));
   return rows;
@@ -109,7 +110,10 @@ describe("customer proforma Excel export", () => {
       const res = await excel(w.agent, id);
       expect(res.status).toBe(200);
       const rows = await sheetText(res.body as Buffer);
-      const header = rows.find((r) => r[0] === "#")!;
+      const header = defined(
+        rows.find((r) => r[0] === "#"),
+        "rows entry with r[0] === #"
+      );
       expect(header).toEqual([
         "#",
         "Article Code",
@@ -120,11 +124,20 @@ describe("customer proforma Excel export", () => {
         "Total KG",
         "Total Price",
       ]);
-      const first = rows.find((r) => r[1] === "ART-CAT")!;
+      const first = defined(
+        rows.find((r) => r[1] === "ART-CAT"),
+        "rows entry with r[1] === ART-CAT"
+      );
       expect(first.slice(2)).toEqual(["Catalogue Rags", "2", "45.50", "€30", "91", "€60"]);
-      const uncatalogued = rows.find((r) => r[1] === "ART-1")!;
+      const uncatalogued = defined(
+        rows.find((r) => r[1] === "ART-1"),
+        "rows entry with r[1] === ART-1"
+      );
       expect(uncatalogued.slice(2)).toEqual(["Line 1", "3", "0", "€12.50", "0", "€37.50"]);
-      const total = rows.find((r) => r.includes("GRAND TOTAL"))!;
+      const total = defined(
+        rows.find((r) => r.includes("GRAND TOTAL")),
+        "rows entry with includes(GRAND TOTAL)"
+      );
       expect(total).toContain("9");
     });
   });

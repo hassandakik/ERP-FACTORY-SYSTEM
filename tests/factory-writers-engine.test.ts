@@ -30,6 +30,7 @@ import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import type { Response } from "express";
 import { captureRoutes, routeHandler, routeTestHandler } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const PREFIX = "p22cfw";
 let ctx: TestContext;
@@ -306,21 +307,21 @@ describe("factory container create and update", () => {
     // The header keeps the document-currency total (EUR 350.175 → 350.18).
     expect(goods?.currency).toBe("EUR");
     expect(goods?.total_amount).toBe("350.18");
-    const goodsLines = await expectBalanced(goods!.id);
+    const goodsLines = await expectBalanced(defined(goods, "goods").id);
     expect(goodsLines[0].transaction_debit_amount).toBe("350.175000");
     expect(goodsLines[0].base_debit_amount).toBe("385.192500");
     expect(goodsLines[1].factory_supplier_id).toBe(ids.SUPPLIER);
-    expect((await identityOf(goods!.id))[0]).toMatchObject({
+    expect((await identityOf(defined(goods, "goods").id))[0]).toMatchObject({
       source_type: "factory-container-import",
       source_id: `${containerId}:goods`,
     });
 
     const freight = await liveVoucher(`FACTORY-FREIGHT-${containerId}`);
     expect(freight?.posted_by_engine).toBe(true);
-    const freightLines = await expectBalanced(freight!.id);
+    const freightLines = await expectBalanced(defined(freight, "freight").id);
     expect(freightLines[0].base_debit_amount).toBe("110.000000");
     expect(freightLines[1].factory_supplier_id).toBe(ids.FREIGHT_SUPPLIER);
-    expect((await identityOf(freight!.id))[0].source_type).toBe("factory-container-freight");
+    expect((await identityOf(defined(freight, "freight").id))[0].source_type).toBe("factory-container-freight");
   });
 
   it("refuses supplier-paid freight without a selected freight payee", async () => {
@@ -344,11 +345,11 @@ describe("factory container create and update", () => {
     const response = await agent.patch(`/api/factory/containers/${containerId}`).send({ freight: "120" });
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     const freight = await liveVoucher(`FACTORY-FREIGHT-${containerId}`);
-    const freightLines = await expectBalanced(freight!.id);
+    const freightLines = await expectBalanced(defined(freight, "freight").id);
     expect(freightLines.map((line) => line.base_debit_amount)).toContain("132.000000");
     expect(freightLines[1].factory_supplier_id).toBe(ids.FREIGHT_SUPPLIER);
     expect(freight?.total_amount).toBe("120.00");
-    expect(await auditEdits(freight!.id)).toBe(1);
+    expect(await auditEdits(defined(freight, "freight").id)).toBe(1);
   });
 
   it("refuses the edit in a closed period (reverse instead) and changes nothing", async () => {
@@ -360,8 +361,8 @@ describe("factory container create and update", () => {
       expect(response.body.reverseRoute).toMatch(/^\/api\/vouchers\/\d+\/reverse$/);
       const { rows } = await pool.query(`SELECT freight::text FROM factory_containers WHERE id = $1`, [containerId]);
       expect(rows[0].freight).toBe("120.00");
-      const freight = await liveVoucher(`FACTORY-FREIGHT-${containerId}`);
-      expect((await lines(freight!.id)).map((line) => line.base_debit_amount)).toContain("132.000000");
+      const freight = defined(await liveVoucher(`FACTORY-FREIGHT-${containerId}`), "freight");
+      expect((await lines(freight.id)).map((line) => line.base_debit_amount)).toContain("132.000000");
     } finally {
       await reopenBooks();
     }
@@ -390,9 +391,9 @@ describe("raw-stock offload", () => {
     const receiptId = response.body.rawStock.id;
     const freight = await liveVoucher(`FACTORY-FREIGHT-${containerId}-${receiptId}`);
     expect(freight?.posted_by_engine).toBe(true);
-    const rows = await expectBalanced(freight!.id);
+    const rows = await expectBalanced(defined(freight, "freight").id);
     expect(rows.map((row) => row.debit_amount)).toContain("75.35");
-    expect((await identityOf(freight!.id))[0]).toMatchObject({
+    expect((await identityOf(defined(freight, "freight").id))[0]).toMatchObject({
       source_type: "factory-offload-freight",
       source_id: `${containerId}:${receiptId}:freight`,
     });
@@ -423,9 +424,9 @@ describe("ERP container offload charges", () => {
     await post();
     const duty = await liveVoucher(`DUTY-${container.containerNumber}-${container.id}`);
     expect(duty?.posted_by_engine).toBe(true);
-    expect((await expectBalanced(duty!.id)).map((row) => row.debit_amount)).toContain("10.50");
-    const charge = await liveVoucher(`CHG-${container.containerNumber}-${container.id}-0`);
-    expect((await expectBalanced(charge!.id)).map((row) => row.credit_amount)).toContain("3.30");
+    expect((await expectBalanced(defined(duty, "duty").id)).map((row) => row.debit_amount)).toContain("10.50");
+    const charge = defined(await liveVoucher(`CHG-${container.containerNumber}-${container.id}-0`), "charge");
+    expect((await expectBalanced(charge.id)).map((row) => row.credit_amount)).toContain("3.30");
     const { rows } = await pool.query(
       `SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id = $1 AND voucher_number LIKE $2`,
       [ctx.companyId, `DUTY-${container.containerNumber}-%`]
@@ -487,13 +488,13 @@ describe("order charges and pricing (one transaction, row-locked, invoice sync i
     chargeId = response.body.charges[0].id;
     const voucher = await liveVoucher(`CHARGE-INV-P22C-${ctx.companyId}-${chargeId}-1`);
     expect(voucher?.posted_by_engine).toBe(true);
-    const rows = await expectBalanced(voucher!.id);
+    const rows = await expectBalanced(defined(voucher, "voucher").id);
     expect(rows[0]).toMatchObject({
       ledger_account_id: ids.CUSTOMER_LEDGER,
       customer_id: ids.CUSTOMER,
       debit_amount: "25.50",
     });
-    expect((await identityOf(voucher!.id))[0].source_type).toBe("factory-order-charge");
+    expect((await identityOf(defined(voucher, "voucher").id))[0].source_type).toBe("factory-order-charge");
     const { rows: balance } = await pool.query(
       `SELECT debit_amount::text FROM customer_balances WHERE company_id = $1 AND reference_type = 'INVOICE' AND reference_id = $2`,
       [ctx.companyId, orderId]
@@ -518,8 +519,8 @@ describe("order charges and pricing (one transaction, row-locked, invoice sync i
         amount: "25.50",
       })
     );
-    const posted = await liveVoucher(`CHARGE-INV-P22C-${ctx.companyId}-${chargeId}-1`);
-    expect(replayId).toBe(posted!.id);
+    const posted = defined(await liveVoucher(`CHARGE-INV-P22C-${ctx.companyId}-${chargeId}-1`), "posted");
+    expect(replayId).toBe(posted.id);
     const { rows: after } = await pool.query(`SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id = $1`, [
       ctx.companyId,
     ]);
@@ -531,10 +532,10 @@ describe("order charges and pricing (one transaction, row-locked, invoice sync i
       .patch(`/api/factory/customer-orders/${orderId}/charges/${chargeId}`)
       .send({ amount: "30" });
     expect(response.status, JSON.stringify(response.body)).toBe(200);
-    const voucher = await liveVoucher(`CHARGE-INV-P22C-${ctx.companyId}-${chargeId}-1`);
-    const rows = await expectBalanced(voucher!.id);
+    const voucher = defined(await liveVoucher(`CHARGE-INV-P22C-${ctx.companyId}-${chargeId}-1`), "voucher");
+    const rows = await expectBalanced(voucher.id);
     expect(rows.map((row) => row.base_debit_amount)).toContain("30.000000");
-    expect(await auditEdits(voucher!.id)).toBe(1);
+    expect(await auditEdits(voucher.id)).toBe(1);
   });
 
   it("refuses the edit in a closed period and rolls the whole request back", async () => {
@@ -593,12 +594,12 @@ describe("factory POS receipt", () => {
         })
       );
     const first = await post();
-    expect((await voucherById(first!)).posted_by_engine).toBe(true);
-    await expectBalanced(first!);
+    expect((await voucherById(defined(first, "first"))).posted_by_engine).toBe(true);
+    await expectBalanced(defined(first, "first"));
     const second = await post();
     expect(second).not.toBe(first);
-    expect((await voucherById(first!)).deleted_at).not.toBeNull();
-    expect((await identityOf(second!))[0].idempotency_key).toMatch(/:g1$/);
+    expect((await voucherById(defined(first, "first"))).deleted_at).not.toBeNull();
+    expect((await identityOf(defined(second, "second")))[0].idempotency_key).toMatch(/:g1$/);
   });
 });
 

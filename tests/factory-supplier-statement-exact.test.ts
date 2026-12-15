@@ -51,6 +51,7 @@ vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", asyn
 import { registerSupplierStatementRoutes } from "../server/routes/factory/suppliers/supplierStatementRoutes";
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("factory supplier statement", () => {
   it("totals container values exactly", async () => {
@@ -81,8 +82,9 @@ describe("factory supplier statement", () => {
     };
     let body:
       { statement: { value: string }[]; ledger: { amount: string }[]; summary: Record<string, string> } | undefined;
-    const handler = captureRouteHandlers(registerSupplierStatementRoutes).get(
-      "GET /api/factory/suppliers/:id/statement"
+    const handler = defined(
+      captureRouteHandlers(registerSupplierStatementRoutes).get("GET /api/factory/suppliers/:id/statement"),
+      "handler"
     );
     const discarded: Pick<Response, "json"> = { json: () => discardedRes };
     const discardedRes = discarded as Response;
@@ -94,7 +96,7 @@ describe("factory supplier statement", () => {
       },
     };
     const res = double as Response;
-    await handler!({ session: { factoryCompanyId: 7 }, params: { id: "1" }, query: {} }, res);
+    await handler({ session: { factoryCompanyId: 7 }, params: { id: "1" }, query: {} }, res);
 
     expect(body?.statement[0].value).toBe("3005.00");
     expect(body?.ledger[0].amount).toBe("+$3,005.00");

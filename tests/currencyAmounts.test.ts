@@ -27,6 +27,7 @@ import {
   RateConvention,
 } from "../server/services/accounting/currencyAmounts";
 import { errorStatus } from "../server/lib/httpHandlers";
+import { defined } from "@shared/defined";
 
 // ─── 1. normalizeCurrencyCode ────────────────────────────────────────────────
 
@@ -440,9 +441,9 @@ describe("resolveLegacyTransactionAmounts", () => {
       voucherExchangeRate: null,
     });
     expect(result).not.toBeNull();
-    expect(result!.rateConvention).toBe(RateConvention.IDENTITY);
-    expect(result!.transactionDebitAmount).toBe("500.000000");
-    expect(result!.historicalExchangeRate).toBe("1.0000000000");
+    expect(defined(result, "result").rateConvention).toBe(RateConvention.IDENTITY);
+    expect(defined(result, "result").transactionDebitAmount).toBe("500.000000");
+    expect(defined(result, "result").historicalExchangeRate).toBe("1.0000000000");
   });
 
   it("CFA voucher: transaction = base × rate", () => {
@@ -455,11 +456,11 @@ describe("resolveLegacyTransactionAmounts", () => {
       voucherExchangeRate: "600",
     });
     expect(result).not.toBeNull();
-    expect(result!.rateConvention).toBe(RateConvention.TRANSACTION_PER_BASE);
+    expect(defined(result, "result").rateConvention).toBe(RateConvention.TRANSACTION_PER_BASE);
     // txDebit = 1666.666667 * 600 = 1,000,000
-    expect(new Decimal(result!.transactionDebitAmount).toDecimalPlaces(0).toFixed(0)).toBe("1000000");
+    expect(new Decimal(defined(result, "result").transactionDebitAmount).toDecimalPlaces(0).toFixed(0)).toBe("1000000");
     // transactionCurrency stored as CFA (project alias, not XOF)
-    expect(result!.transactionCurrency).toBe("CFA");
+    expect(defined(result, "result").transactionCurrency).toBe("CFA");
   });
 
   it("missing rate returns null (cannot auto-repair)", () => {

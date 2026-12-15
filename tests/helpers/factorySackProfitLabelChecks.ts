@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect } from "vitest";
 import type { FactoryWorld } from "./rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 /** Exercise the actual migration against the frozen barcode and signed Factory
  * posting from the dispatch fixture. The whole world is rolled back. */
@@ -64,7 +65,10 @@ export async function checkFactorySackProfitLabels(
     expect(await metadata()).toEqual(old);
   }
   await writeMetadata(w.companyId, claimId, claim.metadata);
-  const oldReceipt = old.find((row) => row.id === receiptId)!;
+  const oldReceipt = defined(
+    old.find((row) => row.id === receiptId),
+    "old entry with id === receiptId"
+  );
   for (const field of ["orderId", "dispatchId", "sackReference"]) {
     const mismatch = { ...oldReceipt.metadata, [field]: "mismatched" };
     await writeMetadata(retailCompany, receiptId, mismatch);

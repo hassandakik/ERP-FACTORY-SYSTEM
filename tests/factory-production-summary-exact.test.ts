@@ -33,6 +33,7 @@ vi.mock("../server/db", async () => {
 import { registerBalesReportRoutes } from "../server/routes/factory/bales/balesReportRoutes";
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("factory production summary", () => {
   it("rounds mix utilisation from the exact quotient", async () => {
@@ -46,7 +47,10 @@ describe("factory production summary", () => {
       },
     };
     const res = double as Response;
-    await handlers.get("GET /api/factory/production-summary")!({ session: { currentCompanyId: 7 } }, res);
+    await defined(handlers.get("GET /api/factory/production-summary"), "GET /api/factory/production-summary handler")(
+      { session: { currentCompanyId: 7 } },
+      res
+    );
 
     expect(body).toEqual({
       totalBales: 2,

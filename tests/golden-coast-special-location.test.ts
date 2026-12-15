@@ -23,6 +23,7 @@ import {
   voucherEntriesFor,
   type GoldenCoastPhase5Fixture,
 } from "./helpers/goldenCoastFixture";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "gcphase6special";
 let fixture: GoldenCoastPhase5Fixture;
@@ -83,7 +84,7 @@ beforeAll(async () => {
     )
     .limit(1);
   expect(account).toBeTruthy();
-  hassanSavingsAccountId = account!.id;
+  hassanSavingsAccountId = defined(account, "account").id;
 }, 90000);
 
 afterAll(async () => {

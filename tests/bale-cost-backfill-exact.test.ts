@@ -29,6 +29,7 @@ import { registerBalesFinalizeRoutes } from "../server/routes/factory/bales/bale
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 import { baleCostFromMix } from "../server/services/factory/bale-cost-basis/baleCostBasis";
+import { defined } from "@shared/defined";
 
 /** What a numeric(20, 7) column keeps of a written value. */
 const stored = (value: unknown) => new Decimal(String(value)).toDecimalPlaces(7, Decimal.ROUND_HALF_UP).toFixed(7);
@@ -55,7 +56,10 @@ describe("bale cost", () => {
       },
     };
     const res = double as Response;
-    await handlers.get("POST /api/factory/bales/backfill-costs")!({ session: { currentCompanyId: 7 } }, res);
+    await defined(
+      handlers.get("POST /api/factory/bales/backfill-costs"),
+      "POST /api/factory/bales/backfill-costs handler"
+    )({ session: { currentCompanyId: 7 } }, res);
 
     expect(statusCode).toBe(410);
     expect(body).toMatchObject({ code: "FACTORY_BALE_RECOST_MOVED" });

@@ -41,6 +41,7 @@ import { registerImportCycleBalanceRoutes } from "../server/routes/import-cycle/
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
 import express, { type Request, type Response } from "express";
 import { registeredRoutes, type RequestDouble } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w14b";
 const today = new Date().toISOString().slice(0, 10);
@@ -147,7 +148,10 @@ async function factoryMemo(supplierId: number) {
 
 async function outsideJournalCheck() {
   const report = await runAccountingIntegrityDiagnostic(factoryId);
-  return report.checks.find((c) => c.key === "factory_commission_outside_container_journal")!;
+  return defined(
+    report.checks.find((c) => c.key === "factory_commission_outside_container_journal"),
+    "report.checks entry with key === factory_commission_outside_container_journal"
+  );
 }
 
 async function cleanup(id: number) {
@@ -251,8 +255,8 @@ describe("commission held on raw-stock rows", () => {
     const commissionSupplierId = created.body.rawStock.commissionSupplierId as number;
     expect(commissionSupplierId).toBeGreaterThan(0);
 
-    const posted = await commissionJournal(containerId);
-    expect(posted!.lines.map((l) => [l.code, l.supplier, l.d, l.c])).toEqual([
+    const posted = defined(await commissionJournal(containerId), "posted");
+    expect(posted.lines.map((l) => [l.code, l.supplier, l.d, l.c])).toEqual([
       ["FACTORY_IMPORT_COST", null, "300.00", "0.00"],
       [null, commissionSupplierId, "0.00", "300.00"],
     ]);
@@ -266,7 +270,9 @@ describe("commission held on raw-stock rows", () => {
     });
     expect(edited.statusCode).toBe(200);
     expect(await commissionVouchers(containerId)).toHaveLength(1);
-    expect((await commissionJournal(containerId))!.lines.map((l) => l.c)).toEqual(["0.00", "450.00"]);
+    expect(
+      defined(await commissionJournal(containerId), "(await commissionJournal(containerId))").lines.map((l) => l.c)
+    ).toEqual(["0.00", "450.00"]);
 
     const deleted = await call("DELETE /api/factory/raw-stock/opening-balance/:id", {
       params: { id: String(rawStockId) },
@@ -290,7 +296,7 @@ describe("commission held on raw-stock rows", () => {
     expect(created.statusCode).toBe(200);
     const posted = await commissionJournal(created.body.container.id);
     expect(posted?.currency).toBe("EUR");
-    expect(posted!.lines.map((l) => [l.d, l.c])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.d, l.c])).toEqual([
       ["110.00", "0.00"],
       ["0.00", "110.00"],
     ]);
@@ -323,7 +329,9 @@ describe("commission held on raw-stock rows", () => {
 
     // Writing the commission (here: the journal sync every writer calls) brings it into the ledger.
     await db.transaction((tx) => syncContainerCommissionJournalTx(tx, factoryId, container.id));
-    expect((await commissionJournal(container.id))!.lines.map((l) => l.c)).toEqual(["0.00", "75.00"]);
+    expect(
+      defined(await commissionJournal(container.id), "(await commissionJournal(container.id))").lines.map((l) => l.c)
+    ).toEqual(["0.00", "75.00"]);
     expect((await factoryMemo(supplier.id)).filter((l) => l.source === "factoryRawStockCommission")).toEqual([]);
   });
 
@@ -519,7 +527,10 @@ describe("ERP suppliers on the posting-company rule", () => {
   };
 
   it("unified ledger: the engine's lines and opening per company, whatever the global parent setting", async () => {
-    const engine = await getSupplierBalanceForContext((await storage.getSupplierById(ownSupplier))!, childId);
+    const engine = await getSupplierBalanceForContext(
+      defined(await storage.getSupplierById(ownSupplier), "(await storage.getSupplierById(ownSupplier))"),
+      childId
+    );
     expect(engine.balance).toBe(140);
     for (const globalParent of [parentId, childId]) {
       const rows = await withGlobalParent(globalParent, () =>
@@ -529,7 +540,7 @@ describe("ERP suppliers on the posting-company rule", () => {
         ["opening", "-", 0, 100],
         ["voucher", `${PREFIX}-V1`, 40, 140],
       ]);
-      expect(rows.at(-1)!.balance).toBe(engine.balance);
+      expect(defined(rows.at(-1), "rows.at(-1)").balance).toBe(engine.balance);
     }
     // With a start date the opening carries the earlier lines (the engine's period opening).
     const later = await buildUnifiedSupplierLedger({

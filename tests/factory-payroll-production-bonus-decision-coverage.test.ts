@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { createBonusWorld } from "./helpers/productionBonusFixture";
+import { defined } from "@shared/defined";
 
 const url = (id: number | string) => `/api/factory/payroll/${id}/production-bonuses`;
 
@@ -175,7 +176,12 @@ describe("payroll production bonuses", () => {
                 : "/api/factory/payrolls";
         const edit = { deductions: "20.00", advances: "10.00", overtimePay: "7.50", overtimeHours: "1.25" };
         const assertAmounts = (body: Record<string, unknown> | Array<Record<string, unknown>>) => {
-          const payroll = Array.isArray(body) ? body.find((row) => row.id === draft.payrollId)! : body;
+          const payroll = Array.isArray(body)
+            ? defined(
+                body.find((row) => row.id === draft.payrollId),
+                "body entry with id === draft.payrollId"
+              )
+            : body;
           expect(payroll).toMatchObject({
             ...edit,
             baseSalary: "100.00",

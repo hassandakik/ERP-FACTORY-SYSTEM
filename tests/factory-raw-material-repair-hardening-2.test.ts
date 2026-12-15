@@ -33,6 +33,7 @@ import {
   RepairTokenConfigurationError,
 } from "../server/services/factory/repairToken";
 import { loadRecalcFingerprintInputs, computeRecalcFingerprint } from "../server/services/factory/raw-stock-recalc";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "rmrepair2";
 
@@ -256,16 +257,19 @@ describe("3. Supplier balance-by-currency reconciliation", () => {
     const recon = await getRawMaterialReconciliation(ctx.companyId);
     const row = recon.supplierBalanceByCurrency.find((r) => r.supplierId === eurSupplier.id);
     expect(row).toBeTruthy();
-    expect(row!.grossExposureByCurrency["EUR"]).toBeCloseTo(2000, 4);
-    expect(row!.paymentsByCurrency["EUR"]).toBeCloseTo(800, 4);
+    expect(defined(row, "row").grossExposureByCurrency["EUR"]).toBeCloseTo(2000, 4);
+    expect(defined(row, "row").paymentsByCurrency["EUR"]).toBeCloseTo(800, 4);
     // Net balance must be gross minus payments — never equal to gross exposure
     // once a payment has been made (that would be the exact "mislabeled as
     // balance" bug this item exists to prevent).
-    expect(row!.netBalanceByCurrency["EUR"]).toBeCloseTo(1200, 4);
-    expect(row!.netBalanceByCurrency["EUR"]).not.toBeCloseTo(row!.grossExposureByCurrency["EUR"], 4);
+    expect(defined(row, "row").netBalanceByCurrency["EUR"]).toBeCloseTo(1200, 4);
+    expect(defined(row, "row").netBalanceByCurrency["EUR"]).not.toBeCloseTo(
+      defined(row, "row").grossExposureByCurrency["EUR"],
+      4
+    );
     // 2000 EUR * 1.1 - 880 USD = 2200 - 880 = 1320 USD
-    expect(row!.netBalanceUsd).toBeCloseTo(1320, 4);
-    expect(row!.hasUnresolvedFx).toBe(false);
+    expect(defined(row, "row").netBalanceUsd).toBeCloseTo(1320, 4);
+    expect(defined(row, "row").hasUnresolvedFx).toBe(false);
 
     await pool.query(`DELETE FROM factory_supplier_payments WHERE company_id = $1 AND supplier_id = $2`, [
       ctx.companyId,
@@ -299,19 +303,19 @@ describe("3. Supplier balance-by-currency reconciliation", () => {
     const recon = await getRawMaterialReconciliation(ctx.companyId);
     const row = recon.supplierBalanceByCurrency.find((r) => r.supplierId === gbpSupplier.id);
     expect(row).toBeTruthy();
-    expect(row!.grossExposureByCurrency["GBP"]).toBeCloseTo(1500, 4);
+    expect(defined(row, "row").grossExposureByCurrency["GBP"]).toBeCloseTo(1500, 4);
     // Native net balance is still computable without any FX resolution.
-    expect(row!.netBalanceByCurrency["GBP"]).toBeCloseTo(1500, 4);
+    expect(defined(row, "row").netBalanceByCurrency["GBP"]).toBeCloseTo(1500, 4);
     // But the USD figure must NOT silently assume a rate of 1 for the unresolved GBP leg.
-    expect(row!.netBalanceUsd).toBeCloseTo(0, 4);
-    expect(row!.hasUnresolvedFx).toBe(true);
+    expect(defined(row, "row").netBalanceUsd).toBeCloseTo(0, 4);
+    expect(defined(row, "row").hasUnresolvedFx).toBe(true);
 
     const unresolvedRow = recon.unresolvedFxRows.find(
       (r) => r.supplierId === gbpSupplier.id && r.rowId === container.id
     );
     expect(unresolvedRow).toBeTruthy();
-    expect(unresolvedRow!.currencyCode).toBe("GBP");
-    expect(unresolvedRow!.source).toBe("container");
+    expect(defined(unresolvedRow, "unresolvedRow").currencyCode).toBe("GBP");
+    expect(defined(unresolvedRow, "unresolvedRow").source).toBe("container");
 
     await pool.query(`DELETE FROM factory_containers WHERE id = $1`, [container.id]);
     await pool.query(`DELETE FROM factory_suppliers WHERE id = $1`, [gbpSupplier.id]);

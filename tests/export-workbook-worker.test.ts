@@ -12,6 +12,7 @@ import {
   writeWorkbookBuffer,
 } from "../server/lib/exportWorker/workbookWorker";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 /**
  * ExcelJS types image bytes with its own `Buffer` declaration (an ArrayBuffer
@@ -47,7 +48,7 @@ function sampleWorkbook() {
 async function readBack(bytes: Buffer) {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(toArrayBuffer(bytes));
-  const sheet = workbook.getWorksheet("Data")!;
+  const sheet = defined(workbook.getWorksheet("Data"), "Data worksheet");
   return {
     rows: sheet.rowCount,
     amount: sheet.getCell("B201").value,

@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const URL = "/api/factory/weekly-report/export";
 
@@ -73,7 +74,7 @@ describe("weekly production report export", () => {
       expect(res.headers["content-disposition"]).toContain("weekly-production-report.xlsx");
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(res.body);
-      const sheet = book.getWorksheet("Weekly Report")!;
+      const sheet = defined(book.getWorksheet("Weekly Report"), "Weekly Report worksheet");
       const firstColumn: string[] = [];
       sheet.eachRow((row) => firstColumn.push(String(row.getCell(1).value ?? "")));
       const titles = firstColumn.filter((v) => v.startsWith("Week of"));
@@ -91,19 +92,21 @@ describe("weekly production report export", () => {
       expect(pdf.headers["content-type"]).toBe("application/pdf");
       const text = (pdf.body as Buffer).toString("latin1");
       expect(text.startsWith("%PDF")).toBe(true);
-      expect(text.match(/\/Type \/Page\b/g)!.length).toBe(2);
+      expect(defined(text.match(/\/Type \/Page\b/g), "text.match(/\\/Type \\/Page\\b/g)").length).toBe(2);
 
       const emptyPdf = await w.agent.get(URL).query({ format: "pdf", period: "week" }).buffer(true).parse(binary);
       expect(emptyPdf.status).toBe(200);
-      expect((emptyPdf.body as Buffer).toString("latin1").match(/\/Type \/Page\b/g)!.length).toBe(1);
+      expect(
+        defined((emptyPdf.body as Buffer).toString("latin1").match(/\/Type \/Page\b/g), "PDF page markers").length
+      ).toBe(1);
 
       for (const period of ["month", "year"]) {
         const sheetRes = await w.agent.get(URL).query({ format: "excel", period }).buffer(true).parse(binary);
         const book = new ExcelJS.Workbook();
         await book.xlsx.load(sheetRes.body);
-        expect(String(book.getWorksheet("Weekly Report")!.getCell("A1").value)).toMatch(
-          /^No production data found for period: This (Month|Year)$/
-        );
+        expect(
+          String(defined(book.getWorksheet("Weekly Report"), "Weekly Report worksheet").getCell("A1").value)
+        ).toMatch(/^No production data found for period: This (Month|Year)$/);
       }
       const invalid = await w.agent.get(URL).query({ format: "csv" });
       expect(invalid.status).toBe(400);
@@ -117,7 +120,9 @@ describe("weekly production report export", () => {
       expect(excel.status).toBe(200);
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(excel.body);
-      expect(book.getWorksheet("Weekly Report")!.getCell("A1").value).toBe("No data found");
+      expect(defined(book.getWorksheet("Weekly Report"), "Weekly Report worksheet").getCell("A1").value).toBe(
+        "No data found"
+      );
       const json = await w.agent.get(URL).query({ format: "json" });
       expect(json.body).toEqual({ message: "No data" });
     });

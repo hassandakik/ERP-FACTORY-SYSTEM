@@ -9,6 +9,7 @@ import {
 } from "../server/services/accounting/centralPostingEngine";
 import type { DbTransaction } from "../server/db";
 import type { PostedVoucher, PostedVoucherEntry } from "../server/services/accounting/account/accountingTypes";
+import { defined } from "@shared/defined";
 
 function createMockPostingTx(voucherId: number = 999) {
   const double: Pick<DbTransaction, "execute" | "insert"> = {
@@ -166,7 +167,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
             record: vi.fn(async () => {
               postedRecords.push({
                 id: 100 + index,
-                key: req.source!.idempotencyKey,
+                key: defined(req.source, "req.source").idempotencyKey,
                 companyId: req.voucher.companyId,
                 amount: req.voucher.totalAmount,
               });
@@ -222,7 +223,11 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
                   );
                 }
                 return {
-                  voucher: { id: committedVoucherId!, ...req.voucher, deletedAt: null } as PostedVoucher,
+                  voucher: {
+                    id: defined(committedVoucherId, "committedVoucherId"),
+                    ...req.voucher,
+                    deletedAt: null,
+                  } as PostedVoucher,
                   entries: [],
                 };
               }

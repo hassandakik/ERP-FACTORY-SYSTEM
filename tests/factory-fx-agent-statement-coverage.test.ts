@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const url = (id: number | string, ext = "") => `/api/factory/fx-agent-wallets/${id}/statement${ext}`;
 let seq = 0;
@@ -213,7 +214,9 @@ describe("FX agent EUR statement downloads", () => {
       expect(pdf.headers["content-type"]).toBe("application/pdf");
       expect(pdf.headers["content-disposition"]).toContain("Agent_Paris_Co_EUR_Statement.pdf");
       expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
-      expect((pdf.body as Buffer).toString("latin1").match(/\/Type \/Page\b/g)!.length).toBeGreaterThan(1);
+      expect(
+        defined((pdf.body as Buffer).toString("latin1").match(/\/Type \/Page\b/g), "PDF page markers").length
+      ).toBeGreaterThan(1);
 
       const xlsx = await w.agent
         .get(url(x.walletId, ".xlsx"))
@@ -224,7 +227,7 @@ describe("FX agent EUR statement downloads", () => {
       expect(xlsx.headers["content-disposition"]).toContain("_EUR_Statement.xlsx");
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(xlsx.body);
-      const sheet = book.getWorksheet("EUR Ledger")!;
+      const sheet = defined(book.getWorksheet("EUR Ledger"), "EUR Ledger worksheet");
       expect(sheet.getCell("A3").value).toBe("Period: 2025-01-10 to 2025-12-31");
       const values = sheet.getSheetValues().map((row) => (Array.isArray(row) ? row.slice(1) : []));
       expect(values.some((row) => row[0] === "Opening Balance" || row[1] === "Opening Balance")).toBe(true);

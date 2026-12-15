@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
@@ -27,7 +28,7 @@ const harness = vi.hoisted(() => {
     cells = new Map<number, FakeCell>();
     getCell(index: number) {
       if (!this.cells.has(index)) this.cells.set(index, new FakeCell());
-      return this.cells.get(index)!;
+      return defined(this.cells.get(index), "this.cells.get(index)");
     }
   }
   class FakeWorksheet {
@@ -36,7 +37,7 @@ const harness = vi.hoisted(() => {
     merges: unknown[] = [];
     getRow(index: number) {
       if (!this.rows.has(index)) this.rows.set(index, new FakeRow());
-      return this.rows.get(index)!;
+      return defined(this.rows.get(index), "this.rows.get(index)");
     }
     getColumn(index: number) {
       if (!this.columns.has(index)) this.columns.set(index, {});

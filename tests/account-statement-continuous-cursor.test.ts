@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { buildVoucherEntryStatementPage } from "../server/routes/account-transaction-pagination/buildVoucherEntryStatementPage";
 import { decodeContinuousCursor } from "../server/lib/continuousCursor";
+import { defined } from "@shared/defined";
 
 const meta = { total: 3, periodDebitTotal: 30, periodCreditTotal: 0, prePeriodNet: 0 };
 const dates = { effectiveEndDate: undefined, asOfDate: "2026-12-01", businessDate: "2026-12-01" };
@@ -31,7 +32,10 @@ describe("continuous account statement cursor", () => {
     const result = page("bank", [row(1), row(2), row(3)]);
     const body = result.value as { nextCursor: string | null; hasMore: boolean };
     expect(body.hasMore).toBe(true);
-    const cursor = decodeContinuousCursor<Record<string, unknown>>("statement:test", body.nextCursor!);
+    const cursor = decodeContinuousCursor<Record<string, unknown>>(
+      "statement:test",
+      defined(body.nextCursor, "body.nextCursor")
+    );
     expect(cursor).toMatchObject({ sortDate: "2026-11-02", sortId: 2, sortEntryId: 20, meta });
     expect(typeof cursor.net).toBe("number");
   });

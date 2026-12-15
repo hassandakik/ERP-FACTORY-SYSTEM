@@ -43,6 +43,7 @@ vi.mock("drizzle-orm", () => ({
 
 import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/pagination/factoryDaybookPaginationRoutes";
 import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("factory Daybook pagination route", () => {
   beforeEach(() => {
@@ -104,7 +105,7 @@ describe("factory Daybook pagination route", () => {
     const next = vi.fn();
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/factory/daybook")!(req, res, next);
+    await defined(harness.handlers.get("/api/factory/daybook"), "/api/factory/daybook handler")(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith(
@@ -162,7 +163,7 @@ describe("factory Daybook pagination route", () => {
   it("delegates the legacy non-paginated request to the next registered handler", async () => {
     const next = vi.fn();
 
-    await harness.handlers.get("/api/factory/daybook")!(
+    await defined(harness.handlers.get("/api/factory/daybook"), "/api/factory/daybook handler")(
       { query: {}, session: {} },
       { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() },
       next

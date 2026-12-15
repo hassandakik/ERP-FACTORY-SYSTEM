@@ -49,6 +49,7 @@ import { registerFactoryCustomerCrudRoutes } from "../server/routes/factory/cust
 import { registerFactoryCustomerStatementRoutes } from "../server/routes/factory/customers-core/statement";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { registeredRoutes, type RequestDouble } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w10eng";
 const KINDS = ["ledger", "bank", "fixedAsset", "supplier", "employee", "factorySupplier", "customer"] as const;
@@ -449,7 +450,7 @@ describe("one line, one party", () => {
     for (const id of [c1, c2, c3, c4]) {
       const lines = await loadCustomerLedgerLines(db, { companyId: erp, customerId: id });
       const net = lines.reduce((sum, line) => sum + Number(line.debitAmount) - Number(line.creditAmount), 0);
-      const party = customers.get(id)!;
+      const party = defined(customers.get(id), "customers.get(id)");
       expect(Number(party.masterOpening) + net, `customer ${id}`).toBeCloseTo(Number(party.closing), 2);
       for (const line of lines) {
         expect(seen.has(line.id), `line ${line.id} listed twice`).toBe(false);
@@ -464,7 +465,7 @@ describe("customer readers equal the engine", () => {
     const customers = await engineCustomers(erp);
     const stats = new Map((await getCustomersWithBalances(erp)).map((row) => [row.id, row]));
     for (const id of [c1, c2, c3, c4]) {
-      const closing = Number(customers.get(id)!.closing);
+      const closing = Number(defined(customers.get(id), "customers.get(id)").closing);
       expect(stats.get(id)).toMatchObject({ balance: Math.abs(closing), balanceSide: closing < 0 ? "Cr" : "Dr" });
       expect(await getCustomerBalance(id, erp)).toBeCloseTo(closing, 2);
     }
@@ -734,6 +735,11 @@ describe("paginated customer balances with unfinalized container charges", () =>
     const customerList = await call<CustomerListBody>("GET /api/factory/customers", {
       session: { currentCompanyId: factory, factoryCompanyId: factory },
     });
-    expect(customerList.body.find((c: { id: number }) => c.id === fCustomer)!.balance).toBe(850);
+    expect(
+      defined(
+        customerList.body.find((c: { id: number }) => c.id === fCustomer),
+        "customerList.body entry with id === fCustomer"
+      ).balance
+    ).toBe(850);
   });
 });

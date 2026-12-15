@@ -17,6 +17,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import ExcelJS from "exceljs";
 import { utils, readFromBuffer, read, type ExcelRange } from "../client/src/lib/excelHelper";
+import { defined } from "@shared/defined";
 
 // ── shared fixture ─────────────────────────────────────────────────────────────
 
@@ -252,7 +253,7 @@ describe("utils.book_append_sheet()", () => {
       [3, 4],
     ]);
     utils.book_append_sheet(wb, sheet, "AoaSheet");
-    const ws = wb.getWorksheet("AoaSheet")!;
+    const ws = defined(wb.getWorksheet("AoaSheet"), "AoaSheet worksheet");
     expect(ws.getRow(1).getCell(1).value).toBe("X");
     expect(ws.getRow(1).getCell(2).value).toBe("Y");
     expect(ws.getRow(2).getCell(1).value).toBe(1);
@@ -267,7 +268,7 @@ describe("utils.book_append_sheet()", () => {
     ];
     const sheet = utils.json_to_sheet(data);
     utils.book_append_sheet(wb, sheet, "Json");
-    const ws = wb.getWorksheet("Json")!;
+    const ws = defined(wb.getWorksheet("Json"), "Json worksheet");
     // Row 1 = headers
     expect(ws.getRow(1).getCell(1).value).toBe("Name");
     expect(ws.getRow(1).getCell(2).value).toBe("Score");
@@ -284,7 +285,7 @@ describe("utils.book_append_sheet()", () => {
     const sheet = utils.aoa_to_sheet([["A"]]);
     sheet["!cols"] = [{ wch: 20 }, { wch: 35 }];
     utils.book_append_sheet(wb, sheet, "Widths");
-    const ws = wb.getWorksheet("Widths")!;
+    const ws = defined(wb.getWorksheet("Widths"), "Widths worksheet");
     expect(ws.getColumn(1).width).toBe(20);
     expect(ws.getColumn(2).width).toBe(35);
   });
@@ -294,7 +295,7 @@ describe("utils.book_append_sheet()", () => {
     const sheet = utils.aoa_to_sheet([["H"]]);
     sheet["!freeze"] = { xSplit: 1, ySplit: 2 };
     utils.book_append_sheet(wb, sheet, "Freeze");
-    const ws = wb.getWorksheet("Freeze")!;
+    const ws = defined(wb.getWorksheet("Freeze"), "Freeze worksheet");
     const view = (ws.views[0] ?? {}) as { state?: string; xSplit?: number; ySplit?: number };
     expect(view.state).toBe("frozen");
     expect(view.xSplit).toBe(1);
@@ -307,7 +308,7 @@ describe("utils.book_append_sheet()", () => {
     const data = [{ Name: "Alice", Score: 90 }, { Name: "Bob" }];
     const sheet = utils.json_to_sheet(data);
     utils.book_append_sheet(wb, sheet, "Missing");
-    const ws = wb.getWorksheet("Missing")!;
+    const ws = defined(wb.getWorksheet("Missing"), "Missing worksheet");
     // Bob's Score cell should be empty string (not undefined)
     expect(ws.getRow(3).getCell(2).value).toBe("");
   });
@@ -428,7 +429,7 @@ describe("readFromBuffer()", () => {
     ws.addRow(["foo", "bar"]);
     const buf = await toBuffer(src);
     const wb = await readFromBuffer(exactArrayBuffer(buf));
-    const ws2 = wb.getWorksheet("Data")!;
+    const ws2 = defined(wb.getWorksheet("Data"), "Data worksheet");
     expect(ws2.getRow(2).getCell(1).value).toBe("foo");
     expect(ws2.getRow(2).getCell(2).value).toBe("bar");
   });
@@ -546,7 +547,7 @@ describe("Full round-trip (utils → writeBuffer → read → sheet_to_json)", (
     utils.book_append_sheet(wb, sheet, "AOA");
     const raw = await wb.xlsx.writeBuffer();
     const loaded = await readFromBuffer(exactArrayBuffer(Buffer.from(raw)));
-    const ws = loaded.getWorksheet("AOA")!;
+    const ws = defined(loaded.getWorksheet("AOA"), "AOA worksheet");
     expect(ws.getRow(1).getCell(1).value).toBe("H1");
     expect(ws.getRow(3).getCell(2).value).toBe(4);
   });
@@ -570,7 +571,7 @@ describe("Full round-trip (utils → writeBuffer → read → sheet_to_json)", (
     ws.getRow(2).getCell(1).value = { formula: "=2*3", result: 6 } as ExcelJS.CellFormulaValue;
     const buf = await toBuffer(src);
     const loaded = await readFromBuffer(exactArrayBuffer(buf));
-    const ws2 = loaded.getWorksheet("Formulas")!;
+    const ws2 = defined(loaded.getWorksheet("Formulas"), "Formulas worksheet");
     const cell = ws2.getRow(2).getCell(1).value;
     // ExcelJS stores formula with cached result; sheet_to_json extracts the result
     expect((cell as ExcelJS.CellFormulaValue | null)?.result ?? cell).toBe(6);
@@ -582,7 +583,7 @@ describe("Full round-trip (utils → writeBuffer → read → sheet_to_json)", (
     utils.sheet_add_aoa(sheet, [["r1c1", "r1c2"]], { origin: "A2" });
     utils.sheet_add_aoa(sheet, [["r2c1", "r2c2"]], { origin: "A3" });
     utils.book_append_sheet(wb, sheet, "Parts");
-    const ws = wb.getWorksheet("Parts")!;
+    const ws = defined(wb.getWorksheet("Parts"), "Parts worksheet");
     expect(ws.getRow(1).getCell(1).value).toBe("A");
     expect(ws.getRow(2).getCell(1).value).toBe("r1c1");
     expect(ws.getRow(3).getCell(2).value).toBe("r2c2");

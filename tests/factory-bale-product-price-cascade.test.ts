@@ -59,6 +59,7 @@ vi.mock("@shared/schema", () => ({
 }));
 
 import { registerFactoryProductCascadeRoutes } from "../server/routes/factory/products/productCascadeRoutes";
+import { defined } from "@shared/defined";
 
 interface CascadeResponseBody {
   balesUpdated?: number;
@@ -128,14 +129,14 @@ describe("Factory Bale Explorer price cascade", () => {
       productionPrice: "25",
     });
     expect(response.statusCode).toBe(200);
-    expect(response.body!.balesUpdated).toBe(0);
+    expect(defined(response.body, "response.body").balesUpdated).toBe(0);
     expect(harness.writes).toHaveLength(1);
   });
 
   it("reports a validation error instead of throwing when the incoming name is null", async () => {
     const response = await invoke({ name: null, productionPrice: "23" });
     expect(response.statusCode).toBe(400);
-    expect(response.body!.message).toMatch(/product name/i);
+    expect(defined(response.body, "response.body").message).toMatch(/product name/i);
     expect(harness.writes).toHaveLength(0);
   });
 

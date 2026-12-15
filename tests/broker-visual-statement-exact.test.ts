@@ -43,11 +43,15 @@ vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", asyn
 import { registerSupplierBrokerVisualStatementRoutes } from "../server/routes/factory/suppliers/broker/visual-statement";
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 function visualStatementHandler() {
-  return captureRouteHandlers(registerSupplierBrokerVisualStatementRoutes).get(
-    "GET /api/factory/suppliers/:id/broker-visual-statement"
-  )!;
+  return defined(
+    captureRouteHandlers(registerSupplierBrokerVisualStatementRoutes).get(
+      "GET /api/factory/suppliers/:id/broker-visual-statement"
+    ),
+    "broker visual statement handler"
+  );
 }
 
 describe("broker visual statement", () => {

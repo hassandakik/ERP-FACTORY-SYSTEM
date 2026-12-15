@@ -27,6 +27,7 @@ import {
   computeRecalcFingerprint,
   loadRecalcFingerprintInputs,
 } from "../server/services/factory/raw-stock-recalc";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "recalcaudit";
 
@@ -246,12 +247,12 @@ describe("getRawStockRecalcPreview — extended RecalcRow fields", () => {
     const rows = await getRawStockRecalcPreview(ctx.companyId);
     const row = rows.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.usedKg).toBeCloseTo(600);
-    expect(row!.remainingKg).toBeCloseTo(400);
-    expect(row!.fullyUsed).toBe(false);
-    expect(row!.activeRawStockRowExists).toBe(true);
-    expect(row!.rawStockDeleted).toBe(false);
-    expect(row!.containerStatus).toBe("OFFLOADED");
+    expect(defined(row, "row").usedKg).toBeCloseTo(600);
+    expect(defined(row, "row").remainingKg).toBeCloseTo(400);
+    expect(defined(row, "row").fullyUsed).toBe(false);
+    expect(defined(row, "row").activeRawStockRowExists).toBe(true);
+    expect(defined(row, "row").rawStockDeleted).toBe(false);
+    expect(defined(row, "row").containerStatus).toBe("OFFLOADED");
   });
 
   it("reports remaining kilograms exactly", async () => {
@@ -265,9 +266,12 @@ describe("getRawStockRecalcPreview — extended RecalcRow fields", () => {
     });
 
     const rows = await getRawStockRecalcPreview(ctx.companyId);
-    const row = rows.find((r) => r.containerId === container.id);
+    const row = defined(
+      rows.find((r) => r.containerId === container.id),
+      "row"
+    );
     // The float difference was 0.19999999999999998.
-    expect(row!.remainingKg).toBe(0.2);
+    expect(row.remainingKg).toBe(0.2);
   });
 
   it("marks fullyUsed=true when usedKg === receivedKg", async () => {
@@ -283,8 +287,8 @@ describe("getRawStockRecalcPreview — extended RecalcRow fields", () => {
     const rows = await getRawStockRecalcPreview(ctx.companyId);
     const row = rows.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.fullyUsed).toBe(true);
-    expect(row!.remainingKg).toBe(0);
+    expect(defined(row, "row").fullyUsed).toBe(true);
+    expect(defined(row, "row").remainingKg).toBe(0);
   });
 
   it("detects rawStockDeleted when only a soft-deleted rs row exists", async () => {
@@ -348,7 +352,7 @@ describe("changed flag — 6dp costEquals, no EPS tolerance", () => {
     const rows = await getRawStockRecalcPreview(ctx.companyId);
     const row = rows.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.changed).toBe(true); // 0.0001 is a real mismatch at 6dp
+    expect(defined(row, "row").changed).toBe(true); // 0.0001 is a real mismatch at 6dp
   });
 
   it("does NOT flag a 0.0000001 difference (rounds away at 6dp)", async () => {
@@ -358,7 +362,7 @@ describe("changed flag — 6dp costEquals, no EPS tolerance", () => {
     const rows = await getRawStockRecalcPreview(ctx.companyId);
     const row = rows.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.changed).toBe(false); // 7th decimal rounds away — identical at 6dp
+    expect(defined(row, "row").changed).toBe(false); // 7th decimal rounds away — identical at 6dp
   });
 });
 
@@ -370,8 +374,8 @@ describe("computeRecalcFingerprint — includes otherChargesRows", () => {
     const container = await makeContainer({ containerNumber: `${TEST_PREFIX}-FP1`, ratePerKg: "2.000000" });
     await makeRawStock({ containerId: container.id });
 
-    const inputs1 = await loadRecalcFingerprintInputs(ctx.companyId, container.id);
-    const fp1 = computeRecalcFingerprint(inputs1!);
+    const inputs1 = defined(await loadRecalcFingerprintInputs(ctx.companyId, container.id), "inputs1");
+    const fp1 = computeRecalcFingerprint(inputs1);
 
     // Add an otherChargesRow
     await db.insert(schema.factoryContainerOtherCharges).values({
@@ -384,8 +388,8 @@ describe("computeRecalcFingerprint — includes otherChargesRows", () => {
       fxRateConfirmed: true,
     });
 
-    const inputs2 = await loadRecalcFingerprintInputs(ctx.companyId, container.id);
-    const fp2 = computeRecalcFingerprint(inputs2!);
+    const inputs2 = defined(await loadRecalcFingerprintInputs(ctx.companyId, container.id), "inputs2");
+    const fp2 = computeRecalcFingerprint(inputs2);
 
     expect(fp1).not.toBe(fp2);
   });
@@ -500,9 +504,9 @@ describe("getMixBatchSourceCostMismatchPreview — full mismatch scan", () => {
     const mismatches = await getMixBatchSourceCostMismatchPreview(ctx.companyId);
     const row = mismatches.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.oldCostPerKgUsd).toBeCloseTo(3.0, 4);
-    expect(row!.newCostPerKgUsd).toBeCloseTo(4.0, 4);
-    expect(row!.fixable).toBe(true);
+    expect(defined(row, "row").oldCostPerKgUsd).toBeCloseTo(3.0, 4);
+    expect(defined(row, "row").newCostPerKgUsd).toBeCloseTo(4.0, 4);
+    expect(defined(row, "row").fixable).toBe(true);
   });
 
   it("does NOT surface rows where source cost exactly matches container corrected cost", async () => {
@@ -639,8 +643,8 @@ describe("GET /api/factory/raw-stock/recalc/full-audit", () => {
       (r) => r.containerId === container.id
     );
     expect(row).toBeDefined();
-    expect(row!.safeToRepair).toBe(true);
-    expect(row!.codes).toContain("CONTAINER_COST_MISMATCH");
+    expect(defined(row, "row").safeToRepair).toBe(true);
+    expect(defined(row, "row").codes).toContain("CONTAINER_COST_MISMATCH");
   });
 });
 
@@ -679,8 +683,8 @@ describe("GET /api/factory/raw-stock/recalc/source-cost-mismatches", () => {
       (r) => r.containerId === container.id
     );
     expect(row).toBeDefined();
-    expect(row!.oldCostPerKgUsd).toBeCloseTo(5.0, 4);
-    expect(row!.newCostPerKgUsd).toBeCloseTo(6.0, 4);
+    expect(defined(row, "row").oldCostPerKgUsd).toBeCloseTo(5.0, 4);
+    expect(defined(row, "row").newCostPerKgUsd).toBeCloseTo(6.0, 4);
   });
 });
 
@@ -702,9 +706,9 @@ describe("getFullAuditScan — safeToRepair logic", () => {
     const audit = await getFullAuditScan(ctx.companyId);
     const row = audit.rows.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.fxUnresolved).toBe(true);
-    expect(row!.safeToRepair).toBe(false);
-    expect(row!.codes).toContain("UNRESOLVED_FX");
+    expect(defined(row, "row").fxUnresolved).toBe(true);
+    expect(defined(row, "row").safeToRepair).toBe(false);
+    expect(defined(row, "row").codes).toContain("UNRESOLVED_FX");
   });
 
   it("marks fully-correct containers as CORRECT", async () => {
@@ -719,8 +723,8 @@ describe("getFullAuditScan — safeToRepair logic", () => {
     const audit = await getFullAuditScan(ctx.companyId);
     const row = audit.rows.find((r) => r.containerId === container.id);
     expect(row).toBeDefined();
-    expect(row!.codes).toContain("CORRECT");
-    expect(row!.safeToRepair).toBe(false);
+    expect(defined(row, "row").codes).toContain("CORRECT");
+    expect(defined(row, "row").safeToRepair).toBe(false);
   });
 });
 
@@ -800,12 +804,12 @@ describe("getAffectedMixBatchesPreview — USD cost + new fields", () => {
     );
     // corrected USD cost = 3 * 0.65 = 1.95, old = 1.3, so newCostPerKg = 1.95
     expect(b).toBeDefined();
-    expect(b!.newCostPerKg).toBeCloseTo(1.95, 4);
+    expect(defined(b, "b").newCostPerKg).toBeCloseTo(1.95, 4);
     // New fields
     expect(b).toHaveProperty("weightKgFromSelectedContainers");
     expect(b).toHaveProperty("costDifferencePerKg");
     expect(b).toHaveProperty("totalCostDifference");
     expect(b).toHaveProperty("sourceChanges");
-    expect(b!.batchDate !== undefined).toBe(true);
+    expect(defined(b, "b").batchDate !== undefined).toBe(true);
   });
 });

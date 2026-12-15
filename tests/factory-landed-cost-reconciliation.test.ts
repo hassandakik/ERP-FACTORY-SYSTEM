@@ -18,6 +18,7 @@ import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { cascadeContainerCostChange } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "lcrtest";
 
@@ -184,7 +185,7 @@ describe("cascadeContainerCostChange", () => {
       .from(schema.factoryRawStock)
       .where(eq(schema.factoryRawStock.containerId, container.id));
     expect(parseFloat(updatedRawStock.costPerKg)).toBeCloseTo(0.6, 4);
-    expect(parseFloat(updatedRawStock.costPerKgUsd!)).toBeCloseTo(0.6, 4);
+    expect(parseFloat(defined(updatedRawStock.costPerKgUsd, "updatedRawStock.costPerKgUsd"))).toBeCloseTo(0.6, 4);
 
     const [srcA] = await db
       .select()

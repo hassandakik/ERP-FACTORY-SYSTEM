@@ -9,12 +9,13 @@ import { describe, expect, it } from "vitest";
 
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 let seq = 0;
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
 import { buildFactoryVoucherRequest } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { defined } from "@shared/defined";
 
 // The repair script itself runs in tests/repair-uk-basma-script.test.ts.
 describe("UK BASMA source-backed posted vs operational reconciliation (company 12)", () => {
@@ -46,7 +47,9 @@ describe("UK BASMA source-backed posted vs operational reconciliation (company 1
     for (const { entries } of [goods, freight]) {
       expect(entries).toHaveLength(2);
       expect(entries[1].factorySupplierId).toBe(38);
-      expect(toMoney(entries[0].debitAmount).minus(entries[1].creditAmount!).isZero()).toBe(true);
+      expect(
+        toMoney(entries[0].debitAmount).minus(defined(entries[1].creditAmount, "entries[1].creditAmount")).isZero()
+      ).toBe(true);
     }
   });
 });

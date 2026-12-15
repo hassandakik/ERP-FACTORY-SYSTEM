@@ -15,6 +15,7 @@ import { pool } from "../server/db";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `p26exp-${Date.now().toString(36)}`;
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -201,10 +202,10 @@ describe("Phase 26 exports and reports", () => {
     const workbook = await loadWorkbook(body);
     const summary = workbook.getWorksheet("Payroll Summary");
     expect(summary).toBeTruthy();
-    expect(summary!.rowCount).toBeGreaterThan(LARGE_ROW_COUNT);
+    expect(defined(summary, "summary").rowCount).toBeGreaterThan(LARGE_ROW_COUNT);
 
     const workerNames: string[] = [];
-    summary!.eachRow({ includeEmpty: false }, (row) => {
+    defined(summary, "summary").eachRow({ includeEmpty: false }, (row) => {
       const value = row.getCell(2).value;
       if (typeof value === "string" && value.startsWith("Phase 26 Worker")) {
         workerNames.push(value);

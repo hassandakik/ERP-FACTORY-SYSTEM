@@ -126,6 +126,7 @@ import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/empl
 import type { Request, Response } from "express";
 import type { SessionData } from "express-session";
 import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 /** A request whose session may carry explicitly cleared (null) company ids. */
 type RequestFixture = Omit<RequestDouble, "session" | "query"> & {
@@ -312,11 +313,13 @@ describe("Phase 33D employee/factory net position", () => {
       verifiedOrders: [],
       loadingOrders: [],
     });
-    expect(res.body!.forUs.accounts).toEqual([
+    expect(defined(res.body, "res.body").forUs.accounts).toEqual([
       expect.objectContaining({ code: "INVENTORY", value: 0 }),
       expect.objectContaining({ code: "RAW_MATERIAL", value: 0 }),
     ]);
-    expect(res.body!.onUs.accounts).toEqual([expect.objectContaining({ code: "EMPLOYEE_PAYROLL_PAYABLE", value: 0 })]);
+    expect(defined(res.body, "res.body").onUs.accounts).toEqual([
+      expect.objectContaining({ code: "EMPLOYEE_PAYROLL_PAYABLE", value: 0 }),
+    ]);
   });
 
   it("includes the supplier FX gain as a visible Have account without double-counting the current payable", async () => {
@@ -333,23 +336,23 @@ describe("Phase 33D employee/factory net position", () => {
     await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body!.forUs.accounts).toContainEqual(
+    expect(defined(res.body, "res.body").forUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "FX_UNREALIZED_GAIN",
         value: 459.44,
       })
     );
-    expect(res.body!.onUs.accounts).toContainEqual(
+    expect(defined(res.body, "res.body").onUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "SUPPLIER",
         name: "EUR Supplier",
         value: 9035.5,
       })
     );
-    expect(res.body!.forUsTotal).toBe(459.44);
-    expect(res.body!.onUsTotal).toBe(9035.5);
-    expect(res.body!.netPosition).toBe(-8576.06);
-    expect(res.body!.supplierLiabilitiesCurrentRate).toBe(8576.06);
+    expect(defined(res.body, "res.body").forUsTotal).toBe(459.44);
+    expect(defined(res.body, "res.body").onUsTotal).toBe(9035.5);
+    expect(defined(res.body, "res.body").netPosition).toBe(-8576.06);
+    expect(defined(res.body, "res.body").supplierLiabilitiesCurrentRate).toBe(8576.06);
   });
 
   it("puts an FX loss on the Owe side and preserves the current-rate net exposure", async () => {
@@ -366,22 +369,24 @@ describe("Phase 33D employee/factory net position", () => {
     await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body!.forUs.accounts.some((row: NetPositionAccount) => row.code === "FX_UNREALIZED_GAIN")).toBe(false);
-    expect(res.body!.onUs.accounts).toContainEqual(
+    expect(
+      defined(res.body, "res.body").forUs.accounts.some((row: NetPositionAccount) => row.code === "FX_UNREALIZED_GAIN")
+    ).toBe(false);
+    expect(defined(res.body, "res.body").onUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "FX_UNREALIZED_LOSS",
         value: 459.43,
       })
     );
-    expect(res.body!.onUs.accounts).toContainEqual(
+    expect(defined(res.body, "res.body").onUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "SUPPLIER",
         name: "EUR Supplier",
         value: 9035.5,
       })
     );
-    expect(res.body!.onUsTotal).toBe(9494.93);
-    expect(res.body!.netPosition).toBe(-9494.93);
+    expect(defined(res.body, "res.body").onUsTotal).toBe(9494.93);
+    expect(defined(res.body, "res.body").netPosition).toBe(-9494.93);
   });
 
   it("keeps Parties customer balances and adds verified and loading orders without pending orders", async () => {
@@ -493,7 +498,7 @@ describe("Phase 33D employee/factory net position", () => {
     });
 
     const forUs = Object.fromEntries(
-      res.body!.forUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
+      defined(res.body, "res.body").forUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
     );
     expect(forUs).toMatchObject({
       INVENTORY: 200,
@@ -515,7 +520,7 @@ describe("Phase 33D employee/factory net position", () => {
       expect(forUsCodes).not.toContain(code);
     }
 
-    const orderLines = res.body!.forUs.accounts.filter(
+    const orderLines = defined(res.body, "res.body").forUs.accounts.filter(
       (a: NetPositionAccount) => a.code === "VERIFIED_ORDERS" || a.code === "LOADING_ORDERS"
     );
     expect(orderLines).toEqual([
@@ -523,18 +528,24 @@ describe("Phase 33D employee/factory net position", () => {
       expect.objectContaining({ name: "Loading Orders (In Progress)", value: 80, category: "Uninvoiced Orders" }),
     ]);
     const onUs = Object.fromEntries(
-      res.body!.onUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
+      defined(res.body, "res.body").onUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
     );
     expect(onUs).toMatchObject({ SUPPLIER: 40, OTHER: 30, EMPLOYEE_PAYROLL_PAYABLE: 20, CUSTOMER_CR: 30 });
     for (const code of ["PAYROLL_PAYABLE", "ACCR-RENT-PAY", "ADV", "INS"]) {
       expect(Object.keys(onUs)).not.toContain(code);
     }
-    expect(res.body!.forUsTotal).toBeCloseTo(
-      res.body!.forUs.accounts.reduce((sum: number, account: NetPositionAccount) => sum + account.value, 0),
+    expect(defined(res.body, "res.body").forUsTotal).toBeCloseTo(
+      defined(res.body, "res.body").forUs.accounts.reduce(
+        (sum: number, account: NetPositionAccount) => sum + account.value,
+        0
+      ),
       2
     );
-    expect(res.body!.onUsTotal).toBeCloseTo(
-      res.body!.onUs.accounts.reduce((sum: number, account: NetPositionAccount) => sum + account.value, 0),
+    expect(defined(res.body, "res.body").onUsTotal).toBeCloseTo(
+      defined(res.body, "res.body").onUs.accounts.reduce(
+        (sum: number, account: NetPositionAccount) => sum + account.value,
+        0
+      ),
       2
     );
 
@@ -579,7 +590,9 @@ describe("Phase 33D employee/factory net position", () => {
     const balances = harness.classifyNetPositionAccounts.mock.calls[0][1];
     expect(balances.get(1)).toBeUndefined();
     expect(balances.get(2)).toEqual({ debit: 0, credit: 100 });
-    expect(res.body!.forUs.accounts.some((row: NetPositionAccount) => row.name === "ANGOLA")).toBe(false);
+    expect(defined(res.body, "res.body").forUs.accounts.some((row: NetPositionAccount) => row.name === "ANGOLA")).toBe(
+      false
+    );
   });
 
   it("passes the exact database aggregate to the ledger classifier", async () => {
@@ -607,6 +620,6 @@ describe("Phase 33D employee/factory net position", () => {
     await invoke("GET /api/factory/net-position", req({ query: { asOf: "17/09/2026" } }), res);
 
     expect(res.statusCode).toBe(400);
-    expect(res.body!.code).toBe("INVALID_AS_OF_DATE");
+    expect(defined(res.body, "res.body").code).toBe("INVALID_AS_OF_DATE");
   });
 });

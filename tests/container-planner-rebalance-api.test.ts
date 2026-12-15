@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "ctplan2";
 const ARTICLE_A = "CTP2-A";
@@ -235,7 +236,7 @@ describe("Factory container planner phase 2 API", () => {
 
   it("deletes the draft and cascades its child rows while retaining audit evidence", async () => {
     expect(planId).not.toBeNull();
-    const deletingId = planId!;
+    const deletingId = defined(planId, "planId");
 
     const deleted = await agent.delete(`/api/factory/v5/container-plans/${deletingId}`);
     expect(deleted.status).toBe(200);

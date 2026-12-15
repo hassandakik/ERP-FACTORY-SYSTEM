@@ -39,6 +39,7 @@ import {
   entryStoredUsdAmounts,
   isNormalizedEntry,
 } from "../server/services/factory/voucherEntryCurrency";
+import { defined } from "@shared/defined";
 
 const legacyEur = {
   debitAmount: "1000.00",
@@ -99,7 +100,10 @@ function balanceResponse<T>(record: (body: T) => void): Response {
 }
 
 function balanceHandler() {
-  return captureRouteHandlers(registerSupplierBalanceSingleRoutes).get("GET /api/factory/suppliers/:id/balance")!;
+  return defined(
+    captureRouteHandlers(registerSupplierBalanceSingleRoutes).get("GET /api/factory/suppliers/:id/balance"),
+    "GET /api/factory/suppliers/:id/balance entry"
+  );
 }
 
 async function balanceWithVoucherPayment(row: Record<string, unknown>) {
@@ -111,7 +115,7 @@ async function balanceWithVoucherPayment(row: Record<string, unknown>) {
     { session: { factoryCompanyId: 7 }, params: { id: "5" }, query: {} },
     balanceResponse<typeof body>((b) => (body = b))
   );
-  return Number(body!.operationalMemo.outstandingUsd);
+  return Number(defined(body, "body").operationalMemo.outstandingUsd);
 }
 
 describe("factory supplier balance voucher payments (operational memo)", () => {

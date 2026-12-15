@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const PRODUCT_NAME = "Export status cream 25KG";
 
@@ -23,9 +24,11 @@ function worksheetRows(book: ExcelJS.Workbook, name: string): Array<Record<strin
   const sheet = book.getWorksheet(name);
   expect(sheet, name).toBeDefined();
   const headers = new Map<number, string>();
-  sheet!.getRow(1).eachCell((cell, column) => headers.set(column, cell.text));
+  defined(sheet, "sheet")
+    .getRow(1)
+    .eachCell((cell, column) => headers.set(column, cell.text));
   const records: Array<Record<string, ExcelJS.CellValue>> = [];
-  sheet!.eachRow((row, number) => {
+  defined(sheet, "sheet").eachRow((row, number) => {
     if (number === 1) return;
     records.push(Object.fromEntries([...headers].map(([column, header]) => [header, row.getCell(column).value])));
   });

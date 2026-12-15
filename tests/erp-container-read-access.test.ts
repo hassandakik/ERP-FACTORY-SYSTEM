@@ -13,6 +13,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 import { registerFactoryContainerReadAccessRoutes } from "../server/routes/factory/factoryContainerReadAccessRoutes";
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 async function erpCompanyWithContainer(world: FactoryWorld, code: string) {
   const companyId = await world.one(
@@ -97,7 +98,10 @@ describe("ERP container document and freight reads", () => {
           json: () => res,
         };
         const res = double as Response;
-        await handlers.get(`GET /api/factory/containers/:containerId/${path}`)!(
+        await defined(
+          handlers.get(`GET /api/factory/containers/:containerId/${path}`),
+          "GET /api/factory/containers/:containerId/${path} handler"
+        )(
           {
             params: { containerId: String(own.containerId) },
             session: { currentCompanyId: own.companyId, factoryCompanyId: world.companyId },

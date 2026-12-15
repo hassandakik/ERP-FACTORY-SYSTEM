@@ -10,6 +10,7 @@ import { pool, db } from "../server/db";
 import * as schema from "../shared/schema";
 import { eq } from "drizzle-orm";
 import { FACTORY_SUPPLIER_LOCKED_RATE_BACKFILL_SQL } from "../server/services/factory/rawStockLockedRate";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "migtest_lockrate";
 
@@ -352,8 +353,8 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
         (r) => r.supplierName === `${prefix}_Supplier`
       );
       expect(row).toBeTruthy();
-      expect(parseFloat(row!.costPerKgUsd)).toBeCloseTo(0.45, 4);
-      expect(parseFloat(row!.costPerKgUsd)).not.toBe(0);
+      expect(parseFloat(defined(row, "row").costPerKgUsd)).toBeCloseTo(0.45, 4);
+      expect(parseFloat(defined(row, "row").costPerKgUsd)).not.toBe(0);
     } finally {
       await pool.query(
         `DELETE FROM factory_raw_stock WHERE container_id IN (SELECT id FROM factory_containers WHERE container_number LIKE $1)`,

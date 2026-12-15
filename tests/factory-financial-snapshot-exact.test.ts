@@ -43,12 +43,14 @@ vi.mock("../server/db", async () => {
 import type { Response } from "express";
 import { registerFactoryFinancialSnapshotRoutes } from "../server/routes/factory/employee-pos/pos-financial/financial-snapshot";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("factory financial snapshot", () => {
   it("values raw material, mix batches and capital exactly", async () => {
-    const handler = captureRouteHandlers(registerFactoryFinancialSnapshotRoutes).get(
-      "GET /api/factory/financial-snapshot"
-    )!;
+    const handler = defined(
+      captureRouteHandlers(registerFactoryFinancialSnapshotRoutes).get("GET /api/factory/financial-snapshot"),
+      "financial snapshot handler"
+    );
     let body: Record<string, unknown> = {};
     const double: Pick<Response, "status" | "json"> = {
       status: () => res,

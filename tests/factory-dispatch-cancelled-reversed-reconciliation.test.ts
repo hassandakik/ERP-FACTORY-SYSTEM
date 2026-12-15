@@ -11,6 +11,7 @@ import {
   loadingWithBales,
   postedTrip,
 } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 async function reversedTrip(w: FactoryWorld, orderId: number, reference: string, internalExpense = false) {
   const dispatchId = await closedTrip(w, orderId, [reference]);
@@ -29,7 +30,7 @@ async function reversedTrip(w: FactoryWorld, orderId: number, reference: string,
   const preview = await financialPreview(w, orderId, dispatchId);
   const posted = await finalizeTrip(w, orderId, dispatchId, {
     confirm: true,
-    sourceFingerprint: preview.source!.sourceFingerprint,
+    sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
     chargeFingerprint: preview.chargeFingerprint,
   });
   expect(posted.status, posted.text).toBe(200);

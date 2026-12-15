@@ -30,6 +30,7 @@ import { registerSupplierBrokerStatementRoutes } from "../server/routes/factory/
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import type { Request, Response } from "express";
 import { captureRoutes, routeHandler, type RequestDouble } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("broker statement export", () => {
   it("rounds ledger amounts half up", async () => {
@@ -57,9 +58,9 @@ describe("broker statement export", () => {
       () => undefined
     );
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(toArrayBuffer(buffer!));
+    await workbook.xlsx.load(toArrayBuffer(defined(buffer, "buffer")));
     const values: unknown[] = [];
-    workbook.getWorksheet("USD")!.eachRow((row) => {
+    defined(workbook.getWorksheet("USD"), "USD worksheet").eachRow((row) => {
       if (row.getCell(3).value === "C1") values.push(row.getCell(4).value, row.getCell(7).value);
     });
     expect(values).toEqual([1.01, 1.01]);

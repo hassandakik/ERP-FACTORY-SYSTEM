@@ -4,6 +4,7 @@
  * is 1.01 and the net moves by 1.01 (the float path stored 1.00).
  */
 import { describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 import type { Table } from "drizzle-orm";
 import type { Request, Response } from "express";
 import type { Database, DbTransaction } from "../server/db";
@@ -29,7 +30,7 @@ vi.mock("../server/routes/payroll/_payrollAccountingHelper", () => ({
 }));
 vi.mock("../server/services/payroll/productionBonusPayrollService", () => ({
   prepareProductionBonusesForPayroll: async () => undefined,
-  getProductionBonusTotalsForPayrollIds: async () => new Map([[1, h.d!.totals]]),
+  getProductionBonusTotalsForPayrollIds: async () => new Map([[1, defined(h.d, "h.d").totals]]),
 }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ checkFactoryAdmin: () => true }));
 vi.mock("../server/db", () => ({ db: {} }));
@@ -62,9 +63,9 @@ const dbDouble: PayrollDbDouble = {
     from: (t: Table) =>
       chain(() => {
         const n = getTableName(t);
-        if (n === "factory_payrolls") return [h.d!.payroll];
-        if (n === "factory_advance_repayments") return h.d!.repayments;
-        if (n === "factory_worker_advances") return [h.d!.advance];
+        if (n === "factory_payrolls") return [defined(h.d, "h.d").payroll];
+        if (n === "factory_advance_repayments") return defined(h.d, "h.d").repayments;
+        if (n === "factory_worker_advances") return [defined(h.d, "h.d").advance];
         return [];
       }),
   }),

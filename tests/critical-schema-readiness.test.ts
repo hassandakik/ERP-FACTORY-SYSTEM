@@ -12,6 +12,7 @@ import {
 } from "../server/criticalSchemaReadiness.mjs";
 import { columnDefinition } from "./helpers/schemaManifest";
 import { databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
+import { defined } from "@shared/defined";
 
 /**
  * evaluateCriticalSchema is plain JavaScript: TypeScript infers its
@@ -117,8 +118,13 @@ describe("runtime readiness endpoint", () => {
   });
 
   it("is ready against the migrated schema and not ready when critical schema is missing", () => {
-    expect(probeReadiness(process.env.DATABASE_URL!)).toEqual({ status: 200, schemaOk: true });
-    expect(probeReadiness(databaseUrlFor(process.env.DATABASE_URL!, EMPTY_DATABASE))).toEqual({
+    expect(probeReadiness(defined(process.env.DATABASE_URL, "process.env.DATABASE_URL"))).toEqual({
+      status: 200,
+      schemaOk: true,
+    });
+    expect(
+      probeReadiness(databaseUrlFor(defined(process.env.DATABASE_URL, "process.env.DATABASE_URL"), EMPTY_DATABASE))
+    ).toEqual({
       status: 503,
       schemaOk: false,
     });

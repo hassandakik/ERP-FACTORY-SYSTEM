@@ -17,6 +17,7 @@ import * as schema from "../shared/schema";
 import { chat } from "../server/chatService";
 import { chatAccessFor } from "../server/chat/chatAccess";
 import type { StockTransferChatDraft } from "../server/chat/stockTransferDraftsTypes";
+import { defined } from "@shared/defined";
 
 // chat() reads no ERP data unless the caller's access allows it; these
 // requests come from an Admin with full ERP data access.
@@ -184,7 +185,7 @@ describe("chat() — deterministic multi-source stock transfer", () => {
     const result = await chatAsAdmin(MESSAGE, companyId);
     const drafts = draftsOf(result);
     for (const d of drafts) {
-      for (const item of d.items!) {
+      for (const item of defined(d.items, "d.items")) {
         expect(item.stockItemName).not.toMatch(/Ineligible/i);
         expect(item.stockItemCode).toMatch(/-EL$/);
       }

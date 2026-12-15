@@ -6,6 +6,7 @@
 import { expect } from "vitest";
 
 import type { FactoryWorld } from "./rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 export const dispatchBase = (orderId: number) => `/api/factory/customer-orders/${orderId}/loading-dispatches`;
 
@@ -96,7 +97,7 @@ export async function postedTrip(w: FactoryWorld, orderId: number, references: s
   expect(preview.source).not.toBeNull();
   const res = await finalizeTrip(w, orderId, dispatchId, {
     confirm: true,
-    sourceFingerprint: preview.source!.sourceFingerprint,
+    sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
     chargeFingerprint: preview.chargeFingerprint,
   });
   expect(res.status).toBe(200);

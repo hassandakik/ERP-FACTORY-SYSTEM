@@ -10,12 +10,13 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closedTrip, dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const overview = (orderId: number | string) => `${dispatchBase(orderId as number)}/order-overview`;
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 
@@ -97,7 +98,7 @@ describe("dispatch order overview routes: posted trip", () => {
 
       const { wb, disposition } = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx`);
       expect(disposition).toMatch(/Factory_Trip_Invoice/);
-      const ws = wb.getWorksheet("Trip Invoice")!;
+      const ws = defined(wb.getWorksheet("Trip Invoice"), "Trip Invoice worksheet");
       expect(ws.getCell("A1").value).toBe(w.tag);
       expect(ws.getCell("B6").value).toBe(orderId);
       const flat = ws.getSheetValues().flat().map(String);

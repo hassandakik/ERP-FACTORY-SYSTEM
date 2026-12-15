@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const url = (locationId: number | string) => `/api/factory/location-inventory/${locationId}/export/excel`;
 
@@ -80,7 +81,9 @@ async function workbook(w: FactoryWorld, query: Record<string, string> = {}) {
   await book.xlsx.load(res.body);
   const sheet = (name: string) => {
     const rows: unknown[][] = [];
-    book.getWorksheet(name)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+    defined(book.getWorksheet(name), "book.getWorksheet(name)").eachRow((row) =>
+      rows.push((row.values as unknown[]).slice(1))
+    );
     return rows;
   };
   return sheet;
@@ -104,18 +107,31 @@ describe("location inventory Excel export", () => {
         "Sell Price",
         "Total Sell Value",
       ]);
-      const shirts = summary.find((r) => r[1] === "Shirts")!;
+      const shirts = defined(
+        summary.find((r) => r[1] === "Shirts"),
+        "summary entry with r[1] === Shirts"
+      );
       expect(shirts.slice(2, 10)).toEqual(["Mixed Clothing", 3, 25, 75, 10.5, 31.5, 20, 60]);
       expect(summary.some((r) => r[1] === "Loose Mix")).toBe(true);
-      expect(summary.at(-1)![1]).toBe("TOTAL — 2 products");
+      expect(defined(summary.at(-1), "summary.at(-1)")[1]).toBe("TOTAL — 2 products");
 
       const wipers = sheet("Wipers & Garbage");
-      expect(wipers.find((r) => r[1] === "Wipers")!.slice(2, 6)).toEqual(["Wiper Rags", 2, 25, 50]);
-      expect(wipers.find((r) => r[1] === "Unknown")![2]).toBe("Garbage");
+      expect(
+        defined(
+          wipers.find((r) => r[1] === "Wipers"),
+          "wipers entry with r[1] === Wipers"
+        ).slice(2, 6)
+      ).toEqual(["Wiper Rags", 2, 25, 50]);
+      expect(
+        defined(
+          wipers.find((r) => r[1] === "Unknown"),
+          "wipers entry with r[1] === Unknown"
+        )[2]
+      ).toBe("Garbage");
 
       expect(sheet("Bale Details")).toHaveLength(1 + 4);
       const garbage = sheet("Garbage & Wiper Details");
-      expect(garbage.at(-1)!.slice(3, 9)).toEqual(["TOTAL — 3 bales", "", "", 75, "", 30]);
+      expect(defined(garbage.at(-1), "garbage.at(-1)").slice(3, 9)).toEqual(["TOTAL — 3 bales", "", "", 75, "", 30]);
     });
   });
 
@@ -143,7 +159,9 @@ describe("location inventory Excel export", () => {
       expect(res.status).toBe(200);
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(res.body);
-      expect(book.getWorksheet("Garbage & Wiper Details")!.rowCount).toBe(1);
+      expect(defined(book.getWorksheet("Garbage & Wiper Details"), "Garbage & Wiper Details worksheet").rowCount).toBe(
+        1
+      );
       expect((await w.agent.get(url("abc"))).status).toBe(400);
     });
   });

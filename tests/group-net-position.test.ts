@@ -100,6 +100,7 @@ import {
   isGroupNetPositionCompany,
 } from "../server/helpers/groupNetPosition";
 import { getDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import { defined } from "@shared/defined";
 
 const ready = {
   ready: true,
@@ -345,8 +346,14 @@ describe("Group Net Position", () => {
     );
 
     const result = await calculateGroupNetPosition("2026-09-10");
-    const alpha = result.companies.find((company) => company.companyId === 1)!;
-    const beta = result.companies.find((company) => company.companyId === 2)!;
+    const alpha = defined(
+      result.companies.find((company) => company.companyId === 1),
+      "result.companies entry with companyId === 1"
+    );
+    const beta = defined(
+      result.companies.find((company) => company.companyId === 2),
+      "result.companies entry with companyId === 2"
+    );
 
     expect(alpha.forUsTotal).toBe(150);
     expect(alpha.forUsLines.map((line) => line.label)).toEqual(["Cash", "HMD INTERNATIONAL GROUP LEBANON CREDIT"]);

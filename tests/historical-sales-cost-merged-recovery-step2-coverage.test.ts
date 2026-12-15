@@ -18,6 +18,7 @@ import {
 } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { splitRecoveredMergeOpenings } from "../server/services/inventory/historical-sales-cost-repair/splitRecoveredMergeOpenings";
 import type { RepairCheck } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import { defined } from "@shared/defined";
 
 const SOURCE = 7;
 const KEPT = 8;
@@ -149,10 +150,14 @@ describe("merged recovery: kept item rewind", () => {
     expect(checks).toEqual([]);
     expect(result.done).toBe(false);
     if (result.done) return;
-    expect(show(result.sourceAtMergeByLocation.get(1)!)).toBe("6.000/2.00/12.00");
+    expect(show(defined(result.sourceAtMergeByLocation.get(1), "result.sourceAtMergeByLocation.get(1)"))).toBe(
+      "6.000/2.00/12.00"
+    );
     // Location 2 has no kept history, so the kept side opens empty at the merge's kept rate.
-    expect(show(result.sourceAtMergeByLocation.get(2)!)).toBe("3.000/2.00/6.00");
-    expect(show(result.openingByLocation.get(1)!)).toBe("8.000/2.00/16.00");
+    expect(show(defined(result.sourceAtMergeByLocation.get(2), "result.sourceAtMergeByLocation.get(2)"))).toBe(
+      "3.000/2.00/6.00"
+    );
+    expect(show(defined(result.openingByLocation.get(1), "result.openingByLocation.get(1)"))).toBe("8.000/2.00/16.00");
     expect(result.tempProposals).toHaveLength(1);
     expect(result.tempProposals[0]).toMatchObject({ proposedCostPrice: "2.00", stockItemId: SOURCE });
     expect(result.remainingOpeningQty.toFixed(3)).toBe("2.000");
@@ -210,7 +215,7 @@ describe("merged recovery: kept item rewind", () => {
       locations: [1],
     });
     expect(chosen.blocks).toEqual([]);
-    expect(show(chosen.combined.get(1)!)).toBe("1001.000/2.05/2052.00");
+    expect(show(defined(chosen.combined.get(1), "chosen.combined.get(1)"))).toBe("1001.000/2.05/2052.00");
     expect(chosen.result.done).toBe(false);
     if (!chosen.result.done) expect(chosen.result.unresolvedWithActivity).toEqual([]);
 
@@ -283,7 +288,9 @@ describe("merged recovery: source split and rewind", () => {
     });
     expect(result.done).toBe(false);
     if (result.done) return;
-    expect(show(result.sourceAtMergeByLocation.get(1)!)).toBe("0.000/3.00/0.00");
+    expect(show(defined(result.sourceAtMergeByLocation.get(1), "result.sourceAtMergeByLocation.get(1)"))).toBe(
+      "0.000/3.00/0.00"
+    );
     expect(result.unresolvedWithActivity).toEqual([3]);
     expect(result.openingByLocation.size).toBe(0);
   });

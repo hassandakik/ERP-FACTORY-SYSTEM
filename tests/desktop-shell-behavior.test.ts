@@ -11,6 +11,7 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 const require = createRequire(import.meta.url);
 const Module = require("node:module") as { _load: (request: string, ...rest: unknown[]) => unknown };
@@ -158,12 +159,12 @@ async function startShell(argv: string[] = []) {
   process.argv = ["electron", ".", ...argv];
   loadShellFile(MAIN_PATH);
   await stub.becomeReady();
-  return stub.windows[0]!;
+  return defined(stub.windows[0], "stub.windows[0]");
 }
 
 function menuItem(menuLabel: string, itemLabel: string) {
-  const group = stub.menu.template!.find((entry) => entry.label === menuLabel);
-  const item = group?.submenu!.find((entry) => entry.label === itemLabel);
+  const group = defined(stub.menu.template, "stub.menu.template").find((entry) => entry.label === menuLabel);
+  const item = defined(group?.submenu, "group?.submenu").find((entry) => entry.label === itemLabel);
   expect(item, `${menuLabel} > ${itemLabel} must exist`).toBeTruthy();
   return item as MenuEntry & { click: () => void };
 }
@@ -274,7 +275,7 @@ describe("desktop shell popups", () => {
   ])("allows a same-origin popup: %s", async (url, action) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler!({ url })).toEqual({ action });
+    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 
@@ -288,7 +289,7 @@ describe("desktop shell popups", () => {
   ])("hands a different web origin to the system browser and denies the popup: %s", async (url) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler!({ url })).toEqual({ action: "deny" });
+    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).toHaveBeenCalledTimes(1);
     expect(stub.electron.shell.openExternal).toHaveBeenCalledWith(url);
   });
@@ -302,14 +303,14 @@ describe("desktop shell popups", () => {
   ])("denies a non-web scheme without passing it to the operating system: %s", async (url) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler!({ url })).toEqual({ action: "deny" });
+    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 
   it.each(["", "not a url", "//missing-scheme"])("denies an unparseable popup target: %j", async (url) => {
     const win = await startShell();
 
-    expect(win.windowOpenHandler!({ url })).toEqual({ action: "deny" });
+    expect(defined(win.windowOpenHandler, "win.windowOpenHandler")({ url })).toEqual({ action: "deny" });
     expect(stub.electron.shell.openExternal).not.toHaveBeenCalled();
   });
 });
@@ -417,7 +418,11 @@ describe("desktop shell menu", () => {
   it("installs the File, View and Help menus", async () => {
     await startShell();
 
-    expect(stub.menu.template!.map((entry) => entry.label)).toEqual(["File", "View", "Help"]);
+    expect(defined(stub.menu.template, "stub.menu.template").map((entry) => entry.label)).toEqual([
+      "File",
+      "View",
+      "Help",
+    ]);
     expect(stub.electron.Menu.setApplicationMenu).toHaveBeenCalledWith({ built: stub.menu.template });
   });
 

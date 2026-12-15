@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateGroupNetPositionExcel } from "../server/helpers/generateGroupNetPositionExcel";
 import type { GroupNetPositionSnapshot } from "../server/helpers/groupNetPosition";
+import { defined } from "@shared/defined";
 
 describe("Group Net Position Excel", () => {
   it("builds summary, side detail, and per-company sheets", async () => {
@@ -79,7 +80,7 @@ describe("Group Net Position Excel", () => {
     expect(workbook.getWorksheet("What We Owe")).toBeTruthy();
     expect(workbook.worksheets).toHaveLength(5);
 
-    const summary = workbook.getWorksheet("Group Summary")!;
+    const summary = defined(workbook.getWorksheet("Group Summary"), "Group Summary worksheet");
     expect(summary.getCell("A1").value).toContain("2026-09-09");
     expect(summary.getCell("A2").value).toBe("Companies included");
     expect(summary.getCell("B2").value).toBe(2);

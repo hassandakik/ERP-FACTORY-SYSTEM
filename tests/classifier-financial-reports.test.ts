@@ -34,6 +34,7 @@ import type { DataQueryContext } from "../server/chat/reports/types";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w13rep";
 
@@ -333,7 +334,7 @@ describe("R5: net-profit workbook", () => {
     const summary = workbook.getWorksheet("Summary");
     expect(summary).toBeDefined();
     const rowsByLabel = new Map<string, unknown[]>();
-    summary!.eachRow((row) => {
+    defined(summary, "summary").eachRow((row) => {
       const values = row.values as unknown[];
       rowsByLabel.set(String(values[1] ?? "").trim(), values);
     });

@@ -4,6 +4,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "accttest";
 
@@ -196,7 +197,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(createRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(createRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 
   it("Payment voucher entries balance (debit = credit)", async () => {
@@ -207,7 +208,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(createRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(createRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 
   it("Receipt voucher entries balance (debit = credit)", async () => {
@@ -218,7 +219,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(createRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(createRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 
   it("a POS sale creates balanced voucher entries", async () => {
@@ -245,7 +246,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(saleRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(saleRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 });
 

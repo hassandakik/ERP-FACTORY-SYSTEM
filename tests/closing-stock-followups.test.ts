@@ -30,6 +30,7 @@ import { OFFLOAD_CURRENCY_UNCONFIRMED_CODE } from "../server/services/containers
 import { companyStockValuation } from "../server/services/inventory/stock-valuation/stockValuation";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w11fu";
 const day = (offset: number) => {
@@ -358,7 +359,10 @@ describe("after the cut-over", () => {
     ]);
 
     const history = await calculateHistoricalLocationInventory(ctx.locationId, ctx.companyId, yesterday);
-    const replayed = history.find((row) => row.stockItemId === item.id)!;
+    const replayed = defined(
+      history.find((row) => row.stockItemId === item.id),
+      "history entry with stockItemId === item.id"
+    );
     expect(Number(replayed.quantity)).toBe(5);
     expect(Number(replayed.totalValue)).toBe(15);
   }, 60_000);
@@ -383,7 +387,10 @@ describe("after the cut-over", () => {
       [offloadRow.rows[0].id, item.id]
     );
     const history = await calculateHistoricalLocationInventory(ctx.locationId, ctx.companyId, yesterday);
-    const replayed = history.find((row) => row.stockItemId === item.id)!;
+    const replayed = defined(
+      history.find((row) => row.stockItemId === item.id),
+      "history entry with stockItemId === item.id"
+    );
     // The return took 2 units worth 6.00 out today: yesterday held 5 worth 15.00.
     expect(Number(replayed.quantity)).toBe(5);
     expect(Number(replayed.totalValue)).toBe(15);

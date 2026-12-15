@@ -28,6 +28,7 @@ vi.mock("../server/db", () => {
 import { registerFactoryMixBatchReadRoutes } from "../server/routes/factory/mix-batches/reads";
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("factory mix-batch list", () => {
   it("rounds displayed costs and remaining kilograms from the exact values", async () => {
@@ -43,7 +44,10 @@ describe("factory mix-batch list", () => {
       },
     };
     const res = double as Response;
-    await handlers.get("GET /api/factory/mix-batches")!({ query: {}, session: { currentCompanyId: 7 } }, res);
+    await defined(handlers.get("GET /api/factory/mix-batches"), "GET /api/factory/mix-batches handler")(
+      { query: {}, session: { currentCompanyId: 7 } },
+      res
+    );
 
     expect((body as unknown[])[0]).toMatchObject({
       remainingKg: "0.200",

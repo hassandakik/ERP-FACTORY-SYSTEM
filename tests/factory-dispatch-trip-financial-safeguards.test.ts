@@ -16,6 +16,7 @@ import { assertVoucherEditableTx } from "../server/services/accounting/voucherCo
 import { dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { businessWrites, recordWorldQueries } from "./helpers/recordWorldQueries";
+import { defined } from "@shared/defined";
 
 const customerBalanceRows = async (w: FactoryWorld) =>
   (await w.q(`SELECT count(*)::int AS n FROM customer_balances WHERE company_id = $1`, [w.companyId]))[0].n;
@@ -137,10 +138,10 @@ describe("dispatch release readiness", () => {
       const issued = await recordWorldQueries(w.client, async () => {
         res = await w.agent.get(url(orderId));
       });
-      expect(res!.status, res!.text).toBe(200);
-      expect(res!.body).toMatchObject({ orderId, companyId: w.companyId, readOnly: true });
-      expect(res!.body.reconciliation.ready).toBe(true);
-      expect(res!.body.invoice.ready).toBe(true);
+      expect(defined(res, "res").status, defined(res, "res").text).toBe(200);
+      expect(defined(res, "res").body).toMatchObject({ orderId, companyId: w.companyId, readOnly: true });
+      expect(defined(res, "res").body.reconciliation.ready).toBe(true);
+      expect(defined(res, "res").body.invoice.ready).toBe(true);
       expect(businessWrites(issued)).toEqual([]);
 
       const foreign = await w.one(

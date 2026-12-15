@@ -13,6 +13,7 @@ import { ledger } from "./helpers/voucherReadFixture";
 import { GOLDEN_COAST_PHASE1_ACCOUNT_DEFS } from "../server/services/accounting/golden-coast-posting/goldenCoastPosting";
 import { registerGoldenCoastAccountingRoutes } from "../server/routes/golden-coast-accounting/goldenCoastAccountingRoutes";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const BASE = "/api/golden-coast/accounting/phase1";
 
@@ -114,7 +115,7 @@ function invoke(route: string, companyId: unknown) {
       },
     };
     const res = double as Response;
-    handlers.get(route)!({ body: {}, session: { currentCompanyId: companyId } }, res);
+    defined(handlers.get(route), "handlers.get(route)")({ body: {}, session: { currentCompanyId: companyId } }, res);
   });
 }
 

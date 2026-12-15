@@ -19,6 +19,7 @@ import { registerFactoryWorkerBaleSettleRoutes } from "../server/routes/factory-
 import type { RequestHandler, Response } from "express";
 import type { Database } from "../server/db";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const worker = {
   id: 5,
@@ -61,7 +62,10 @@ describe("worker contract settlement", () => {
       },
     };
     const res = double as Response;
-    await handlers.get("POST /api/factory/workers/:id/settle-and-end")!(
+    await defined(
+      handlers.get("POST /api/factory/workers/:id/settle-and-end"),
+      "POST /api/factory/workers/:id/settle-and-end handler"
+    )(
       {
         params: { id: "5" },
         body: { startDate: "2026-09-01", endDate: "2026-09-30", hoursWorked: "1.3", dryRun: true },

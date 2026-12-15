@@ -24,6 +24,7 @@ import {
   type SupplierUsageSummaryRow,
 } from "../server/routes/factory-reports/_helpers";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 /** A response that keeps what was written to it instead of sending it anywhere. */
 class CollectingResponse extends Writable implements ReportDownloadResponse {
@@ -107,7 +108,7 @@ describe("supplier usage report — empty period", () => {
     await generateEmptyExcel(res, "Test Company", "2026-01-01", "2026-01-31");
 
     const workbook = await excelFrom(res);
-    const summary = workbook.getWorksheet("Summary")!;
+    const summary = defined(workbook.getWorksheet("Summary"), "Summary worksheet");
     expect(sheetText(summary)).toContain("No data found");
     expect(Number(res.headers.get("Content-Length"))).toBe(res.body().byteLength);
   });
@@ -159,7 +160,9 @@ describe("supplier usage report — Excel", () => {
       false
     );
 
-    const text = sheetText((await excelFrom(res)).getWorksheet("Summary")!);
+    const text = sheetText(
+      defined((await excelFrom(res)).getWorksheet("Summary"), "(await excelFrom(res)).getWorksheet('Summary')")
+    );
     expect(text).toContain("Northern Mills");
     expect(text.toLowerCase()).toContain("cost");
   });

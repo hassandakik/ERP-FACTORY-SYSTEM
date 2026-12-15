@@ -6,6 +6,7 @@
  *   NaN as the entry's USD amount.
  */
 import type { Table } from "drizzle-orm";
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Fixture rows per table name, and what recalculateContainerCosts answers. */
@@ -34,7 +35,7 @@ const h = vi.hoisted(() => ({ d: null as DaybookFixture | null, writes: [] as un
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   writeDaybookEntry: async (_d: unknown, e: unknown) => void h.writes.push(["daybook", e]),
-  recalculateContainerCosts: async () => h.d!.recalc,
+  recalculateContainerCosts: async () => defined(h.d, "h.d").recalc,
 }));
 // Phase 19 (A): the void retires the voucher through the retirement service
 // (lines kept, audited); its own suite covers it against the database.
@@ -66,7 +67,7 @@ vi.mock("../server/db", async () => {
     return o;
   };
   const db: DbStub = {
-    select: () => ({ from: (t: Table) => chain(() => h.d!.tables[getTableName(t)] ?? []) }),
+    select: () => ({ from: (t: Table) => chain(() => defined(h.d, "h.d").tables[getTableName(t)] ?? []) }),
     insert: (t: Table) => ({
       values: (v: Record<string, unknown>) => {
         h.writes.push(["insert", getTableName(t), strip(v)]);
@@ -84,7 +85,7 @@ vi.mock("../server/db", async () => {
       // repayment and restores its advance from the returned row).
       where: () => {
         h.writes.push(["delete", getTableName(t)]);
-        return chain(() => h.d!.tables[getTableName(t)] ?? []);
+        return chain(() => defined(h.d, "h.d").tables[getTableName(t)] ?? []);
       },
     }),
   };
@@ -152,10 +153,10 @@ describe("daybook edits", () => {
       },
     };
     const res = response();
-    await handlers.get("DELETE/api/factory/daybook/entry/:id/void")!(
-      { params: { id: "-5" }, session, headers: {} },
-      res
-    );
+    await defined(
+      handlers.get("DELETE/api/factory/daybook/entry/:id/void"),
+      "DELETE/api/factory/daybook/entry/:id/void handler"
+    )({ params: { id: "-5" }, session, headers: {} }, res);
     expect(res.statusCode).toBe(200);
     const advanceUpdate = h.writes.find(
       (w) => Array.isArray(w) && w[0] === "update" && w[1] === "factory_worker_advances"
@@ -175,10 +176,10 @@ describe("daybook edits", () => {
   ])("refuses to void a rental %s independently", async (voucherType, voucherNumber) => {
     h.d = { tables: { vouchers: [{ id: 5, voucherType, voucherNumber }] } };
     const res = response();
-    await handlers.get("DELETE/api/factory/daybook/entry/:id/void")!(
-      { params: { id: "-5" }, session, headers: {} },
-      res
-    );
+    await defined(
+      handlers.get("DELETE/api/factory/daybook/entry/:id/void"),
+      "DELETE/api/factory/daybook/entry/:id/void handler"
+    )({ params: { id: "-5" }, session, headers: {} }, res);
     expect(res.statusCode).toBe(409);
     expect(res.body).toMatchObject({ message: expect.stringContaining("Rentals > Payments") });
     expect(h.writes).toEqual([]);
@@ -192,7 +193,7 @@ describe("daybook edits", () => {
       },
     };
     const res = response();
-    await handlers.get("PUT/api/factory/daybook/:entryId")!(
+    await defined(handlers.get("PUT/api/factory/daybook/:entryId"), "PUT/api/factory/daybook/:entryId handler")(
       { params: { entryId }, session, headers: {}, body: { reason: "change date", txDate: "2026-11-12" } },
       res
     );
@@ -213,7 +214,10 @@ describe("daybook edits", () => {
       },
     };
     const res = response();
-    await handlers.get("PATCH/api/factory/daybook/:entryId/cost-edit")!(
+    await defined(
+      handlers.get("PATCH/api/factory/daybook/:entryId/cost-edit"),
+      "PATCH/api/factory/daybook/:entryId/cost-edit handler"
+    )(
       { params: { entryId: "7" }, session, headers: {}, body: { reason: "fix", newAmount: "10", newFxRate: "abc" } },
       res
     );

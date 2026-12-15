@@ -30,6 +30,7 @@ vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", asyn
 import { registerSupplierBalanceSingleRoutes } from "../server/routes/factory/suppliers/balance/single";
 import type { Response } from "express";
 import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 /** Records the JSON the handler answers with; a status() reply is discarded. */
 function balanceResponse<T>(record: (body: T) => void): Response {
@@ -48,7 +49,10 @@ function balanceResponse<T>(record: (body: T) => void): Response {
 }
 
 function balanceHandler() {
-  return captureRouteHandlers(registerSupplierBalanceSingleRoutes).get("GET /api/factory/suppliers/:id/balance")!;
+  return defined(
+    captureRouteHandlers(registerSupplierBalanceSingleRoutes).get("GET /api/factory/suppliers/:id/balance"),
+    "GET /api/factory/suppliers/:id/balance entry"
+  );
 }
 
 describe("factory supplier single balance", () => {

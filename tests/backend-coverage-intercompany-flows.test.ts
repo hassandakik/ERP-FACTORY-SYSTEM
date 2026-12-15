@@ -21,6 +21,7 @@ import {
   voucherEntriesFor,
   type GoldenCoastNormalPosFixture,
 } from "./helpers/goldenCoastFixture";
+import { defined } from "@shared/defined";
 
 const PREFIX = `p19ic-${Date.now().toString(36)}`;
 const SALE_DATE = "2026-09-15";
@@ -323,7 +324,7 @@ describe("Phase 19 intercompany flows", () => {
     );
     expect(childCash, JSON.stringify(markers)).toBeDefined();
 
-    const deleted = await fixture.agent.delete(`/api/vouchers/${childCash!.voucherId}`);
+    const deleted = await fixture.agent.delete(`/api/vouchers/${defined(childCash, "childCash").voucherId}`);
     expect(deleted.status, deleted.text).toBe(200);
     expect(deleted.body.message).toMatch(/intercompany cash transfer deleted/i);
     expect(await settlementMarkers(clientSaleId)).toHaveLength(0);
