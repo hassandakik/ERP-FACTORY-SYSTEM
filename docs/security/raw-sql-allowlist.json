@@ -13684,6 +13684,57 @@
         }
       ],
       "reason": "Runs the service's own literal SQL against temporary tables in a node:test database session; no HTTP request or external data reaches this text."
+    },
+    {
+      "id": "5f99b2f9ba9514f17f38",
+      "path": "server/services/factory/stockEntryHistoryHeaderSql.ts",
+      "kind": "indirect-query-text",
+      "context": "readStockEntryHistoryFacet",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "keys.date",
+          "source": "server/services/factory/stockEntryHistoryHeaderSql.ts groupKeyColumns.expressions.date: module constant COALESCE(fb.stock_entry_date, fb.created_at::date)::text",
+          "validation": "code-owned literal expression; no request value reaches it"
+        },
+        {
+          "expression": "keys.location",
+          "source": "server/services/factory/stockEntryHistoryHeaderSql.ts groupKeyColumns.expressions.location: module constant COALESCE(l.name, 'Unknown')",
+          "validation": "code-owned literal expression; no request value reaches it"
+        },
+        {
+          "expression": "keys.worker",
+          "source": "server/services/factory/stockEntryHistoryHeaderSql.ts groupKeyColumns.expressions.worker: module constant COALESCE(fw.full_name, fb.worker_name)",
+          "validation": "code-owned literal expression; no request value reaches it"
+        },
+        {
+          "expression": "keys.product",
+          "source": "server/services/factory/stockEntryHistoryHeaderSql.ts groupKeyColumns.expressions.product: module constant COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown')",
+          "validation": "code-owned literal expression; no request value reaches it"
+        },
+        {
+          "expression": "keys.article",
+          "source": "server/services/factory/stockEntryHistoryHeaderSql.ts groupKeyColumns.expressions.article: module constant COALESCE(fbp.article_code, fb.article_code)",
+          "validation": "code-owned literal expression; no request value reaches it"
+        },
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts companyParam = bind(companyId)",
+          "validation": "the route's bind() returns only `$${values.length}`; the session company id is pushed to values"
+        },
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts conditions: the reviewed toolbar conditions plus stockEntryHistoryHeaderWhere (columnHeaderWhere over groupKeyColumns)",
+          "validation": "toolbar conditions are literals around bind()-generated $n placeholders; columnHeaderWhere uses only contract-validated fields mapped to code-owned expressions, and every rule value goes through bind()"
+        },
+        {
+          "expression": "facetSql",
+          "source": "server/lib/columnHeaderSql.ts columnFacetSql over projectedColumns (h_date, h_location, h_worker, h_product, h_article)",
+          "validation": "the facet field is contract-validated and mapped to a fixed h_ column; the search text and offset are bound through bind()"
+        }
+      ],
+      "reason": "The facet list reads the toolbar-scoped bales of the session company with the same fixed joins as the history query. The text holds only code-owned group-key expressions, the route's $n-bound conditions and the columnFacetSql page; company, dates, ids, statuses, search, rule values, facet search and offset are all bound parameters."
     }
   ]
 }
