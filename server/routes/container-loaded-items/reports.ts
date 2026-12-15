@@ -72,7 +72,7 @@ function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: R
         ]);
         const aliasConflicts = allAliasConflicts.filter((c) => relevantRawCodes.has(c.aliasCode.trim().toLowerCase()));
 
-        const destinationCodes = await readVerificationDestinationCodes(containerId, companyId, proforma.destinationCompanyId);
+        const destinationCodes = await readVerificationDestinationCodes(containerId, companyId, proforma.destinationCompanyId, loadedItems);
         const comparison = compareProformaToLoaded({ proformaLines, loadedItems, aliasMap, stockItemNames, destinationCodes });
 
         res.json({
