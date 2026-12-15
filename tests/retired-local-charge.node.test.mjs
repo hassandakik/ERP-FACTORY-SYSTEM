@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { removeRetiredLocalChargeSql, visibleDaybookChargeSql } from "../server/services/intercompany/retiredLocalChargeDaybook.ts";
+import { recordReversedChargeRemovalsSql, visibleVoucherChargeSql, removeRetiredLocalChargeSql, visibleDaybookChargeSql } from "../server/services/intercompany/retiredLocalChargeDaybook.ts";
 
 test("only the exact, permanently retired local payment leaves Daybook", {
   skip: !process.env.DATABASE_URL && !process.env.TEST_PGLITE,
@@ -34,14 +34,26 @@ test("only the exact, permanently retired local payment leaves Daybook", {
     await db.query(`INSERT INTO intercompany_audit_events(event_key,relationship_id,event_type,payload)
       VALUES ('ic-linked-receipt-reversed:20',9,'intercompany-linked-receipt-reversed',
         '{"mode":"periodic-same-day-void","retiredVoucherIds":[1,2]}')`);
+    const visible = async () => (await db.query(
+      "SELECT id FROM pg_temp.vouchers WHERE " + temp(visibleVoucherChargeSql) + " ORDER BY id"
+    )).rows.map(row => row.id);
+    assert.deepEqual(await visible(), [3,4,5], "earlier reversal without manual deletion");
     assert.equal(await remove(2, 8), 0);
     assert.equal(await remove(3), 0, "posted replacement");
     assert.equal(await remove(4), 0, "different receipt generation");
     assert.equal(await remove(5), 0, "unrelated intercompany payment");
+    await db.query("BEGIN");
     assert.equal(await remove(2), 1);
+    await db.query("ROLLBACK");
+    const automatic = async company => (await db.query(temp(recordReversedChargeRemovalsSql) +
+      "1 AND v.company_id = $1 ON CONFLICT (event_key) DO NOTHING RETURNING id", [company])).rows.length;
+    assert.equal(await automatic(8), 0);
+    assert.equal(await automatic(7), 2);
+    assert.equal(await automatic(7), 0);
+    assert.deepEqual(await visible(), [3,4,5], "posted replacement and temporary hold survive");
     assert.equal(await remove(2), 0, "no duplicate removal");
     const result = await db.query("SELECT v.id FROM pg_temp.vouchers v WHERE " + temp(visibleDaybookChargeSql) + " ORDER BY v.id");
-    assert.deepEqual(result.rows.map(row => row.id), [1,3,4,5]);
+    assert.deepEqual(result.rows.map(row => row.id), [3,4,5]);
     assert.equal((await db.query("SELECT id FROM pg_temp.vouchers WHERE deleted_at IS NULL")).rows.length, 5);
   } finally {
     if (embedded) await db.close();

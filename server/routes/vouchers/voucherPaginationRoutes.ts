@@ -1,3 +1,4 @@
+import { visibleVoucherChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
@@ -83,6 +84,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
       const conditions: (SQL | undefined)[] = [
         eq(vouchers.companyId, companyId),
         isNull(vouchers.deletedAt),
+        sql.raw(visibleVoucherChargeSql),
         sql`${vouchers.voucherDate} >= ${startDate}`,
         sql`${vouchers.voucherDate} <= ${endDate}`,
         sql`${vouchers.voucherNumber} NOT LIKE 'SP-OTW-REV-%'`,
