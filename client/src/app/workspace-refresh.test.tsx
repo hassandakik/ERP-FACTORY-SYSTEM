@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocation } from "wouter";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
@@ -83,7 +83,9 @@ beforeEach(() => {
   amount = 500;
   activateCompanyCacheScope(7);
   history.replaceState({}, "", "/ledger");
-  client = new QueryClient({ defaultOptions: { queries: { refetchOnMount: false, retry: false } } });
+  client = new QueryClient({
+    defaultOptions: { queries: { refetchOnMount: false, refetchOnReconnect: false, retry: false } },
+  });
   client.setQueryData([API.accounts.ledger.path, 11], "cached");
 });
 
@@ -112,6 +114,30 @@ describe("returning to a changed workspace", () => {
     expect(total).toHaveBeenCalledTimes(2);
     expect(catalog).toHaveBeenCalledTimes(1);
     expect(disabled).not.toHaveBeenCalled();
+  });
+
+  it("keeps cached ledger rows offline and reconciles the edit once on reconnect", async () => {
+    const table = await edit();
+    onlineManager.setOnline(false);
+    try {
+      notifyWorkspaceWrite(client, "PATCH", `${API.vouchers.root.path}/42`, new Response(null, { status: 204 }));
+      await back();
+      expect(screen.getByText("Voucher 42 = 500")).toBeTruthy();
+      expect(screen.getByText("Balance 520")).toBeTruthy();
+      expect(rows).toHaveBeenCalledTimes(1);
+      expect(total).toHaveBeenCalledTimes(1);
+      act(() => onlineManager.setOnline(true));
+      await screen.findByText("Voucher 42 = 700");
+      await screen.findByText("Balance 720");
+      expect(rows).toHaveBeenCalledTimes(2);
+      expect(total).toHaveBeenCalledTimes(2);
+      expect(catalog).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("table")).toBe(table);
+      expect([table.scrollTop, table.scrollLeft]).toEqual([320, 81]);
+      expect(screen.getByDisplayValue("invoice")).toBeTruthy();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("handles a successful voucher edit before any realtime echo", async () => {

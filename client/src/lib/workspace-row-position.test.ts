@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { followRestoredRows } from "./workspace-scroll-snapshot";
+import { captureWorkspaceScroll, restoreWorkspaceScroll, followRestoredRows } from "./workspace-scroll-snapshot";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -33,4 +33,23 @@ it("anchors the returned row until the first user input and never resets horizon
   } finally {
     stop?.();
   }
+});
+
+it.each([281, -281])("restores independent horizontal regions at %i after remount", (left) => {
+  const main = document.createElement("main");
+  function mount() {
+    const strip = document.createElement("div");
+    strip.dataset.horizontalScrollRegion = "true";
+    strip.setAttribute("aria-label", "Periods");
+    strip.dir = left < 0 ? "rtl" : "ltr";
+    Object.defineProperties(strip, { clientHeight: { value: 32 }, clientWidth: { value: 390 } });
+    vi.spyOn(strip, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    main.replaceChildren(strip);
+    return strip;
+  }
+  mount().scrollLeft = left;
+  const saved = captureWorkspaceScroll(main);
+  const replacement = mount();
+  expect(restoreWorkspaceScroll(main, saved)).toBe(true);
+  expect(replacement.scrollLeft).toBe(left);
 });

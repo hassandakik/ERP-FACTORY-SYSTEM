@@ -5,7 +5,8 @@ export type ScrollRegionSnapshot = {
   anchor?: { key: string; offset: number };
 };
 
-const REGION_SELECTOR = "[data-history-scroll-region], [data-table-scroll-region], [data-testid$='-scroll-region']";
+const REGION_SELECTOR =
+  "[data-history-scroll-region], [data-table-scroll-region], [data-horizontal-scroll-region], [data-testid$='-scroll-region']";
 const ROW_SELECTOR = "[data-history-row], [data-row-id], [data-testid^='row-']";
 
 function rowKey(row: Element): string | null {
