@@ -70,6 +70,7 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly FactoryOnlineOnlyRoute[] = Obj
   online("DELETE", "/api/factory/customer-logos/:id", WHY.R4),
   online("PATCH", "/api/factory/customer-logos/:id", WHY.R4),
   online("POST", "/api/factory/customer-orders/:id/bales/bulk-import", WHY.R3),
+  online("POST", "/api/factory/customer-orders/:id/ignore-proforma", "Container-specific authorization is issued by the online server."),
   online("POST", "/api/factory/customer-orders/:id/container-extra-items/import", WHY.R3),
   online("POST", "/api/factory/employees/:id/recalculate-balance", WHY.R2),
   online("POST", "/api/factory/employees/recalculate-balances", WHY.R2),
