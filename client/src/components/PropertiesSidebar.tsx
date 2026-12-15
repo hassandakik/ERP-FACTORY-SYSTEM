@@ -55,7 +55,9 @@ export const PROPERTIES_NAV_SECTIONS: NavSection[] = [
   {
     label: "Accounting",
     color: NAV_COLOR.accounting,
-    items: [{ title: "Accounts", url: "/properties/accounts", icon: Landmark }],
+    items: [
+      { title: "Accounts", url: "/properties/accounts", icon: Landmark },
+    ],
   },
   {
     label: "Accounting Tools",
@@ -98,6 +100,7 @@ export const PROPERTIES_PINNED_DEFAULTS: NavItem[] = [
   { title: "Tracking", url: "/properties/tracking", icon: Ship },
   { title: "Dashboard", url: "/properties/dashboard", icon: LayoutDashboard },
   { title: "Agent Ledger", url: "/properties/agents", icon: UserRound },
+  { title: "Global Ledger", url: "/properties/global-ledger", icon: UserRound },
   { title: "Daybook", url: "/properties/daybook", icon: Book },
   { title: "Vouchers", url: "/properties/vouchers", icon: Receipt },
 ];

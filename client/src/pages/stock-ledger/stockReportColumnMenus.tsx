@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
-import { defineLoadedTableColumns, useLoadedTableColumnMenus, type ControlledLoadedColumnRules } from "@/hooks/useLoadedTableColumnMenus";
+import {
+  defineLoadedTableColumns,
+  useLoadedTableColumnMenus,
+  type ControlledLoadedColumnRules,
+} from "@/hooks/useLoadedTableColumnMenus";
 import { excelHeaderValue } from "@/components/ui/data-table-excel-model";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 
@@ -26,12 +30,16 @@ export function useStockReportColumnMenus<Row>(
   const fields = definitions.map((field) => field.id);
   const labels = Object.fromEntries(definitions.map((field) => [field.id, field.label]));
   const kinds = Object.fromEntries(definitions.map((field) => [field.id, field.kind]));
-  const values = Object.fromEntries(definitions.map((field) => [
-    field.id, (row: Row) => excelHeaderValue(field.value(row) ?? null),
-  ]));
+  const values = Object.fromEntries(
+    definitions.map((field) => [field.id, (row: Row) => excelHeaderValue(field.value(row) ?? null)])
+  );
   const scope = JSON.stringify([company?.id, company?.role, reportScope, fields]);
   const columns = defineLoadedTableColumns<Row, string>(fields, labels, kinds, values, true);
-  return { ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix, onChange, controlled), fields, total: rows.length };
+  return {
+    ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix, onChange, controlled),
+    fields,
+    total: rows.length,
+  };
 }
 
 type MenuControls = {
@@ -45,8 +53,14 @@ type MenuControls = {
 
 /** Keep reset available even when no data rows match. Fixed totals/exports are deliberately separate. */
 export function StockReportColumnControls({
-  menus, allSurfaces = false, note = "Table filters only; original report totals and exports are unchanged.",
-}: { menus: MenuControls; allSurfaces?: boolean; note?: string }) {
+  menus,
+  allSurfaces = false,
+  note = "Table filters only; original report totals and exports are unchanged.",
+}: {
+  menus: MenuControls;
+  allSurfaces?: boolean;
+  note?: string;
+}) {
   return (
     <div className="space-y-1 border-b px-2 py-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -58,8 +72,14 @@ export function StockReportColumnControls({
         </Button>
         {menus.active && note && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
-      <div className={allSurfaces ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 md:hidden phone-land:flex"} aria-label="Column filters">
-        {menus.fields.map((field) => <div key={field}>{menus.render(field, allSurfaces ? "desktop" : "mobile")}</div>)}
+      <div
+        className={allSurfaces ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 md:hidden phone-land:flex"}
+        aria-label="Column filters"
+        data-column-filter-strip=""
+      >
+        {menus.fields.map((field) => (
+          <div key={field}>{menus.render(field, allSurfaces ? "desktop" : "mobile")}</div>
+        ))}
       </div>
     </div>
   );

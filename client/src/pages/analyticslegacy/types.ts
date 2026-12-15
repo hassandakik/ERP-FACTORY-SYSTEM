@@ -30,6 +30,10 @@ export interface LocationSales {
   totalSales: number;
   totalTransactions: number;
   totalQuantity: number;
+  nativeSales?: Partial<Record<"ZMW" | "CFA", { amount: string; usdCovered: string }>>;
+  /** Frequency of uncovered USD transaction totals per target currency. */
+  usdSales?: Record<"ZMW" | "CFA", Record<string, number>>;
+  unresolvedLocalSales?: Partial<Record<"ZMW" | "CFA", number>>;
 }
 
 export interface FactorySalesByCustomer {
@@ -127,6 +131,9 @@ export interface POSTransaction {
   customerName: string | null;
   cashAccountName: string | null;
   paymentAccountName?: string | null;
+  currency?: string | null;
+  exchangeRate?: string | null;
+  nativeZmwTotal?: string | number | null;
   totalAmount: number;
   totalQuantity: number;
   itemCount: number;

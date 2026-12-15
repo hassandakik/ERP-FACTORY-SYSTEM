@@ -2,10 +2,10 @@
 import { offlineError } from "./offline/offlineError";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
-import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
+import { OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
+import { submitOfflinePosCash } from "./offline/submitOfflinePosCash";
 import { coldStartReadOnlyActive } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
@@ -55,14 +55,7 @@ export async function apiRequest(
     url === OFFLINE_POS_SALE_ROUTE &&
     isKnownOffline()
   ) {
-    if (
-      !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
-      !isOfflinePosCashInput(data, getAppDate())
-    ) {
-      throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
-    }
-    const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
-    return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
+    return submitOfflinePosCash(queryClient.getQueryData<{ role?: string }>([API.auth.me.path]), method, url, data);
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);

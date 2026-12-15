@@ -1,5 +1,5 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpContainerDetailView.tsx
-import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -16,6 +16,7 @@ export function SpContainerDetailCostSummary({
   chargesTotal: number;
   totalQty: number;
 }) {
+  const fmt2 = useDisplayUsdFormatter();
   return (
     <div className="rounded-lg border bg-card p-4 space-y-2 text-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Summary</p>

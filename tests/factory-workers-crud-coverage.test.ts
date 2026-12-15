@@ -15,6 +15,11 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
+// Writes honour X-Client-Date only within a day of the server's date
+// (getTrustedClientDate), so the contract end is stamped with yesterday.
+const today = new Date().toISOString().slice(0, 10);
+const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
 const worker = (
   w: FactoryWorld,
   fields: { name?: string; active?: boolean; code?: string | null; end?: string | null } = {}
@@ -168,10 +173,10 @@ describe("factory worker update", () => {
       const recorded = await recordedAttendance(w, id, ["2026-06-10", "2026-06-12"]);
       const off = await w.agent
         .patch(`/api/factory/workers/${id}`)
-        .set("X-Client-Date", "2026-06-10")
+        .set("X-Client-Date", yesterday)
         .send({ fullName: "Crud Worker", active: false, baseSalary: "", transportAllowance: "" });
       expect(off.status).toBe(200);
-      expect(await row(w, id)).toMatchObject({ active: false, end_date: "2026-06-10" });
+      expect(await row(w, id)).toMatchObject({ active: false, end_date: yesterday });
       expect(await attendance(w, id)).toEqual(recorded);
 
       const rename = await w.agent.patch(`/api/factory/workers/${id}`).send({
@@ -183,7 +188,7 @@ describe("factory worker update", () => {
         dateOfBirth: "1990-01-01",
       });
       expect(rename.status).toBe(200);
-      expect(await row(w, id)).toMatchObject({ full_name: "Renamed", end_date: "2026-06-10" });
+      expect(await row(w, id)).toMatchObject({ full_name: "Renamed", end_date: yesterday });
 
       const on = await w.agent.patch(`/api/factory/workers/${id}`).send({ active: true });
       expect(on.status).toBe(200);
@@ -215,18 +220,15 @@ describe("factory worker contract end and reactivation", () => {
       const recorded = await recordedAttendance(w, id, ["2026-07-01", "2026-07-03"]);
       const ended = await w.agent
         .post(`/api/factory/workers/${id}/end-contract`)
-        .set("X-Client-Date", "2026-07-01")
+        .set("X-Client-Date", yesterday)
         .send({});
       expect(ended.status).toBe(200);
-      expect(await row(w, id)).toMatchObject({ active: false, end_date: "2026-07-01" });
+      expect(await row(w, id)).toMatchObject({ active: false, end_date: yesterday });
       expect(await attendance(w, id)).toEqual(recorded);
       const again = await w.agent.post(`/api/factory/workers/${id}/end-contract`).send({});
       expect(again.status).toBe(200);
 
-      const back = await w.agent
-        .post(`/api/factory/workers/${id}/reactivate`)
-        .set("X-Client-Date", "2026-07-05")
-        .send({});
+      const back = await w.agent.post(`/api/factory/workers/${id}/reactivate`).set("X-Client-Date", today).send({});
       expect(back.status).toBe(200);
       expect(await row(w, id)).toMatchObject({ active: true, end_date: null });
       // No auto-absent backfill for the inactive interval (see header).

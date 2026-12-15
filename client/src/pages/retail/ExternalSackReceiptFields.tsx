@@ -27,7 +27,7 @@ function validAmount(value: string) {
 }
 
 function externalDraftReady(fields: DraftFields) {
-  const required = [fields.supplier, fields.location, fields.reference, fields.invoice, fields.date];
+  const required = [fields.supplier, fields.location, fields.reference, fields.invoice, fields.date, fields.baleType];
   if (!required.every((value) => value.trim()) || !validAmount(fields.cost)) return false;
   return fields.currency === "USD" || (validAmount(fields.rate) && /[1-9]/.test(fields.rate));
 }
@@ -69,12 +69,13 @@ export function useExternalSackDraft() {
 type Props = {
   form: ReturnType<typeof useExternalSackDraft>;
   disabled: boolean;
+  invoiceMode?: boolean;
   suppliers: SupplierOption[];
   locations: Location[];
 };
 
 const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
-export function ExternalSackReceiptFields({ form, disabled, suppliers, locations }: Props) {
+export function ExternalSackReceiptFields({ form, disabled, suppliers, locations, invoiceMode }: Props) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   const { fields, set } = form;
@@ -109,9 +110,10 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
             ))}
         </select>
       </label>
+      {!invoiceMode && (<>
       <label className="text-sm">
-        {t("retail.externalSackReceiptFields.sackReference")}
-        <Input maxLength={100} {...bind("reference")} />
+        Sack barcode / reference
+        <Input maxLength={100} required placeholder="Scan or enter a unique physical sack barcode" {...bind("reference")} />
       </label>
       <label className="text-sm">
         {t("retail.externalSackReceiptFields.supplierInvoiceReference")}
@@ -122,8 +124,8 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         <Input type="date" {...bind("date")} />
       </label>
       <label className="text-sm">
-        {t("retail.externalSackReceiptFields.baleTypeOptional")}
-        <Input maxLength={240} {...bind("baleType")} />
+        Sack item name
+        <Input maxLength={240} required placeholder="Name of the sack or bale" {...bind("baleType")} />
       </label>
       <label className="text-sm">
         {t("retail.externalSackReceiptFields.articleCodeOptional")}
@@ -149,6 +151,7 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
           <Input inputMode="decimal" {...bind("rate")} />
         </label>
       )}
+      </>)}
     </div>
   );
 }

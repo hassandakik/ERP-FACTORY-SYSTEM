@@ -29,7 +29,7 @@ async function keepOnly(page: ReturnType<typeof openCustomers>, testId: string, 
   const picker = await screen.findByRole("dialog", { name: dialogName });
   await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(picker).getByRole("checkbox", { name: value }));
-  await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 }
 
 describe("POS customers", () => {

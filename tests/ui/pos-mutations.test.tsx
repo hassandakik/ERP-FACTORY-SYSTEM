@@ -79,6 +79,7 @@ const SALE = {
 function setters() {
   return {
     onSaved: vi.fn(),
+    onQueued: vi.fn(),
     setCurrentDraftId: vi.fn(),
     setLastAutosaved: vi.fn(),
     toast: vi.fn(),
@@ -177,6 +178,37 @@ describe("saving a sale", () => {
     expect(savedSale(spies).whatsAppTarget).toEqual({ voucherId: 900, locationId: 12 });
   });
 
+  it("names the server's location as the WhatsApp target when the sale has no active location", async () => {
+    harness.apiRequest.mockResolvedValue(
+      json({ voucher: { id: 901, voucherNumber: "SALE-901" }, location: { id: 15, whatsappGroupChatId: "group-2" } })
+    );
+    const { result, spies } = renderPos({ activeLocation: null as never });
+    await act(async () => {
+      await result.current.saveMutation.mutate(SALE as never);
+    });
+
+    expect(savedSale(spies).whatsAppTarget).toEqual({ voucherId: 901, locationId: 15 });
+  });
+
+  it("announces a closed-period correction instead of an ordinary save", async () => {
+    harness.apiRequest.mockResolvedValue(
+      json({ closedPeriodCorrection: true, message: "Correction posted.", correctionAmount: "5.00" })
+    );
+    const onCorrectionSaved = vi.fn();
+    const { result, spies } = renderPos({ editVoucherId: "77", onCorrectionSaved });
+    await act(async () => {
+      await result.current.saveMutation.mutate(SALE as never);
+    });
+
+    expect(spies.toast).toHaveBeenCalledWith({
+      title: "Closed-period correction saved",
+      description: "Correction posted. Difference: USD 5.00",
+    });
+    expect(onCorrectionSaved).toHaveBeenCalledTimes(1);
+    expect(spies.onSaved).not.toHaveBeenCalled();
+    expect(titles(spies.toast)).not.toContain("Sale Updated");
+  });
+
   it("edits through the voucher sales editor, keeping the original payment for a POS user", async () => {
     const { result, spies } = renderPos({ editVoucherId: "77", posUser: { id: "u" } as never });
     await act(async () => {
@@ -213,6 +245,14 @@ describe("saving a sale", () => {
 
     expect(spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Save failed", description: "Failed to update sale", variant: "destructive" })
+    );
+
+    const created = renderPos();
+    await act(async () => {
+      await created.result.current.saveMutation.mutate(SALE as never);
+    });
+    expect(created.spies.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Save failed", description: "Failed to save sale" })
     );
   });
 });
@@ -354,6 +394,19 @@ describe("Supplier Partner and Golden Coast sales", () => {
     expect(spies.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Save failed", description: message }));
   });
 
+  it("clears the accepted cart when the sale is queued offline, without a failure toast", async () => {
+    harness.apiRequest.mockRejectedValue(Object.assign(new Error("queued"), { name: "OfflineQueued" }));
+    const { result, spies, clientSaleIdRef } = renderPos();
+    await act(async () => {
+      await result.current.saveMutation.mutate(SALE as never);
+    });
+
+    expect(clientSaleIdRef.current).toBe("fresh-uuid");
+    expect(spies.onQueued).toHaveBeenCalledTimes(1);
+    expect(spies.onSaved).not.toHaveBeenCalled();
+    expect(spies.toast).not.toHaveBeenCalled();
+  });
+
   it("renews the sale request when Golden Coast reports a changed request, and asks to save again", async () => {
     harness.apiRequest.mockRejectedValue(
       Object.assign(new Error("conflict"), { code: "POSTING_IDEMPOTENCY_CONFLICT" })
@@ -398,6 +451,23 @@ describe("drafts", () => {
       { id: 6, qty: 1, rate: 25 },
     ]);
     expect(titles(spies.toast)).toEqual(["Draft Saved"]);
+  });
+
+  it("saves the original Kwacha denomination and ngwee-rounded line amounts", async () => {
+    harness.apiRequest.mockResolvedValue(json({ id: 62, currencyCode: "ZMW", exchangeRate: "20.8000000000" }));
+    const { result, lastSavedFingerprintRef } = renderPos({
+      draftCurrency: { activeCurrency: "ZMW", exchangeRate: 20.8 },
+      rows: [{ stockItemId: 5, quantity: 0.5, rate: 0.03, rateUSD: 0.03 / 20.8, amount: 0.02 }] as never[],
+    });
+    await act(async () => {
+      await result.current.saveDraftMutation.mutate(undefined as never);
+    });
+    expect(lastRequest()![2]).toMatchObject({
+      currencyCode: "ZMW",
+      exchangeRate: "20.8000000000",
+      items: [{ stockItemId: 5, quantity: "0.5", rate: "0.030000", amount: "0.02" }],
+    });
+    expect(JSON.parse(lastSavedFingerprintRef.current).currencyCode).toBe("ZMW");
   });
 
   it("updates the open draft, recording a credit sale against its customer", async () => {

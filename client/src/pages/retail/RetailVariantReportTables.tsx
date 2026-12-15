@@ -1,15 +1,25 @@
 import { DataTable } from "@/components/ui/data-table";
 import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
 import { money } from "./retailInventoryTypes";
 import type { ReportKind, StockRow, SalesRow } from "./RetailVariantReportsParts";
-import { salesVariantColumns, stockVariantColumns, useVariantReportColumnRules } from "./RetailVariantReportColumnRules";
+import {
+  salesVariantColumns,
+  stockVariantColumns,
+  useVariantReportColumnRules,
+} from "./RetailVariantReportColumnRules";
 
 export function VariantReportRows({
-  kind, scope, isLoading, isError, stockRows, salesRows,
+  kind,
+  scope,
+  isLoading,
+  isError,
+  stockRows,
+  salesRows,
 }: {
   kind: ReportKind;
   scope: string;
@@ -24,13 +34,23 @@ export function VariantReportRows({
       {isLoading ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.loadingReport")}</p>
       ) : isError ? (
-        <p role="alert" className="text-sm text-destructive">Could not load the variant report.</p>
+        <p role="alert" className="text-sm text-destructive">
+          Could not load the variant report.
+        </p>
       ) : !stockRows.length && !salesRows.length ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>
       ) : kind === "stock" ? (
-        <StockReportTable key={String(stockRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)} scope={scope} rows={stockRows} />
+        <StockReportTable
+          key={String(stockRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)}
+          scope={scope}
+          rows={stockRows}
+        />
       ) : (
-        <SalesReportTable key={String(salesRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)} scope={scope} rows={salesRows} />
+        <SalesReportTable
+          key={String(salesRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)}
+          scope={scope}
+          rows={salesRows}
+        />
       )}
     </CardContent>
   );
@@ -49,10 +69,29 @@ function SalesReportTable({ rows, scope }: { rows: SalesRow[]; scope: string }) 
           { id: "style", label: "Style", header: rules.header("style"), value: (row) => row.style },
           { id: "color", label: "Color", header: rules.header("color"), value: (row) => row.color },
           { id: "size", label: "Size", header: rules.header("size"), value: (row) => row.size },
-          { id: "barcode", label: "Barcode", header: rules.header("barcode"), className: "font-mono text-xs", value: (row) => row.barcode },
+          {
+            id: "barcode",
+            label: "Barcode",
+            header: rules.header("barcode"),
+            className: "font-mono text-xs",
+            value: (row) => row.barcode,
+          },
           { id: "sold", label: "Sold", header: rules.header("sold"), numeric: true, value: (row) => row.soldQuantity },
-          { id: "returned", label: "Returned", header: rules.header("returned"), numeric: true, value: (row) => row.returnedQuantity },
-          { id: "net", label: "Net", header: rules.header("net"), numeric: true, className: "font-semibold", value: (row) => row.netQuantity },
+          {
+            id: "returned",
+            label: "Returned",
+            header: rules.header("returned"),
+            numeric: true,
+            value: (row) => row.returnedQuantity,
+          },
+          {
+            id: "net",
+            label: "Net",
+            header: rules.header("net"),
+            numeric: true,
+            className: "font-semibold",
+            value: (row) => row.netQuantity,
+          },
           { id: "revenue", header: "Net revenue", numeric: true, cell: (row) => money(row.netRevenue) },
           { id: "profit", header: "Profit", numeric: true, cell: (row) => money(row.profit) },
         ]}
@@ -77,7 +116,13 @@ function StockReportTable({ rows, scope }: { rows: StockRow[]; scope: string }) 
           { id: "style", label: "Style", header: rules.header("style"), value: (row) => row.style },
           { id: "color", label: "Color", header: rules.header("color"), value: (row) => row.color },
           { id: "size", label: "Size", header: rules.header("size"), value: (row) => row.size },
-          { id: "barcode", label: "Barcode", header: rules.header("barcode"), className: "font-mono text-xs", value: (row) => row.barcode },
+          {
+            id: "barcode",
+            label: "Barcode",
+            header: rules.header("barcode"),
+            className: "font-mono text-xs",
+            value: (row) => row.barcode,
+          },
           { id: "sku", label: "SKU", header: rules.header("sku"), className: "text-xs", value: (row) => row.sku },
           {
             id: "quantity",
@@ -105,7 +150,7 @@ function StockReportTable({ rows, scope }: { rows: StockRow[]; scope: string }) 
             label: "Last sale",
             header: rules.header("lastSale"),
             className: "text-xs",
-            cell: (row) => (row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"),
+            cell: (row) => (row.lastSaleAt ? formatDate(row.lastSaleAt) : "—"),
           },
         ]}
         rows={rules.rows}

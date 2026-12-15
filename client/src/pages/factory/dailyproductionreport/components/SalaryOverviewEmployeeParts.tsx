@@ -2,7 +2,7 @@
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
-import { fmtSalary } from "../utils";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 
 type MonthlySalarySummary = DailyProductionReportState["monthlySalarySummary"];
@@ -19,6 +19,7 @@ export function SalaryOverviewEmployeeTrigger({
   empPayrollOpen: DailyProductionReportState["empPayrollOpen"];
   setEmpPayrollOpen: DailyProductionReportState["setEmpPayrollOpen"];
 }) {
+  const fmtSalary = useDisplayUsdNumberFormatter();
   return (
     <CollapsibleTrigger asChild>
       <div
@@ -49,13 +50,13 @@ export function SalaryOverviewEmployeeTrigger({
           {ms && ms.daysInMonth > 0 && (
             <p className="text-sm font-semibold tabular-nums text-muted-foreground">
               {fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
-              <span className="text-xs font-normal opacity-60 ms-1">/day</span>
+              <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
             </p>
           )}
         </div>
         {ms && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {fmtSalary(ms.totalEmployeeMonthlySalary)} <span className="opacity-60">monthly total</span>
+            {fmtSalary(ms.totalEmployeeMonthlySalary)} <span className="text-muted-foreground">monthly total</span>
           </p>
         )}
       </div>
@@ -65,6 +66,7 @@ export function SalaryOverviewEmployeeTrigger({
 
 /** Per-employee expected and daily salary breakdown of the Employee Expected payroll card. */
 export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySummary }) {
+  const fmtSalary = useDisplayUsdNumberFormatter();
   return (
     <div className="border-t px-4 pb-3 pt-2 space-y-1">
       {ms?.employeeBreakdown && ms.employeeBreakdown.length > 0 ? (

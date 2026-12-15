@@ -2,7 +2,7 @@
 import { CreditCard, Building, Phone } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { fmt, fmtNum } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { FactoryWorkerAdvancesPanel } from "./FactoryWorkerAdvancesPanel";
 import { FactoryWorkerDocumentsBalesPanel } from "./FactoryWorkerDocumentsBalesPanel";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
@@ -25,6 +25,7 @@ export function FactoryWorkerDetailTabs({
   infoRow: (label: string, value: string | number | null | undefined, testId?: string) => React.ReactNode;
   worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="flex-1 min-w-0">
       {tabs.activeDetailTab ? (
@@ -158,7 +159,7 @@ export function FactoryWorkerDetailTabs({
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Total Paid</p>
                     <p className="text-xl font-bold text-success-soft-foreground" data-testid="stat-total-paid">
-                      ${fmtNum(model.totalPaid)}
+                      {fmt(model.totalPaid)}
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Salary only</p>
                   </CardContent>
@@ -166,11 +167,8 @@ export function FactoryWorkerDetailTabs({
                 <Card>
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Pending</p>
-                    <p
-                      className="text-xl font-bold text-warning-soft-foreground"
-                      data-testid="stat-total-pending"
-                    >
-                      ${fmtNum(model.totalPending)}
+                    <p className="text-xl font-bold text-warning-soft-foreground" data-testid="stat-total-pending">
+                      {fmt(model.totalPending)}
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Unpaid payrolls</p>
                   </CardContent>

@@ -1,6 +1,14 @@
-import { Boxes, Coins, MapPin } from "lucide-react";
+import { Boxes, Coins, MapPin, Pencil } from "lucide-react";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { apiRequest } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
-import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
@@ -13,6 +21,8 @@ export function RetailInventoryOverview({
   onLocation,
   loading,
   failed,
+  companyId,
+  canManageLocations = false,
 }: {
   overview?: RetailCatalogOverview;
   locations: Location[];
@@ -20,20 +30,86 @@ export function RetailInventoryOverview({
   onLocation: (id: string) => void;
   loading: boolean;
   failed: boolean;
+  companyId?: number;
+  canManageLocations?: boolean;
 }) {
-const { t } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
+  const formatDisplayUsd = useDisplayUsdFormatter();
 
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [editing, setEditing] = useState<Location | null>(null);
+  const [deleteMode, setDeleteMode] = useState(false);
+  const close = () => {
+    setEditing(null);
+    setDeleteMode(false);
+  };
+  const mutation = useMutation({
+    mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
+      if (!canManageLocations || !companyId) throw new Error("Location management is not permitted.");
+      const path = `${API.locations.list.path}/${action.location.id}`;
+      if ("remove" in action) await apiRequest("DELETE", path);
+      else await apiRequest("PATCH", path, { name: action.name });
+    },
+    onSuccess: (_, action) => {
+      const removed = "remove" in action;
+      if (removed && locationId === String(action.location.id)) onLocation("");
+      queryClient.setQueryData<Location[]>(["retail-locations", companyId], (previous) =>
+        previous?.flatMap((location) => {
+          if (location.id !== action.location.id) return [location];
+          return "remove" in action ? [] : [{ ...location, name: action.name }];
+        })
+      );
+      for (const key of [
+        [API.locations.list.path],
+        ["retail-locations", companyId],
+        ["retail-catalog-facets", companyId],
+        ["retail-catalog-navigation", companyId],
+        ["retail-products"],
+        ["retail-product"],
+        ["retail-pos-items"],
+        ["retail-transfer-options"],
+        ["retail-sack-location-options", companyId],
+        ["retail-sack-location-inventory", companyId],
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+      toast({ title: removed ? "Location deleted" : "Location renamed" });
+      close();
+    },
+    onError: (error: Error) => {
+      toast({ title: "Could not update location", description: error.message, variant: "destructive" });
+    },
+  });
   const metrics = [
-    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-warning-soft-foreground bg-warning-soft" },
-    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
+    {
+      label: "Stock units",
+      value: overview && units(overview.stockUnits),
+      icon: Boxes,
+      tone: "text-warning-soft-foreground bg-warning-soft",
+    },
+    {
+      label: "Inventory value (cost)",
+      value: overview && formatDisplayUsd(overview.inventoryValue, 2),
+      icon: Coins,
+      tone: "text-success-soft-foreground bg-success-soft",
+    },
   ];
   return (
     <section className="space-y-3" aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("retail.retailInventoryOverview.companyOverview")}</span>
-        <span className="text-xs text-muted-foreground">{t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("retail.retailInventoryOverview.companyOverview")}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}
+        </span>
       </div>
-      {failed && <p role="alert" className="text-sm text-destructive">{t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}</p>}
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {metrics.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
@@ -57,29 +133,58 @@ const { t } = useModuleTranslation(retailCatalog);
               location.id === 0 ? overview : overview?.locations.find((entry) => entry.locationId === location.id);
             const isActive = locationId === id;
             return (
-              <button
-                key={location.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => onLocation(id)}
-                className={cn(
-                  "min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
+              <div key={location.id} className="relative min-w-0">
+                <button
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => onLocation(id)}
+                  className={cn(
+                    "w-full min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    canManageLocations && location.id !== 0 && "pe-12",
+                    isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
+                  )}
+                >
+                  <span className="block truncate text-sm font-semibold">{location.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
+                  <span className="mt-2 block text-sm font-semibold tabular-nums">
+                    {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
+                  </span>
+                  <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
+                    {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}
+                  </span>
+                </button>
+                {canManageLocations && location.id !== 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute end-1 top-1 h-8 w-8"
+                    aria-label={`Manage location ${location.name} (${location.code})`}
+                    title="Rename or delete location"
+                    data-testid={`manage-retail-location-${location.id}`}
+                    onClick={() => {
+                      setEditing(location);
+                      setDeleteMode(false);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                 )}
-              >
-                <span className="block truncate text-sm font-semibold">{location.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
-                <span className="mt-2 block text-sm font-semibold tabular-nums">
-                  {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
-                </span>
-                <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
-                  {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>
       </div>
+      <RetailLocationManageDialog
+        editing={editing}
+        open={!!editing && canManageLocations}
+        deleteMode={deleteMode}
+        setDeleteMode={setDeleteMode}
+        pending={mutation.isPending}
+        onClose={close}
+        onRename={(name) => (editing ? mutation.mutateAsync({ location: editing, name }) : Promise.resolve())}
+        onDelete={() => (editing ? mutation.mutateAsync({ location: editing, remove: true }) : Promise.resolve())}
+      />
     </section>
   );
 }

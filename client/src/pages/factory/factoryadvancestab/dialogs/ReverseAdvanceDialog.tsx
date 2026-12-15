@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * ReverseAdvanceDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -17,7 +18,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 
 export function ReverseAdvanceDialog({
   reverseMutation,
@@ -28,6 +28,7 @@ export function ReverseAdvanceDialog({
   reverseTarget: AdvancesModel["reverseTarget"];
   setReverseTarget: AdvancesModel["setReverseTarget"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog open={!!reverseTarget} onOpenChange={(open) => !open && setReverseTarget(null)}>
       <DialogContent>

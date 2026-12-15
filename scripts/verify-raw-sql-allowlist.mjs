@@ -84,13 +84,17 @@ const summarize = (list) => {
 };
 
 if (args.includes("--inventory")) {
-  console.log(JSON.stringify({
+  const inventory = JSON.stringify({
     scannedFiles: files.length, perRoot, unknownExtensions: Object.fromEntries(unknownExtensions),
     found: findings.length, byKind: summarize(findings),
     autoVerified: findings.filter((f) => f.autoVerified).length,
     requiresReview: findings.filter((f) => !f.autoVerified).length,
     findings,
-  }, null, 2));
+  }, null, 2);
+  // Wait for piped stdout to flush; immediate exit can truncate large JSON inventories.
+  await new Promise((resolve, reject) => {
+    process.stdout.write(inventory + "\n", (error) => (error ? reject(error) : resolve()));
+  });
   process.exit(rootErrors.length ? 1 : 0);
 }
 

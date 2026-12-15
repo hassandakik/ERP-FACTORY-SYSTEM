@@ -145,11 +145,20 @@ describe("Wave H populated core-page behavior", () => {
   });
 
   it("combines OTW and in-hand inventory, promotes legacy name matches, and drills into a stock group", async () => {
+    // Cost columns appear only once the user's ERP cost-field grant has resolved (here: nothing hidden).
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).startsWith("/api/my-erp-pages")
+          ? jsonResponse({ fullAccess: true, pageKeys: [], hiddenErpCostFields: [] })
+          : jsonResponse([])
+      )
+    );
     renderWithProviders(<CombinedInventory />, {
       seedQueries: [
-        [["/api/containers"], [{ id: 7, status: "OTW" }]],
+        [["/api/containers", 1, "Admin"], [{ id: 7, status: "OTW" }]],
         [
-          ["/api/containers/7"],
+          ["/api/containers/7", 1, "Admin"],
           {
             pos: [
               {
@@ -176,10 +185,11 @@ describe("Wave H populated core-page behavior", () => {
           },
         ],
         [
-          ["/api/inventory", 1],
+          ["/api/inventory", 1, "Admin", "combined-preview"],
           {
             data: [
               {
+                inventoryId: 1,
                 stockItemId: 11,
                 stockItemName: "Alpha Bale",
                 stockItemCode: "A11",
@@ -190,6 +200,7 @@ describe("Wave H populated core-page behavior", () => {
                 stockGroupName: "Bales",
               },
               {
+                inventoryId: 2,
                 stockItemId: 12,
                 stockItemName: "Legacy Bale",
                 stockItemCode: "L12",
@@ -213,7 +224,7 @@ describe("Wave H populated core-page behavior", () => {
     expect(screen.getByTestId("stat-otw")).toHaveTextContent("6");
     expect(screen.getByTestId("stat-inhand")).toHaveTextContent("9");
     expect(screen.getByTestId("stat-total")).toHaveTextContent("15");
-    expect(screen.getByTestId("total-combined-value")).toHaveTextContent("$50.00");
+    expect(await screen.findByTestId("total-combined-value")).toHaveTextContent("$50.00");
 
     fireEvent.click(screen.getByTestId("row-group-3"));
     expect(await screen.findByTestId("button-back-to-groups")).toBeInTheDocument();
@@ -364,7 +375,15 @@ describe("Wave H populated core-page behavior", () => {
             voucherDescription: "Agent sale",
           },
         ];
-        return jsonResponse({ companyId: 1, snapshotToken: "agent-populated", offset: 0, total: rows.length, items: rows.map(row => ({ kind: "posted", row, memoIndex: null })), nextOffset: null, metadata: { opening: { balance: 25 }, postedCount: rows.length, memoCount: 0 } });
+        return jsonResponse({
+          companyId: 1,
+          snapshotToken: "agent-populated",
+          offset: 0,
+          total: rows.length,
+          items: rows.map((row) => ({ kind: "posted", row, memoIndex: null })),
+          nextOffset: null,
+          metadata: { opening: { balance: 25 }, postedCount: rows.length, memoCount: 0 },
+        });
       }
       return jsonResponse([]);
     });

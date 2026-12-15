@@ -2,7 +2,7 @@
  * Sessions are not written on every response, and static files never reach
  * the session middleware.
  */
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import express from "express";
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildSessionConfig } from "../server/startup/sessionMiddleware";
 import { SESSION_TOUCH_INTERVAL_MS, throttleSessionTouch } from "../server/startup/sessionTouchThrottle";
-import { serveProductionStaticAssets } from "../server/startup/staticServing";
+import { serveProductionStaticAssets, serveProductionClient } from "../server/startup/staticServing";
 
 const describeDatabase = process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -149,5 +149,32 @@ describe("static files are served before the session middleware", () => {
     expect(sessionCalls).toBe(0);
     expect((await request(app).get("/api/ping")).status).toBe(200);
     expect(sessionCalls).toBe(1);
+  });
+  it("serves database banners only, refusing leftover bundled files and retired previews", async () => {
+    const dist = mkdtempSync(path.join(tmpdir(), "label-banner-priority-"));
+    try {
+      mkdirSync(path.join(dist, "labels"));
+      writeFileSync(path.join(dist, "labels", "hmd-purple.jpg"), "old purple");
+      writeFileSync(path.join(dist, "labels", "hmd-green.jpg"), "default green");
+      mkdirSync(path.join(dist, "labels", "previews"));
+      writeFileSync(path.join(dist, "labels", "previews", "hmd-green-preview.webp"), "old preview");
+      const app = express();
+      serveProductionStaticAssets(app, dist);
+      app.get("/labels/hmd-:slug.jpg", (req, res, next) => {
+        if (req.params.slug !== "purple") return next();
+        res.type("image/jpeg").set("Cache-Control", "no-store").send(Buffer.from("uploaded purple"));
+      });
+      serveProductionClient(app, dist);
+      const uploaded = await request(app).get("/labels/hmd-purple.jpg?t=123&banner=v3");
+      expect(uploaded.status).toBe(200);
+      expect(uploaded.body.toString()).toBe("uploaded purple");
+      const fallback = await request(app).get("/labels/hmd-green.jpg?banner=v3");
+      expect(fallback.status).toBe(404);
+      expect((await request(app).get("/labels/previews/hmd-green-preview.webp")).status).toBe(404);
+      expect(fallback.headers["cache-control"]).toBe("no-store");
+      expect((await request(app).get("/labels/hmd-missing.jpg")).status).toBe(404);
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
   });
 });

@@ -1,36 +1,29 @@
 import { afterEach, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/featureFlags", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  OFFLINE_MODE_ENABLED: false,
-  OFFLINE_POS_CASH_ENABLED: true,
-}));
-
-const { capture } = vi.hoisted(() => ({
-  capture: vi.fn(async () => {
-    throw Object.assign(new Error("OFFLINE_SAVED_ON_DEVICE"), { name: "OfflineQueued" });
-  }),
-}));
-vi.mock("@/lib/offline/browserCapture", () => ({ captureOfflineWriteForSignedInUser: capture }));
-
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { submitOfflinePosCash } from "@/lib/offline/submitOfflinePosCash";
 import { setAppTimezone } from "@/lib/queryClientGetAppDate";
-import { setKnownOffline } from "@/lib/offline/connectivityState";
 
 afterEach(() => {
-  setKnownOffline(false);
   setAppTimezone(null);
-  queryClient.clear();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 it("does not clear an overnight cart by reporting a previous-day sale queued", async () => {
+  // The offline POS cash build flag comes from the environment; re-import the real flags with it set.
+  vi.stubEnv("VITE_OFFLINE_POS_CASH_ENABLED", "1");
+  vi.resetModules();
+  const featureFlags = await import("@/lib/featureFlags");
+  expect(featureFlags.OFFLINE_POS_CASH_ENABLED).toBe(true);
+  expect(featureFlags.OFFLINE_MODE_ENABLED).toBe(false);
+
   vi.useFakeTimers({ toFake: ["Date"] });
   // In Beirut it is already December 11 although UTC still says December 10.
   vi.setSystemTime(new Date("2026-12-10T22:01:00Z"));
   setAppTimezone("Asia/Beirut");
-  setKnownOffline(true);
-  queryClient.setQueryData(["/api/auth/me"], { id: "cashier", role: "POS" });
+  const user = { id: "cashier", role: "POS" };
+  const capture = vi.fn(async (): Promise<never> => {
+    throw Object.assign(new Error("OFFLINE_SAVED_ON_DEVICE"), { name: "OfflineQueued" });
+  });
   const input = {
     paymentAccountType: "cash",
     currency: "USD",
@@ -39,12 +32,15 @@ it("does not clear an overnight cart by reporting a previous-day sale queued", a
     paymentAccountId: 2,
     items: [{ stockItemId: 3, quantity: 1, rate: 25 }],
   };
-  await expect(apiRequest("POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-10" })).rejects.toMatchObject({
-    message: "OFFLINE_WRITE_NOT_AVAILABLE",
-  });
+  await expect(
+    submitOfflinePosCash(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-10" }, capture)
+  ).rejects.toMatchObject({ message: "OFFLINE_WRITE_NOT_AVAILABLE" });
   expect(capture).not.toHaveBeenCalled();
-  await expect(apiRequest("POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-11" })).rejects.toMatchObject({
-    name: "OfflineQueued",
+  await expect(
+    submitOfflinePosCash(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-11" }, capture)
+  ).rejects.toMatchObject({ name: "OfflineQueued" });
+  expect(capture).toHaveBeenCalledExactlyOnceWith(user, "POST", "/api/pos/sales", {
+    ...input,
+    voucherDate: "2026-12-11",
   });
-  expect(capture).toHaveBeenCalledTimes(1);
 });

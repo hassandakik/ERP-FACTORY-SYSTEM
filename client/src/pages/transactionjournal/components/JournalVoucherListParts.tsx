@@ -157,7 +157,7 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <VoucherTypeBadge type={v.voucherType} />
+                        <VoucherTypeBadge type={v.voucherType} label={v.isImportedPo ? "Import PO" : undefined} />
                         {v.optional && (
                           <Badge variant="outline" className="text-xs">
                             Optional

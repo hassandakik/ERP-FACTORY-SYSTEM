@@ -144,7 +144,7 @@ describe("Optional voucher drafts", () => {
     const filter = await screen.findByRole("dialog", { name: "Type column filter" });
     await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
     await page.user.click(within(filter).getByRole("checkbox", { name: "Payment" }));
-    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
     expect(screen.getByTestId("row-voucher-41")).toBeInTheDocument();
     expect(screen.queryByTestId("row-voucher-42")).toBeNull();

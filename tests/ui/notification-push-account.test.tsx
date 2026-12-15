@@ -141,7 +141,7 @@ describe("browser push account ownership", () => {
     deviceHashes = [endpointHash];
     const subscription = browserSubscription;
     const { rerender } = render(<AccountPage secondary={false} />, { wrapper });
-    await screen.findByRole("button", { name: "Disable", exact: true });
+    await screen.findByRole("button", { name: "Disable" });
     const rootAccount = getBrowserPushAccount();
 
     rerender(<AccountPage secondary={true} />);
@@ -150,7 +150,7 @@ describe("browser push account ownership", () => {
     rerender(<AccountPage secondary={false} />);
 
     expect(getBrowserPushAccount()).toBe(rootAccount);
-    expect(screen.getByRole("button", { name: "Disable", exact: true })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Disable" })).toBeEnabled();
     expect(browserSubscription).toBe(subscription);
   });
 
@@ -177,7 +177,7 @@ describe("browser push account ownership", () => {
         })
     );
     render(<AuthenticatedPushControl />, { wrapper });
-    const enable = await screen.findByRole("button", { name: "Enable", exact: true });
+    const enable = await screen.findByRole("button", { name: "Enable" });
     await waitFor(() => expect(enable).toBeEnabled());
     act(() => enable.click());
     await waitFor(() => expect(permissionPrompt).toHaveBeenCalledTimes(1));
@@ -187,11 +187,11 @@ describe("browser push account ownership", () => {
     browserSubscription = nextSubscription;
     deviceHashes = [createHash("sha256").update(nextEndpoint).digest("hex")];
     act(() => signIn("user-b"));
-    await screen.findByRole("button", { name: "Disable", exact: true });
+    await screen.findByRole("button", { name: "Disable" });
     await act(async () => {
       grant!("granted");
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Disable", exact: true })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Disable" })).toBeEnabled());
 
     expect(browserSubscription).toBe(nextSubscription);
     expect(subscribe).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ describe("browser push account ownership", () => {
     browserSubscription = nextSubscription;
     deviceHashes = [createHash("sha256").update(nextEndpoint).digest("hex")];
     act(() => signIn("user-b"));
-    await screen.findByRole("button", { name: "Disable", exact: true });
+    await screen.findByRole("button", { name: "Disable" });
     const readsBefore = network.mock.calls.filter(([url]) => url === "/api/notifications/push/devices").length;
 
     await act(async () => {
@@ -233,10 +233,10 @@ describe("browser push account ownership", () => {
   it("pins every ownership check and registration to the account that initiated it", async () => {
     browserSubscription = null;
     render(<AuthenticatedPushControl />, { wrapper });
-    const enable = await screen.findByRole("button", { name: "Enable", exact: true });
+    const enable = await screen.findByRole("button", { name: "Enable" });
     await waitFor(() => expect(enable).toBeEnabled());
     await act(async () => enable.click());
-    await screen.findByRole("button", { name: "Disable", exact: true });
+    await screen.findByRole("button", { name: "Disable" });
 
     const operations = network.mock.calls.filter(([url]) =>
       [
@@ -330,7 +330,7 @@ describe("browser push account ownership", () => {
   it("shows Enable after another device revoked this browser on the server", async () => {
     render(<AuthenticatedPushControl />, { wrapper });
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Enable", exact: true })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enable" })).toBeEnabled());
     expect(browserSubscription).toBeNull();
     expect(permissionPrompt).not.toHaveBeenCalled();
   });
@@ -339,7 +339,7 @@ describe("browser push account ownership", () => {
     deviceHashes = [endpointHash];
     render(<AuthenticatedPushControl />, { wrapper });
 
-    expect(await screen.findByRole("button", { name: "Disable", exact: true })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Disable" })).toBeEnabled();
     expect(browserSubscription).not.toBeNull();
     expect(permissionPrompt).not.toHaveBeenCalled();
   });
@@ -348,7 +348,7 @@ describe("browser push account ownership", () => {
     browserSubscription = null;
     subscribeResponse = 503;
     render(<AuthenticatedPushControl />, { wrapper });
-    const enable = await screen.findByRole("button", { name: "Enable", exact: true });
+    const enable = await screen.findByRole("button", { name: "Enable" });
     await waitFor(() => expect(enable).toBeEnabled());
 
     await act(async () => enable.click());

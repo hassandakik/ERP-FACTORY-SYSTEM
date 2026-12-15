@@ -60,14 +60,15 @@ export function stockRow(overrides: Partial<InventoryItem> & Pick<InventoryItem,
  * Fruit: Apple 10 × 2.50 + Banana 4 × 1.25 = 14 BL worth $30 (avg 2.14), plus a zero-stock Pear.
  * Clothes: Coat −2 × 30 = −2 BL worth −$60 (negative stock lowers the value).
  */
-export const APPLE = stockRow({ stockItemId: 11, stockItemName: "Apple", quantity: "10", averageRate: "2.5" });
-export const BANANA = stockRow({ stockItemId: 12, stockItemName: "Banana", quantity: "4", averageRate: "1.25" });
+export const APPLE = stockRow({ stockItemId: 11, stockItemName: "Apple", quantity: "10", averageRate: "2.5", totalValue: "25.00" });
+export const BANANA = stockRow({ stockItemId: 12, stockItemName: "Banana", quantity: "4", averageRate: "1.25", totalValue: "5.00" });
 export const PEAR = stockRow({ stockItemId: 13, stockItemName: "Pear", quantity: "0", averageRate: "3" });
 export const COAT = stockRow({
   stockItemId: 21,
   stockItemName: "Coat",
   quantity: "-2",
   averageRate: "30",
+  totalValue: "-60.00",
   stockGroupId: 2,
   stockGroupName: "Clothes",
   stockGroupCode: "CL",

@@ -21,6 +21,7 @@ const connectivity = vi.hoisted(() => ({
 vi.mock("@/lib/featureFlags", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/featureFlags")>()),
   OFFLINE_MODE_ENABLED: true,
+  SHOW_BROWSER_OFFLINE_CONTROLS: true,
 }));
 vi.mock("@/contexts/ConnectivityContextHelpers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/ConnectivityContextHelpers")>()),

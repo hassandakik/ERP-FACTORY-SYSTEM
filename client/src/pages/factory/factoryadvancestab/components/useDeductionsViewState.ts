@@ -53,7 +53,7 @@ export function useDeductionsViewState() {
     enabled: !!selectedCompany?.id,
     queryFn: ({ signal }) => readCompleteWorkerDeductions<DeductionRecord>(selectedCompany!.id, signal),
   });
-  const deductions = isError ? [] : data ?? [];
+  const deductions = useMemo(() => (isError ? [] : (data ?? [])), [isError, data]);
 
   const createMutation = useMutation({
     mutationFn: async () => {

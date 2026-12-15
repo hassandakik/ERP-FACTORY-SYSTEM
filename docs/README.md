@@ -121,6 +121,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
 | [erp-column-filter-page-discovery.md](operations/erp-column-filter-page-discovery.md) | Table-level filter discovery and source boundaries |
 | [erp-column-filter-rollout.md](operations/erp-column-filter-rollout.md) | Qualified filter coverage register and exclusions |
+| [erp-column-filter-phase2.md](operations/erp-column-filter-phase2.md) | Shared Excel DataTable opt-in API, complete-data requirements and pilot verification |
 | [factory-dispatch-27-jnah-amendment.md](operations/factory-dispatch-27-jnah-amendment.md) | One-time guarded Dispatch 27 (Jnah) price amendment: modes, gates and verification |
 | [factory-running-table-rate.md](operations/factory-running-table-rate.md) | Display-only running Balance on Table rate in Factory Production: method, limits and rollback |
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |
@@ -230,6 +231,7 @@ Shared UI contracts and the mobile verification checklists.
 |---|---|
 | [erp-mobile-program.md](ui/erp-mobile-program.md) | ERP phone contracts, route certification and phase status |
 | [mobile-audit-2026-12-round-2.md](ui/mobile-audit-2026-12-round-2.md) | Whole-system phone audit (round 2): remaining defects, page list and plan M1–M11 |
+| [mobile-audit-2026-12-round-3.md](ui/mobile-audit-2026-12-round-3.md) | Rendered phone audit (round 3, 360/320/Arabic): remaining defects per page and plan N1–N8 |
 | [mobile-tablet-web-regression.md](ui/mobile-tablet-web-regression.md) | Browser regression checklist |
 | [universal-responsive-pill-tabs.md](ui/universal-responsive-pill-tabs.md) | Shared pill tab component standard, migration map and verification status |
 | [ux-consistency-program.md](ui/ux-consistency-program.md) | Shared responsive, translation, route-boundary, and filter-state contracts |
@@ -253,10 +255,12 @@ Audits and the repair procedures they define.
 
 | Doc | What it covers |
 |---|---|
+| [customer-specific-logic-2026-12-14.md](audits/customer-specific-logic-2026-12-14.md) | Read-only audit of tenant-specific logic in core ERP code and which items can be made data-driven |
 | [erp-phase1-financial-integrity-2026-11-11.md](audits/erp-phase1-financial-integrity-2026-11-11.md) | ERP Phase 1 financial integrity audit (stock adjustment lifecycle) |
 | [erp-phase3-navigation-permissions-ux-2026-11-11.md](audits/erp-phase3-navigation-permissions-ux-2026-11-11.md) | ERP Phase 3 navigation, permissions and company page grant audit |
 | [erp-phase4-confirmed-defect-remediation-2026-11-11.md](audits/erp-phase4-confirmed-defect-remediation-2026-11-11.md) | ERP Phase 4 stock transfer convergence defect remediation |
 | [historical-sold-bale-cost-reconciliation-review.md](audits/historical-sold-bale-cost-reconciliation-review.md) | Review-only reconciliation of historical sold-bale costs and the guarded pre-invoice recost |
+| [layering-i18n-list-limit-status-2026-12-14.md](audits/layering-i18n-list-limit-status-2026-12-14.md) | Status of audit roadmap items #9 (layering / ratchet debt) and #8 (i18n / list-limit) after a capped round of behavior-preserving fixes |
 | [mali-hmd-cost-repair-procedure.md](audits/mali-hmd-cost-repair-procedure.md) | Evidence-gated MALI/HMD landed-cost, adjustment, transfer and COGS repair procedure (backend-only) |
 
 ## Factory unification — [`factory-unification/`](factory-unification/)
@@ -340,8 +344,6 @@ Design plans and specs for in-flight work.
 | Doc | What it covers |
 |---|---|
 | [plans/2026-10-03-retail-fashion-variants-wave1.md](superpowers/plans/2026-10-03-retail-fashion-variants-wave1.md) | Implementation and verification plan for the current Retail fashion-variant rollout |
-| [plans/2026-12-09-linked-receipt-corrections.md](superpowers/plans/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections implementation plan |
-| [specs/2026-12-09-linked-receipt-corrections.md](superpowers/specs/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections design |
 | [plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md](superpowers/plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md) | Implementation and verification plan for the current Retail Wave 2 rollout |
 | [plans/2026-10-29-offline-phase1.md](superpowers/plans/2026-10-29-offline-phase1.md) | Phase 1 outbox scope and acceptance |
 | [plans/2026-10-29-offline-phase2.md](superpowers/plans/2026-10-29-offline-phase2.md) | Phase 2 prepared reads and identity requirements |
@@ -360,7 +362,7 @@ current behaviour. New phase documents are written straight into `archive/`;
 promoting one out means reclassifying it in `config/doc-index.json`, which is the
 moment to check that it is still true.
 
-Programme folders: [`accounting/`](archive/accounting/), [`christmas-mode/`](archive/christmas-mode/), [`company12-historical-reconciliation/`](archive/company12-historical-reconciliation/), [`cost-centers/`](archive/cost-centers/), [`database-hardening/`](archive/database-hardening/), [`engineering/`](archive/engineering/), [`erp-90/`](archive/erp-90/), [`erp-supplier-returns/`](archive/erp-supplier-returns/), [`factory-dispatch-trip-accounting/`](archive/factory-dispatch-trip-accounting/), [`factory-loading-dispatch/`](archive/factory-loading-dispatch/), [`factory-mix-cost-integrity/`](archive/factory-mix-cost-integrity/), [`golden-coast/`](archive/golden-coast/), [`historical-sales-cogs/`](archive/historical-sales-cogs/), [`intercompany-container-trading/`](archive/intercompany-container-trading/), [`known-issues/`](archive/known-issues/), [`mobile/`](archive/mobile/), [`multi-currency/`](archive/multi-currency/), [`observability/`](archive/observability/), [`offline/`](archive/offline/), [`performance/`](archive/performance/), [`permissions-control-center/`](archive/permissions-control-center/), [`pressing-machine-tracking/`](archive/pressing-machine-tracking/), [`production-target-bonuses/`](archive/production-target-bonuses/), [`properties/`](archive/properties/), [`releases/`](archive/releases/), [`remote-support/`](archive/remote-support/), [`retail-pos-inventory/`](archive/retail-pos-inventory/), [`retail-supplier-stock-import/`](archive/retail-supplier-stock-import/), [`root-reports/`](archive/root-reports/), [`security/`](archive/security/), [`shared-ui/`](archive/shared-ui/), [`stock-transfer-order-whatsapp-approval/`](archive/stock-transfer-order-whatsapp-approval/), [`ticket-management/`](archive/ticket-management/), [`translation/`](archive/translation/), [`ui-unification-audit-2026-11-13/`](archive/ui-unification-audit-2026-11-13/), [`unified-accounting/`](archive/unified-accounting/).
+Programme folders: [`accounting/`](archive/accounting/), [`erp-column-filter/`](archive/erp-column-filter/), [`christmas-mode/`](archive/christmas-mode/), [`company12-historical-reconciliation/`](archive/company12-historical-reconciliation/), [`cost-centers/`](archive/cost-centers/), [`database-hardening/`](archive/database-hardening/), [`engineering/`](archive/engineering/), [`erp-90/`](archive/erp-90/), [`erp-supplier-returns/`](archive/erp-supplier-returns/), [`factory-dispatch-trip-accounting/`](archive/factory-dispatch-trip-accounting/), [`factory-loading-dispatch/`](archive/factory-loading-dispatch/), [`factory-mix-cost-integrity/`](archive/factory-mix-cost-integrity/), [`golden-coast/`](archive/golden-coast/), [`historical-sales-cogs/`](archive/historical-sales-cogs/), [`intercompany-container-trading/`](archive/intercompany-container-trading/), [`known-issues/`](archive/known-issues/), [`linked-receipt-corrections/`](archive/linked-receipt-corrections/), [`mobile/`](archive/mobile/), [`multi-currency/`](archive/multi-currency/), [`observability/`](archive/observability/), [`offline/`](archive/offline/), [`performance/`](archive/performance/), [`permissions-control-center/`](archive/permissions-control-center/), [`pressing-machine-tracking/`](archive/pressing-machine-tracking/), [`production-target-bonuses/`](archive/production-target-bonuses/), [`properties/`](archive/properties/), [`releases/`](archive/releases/), [`remote-support/`](archive/remote-support/), [`retail-pos-inventory/`](archive/retail-pos-inventory/), [`retail-supplier-stock-import/`](archive/retail-supplier-stock-import/), [`root-reports/`](archive/root-reports/), [`security/`](archive/security/), [`shared-ui/`](archive/shared-ui/), [`stock-transfer-order-whatsapp-approval/`](archive/stock-transfer-order-whatsapp-approval/), [`ticket-management/`](archive/ticket-management/), [`translation/`](archive/translation/), [`ui-unification-audit-2026-11-13/`](archive/ui-unification-audit-2026-11-13/), [`unified-accounting/`](archive/unified-accounting/).
 Older records sit directly in `archive/`.
 
 [CI workflow simplification implementation plan](superpowers/plans/2026-11-24-ci-workflow-simplification.md) records the ten-phase scope and verification decisions.

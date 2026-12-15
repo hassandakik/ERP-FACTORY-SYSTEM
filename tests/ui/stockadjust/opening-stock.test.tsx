@@ -7,6 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import OpeningStockSummary from "@/pages/OpeningStockSummary";
 import OpeningStockDetail from "@/pages/opening-stock-detail/OpeningStockDetail";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
+import { emulateViewport } from "../viewport";
 import { COTTON_DEBUG, OPENING_GROUP_ITEMS, OPENING_SUMMARY } from "./stockPeriodFixtures";
 
 const SUMMARY_URL = "/api/reports/opening-stock-summary";
@@ -91,6 +92,14 @@ describe("Opening stock group detail", () => {
     expect(screen.getByText("Grand Total").parentElement).toHaveTextContent(
       "Grand Total60.00 BL10.00$ 60080.00 BL12.56$ 1,005"
     );
+  });
+
+  it("opens an item's inventory records from its card on a phone", async () => {
+    emulateViewport(390);
+    const page = openDetail();
+    await page.user.click(await screen.findByRole("button", { name: "Cotton Bale" }));
+    const dialog = await screen.findByRole("dialog", { name: "Inventory Details: Cotton Bale" });
+    expect(await within(dialog).findByText("Inventory Records (2 active / 3 total)")).toBeInTheDocument();
   });
 
   it("opens an item's inventory records, active totals and the deleted-location reference", async () => {

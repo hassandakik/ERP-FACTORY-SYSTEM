@@ -12,7 +12,7 @@ describe("Phase 5 linked ERP receiving exact-value invariants", () => {
     const received = exactDestinationReceiptPlan(lines, "56.00", "57.01");
     expect(received.map((row) => row.stockItemId)).toEqual([4, 15]);
     expect(received.map((row) => row.quantity)).toEqual(["3.000", "3.000"]);
-    expect(received.map((row) => row.value)).toEqual(["29.52", "27.49"]);
+    expect(received.map((row) => row.value)).toEqual(["29.51", "27.50"]);
     expect(received.reduce((sum, item) => sum + Math.round(Number(item.value) * 100), 0)).toBe(5701);
   });
 
@@ -20,9 +20,38 @@ describe("Phase 5 linked ERP receiving exact-value invariants", () => {
     const result = exactDestinationReceiptPlan(
       [{ stockItemId: 1, quantity: "5.000", lineTotal: "100.00" }],
       "100.00",
-      "97.99"
+      "97.99",
+      "2.01"
     );
     expect(result).toEqual([{ stockItemId: 1, quantity: "5.000", value: "97.99" }]);
+  });
+
+  it("adds the same per-bale share of all confirmed container charges to each original goods rate", () => {
+    const result = exactDestinationReceiptPlan(
+      [
+        { stockItemId: 50, quantity: "11", lineTotal: "275.00" },
+        { stockItemId: 51, quantity: "634", lineTotal: "39403.70" },
+      ],
+      "39678.70",
+      "70192.53"
+    );
+    expect(result.map((row) => row.value)).toEqual(["795.39", "69397.14"]);
+    expect((Number(result[0].value) / 11).toFixed(2)).toBe("72.31");
+  });
+
+  it("keeps PO discounts value-weighted without letting them offset charges on cheap bales", () => {
+    const lines = [
+      { stockItemId: 1, quantity: "1", lineTotal: "15.00" },
+      { stockItemId: 2, quantity: "1", lineTotal: "875.00" },
+    ];
+    expect(exactDestinationReceiptPlan(lines, "890.00", "640.00", "250.00").map((row) => row.value)).toEqual([
+      "10.79",
+      "629.21",
+    ]);
+    expect(exactDestinationReceiptPlan(lines, "890.00", "660.00", "250.00").map((row) => row.value)).toEqual([
+      "20.79",
+      "639.21",
+    ]);
   });
 
   it("refuses unresolved purchase values and unsupported stock quantity precision", () => {

@@ -214,16 +214,13 @@ export function CustomerLoadingProductList({
                       >
                         {product.loadingStatus === "LOADED" ? (
                           <Badge
-                            variant="secondary"
-                            className="cursor-pointer border border-success-soft-border bg-success-soft font-semibold text-success-soft-foreground hover:bg-success-soft"
+                            variant="success"
+                            className="cursor-pointer border font-semibold hover:bg-success-soft"
                           >
                             Loaded · {product.loadingCount}
                           </Badge>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="border-border bg-muted text-muted-foreground"
-                          >
+                          <Badge variant="outline" className="border-border bg-muted text-muted-foreground">
                             Never loaded
                           </Badge>
                         )}

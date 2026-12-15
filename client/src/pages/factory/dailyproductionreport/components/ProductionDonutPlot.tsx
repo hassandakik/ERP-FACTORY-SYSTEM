@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { formatCount } from "@/lib/format/numbers";
 
 type PieSlice = { name: string; value: number; color: string };
 
@@ -95,7 +96,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
           )}
         </g>
         {segments.map((segment) => {
-          const label = `${segment.name}: ${Math.round(segment.value).toLocaleString()} kg (${((segment.value / sum) * 100).toFixed(1)}%)`;
+          const label = `${segment.name}: ${formatCount(segment.value)} kg (${((segment.value / sum) * 100).toFixed(1)}%)`;
           return (
             <path
               key={segment.name}
@@ -115,7 +116,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
         })}
       </svg>
       <div className="production-donut-total">
-        <span>{Math.round(total).toLocaleString()} kg</span>
+        <span>{formatCount(total)} kg</span>
         <small>Total</small>
       </div>
     </div>

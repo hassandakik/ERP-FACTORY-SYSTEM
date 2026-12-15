@@ -292,7 +292,10 @@ describe("payroll advance deduction sources", () => {
         );
       await expect(correct("200", 0, undefined, "Accountant")).rejects.toMatchObject({ statusCode: 403 });
       // Refund 100: the employee is paid 100 more, the fully repaid advance reopens.
-      const refund = await correct("200", 0);
+      const refund = (await correct("200", 0)) as Awaited<ReturnType<typeof correct>> & {
+        voucherId: number | null;
+        advanceDeductionEvidence: unknown[];
+      };
       expect(refund).toMatchObject({ changed: true, delta: "100.00", settlement: "payment-account", revision: 1 });
       expect(refund.advanceDeductionEvidence).toEqual([expect.objectContaining({ before: "300.00", after: "200.00" })]);
       expect(await original()).toEqual(before);

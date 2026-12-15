@@ -210,7 +210,7 @@ describe("barcode lookup page behavior", () => {
     const filter = await screen.findByRole("dialog", { name: "Scanned column filter" });
     fireEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
     fireEvent.click(within(filter).getByRole("checkbox", { name: "Scanned" }));
-    fireEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    fireEvent.click(within(filter).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByTestId("row-label-1")).toBeNull());
     expect(screen.getByTestId("row-label-2")).toBeInTheDocument();
   });

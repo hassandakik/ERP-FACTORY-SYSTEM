@@ -6,7 +6,8 @@
  */
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ScannedBalesPanel } from "@/pages/factory/factorycontainerloadingscan/ScannedBalesPanel";
@@ -46,8 +47,7 @@ const BALES: TestBale[] = [
 
 function buildModel(bales: TestBale[] = BALES): FactoryContainerLoadingScanModel {
   return {
-    tr: (key: any, params?: Record<string, string | number>) =>
-      translateFactoryContainerLoadingText(key, "en", params),
+    tr: (key: any, params?: Record<string, string | number>) => translateFactoryContainerLoadingText(key, "en", params),
     orderId: 77,
     bales,
     totalWeight: bales.reduce((sum, bale) => sum + Number(bale.weight || 0), 0),
@@ -130,5 +130,52 @@ describe("loaded bale scan audit", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("removed bales log column filters", () => {
+  const REMOVALS = [
+    {
+      id: 201,
+      orderId: 77,
+      baleId: 10,
+      referenceNumber: "REF-A",
+      articleCode: "A1",
+      productName: "Shirts",
+      weightKg: "50.00",
+      removedByUsername: "loader",
+      removedAt: "2026-08-28T10:00:00.000Z",
+    },
+    {
+      id: 202,
+      orderId: 77,
+      baleId: 11,
+      referenceNumber: "REF-B",
+      articleCode: "B2",
+      productName: "Jeans",
+      weightKg: "48.00",
+      removedByUsername: "supervisor",
+      removedAt: "2026-08-28T11:30:00.000Z",
+    },
+  ];
+
+  it("filters the complete read-only log without offering operator names", async () => {
+    const user = userEvent.setup();
+    const model = { ...buildModel(), baleRemovals: REMOVALS, showRemovalLog: true } as FactoryContainerLoadingScanModel;
+    renderPanel(model);
+
+    expect(screen.getByTestId("badge-removal-count")).toHaveTextContent("2");
+    expect(screen.queryByTestId("loading-removals-desktop-removedBy")).toBeNull();
+    await user.click(screen.getByTestId("loading-removals-desktop-article"));
+    const picker = await screen.findByRole("dialog", { name: "Article column filter" });
+    await user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await user.click(await within(picker).findByRole("checkbox", { name: "B2" }));
+    await user.click(within(picker).getByRole("button", { name: "Apply" }));
+
+    expect(screen.queryByTestId("row-removal-201")).toBeNull();
+    expect(screen.getByTestId("row-removal-202")).toHaveTextContent("REF-B");
+    expect(screen.getByTestId("loading-removals-filtered")).toHaveTextContent("Showing 1 of 2");
+    // The audit count keeps the full log scope.
+    expect(screen.getByTestId("badge-removal-count")).toHaveTextContent("2");
   });
 });

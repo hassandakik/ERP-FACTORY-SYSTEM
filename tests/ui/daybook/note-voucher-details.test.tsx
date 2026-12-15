@@ -41,7 +41,7 @@ async function openNote(type: string, reply: FakeHandler, code = "JNAH") {
   return { view, dialog };
 }
 
-describe("JNAH credit and debit notes in Voucher Details", () => {
+describe("Credit notes and JNAH debit notes in Voucher Details", () => {
   beforeEach(() => {
     sessionStorage.clear();
     window.history.replaceState(null, "");
@@ -107,8 +107,13 @@ describe("JNAH credit and debit notes in Voucher Details", () => {
     expect(await dialog.findByText("Cotton shirts")).toBeInTheDocument();
   });
 
+  it("shows returned items for credit notes outside JNAH", async () => {
+    const { dialog } = await openNote("Credit Note", note("Credit Note"), "OTHER");
+    expect(await dialog.findByRole("table", { name: "Items returned" })).toHaveTextContent("Cotton shirts");
+  });
+
   it.each([
-    ["OTHER", "Credit Note"],
+    ["OTHER", "Debit Note"],
     ["JNAH", "Journal"],
   ])("skips the item lookup for %s %s", async (code, type) => {
     const { view } = await openNote(type, note(type), code);

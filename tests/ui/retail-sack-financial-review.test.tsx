@@ -220,7 +220,7 @@ describe("Sack accounting operator reviews", () => {
     expect(screen.getByText(/Paired payments USD/)).toBeTruthy();
     expect(screen.queryByText("Record a payment")).toBeNull();
   });
-  it("records optional bale type and article code on an external sack", async () => {
+  it("records the sack item name and optional article code on an external sack", async () => {
     mocks.selected = { id: 7, role: "Admin", assignedLocationId: null };
     mocks.get.mockImplementation(async (url: string) =>
       url.includes("?limit=")
@@ -238,14 +238,14 @@ describe("Sack accounting operator reviews", () => {
     for (const [label, value] of [
       ["Supplier", "21"],
       ["Receiving location", "4"],
-      ["Sack reference", "EXT-31"],
+      ["Sack barcode / reference", "EXT-31"],
       ["Supplier invoice reference", "INV-31"],
-      ["Bale type (optional)", " Cream "],
+      ["Sack item name", " Cream "],
       ["Article code (optional)", " ART-8 "],
       ["Total sack cost (USD)", "23.50"],
     ])
       fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } });
-    fireEvent.click(screen.getByRole("button", { name: "Save intake draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import sack / save draft" }));
     await waitFor(() =>
       expect(mocks.api).toHaveBeenCalledWith(
         "POST",

@@ -73,7 +73,7 @@ async function refused(
 const destinationIdentity = (w: IntercompanyTradeWorld) => w.identity(w.destinationCompanyId, "Owner");
 
 describe("exactDestinationReceiptPlan", () => {
-  it("groups lines per stock item and allocates the landed cost by goods value", () => {
+  it("groups lines per stock item and adds only the charges by quantity", () => {
     expect(
       exactDestinationReceiptPlan(
         [
@@ -85,8 +85,8 @@ describe("exactDestinationReceiptPlan", () => {
         "110.00"
       )
     ).toEqual([
-      { stockItemId: 1, quantity: "2.000", value: "66.00" },
-      { stockItemId: 2, quantity: "2.500", value: "44.00" },
+      { stockItemId: 1, quantity: "2.000", value: "64.44" },
+      { stockItemId: 2, quantity: "2.500", value: "45.56" },
     ]);
   });
 

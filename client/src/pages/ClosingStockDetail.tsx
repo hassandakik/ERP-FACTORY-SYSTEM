@@ -13,6 +13,7 @@ import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+import { apiRequest } from "@/lib/queryClient";
 
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { closingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
@@ -63,8 +64,7 @@ export default function ClosingStockDetail() {
   const { data, isLoading, isError, refetch } = useQuery<ClosingStockDetailData>({
     queryKey: ["/api/reports/closing-stock-summary", groupId, "items", selectedCompany?.id],
     queryFn: async () => {
-      const response = await fetch(`/api/reports/closing-stock-summary/${groupId}/items`, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch closing stock items");
+      const response = await apiRequest("GET", `/api/reports/closing-stock-summary/${groupId}/items`);
       return response.json();
     },
     enabled: !!selectedCompany?.id && !!groupId,
@@ -78,6 +78,7 @@ export default function ClosingStockDetail() {
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
   const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
+  const emptyItems = filteredOut ? noMatches : <EmptyState title="No items found in this stock group." />;
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -138,11 +139,7 @@ export default function ClosingStockDetail() {
           ) : isError && !data ? (
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
           ) : (
-            <ErpMobileRecordList
-              isEmpty={!data?.items?.length}
-              empty={<EmptyState title="No items found in this stock group." />}
-            >
-              {filteredOut && noMatches}
+            <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
               {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}

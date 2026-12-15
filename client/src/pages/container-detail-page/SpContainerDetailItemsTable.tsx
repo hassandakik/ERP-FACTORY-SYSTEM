@@ -1,6 +1,6 @@
 // Extracted from ./SpContainerDetailView.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fmt2, fmt4 } from "./useSpContainerDetailViewState";
+import { ViewUsdCell, ViewUsdText } from "@/components/ViewUsd";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -51,9 +51,9 @@ export function SpContainerDetailItemsTable({
       <div className="rounded-lg border bg-card overflow-hidden">
         <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
           <span>
-            {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">USD</span>
+            {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">Invoice currency: USD</span>
           </span>
-          <span className="tabular-nums">{fmt2(baseCostAfterDiscount)}</span>
+          <ViewUsdText className="tabular-nums" value={baseCostAfterDiscount} />
         </div>
         <Table mobileLayout="cards">
           <TableHeader>
@@ -77,18 +77,17 @@ export function SpContainerDetailItemsTable({
                   <TableCell className="text-end tabular-nums">
                     {formatNumber(qty, { maximumFractionDigits: 3 })}
                   </TableCell>
-                  <TableCell
+                  <ViewUsdCell
                     className={"text-end tabular-nums " + (rate < 0 ? "text-destructive-soft-foreground" : "")}
-                  >
-                    {fmt4(rate)}
-                  </TableCell>
-                  <TableCell
+                    value={rate}
+                    precision={4}
+                  />
+                  <ViewUsdCell
                     className={
                       "text-end tabular-nums font-semibold " + (total < 0 ? "text-destructive-soft-foreground" : "")
                     }
-                  >
-                    {fmt2(total)}
-                  </TableCell>
+                    value={total}
+                  />
                 </TableRow>
               );
             })}

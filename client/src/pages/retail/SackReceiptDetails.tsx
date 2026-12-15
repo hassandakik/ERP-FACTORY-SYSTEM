@@ -17,7 +17,7 @@ function SackReceiptSummary({ model, record }: { model: SackManagementModel; rec
   return (
     <>
       <p className="font-medium">
-        {record.sackReference} · {record.status}
+        {record.baleType ? `${record.baleType} · ` : ""}{record.sackReference} · {record.status}
       </p>
       <p className="text-sm">
         {supplierName(record.supplierId)} · {locationName(record.locationId)} · {record.currency} {record.totalCost}

@@ -1,0 +1,198 @@
+-- A transport revision is an append-only event. Only its nested trigger can
+-- change the five protected row types, and only their monetary columns.
+DO $install$
+DECLARE g record; def text; clause text;
+BEGIN
+ FOR g IN SELECT * FROM (VALUES
+ ('ic_receipt_local_charge_vouchers_guard','voucher_id','transport_payment','amount'),
+ ('ic_phase5_receipt_immutable','id','transport_receipt','local_charge_total'),
+ ('ic_phase5_receipt_item_guard','receipt_id','transport_receipt','landed_value,value_moved'),
+ ('properties_guard_historical_posted_voucher','id','transport_payment','total_amount'),
+ ('properties_guard_historical_posted_entry','voucher_id','transport_payment',
+  'debit_amount,credit_amount,base_debit_amount,base_credit_amount,transaction_debit_amount,transaction_credit_amount')
+ ) AS guards(fn,keycol,scope,cols)
+ LOOP
+   def:=pg_get_functiondef(('public.'||g.fn||'()')::regprocedure);
+   clause:=format($gate$
+  IF TG_OP='UPDATE' AND pg_trigger_depth()=2
+     AND OLD.%I::text=current_setting(%L,true)
+     AND (to_jsonb(OLD)-string_to_array(%L,','))=(to_jsonb(NEW)-string_to_array(%L,','))
+     AND EXISTS (SELECT FROM public.intercompany_audit_events revision
+       WHERE revision.event_key='ic-transport-edit:'||txid_current()::text
+       AND revision.event_type='linked-transport-edit'
+       AND revision.payload->>'voucherId'=current_setting('app.transport_payment',true)
+       AND revision.payload->>'receiptId'=current_setting('app.transport_receipt',true)
+       AND revision.payload->>'destinationCompanyId'=current_setting('app.current_company_id',true))
+  THEN RETURN NEW; END IF;
+$gate$,g.keycol,'app.'||g.scope,g.cols,g.cols);
+   IF strpos(def,E'BEGIN\n')=0 THEN RAISE EXCEPTION 'Unexpected guard %',g.fn; END IF;
+   EXECUTE regexp_replace(def,E'BEGIN\n','BEGIN'||clause);
+ END LOOP;
+END $install$;
+
+-- Propagate only the change in weighted average through the movement stream.
+-- Inbound stock dilutes the difference. The last issue takes residual cents.
+CREATE FUNCTION public.ic_transport_stock_delta(co integer, sid integer, loc integer, mid bigint, diff numeric)
+RETURNS numeric LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
+DECLARE inv record; m record; line record; remaining numeric:=diff; share numeric;
+        qty numeric; sold numeric:=0; target numeric; child numeric; n int;
+BEGIN
+ IF pg_trigger_depth()<>1 OR nullif(current_setting('app.transport_receipt',true),'') IS NULL THEN RAISE EXCEPTION 'Transport event required'; END IF;
+ SELECT * INTO STRICT inv FROM inventory WHERE company_id=co AND stock_item_id=sid AND location_id=loc FOR UPDATE;
+ SELECT inv.quantity-coalesce(sum(quantity_delta),0) INTO qty FROM canonical_stock_movements
+   WHERE company_id=co AND stock_item_id=sid AND location_id=loc AND id>mid;
+ IF qty<=0 THEN RAISE EXCEPTION 'Unresolved opening shortage for item %',sid; END IF;
+ FOR m IN SELECT * FROM canonical_stock_movements WHERE company_id=co AND stock_item_id=sid
+   AND location_id=loc AND id>mid ORDER BY id FOR UPDATE
+ LOOP
+   EXIT WHEN remaining=0;
+   IF m.reversal_of_movement_id IS NOT NULL OR m.quantity_delta=0 OR qty+m.quantity_delta<0 THEN
+     RAISE EXCEPTION 'Unresolved stock history for item %',sid;
+   END IF;
+   IF m.quantity_delta>0 THEN
+     IF m.source_type NOT IN ('stock-transfer','intercompany-destination-receipt','container-offload')
+       THEN RAISE EXCEPTION 'Unverified inbound movement %',m.id; END IF;
+     qty:=qty+m.quantity_delta;
+     CONTINUE;
+   END IF;
+   share:=round(-m.quantity_delta*remaining/qty,2);
+   qty:=qty+m.quantity_delta;
+   remaining:=remaining-share;
+   IF share=0 THEN CONTINUE; END IF;
+   IF m.source_type='pos-sale' THEN
+     SELECT s.*,v.voucher_date INTO STRICT line FROM sales_items s JOIN vouchers v ON v.id=s.voucher_id
+       WHERE v.company_id=co AND v.location_id=loc AND v.id=m.source_id::integer AND v.deleted_at IS NULL
+       AND NOT v.optional AND s.stock_item_id=sid AND s.quantity=-m.quantity_delta FOR UPDATE OF s,v;
+     PERFORM erp_assert_management_date_open(co,line.voucher_date::date);
+     PERFORM erp_assert_accounting_date_open(co,line.voucher_date::date);
+     target:=line.value_moved+share;
+     IF target IS NULL OR target<0 OR line.total_cost+share<0 OR line.profit<>line.total_sales-line.total_cost
+       OR (SELECT count(*) FROM canonical_stock_movements x WHERE x.company_id=co AND x.stock_item_id=sid
+           AND x.location_id=loc AND x.source_type=m.source_type AND x.source_id=m.source_id
+           AND x.quantity_delta=m.quantity_delta)<>1 THEN RAISE EXCEPTION 'Ambiguous sale %',line.id; END IF;
+     UPDATE sales_items SET total_cost=total_cost+share,cost_price=round((total_cost+share)/quantity,2),
+       profit=profit-share,value_moved=target WHERE id=line.id;
+     sold:=sold+share;
+   ELSIF m.source_type='stock-transfer' THEN
+     SELECT i.*,t.destination_location_id,v.voucher_date,v.id vid INTO STRICT line FROM stock_transfer_items i
+       JOIN stock_transfer_vouchers t ON t.id=i.transfer_id JOIN vouchers v ON v.id=t.voucher_id
+       WHERE t.id=m.source_id::integer AND v.company_id=co AND v.deleted_at IS NULL AND NOT v.optional
+       AND coalesce(i.source_location_id,t.source_location_id)=loc AND i.stock_item_id=sid
+       AND i.quantity=-m.quantity_delta FOR UPDATE OF i,v;
+     PERFORM erp_assert_management_date_open(co,line.voucher_date::date);
+     PERFORM erp_assert_accounting_date_open(co,line.voucher_date::date);
+     target:=line.value_moved+share;
+     IF target IS NULL OR target<0 OR line.total_amount<>line.value_moved
+       THEN RAISE EXCEPTION 'Transfer amount mismatch'; END IF;
+     UPDATE stock_transfer_items SET total_amount=target,value_moved=target,rate=round(target/quantity,2) WHERE id=line.id;
+     UPDATE vouchers SET total_amount=total_amount+share WHERE id=line.vid AND company_id=co;
+     UPDATE canonical_stock_movements SET unit_cost=round(target/quantity_delta,6)
+       WHERE id=m.id+1 AND company_id=co AND stock_item_id=sid AND location_id=line.destination_location_id
+         AND source_type=m.source_type AND source_id=m.source_id AND quantity_delta=-m.quantity_delta;
+     IF NOT FOUND THEN RAISE EXCEPTION 'Unmatched transfer'; END IF;
+     child:=ic_transport_stock_delta(co,sid,line.destination_location_id,m.id+1,share);
+     sold:=sold+child;
+   ELSE
+     RAISE EXCEPTION 'Movement % needs separate cost reconciliation',m.id;
+   END IF;
+   UPDATE canonical_stock_movements SET unit_cost=round(target/(-m.quantity_delta),6)
+     WHERE id=m.id AND company_id=co;
+ END LOOP;
+ IF remaining<>0 THEN
+   UPDATE inventory SET total_value=total_value+remaining,average_rate=round((total_value+remaining)/quantity,7)
+     WHERE company_id=co AND location_id=loc AND stock_item_id=sid AND quantity=qty AND quantity>0 AND total_value+remaining>=0;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Closing inventory mismatch'; END IF;
+ END IF;
+ RETURN sold;
+END $$;
+
+CREATE FUNCTION public.ic_apply_transport_edit()
+RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
+DECLARE co integer:=(NEW.payload->>'destinationCompanyId')::integer;
+ vid integer:=(NEW.payload->>'voucherId')::integer; rid bigint:=(NEW.payload->>'receiptId')::bigint;
+ new_fee numeric:=(NEW.payload->>'amount')::numeric; r record; i record; n integer;
+ diff numeric; revised numeric; total numeric:=0; delta numeric; sold numeric:=0;
+BEGIN
+ IF co::text IS DISTINCT FROM current_setting('app.current_company_id',true)
+   OR NEW.event_key IS DISTINCT FROM 'ic-transport-edit:'||txid_current()::text
+   OR NEW.actor_user_id IS NULL OR new_fee IS NULL OR new_fee<=0 OR new_fee<>round(new_fee,2)
+   OR new_fee::text IN ('NaN','Infinity') OR EXISTS(SELECT FROM gl_inventory_cutovers WHERE company_id=co)
+ THEN RAISE EXCEPTION 'Invalid transport edit scope'; END IF;
+ SELECT d.*,c.amount previous,c.receipt_generation INTO STRICT r FROM intercompany_destination_receipts d
+   JOIN intercompany_trades t ON t.id=d.trade_id AND t.state='active' AND t.destination_company_id=co
+   JOIN intercompany_receipt_local_charge_vouchers first_charge ON first_charge.voucher_id=d.local_charge_voucher_id
+     AND first_charge.trade_id=t.id AND first_charge.destination_company_id=co
+   JOIN intercompany_receipt_local_charge_vouchers c ON c.trade_id=t.id AND c.destination_company_id=co
+     AND c.receipt_generation=first_charge.receipt_generation AND c.kind='transport' AND c.voucher_id=vid
+   JOIN vouchers v ON v.id=vid AND v.company_id=co AND v.source_module='INTERCOMPANY_CONTAINER'
+     AND v.voucher_type='Payment' AND v.currency='USD' AND v.deleted_at IS NULL AND NOT v.optional
+     AND v.total_amount=c.amount AND v.voucher_date::date=d.posting_date AND v.reversal_of_voucher_id IS NULL
+   WHERE d.id=rid AND d.destination_company_id=co AND d.accounting_basis='historical-periodic'
+     AND ic_linked_receipt_is_active(d.id) AND d.relationship_id=NEW.relationship_id
+     AND t.source_company_id=NEW.source_company_id AND t.id::text=NEW.payload->>'tradeId'
+     AND NOT EXISTS(SELECT FROM intercompany_container_payments p WHERE vid IN (p.destination_payment_voucher_id,
+       p.source_receipt_voucher_id,p.destination_reversal_voucher_id,p.source_reversal_voucher_id))
+     AND NOT EXISTS(SELECT FROM vouchers x WHERE x.reversal_of_voucher_id=vid AND x.deleted_at IS NULL)
+   FOR UPDATE OF t,d,c,v;
+ PERFORM erp_assert_management_date_open(co,r.posting_date);
+ PERFORM erp_assert_accounting_date_open(co,r.posting_date);
+ diff:=new_fee-r.previous;
+ revised:=r.local_charge_total+diff;
+ IF r.previous IS DISTINCT FROM (NEW.payload->>'previous')::numeric
+   OR revised IS DISTINCT FROM (NEW.payload->>'localChargeTotal')::numeric
+   OR (SELECT count(*) FROM voucher_entries WHERE voucher_id=vid)<>2
+ THEN RAISE EXCEPTION 'Stale transport edit'; END IF;
+ PERFORM set_config('app.transport_payment',vid::text,true);
+ PERFORM set_config('app.transport_receipt',rid::text,true);
+ UPDATE voucher_entries e SET debit_amount=sign(debit_amount)*new_fee,credit_amount=sign(credit_amount)*new_fee,
+   base_debit_amount=sign(debit_amount)*new_fee,base_credit_amount=sign(credit_amount)*new_fee,
+   transaction_debit_amount=sign(debit_amount)*new_fee,transaction_credit_amount=sign(credit_amount)*new_fee
+   WHERE e.company_id=co AND e.voucher_id=vid AND e.transaction_currency='USD'
+     AND e.base_debit_amount=e.debit_amount AND e.base_credit_amount=e.credit_amount
+     AND e.transaction_debit_amount=e.debit_amount AND e.transaction_credit_amount=e.credit_amount
+     AND ((e.debit_amount=r.previous AND e.credit_amount=0 AND e.ledger_account_id=(NEW.payload->>'expense')::integer)
+       OR (e.credit_amount=r.previous AND e.debit_amount=0 AND e.ledger_account_id=(NEW.payload->>'agent')::integer));
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n<>2 THEN RAISE EXCEPTION 'Transport accounts or currency changed'; END IF;
+ UPDATE vouchers SET total_amount=new_fee WHERE id=vid AND company_id=co;
+ PERFORM erp_voucher_balance_check(vid);
+ UPDATE intercompany_receipt_local_charge_vouchers SET amount=(NEW.payload->>'amount')::numeric WHERE voucher_id=vid;
+ UPDATE intercompany_destination_receipts SET local_charge_total=revised WHERE id=rid;
+ IF revised IS DISTINCT FROM (SELECT sum(c.amount) FROM intercompany_receipt_local_charge_vouchers c
+    WHERE c.trade_id=r.trade_id AND c.destination_company_id=co AND c.receipt_generation=r.receipt_generation)
+ THEN RAISE EXCEPTION 'Local charge mismatch'; END IF;
+ FOR i IN SELECT it.*,x.value AS target FROM intercompany_destination_receipt_items it
+   JOIN jsonb_to_recordset(NEW.payload->'receivedLines') x("stockItemId" int,quantity numeric,value numeric)
+     ON x."stockItemId"=it.stock_item_id AND x.quantity=it.quantity
+   WHERE it.receipt_id=rid ORDER BY it.stock_item_id FOR UPDATE OF it
+ LOOP
+   delta:=i.target-i.landed_value;
+   IF i.target<0 OR i.value_moved<>i.landed_value THEN RAISE EXCEPTION 'Receipt valuation mismatch'; END IF;
+   total:=total+i.target;
+   UPDATE canonical_stock_movements SET unit_cost=round(i.target/i.quantity,6)
+     WHERE company_id=co AND id=i.canonical_movement_id AND stock_item_id=i.stock_item_id AND location_id=r.location_id
+       AND source_type='intercompany-destination-receipt' AND source_id=r.trade_id::text AND quantity_delta=i.quantity
+       AND round(unit_cost*i.quantity,2)=i.landed_value;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Receipt movement changed'; END IF;
+   UPDATE intercompany_destination_receipt_items SET landed_value=i.target,value_moved=i.target WHERE id=i.id;
+   UPDATE inventory_value_movements SET value_delta=value_delta+delta WHERE company_id=co
+     AND stock_item_id=i.stock_item_id AND location_id=r.location_id AND source_id=rid::text
+     AND source_type IN ('intercompany-receipt-settlement','linked-periodic-original')
+     AND quantity_delta=i.quantity AND value_delta=i.landed_value;
+   IF EXISTS(SELECT FROM inventory_value_movements WHERE company_id=co AND stock_item_id=i.stock_item_id
+      AND location_id=r.location_id AND source_id=rid::text AND source_type IN
+      ('intercompany-receipt-settlement','linked-periodic-original') AND value_delta<>i.target)
+   THEN RAISE EXCEPTION 'Unresolved shortage settlement'; END IF;
+   IF delta<>0 THEN
+     sold:=sold+ic_transport_stock_delta(co,i.stock_item_id,r.location_id,i.canonical_movement_id,delta);
+   END IF;
+ END LOOP;
+ IF total IS DISTINCT FROM r.landed_cost+revised OR total IS DISTINCT FROM
+    (SELECT sum(landed_value) FROM intercompany_destination_receipt_items WHERE receipt_id=rid)
+ THEN RAISE EXCEPTION 'Updated offload does not balance'; END IF;
+ PERFORM set_config('app.transport_payment','',true);
+ PERFORM set_config('app.transport_receipt','',true);
+ RETURN NEW;
+END $$;
+CREATE TRIGGER ic_transport_edit AFTER INSERT ON public.intercompany_audit_events
+ FOR EACH ROW WHEN (NEW.event_type='linked-transport-edit') EXECUTE FUNCTION public.ic_apply_transport_edit();

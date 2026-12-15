@@ -176,7 +176,7 @@ export function POSContainerDetailView({
             <p className="text-xs text-muted-foreground">{t("pos.pOSContainerDetailView.docs")}</p>
             <div className="mt-1">
               {data.container.docReceived ? (
-                <Badge className="gap-1 border-success-soft-border bg-success-soft text-success-soft-foreground hover:bg-success-soft">
+                <Badge variant="success" className="gap-1 hover:bg-success-soft">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   {t("pos.pOSContainerDetailView.received")}
                 </Badge>

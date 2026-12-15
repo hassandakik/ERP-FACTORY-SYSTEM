@@ -172,6 +172,8 @@ describe("Dispatch batch detail after a company switch", () => {
   it("re-reads the batch, its invoice preview and its audit for the new company", async () => {
     const { api, result, switchCompany } = renderHookWithCompanySwitch(() => useFactoryDispatchBatchDetailState(), {
       route: "/factory/dispatch-batches/9",
+      // The batch detail page, and its bale audit, are developer-only.
+      role: "Developer",
       api: (fake, server) => {
         fake.get(
           BATCH,

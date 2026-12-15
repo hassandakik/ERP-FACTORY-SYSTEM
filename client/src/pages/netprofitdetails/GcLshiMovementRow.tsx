@@ -2,16 +2,17 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { getQueryFn } from "@/lib/queryClient";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { GC_LSHI_MOVEMENT_START, type GcLshiMovement } from "@shared/gcLshiMovement";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-function movementLabel(amount: number | null | undefined) {
+function movementLabel(amount: number | null | undefined, formatAmount: (amount: number) => string) {
   if (amount == null || !Number.isFinite(amount)) return "Unavailable";
-  if (amount === 0) return usd.format(0);
-  return amount > 0 ? `${usd.format(amount)} owed` : `${usd.format(-amount)} net reduction`;
+  if (amount === 0) return formatAmount(0);
+  return amount > 0 ? `${formatAmount(amount)} owed` : `${formatAmount(-amount)} net reduction`;
 }
 
 export function useGcLshiMovement(companyId: number | undefined, enabled: boolean, asOf?: string, fromDate?: string) {
+  const visible = enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START);
   const params = new URLSearchParams({ expectedCompany: String(companyId) });
   if (asOf) params.set("asOf", asOf);
   if (fromDate && fromDate > GC_LSHI_MOVEMENT_START) params.set("fromDate", fromDate);
@@ -26,10 +27,9 @@ export function useGcLshiMovement(companyId: number | undefined, enabled: boolea
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: false,
-    enabled: enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START),
+    enabled: visible,
   });
-  const visible = enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START);
-  const result = visible && !isError && data?.companyId === companyId ? data : undefined;
+  const result = visible && !isError && data != null && data.companyId === companyId ? data : undefined;
   return { visible, result, isPending, refetch: () => visible && refetchMovement() };
 }
 
@@ -42,6 +42,7 @@ export function GcLshiMovementRow({
   isPending: boolean;
   fromDate?: string;
 }) {
+  const formatAmount = useDisplayUsdFormatter();
   const included = result?.netPayableUsd != null && Number.isFinite(result.netPayableUsd);
   const start = fromDate && fromDate > GC_LSHI_MOVEMENT_START ? fromDate : GC_LSHI_MOVEMENT_START;
 
@@ -59,33 +60,40 @@ export function GcLshiMovementRow({
           </span>
         </span>
         <span className="ms-auto font-mono font-bold tabular-nums text-destructive-soft-foreground">
-          {isPending ? "Loading…" : movementLabel(result?.netPayableUsd)}
+          {isPending ? "Loading…" : movementLabel(result?.netPayableUsd, formatAmount)}
         </span>
       </summary>
-      <div className="space-y-2 border-t px-3 py-2 text-sm">
-        <p className="text-muted-foreground">
-          Posted activity only{result ? ` through ${result.asOf}` : ""}. Excludes the historical balance; this is not
-          profit.
-        </p>
-        {result?.count === 0 && <p>No posted movements in this window.</p>}
-        {result && result.count > result.vouchers.length && (
-          <p>
-            Showing the latest {result.vouchers.length} of {result.count} vouchers. The amount above includes all.
-          </p>
-        )}
-        {result?.vouchers.map((voucher) => (
-          <div key={voucher.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
-            <span>
-              {voucher.date} ·{" "}
-              <a className="underline" href={`/voucher-detail/${voucher.id}`}>
-                {voucher.number}
-              </a>
-              {voucher.description ? ` · ${voucher.description}` : ""}
-            </span>
-            <span className="tabular-nums">{movementLabel(voucher.movementUsd)}</span>
-          </div>
-        ))}
-      </div>
+      <GcLshiMovementDetails result={result} />
     </details>
+  );
+}
+
+function GcLshiMovementDetails({ result }: { result?: GcLshiMovement | null }) {
+  const formatAmount = useDisplayUsdFormatter();
+  return (
+    <div className="space-y-2 border-t px-3 py-2 text-sm">
+      <p className="text-muted-foreground">
+        Posted activity only{result ? ` through ${result.asOf}` : ""}. Excludes the historical balance; this is not
+        profit.
+      </p>
+      {result?.count === 0 && <p>No posted movements in this window.</p>}
+      {result && result.count > result.vouchers.length && (
+        <p>
+          Showing the latest {result.vouchers.length} of {result.count} vouchers. The amount above includes all.
+        </p>
+      )}
+      {result?.vouchers.map((voucher) => (
+        <div key={voucher.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
+          <span>
+            {voucher.date} ·{" "}
+            <a className="underline" href={`/voucher-detail/${voucher.id}`}>
+              {voucher.number}
+            </a>
+            {voucher.description ? ` · ${voucher.description}` : ""}
+          </span>
+          <span className="tabular-nums">{movementLabel(voucher.movementUsd, formatAmount)}</span>
+        </div>
+      ))}
+    </div>
   );
 }

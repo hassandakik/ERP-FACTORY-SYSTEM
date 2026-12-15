@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
-import { validateGate } from "../scripts/ci-check-gate.mjs";
+import { validateGate, validateSelectedJobs } from "../scripts/ci-check-gate.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const lanes = [
@@ -251,4 +251,74 @@ test("the CLI rejects a missing selection instead of interpreting it as false", 
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /typecheck/);
+});
+
+test("specialist aggregate rejects failed, cancelled and unexpectedly skipped selected jobs", () => {
+  for (const result of ["failure", "cancelled", "skipped", undefined]) {
+    assert.equal(
+      validateSelectedJobs(["contract"], { contract: "true" }, { changes: "success", contract: result }).ok,
+      false
+    );
+  }
+  assert.equal(
+    validateSelectedJobs(["contract"], { contract: "false" }, { changes: "success", contract: "skipped" }).ok,
+    true
+  );
+  assert.equal(validateSelectedJobs(["contract"], {}, { changes: "success", contract: "skipped" }).ok, false);
+  assert.equal(
+    validateSelectedJobs(["contract"], { contract: "false" }, { changes: "failure", contract: "skipped" }).ok,
+    false
+  );
+});
+
+test("all three PR gates await every named component and the browser workflow has one owner", () => {
+  const load = (name) => YAML.parse(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8"));
+  const cases = [
+    [
+      "pr-checks",
+      "ci-gate",
+      "core-specialists",
+      ["i18n-audit", "rtl-accessibility", "mobile-responsive", "actionlint", "zizmor", "source-size", "migrations"],
+    ],
+    [
+      "security",
+      "security-gate",
+      "security",
+      [
+        "dependency-audit",
+        "dependency-review",
+        "secret-scan",
+        "focused-security-readiness",
+        "regression-scan",
+        "fuzz",
+        "analyze",
+      ],
+    ],
+    [
+      "domain-contracts",
+      "business-gate",
+      "business",
+      ["offline", "stock-transfer", "intercompany", "engineering", "posting-postgres", "browser"],
+    ],
+    [
+      "e2e",
+      "browser-gate",
+      "browser",
+      ["business-journeys", "realtime-browser-verification", "transactional-browser-e2e"],
+    ],
+  ];
+  for (const [file, gate, group, components] of cases) {
+    const workflow = load(file);
+    const job = workflow.jobs[gate];
+    const step = job.steps.find((s) => s.run === `node scripts/ci-check-gate.mjs --group=${group}`);
+    assert.ok(step, group);
+    for (const component of components) {
+      assert.ok(job.needs.includes(component), `${group}: ${component}`);
+      assert.ok(Object.values(step.env).includes(`\u0024{{ needs.${component}.result }}`), component);
+      assert.notEqual(workflow.jobs[component]["continue-on-error"], true);
+    }
+  }
+  assert.equal(load("domain-contracts").jobs.browser.uses, "./.github/workflows/e2e.yml");
+  assert.ok(Object.hasOwn(load("e2e").on, "workflow_call"));
+  assert.ok(!Object.hasOwn(load("e2e").on, "pull_request"));
 });

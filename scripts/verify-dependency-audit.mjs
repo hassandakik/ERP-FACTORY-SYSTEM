@@ -11,14 +11,21 @@
  * given a review date — so "we looked at it and accepted it" and "nobody has
  * looked at it" stop being indistinguishable.
  *
- * Usage:  node scripts/verify-dependency-audit.mjs [--include-dev]
+ * Usage:  node scripts/verify-dependency-audit.mjs [--include-dev] [--report=path]
  *
  * By default only the production tree is audited, matching what actually ships.
  * --include-dev widens it to build and test tooling, for the scheduled sweep.
  */
 import { execFileSync } from "child_process";
+import { writeFileSync } from "node:fs";
 
 const includeDev = process.argv.includes("--include-dev");
+const reportArg = process.argv.find((arg) => arg.startsWith("--report="));
+const reportPath = reportArg?.slice("--report=".length);
+if (reportArg && !reportPath) {
+  console.error("--report requires a non-empty output path.");
+  process.exit(1);
+}
 const scope = includeDev ? "all dependencies" : "production dependencies";
 
 /**
@@ -49,7 +56,7 @@ try {
   });
 } catch (error) {
   // npm audit exits non-zero when it finds anything, but still prints the
-  // report on stdout. Only a missing/!unparseable report is a real failure.
+  // report on stdout. An unavailable, malformed or error response must fail closed.
   raw = error.stdout;
   if (!raw) {
     console.error("❌  DEPENDENCY AUDIT FAILED");
@@ -58,6 +65,10 @@ try {
     process.exit(1);
   }
 }
+
+// Preserve the exact response used by this gate, including an error response,
+// rather than querying npm again for an unrelated evidence artifact.
+if (reportPath) writeFileSync(reportPath, raw, "utf8");
 
 let report;
 try {
@@ -68,7 +79,28 @@ try {
   process.exit(1);
 }
 
-const vulnerabilitiesByName = report.vulnerabilities ?? {};
+// npm's error response is also JSON. Never interpret it or an empty object
+// as a clean audit. Require the npm v2 report and a consistent inventory.
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const severities = new Set(["info", "low", "moderate", "high", "critical"]);
+if (
+  !isObject(report) ||
+  report.error ||
+  report.auditReportVersion !== 2 ||
+  !isObject(report.vulnerabilities) ||
+  !isObject(report.metadata?.vulnerabilities) ||
+  report.metadata.vulnerabilities.total !== Object.keys(report.vulnerabilities).length ||
+  !Object.entries(report.vulnerabilities).every(
+    ([name, finding]) =>
+      isObject(finding) && finding.name === name && severities.has(finding.severity) && Array.isArray(finding.via)
+  )
+) {
+  console.error("❌  DEPENDENCY AUDIT FAILED");
+  console.error("   npm audit did not return a complete, valid vulnerability inventory.");
+  process.exit(1);
+}
+
+const vulnerabilitiesByName = report.vulnerabilities;
 const vulnerabilities = Object.values(vulnerabilitiesByName);
 const blocking = [];
 const accepted = [];

@@ -14,6 +14,7 @@ export interface JournalVoucher {
   companyName: string;
   voucherNumber: string;
   voucherType: string;
+  isImportedPo?: boolean;
   voucherDate: string;
   totalAmount: string;
   currency: "USD" | "CFA";

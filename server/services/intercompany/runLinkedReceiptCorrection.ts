@@ -1,3 +1,4 @@
+import { reversePeriodicLinkedReceiptTx } from "./reversePeriodicLinkedReceiptTx";
 import { redateGitLinkedReceiptTx } from "./redateGitLinkedReceiptTx";
 import { redatePeriodicLinkedReceiptTx } from "./redatePeriodicLinkedReceiptTx";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
@@ -15,7 +16,8 @@ import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
 import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 
 export type LinkedReceiptRequest = {
-  action:"suspend"|"restore"|"correct-date";expectedVersion:number;expectedPostingDate:string;
+  action:"suspend"|"restore"|"correct-date"|"reverse";expectedVersion:number;expectedPostingDate:string;
+  confirmedErroneousCharges?:boolean;
   postingDate?:string;reason:string;
 };
 
@@ -58,6 +60,14 @@ export async function runLinkedReceiptCorrection(input:LinkedReceiptRequest & {
         `)).rows;
         if (v2?.dateOnlyApplied) {
           rejectEdit("This offload already received its one-time date-only correction. Stock and holds require a separately verified workflow.","IC_RECEIPT_DATE_ONLY_COMPLETE");
+        }
+
+        if (input.action === "reverse") {
+          return reversePeriodicLinkedReceiptTx(tx, {
+            companyId, receiptId: input.receiptId, expectedVersion: input.expectedVersion,
+            expectedPostingDate: input.expectedPostingDate, businessDay: await companyBusinessDate(companyId, tx),
+            confirmedErroneousCharges: input.confirmedErroneousCharges === true, actor: act,
+          });
         }
 
         // Periodic receipts use the legacy stock-and-charge suspension policy.

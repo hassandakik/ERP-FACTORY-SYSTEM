@@ -3,7 +3,7 @@ name: Repair Intake
 # Intake reads trusted run metadata without checking out source or downloading artifacts.
 on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
-    workflows: [Security]
+    workflows: [Security, Main CI, Main Certification]
     branches: [main]
     types: [completed]
   workflow_dispatch:
@@ -33,7 +33,10 @@ jobs:
     name: Reconcile repair issue for main workflow
     if: |-
       github.event_name == 'workflow_run'
-      && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule')
+      && ((github.event.workflow_run.name == 'Security' && github.event.workflow_run.event == 'schedule')
+      || (github.event.workflow_run.name == 'Main CI' && github.event.workflow_run.event == 'push')
+      || (github.event.workflow_run.name == 'Main Certification' && github.event.workflow_run.event == 'workflow_dispatch'))
+      && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.head_branch == 'main'
       && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
@@ -84,6 +87,18 @@ jobs:
           fi
 
           if [[ "$REPAIR_CONCLUSION" == "success" ]]; then
+            # A scheduled Security run may only execute CodeQL or fuzz. It
+            # cannot prove another security lane recovered. Leave that issue
+            # open for human review. An old main SHA cannot close a newer issue.
+            if [[ "$REPAIR_WORKFLOW" == "Security" ]]; then
+              echo "Scheduled security successes require lane-specific review before closing repair issues."
+              exit 0
+            fi
+            current_main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+            if [[ "$REPAIR_SHA" != "$current_main" ]]; then
+              echo "Ignoring stale success on a previous main commit."
+              exit 0
+            fi
             if [[ "${#matching_numbers[@]}" -eq 0 ]]; then
               echo "No open AI repair issue exists for ${REPAIR_WORKFLOW}; nothing to close."
               exit 0

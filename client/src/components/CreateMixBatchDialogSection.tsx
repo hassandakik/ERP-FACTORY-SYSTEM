@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getSupplierRate } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ViewUsd } from "@/components/ViewUsd";
 
 export function CreateMixBatchDialogSection({
   addSourceType,
@@ -70,14 +70,14 @@ export function CreateMixBatchDialogSection({
       <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
           <Select value={selectedSourceId} onValueChange={handleSourceIdChange}>
-            <SelectTrigger data-testid="select-supplier-source">
+            <SelectTrigger aria-label="Supplier source" data-testid="select-supplier-source">
               <SelectValue placeholder="Select supplier" />
             </SelectTrigger>
             <SelectContent>
               {availableSuppliers?.map((stock) => (
                 <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
-                  {formatUsd(getSupplierRate(stock), 4)}
+                  <ViewUsd value={getSupplierRate(stock)} precision={4} />
                   /kg)
                 </SelectItem>
               ))}
@@ -99,7 +99,7 @@ export function CreateMixBatchDialogSection({
                 return (
                   <SelectItem key={batch.id} value={batch.id.toString()}>
                     {batch.name || batch.batchCode} ({formatNumber(remaining)} kg @{" "}
-                    {formatUsd(parseFloat(batch.costPerKg), 4)}
+                    <ViewUsd value={parseFloat(batch.costPerKg)} precision={4} />
                     /kg)
                   </SelectItem>
                 );

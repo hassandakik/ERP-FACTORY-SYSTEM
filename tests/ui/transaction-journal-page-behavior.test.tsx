@@ -368,7 +368,7 @@ describe("transaction journal page behavior", () => {
     await renderJournal();
     fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
     expect(await screen.findByTestId("canonical-daybook-voucher")).toHaveTextContent("REC-102");
-    expect(screen.queryByRole("button", { name: "Edit", exact: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(harness.selectCompany).not.toHaveBeenCalled();
     expect(harness.setLocation).not.toHaveBeenCalled();
     expect(api.calls.filter((call) => call.method !== "GET")).toEqual([]);

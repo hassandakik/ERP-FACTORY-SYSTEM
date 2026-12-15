@@ -70,7 +70,7 @@ it("filters comparison rows by group", async () => {
   const filter = await screen.findByRole("dialog", { name: "Group column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
   await page.user.click(within(filter).getByRole("checkbox", { name: "Bottoms" }));
-  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
 
   await waitFor(() =>
     expect(

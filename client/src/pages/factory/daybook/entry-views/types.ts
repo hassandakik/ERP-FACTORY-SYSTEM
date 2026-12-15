@@ -25,6 +25,7 @@ export interface ContainerDetail {
 export interface ContainerImportDetail extends ContainerDetail {
   currencyCode?: string | null;
   fxRateToUsd?: ApiValue;
+  fxRateConfirmed?: boolean | null;
   totalKg?: ApiValue;
   ratePerKg?: ApiValue;
   freight?: ApiValue;
@@ -129,6 +130,11 @@ export interface VoucherViewEntry {
   accountName?: string | null;
   debitAmount?: ApiValue;
   creditAmount?: ApiValue;
+  transactionCurrency?: string | null;
+  transactionDebitAmount?: ApiValue;
+  transactionCreditAmount?: ApiValue;
+  baseDebitAmount?: ApiValue;
+  baseCreditAmount?: ApiValue;
   bankAccountId?: ApiValue;
   customerId?: ApiValue;
   employeeId?: ApiValue;

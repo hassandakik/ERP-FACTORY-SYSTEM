@@ -11,12 +11,13 @@ import OpeningStockDetail from "@/pages/opening-stock-detail/OpeningStockDetail"
 import ClosingStockSummary from "@/pages/ClosingStockSummary";
 import ClosingStockDetail from "@/pages/ClosingStockDetail";
 import * as operationalExcelExport from "@/lib/operationalExcelExport";
-import { renderPage } from "../pageHarness";
+import { renderPage, respond } from "../pageHarness";
+import { emulateViewport } from "../viewport";
 import { CLOSING_GROUP_ITEMS, CLOSING_SUMMARY, OPENING_GROUP_ITEMS, OPENING_SUMMARY } from "./stockPeriodFixtures";
 
 // Spy on the workbook writer (no module mock): the export still builds its sheets.
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
-beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
 type Page = ReturnType<typeof renderPage>;
 
@@ -35,7 +36,7 @@ async function keepOnly(page: Page, testId: string, label: string, value: string
   const dialog = await picker(page, testId, label);
   await page.user.click(within(dialog).getByRole("button", { name: "Deselect all" }));
   await page.user.click(await within(dialog).findByRole("checkbox", { name: value }));
-  await page.user.click(within(dialog).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }
 async function exportedRows(page: Page) {
   excel.exportOperationalWorkbook.mockClear();
@@ -117,5 +118,58 @@ describe("Closing stock column filters", () => {
     await keepOnly(page, "closing-stock-items-desktop-code", "Code", "COT");
     await waitFor(() => expect(screen.queryByTestId("row-stock-item-12")).toBeNull());
     expect(screen.getByText("Total").parentElement).toHaveTextContent("80.00 BL");
+  });
+});
+
+describe("Stock group item pages on a phone", () => {
+  const pages = [
+    {
+      name: "Opening",
+      Page: OpeningStockDetail,
+      route: "/opening-stock",
+      url: "/api/reports/opening-stock-summary/:groupId/items",
+      items: OPENING_GROUP_ITEMS,
+      testId: "opening-stock-items-desktop-name",
+      label: "Particulars",
+    },
+    {
+      name: "Closing",
+      Page: ClosingStockDetail,
+      route: "/closing-stock",
+      url: "/api/reports/closing-stock-summary/:groupId/items",
+      items: CLOSING_GROUP_ITEMS,
+      testId: "closing-stock-items-desktop-name",
+      label: "Particulars",
+    },
+  ];
+
+  it.each(pages)(
+    "$name stock lists item cards, says when the filters match nothing, and keeps them on clear",
+    async (p) => {
+      emulateViewport(390);
+      const page = renderPage(<p.Page />, {
+        route: `${p.route}/5?name=Fabrics`,
+        path: `${p.route}/:groupId`,
+        api: (api) => api.get(p.url, p.items),
+      });
+      expect(await screen.findByTestId("card-stock-item-11")).toHaveTextContent("Cotton Bale");
+      expect(screen.getByTestId("card-stock-item-12")).toHaveTextContent("Denim Roll");
+      await condition(page, p.testId, p.label, "equals", "No such item");
+      expect(await screen.findByText("No rows match the column filters")).toBeInTheDocument();
+      expect(screen.queryByTestId("card-stock-item-11")).toBeNull();
+    }
+  );
+
+  it.each(pages)("$name stock offers a retry when the items cannot load", async (p) => {
+    emulateViewport(390);
+    const page = renderPage(<p.Page />, {
+      route: `${p.route}/5?name=Fabrics`,
+      path: `${p.route}/:groupId`,
+      api: (api) => api.get(p.url, respond(500, { message: "down" })),
+    });
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    page.api.get(p.url, p.items);
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByTestId("card-stock-item-11")).toBeInTheDocument();
   });
 });

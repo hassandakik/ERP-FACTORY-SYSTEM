@@ -73,7 +73,7 @@ export function ApprovalCard({
           <CardTitle className="text-sm font-semibold leading-tight">{approval.actionLabel}</CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">{approval.actionType.replace(/_/g, " ")}</p>
         </div>
-        <Badge variant="outline" className="text-xs text-warning-soft-foreground border-warning-soft-border shrink-0">
+        <Badge variant="warning" className="text-xs shrink-0">
           Needs Approval
         </Badge>
       </CardHeader>

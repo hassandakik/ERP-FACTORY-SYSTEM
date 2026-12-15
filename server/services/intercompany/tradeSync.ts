@@ -124,7 +124,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
   ) {
     rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
   }
-  const replacementRequested = input.lines.some(line => line.replacementStockItemId !== undefined);
+  const replacementRequested = input.lines.some((line) => line.replacementStockItemId !== undefined);
   const replacementFingerprint = replacementRequested ? auditDigest(input) : null;
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(async (tx) => {
@@ -134,11 +134,17 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         .from(intercompanyTradeRevisions)
         .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
       if (duplicate) {
-        if (duplicate.tradeId !== input.tradeId || duplicate.kind !== "line_edit" || duplicate.state !== "completed" || (duplicate.evidence as {historicalAdjustment?:boolean}).historicalAdjustment) {
+        if (
+          duplicate.tradeId !== input.tradeId ||
+          duplicate.kind !== "line_edit" ||
+          duplicate.state !== "completed" ||
+          (duplicate.evidence as { historicalAdjustment?: boolean }).historicalAdjustment
+        ) {
           rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
         }
-        const saved = (duplicate.evidence as {replacementFingerprint?:string | null}).replacementFingerprint ?? null;
-        if (saved !== replacementFingerprint) rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
+        const saved = (duplicate.evidence as { replacementFingerprint?: string | null }).replacementFingerprint ?? null;
+        if (saved !== replacementFingerprint)
+          rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
         return {
           tradeId: input.tradeId,
           revisionId: duplicate.id,
@@ -162,9 +168,16 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       const link = new Map(data.links.map((l) => [l.id, l] as const));
       const goodsByPo = new Map<number, Decimal>();
       const productReplacements: {
-        lineLinkId: number; sourceId: number; destId: number;
-        sourceBeforeId: number | null; destBeforeId: number | null; sourceAfterId: number; destAfterId: number;
-        sourceBeforeName: string; destBeforeName: string; newName: string;
+        lineLinkId: number;
+        sourceId: number;
+        destId: number;
+        sourceBeforeId: number | null;
+        destBeforeId: number | null;
+        sourceAfterId: number;
+        destAfterId: number;
+        sourceBeforeName: string;
+        destBeforeName: string;
+        newName: string;
       }[] = [];
       const updates: {
         sourceId: number;
@@ -193,11 +206,27 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
           rejectEdit("Invalid item description", "IC_EDIT_INPUT", 422);
         let replacementName = edited.itemName.trim();
         if (edited.replacementStockItemId !== undefined) {
-          const pair = await resolveLinkedProductPair(tx,data,identity,a.stockItemId,c.stockItemId,edited.replacementStockItemId);
+          const pair = await resolveLinkedProductPair(
+            tx,
+            data,
+            identity,
+            a.stockItemId,
+            c.stockItemId,
+            edited.replacementStockItemId
+          );
           replacementName = pair.source.name;
-          productReplacements.push({lineLinkId:paired.id,sourceId:a.id,destId:c.id,sourceBeforeId:a.stockItemId,
-            destBeforeId:c.stockItemId,sourceAfterId:pair.source.id,destAfterId:pair.destination.id,
-            sourceBeforeName:a.itemName,destBeforeName:c.itemName,newName:replacementName});
+          productReplacements.push({
+            lineLinkId: paired.id,
+            sourceId: a.id,
+            destId: c.id,
+            sourceBeforeId: a.stockItemId,
+            destBeforeId: c.stockItemId,
+            sourceAfterId: pair.source.id,
+            destAfterId: pair.destination.id,
+            sourceBeforeName: a.itemName,
+            destBeforeName: c.itemName,
+            newName: replacementName,
+          });
           changed = true;
         }
         let total: Decimal;
@@ -241,16 +270,20 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         postingDate: input.postingDate,
         amountAfter: next.toFixed(2),
         reason: input.reason.trim(),
-        evidence: { lines: updates, ...(replacementRequested ? {productReplacements,replacementFingerprint} : {}) },
+        evidence: { lines: updates, ...(replacementRequested ? { productReplacements, replacementFingerprint } : {}) },
       });
-      const replacementsBySource = new Map(productReplacements.map(p => [p.sourceId,p]));
+      const replacementsBySource = new Map(productReplacements.map((p) => [p.sourceId, p]));
       for (const line of updates) {
         const patch = { quantity: line.quantity, rate: line.rate, lineTotal: line.lineTotal, itemName: line.itemName };
         const replacement = replacementsBySource.get(line.sourceId);
-        await tx.update(poLineItems).set({...patch,...(replacement ? {stockItemId:replacement.sourceAfterId} : {})})
-          .where(eq(poLineItems.id,line.sourceId));
-        await tx.update(poLineItems).set({...patch,...(replacement ? {stockItemId:replacement.destAfterId} : {})})
-          .where(eq(poLineItems.id,line.destId));
+        await tx
+          .update(poLineItems)
+          .set({ ...patch, ...(replacement ? { stockItemId: replacement.sourceAfterId } : {}) })
+          .where(eq(poLineItems.id, line.sourceId));
+        await tx
+          .update(poLineItems)
+          .set({ ...patch, ...(replacement ? { stockItemId: replacement.destAfterId } : {}) })
+          .where(eq(poLineItems.id, line.destId));
       }
       const result = await applyCostDeltasTx(tx, data, {
         revisionId: revision.id,
@@ -273,7 +306,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         result.vouchers,
         identity,
         "line_edit",
-        { changedLines: updates.length, releasedCredit, ...(replacementRequested ? {productReplacements} : {}) }
+        { changedLines: updates.length, releasedCredit, ...(replacementRequested ? { productReplacements } : {}) }
       );
       return {
         tradeId: input.tradeId,

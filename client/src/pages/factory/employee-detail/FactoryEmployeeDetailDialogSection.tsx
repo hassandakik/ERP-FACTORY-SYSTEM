@@ -13,13 +13,16 @@ import { PersonAttendancePanel } from "@/pages/factory/people/PersonAttendancePa
 import { EmployeeAdvancesCard } from "@/pages/factory/people/EmployeeAdvancesCard";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields } from "@/pages/factory/people/EmployeeFormFields";
-import { fmt, type Employee, type EmployeeDetailTab, type StatementRow } from "./FactoryEmployeeDetailTypes";
+import type { Employee, EmployeeDetailTab, StatementRow } from "./FactoryEmployeeDetailTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const statementColumns = defineLoadedTableColumns(
-  ["date", "voucher"] as const, { date: "Date", voucher: "Voucher" }, { date: "date", voucher: "text" },
+  ["date", "voucher"] as const,
+  { date: "Date", voucher: "Voucher" },
+  { date: "date", voucher: "text" },
   { date: (r: StatementRow) => day(r.voucherDate), voucher: (r: StatementRow) => r.voucherNumber }
 );
 
@@ -53,9 +56,15 @@ export function FactoryEmployeeDetailSection({
   | "stmtError"
   | "stmtLoading"
 > & { employee: Employee; fullName: string }) {
+  const fmt = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(stmtLoading || stmtError ? [] : statementRows, statementColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employee.id, stmtLoading, stmtError]), "employee-statement", "Employee statement filters");
+  const rules = useToolbarColumnRules(
+    stmtLoading || stmtError ? [] : statementRows,
+    statementColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employee.id, stmtLoading, stmtError]),
+    "employee-statement",
+    "Employee statement filters"
+  );
   const shown = stmtError ? statementRows : rules.filteredRows;
   return (
     <div className="flex-1 min-w-0">
@@ -121,7 +130,9 @@ export function FactoryEmployeeDetailSection({
             </CardHeader>
             <CardContent className="px-5 pb-4 overflow-x-auto">
               {rules.controls}
-              {rules.noMatches && <p className="text-sm text-muted-foreground">No transactions match the column filters.</p>}
+              {rules.noMatches && (
+                <p className="text-sm text-muted-foreground">No transactions match the column filters.</p>
+              )}
               {stmtLoading ? (
                 <div className="space-y-2">
                   {[...Array(5)].map((_, i) => (
@@ -146,32 +157,7 @@ export function FactoryEmployeeDetailSection({
                   </TableHeader>
                   <TableBody>
                     {shown.map((row) => (
-                      <TableRow key={row.id} data-testid={`row-stmt-${row.id}`}>
-                        <TableCell className="text-sm">{formatDate(row.voucherDate)}</TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{row.voucherNumber}</TableCell>
-                        <TableCell className="text-sm" dir="ltr">
-                          {row.narration || row.description || "—"}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm tabular-nums">
-                          {row.credit > 0 ? (
-                            <span className="text-success-soft-foreground">{fmt(row.credit)}</span>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm tabular-nums">
-                          {row.debit > 0 ? (
-                            <span className="text-destructive-soft-foreground">{fmt(row.debit)}</span>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell
-                          className={`text-end font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-destructive-soft-foreground" : ""}`}
-                        >
-                          {fmt(row.balance)}
-                        </TableCell>
-                      </TableRow>
+                      <EmployeeStatementRow key={row.id} row={row} formatDate={formatDate} />
                     ))}
                   </TableBody>
                 </Table>
@@ -228,5 +214,35 @@ export function FactoryEmployeeDetailDialogSection({
         testIdPrefix="input-edit"
       />
     </PersonFormDialog>
+  );
+}
+
+function EmployeeStatementRow({
+  row,
+  formatDate,
+}: {
+  row: StatementRow;
+  formatDate: ReturnType<typeof useFactoryEmployeeDetailState>["formatDate"];
+}) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <TableRow data-testid={`row-stmt-${row.id}`}>
+      <TableCell className="text-sm">{formatDate(row.voucherDate)}</TableCell>
+      <TableCell className="font-mono text-xs text-muted-foreground">{row.voucherNumber}</TableCell>
+      <TableCell className="text-sm" dir="ltr">
+        {row.narration || row.description || "—"}
+      </TableCell>
+      <TableCell className="text-end font-mono text-sm tabular-nums">
+        {row.credit > 0 ? <span className="text-success-soft-foreground">{fmt(row.credit)}</span> : "—"}
+      </TableCell>
+      <TableCell className="text-end font-mono text-sm tabular-nums">
+        {row.debit > 0 ? <span className="text-destructive-soft-foreground">{fmt(row.debit)}</span> : "—"}
+      </TableCell>
+      <TableCell
+        className={`text-end font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-destructive-soft-foreground" : ""}`}
+      >
+        {fmt(row.balance)}
+      </TableCell>
+    </TableRow>
   );
 }

@@ -1,4 +1,5 @@
 // Extracted from ./vouchers.ts
+import { visibleVoucherChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import type { PostingSourceIdentity } from "../../services/accounting/centralPostingEngine";
 import { insertInfrastructureVoucher } from "../../services/accounting/infrastructureVoucherIdentity";
 import { eq, and, isNull, sql } from "drizzle-orm";
@@ -32,6 +33,7 @@ export async function getVouchersByDateRange(
         sql`${schema.vouchers.voucherDate} >= ${startDate}`,
         sql`${schema.vouchers.voucherDate} <= ${endDate}`,
         isNull(schema.vouchers.deletedAt),
+        sql.raw(visibleVoucherChargeSql),
         sql`${schema.vouchers.voucherNumber} NOT LIKE 'SP-OTW-REV-%'`,
         sql`${schema.vouchers.voucherNumber} NOT LIKE 'SP-STOCK-%'`,
         sql`${schema.vouchers.voucherNumber} NOT LIKE 'SP-OPNSTK-%'`
@@ -94,7 +96,8 @@ export async function getVoucherEntriesByVoucher(voucherId: number) {
     .leftJoin(schema.employees, eq(schema.voucherEntries.employeeId, schema.employees.id))
     .leftJoin(factorySupplierMaster, factorySupplierMasterJoin)
     .leftJoin(schema.customers, eq(schema.voucherEntries.customerId, schema.customers.id))
-    .where(eq(schema.voucherEntries.voucherId, voucherId));
+    .where(eq(schema.voucherEntries.voucherId, voucherId))
+    .orderBy(schema.voucherEntries.id);
 
   return entries.map((entry) => {
     const employeeName =

@@ -74,7 +74,7 @@ export function statToneFromColor(color: string | undefined): StatTone {
   }
 }
 
-/** Reads the colour family out of an old Tailwind class string, e.g. "text-emerald-600". */
+/** Reads the colour family (emerald, rose …) out of an old Tailwind text, bg, border or from class string. */
 export function statToneFromClass(className: string | undefined): StatTone {
   const match = /(?:^|\s)(?:[a-z-]+:)*(?:bg|text|border|from)-([a-z]+)-\d/.exec(className ?? "");
   return statToneFromColor(match?.[1]);

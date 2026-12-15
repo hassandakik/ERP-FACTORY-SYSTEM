@@ -362,6 +362,7 @@ export const applicationEnglishTranslations = {
   "offlineMode.recoveryHelp":
     "A readable copy of every entry not yet in the cloud, to re-enter by hand if this laptop must be replaced. Keep it private.",
   "offlineMode.availableTitle": "What works offline",
+  "dashboard.activityUnavailable": "Unavailable",
   "offlineMode.unavailableTitle": "What needs a connection",
   "offlineMode.manage": "Manage offline entries",
   "offlineMode.code.PHASE9_STOCK_WOULD_GO_NEGATIVE": "The cloud has less stock than this would take.",

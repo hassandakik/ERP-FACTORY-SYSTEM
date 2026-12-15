@@ -43,7 +43,7 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 export function useDashboardData() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
-  const { formatHistoricalBaseAmount: formatAmount, formatCashAmount } = useCurrencyContext();
+  const { formatAmount, formatCashAmount } = useCurrencyContext();
   const appMode = useAppMode();
   const modePrefix = useModePrefix();
   const modeApiRequest = getApiRequest(appMode);
@@ -71,10 +71,10 @@ export function useDashboardData() {
   } = useQuery<ProfitData>({
     // The canonical server report includes all financial contributions.
     queryKey: useErpAdjustments
-      ? ["/api/stats/net-profit", selectedCompany?.id, "dashboard-canonical-position"]
-      : ["/api/stats/net-profit", selectedCompany?.id],
+      ? [API.stats.netProfit.path, selectedCompany?.id, "dashboard-canonical-position"]
+      : [API.stats.netProfit.path, selectedCompany?.id],
     queryFn: async () => {
-      const url = useErpAdjustments ? "/api/stats/net-profit?stockAdjustments=1" : "/api/stats/net-profit";
+      const url = useErpAdjustments ? `${API.stats.netProfit.path}?stockAdjustments=1` : API.stats.netProfit.path;
       const response = await modeApiRequest("GET", url);
       if (!response.ok) throw new Error("Failed to fetch net profit");
       return await response.json();
