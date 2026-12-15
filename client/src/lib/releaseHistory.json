@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.6.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Share a read-only Online Retail catalog with product photos and automatically updated availability."
+    ]
+  },
+  {
     "version": "3.5.1",
     "date": "2026-12-15",
     "changes": [

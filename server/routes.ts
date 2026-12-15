@@ -1,3 +1,4 @@
+import { registerSharedRetailCatalog } from "./routes/sharedRetailCatalog";
 import type { Express } from "express";
 import type { Server } from "http";
 
@@ -18,6 +19,8 @@ export function registerRoutes(app: Express): Promise<Server> {
   // Register its exact path before human-session request boundaries.
   registerStockTransferOrderWaApprovalWebhookRoutes(app);
   registerTenantIsolationBoundary(app);
+  // Read-only guest requests use a signed company link and ignore ERP cookies.
+  registerSharedRetailCatalog(app);
   registerOperationalVoucherRequestBoundary(app);
   registerVoucherPathPhase5to6Boundary(app);
   registerOperationalMonitoringRoutes(app);
