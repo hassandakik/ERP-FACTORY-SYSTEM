@@ -10,7 +10,7 @@
  * both (see the Phase 25 certification record). No message is ever sent: the
  * "provider outcome" is handed to finishReportDelivery directly.
  */
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,6 +29,7 @@ import {
   scheduledCommand,
 } from "../server/services/reportBuilder/automation-grant/scheduledRunQueue";
 import { generateClaimedReport } from "../server/services/reportBuilder/report-generation/reportGeneration";
+import { downloadGeneratedReport } from "../server/services/reportBuilder/report-run-read/reportRunRead";
 import { queueScheduledReportDelivery } from "../server/services/reportBuilder/delivery-queue/deliveryQueue";
 import {
   claimReportDelivery,
@@ -196,6 +197,36 @@ async function validatedScheduledRun(world: World) {
 }
 
 describe("Report Builder workers on real PostgreSQL", () => {
+  it("generates and downloads the real XLSX once, then fails closed after download revocation", async () => {
+    const world = await seedWorld();
+    const { runId, artifactSha256 } = await validatedScheduledRun(world);
+
+    const downloaded = await world.scope(() => downloadGeneratedReport({ runId }, world.grant, store));
+    expect(downloaded.contentType).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    expect(downloaded.filename).toMatch(/^report-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    expect(downloaded.cacheControl).toBe("private, no-store");
+    expect(downloaded.bytes.subarray(0, 4).toString("hex")).toBe("504b0304");
+    expect(createHash("sha256").update(downloaded.bytes).digest("hex")).toBe(artifactSha256);
+
+    // A second read is the same immutable artifact, not duplicate generation.
+    const repeated = await world.scope(() => downloadGeneratedReport({ runId }, world.grant, store));
+    expect(repeated.sha256).toBe(artifactSha256);
+    expect(await runRows(world.companyId)).toHaveLength(1);
+    const { rows: artifacts } = await pool.query(
+      "SELECT id, sha256 FROM report_artifacts WHERE company_id = $1 AND kind = 'generated'",
+      [world.companyId]
+    );
+    expect(artifacts).toHaveLength(1);
+    expect(artifacts[0].sha256).toBe(artifactSha256);
+
+    const revoked = { ...world.grant, canDownloadRun: async () => false } as ReportApiGrant;
+    await expect(world.scope(() => downloadGeneratedReport({ runId }, revoked, store))).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
   it("creates exactly one run when two workers enqueue the same due occurrence", async () => {
     const world = await seedWorld();
     const now = new Date();
