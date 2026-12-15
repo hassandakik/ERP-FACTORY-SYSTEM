@@ -13540,6 +13540,22 @@
         }
       ],
       "reason": "Test helper running fixture INSERT statements written as string literals in this test file against a disposable database; values are bound parameters."
+    },
+    {
+      "id": "89a15960940c10f3fc91",
+      "path": "migrations/0082_reviewed_offload_replay.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "original_guard; PERFORM set_config('app.current_company_id',previous_scope,true)",
+          "source": "original_guard is pg_get_functiondef('public.ic_phase5_receipt_item_guard()'::regprocedure), read at the start of the same DO block (:123) before any data is changed; the trailing PERFORM is the next literal statement, which restores the caller's saved company scope.",
+          "validation": "The text must hash to the pinned sha256 4ed759de…23e4 (:124-127) or the migration raises 'Unexpected receipt policy'; nothing reassigns it before :319."
+        }
+      ],
+      "reason": "Restores the receipt item guard to its exact original definition after the reviewed in-place replay, so the temporary policy extension (:128) ends inside the same transaction. The executed text is the catalog's own function definition, verified against a pinned hash; no row data or request input can reach it."
     }
   ]
 }
