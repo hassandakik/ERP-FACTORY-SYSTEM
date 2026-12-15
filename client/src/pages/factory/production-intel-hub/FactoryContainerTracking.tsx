@@ -9,7 +9,7 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ViewUsd } from "@/components/ViewUsd";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
-import type { DataTableColumnInput } from "@/components/ui/data-table";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -58,7 +58,7 @@ function InvoiceStatus({ status }: { status: string }) {
   );
 }
 
-const TRACKING_COLUMNS: DataTableColumnInput<InvoiceContainerRow>[] = [
+const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
   {
     id: "index",
     header: "#",
@@ -144,7 +144,7 @@ const TRACKING_COLUMNS: DataTableColumnInput<InvoiceContainerRow>[] = [
 ];
 
 /** Cost is shown in the viewing currency; the stored USD amount is unchanged. */
-function trackingColumns(currencyCode: string): DataTableColumnInput<InvoiceContainerRow>[] {
+function trackingColumns(currencyCode: string): DataTableColumn<InvoiceContainerRow>[] {
   return TRACKING_COLUMNS.map((column) =>
     column.id === "cost" ? { ...column, header: `Cost (${currencyCode})` } : column
   );
