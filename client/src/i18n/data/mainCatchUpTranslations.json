@@ -9008,5 +9008,90 @@
     "en": "This local payment was already reversed. Its audit history is preserved.",
     "ar": "تم عكس هذه الدفعة المحلية بالفعل. سجل التدقيق الخاص بها محفوظ.",
     "fr": "Ce paiement local a déjà été annulé. Son historique d’audit est conservé."
+  },
+  {
+    "en": "Broker payment column filters",
+    "ar": "عوامل تصفية أعمدة مدفوعات الوسيط",
+    "fr": "Filtres de colonnes des paiements du courtier"
+  },
+  {
+    "en": "Payments and conversions",
+    "ar": "المدفوعات والتحويلات",
+    "fr": "Paiements et conversions"
+  },
+  {
+    "en": "No accounts match these filters.",
+    "ar": "لا توجد حسابات تطابق عوامل التصفية هذه.",
+    "fr": "Aucun compte ne correspond à ces filtres."
+  },
+  {
+    "en": "Container cost column filters",
+    "ar": "مرشحات أعمدة تكلفة الحاويات",
+    "fr": "Filtres de colonnes du coût des conteneurs"
+  },
+  {
+    "en": "Sales transaction column filters",
+    "ar": "مرشحات أعمدة معاملات المبيعات",
+    "fr": "Filtres de colonnes des transactions de vente"
+  },
+  {
+    "en": "No containers match the column filters.",
+    "ar": "لا توجد حاويات تطابق مرشحات الأعمدة.",
+    "fr": "Aucun conteneur ne correspond aux filtres de colonnes."
+  },
+  {
+    "en": "No transactions match the column filters.",
+    "ar": "لا توجد معاملات تطابق مرشحات الأعمدة.",
+    "fr": "Aucune transaction ne correspond aux filtres de colonnes."
+  },
+  {
+    "en": "Sales transactions",
+    "ar": "معاملات المبيعات",
+    "fr": "Transactions de vente"
+  },
+  {
+    "en": "${count} of ${total}",
+    "ar": "{{0}} من {{1}}",
+    "fr": "{{0}} sur {{1}}"
+  },
+  {
+    "en": "Agent statement filters",
+    "ar": "عوامل تصفية كشف حساب الوكيل",
+    "fr": "Filtres du relevé de l’agent"
+  },
+  {
+    "en": "Invalid bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات غير صالحة",
+    "fr": "Filtres de colonnes des balles non valides"
+  },
+  {
+    "en": "Invalid master bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات الرئيسية غير صالحة",
+    "fr": "Filtres de colonnes des balles mères non valides"
+  },
+  {
+    "en": "Bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات",
+    "fr": "Filtres des colonnes des balles"
+  },
+  {
+    "en": "Master bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات الرئيسية",
+    "fr": "Filtres des colonnes des balles mères"
+  },
+  {
+    "en": "Could not load column values",
+    "ar": "تعذر تحميل قيم العمود",
+    "fr": "Impossible de charger les valeurs de la colonne"
+  },
+  {
+    "en": "Showing ${shown} of ${all} bales. The overview cards keep the list without column filters.",
+    "ar": "عرض {{0}} من {{1}} بالة. تحتفظ بطاقات النظرة العامة بالقائمة دون عوامل تصفية الأعمدة.",
+    "fr": "Affichage de {{0}} balles sur {{1}}. Les cartes de synthèse conservent la liste sans filtres de colonnes."
+  },
+  {
+    "en": "Showing ${matching} of ${total} master bales.",
+    "ar": "عرض {{0}} من {{1}} بالة رئيسية.",
+    "fr": "Affichage de {{0}} balles mères sur {{1}}."
   }
 ]

@@ -1,7 +1,6 @@
-import { registerSharedRetailCatalog } from "./routes/sharedRetailCatalog";
 import type { Express } from "express";
 import type { Server } from "http";
-
+import { registerSharedRetailCatalog } from "./routes/sharedRetailCatalog";
 import { registerReportBuilderRoutes } from "./routes/report-builder/reportBuilderRoutes";
 import { registerApplicationRoutes } from "./routes/applicationRoutes";
 import { registerOperationalMonitoringRoutes } from "./routes/admin/operationalMonitoringRoutes";
@@ -14,9 +13,8 @@ import { registerOperationalVoucherRequestBoundary } from "./services/accounting
 import { registerVoucherPathPhase5to6Boundary } from "./services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 
 export function registerRoutes(app: Express): Promise<Server> {
-  // This machine-to-machine endpoint must be authenticated by the webhook
-  // token, not by ERP browser cookies, tenant roles or session CSRF.
-  // Register its exact path before human-session request boundaries.
+  // This machine-to-machine endpoint is authenticated by the webhook token, not by ERP browser cookies, tenant
+  // roles or session CSRF, so its exact path is registered before the human-session request boundaries.
   registerStockTransferOrderWaApprovalWebhookRoutes(app);
   registerTenantIsolationBoundary(app);
   // Read-only guest requests use a signed company link and ignore ERP cookies.

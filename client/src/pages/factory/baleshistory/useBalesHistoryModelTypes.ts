@@ -29,4 +29,12 @@ export interface BaleRow {
   lastPrintedAt?: string | null;
 }
 
-export type BalesPage = { items: BaleRow[]; total: number; page: number; limit: number; totalPages: number };
+/** `unfilteredTotal` is returned only while column rules (headerFilters) are active. */
+export type BalesPage = {
+  items: BaleRow[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  unfilteredTotal?: number;
+};

@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { Workpaper, Stock } from "./useHistoricalAccountingStateTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 async function read<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "include" });
@@ -140,52 +142,89 @@ export function HistoricalAccountingSection({
   );
 }
 
+type TrialAccount = ReturnType<typeof useHistoricalAccountingState>["accounts"][number];
+
+/**
+ * Historical trial balance rules over the complete report rows. Opening,
+ * activity and closing debit/credit columns are amounts and are never filter
+ * options; the report totals above the table keep the full balance.
+ */
+export const historicalTrialColumns = defineLoadedTableColumns(
+  ["account", "kind", "accountType"] as const,
+  { account: "Account", kind: "Kind", accountType: "Type" },
+  { account: "text", kind: "text", accountType: "text" },
+  {
+    account: (r: TrialAccount) => `${r.code ?? r.kind}: ${r.name}`,
+    kind: (r: TrialAccount) => r.kind || null,
+    accountType: (r: TrialAccount) => r.accountType || null,
+  }
+);
+
 export function HistoricalTrialBalanceTable({
   accounts,
-}: Pick<ReturnType<typeof useHistoricalAccountingState>, "accounts">) {
+  scope,
+}: Pick<ReturnType<typeof useHistoricalAccountingState>, "accounts"> & {
+  /** Changes with company and period, so a new report starts with no rules. */
+  scope: string;
+}) {
+  const rules = useToolbarColumnRules(
+    accounts,
+    historicalTrialColumns,
+    scope,
+    "historical-trial",
+    "Trial balance column filters"
+  );
   return (
-    <div className="max-h-[660px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
-      <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-start">
-            <th className="p-2">Account</th>
-            <th className="p-2">Kind / type</th>
-            <th className="p-2 text-end">Opening Dr</th>
-            <th className="p-2 text-end">Opening Cr</th>
-            <th className="p-2 text-end">Activity Dr</th>
-            <th className="p-2 text-end">Activity Cr</th>
-            <th className="p-2 text-end">Closing Dr</th>
-            <th className="p-2 text-end">Closing Cr</th>
-          </tr>
-        </thead>
-        <tbody>
-          {accounts.map((r, i) => (
-            <tr key={r.kind + ":" + r.id + ":" + i} className="border-b">
-              <td className="p-2">
-                {r.code ?? r.kind}: {r.name}
-              </td>
-              <td className="p-2">
-                {r.kind}
-                <div className="text-xs text-muted-foreground">{r.accountType}</div>
-              </td>
-              {(
-                [
-                  r.openingDebit,
-                  r.openingCredit,
-                  r.periodDebit,
-                  r.periodCredit,
-                  r.closingDebit,
-                  r.closingCredit,
-                ] as string[]
-              ).map((v, j) => (
-                <td key={j} className="p-2 text-end tabular-nums">
-                  {v}
-                </td>
-              ))}
+    <>
+      {rules.controls}
+      {rules.noMatches && <p className="p-2 text-sm text-muted-foreground">No accounts match these filters.</p>}
+      <div className="max-h-[660px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-start">
+              <th className="p-2">Account</th>
+              <th className="p-2">Kind / type</th>
+              <th className="p-2 text-end">Opening Dr</th>
+              <th className="p-2 text-end">Opening Cr</th>
+              <th className="p-2 text-end">Activity Dr</th>
+              <th className="p-2 text-end">Activity Cr</th>
+              <th className="p-2 text-end">Closing Dr</th>
+              <th className="p-2 text-end">Closing Cr</th>
             </tr>
-          ))}
-        </tbody>
-      </MobileCardsTable>
-    </div>
+          </thead>
+          <tbody>
+            {rules.filteredRows.map((r, i) => (
+              <tr
+                key={r.kind + ":" + r.id + ":" + i}
+                className="border-b"
+                data-testid={"row-historical-trial-" + r.kind + "-" + r.id}
+              >
+                <td className="p-2">
+                  {r.code ?? r.kind}: {r.name}
+                </td>
+                <td className="p-2">
+                  {r.kind}
+                  <div className="text-xs text-muted-foreground">{r.accountType}</div>
+                </td>
+                {(
+                  [
+                    r.openingDebit,
+                    r.openingCredit,
+                    r.periodDebit,
+                    r.periodCredit,
+                    r.closingDebit,
+                    r.closingCredit,
+                  ] as string[]
+                ).map((v, j) => (
+                  <td key={j} className="p-2 text-end tabular-nums">
+                    {v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </MobileCardsTable>
+      </div>
+    </>
   );
 }

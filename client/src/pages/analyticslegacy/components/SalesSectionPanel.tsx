@@ -1,5 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,8 +8,7 @@ import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { SalesSectionPanelCardSection } from "./SalesSectionPanelCardSection";
 import { FactoryPosSalesCard, SalesByLocationCard } from "./SalesSectionPanelCards";
 import { EmptyState } from "@/components/ui/page-state";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { formatSalesDetailsAmount, formatSalesDetailsTotal } from "../salesDetailsAmounts";
+import { LocationSalesTransactions } from "./LocationSalesTransactions";
 
 export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
   const {
@@ -53,20 +50,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
     transactions,
     transactionsLoading,
   } = useSalesSectionPanelState(props);
-  const currency = useCurrencyContext();
-
-  const openTransactionReport = (voucherDate: string) => {
-    const params = new URLSearchParams();
-    params.set("displayDate", formatDisplayDate(voucherDate));
-    params.set("grouping", "daily");
-    params.set("startDate", voucherDate);
-    params.set("endDate", voucherDate);
-    if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
-      params.set("locationId", String(selectedLocationForDetails));
-    }
-    setSelectedLocationForDetails(null);
-    window.open(`/sales-report/detail?${params.toString()}`, "_blank");
-  };
+  const { selectedCompany } = props.analytics;
 
   return (
     <>
@@ -161,100 +145,23 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                   ) : transactions.length === 0 ? (
                     <EmptyState title="No transactions found" />
                   ) : (
-                    <>
-                      <div className="overflow-y-auto flex-1 min-h-0">
-                        <div className="hidden md:block">
-                          <Table mobileLayout="cards">
-                            <TableHeader className="sticky top-0 z-30 bg-background">
-                              <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Customer</TableHead>
-                                <TableHead>Payment Account</TableHead>
-                                <TableHead className="text-end">Items</TableHead>
-                                <TableHead className="text-end">Quantity</TableHead>
-                                <TableHead className="text-end">Amount</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {transactions.map((transaction) => (
-                                <TableRow key={transaction.id}>
-                                  <TableCell>
-                                    <button
-                                      className="text-start hover:underline text-primary cursor-pointer"
-                                      onClick={() => openTransactionReport(transaction.voucherDate)}
-                                    >
-                                      {formatDisplayDate(transaction.voucherDate)}
-                                    </button>
-                                  </TableCell>
-                                  <TableCell className="text-muted-foreground">
-                                    {transaction.customerName || "—"}
-                                  </TableCell>
-                                  <TableCell className="text-muted-foreground text-sm">
-                                    {transaction.paymentAccountName || transaction.cashAccountName || "—"}
-                                  </TableCell>
-                                  <TableCell className="text-end">{transaction.itemCount}</TableCell>
-                                  <TableCell className="text-end">{transaction.totalQuantity}</TableCell>
-                                  <TableCell className="text-end font-mono">
-                                    {formatSalesDetailsAmount(transaction, currency)}
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                        <div className="md:hidden space-y-3">
-                          {transactions.map((transaction) => (
-                            <Card
-                              key={transaction.id}
-                              className="hover-elevate cursor-pointer"
-                              onClick={() => openTransactionReport(transaction.voucherDate)}
-                            >
-                              <CardContent className="p-3 space-y-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-medium text-primary">
-                                    {formatDisplayDate(transaction.voucherDate)}
-                                  </span>
-                                  <span className="font-mono font-medium">
-                                    {formatSalesDetailsAmount(transaction, currency)}
-                                  </span>
-                                </div>
-                                <div className="text-sm text-muted-foreground">
-                                  Customer: {transaction.customerName || "—"}
-                                </div>
-                                <div className="text-sm text-muted-foreground">
-                                  Payment Account:{" "}
-                                  {transaction.paymentAccountName || transaction.cashAccountName || "—"}
-                                </div>
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">
-                                    Items: {transaction.itemCount} | Qty: {transaction.totalQuantity}
-                                  </span>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="border-t pt-4 shrink-0">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Total Transactions:</span>
-                          <span className="font-medium">{transactions.length}</span>
-                        </div>
-                        <div className="flex justify-between text-sm mt-2">
-                          <span className="text-muted-foreground">Total Quantity:</span>
-                          <span className="font-medium">
-                            {transactions.reduce((sum, t) => sum + t.totalQuantity, 0)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm mt-2">
-                          <span className="text-muted-foreground">Total Amount:</span>
-                          <span className="font-mono font-medium">
-                            {formatSalesDetailsTotal(transactions, currency)}
-                          </span>
-                        </div>
-                      </div>
-                    </>
+                    <LocationSalesTransactions
+                      transactions={transactions}
+                      scope={JSON.stringify([selectedCompany?.id ?? null, selectedLocationForDetails, detailsPeriod])}
+                      formatDisplayDate={formatDisplayDate}
+                      onOpenDay={(voucherDate) => {
+                        const params = new URLSearchParams();
+                        params.set("displayDate", formatDisplayDate(voucherDate));
+                        params.set("grouping", "daily");
+                        params.set("startDate", voucherDate);
+                        params.set("endDate", voucherDate);
+                        if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
+                          params.set("locationId", String(selectedLocationForDetails));
+                        }
+                        setSelectedLocationForDetails(null);
+                        window.open(`/sales-report/detail?${params.toString()}`, "_blank");
+                      }}
+                    />
                   )}
                 </div>
               </DialogContent>

@@ -6,7 +6,7 @@ import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { validateRequest } from "../../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
-import { IGNORE_PROFORMA_ACTION } from "../factory/customer-orders/bale-scanning/ignoreProformaApproval";
+import { IGNORE_PROFORMA_ACTION } from "../../services/factory/ignoreProformaApproval";
 import { logAudit } from "../helpers/_helpers";
 import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
 
@@ -24,7 +24,13 @@ export function registerApprovalRoutes(app: Express) {
       const rows = await db
         .select()
         .from(approvalRequests)
-        .where(and(eq(approvalRequests.companyId, companyId), ne(approvalRequests.actionType, IGNORE_PROFORMA_ACTION), byStatus))
+        .where(
+          and(
+            eq(approvalRequests.companyId, companyId),
+            ne(approvalRequests.actionType, IGNORE_PROFORMA_ACTION),
+            byStatus
+          )
+        )
         .orderBy(desc(approvalRequests.requestedAt))
         .limit(300);
       res.json(rows);
@@ -42,7 +48,13 @@ export function registerApprovalRoutes(app: Express) {
       const rows = await db
         .select()
         .from(approvalRequests)
-        .where(and(eq(approvalRequests.companyId, companyId), ne(approvalRequests.actionType, IGNORE_PROFORMA_ACTION), eq(approvalRequests.requestedByUserId, userId)))
+        .where(
+          and(
+            eq(approvalRequests.companyId, companyId),
+            ne(approvalRequests.actionType, IGNORE_PROFORMA_ACTION),
+            eq(approvalRequests.requestedByUserId, userId)
+          )
+        )
         .orderBy(desc(approvalRequests.requestedAt))
         .limit(100);
       res.json(rows);
@@ -61,7 +73,8 @@ export function registerApprovalRoutes(app: Express) {
       const { actionType, targetTable, targetRecordId, targetIdentifier, payload, oldValue, newValue, amountValue } =
         req.body;
       if (!actionType) return res.status(400).json({ message: "actionType is required" });
-      if (actionType === IGNORE_PROFORMA_ACTION) return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+      if (actionType === IGNORE_PROFORMA_ACTION)
+        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
       // Phase 21 (B): the write and its audit commit together.
       const row = await db.transaction(async (tx) => {
         const [written] = await tx
@@ -119,7 +132,8 @@ export function registerApprovalRoutes(app: Express) {
         .from(approvalRequests)
         .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
       if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION) return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+      if (existing.actionType === IGNORE_PROFORMA_ACTION)
+        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
       if (existing.status !== "pending") return res.status(400).json({ message: "Request is not pending" });
       if (existing.requestedByUserId === userId) {
         return res.status(403).json({ message: "You cannot approve your own request" });
@@ -176,7 +190,8 @@ export function registerApprovalRoutes(app: Express) {
         .from(approvalRequests)
         .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
       if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION) return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+      if (existing.actionType === IGNORE_PROFORMA_ACTION)
+        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
       if (existing.status !== "pending") return res.status(400).json({ message: "Request is not pending" });
       if (existing.requestedByUserId === userId) {
         return res.status(403).json({ message: "You cannot reject your own request" });
@@ -233,7 +248,8 @@ export function registerApprovalRoutes(app: Express) {
         .from(approvalRequests)
         .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
       if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION) return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+      if (existing.actionType === IGNORE_PROFORMA_ACTION)
+        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
       if (existing.status !== "approved") {
         return res.status(400).json({ message: "Request must be approved before it can be executed" });
       }
@@ -277,7 +293,8 @@ export function registerApprovalRoutes(app: Express) {
         .from(approvalRequests)
         .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
       if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION) return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+      if (existing.actionType === IGNORE_PROFORMA_ACTION)
+        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
       if (existing.requestedByUserId !== userId) {
         return res.status(403).json({ message: "You can only cancel your own requests" });
       }

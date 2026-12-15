@@ -13,8 +13,15 @@ const harness = vi.hoisted(() => ({
   toast: vi.fn(),
 }));
 
+type MutationConfig = {
+  mutationFn: (value?: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value?: unknown) => void;
+  onError?: (error: unknown) => void;
+  onSettled?: () => void;
+};
+
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     if (queryKey?.[0] === "/api/factory/my-access") {
       return { data: { companyId: 1, hasFactoryAccess: true, fullAccess: true, pageKeys: [], hiddenCostFields: [] } };
     }
@@ -73,9 +80,11 @@ vi.mock("@tanstack/react-query", () => ({
     if (queryKey?.[0] === "/api/factory/mix-batches") return { data: [{ id: 11, name: "Batch A" }] };
     return { data: null, isLoading: false };
   },
-  useMutation: (config: any) => ({
+  // The closed column-filter menus never load facet values.
+  useInfiniteQuery: () => ({ data: undefined, isFetching: false, isError: false, hasNextPage: false }),
+  useMutation: (config: MutationConfig) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);

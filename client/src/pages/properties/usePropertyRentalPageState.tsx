@@ -199,8 +199,8 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     units,
     groups: allGroups,
     scope: JSON.stringify([selectedCompany?.id, rentalModule, unitType]),
-    usePropertiesFilters: isPropertiesRental,
-    canFilter: isPropertiesRental && Boolean(selectedCompany?.id) && unitsQuery.isSuccess && Array.isArray(units),
+    // Properties, Factory and ERP: GET {apiBase}/units is the complete company directory.
+    canFilter: Boolean(selectedCompany?.id) && unitsQuery.isSuccess && Array.isArray(units),
     testIdPrefix,
   });
 

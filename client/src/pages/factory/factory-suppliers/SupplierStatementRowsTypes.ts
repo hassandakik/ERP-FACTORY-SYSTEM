@@ -10,6 +10,8 @@ export interface SupplierStatementRowsProps {
   sfTxCount: number;
   currencyTotals: Record<string, number>;
   statDateFilter: "all" | "today" | "yesterday" | "this_month" | "this_year";
+  /** Company, supplier and date toolbar; a change starts with no column rules. */
+  filterScope: string;
   setStatDateFilter: (val: "all" | "today" | "yesterday" | "this_month" | "this_year") => void;
   displayedRows: StatementDisplayRow[];
   balanceByKey: Record<string, { bal: number; cc: string }>;

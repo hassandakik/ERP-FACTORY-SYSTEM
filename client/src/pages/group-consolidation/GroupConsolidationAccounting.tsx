@@ -11,6 +11,11 @@ import { GroupConsolidationMemberTrialBalanceCard } from "./GroupConsolidationMe
 import { GroupConsolidationAccountingHeader } from "./GroupConsolidationAccountingHeader";
 import { GroupConsolidationScopeCard } from "./GroupConsolidationScopeCard";
 
+/** Company selection and period of the report; a change starts the trial balance with no column rules. */
+function trialScope(chosen: number[], from: string, asOf: string) {
+  return [...chosen].sort((a, b) => a - b).join(",") + "|" + from + "|" + asOf;
+}
+
 export default function GroupConsolidationAccounting() {
   const {
     asOf,
@@ -183,7 +188,9 @@ export default function GroupConsolidationAccounting() {
                           <>
                             {p.companyNames.join(" ↔ ")}
                             {p.exactPairKind && (
-                              <div className="text-xs text-muted-foreground">{p.exactPairKind.replaceAll("-", " ")}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {p.exactPairKind.replaceAll("-", " ")}
+                              </div>
                             )}
                           </>
                         ),
@@ -227,11 +234,8 @@ export default function GroupConsolidationAccounting() {
           {tab === "trial" && (
             <TabsContent value="trial">
               <GroupConsolidationMemberTrialBalanceCard
-                filter={filter}
-                financialRows={financialRows}
-                includeZero={includeZero}
-                setFilter={setFilter}
-                setIncludeZero={setIncludeZero}
+                {...{ filter, financialRows, includeZero, setFilter, setIncludeZero }}
+                scope={trialScope(chosen, from, asOf)}
               />
             </TabsContent>
           )}
@@ -267,8 +271,8 @@ export default function GroupConsolidationAccounting() {
                         header: "Debit — internal payable",
                         cell: (item) => (
                           <>
-                            {companyName(item.debitCompanyId)} · {item.debitAccountKind === "supplier" ? "Supplier" : "Ledger"} #
-                            {item.debitAccountId}
+                            {companyName(item.debitCompanyId)} ·{" "}
+                            {item.debitAccountKind === "supplier" ? "Supplier" : "Ledger"} #{item.debitAccountId}
                           </>
                         ),
                       },

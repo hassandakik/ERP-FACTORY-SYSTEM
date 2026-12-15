@@ -23,6 +23,40 @@ function formatGoods(amount: number, currency: string): string {
   return `${currency} ${formatQty(amount)}`;
 }
 
+/** Count, weight and per-currency goods value of the visible containers. */
+function ContainerReportTotals({
+  count,
+  totals,
+}: {
+  count: number;
+  totals: ReturnType<typeof useFactoryAllContainersReportState>["totals"];
+}) {
+  return (
+    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="rounded-md border p-3">
+        <p className="text-xs text-muted-foreground">Containers</p>
+        <p className="text-xl font-semibold">{count.toLocaleString()}</p>
+      </div>
+      <div className="rounded-md border p-3">
+        <p className="text-xs text-muted-foreground">Total Weight</p>
+        <p className="text-xl font-semibold tabular-nums">{formatQty(totals.weight, 3)} kg</p>
+      </div>
+      <div className="col-span-2 rounded-md border p-3 md:col-span-1">
+        <p className="text-xs text-muted-foreground">Goods Value (by Currency)</p>
+        {totals.currencies.length ? (
+          totals.currencies.map(([ccy, value]) => (
+            <p key={ccy} className="text-sm font-semibold tabular-nums">
+              {formatGoods(value, ccy)}
+            </p>
+          ))
+        ) : (
+          <p className="text-sm text-muted-foreground">—</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function FactoryAllContainersReport() {
   const {
     period,
@@ -40,6 +74,7 @@ export function FactoryAllContainersReport() {
     suppliers,
     statuses,
     visible,
+    columnRuleControls,
     totals,
     groups,
   } = useFactoryAllContainersReportState();
@@ -67,7 +102,7 @@ export function FactoryAllContainersReport() {
         <div className="flex min-w-[160px] flex-col gap-1">
           <label className="text-xs text-muted-foreground">Supplier</label>
           <Select value={supplier} onValueChange={setSupplier}>
-            <SelectTrigger data-testid="factory-container-supplier-filter">
+            <SelectTrigger aria-label="Supplier" data-testid="factory-container-supplier-filter">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -83,7 +118,7 @@ export function FactoryAllContainersReport() {
         <div className="flex min-w-[150px] flex-col gap-1">
           <label className="text-xs text-muted-foreground">Status</label>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger data-testid="factory-container-status-filter">
+            <SelectTrigger aria-label="Status" data-testid="factory-container-status-filter">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -104,28 +139,8 @@ export function FactoryAllContainersReport() {
           data-testid="factory-container-search"
         />
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-        <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Containers</p>
-          <p className="text-xl font-semibold">{visible.length.toLocaleString()}</p>
-        </div>
-        <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Total Weight</p>
-          <p className="text-xl font-semibold tabular-nums">{formatQty(totals.weight, 3)} kg</p>
-        </div>
-        <div className="col-span-2 rounded-md border p-3 md:col-span-1">
-          <p className="text-xs text-muted-foreground">Goods Value (by Currency)</p>
-          {totals.currencies.length ? (
-            totals.currencies.map(([ccy, value]) => (
-              <p key={ccy} className="text-sm font-semibold tabular-nums">
-                {formatGoods(value, ccy)}
-              </p>
-            ))
-          ) : (
-            <p className="text-sm text-muted-foreground">—</p>
-          )}
-        </div>
-      </div>
+      {columnRuleControls}
+      <ContainerReportTotals count={visible.length} totals={totals} />
       {totals.estimatedCount > 0 && (
         <p className="mb-4 text-xs text-muted-foreground">
           Some goods values are estimates (weight × rate) where final payable was not entered. Different currencies are
