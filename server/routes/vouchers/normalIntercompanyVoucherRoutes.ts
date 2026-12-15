@@ -267,11 +267,17 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
           try {
             return res.json(await editLinkedTransport(access, voucherId, req.body));
           } catch (error) {
-            if (error instanceof NormalVoucherMirrorError || error instanceof z.ZodError || closedPeriodErrorResponse(error)) throw error;
+            if (
+              error instanceof NormalVoucherMirrorError ||
+              error instanceof z.ZodError ||
+              closedPeriodErrorResponse(error)
+            )
+              throw error;
             logger.error("Transport revaluation failed", { voucherId, error });
             return res.status(409).json({
               code: "TRANSPORT_RECONCILIATION",
-              message: "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
+              message:
+                "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
             });
           }
         }
