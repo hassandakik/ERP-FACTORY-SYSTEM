@@ -106,7 +106,7 @@ export function createContainerDocumentDownloadHandler(db: Pick<Database, "selec
       const mimeType = asset.mimeType || "application/octet-stream";
       const uploadsDir = path.resolve(process.cwd(), "uploads");
       // This is the traversal guard: a stored key must resolve inside uploads/.
-      // nosemgrep: javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal
+      // nosemgrep: javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal, javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const diskPath = path.resolve(path.join(uploadsDir, defined(asset.storageKey, "container document storage key")));
       if (!diskPath.startsWith(uploadsDir + path.sep)) return res.status(404).json({ message: "Not found" });
 
