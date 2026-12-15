@@ -1,3 +1,4 @@
+import { readPostedStockMovements } from "../server/routes/inventory-movement/readPostedStockMovements";
 import { reversePeriodicLinkedReceiptTx } from "../server/services/intercompany/reversePeriodicLinkedReceiptTx";
 import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
 import bcrypt from "bcryptjs";
@@ -562,11 +563,21 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           const actor={userId:w.userId,reason:"Correct same-day omitted charges"};
           const day=receiptInput.postingDate;
           const hold={companyId:erp,receiptId:posted.receiptId,expectedPostingDate:day,businessDate:day,actor};
+          const readReport = (loc: number | null) => readPostedStockMovements({
+            companyId: erp, stockItemId: expectedStockItemId, locationId: loc,
+            fromDate: day, toDate: day, toDateExclusive: false,
+          }, tx);
           await holdLinkedReceiptTx(tx,{...hold,expectedVersion:1,action:"suspend"});
+          const heldReport = await readReport(locationId);
+          expect(heldReport.map(({ inwardQty, outwardQty }) => [inwardQty, outwardQty])).toEqual([
+            [expectedQty, 0], [0, expectedQty],
+          ]); // A temporary, restorable hold is not a permanent cancellation.
           await holdLinkedReceiptTx(tx,{...hold,expectedVersion:2,action:"restore"});
           const reversal={companyId:erp,receiptId:posted.receiptId,expectedVersion:3,expectedPostingDate:day,businessDay:day,actor,confirmedErroneousCharges:true};
           await expect(reversePeriodicLinkedReceiptTx(tx,{...reversal,confirmedErroneousCharges:false})).rejects.toThrow();
           expect(await reversePeriodicLinkedReceiptTx(tx,reversal)).toMatchObject({state:"reversed",reversed:true});
+          expect(await readReport(locationId)).toEqual([]);
+          expect(await readReport(null)).toEqual([]);
           await expect(holdLinkedReceiptTx(tx,{...hold,expectedVersion:4,action:"restore"})).rejects.toThrow();
           const afterReverse=await tx.select().from(inventory).where(eq(inventory.id,receivedStock.id));
           expect(afterReverse[0]).toMatchObject({quantity:"0.000",totalValue:"0.00"});
@@ -587,6 +598,12 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await assertTransactionCompanyScope(tx,erp);
           const updated=await tx.select().from(inventory).where(eq(inventory.id,receivedStock.id));
           expect(updated[0]).toMatchObject({quantity:receivedStock.quantity,totalValue:(Number(expectedCost)+25).toFixed(2)});
+          for (const loc of [locationId, null]) {
+            expect(await readReport(loc)).toEqual([expect.objectContaining({
+              particulars: "IC-RECEIPT-SETTLEMENT-" + replacement.receiptId,
+              inwardQty: expectedQty, inwardValue: Number(expectedCost) + 25, outwardQty: 0,
+            })]);
+          }
           const payments=await w.q<{optional:boolean;generation:string}>(`SELECT v.optional,c.receipt_generation AS generation
             FROM intercompany_receipt_local_charge_vouchers c JOIN vouchers v ON v.id=c.voucher_id
             WHERE c.trade_id=$1 ORDER BY c.receipt_generation,c.position`,[trade.tradeId]);
