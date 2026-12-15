@@ -1,3 +1,4 @@
+import { usePositionStatement } from "@/hooks/use-position-statement";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
@@ -153,6 +154,12 @@ export function useSuppliersState() {
     setDialogTab("transactions");
     setDateFilter("all");
   };
+
+  usePositionStatement(selectedCompany?.id, suppliers, (supplier) => {
+    handleSupplierClick(supplier);
+    setCompanyFilter(String(selectedCompany?.id));
+    setHidePayments(false);
+  });
 
   const handleCloseDialog = () => {
     setSelectedSupplier(null);

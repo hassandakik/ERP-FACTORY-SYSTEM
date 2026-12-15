@@ -1,3 +1,5 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { positionDestination } from "@/lib/netPositionNavigation";
 // Extracted from ./NetPositionSidePanel.tsx
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { InlineOrderButtons, inlineDrag, type InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
@@ -43,6 +45,8 @@ export function CategoryGroup({
   open: boolean;
   onToggle: () => void;
 }) {
+  const { selectedCompany } = useCompany();
+  const properties = window.location.pathname.startsWith("/properties");
   const accountKeys = accounts.filter((a) => a.id != null).map((a) => `ledger:${a.id}`);
   // Use signed sum so credit-balance prepaid entries (negative) reduce the total
   const total = accounts.reduce((s, a) => s + a.value, 0);
@@ -87,9 +91,7 @@ export function CategoryGroup({
       {open && (
         <div className="divide-y divide-border/50">
           {accounts.map((acc, i) => {
-            const ledgerBase = window.location.pathname.startsWith("/properties")
-              ? "/properties/ledger-monthly"
-              : "/ledger-monthly";
+            const destination = positionDestination(acc, selectedCompany?.id, properties);
             const isCreditOnAsset = side === "asset" && acc.value < 0;
             const rowColor = isCreditOnAsset ? "text-destructive-soft-foreground" : color;
             return (
@@ -108,10 +110,10 @@ export function CategoryGroup({
                   >
                     {acc.name} <ExternalLink className="h-3 w-3" />
                   </button>
-                ) : acc.id ? (
+                ) : destination ? (
                   <button
                     type="button"
-                    onClick={() => window.open(`${ledgerBase}/${acc.id}`, "_blank")}
+                    onClick={() => window.open(destination, "_blank", "noopener")}
                     className="text-foreground hover:text-foreground/80 text-start flex items-center gap-1 group"
                   >
                     <span>{acc.name}</span>
