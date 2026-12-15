@@ -38,9 +38,7 @@ export function GroupCard({
         <div className="text-end">
           <p className="text-xs text-muted-foreground">OTW</p>
           {g.otwQty > 0 ? (
-            <p className="text-sm font-mono font-semibold text-blue-600 dark:text-blue-400">
-              {formatNumber(g.otwQty, 0)}
-            </p>
+            <p className="text-sm font-mono font-semibold text-primary">{formatNumber(g.otwQty, 0)}</p>
           ) : (
             <p className="text-sm font-mono text-muted-foreground">—</p>
           )}
@@ -91,7 +89,7 @@ export function GroupsTotalsFooter({
       <div className="hidden sm:flex items-center gap-6 shrink-0">
         <div className="text-end w-16">
           <p className="text-xs text-muted-foreground">OTW</p>
-          <p className="text-sm font-mono font-semibold text-blue-600 dark:text-blue-400" data-testid="total-otw-qty">
+          <p className="text-sm font-mono font-semibold text-primary" data-testid="total-otw-qty">
             {formatNumber(
               groups.reduce((s, g) => s + g.otwQty, 0),
               0
@@ -145,7 +143,7 @@ export function ItemDesktopRow({ row, costFieldsAllowed, formatAmount }: Money &
       </TableCell>
       <TableCell className="text-end font-mono">
         {row.otwQty > 0 ? (
-          <span className="text-blue-600 dark:text-blue-400 font-semibold">{formatNumber(row.otwQty, 0)}</span>
+          <span className="text-primary font-semibold">{formatNumber(row.otwQty, 0)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
@@ -186,9 +184,7 @@ export function ItemMobileCard({ row, costFieldsAllowed, formatAmount }: Money &
         {row.otwQty > 0 && (
           <div>
             <span className="text-muted-foreground">OTW </span>
-            <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
-              {formatNumber(row.otwQty, 0)}
-            </span>
+            <span className="font-mono font-semibold text-primary">{formatNumber(row.otwQty, 0)}</span>
           </div>
         )}
         {row.inHandQty > 0 && (
@@ -227,9 +223,7 @@ export function ItemsDesktopFooter({
         <TableCell>
           Total ({count} item{count !== 1 ? "s" : ""})
         </TableCell>
-        <TableCell className="text-end font-mono text-blue-600 dark:text-blue-400">
-          {formatNumber(totals.otwQty, 0)}
-        </TableCell>
+        <TableCell className="text-end font-mono text-primary">{formatNumber(totals.otwQty, 0)}</TableCell>
         <TableCell className="text-end font-mono">{formatNumber(totals.inHandQty, 0)}</TableCell>
         <TableCell className="text-end font-mono">{formatNumber(totals.totalQty, 0)}</TableCell>
         {costFieldsAllowed && (

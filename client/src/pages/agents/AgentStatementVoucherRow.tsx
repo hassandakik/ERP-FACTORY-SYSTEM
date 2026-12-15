@@ -1,7 +1,7 @@
 // Extracted from ./AgentStatementTransactionsTable.tsx so the statement table stays small.
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { format } from "date-fns";
+import { formatDatePattern } from "@/lib/format/dates";
 import { balanceSideLabel, type GroupedVoucher } from "./agentStatementMath";
 import { voucherBadgeClass } from "./AgentStatementPanelTypes";
 
@@ -23,11 +23,11 @@ export function AgentStatementVoucherRow({
 }) {
   const bal = v.runningBalance ?? 0;
   const dateKey = v.voucherDate.split("T")[0];
-  const dateFmt = format(new Date(dateKey + "T00:00:00"), "dd MMM yyyy");
+  const dateFmt = formatDatePattern(new Date(dateKey + "T00:00:00"), "dd MMM yyyy");
   const note = v.narration?.trim() || v.voucherDescription?.trim() || "";
   return (
     <TableRow
-      className={`border-border transition-colors hover:bg-blue-50/70 dark:border-blue-400/10 dark:hover:bg-blue-500/10 ${striped ? "bg-slate-50/60 dark:bg-card" : ""} ${shown ? "" : "hidden print:table-row"}`}
+      className={`border-border transition-colors hover:bg-primary/5 ${striped ? "bg-muted/30" : ""} ${shown ? "" : "hidden print:table-row"}`}
       data-testid={`row-voucher-${v.voucherId}`}
     >
       <TableCell className="py-3 font-mono text-sm whitespace-nowrap text-muted-foreground">{dateFmt}</TableCell>

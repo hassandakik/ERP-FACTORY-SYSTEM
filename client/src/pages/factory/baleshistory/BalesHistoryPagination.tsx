@@ -1,6 +1,7 @@
 // Extracted from ./BalesHistory.tsx
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatCount } from "@/lib/formatNumber";
 
 /** Server page controls; `total` is the server count of the (column-filtered) result. */
 export function BalesHistoryPagination({
@@ -18,7 +19,7 @@ export function BalesHistoryPagination({
   return (
     <div className="bales-modern-pagination flex items-center justify-between">
       <span className="text-sm text-muted-foreground">
-        Page {page} of {pages} &mdash; {total.toLocaleString()} bales total
+        Page {page} of {pages} &mdash; {formatCount(total)} bales total
       </span>
       <div className="flex items-center gap-1">
         <Button variant="outline" size="sm" onClick={() => setPage(page - 1)} disabled={page === 1}>

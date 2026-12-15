@@ -2,7 +2,7 @@
  * Location sales transactions (ERP sales details dialog): header rules over
  * the complete company-scoped transaction list for the chosen location and
  * period. Amount is never a filter option; the count and totals follow the
- * visible transactions.
+ * visible transactions, in the viewing currency.
  */
 import React from "react";
 import { screen, within } from "@testing-library/react";
@@ -42,7 +42,6 @@ describe("location sales transactions column filters", () => {
         <LocationSalesTransactions
           transactions={SALES}
           scope="test"
-          formatAmount={(value) => "$" + value.toFixed(2)}
           formatDisplayDate={(value) => value}
           onOpenDay={() => undefined}
         />
@@ -52,7 +51,7 @@ describe("location sales transactions column filters", () => {
     expect(screen.queryByTestId("location-sales-transactions-desktop-amount")).toBeNull();
     expect(screen.queryByTestId("location-sales-transactions-desktop-totalAmount")).toBeNull();
     const totals = screen.getByTestId("location-sales-transaction-totals");
-    expect(within(totals).getByText("$200.00")).toBeInTheDocument();
+    expect(within(totals).getByText("$ 200")).toBeInTheDocument();
 
     await page.user.click(screen.getByTestId("location-sales-transactions-desktop-paymentAccount"));
     const picker = await screen.findByRole("dialog", { name: "Payment Account column filter" });
@@ -64,7 +63,7 @@ describe("location sales transactions column filters", () => {
     expect(screen.getByTestId("location-sales-transaction-1")).toBeInTheDocument();
     expect(screen.getByTestId("location-sales-transaction-3")).toBeInTheDocument();
     expect(screen.getByTestId("location-sales-transactions-filtered")).toHaveTextContent(/2.*3/);
-    expect(within(totals).getByText("$80.00")).toBeInTheDocument();
+    expect(within(totals).getByText("$ 80")).toBeInTheDocument();
     expect(within(totals).getByText("7")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
   });
