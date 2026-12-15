@@ -1,0 +1,100 @@
+import type { PoolClient } from "pg";
+import type { Catalog, Choice, Stock } from "../../../shared/salesTransferDraft";
+
+export type DraftScope = {
+  userId: string;
+  source: number;
+  locationId: number | null;
+  companies: number[];
+  privileged: boolean;
+  costs: boolean;
+  canExport: boolean;
+};
+export class DraftError extends Error {}
+
+export async function inventoryRows(tx: PoolClient, scope: DraftScope, locations: number[] | null = null) {
+  const result = await tx.query<Stock>(
+    `
+    SELECT i.location_id AS "locationId",i.stock_item_id AS "itemId",s.code,s.name,
+      i.quantity::text AS available,i.total_value::text AS value,
+      (NOT s.active OR s.deleted_at IS NOT NULL OR i.total_value<=0 OR i.total_value='NaN'
+        OR i.quantity='NaN' OR i.quantity<=0) AS blocked,
+      coalesce(a.codes,ARRAY[]::text[]) AS aliases
+    FROM inventory i
+    JOIN locations l ON l.id=i.location_id AND l.company_id=i.company_id
+    JOIN stock_items s ON s.id=i.stock_item_id AND s.company_id=i.company_id
+    LEFT JOIN (SELECT stock_item_id,array_agg(alias_code) AS codes FROM stock_item_code_aliases
+      WHERE company_id=$1 GROUP BY stock_item_id) a ON a.stock_item_id=i.stock_item_id
+    WHERE i.company_id=$1 AND l.active AND l.deleted_at IS NULL
+      AND ($2::int IS NULL OR i.location_id=$2) AND ($3::int[] IS NULL OR i.location_id=ANY($3))
+      AND (i.quantity<>0 OR i.total_value<>0)
+    ORDER BY i.location_id,i.stock_item_id`,
+    [scope.source, scope.locationId, locations],
+  );
+  return result.rows;
+}
+
+export async function draftOptions(tx: PoolClient, scope: DraftScope) {
+  const { source, companies, locationId } = scope;
+  const {
+    rows: [company],
+  } = await tx.query<{ currency: string }>(
+    `
+    SELECT base_currency AS currency FROM companies WHERE id=$1 AND active AND company_type='erp'`,
+    [source],
+  );
+  if (!company || !companies.includes(source)) throw new DraftError("Select an accessible ERP company.");
+  const routes = await tx.query<Choice & { kind: string }>(
+    `
+    SELECT id,name,company_type AS kind FROM companies WHERE active AND id<>$1
+      AND id=ANY($2::int[]) AND company_type IN ('erp','properties') ORDER BY name,id`,
+    [source, companies],
+  );
+  const suppliers = await tx.query<Choice>(
+    `
+    SELECT id,concat(code,' · ',legal_name) AS name FROM suppliers
+    WHERE company_id=$1 AND active AND deleted_at IS NULL ORDER BY legal_name,id`,
+    [source],
+  );
+  const locations = await tx.query<Choice>(
+    `
+    SELECT id,name FROM locations WHERE company_id=$1 AND active AND deleted_at IS NULL
+      AND ($2::int IS NULL OR id=$2) ORDER BY name,id`,
+    [source, locationId],
+  );
+  return {
+    source,
+    currency: company.currency,
+    costs: scope.costs,
+    canExport: scope.canExport,
+    suppliers: suppliers.rows,
+    locations: locations.rows,
+    destinations: routes.rows.filter((r) => r.kind === "erp"),
+    properties: routes.rows.filter((r) => r.kind === "properties"),
+  };
+}
+
+export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<Catalog> {
+  const options = await draftOptions(tx, scope);
+  const { rows: drafts } = await tx.query<Catalog["drafts"][number]>(
+    `
+    SELECT o.id,o.order_number AS number,o.entire_location_id AS entire,
+      o.properties_company_id AS properties,o.destination_company_id AS destination,
+      r.version,r.supplier_id AS supplier,r.effective_date::text AS date,r.reason AS note,
+      (SELECT jsonb_agg(jsonb_build_object('locationId',l.location_id,'itemId',l.stock_item_id,
+        'quantity',l.quantity::text) ORDER BY l.location_id,l.stock_item_id)
+        FROM sales_transfer_lines l WHERE l.order_id=o.id AND l.version=r.version) AS lines
+    FROM sales_transfer_orders o JOIN LATERAL (
+      SELECT * FROM sales_transfer_revisions WHERE order_id=o.id ORDER BY version DESC LIMIT 1
+    ) r ON true JOIN sales_transfer_revisions first_save ON first_save.order_id=o.id AND first_save.version=1
+    WHERE o.source_company_id=$1 AND r.state='draft' AND ($2 OR first_save.actor_id=$3)
+      AND o.properties_company_id=ANY($4::int[]) AND o.destination_company_id=ANY($4::int[])
+      AND ($5::int IS NULL OR NOT EXISTS (SELECT FROM sales_transfer_lines l
+          WHERE l.order_id=o.id AND l.version=r.version AND l.location_id<>$5))
+    ORDER BY r.recorded_at DESC,o.id`,
+    [scope.source, scope.privileged, scope.userId, scope.companies, scope.locationId],
+  );
+  const inventory = await inventoryRows(tx, scope);
+  if (!scope.costs) for (const row of inventory) row.value = null;
+  return { ...options, drafts, inventory };
+}

@@ -152,6 +152,16 @@
       "action": "approve",
       "status": "candidate"
     },
+    "POST /api/stock-transfers/sales-drafts": {
+      "resource": "erp.stock_transfers",
+      "action": "create",
+      "status": "candidate"
+    },
+    "PATCH /api/stock-transfers/sales-drafts": {
+      "resource": "erp.stock_transfers",
+      "action": "edit",
+      "status": "candidate"
+    },
     "POST /api/stock-transfers/:transferId/revisions": {
       "resource": "erp.stock_transfers",
       "action": "edit",

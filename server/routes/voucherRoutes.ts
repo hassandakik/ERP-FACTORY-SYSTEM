@@ -27,6 +27,7 @@ import { registerVoucherPurchaseUpdateRoutes } from "./vouchers/voucherPurchaseU
 import { registerVoucherTransferRoutes } from "./vouchers/transfer";
 import { registerExactStockTransferEditRoute } from "./vouchers/exactStockTransferEditRoute";
 import { registerSmartTransferPreviewRoutes } from "./vouchers/smartTransferPreviewRoutes";
+import { registerSalesTransferDraftRoutes } from "./vouchers/salesTransferDraftRoutes";
 import { registerStockTransferLifecycleRoutes } from "./vouchers/stockTransferLifecycleRoutes";
 import { registerImmutableStockTransferRevisionRoutes } from "./vouchers/immutableStockTransferRevisionRoutes";
 import { registerAdminPostUpdateStockTransferRevisionRoute } from "./vouchers/adminPostUpdateStockTransferRevisionRoute";
@@ -97,6 +98,7 @@ export function registerVoucherRoutes(app: Express) {
 
   // Stock-transfer lifecycle routes must shadow the older direct transfer editor.
   registerStockTransferLifecycleRoutes(app);
+  registerSalesTransferDraftRoutes(app);
   // The current admin editor writes the transfer first and then posts the
   // immutable revision snapshot. Accept that already-applied baseline before
   // the canonical stale guard; untouched and POS revisions still fall through.
