@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.3.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Show or hide zero-stock items in the By Location inventory table and its export."
+    ]
+  },
+  {
     "version": "3.2.11",
     "date": "2026-12-15",
     "changes": [
