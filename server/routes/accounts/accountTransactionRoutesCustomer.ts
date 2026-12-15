@@ -43,7 +43,7 @@ export async function readAgentLedgerTransactionsStep1(args: {
     const projected = await projectCustomerStatementLines(companyId, owner.id, lines, rawStart, effectiveEndDate);
     return {
       done: true as const,
-      value: statementResponse(await enrichCustomerLedgerDestinations(companyId, owner.id, projected.rows), {
+      value: statementResponse(await enrichCustomerLedgerDestinations(companyId, owner.id, projected.rows.map(row => ({ ...row, entryId: row.id }))), {
           preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
           asOfDate,
           startDate: rawStart ?? null,
@@ -97,7 +97,7 @@ export const handleGetAccountsCustomerIdTransactions = async (req: Request, res:
     ]);
 
     const projected = await projectCustomerStatementLines(companyId, customerId, mapped, rawStart, effectiveEndDate);
-    return       statementResponse(await enrichCustomerLedgerDestinations(companyId, customerId, projected.rows), {
+    return       statementResponse(await enrichCustomerLedgerDestinations(companyId, customerId, projected.rows.map(row => ({ ...row, entryId: row.id }))), {
         preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
         asOfDate,
         startDate: rawStart ?? null,

@@ -53,6 +53,40 @@ describe("complete agent statement history", () => {
     });
   });
 
+  it("returns stable entry IDs for customers and their linked ledgers", async () => {
+    await withFactoryWorld(async (w) => {
+      const ledgerId = await ledgerWithLine(w);
+      const customerId = await w.one(
+        `INSERT INTO customers (company_id, code, legal_name, ledger_account_id)
+         VALUES ($1, $2, 'Statement customer', $3) RETURNING id`,
+        [w.companyId, `${w.tag}SC`, ledgerId]
+      );
+      // Two entries in the same voucher must retain distinct line identities.
+      await w.q(
+        `INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
+         SELECT voucher_id, ledger_account_id, 10, 0, 'second statement line'
+         FROM voucher_entries WHERE ledger_account_id = $1`,
+        [ledgerId]
+      );
+      for (const [type, id] of [["customer", customerId], ["ledger", ledgerId]] as const) {
+        const result = await w.agent
+          .get(`/api/accounts/${type}/${id}/transactions`)
+          .query({ history: "complete", historyCompanyId: w.companyId });
+        expect(result.status).toBe(200);
+        const posted = result.body.items.filter((item: { kind: string }) => item.kind === "posted");
+        expect(posted).toHaveLength(2);
+        const ids = posted.map((item: { row: { id: number; entryId: number } }) => {
+          expect(item.row.entryId).toBe(item.row.id);
+          expect(Number.isSafeInteger(item.row.entryId)).toBe(true);
+          expect(item.row.entryId).toBeGreaterThan(0);
+          return item.row.entryId;
+        });
+        expect(new Set(ids).size).toBe(2);
+        expect(result.body.metadata.postedCount).toBe(2);
+      }
+    });
+  });
+
   it("refuses a history read for another company than the session's", async () => {
     await withFactoryWorld(async (w) => {
       const ledgerId = await ledgerWithLine(w);
