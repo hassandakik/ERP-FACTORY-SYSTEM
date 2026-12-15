@@ -11,6 +11,7 @@ import {
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { makeReportWorkerGrant } from "../server/services/reportBuilder/report-grant/reportGrant";
 import { createHmdReportHistoryBinding } from "../server/services/hmdConnector/reportHistoryBinding";
+import { createHmdCurrentStateSourceBindings } from "../server/services/hmdConnector/reportSourceBindings";
 import { createPhase11Reporting } from "../../hmd-system-connector/src/reports/index.mjs";
 
 const flags = [
@@ -54,6 +55,10 @@ describe("configured automation with current database authorization", () => {
           "INSERT INTO report_schedules (company_id,id,template_id,version_id,name,timezone,recurrence,principal_user_id,created_by) VALUES ($1,$2,$3,$4,'Synthetic','UTC','{}',$5,$5)",
           [world.companyId, scheduleId, templateId, versionId, world.userId]
         );
+        const [stockItem] = await world.q<{ id: number }>(
+          "INSERT INTO stock_items (company_id, code, name, uom, active, reorder_level) VALUES ($1, $2, 'Synthetic canonical item', 'PCS', true, 7) RETURNING id",
+          [world.companyId, `HMD-${randomUUID().slice(0, 8)}`]
+        );
         const [recipient] = await world.q<{ updated_at: Date }>(
           "INSERT INTO report_recipients (company_id,id,name,chat_id,kind,enabled,created_by) VALUES ($1,$2,'Synthetic','123456789@c.us','individual',true,$3) RETURNING updated_at",
           [world.companyId, recipientId, world.userId]
@@ -92,6 +97,11 @@ describe("configured automation with current database authorization", () => {
           async () => {
             const grant = await makeReportWorkerGrant(world.userId, world.companyId);
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
+            const sourceBindings = createHmdCurrentStateSourceBindings({
+              erpCommit: "e82a2aa88b69db311f8878f76053e9295c320be7",
+              principalUserId: world.userId,
+              sources: ["stock-item-master"],
+            });
             const reportLayer = createPhase11Reporting({
               environment: "isolated",
               productionEnabled: false,
@@ -101,6 +111,7 @@ describe("configured automation with current database authorization", () => {
                   erpCommit: "e82a2aa88b69db311f8878f76053e9295c320be7",
                   principalUserId: world.userId,
                 }),
+                ...sourceBindings,
               ],
             });
             const operation = reportLayer.tools[0].operation;
@@ -117,6 +128,36 @@ describe("configured automation with current database authorization", () => {
             expect(report.sourceRevision).toBe("e82a2aa88b69db311f8878f76053e9295c320be7");
             expect(report.provenance).toEqual([
               { service: "report-builder-history", version: "e82a2aa88b69db311f8878f76053e9295c320be7" },
+            ]);
+            const sourceOperation = reportLayer.tools[1].operation;
+            const rawSourceReport = await sourceBindings[0].run({}, {}, {
+              companyId: world.companyId,
+              input: { limit: 10, offset: 0, filters: { recordIds: [Number(stockItem.id)] } },
+            });
+            expect(rawSourceReport.rows).toHaveLength(1);
+            const sourceReport = await sourceOperation.execute({}, {}, {
+              operationId: sourceOperation.id,
+              version: sourceOperation.version,
+              resource: "inventory.items",
+              action: "export",
+              risk: "read",
+              companyId: world.companyId,
+              input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
+            });
+            expect(sourceReport.rows).toEqual([
+              {
+                recordId: String(Number(stockItem.id)),
+                data: {
+                  code: expect.stringMatching(/^HMD-/),
+                  name: "Synthetic canonical item",
+                  unit: "PCS",
+                  active: true,
+                  reorderLevel: "7.000",
+                },
+              },
+            ]);
+            expect(sourceReport.provenance).toEqual([
+              { service: "report-source-stock-item-master", version: "e82a2aa88b69db311f8878f76053e9295c320be7" },
             ]);
             expect(await grant.canManage("create", world.companyId)).toBe(false);
             const send = {
@@ -160,6 +201,17 @@ describe("configured automation with current database authorization", () => {
                 risk: "read",
                 companyId: world.companyId,
                 input: { limit: 10, offset: 0, format: "json", filters: {} },
+              })
+            ).rejects.toThrow();
+            await expect(
+              sourceOperation.execute({}, {}, {
+                operationId: sourceOperation.id,
+                version: sourceOperation.version,
+                resource: "inventory.items",
+                action: "export",
+                risk: "read",
+                companyId: world.companyId,
+                input: { limit: 10, offset: 0, format: "json", filters: { recordIds: [Number(stockItem.id)] } },
               })
             ).rejects.toThrow();
           }
