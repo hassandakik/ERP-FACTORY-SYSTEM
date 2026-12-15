@@ -14,6 +14,57 @@ import { RentalPaymentsLogRow } from "./RentalPaymentsLogRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type { PaymentRow } from "./RentalPaymentsLogModel";
 
+/** Count, amount and tenant cards of the Factory/ERP Payments Log; they follow the visible rows. */
+function PaymentsLogSummary({
+  testIdPrefix,
+  unavailable,
+  count,
+  total,
+  uniqueTenants,
+}: {
+  testIdPrefix: string;
+  unavailable: boolean;
+  count: number;
+  total: number;
+  uniqueTenants: number;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAYMENTS</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold" data-testid={`stat-${testIdPrefix}-total-payments`}>
+            {unavailable ? "Unavailable" : count}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL AMOUNT RECEIVED</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div
+            className="text-2xl font-bold text-success-soft-foreground"
+            data-testid={`stat-${testIdPrefix}-total-amount`}
+          >
+            {unavailable ? "Unavailable" : formatMoneyNumber(total)}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">UNIQUE TENANTS</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{unavailable ? "Unavailable" : uniqueTenants}</div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props) {
   const {
     selectedCompany,
@@ -29,6 +80,8 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     payments,
     isLoading,
     filtered,
+    columnRuleControls,
+    columnRulesActive,
     search,
     setSearch,
     period,
@@ -90,6 +143,8 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           totalAmount={amountDisplay}
           amountLabel={isFullHistory ? "Reconciled account balances (USD)" : "Voucher-backed cash received (USD)"}
           onDelete={recordChanges.allowed ? setDeleteTarget : undefined}
+          columnRuleControls={columnRuleControls}
+          columnRulesActive={columnRulesActive}
         />
         {!clipboardIsUsd && (
           <p className="text-xs text-warning-soft-foreground">
@@ -118,6 +173,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         searchTestId={`input-${testIdPrefix}-payments-search`}
         className="mb-0"
       />
+      {columnRuleControls}
 
       {paymentsError && (
         <div className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
@@ -125,42 +181,13 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         </div>
       )}
 
-      {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAYMENTS</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold" data-testid={`stat-${testIdPrefix}-total-payments`}>
-              {paymentsError ? "Unavailable" : filtered.length}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL AMOUNT RECEIVED</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              className="text-2xl font-bold text-success-soft-foreground"
-              data-testid={`stat-${testIdPrefix}-total-amount`}
-            >
-              {paymentsError ? "Unavailable" : formatMoneyNumber(total)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">UNIQUE TENANTS</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {paymentsError ? "Unavailable" : new Set(filtered.map((p) => p.tenantName).filter(Boolean)).size}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <PaymentsLogSummary
+        testIdPrefix={testIdPrefix}
+        unavailable={paymentsError}
+        count={filtered.length}
+        total={total}
+        uniqueTenants={new Set(filtered.map((p) => p.tenantName).filter(Boolean)).size}
+      />
 
       {/* Payments table */}
       <Card>

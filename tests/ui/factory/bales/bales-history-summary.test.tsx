@@ -12,6 +12,8 @@ const filters = {
   dateFilter: day,
   searchTerm: "",
   setExpandedGroups: vi.fn(),
+  // No column rules: the overview cards read the same page as the table.
+  columnRules: { state: { query: "", setQuery: vi.fn(), queryUrl: "" }, overviewItems: null, unfilteredTotal: null },
 };
 
 describe("Bale Explorer summary", () => {

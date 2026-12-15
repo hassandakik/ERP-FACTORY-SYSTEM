@@ -9,7 +9,10 @@ import {
   Trash2,
   UsersRound,
 } from "lucide-react";
-import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/pages/properties/config/rentalPaymentPresentation";
+import {
+  rentalPaymentDateLabel,
+  mayOfferRentalPaymentDelete,
+} from "@/pages/properties/config/rentalPaymentPresentation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
@@ -129,6 +132,53 @@ function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?: Delet
   );
 }
 
+/** The three Payments Log overview cards; counts follow the visible rows. */
+function PaymentsSummaryStats({
+  count,
+  uniqueTenants,
+  isError,
+  totalAmount,
+  amountLabel,
+}: {
+  count: number;
+  uniqueTenants: number;
+  isError: boolean;
+  totalAmount: string;
+  amountLabel: string;
+}) {
+  return (
+    <div className="properties-payments-summary" aria-label="Payment overview">
+      <div className="properties-payments-stat properties-payments-stat--purple">
+        <div className="properties-payments-stat-icon">
+          <ReceiptText className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <div className="properties-payments-stat-copy">
+          <span>Total Payments</span>
+          <strong data-testid="stat-prop-rental-total-payments">{isError ? "Unavailable" : count}</strong>
+        </div>
+      </div>
+      <div className="properties-payments-stat properties-payments-stat--green">
+        <div className="properties-payments-stat-icon">
+          <Coins className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <div className="properties-payments-stat-copy">
+          <span>{amountLabel}</span>
+          <strong data-testid="stat-prop-rental-total-amount">{totalAmount}</strong>
+        </div>
+      </div>
+      <div className="properties-payments-stat properties-payments-stat--blue">
+        <div className="properties-payments-stat-icon">
+          <UsersRound className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <div className="properties-payments-stat-copy">
+          <span>Unique Tenants</span>
+          <strong>{isError ? "Unavailable" : uniqueTenants}</strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PropertiesPaymentsPremium({
   payments,
   totalRecords,
@@ -147,41 +197,26 @@ export function PropertiesPaymentsPremium({
   totalAmount,
   amountLabel,
   onDelete,
+  columnRuleControls,
+  columnRulesActive = false,
 }: Props) {
   const uniqueTenants = new Set(payments.map((p) => p.tenantName).filter(Boolean)).size;
-  const isFiltered = Boolean(search.trim()) || period !== "all" || selectedUnit !== "all" || selectedTenant !== "all";
+  const isFiltered =
+    Boolean(search.trim()) ||
+    period !== "all" ||
+    selectedUnit !== "all" ||
+    selectedTenant !== "all" ||
+    columnRulesActive;
 
   return (
     <div className="properties-payments-premium" data-testid="properties-payments-premium">
-      <div className="properties-payments-summary" aria-label="Payment overview">
-        <div className="properties-payments-stat properties-payments-stat--purple">
-          <div className="properties-payments-stat-icon">
-            <ReceiptText className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="properties-payments-stat-copy">
-            <span>Total Payments</span>
-            <strong data-testid="stat-prop-rental-total-payments">{isError ? "Unavailable" : payments.length}</strong>
-          </div>
-        </div>
-        <div className="properties-payments-stat properties-payments-stat--green">
-          <div className="properties-payments-stat-icon">
-            <Coins className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="properties-payments-stat-copy">
-            <span>{amountLabel}</span>
-            <strong data-testid="stat-prop-rental-total-amount">{totalAmount}</strong>
-          </div>
-        </div>
-        <div className="properties-payments-stat properties-payments-stat--blue">
-          <div className="properties-payments-stat-icon">
-            <UsersRound className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="properties-payments-stat-copy">
-            <span>Unique Tenants</span>
-            <strong>{isError ? "Unavailable" : uniqueTenants}</strong>
-          </div>
-        </div>
-      </div>
+      <PaymentsSummaryStats
+        count={payments.length}
+        uniqueTenants={uniqueTenants}
+        isError={isError}
+        totalAmount={totalAmount}
+        amountLabel={amountLabel}
+      />
 
       <div className="properties-payments-toolbar" role="search" aria-label="Filter payment history">
         <SearchField
@@ -246,6 +281,7 @@ export function PropertiesPaymentsPremium({
         </p>
       )}
 
+      {columnRuleControls}
       <div className="properties-payments-table-shell">
         <div className="properties-payments-table-scroll" data-horizontal-scroll="true">
           {isLoading ? (

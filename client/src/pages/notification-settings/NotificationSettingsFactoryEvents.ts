@@ -120,6 +120,15 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     bg: "bg-success-soft",
   },
   {
+    id: "FACTORY_IGNORE_PROFORMA_APPROVAL",
+    label: "Ignore Proforma",
+    description: "An Ignore Proforma approval is requested, approved or rejected for a loading.",
+    icon: CheckCircle2,
+    group: "Loading",
+    color: "text-warning-soft-foreground",
+    bg: "bg-warning-soft",
+  },
+  {
     id: "INVOICE_PENDING",
     label: "Invoice Pending",
     description: "Triggered when a loading is submitted and awaiting verification.",

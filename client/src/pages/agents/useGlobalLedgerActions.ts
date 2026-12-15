@@ -1,0 +1,116 @@
+import { useState } from "react";
+import type { GlobalLedgerGroupAction } from "@shared/globalLedgerPolicy";
+import { useToast } from "@/hooks/use-toast";
+import {
+  computeClosingBalance,
+  computeOpeningBalance,
+  computePeriodTotals,
+  computeRunningBalances,
+  groupTransactions,
+} from "./agentStatementMath";
+import type { GlobalAccount, useGlobalLedger } from "./useGlobalLedger";
+
+type Ledger = ReturnType<typeof useGlobalLedger>;
+type StatementData = NonNullable<Ledger["statement"]["data"]>;
+type Toast = ReturnType<typeof useToast>["toast"];
+
+/** Running balances over the complete statement, before any presentation. */
+export function buildGlobalLedgerStatement(selected: GlobalAccount, data: StatementData) {
+  const openingBalance = computeOpeningBalance(selected, true, data.opening);
+  const vouchersWithBalance = computeRunningBalances(
+    groupTransactions(data.transactions),
+    openingBalance,
+    selected.type
+  );
+  return {
+    vouchersWithBalance,
+    openingBalance,
+    closingBalance: computeClosingBalance(vouchersWithBalance, openingBalance),
+    ...computePeriodTotals(vouchersWithBalance),
+  };
+}
+
+export type GlobalLedgerStatement = ReturnType<typeof buildGlobalLedgerStatement>;
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : undefined);
+
+function failure(toast: Toast, title: string, error: unknown, fallback?: string) {
+  toast({ title, description: errorText(error) ?? fallback, variant: "destructive" });
+}
+
+async function exportStatement(selected: GlobalAccount, statement: GlobalLedgerStatement, toast: Toast) {
+  try {
+    const { buildAgentStatementExcelRows, exportAgentStatementExcel } = await import("./agentStatementExcel");
+    const account = { ...selected, name: selected.sourceCompanyName + " - " + selected.name };
+    const rows = buildAgentStatementExcelRows({
+      account,
+      vouchersWithBalance: statement.vouchersWithBalance,
+      openingBalance: statement.openingBalance,
+      projectAmount: (value) => value,
+      fxNote: null,
+    });
+    await exportAgentStatementExcel(account, rows, "USD");
+    toast({ title: "Exported successfully" });
+  } catch (error) {
+    failure(toast, "Export failed", error);
+  }
+}
+
+/** Pin, group, move, import and export actions with their toasts. */
+export function useGlobalLedgerActions({
+  ledger,
+  selectedId,
+  clearSelection,
+  statement,
+}: {
+  ledger: Ledger;
+  selectedId: string | null;
+  clearSelection: () => void;
+  statement: GlobalLedgerStatement | undefined;
+}) {
+  const { toast } = useToast();
+  const [importing, setImporting] = useState(false);
+  async function changePin(id: string, add: boolean, groupId: string | null = null) {
+    try {
+      await ledger.updatePin(id, add, groupId);
+      if (!add && selectedId === id) clearSelection();
+      toast({ title: add ? "Account added to Global Ledger" : "Account removed from Global Ledger" });
+    } catch (error) {
+      failure(toast, "Could not save selection", error, "Please try again.");
+      throw error;
+    }
+  }
+  async function changeGroup(change: GlobalLedgerGroupAction) {
+    await ledger.changeGroup(change);
+    toast({ title: "Shared account groups updated" });
+  }
+  async function moveAccount(id: string, groupId: string | null) {
+    try {
+      await ledger.movePin(id, groupId);
+    } catch (error) {
+      failure(toast, "Could not move account", error);
+      throw error;
+    }
+  }
+  async function importPreviousSelections() {
+    setImporting(true);
+    try {
+      await ledger.importPreviousSelections();
+      toast({ title: "Previous selections shared" });
+    } finally {
+      setImporting(false);
+    }
+  }
+  function exportExcel() {
+    if (ledger.selected && statement && !ledger.statement.isError)
+      void exportStatement(ledger.selected, statement, toast);
+  }
+  return {
+    busy: importing || ledger.saving,
+    changePin,
+    changeGroup,
+    moveAccount,
+    importPreviousSelections,
+    exportExcel,
+  };
+}

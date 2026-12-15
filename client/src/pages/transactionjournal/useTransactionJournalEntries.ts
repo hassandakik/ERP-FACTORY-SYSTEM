@@ -1,11 +1,10 @@
 // Extracted from ./useTransactionJournalModel.ts
-import { visibleTabInterval } from "@/lib/queryPolicies";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import { apiRequest } from "@/lib/queryClient";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
-import type { JournalResponse } from "./types";
+import { useJournalPageQuery } from "./useJournalPageQuery";
 import type { useTransactionJournalFilterState } from "./useTransactionJournalFilterState";
 
 export const JOURNAL_PAGE_LIMIT = 50;
@@ -22,6 +21,7 @@ export function useTransactionJournalEntries({
   page,
   search,
   selectedCos,
+  headerFilters,
 }: Pick<
   ReturnType<typeof useTransactionJournalFilterState>,
   | "setFilter"
@@ -35,6 +35,7 @@ export function useTransactionJournalEntries({
   | "page"
   | "search"
   | "selectedCos"
+  | "headerFilters"
 >) {
   const setPeriodFilter = useCallback(
     (next: PeriodFilterValue | ((current: PeriodFilterValue) => PeriodFilterValue)) => setFilter("periodFilter", next),
@@ -122,35 +123,21 @@ export function useTransactionJournalEntries({
   }, [persistHiddenRows]);
 
   // ── Build query string (memoized to avoid spurious refetches) ──
-  const queryParamsStr = useMemo(() => {
-    const p = new URLSearchParams({
-      ...(periodFilter.fromDate ? { startDate: periodFilter.fromDate } : {}),
-      ...(periodFilter.toDate ? { endDate: periodFilter.toDate } : {}),
+  const { data, error, isLoading, isFetching, refetch, columnFilters } = useJournalPageQuery(
+    {
+      periodFilter,
       voucherType,
       currency,
-      optional: optionalFilter,
-      includeFactory: String(includeFactory),
-      page: String(page),
-      limit: String(LIMIT),
-      ...(search ? { search } : {}),
-      ...(selectedCos.length ? { companyIds: selectedCos.join(",") } : {}),
-    });
-    return p.toString();
-  }, [periodFilter, voucherType, currency, optionalFilter, includeFactory, page, search, selectedCos, LIMIT]);
-
-  const { data, error, isLoading, isFetching, refetch } = useQuery<JournalResponse>({
-    queryKey: ["/api/global/transactions", queryParamsStr],
-    queryFn: async () => {
-      const res = await fetch(`/api/global/transactions?${queryParamsStr}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load transactions");
-      return res.json();
+      optionalFilter,
+      includeFactory,
+      page,
+      search,
+      selectedCos,
+      headerFilters,
+      limit: LIMIT,
     },
-    // Keep old data visible while a background refresh or filter change is in flight —
-    // this prevents the table from blanking out between fetches.
-    placeholderData: (prev) => prev,
-    // WebSocket invalidation is primary; keep a visible-tab fallback for missed events.
-    refetchInterval: visibleTabInterval(120_000),
-  });
+    setFilter
+  );
 
   const { data: voucherTypes } = useQuery<string[]>({
     queryKey: ["/api/global/transactions/voucher-types"],
@@ -179,5 +166,6 @@ export function useTransactionJournalEntries({
     isFetching,
     refetch,
     voucherTypes,
+    columnFilters,
   };
 }

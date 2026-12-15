@@ -105,10 +105,11 @@ async function exerciseSack(page, fixture, queryOne, outputDir) {
   await clickButton(page, "External supplier");
   await select(page, "Supplier", supplierId);
   await select(page, "Receiving location", receivingId);
-  await fill(page, "Sack reference", "P7-SACK-200");
+  await fill(page, "Sack barcode / reference", "P7-SACK-200");
+  await fill(page, "Sack item name", "Browser mixed sack");
   await fill(page, "Supplier invoice reference", "P7-SACK-INVOICE");
   await fill(page, "Total sack cost (USD)", "200");
-  const draft = await postFromUi(page, intakePath, () => clickButton(page, "Save intake draft"));
+  const draft = await postFromUi(page, intakePath, () => clickButton(page, "Import sack / save draft"));
   assert.equal(draft.status, "draft");
   await checkBalances(0, 0, 0);
 

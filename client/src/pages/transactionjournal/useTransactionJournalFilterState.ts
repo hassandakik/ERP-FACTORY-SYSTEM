@@ -28,6 +28,7 @@ export function useTransactionJournalFilterState() {
   });
   const { periodFilter, selectedCos, voucherType, currency, optionalFilter, includeFactory, searchInput, search } =
     journalFilters;
+  const { headerFilters } = journalFilters;
   return {
     setLocation,
     selectCompany,
@@ -48,5 +49,6 @@ export function useTransactionJournalFilterState() {
     includeFactory,
     searchInput,
     search,
+    headerFilters,
   };
 }

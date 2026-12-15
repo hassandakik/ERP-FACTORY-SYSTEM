@@ -17,6 +17,7 @@ import { GuaranteePostToStatement } from "./GuaranteePostToStatement";
 import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
 import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -63,8 +64,8 @@ function GuaranteeForm({
   // ── Move to Cash state ──
   const [moveAmount, setMoveAmount] = useState(remainingGuarantee.toFixed(2));
   const [moveAccountId, setMoveAccountId] = useState<string>("");
-  const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+  const propertiesBase = apiBase === API.properties.rental.path;
+  const defaultCashboxId = propertiesBase ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (!defaultCashboxId) return;
     setPostAccountId((old) => old || String(defaultCashboxId));
@@ -86,9 +87,7 @@ function GuaranteeForm({
     queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
     queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    if (apiBase === "/api/properties/rental") {
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-    }
+    if (propertiesBase) queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
   };
 
   const resetGuarantee = useMutation({
@@ -253,7 +252,8 @@ function GuaranteeForm({
             <div className="flex items-center justify-between gap-2 flex-wrap bg-destructive/10 rounded-md p-2">
               <p className="text-xs font-medium text-destructive">
                 This will reverse {guaranteeAppliedPayments.length} payment(s) totalling $
-                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you sure?
+                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you
+                sure?
               </p>
               <div className="flex gap-2">
                 <Button

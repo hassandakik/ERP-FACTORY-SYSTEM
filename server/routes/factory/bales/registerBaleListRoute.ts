@@ -6,7 +6,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { baleLabelPrints, factoryBaleProducts, factoryBales, factoryMixBatches } from "@shared/schema";
-import { and, desc, eq, inArray, not, sql } from "drizzle-orm";
+import { eq, inArray, not, sql } from "drizzle-orm";
 import {
   markSqlPaginated,
   parseListPagination,
@@ -14,6 +14,11 @@ import {
   sendStructuredListPage,
   wantsListPagination,
 } from "../../../lib/sqlListPage";
+import {
+  baleHistoryFacet,
+  readBaleHistoryRows,
+  parseBaleHistoryHeaders,
+} from "../../../services/factory/baleHistoryHeaderRows";
 
 export function registerBaleListRoute(app: Express) {
   app.get("/api/factory/bales", requireAuth, async (req: Request, res: Response) => {
@@ -47,6 +52,8 @@ export function registerBaleListRoute(app: Express) {
       const legacy = page === null && list === null;
       const rowLimit = list ? list.limit : Math.min(Number(limitQ) || 100, 250);
       const rowOffset = list ? list.offset : page !== null ? (page - 1) * rowLimit : Math.max(Number(offsetQ) || 0, 0);
+      const headerRequest = parseBaleHistoryHeaders(req.query, page !== null);
+      if (!headerRequest) return res.status(400).json({ message: "Invalid bale column filters" });
 
       const conditions = [
         eq(factoryBales.companyId, companyId),
@@ -99,23 +106,14 @@ export function registerBaleListRoute(app: Express) {
         );
       }
 
-      // Run data and count queries in parallel; skip count when not paginating.
-      const [bales, countResult] = await Promise.all([
-        db
-          .select()
-          .from(factoryBales)
-          .where(and(...conditions))
-          .orderBy(desc(factoryBales.createdAt))
-          // One row past the page tells a legacy caller whether more exist.
-          .limit(legacy ? rowLimit + 1 : rowLimit)
-          .offset(rowOffset),
-        !legacy
-          ? db
-              .select({ count: sql<string>`COUNT(*)::text` })
-              .from(factoryBales)
-              .where(and(...conditions))
-          : Promise.resolve(null as null),
-      ]);
+      if (headerRequest.facet)
+        return res.set("Cache-Control", "private, no-store").json(await baleHistoryFacet(conditions, headerRequest));
+      const { bales, total, extra, cacheControl } = await readBaleHistoryRows(conditions, {
+        header: headerRequest,
+        legacy,
+        limit: rowLimit,
+        offset: rowOffset,
+      });
 
       const hasMoreRows = legacy && bales.length > rowLimit;
       if (hasMoreRows) bales.length = rowLimit;
@@ -182,14 +180,12 @@ export function registerBaleListRoute(app: Express) {
       }));
 
       // Paginated response when ?page= is given; legacy array shape for backward-compat callers.
-      if (page !== null && countResult) {
-        const total = Number(countResult[0]?.count ?? 0);
+      if (page !== null && total !== null) {
         const totalPages = Math.max(1, Math.ceil(total / rowLimit));
-        res.set("Cache-Control", "private, max-age=60");
+        res.set("Cache-Control", cacheControl);
         markSqlPaginated(res);
-        res.json({ items: results, total, page, limit: rowLimit, totalPages });
-      } else if (list && countResult) {
-        const total = Number(countResult[0]?.count ?? 0);
+        res.json({ items: results, total, page, limit: rowLimit, totalPages, ...extra });
+      } else if (list && total !== null) {
         sendStructuredListPage(res, results, { total, ...list });
       } else {
         // `results` already holds at most rowLimit rows; hasMoreRows says if more exist.

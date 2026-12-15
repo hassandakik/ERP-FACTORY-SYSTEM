@@ -17,7 +17,7 @@ interface BaleGroup {
 
 type SummaryInputs = Pick<
   ReturnType<typeof useBalesHistoryDataModel>,
-  "balesData" | "batchFilter" | "dateFilter" | "searchTerm" | "setExpandedGroups" | "statusFilter"
+  "balesData" | "batchFilter" | "columnRules" | "dateFilter" | "searchTerm" | "setExpandedGroups" | "statusFilter"
 >;
 
 function entryDate(bale: BaleRow["bale"]) {
@@ -31,7 +31,7 @@ function visibleRows({
   statusFilter,
   searchTerm,
   dateFilter,
-}: Omit<SummaryInputs, "setExpandedGroups">) {
+}: Omit<SummaryInputs, "setExpandedGroups" | "columnRules">) {
   return (balesData ?? []).filter(({ bale, product, mixBatch }) => {
     if (bale.status === "REMOVED" || bale.status === "DELETED") return false;
     if (batchFilter !== "all" && String(bale.mixBatchId) !== batchFilter) return false;
@@ -112,6 +112,7 @@ function dailyStock(rows: BaleRow[] | null, date: string) {
 export function useBalesHistorySummary({
   balesData,
   batchFilter,
+  columnRules,
   dateFilter,
   searchTerm,
   setExpandedGroups,
@@ -125,9 +126,26 @@ export function useBalesHistorySummary({
     [balesData, batchFilter, listDate, search, statusFilter]
   );
   const groups = useMemo(() => groupRows(filtered), [filtered]);
+  // Column rules narrow the table only; the Bales/Total weight and daily cards keep the unfiltered page.
+  const overviewData = columnRules.overviewItems;
+  const overviewTotals = useMemo(() => {
+    if (!overviewData) return groups;
+    const rows = visibleRows({
+      balesData: overviewData,
+      batchFilter,
+      dateFilter: listDate,
+      searchTerm: search,
+      statusFilter,
+    });
+    return groupRows(rows);
+  }, [overviewData, groups, batchFilter, listDate, search, statusFilter]);
   const todayStr = toIsoLocalDate(new Date());
   const summaryDate = dateFilter || todayStr;
-  const { regular, garbage, wipers } = useMemo(() => dailyStock(balesData, summaryDate), [balesData, summaryDate]);
+  const overviewRows = overviewData ?? balesData;
+  const { regular, garbage, wipers } = useMemo(
+    () => dailyStock(overviewRows, summaryDate),
+    [overviewRows, summaryDate]
+  );
 
   function toggleGroup(key: string) {
     setExpandedGroups((prev) => {
@@ -140,7 +158,9 @@ export function useBalesHistorySummary({
 
   return {
     filtered,
-    ...groups,
+    groupedFiltered: groups.groupedFiltered,
+    totalBales: overviewTotals.totalBales,
+    totalWeight: overviewTotals.totalWeight,
     garbageKg: garbage.kg,
     garbageQty: garbage.qty,
     regularKg: regular.kg,

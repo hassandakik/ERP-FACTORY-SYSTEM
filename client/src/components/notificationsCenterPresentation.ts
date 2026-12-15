@@ -11,6 +11,7 @@ export const TABS: { id: TabId; label: string }[] = [
 ];
 
 export const EVENT_META: Record<string, { label: string; className: string }> = {
+  FACTORY_IGNORE_PROFORMA_APPROVAL: { label: "Ignore Proforma", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
   LOADING_STARTED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   LOADING_FINALIZED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   INVOICE_PENDING: { label: "Invoice", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
@@ -122,6 +123,8 @@ export function getNavPath(item: NotificationItem, isFactory: boolean): string |
       return "/factory/invoicing";
     case "FACTORY_ATTENDANCE_UPDATED":
       return "/factory/workers";
+    case "FACTORY_IGNORE_PROFORMA_APPROVAL":
+      return item.entityId ? `/factory/sales/loading/new?orderId=${item.entityId}` : "/factory/sales/loadings";
     case "LOADING_STARTED":
       return "/factory/sales/loadings";
     case "LOADING_FINALIZED":

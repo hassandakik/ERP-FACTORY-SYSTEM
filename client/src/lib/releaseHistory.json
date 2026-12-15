@@ -1,9 +1,60 @@
 [
   {
-    "version": "3.3.9",
+    "version": "3.7.2",
     "date": "2026-12-15",
     "changes": [
       "Add an ERP compatibility check for future HMD AI connector integrations."
+    ]
+  },
+  {
+    "version": "3.7.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter Bales History and Master Bales by column on the server before the count and paging.",
+      "Add column filters to the opened agent and Global Ledger statements; running balances, totals, print and Excel keep the whole statement.",
+      "Add column filters to the Stock OTW combined view after loading the complete inventory, and to consolidation, historical trial balance, rental accounting and cost-center reports.",
+      "Add column filters to more Factory supplier, broker, properties, rental and analytics tables, with totals and exports unchanged.",
+      "Clear column rules and stale rows when the company changes in Combined Inventory and Factory lists."
+    ]
+  },
+  {
+    "version": "3.6.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Share a read-only Online Retail catalog with product photos and automatically updated availability."
+    ]
+  },
+  {
+    "version": "3.5.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore the Ignore Proforma approval request button by declaring the protected Factory approval endpoints in the production access manifest."
+    ]
+  },
+  {
+    "version": "3.5.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Restrict Ignore Proforma to Factory Admins and Owners or individual, container-specific approvals, with in-app notifications and server enforcement for scanning and Excel imports."
+    ]
+  },
+  {
+    "version": "3.4.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Reduce the Properties workspace startup bundle to restore production builds without changing bundle-size limits."
+    ]
+  },
+  {
+    "version": "3.4.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
+      "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
+      "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
+      "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
+      "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger.",
+      "Fix the Daybook error when Retail transfer and supplier receipt documents are shown alongside retired local payments."
     ]
   },
   {
