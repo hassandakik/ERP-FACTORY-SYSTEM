@@ -336,6 +336,10 @@
     {
       "id": "0084_transport_history",
       "checksum": "d7b15893cfa6a84136e47957ee8f78e79a5818dd849cdd16fd52bf76d74eebd5"
+    },
+    {
+      "id": "0085_sales_transfer_orders",
+      "checksum": "d019a18a44ccbdd2ec55fc752ba24d2a8b28adda957d948030e121d7f8714633"
     }
   ]
 }
