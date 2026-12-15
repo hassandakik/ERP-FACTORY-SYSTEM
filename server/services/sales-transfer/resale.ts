@@ -1,3 +1,4 @@
+import { deliveryList, deliveryData, deliveryWorkbook } from "./delivery";
 import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
@@ -7,7 +8,7 @@ import { DraftError } from "./draftCatalog";
 import { appendSalesTransferTx, type ResaleCommand } from "./orderHistory.mjs";
 import { postResale } from "./postResale";
 
-export type Access = { companyId: number; userId: string; companies: number[] };
+export type Access = { companyId: number; userId: string; companies: number[]; canExport?: boolean };
 export type Approval = { orderId: string; version: number; requestKey: string; review: string; companyId: number };
 export type Pending = {
   id: string;
@@ -65,17 +66,15 @@ async function pending(db: PoolClient, a: Access, id?: string) {
 export async function resale(db: PoolClient, a: Access, input?: Approval) {
   return drizzle(db, { schema }).transaction(
     async (tx) => {
-      await assertTransactionCompanyScope(tx, a.companyId);
-      const role = await db.query(
-        `SELECT 1 FROM user_company_roles r JOIN users u ON u.id=r.user_id
- WHERE r.company_id=$1 AND r.user_id=$2 AND u.active AND r.assigned_location_id IS NULL
- AND r.role IN ('Owner','Admin') FOR SHARE OF r,u`,
-        [a.companyId, a.userId],
-      );
-      if (!role.rowCount || !a.companies.includes(a.companyId) || (input && input.companyId !== a.companyId))
-        throw new DraftError("Properties owner or admin access required.");
-      await db.query("SELECT set_config('app.authorized_company_ids',$1,true)", [a.companies.join(",")]);
-      if (!input) return { companyId: a.companyId, orders: await pending(db, a) };
+      await authorize(db, tx, a);
+      if (input && input.companyId !== a.companyId) throw new DraftError("Active company changed.");
+      if (!input)
+        return {
+          companyId: a.companyId,
+          orders: await pending(db, a),
+          canExport: !!a.canExport,
+          files: a.canExport ? await deliveryList(db, a) : [],
+        };
       const reason = "At-cost resale " + input.review;
       const receipt = async () =>
         (
@@ -153,4 +152,29 @@ export async function resale(db: PoolClient, a: Access, input?: Approval) {
     },
     { isolationLevel: "serializable" },
   );
+}
+
+async function authorize(db: PoolClient, tx: import("../../db").DbTransaction, a: Access) {
+  await assertTransactionCompanyScope(tx, a.companyId);
+  const role = await db.query(
+    `SELECT 1 FROM user_company_roles r JOIN users u ON u.id=r.user_id
+ WHERE r.company_id=$1 AND r.user_id=$2 AND u.active AND r.assigned_location_id IS NULL
+ AND r.role IN ('Owner','Admin') FOR SHARE OF r,u`,
+    [a.companyId, a.userId],
+  );
+  if (!role.rowCount || !a.companies.includes(a.companyId))
+    throw new DraftError("Properties owner or admin access required.");
+  await db.query("SELECT set_config('app.authorized_company_ids',$1,true)", [a.companies.join(",")]);
+}
+
+export async function downloadResale(db: PoolClient, a: Access, orderId: string) {
+  if (!a.canExport) throw new DraftError("Excel export permission required.");
+  const data = await drizzle(db, { schema }).transaction(
+    async (tx) => {
+      await authorize(db, tx, a);
+      return deliveryData(db, a, orderId);
+    },
+    { isolationLevel: "repeatable read" },
+  );
+  return deliveryWorkbook(data);
 }

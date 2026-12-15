@@ -1,5 +1,7 @@
+import { deliveryWorkbook } from "../../server/services/sales-transfer/delivery.ts";
 import { runWithCompanyRequestRuntimeContext } from "../../server/services/security/companyRequestRuntimeContext.ts";
-import { resale } from "../../server/services/sales-transfer/resale.ts";
+import { parsePoImportSheetRows } from "../../server/routes/import/poImportExcelParser.ts";
+import { resale, downloadResale } from "../../server/services/sales-transfer/resale.ts";
 // Use a new disposable migrated PostgreSQL database for each run. This test commits synthetic postings.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -325,5 +327,99 @@ test("atomic periodic source posting and OTW boundary", async (t) => {
       ).length,
       1,
     );
+  });
+
+  const exporter = { companyId: 902, userId: "kol-test", companies: [901, 902, 903], canExport: true };
+  await t.test("destination workbook round-trips through PO Import and repeat downloads never post", async () => {
+    const { files } = await resale(db, exporter);
+    assert.equal(files.length, 1);
+    assert.equal(files[0].orderId, draft.id);
+    await db.query("UPDATE stock_items SET code='00042' WHERE id=903");
+    for (let i = 0; i < 2; i++) {
+      const file = await downloadResale(db, exporter, draft.id);
+      assert.equal(file.filename, files[0].poNumber + ".xlsx");
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(file.bytes);
+      const [header, ...data] = book.worksheets[0].getSheetValues().slice(1);
+      assert.equal(data.length, 3);
+      const records = data.map((row) => Object.fromEntries(header.slice(1).map((key, n) => [key, row[n + 1]])));
+      assert.ok(
+        records.every(
+          (r) =>
+            r.Supplier_Code === "SUP903" &&
+            r.Item_Barcode === "00042" &&
+            r.Currency === "USD" &&
+            r.Container_Number === files[0].container,
+        ),
+      );
+      const parsed = await parsePoImportSheetRows(records, {
+        allStockItems: [],
+        getStockItemByCodeOrAlias: async (code) => (code === "00042" ? { id: 903, name: "Mix" } : undefined),
+      });
+      assert.equal(parsed.ok, true);
+      assert.equal(parsed.preview.length, 1);
+      const [po] = parsed.preview;
+      assert.deepEqual(po.pos, [files[0].poNumber]);
+      assert.equal(po.grandTotal.toFixed(2), "86.67");
+      assert.equal(
+        po.items.reduce((n, item) => n + item.quantity, 0),
+        4,
+      );
+      assert.ok(po.items.every((item) => item.stockItemId === 903));
+    }
+    assert.equal((await rows("SELECT FROM vouchers")).length, 3);
+    assert.equal((await rows("SELECT FROM purchase_orders")).length, 2);
+    assert.equal((await rows("SELECT FROM sales_transfer_revisions WHERE action='resell'")).length, 1);
+  });
+  await t.test("export is scoped and rejects altered or unrelated orders", async () => {
+    const denied = { ...exporter, canExport: false };
+    assert.deepEqual((await resale(db, denied)).files, []);
+    await assert.rejects(downloadResale(db, denied, draft.id), /permission/);
+    await assert.rejects(downloadResale(db, { ...exporter, companies: [901, 902] }, draft.id), /No current/);
+    await assert.rejects(downloadResale(db, exporter, randomUUID()), /No current/);
+    await assert.rejects(
+      deliveryWorkbook({
+        value: "86.67",
+        approved: [{ quantity: "2", item: 903, amount: "86.67" }],
+        items: [{ quantity: "2", item: 903, code: "00042", rate: "44", amount: "88" }],
+      }),
+      /reconciles/,
+    );
+  });
+  await t.test("two resales to the same destination keep separate files and totals", async () => {
+    await db.query("INSERT INTO stock_item_code_aliases(company_id,stock_item_id,alias_code) VALUES (903,903,'MIX')");
+    const id = randomUUID();
+    await db.query("BEGIN");
+    await saveDraft(db, scope, {
+      ...draft,
+      id,
+      requestKey: randomUUID(),
+      lines: [{ ...draft.lines[0], quantity: "1", available: "1.000", value: "3.33" }],
+    });
+    await db.query("COMMIT");
+    await confirm(902, { ...approval, orderId: id, requestKey: randomUUID() });
+    const [pending] = (await resale(db, exporter)).orders;
+    assert.equal(pending.id, id);
+    await resale(db, exporter, {
+      companyId: 902,
+      orderId: id,
+      requestKey: randomUUID(),
+      version: pending.version,
+      review: pending.review,
+    });
+    const { files } = await resale(db, exporter);
+    assert.equal(files.length, 2);
+    assert.notEqual(files[0].poNumber, files[1].poNumber);
+    for (const f of files) {
+      const file = await downloadResale(db, exporter, f.orderId);
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(file.bytes);
+      const lines = book.worksheets[0].getSheetValues().slice(2);
+      assert.ok(lines.every((line) => line[1] === f.poNumber && line[2] === f.container));
+      assert.equal(
+        lines.reduce((total, line) => total + line[5] * line[6], 0).toFixed(2),
+        f.orderId === id ? "3.33" : "86.67",
+      );
+    }
   });
 });

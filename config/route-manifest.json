@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "description": "Ordered snapshot of every registered Express route (method, path, guard chain) and middleware mount. Regenerate with UPDATE_ROUTE_MANIFEST=1 only when a route change is intended; during a file split the manifest must not change at all.",
-  "routeCount": 2627,
+  "routeCount": 2628,
   "middlewareMountCount": 89,
   "routes": [
     "POST /api/stock-transfer-order/wa-approval/webhook [validateRequest > stockTransferOrderWaWebhookHandler]",
@@ -1606,6 +1606,7 @@
     "POST /api/po-import/import [requireAuth > validateRequest > <anonymous>]",
     "GET /api/intercompany-container-trading/resales [requireAuth > <anonymous> > <anonymous>]",
     "POST /api/intercompany-container-trading/resales [requireAuth > <anonymous> > validateRequest > <anonymous>]",
+    "GET /api/intercompany-container-trading/resales/workbook [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/intercompany-container-trading/setup [requireAuth > <anonymous> > <anonymous>]",
     "POST /api/intercompany-container-trading/relationships [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "POST /api/intercompany-container-trading/relationships/auto [requireAuth > <anonymous> > validateRequest > <anonymous>]",

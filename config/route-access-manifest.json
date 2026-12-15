@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2638,
+  "routeCount": 2639,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /shared-stock/data#1","guards":"<anonymous> > <anonymous>","auth":"signed-token","companyScope":"none","roles":"any","permission":"none"},
@@ -1608,6 +1608,7 @@
     {"id":"POST /api/po-import/import#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"company":{"deny":["POS","View Only","Create Only"],"reason":"operational-task"}},"permission":["act_import_data"]},
     {"id":"GET /api/intercompany-container-trading/resales#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Admin","Owner"]}},"permission":"none"},
     {"id":"POST /api/intercompany-container-trading/resales#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Admin","Owner"]}},"permission":["act_import_data"]},
+    {"id":"GET /api/intercompany-container-trading/resales/workbook#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Admin","Owner"]}},"permission":["exp_excel"]},
     {"id":"GET /api/intercompany-container-trading/setup#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
     {"id":"POST /api/intercompany-container-trading/relationships#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Owner"]}},"permission":"none"},
     {"id":"POST /api/intercompany-container-trading/relationships/auto#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Owner"]}},"permission":"none"},

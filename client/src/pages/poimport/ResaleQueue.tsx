@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { apiRequest } from "@/lib/queryClient";
 const endpoint = "/api/intercompany-container-trading/resales";
+type PoFile = { orderId: string; poNumber: string; destination: string; value: string; date: string };
 type Order = {
   id: string;
   version: number;
@@ -17,6 +18,46 @@ type Order = {
   git: number | null;
 };
 export function ResaleQueue({ companyId }: { companyId: number }) {
+  const [files, setFiles] = useState<PoFile[]>([]);
+  const [canExport, setCanExport] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState(10);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const matches = files.filter((f) =>
+    [f.poNumber, f.destination, f.date].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
+  );
+  async function download(f: PoFile) {
+    if (!mounted.current) return;
+    setBusy(f.orderId);
+    setError("");
+    try {
+      const query = new URLSearchParams({ orderId: f.orderId, companyId: String(companyId) });
+      const response = await apiRequest("GET", endpoint + "/workbook?" + query.toString());
+      if (!response.headers.get("Content-Type")?.includes("spreadsheetml.sheet")) throw new Error();
+      const blob = await response.blob();
+      if (!mounted.current) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = f.poNumber.replace(/[^a-zA-Z0-9_-]/g, "_") + ".xlsx";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      setError(
+        "Excel download failed for " + f.poNumber + ". Refresh and retry the download below. The PO is already posted.",
+      );
+    } finally {
+      setBusy("");
+    }
+  }
   const [orders, setOrders] = useState<Order[]>();
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
@@ -25,12 +66,18 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
   useEffect(() => {
     let active = true;
     setOrders(undefined);
+    setFiles([]);
+    setCanExport(false);
     setError("");
     apiRequest("GET", endpoint)
       .then((r) => r.json())
       .then((data) => {
         if (data.companyId !== companyId) throw new Error();
-        if (active) setOrders(data.orders);
+        if (active) {
+          setOrders(data.orders);
+          setFiles(data.files);
+          setCanExport(data.canExport);
+        }
       })
       .catch(() => {
         if (active) setError("Could not load the resale queue. Check Properties access and refresh.");
@@ -68,8 +115,22 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           review: o.review,
         })
       ).json();
+      if (!mounted.current) return;
       setOrders((old) => old?.filter((item) => item.id !== o.id));
       setReceipt(o.destinationName + " · OTW PO " + result.poNumber + " created. Awaiting offload.");
+      if (canExport) {
+        const file = {
+          orderId: o.id,
+          poNumber: result.poNumber,
+          destination: o.destinationName,
+          value: o.value,
+          date: o.date,
+        };
+        setFiles((old) => [file, ...old.filter((f) => f.orderId !== file.orderId)]);
+        setFilter("");
+        setLimit(10);
+        await download(file);
+      }
     } catch (e) {
       setError(
         e instanceof Error && /^409/.test(e.message)
@@ -126,6 +187,50 @@ export function ResaleQueue({ companyId }: { companyId: number }) {
           )}
         </article>
       ))}
+      {canExport && files.length > 0 && (
+        <div className="space-y-2 border-t pt-3 text-sm">
+          <h3 className="font-medium">Destination PO downloads</h3>
+          <p>
+            One Excel file per order. These POs are already posted in the destination company. Do not import them again.
+          </p>
+          <input
+            type="search"
+            aria-label="Find a destination PO"
+            className="min-h-10 w-full rounded-md border bg-background px-3"
+            placeholder="Search PO, company or date"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setLimit(10);
+            }}
+          />
+          {!matches.length && <p>No matching orders.</p>}
+          {matches.slice(0, limit).map((f) => (
+            <div key={f.orderId} className="flex flex-wrap items-center justify-between gap-2 py-1">
+              <div className="min-w-0 break-words">
+                <strong>{f.poNumber}</strong>
+                <p>
+                  {f.destination} · {f.date} · USD {f.value}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="min-h-11 rounded-md border px-3 disabled:opacity-50"
+                disabled={!!busy}
+                aria-label={"Download " + f.poNumber + ".xlsx"}
+                onClick={() => download(f)}
+              >
+                {busy === f.orderId ? "Preparing…" : "Download Excel"}
+              </button>
+            </div>
+          ))}
+          {matches.length > limit && (
+            <button type="button" onClick={() => setLimit((n) => n + 10)}>
+              Show more orders
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

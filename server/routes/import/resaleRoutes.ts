@@ -9,7 +9,7 @@ import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { DraftError } from "../../services/sales-transfer/draftCatalog";
-import { resale } from "../../services/sales-transfer/resale";
+import { resale, downloadResale } from "../../services/sales-transfer/resale";
 
 const approval = {
   body: z.strictObject({
@@ -21,7 +21,8 @@ const approval = {
   }),
 };
 
-async function handle(req: Request, res: Response) {
+const fileInput = { query: z.strictObject({ orderId: z.uuid(), companyId: z.coerce.number().int().positive() }) };
+async function handle(req: Request, res: Response, file = false) {
   res.setHeader("Cache-Control", "private, no-store");
   const ctx = await getActiveCompanyPermissionContext(req);
   if (
@@ -39,13 +40,21 @@ async function handle(req: Request, res: Response) {
   )
     return res.status(403).json({ message: "Cost access required." });
   const companies = [...(await getAccessibleCompanyIds(ctx.userId))];
+  const canExport = await hasCompanyFeaturePermissions(req, ["exp_excel"]);
+  const access = { companyId: ctx.companyId, userId: ctx.userId, companies, canExport };
+  if (file && !canExport) return res.status(403).json({ message: "Excel export access required." });
   const db = await pool.connect();
   try {
-    const result = await resale(
-      db,
-      { companyId: ctx.companyId, userId: ctx.userId, companies },
-      req.method === "POST" ? validatedInput(req, approval).body : undefined,
-    );
+    if (file) {
+      const { orderId, companyId } = validatedInput(req, fileInput).query;
+      if (companyId !== ctx.companyId) return res.status(409).json({ message: "Active company changed." });
+      const { filename, bytes } = await downloadResale(db, access, orderId);
+      return res
+        .attachment(filename)
+        .type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        .send(bytes);
+    }
+    const result = await resale(db, access, req.method === "POST" ? validatedInput(req, approval).body : undefined);
     return res.json(result);
   } catch (e) {
     if (e instanceof DraftError) return res.status(409).json({ message: e.message });
@@ -71,5 +80,12 @@ export function registerResaleRoutes(app: Express) {
     requireRole("Owner", "Admin"),
     validateRequest(approval),
     async (req, res) => handle(req, res),
+  );
+  app.get(
+    "/api/intercompany-container-trading/resales/workbook",
+    requireAuth,
+    requireRole("Owner", "Admin"),
+    validateRequest(fileInput),
+    async (req, res) => handle(req, res, true),
   );
 }
