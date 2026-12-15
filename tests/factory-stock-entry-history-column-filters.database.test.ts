@@ -115,7 +115,7 @@ describe("Stock Entry History server column rules", () => {
   it("refuses unknown fields, header sorts, weights and rules on the legacy array", async () => {
     await withFactoryWorld(async (world) => {
       await seed(world);
-      const bad = [
+      const bad: Record<string, string>[] = [
         { headerFilters: rules({ filters: { totalWeight: { mode: "include", values: ["5"] } } }) },
         { headerFilters: rules({ filters: {}, sort: { field: "worker", direction: "asc" } }) },
         { headerFilters: "{broken" },
