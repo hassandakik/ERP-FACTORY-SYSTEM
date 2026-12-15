@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.2.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Remove optional local payments from Daybook after a permanent offload reversal while retaining the audit history."
+    ]
+  },
+  {
     "version": "3.2.6",
     "date": "2026-12-15",
     "changes": [
