@@ -8978,5 +8978,35 @@
     "en": "Guarantee amount must be a non-negative number with at most two decimals",
     "ar": "يجب أن يكون مبلغ الضمان رقمًا غير سالب بخانتين عشريتين كحد أقصى",
     "fr": "Le montant de la garantie doit être un nombre positif ou nul avec au plus deux décimales"
+  },
+  {
+    "en": "Zero-balance accounts hidden",
+    "ar": "الحسابات ذات الرصيد الصفري مخفية",
+    "fr": "Comptes à solde nul masqués"
+  },
+  {
+    "en": "Try a different search or group.",
+    "ar": "جرّب بحثًا أو مجموعة مختلفة.",
+    "fr": "Essayez une autre recherche ou un autre groupe."
+  },
+  {
+    "en": "No accounts yet",
+    "ar": "لا توجد حسابات بعد",
+    "fr": "Aucun compte pour le moment"
+  },
+  {
+    "en": "Use Add Account to select accounts from different companies.",
+    "ar": "استخدم «إضافة حساب» لاختيار حسابات من شركات مختلفة.",
+    "fr": "Utilisez Ajouter un compte pour sélectionner des comptes de différentes sociétés."
+  },
+  {
+    "en": "Removed from Daybook",
+    "ar": "أُزيل من دفتر اليومية",
+    "fr": "Retiré du journal"
+  },
+  {
+    "en": "This local payment was already reversed. Its audit history is preserved.",
+    "ar": "تم عكس هذه الدفعة المحلية بالفعل. سجل التدقيق الخاص بها محفوظ.",
+    "fr": "Ce paiement local a déjà été annulé. Son historique d’audit est conservé."
   }
 ]
