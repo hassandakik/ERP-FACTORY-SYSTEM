@@ -11,6 +11,17 @@ import { defined } from "@shared/defined";
 
 type ProductionValueReportStepResult = Awaited<ReturnType<typeof productionValueReportStep>>;
 
+/** Kg of ACTIVE period batches still on the pressing table. */
+function activeBatchesOnTableKg(
+  mixBatchRows: Extract<ProductionValueReportStepResult, { done: false }>["mixBatchRows"]
+): number {
+  return mixBatchRows.reduce((s: number, r) => {
+    if ((r.status || "ACTIVE") !== "ACTIVE") return s;
+    const remaining = Math.max(0, toMoney(r.totalWeightKg).minus(toMoney(r.usedKg)).toNumber());
+    return s + remaining;
+  }, 0);
+}
+
 export async function computeProductionValueTotals({
   reportInputs,
 }: {
@@ -216,11 +227,7 @@ export async function computeProductionValueTotals({
   // Material from period batches that is still on the pressing table (not yet turned into bales).
   // Only ACTIVE batches have meaningful on-table material; COMPLETED batches set usedKg = totalWeightKg
   // when closed, so their contribution is already 0 by definition.
-  const periodOnTableKg = mixBatchRows.reduce((s: number, r) => {
-    if ((r.status || "ACTIVE") !== "ACTIVE") return s;
-    const remaining = Math.max(0, toMoney(r.totalWeightKg).minus(toMoney(r.usedKg)).toNumber());
-    return s + remaining;
-  }, 0);
+  const periodOnTableKg = activeBatchesOnTableKg(mixBatchRows);
 
   // ── Balance on table ──
   // Balance on Table is an "as-of" snapshot. The report's start date never limits

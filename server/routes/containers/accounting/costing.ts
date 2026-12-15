@@ -33,7 +33,7 @@ import {
   syncAllVouchersResponse,
 } from "./costingHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { defined } from "@shared/defined";
+import { parentFreightOptions } from "./costingParentFreight";
 
 const syncAllVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -129,13 +129,7 @@ export function registerContainerCostingRoutes(app: Express) {
                 po.poNumber,
                 grossTotal,
                 cNum,
-                hasParentFreight
-                  ? {
-                      freightAmount: poFreight,
-                      freightParentAccountId: defined(poFreightParentAccountId, "parent freight account"),
-                      subsidiaryCompanyId: po.companyId,
-                    }
-                  : undefined
+                parentFreightOptions({ hasParentFreight, poFreight, poFreightParentAccountId }, po.companyId)
               );
               if (svResult.updated) {
                 poCounts.updatedParentVouchers++;

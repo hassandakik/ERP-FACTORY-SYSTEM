@@ -25,6 +25,24 @@ const referenceActionInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+/** The latest 30 audit entries recorded against a factory bale. */
+async function loadBaleAuditHistory(companyId: number, baleId: number) {
+  return db
+    .select({
+      id: auditLog.id,
+      action: auditLog.action,
+      username: auditLog.username,
+      changes: auditLog.changes,
+      createdAt: auditLog.createdAt,
+    })
+    .from(auditLog)
+    .where(
+      and(eq(auditLog.companyId, companyId), eq(auditLog.tableName, "factory_bales"), eq(auditLog.recordId, baleId))
+    )
+    .orderBy(desc(auditLog.createdAt))
+    .limit(30);
+}
+
 export function registerBaleReferenceLookupRoutes(app: Express) {
   // Lookup by REFERENCE number
   app.get("/api/lookup/reference/:referenceNumber", requireAuth, async (req, res) => {
@@ -45,27 +63,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
         (await hasLegacyMissingBale(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber));
 
       // Fetch audit history for this bale
-      let auditHistory: unknown[] = [];
-      if (baleInfo?.id) {
-        auditHistory = await db
-          .select({
-            id: auditLog.id,
-            action: auditLog.action,
-            username: auditLog.username,
-            changes: auditLog.changes,
-            createdAt: auditLog.createdAt,
-          })
-          .from(auditLog)
-          .where(
-            and(
-              eq(auditLog.companyId, blr1.companyId),
-              eq(auditLog.tableName, "factory_bales"),
-              eq(auditLog.recordId, baleInfo.id)
-            )
-          )
-          .orderBy(desc(auditLog.createdAt))
-          .limit(30);
-      }
+      const auditHistory: unknown[] = baleInfo?.id ? await loadBaleAuditHistory(blr1.companyId, baleInfo.id) : [];
 
       res.json({
         labelPrint: { ...labelPrint, printedByName, scannedByName },

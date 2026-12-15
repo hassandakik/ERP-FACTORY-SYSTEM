@@ -19,12 +19,16 @@ import {
   intercompanyDestinationReceipts,
 } from "@shared/schema";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
-import { readHistoricalFreightContext } from "../../services/intercompany/historicalFreightAccount";
-import { withTradeScope, assertTradeAccess } from "../../services/intercompany/tradeSync";
-import { toMoney } from "../../lib/money";
 import { registerPurchaseOrderFreightRoutes } from "./registerPurchaseOrderFreightRoutes";
 import { registerContainerPurchaseOrderRoutes } from "./registerContainerPurchaseOrderRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import {
+  applyContainerCharges,
+  linkedPoCharges,
+  linkedRowsCoverEveryLine,
+  storedPoCharges,
+} from "./purchaseOrderDetailCharges";
+import { linkedEditFreightContext } from "./purchaseOrderLinkedEdit";
 
 export function registerContainerFreightReadRoutes(app: Express) {
   registerPurchaseOrderFreightRoutes(app);
@@ -108,60 +112,15 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       });
 
       // Check if PO has no charges stored - if so, fetch from containerCharges table
-      const poFreight = toMoney(po.freight).toNumber();
-      const poSurcharge = toMoney(po.surcharge).toNumber();
-      const poFumigation = toMoney(po.fumigation).toNumber();
-      const poDocCharges = toMoney(po.documentCharges).toNumber();
-      const poDiscount = toMoney(po.discount).toNumber();
-      const poOtherCharges = toMoney(po.otherCharges).toNumber();
-
-      const finalCharges = {
-        freight: poFreight.toString(),
-        surcharge: poSurcharge.toString(),
-        fumigation: poFumigation.toString(),
-        documentCharges: poDocCharges.toString(),
-        discount: poDiscount.toString(),
-        otherCharges: poOtherCharges.toString(),
-      };
+      const { finalCharges, noStoredCharges } = storedPoCharges(po);
 
       // If all charges are 0 AND charges haven't been explicitly edited, try to fetch from containerCharges table
       // This ensures that if user edited charges to 0, we respect that instead of showing container charges
-      if (
-        poFreight === 0 &&
-        poSurcharge === 0 &&
-        poFumigation === 0 &&
-        poDocCharges === 0 &&
-        poDiscount === 0 &&
-        poOtherCharges === 0 &&
-        !po.chargesEdited
-      ) {
+      if (noStoredCharges) {
         const containerChargesData = await db.query.containerCharges.findMany({
           where: eq(containerCharges.containerId, po.containerId),
         });
-
-        for (const charge of containerChargesData) {
-          const amount = toMoney(charge.amount).toNumber();
-          switch (charge.chargeType) {
-            case "Freight":
-              finalCharges.freight = Math.abs(amount).toString();
-              break;
-            case "Surcharge":
-              finalCharges.surcharge = Math.abs(amount).toString();
-              break;
-            case "Fumigation":
-              finalCharges.fumigation = Math.abs(amount).toString();
-              break;
-            case "Document Charges":
-              finalCharges.documentCharges = Math.abs(amount).toString();
-              break;
-            case "Discount":
-              finalCharges.discount = Math.abs(amount).toString();
-              break;
-            case "Other Charges":
-              finalCharges.otherCharges = Math.abs(amount).toString();
-              break;
-          }
-        }
+        applyContainerCharges(finalCharges, containerChargesData);
       }
 
       // Only the selected company's own PO can be edited from this screen.
@@ -226,17 +185,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
             actorUserId: String(req.session.userId),
             actorRole: String(req.session.currentRole),
           };
-          let freightContext = null;
-          if (trade.originKind === "historical-po" && po.companyId === identity.initiatingCompanyId) {
-            await assertTradeAccess(trade.id, identity);
-            freightContext = await withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-              readHistoricalFreightContext(
-                db,
-                { tradeId: trade.id, containerId: po.containerId, propertiesId: trade.sourceCompanyId },
-                true
-              )
-            );
-          }
+          const freightContext = await linkedEditFreightContext({ trade, po, identity });
           linkedEdit = {
             tradeId: trade.id,
             version: trade.version,
@@ -247,10 +196,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
               container?.status === "OTW" &&
               po.status === "Open" &&
               trade.receivedId === null &&
-              rows.length > 0 &&
-              rows.length === links.length &&
-              rows.length === localIds.size &&
-              new Set(rows.map((r) => r.localLineId)).size === rows.length,
+              linkedRowsCoverEveryLine(rows, links.length, localIds.size),
             rows,
           };
         }
@@ -262,16 +208,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         supplierName: supplier?.legalName || "Unknown Supplier",
         supplierCode: supplier?.code || "",
         containerNumber: container?.containerNumber || "",
-        ...(linkedEdit
-          ? {
-              freight: po.freight ?? "0",
-              surcharge: po.surcharge ?? "0",
-              fumigation: po.fumigation ?? "0",
-              documentCharges: po.documentCharges ?? "0",
-              discount: po.discount ?? "0",
-              otherCharges: po.otherCharges ?? "0",
-            }
-          : finalCharges),
+        ...(linkedEdit ? linkedPoCharges(po) : finalCharges),
         itemsTotal: po.itemsTotal?.toString() || "0",
       });
     } catch (error: unknown) {

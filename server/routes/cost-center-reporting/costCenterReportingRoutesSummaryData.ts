@@ -12,6 +12,16 @@ import {
   type Scope,
 } from "./costCenterReportingRoutesReversalPairSql";
 
+/** The map's entry for `k`, created (and stored) on first use. */
+function getOrCreate<V>(map: Map<string, V>, k: string, create: () => V): V {
+  let entry = map.get(k);
+  if (!entry) {
+    entry = create();
+    map.set(k, entry);
+  }
+  return entry;
+}
+
 export async function summaryData(scope: Scope, filters: Filters) {
   const params = args(scope, filters);
   const [detail, centers, budgets] = await Promise.all([
@@ -85,21 +95,17 @@ export async function summaryData(scope: Scope, filters: Filters) {
   >();
   function getCenter(co: number, cc: number) {
     const k = key(co, cc);
-    let center = centerAmounts.get(k);
-    if (!center) {
-      center = { expense: "0", inventoryCost: "0", budget: "0", entries: 0 };
-      centerAmounts.set(k, center);
-    }
-    return center;
+    return getOrCreate(centerAmounts, k, () => ({ expense: "0", inventoryCost: "0", budget: "0", entries: 0 }));
   }
   function getMonth(month: string) {
     const m = month.slice(0, 7);
-    let entry = byMonth.get(m);
-    if (!entry) {
-      entry = { month: m, expense: "0", inventoryCost: "0", budget: "0", unallocated: "0" };
-      byMonth.set(m, entry);
-    }
-    return entry;
+    return getOrCreate(byMonth, m, () => ({
+      month: m,
+      expense: "0",
+      inventoryCost: "0",
+      budget: "0",
+      unallocated: "0",
+    }));
   }
   for (const row of rows) {
     const amt = toMoney(row.amountUsd);
@@ -118,18 +124,14 @@ export async function summaryData(scope: Scope, filters: Filters) {
     if (isExpense) mon.expense = toMoney(mon.expense).plus(amt).toFixed(6);
     else mon.inventoryCost = toMoney(mon.inventoryCost).plus(amt).toFixed(6);
     const k = row.companyId + ":" + (row.accountId ?? "factory");
-    let v = byAccount.get(k);
-    if (!v) {
-      v = {
-        companyId: row.companyId,
-        accountId: row.accountId,
-        accountName: row.accountName,
-        expense: "0",
-        inventoryCost: "0",
-        entries: 0,
-      };
-      byAccount.set(k, v);
-    }
+    const v = getOrCreate(byAccount, k, () => ({
+      companyId: row.companyId,
+      accountId: row.accountId,
+      accountName: row.accountName,
+      expense: "0",
+      inventoryCost: "0",
+      entries: 0,
+    }));
     if (isExpense) v.expense = toMoney(v.expense).plus(amt).toFixed(6);
     else v.inventoryCost = toMoney(v.inventoryCost).plus(amt).toFixed(6);
     v.entries += row.entryCount;
@@ -189,22 +191,18 @@ export async function summaryData(scope: Scope, filters: Filters) {
     if (!node) continue;
     const root = rootOf(node),
       k = key(center.companyId, root.costCenterId);
-    let d = departments.get(k);
-    if (!d) {
-      d = {
-        companyId: center.companyId,
-        companyName: center.companyName,
-        costCenterId: root.costCenterId,
-        code: root.code,
-        name: root.name,
-        expense: "0",
-        inventoryCost: "0",
-        budget: "0",
-        entries: 0,
-        members: 0,
-      };
-      departments.set(k, d);
-    }
+    const d = getOrCreate(departments, k, () => ({
+      companyId: center.companyId,
+      companyName: center.companyName,
+      costCenterId: root.costCenterId,
+      code: root.code,
+      name: root.name,
+      expense: "0",
+      inventoryCost: "0",
+      budget: "0",
+      entries: 0,
+      members: 0,
+    }));
     d.expense = toMoney(d.expense).plus(center.expense).toFixed(6);
     d.inventoryCost = toMoney(d.inventoryCost).plus(center.inventoryCost).toFixed(6);
     d.budget = toMoney(d.budget).plus(center.budget).toFixed(6);

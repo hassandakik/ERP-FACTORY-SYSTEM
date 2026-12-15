@@ -67,6 +67,57 @@ function aiActionLogRow(
   };
 }
 
+type CustomerParty = Awaited<ReturnType<typeof getPartyBalances>>["parties"][number];
+
+/** Active stock items at or below their reorder level. */
+function lowStockItems(
+  inventoryRows: Pick<typeof inventory.$inferSelect, "stockItemId" | "quantity">[],
+  stockRows: Pick<typeof stockItems.$inferSelect, "id" | "name" | "code" | "reorderLevel">[]
+) {
+  const invMap = new Map(inventoryRows.map((i) => [i.stockItemId, toMoney(i.quantity).toNumber()]));
+  const lowStock = stockRows
+    .filter((s) => {
+      const lvl = toMoney(s.reorderLevel).toNumber();
+      return lvl > 0 && (invMap.get(s.id) || 0) <= lvl;
+    })
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      code: s.code,
+      qty: invMap.get(s.id) || 0,
+      reorderLevel: toMoney(s.reorderLevel).toNumber(),
+    }));
+  return lowStock;
+}
+
+/** Ten largest customer balances owed, plus amounts not yet in the ledger (never added in). */
+function summarizeCustomerReceivables(customerParties: CustomerParty[]) {
+  const receivables = customerParties.flatMap((party) =>
+    party.id !== null && !party.deleted
+      ? [
+          {
+            customerId: party.id,
+            name: party.name || "Unknown",
+            exact: toMoney(party.closing),
+            notInLedger: toMoney(party.memoTotal),
+          },
+        ]
+      : []
+  );
+  const overdueCustomers = receivables
+    .filter((customer) => customer.exact.greaterThan(0.01))
+    .sort((a, b) => b.exact.comparedTo(a.exact))
+    .slice(0, 10)
+    .map((customer) => ({
+      customerId: customer.customerId,
+      name: customer.name,
+      balance: customer.exact.toNumber(),
+      notInLedger: customer.notInLedger.toNumber(),
+    }));
+  const receivablesNotInLedger = sumMoney(receivables.map((customer) => customer.notInLedger)).toNumber();
+  return { overdueCustomers, receivablesNotInLedger };
+}
+
 export function registerChatbotAlertRoutes(app: Express) {
   // ── PROACTIVE ALERTS DIGEST (5a) ──
   app.get("/api/chatbot/alerts", requireAuth, async (req, res) => {
@@ -90,19 +141,7 @@ export function registerChatbotAlertRoutes(app: Express) {
         .from(stockItems)
         .where(and(eq(stockItems.companyId, companyId), eq(stockItems.active, true)));
 
-      const invMap = new Map(inventoryRows.map((i) => [i.stockItemId, toMoney(i.quantity).toNumber()]));
-      const lowStock = stockRows
-        .filter((s) => {
-          const lvl = toMoney(s.reorderLevel).toNumber();
-          return lvl > 0 && (invMap.get(s.id) || 0) <= lvl;
-        })
-        .map((s) => ({
-          id: s.id,
-          name: s.name,
-          code: s.code,
-          qty: invMap.get(s.id) || 0,
-          reorderLevel: toMoney(s.reorderLevel).toNumber(),
-        }));
+      const lowStock = lowStockItems(inventoryRows, stockRows);
 
       // Open POs (awaiting)
       const openPOs = await db
@@ -119,29 +158,7 @@ export function registerChatbotAlertRoutes(app: Express) {
       // ledger balance of each customer of this company; amounts not yet in the
       // ledger are reported beside it, never added in.
       const { parties: customerParties } = await getPartyBalances(db, { companyId, kind: "customer", memo: true });
-      const receivables = customerParties.flatMap((party) =>
-        party.id !== null && !party.deleted
-          ? [
-              {
-                customerId: party.id,
-                name: party.name || "Unknown",
-                exact: toMoney(party.closing),
-                notInLedger: toMoney(party.memoTotal),
-              },
-            ]
-          : []
-      );
-      const overdueCustomers = receivables
-        .filter((customer) => customer.exact.greaterThan(0.01))
-        .sort((a, b) => b.exact.comparedTo(a.exact))
-        .slice(0, 10)
-        .map((customer) => ({
-          customerId: customer.customerId,
-          name: customer.name,
-          balance: customer.exact.toNumber(),
-          notInLedger: customer.notInLedger.toNumber(),
-        }));
-      const receivablesNotInLedger = sumMoney(receivables.map((customer) => customer.notInLedger)).toNumber();
+      const { overdueCustomers, receivablesNotInLedger } = summarizeCustomerReceivables(customerParties);
 
       // Pending payrolls (DRAFT status in factory_payrolls)
       let pendingPayrolls: unknown[] = [];

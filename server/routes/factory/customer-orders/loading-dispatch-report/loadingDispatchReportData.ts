@@ -15,6 +15,16 @@ import {
 } from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
 import { defined } from "@shared/defined";
+import {
+  archivedManifest,
+  archivedTrip,
+  closureFromRecord,
+  reportLoading,
+  str,
+  toAudit,
+  toTrip,
+  type Raw,
+} from "./loadingDispatchReportRows";
 
 export type DispatchReportSource = "LIVE" | "CLOSURE";
 export interface DispatchReportTrip {
@@ -72,19 +82,7 @@ export interface DispatchReport {
   auditTruncated: boolean;
 }
 
-type Raw = Record<string, unknown>;
 const results = (r: unknown): Raw[] => resultRows(r);
-const str = (v: unknown) => (v == null ? "" : String(v));
-const nullable = (v: unknown) => (v == null ? null : String(v));
-const num = (v: unknown) => {
-  const n = Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
-};
-const iso = (v: unknown): string | null => {
-  if (v == null) return null;
-  const d = new Date(String(v));
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-};
 
 export class DispatchReportError extends Error {
   constructor(
@@ -156,20 +154,6 @@ export async function loadFactoryDispatchReport(input: {
       throw new DispatchReportError(404, "DISPATCH_NOT_FOUND", "Trip not found for this loading");
     }
 
-    const toTrip = (t: Raw): DispatchReportTrip => ({
-      id: str(t.id),
-      dispatchNumber: num(t.dispatchNumber),
-      status: str(t.status),
-      truckPlate: nullable(t.truckPlate),
-      driverName: nullable(t.driverName),
-      destination: nullable(t.destination),
-      notes: nullable(t.notes),
-      containerNumberSnapshot: nullable(t.containerNumberSnapshot),
-      createdByUsername: nullable(t.createdByUsername),
-      createdAt: iso(t.createdAt),
-      closedAt: iso(t.closedAt),
-      closedByUsername: null,
-    });
     let trip = selected ? toTrip(selected) : null;
 
     const notices: string[] = [];
@@ -207,18 +191,7 @@ export async function loadFactoryDispatchReport(input: {
         throw new DispatchReportError(404, "CLOSURE_NOT_FOUND", "No matching completed dispatch report exists");
       }
       source = "CLOSURE";
-      closure = {
-        id: str(record.id),
-        revision: num(record.revision),
-        fingerprint: str(record.fingerprint),
-        closedAt: iso(record.closedAt) ?? "",
-        closedByUsername: str(record.closedByUsername),
-        approvedWithDiscrepancies: record.approvedWithDiscrepancies === true,
-        discrepancyReason: nullable(record.discrepancyReason),
-        reopenedAt: iso(record.reopenedAt),
-        reopenedByUsername: nullable(record.reopenedByUsername),
-        reopenReason: nullable(record.reopenReason),
-      };
+      closure = closureFromRecord(record);
       frozenComparison = record.comparison as LoadingDispatchComparison;
       if (!frozenComparison || !frozenComparison.summary || !Array.isArray(frozenComparison.articles)) {
         throw new DispatchReportError(409, "CLOSURE_SNAPSHOT_UNAVAILABLE", "This historical comparison is incomplete");
@@ -232,41 +205,14 @@ export async function loadFactoryDispatchReport(input: {
         if (labels && typeof labels === "object" && !Array.isArray(labels)) {
           archivedLoading = labels as Raw;
         }
-        trip = {
-          ...trip,
-          dispatchNumber: num(oldTruck.dispatchNumber),
-          truckPlate: nullable(oldTruck.truckPlate),
-          driverName: nullable(oldTruck.driverName),
-          destination: nullable(oldTruck.destination),
-          notes: nullable(oldTruck.notes),
-          containerNumberSnapshot: nullable(oldTruck.containerNumberSnapshot),
-          createdByUsername: nullable(oldTruck.createdByUsername),
-          createdAt: iso(oldTruck.createdAt),
-          status: "CLOSED",
-          closedAt: closure.closedAt,
-          closedByUsername: closure.closedByUsername,
-        };
+        trip = archivedTrip(trip, oldTruck, closure);
       } else {
         notices.push("This closure predates saved truck metadata. Current truck details may have changed.");
         if (trip)
           trip = { ...trip, status: "CLOSED", closedAt: closure.closedAt, closedByUsername: closure.closedByUsername };
       }
       if (Array.isArray(record.manifest)) {
-        frozenScans = record.manifest.map((row: unknown) => {
-          const s = row && typeof row === "object" ? (row as Raw) : {};
-          return {
-            scanId: str(s.scanId),
-            baleId: num(s.baleId),
-            baleReference: str(s.baleReference),
-            articleCode: str(s.articleCode),
-            productName: str(s.productName),
-            weightKg: num(s.weightKg),
-            dispatchId: String(input.dispatchId),
-            dispatchNumber: trip?.dispatchNumber ?? 0,
-            scannedBy: str(s.scannedByUsername),
-            scannedAt: iso(s.scannedAt) ?? "",
-          };
-        });
+        frozenScans = archivedManifest(record.manifest, input.dispatchId, trip?.dispatchNumber ?? 0);
       } else {
         // Do not misrepresent live rows as an archived manifest.
         frozenScans = [];
@@ -309,17 +255,7 @@ export async function loadFactoryDispatchReport(input: {
     `)
     );
     const auditTruncated = auditRows.length > 10000;
-    const audit = auditRows.slice(0, 10000).map((r): DispatchReportAudit => ({
-      id: str(r.id),
-      dispatchId: str(r.dispatchId),
-      eventType: str(r.eventType),
-      actorUsername: str(r.actorUsername),
-      createdAt: iso(r.createdAt) ?? "",
-      details:
-        r.details && typeof r.details === "object" && !Array.isArray(r.details)
-          ? (r.details as Record<string, unknown>)
-          : {},
-    }));
+    const audit = auditRows.slice(0, 10000).map(toAudit);
     if (auditTruncated) notices.push("Activity sheet contains the 10,000 most recent events only.");
 
     if (source === "LIVE")
@@ -329,14 +265,7 @@ export async function loadFactoryDispatchReport(input: {
     return {
       source,
       generatedAt: new Date().toISOString(),
-      loading: {
-        orderId: input.orderId,
-        companyName: archivedLoading ? str(archivedLoading.companyName) : str(meta.companyName),
-        customerName: archivedLoading ? nullable(archivedLoading.customerName) : nullable(meta.customerName),
-        proformaName: archivedLoading ? nullable(archivedLoading.proformaName) : nullable(meta.proformaName),
-        containerNumber: archivedLoading ? nullable(archivedLoading.containerNumber) : nullable(meta.containerNumber),
-        status: archivedLoading ? str(archivedLoading.status) : str(meta.status),
-      },
+      loading: reportLoading(input.orderId, archivedLoading, meta),
       trip,
       closure,
       comparison,

@@ -11,6 +11,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, isNull, not } from "drizzle-orm";
 import { _wrDateOnly } from "./_helpers";
+import { dayAmounts } from "./weeklyReportWeeks";
 import { plusMoney, toMoney } from "../../../lib/money";
 import type { Request, Response } from "express";
 
@@ -108,11 +109,7 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
       catBalMap.set(ck, { name: catName, currentBalance: remaining });
     }
     const dateStr = (r.offloadedAt as Date).toISOString().slice(0, 10);
-    let dm = stockInByDate.get(dateStr);
-    if (!dm) {
-      dm = new Map();
-      stockInByDate.set(dateStr, dm);
-    }
+    const dm = dayAmounts(stockInByDate, dateStr);
     dm.set(ck, plusMoney(dm.get(ck) || 0, r.receivedKg as string));
   }
 
@@ -152,19 +149,11 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const dateStr = _wrDateOnly(adj.date);
     if (isAdd) {
       // Treat manual ADD the same as receiving container stock
-      let dm = stockInByDate.get(dateStr);
-      if (!dm) {
-        dm = new Map();
-        stockInByDate.set(dateStr, dm);
-      }
+      const dm = dayAmounts(stockInByDate, dateStr);
       dm.set(ck, (dm.get(ck) || 0) + kg);
     } else {
       // Treat manual REMOVE as consumption on that date
-      let dm = manualRemoveByDate.get(dateStr);
-      if (!dm) {
-        dm = new Map();
-        manualRemoveByDate.set(dateStr, dm);
-      }
+      const dm = dayAmounts(manualRemoveByDate, dateStr);
       dm.set(ck, (dm.get(ck) || 0) + kg);
     }
   }
@@ -225,11 +214,7 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const effectiveCatId = r.catIdViaContainer as number | null;
     const ck = getCatKey(effectiveCatId);
     const catName = getCatName(effectiveCatId);
-    let dm = consumptionByDate.get(dateStr);
-    if (!dm) {
-      dm = new Map();
-      consumptionByDate.set(dateStr, dm);
-    }
+    const dm = dayAmounts(consumptionByDate, dateStr);
     dm.set(ck, (dm.get(ck) || 0) + rawWeight);
     if (!catBalMap.has(ck)) {
       catBalMap.set(ck, { name: catName, currentBalance: 0 });

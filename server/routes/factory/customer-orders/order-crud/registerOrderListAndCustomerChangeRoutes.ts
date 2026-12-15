@@ -32,6 +32,17 @@ const changeCustomerInput = {
   body: z.strictObject({ customerId: z.union([z.number(), z.string()]).optional() }),
 } satisfies RequestSchemas;
 
+/** Only Admin, Owner or Developer may move a loading to another customer. */
+function canReassignLoading(req: Request): boolean {
+  const role = String(req.session.currentRole || req.session.role || "").toLowerCase();
+  return ["admin", "owner", "developer"].includes(role);
+}
+
+/** The signed-in user recorded on the reassignment and its audit entry. */
+function sessionAuditActor(req: Request) {
+  return { userId: getSessionUserId(req), username: req.session.username || getSessionUserId(req) };
+}
+
 export function registerOrderListAndCustomerChangeRoutes(app: Express) {
   // Reassign a loading without touching physical bales or reopening trucks.
   // Posted trips are reversed and reposted atomically under the new customer.
@@ -44,8 +55,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const role = String(req.session.currentRole || req.session.role || "").toLowerCase();
-        if (!["admin", "owner", "developer"].includes(role)) {
+        if (!canReassignLoading(req)) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign loadings" });
         }
         const orderId = validatedInput(req, changeCustomerInput).params.id;
@@ -68,12 +78,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
           if (!target) throw new HttpError(404, "Target customer not found in this company");
           return reassignPostedDispatchesTx(
             tx,
-            {
-              companyId,
-              orderId,
-              userId: getSessionUserId(req),
-              username: req.session.username || getSessionUserId(req),
-            },
+            { companyId, orderId, ...sessionAuditActor(req) },
             order.customerId,
             customerId,
             async () => {
@@ -94,8 +99,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
                 .returning();
               await logAudit(
                 {
-                  userId: getSessionUserId(req),
-                  username: req.session.username || getSessionUserId(req),
+                  ...sessionAuditActor(req),
                   companyId,
                   action: "update",
                   tableName: "factory_customer_orders",

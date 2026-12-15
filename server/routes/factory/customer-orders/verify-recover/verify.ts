@@ -43,6 +43,29 @@ const verifyOrderInput = {
 
 const returnToLoadingInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
+/** WhatsApp caption lines for a verified container's Commercial Invoice. */
+function verifiedCaptionParts(input: {
+  orderId: number;
+  order: { containerNumber: string | null; destination: string | null };
+  customerName: string | null | undefined;
+  baleCount: number | undefined;
+  verifyToday: string;
+  notes: string | null | undefined;
+}): string[] {
+  const { orderId, order, customerName, baleCount, verifyToday, notes } = input;
+  return [
+    `*Container Verified* ✓`,
+    ``,
+    `Order #${orderId}`,
+    order.containerNumber ? `Container: ${order.containerNumber}` : null,
+    `Customer: ${customerName || "—"}`,
+    `Bales loaded: ${baleCount ?? 0}`,
+    order.destination ? `Destination: ${order.destination}` : null,
+    `Date: ${verifyToday}`,
+    notes ? `Notes: ${notes}` : null,
+  ].filter(Boolean) as string[];
+}
+
 export function registerOrderVerifyRoutes(app: Express) {
   app.post(
     "/api/factory/customer-orders/:id/verify",
@@ -121,17 +144,14 @@ export function registerOrderVerifyRoutes(app: Express) {
                   .from(customerOrderBales)
                   .where(eq(customerOrderBales.orderId, orderId));
 
-                const captionParts: string[] = [
-                  `*Container Verified* ✓`,
-                  ``,
-                  `Order #${orderId}`,
-                  order.containerNumber ? `Container: ${order.containerNumber}` : null,
-                  `Customer: ${verifyCustomer?.legalName || "—"}`,
-                  `Bales loaded: ${verifyBaleCountRow?.count ?? 0}`,
-                  order.destination ? `Destination: ${order.destination}` : null,
-                  `Date: ${verifyToday}`,
-                  notes ? `Notes: ${notes}` : null,
-                ].filter(Boolean) as string[];
+                const captionParts = verifiedCaptionParts({
+                  orderId,
+                  order,
+                  customerName: verifyCustomer?.legalName,
+                  baleCount: verifyBaleCountRow?.count,
+                  verifyToday,
+                  notes,
+                });
 
                 await sendWhatsAppFileToChatIdPos(
                   loc.whatsappGroupChatId,

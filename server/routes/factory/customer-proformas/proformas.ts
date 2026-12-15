@@ -1,4 +1,3 @@
-import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
  * factoryCustomerProformaRoutes: FactoryCustomerProformaCrud endpoints.
@@ -25,10 +24,16 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
-import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
 import { normalizeProformaDestination } from "./destination";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
 import { apiError } from "@shared/i18n/serverMessages";
+import {
+  maskProformaLine,
+  proformaFromRow,
+  proformaProductNames,
+  withCatalogueDetails,
+  type ProformaRow,
+} from "./proformaReadModel";
 
 export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   // Authoritative capacity read contract. Keep the summary list compact; screens
@@ -52,7 +57,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         .from(customerProformaLines)
         .where(eq(customerProformaLines.proformaId, proformaId));
       const sourceCodes = [...new Set(sourceLines.map((line) => line.articleCode).filter(Boolean))];
-      const catalogueNames = new Map<string, string>();
+      const catalogueProducts: { articleCode: string | null; name: string | null }[] = [];
       if (sourceCodes.length > 0) {
         const products = await db
           .select({ articleCode: factoryBaleProducts.articleCode, name: factoryBaleProducts.name })
@@ -64,16 +69,9 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
               isNull(factoryBaleProducts.deletedAt)
             )
           );
-        for (const product of products) {
-          if (product.articleCode && product.name) catalogueNames.set(product.articleCode, product.name);
-        }
+        catalogueProducts.push(...products);
       }
-      const productNames = new Map<string, string>();
-      for (const line of sourceLines) {
-        const normalized = normalizeLoadingArticleCode(line.articleCode);
-        const name = String(catalogueNames.get(line.articleCode) || line.productName || "").trim();
-        if (normalized && name && !productNames.has(normalized)) productNames.set(normalized, name);
-      }
+      const productNames = proformaProductNames(sourceLines, catalogueProducts);
 
       res.set("Cache-Control", "private, no-store");
       return res.json({
@@ -100,20 +98,10 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       const rawProformaRes = await db.execute(
         sql`SELECT * FROM customer_proformas WHERE id = ${id} AND company_id = ${companyId} AND deleted_at IS NULL LIMIT 1`
       );
-      const rawProformaRows = resultRows(rawProformaRes);
+      const rawProformaRows = resultRows<ProformaRow>(rawProformaRes);
       if (!rawProformaRows.length) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
       const pr = rawProformaRows[0];
-      const proforma = {
-        id: pr.id,
-        companyId: pr.company_id,
-        customerId: pr.customer_id,
-        name: pr.name ?? "",
-        destination: pr.destination ?? null,
-        isActive: pr.is_active ?? false,
-        deletedAt: pr.deleted_at ?? null,
-        createdAt: pr.created_at,
-        updatedAt: pr.updated_at ?? pr.created_at,
-      };
+      const proforma = proformaFromRow(pr);
       const rawLinesRes = await db.execute(sql`SELECT * FROM customer_proforma_lines WHERE proforma_id = ${id}`);
       const lines = resultRows<ProformaLineRow>(rawLinesRes).map((l) => ({
         id: l.id,
@@ -129,8 +117,8 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         createdAt: l.created_at,
       }));
       const articleCodes = [...new Set(lines.map((l) => l.articleCode).filter(Boolean))];
-      const weightMap = new Map<string, string>();
-      const nameMap = new Map<string, string>();
+      const catalogueProducts: { articleCode: string | null; weightPerBaleKg: string | null; name: string | null }[] =
+        [];
       if (articleCodes.length > 0) {
         const baleProds = await db
           .select({
@@ -146,28 +134,13 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
               isNull(factoryBaleProducts.deletedAt)
             )
           );
-        baleProds.forEach((p) => {
-          if (p.articleCode) {
-            weightMap.set(p.articleCode, p.weightPerBaleKg || "0");
-            if (p.name) nameMap.set(p.articleCode, p.name);
-          }
-        });
+        catalogueProducts.push(...baleProds);
       }
-      const enrichedLines = lines.map((l) => ({
-        ...l,
-        weightPerBaleKg: weightMap.get(l.articleCode) || "0",
-        productName: nameMap.get(l.articleCode) || l.productName,
-      }));
+      const enrichedLines = withCatalogueDetails(lines, catalogueProducts);
       res.set("Cache-Control", "private, no-store");
       res.json({
         ...proforma,
-        lines: enrichedLines.map((line) =>
-          maskReportFields(
-            maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]),
-            reportAccess.visibility.documents,
-            ["pricePerBale", "pricePerKg"]
-          )
-        ),
+        lines: enrichedLines.map((line) => maskProformaLine(line, reportAccess.visibility)),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

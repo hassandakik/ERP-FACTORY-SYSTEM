@@ -1,5 +1,5 @@
 // Extracted from ./bankAccountRoutes.ts
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { bankAccounts, insertBankAccountSchema } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
@@ -28,18 +28,21 @@ export const BANK_ACCOUNT_AUDIT_FIELDS = [
   "active",
 ] as const;
 
-export function registerBankAccountListCreateRoutes(app: Express) {
-  app.get("/api/bank-accounts", requireAuth, async (req, res) => {
-    try {
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-      const accounts = await storage.getAllBankAccounts(req.session.currentCompanyId);
-      res.json(accounts);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+/** Bank accounts of the active company. */
+async function listBankAccounts(req: Request, res: Response) {
+  try {
+    if (!req.session.currentCompanyId) {
+      return res.status(400).json({ message: "No company selected" });
     }
-  });
+    const accounts = await storage.getAllBankAccounts(req.session.currentCompanyId);
+    res.json(accounts);
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+export function registerBankAccountListCreateRoutes(app: Express) {
+  app.get("/api/bank-accounts", requireAuth, (req, res) => listBankAccounts(req, res));
 
   app.post("/api/bank-accounts", requireAuth, validateRequest(createBankAccountInput), async (req, res) => {
     try {

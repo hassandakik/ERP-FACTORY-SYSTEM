@@ -12,6 +12,7 @@ import path from "path";
 import fs from "fs";
 import { exportWeeklyReportExcel } from "./exportWeeklyReportExcel";
 import { defined } from "@shared/defined";
+import { weekDaysFrom } from "./weeklyReportWeeks";
 
 export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -88,13 +89,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
 
           const dates = defined(weekMap.get(wk), "week dates");
           const monDate = mondayOfWeek(dates[0]);
-          const monD = new Date(monDate + "T00:00:00");
-          const weekDaysMoSa: string[] = [];
-          for (let di = 0; di < 7; di++) {
-            const d = new Date(monD);
-            d.setUTCDate(monD.getUTCDate() + di);
-            weekDaysMoSa.push(d.toISOString().slice(0, 10));
-          }
+          const weekDaysMoSa = weekDaysFrom(monDate);
 
           const nDays = 7;
           const fixedW = 120 + 65 + 55 + 58 + 65;

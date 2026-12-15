@@ -19,11 +19,12 @@ import { clearERPContextCache } from "../../chatService";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { poLineItems, purchaseOrders, supplierProformas } from "@shared/schema";
 import { supplierService } from "../suppliers/supplierService";
-import { MoneyDecimal, moneyString, parseMoneyInput } from "../../lib/money";
+import { MoneyDecimal, moneyString } from "../../lib/money";
 import { amountOrZero, registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 import { assertLegacyContainerPurchasingAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { parseImportLines } from "./chatbotPurchaseImportLines";
 
 export function registerChatbotPoImportRoutes(app: Express) {
   registerChatbotPoParseRoutes(app);
@@ -74,13 +75,8 @@ function registerChatbotPoConfirmRoutes(app: Express) {
 
         // Every line must carry a quantity and rate that parse; one that did not
         // used to be written as 'NaN', which Postgres numeric accepts.
-        const rawLines = lines as Array<{ qty?: unknown; rate?: unknown }>;
-        const parsedLines = rawLines.flatMap((line) => {
-          const qty = parseMoneyInput(line.qty);
-          const rate = parseMoneyInput(line.rate);
-          return qty && rate ? [{ qty, rate }] : [];
-        });
-        if (parsedLines.length !== rawLines.length) {
+        const parsedLines = parseImportLines(lines as Array<{ qty?: unknown; rate?: unknown }>);
+        if (!parsedLines) {
           return res.status(400).json({ message: "Invalid amount" });
         }
 

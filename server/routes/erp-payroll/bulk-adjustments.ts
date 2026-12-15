@@ -5,6 +5,7 @@ import {
 } from "../../services/payroll/payrollPaymentCurrency";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
+import { bonusExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
 import { defined } from "@shared/defined";
 /**
  * payrollRoutes: PayrollBulkAdjustment endpoints.
@@ -29,6 +30,25 @@ import {
 import { bankAccounts, employeeGroupMembers, employeeGroups, type LedgerAccount } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
 import { postableAdjustments } from "./postableAdjustments";
+
+type PostableAdjustment = Awaited<ReturnType<typeof postableAdjustments>>[number];
+type PaymentRate = Awaited<ReturnType<typeof payrollPaymentRate>>;
+
+/** Total withdrawn, in the payment currency when a rate applies, to cents. */
+function withdrawalTotal(validWithdrawals: PostableAdjustment[], fxRate: PaymentRate): number {
+  return sumMoney(validWithdrawals.map((w) => (fxRate ? w.amount.div(fxRate) : w.amount)))
+    .toDecimalPlaces(2)
+    .toNumber();
+}
+
+/** Per-employee withdrawal rows of the response, in the payment currency when a rate applies. */
+function withdrawalResults(validWithdrawals: PostableAdjustment[], fxRate: PaymentRate) {
+  return validWithdrawals.map((withdrawal) => ({
+    employeeId: withdrawal.employee.id,
+    name: `${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
+    amount: fxRate ? withdrawal.amount.div(fxRate).toDecimalPlaces(2).toNumber() : withdrawal.amount.toNumber(),
+  }));
+}
 
 export function registerPayrollBulkAdjustmentRoutes(app: Express) {
   // Payroll - Bulk Employee Bonus Deposit
@@ -88,13 +108,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         const bonusGroupDebits: ErpVoucherLine[] = [];
         for (const [grp, grpTotal] of bonusByGroup) {
           const isDefault = grp === "__default__";
-          const bonusCode = isDefault
-            ? "BONUS_EXPENSE"
-            : `BONUS_EXP_${grp
-                .toUpperCase()
-                .replace(/[^A-Z0-9]/g, "_")
-                .substring(0, 25)}`;
-          const bonusName = isDefault ? "Bonus Expense" : `Bonus Expense - ${grp}`;
+          const { code: bonusCode, name: bonusName } = bonusExpenseAccountIdentity(grp);
           let bonusAccount = freshAccounts.find((a) => a.code === bonusCode);
           if (!bonusAccount) {
             bonusAccount = await storage.createLedgerAccount({
@@ -187,9 +201,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         }
 
         // Calculate total amount
-        const totalAmount = sumMoney(validWithdrawals.map((w) => (fxRate ? w.amount.div(fxRate) : w.amount)))
-          .toDecimalPlaces(2)
-          .toNumber();
+        const totalAmount = withdrawalTotal(validWithdrawals, fxRate);
 
         // Get payment account (bank or cash)
         let paymentAccount;
@@ -236,11 +248,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         const requestSourceId = erpRequestSourceId(req);
         const { voucher, results } = await db.transaction(async (tx) => {
           // Cr the payment account (cash going out), Dr each employee.
-          const results = validWithdrawals.map((withdrawal) => ({
-            employeeId: withdrawal.employee.id,
-            name: `${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
-            amount: fxRate ? withdrawal.amount.div(fxRate).toDecimalPlaces(2).toNumber() : withdrawal.amount.toNumber(),
-          }));
+          const results = withdrawalResults(validWithdrawals, fxRate);
           const { voucher } = await postEmployeeVoucherTx(tx, {
             companyId,
             voucherType: "Journal",

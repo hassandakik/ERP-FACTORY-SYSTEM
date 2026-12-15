@@ -16,6 +16,15 @@ const updateTrackingInput = {
   body: updateContainerTrackingSchema.strict(),
 } satisfies RequestSchemas;
 
+/**
+ * Records the offload date. When an offload date is recorded, always force
+ * status to OFFLOADED regardless of the container's previous location or status.
+ */
+function applyOffloadDate(updateData: Partial<InsertContainer>, offloadDate: string | null): void {
+  updateData.offloadDate = offloadDate || null;
+  if (offloadDate) updateData.status = "OFFLOADED";
+}
+
 export function registerContainerTrackingRoutes(app: Express) {
   app.patch(
     "/api/containers/:id/tracking",
@@ -73,12 +82,7 @@ export function registerContainerTrackingRoutes(app: Express) {
         if (numberPlate !== undefined) updateData.numberPlate = numberPlate;
         if (trackingLocation !== undefined) updateData.trackingLocation = trackingLocation;
         if (borderDate !== undefined) updateData.borderDate = borderDate || null;
-        if (offloadDate !== undefined) {
-          updateData.offloadDate = offloadDate || null;
-          // When an offload date is recorded, always force status to OFFLOADED
-          // regardless of the container's previous location or status.
-          if (offloadDate) updateData.status = "OFFLOADED";
-        }
+        if (offloadDate !== undefined) applyOffloadDate(updateData, offloadDate);
         if (agent !== undefined) updateData.agent = agent;
         if (dutyFee !== undefined) updateData.dutyFee = dutyFee || null;
         if (docReceived !== undefined) updateData.docReceived = docReceived;

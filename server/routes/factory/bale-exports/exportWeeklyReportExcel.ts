@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { weeklyReportStep } from "./weeklyReportStep";
 import { computeWeeklyReportBalances } from "./computeWeeklyReportBalances";
 import { defined } from "@shared/defined";
+import { weekDaysFrom } from "./weeklyReportWeeks";
 
 export async function exportWeeklyReportExcel(req: Request, res: Response) {
   const weeklyInputs = await weeklyReportStep({ req, res });
@@ -44,13 +45,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
     for (const wk of displayWeekKeys) {
       const dates = defined(weekMap.get(wk), "week dates");
       const monDate = mondayOfWeek(dates[0]);
-      const monD = new Date(monDate + "T00:00:00");
-      const weekDaysMoSa: string[] = [];
-      for (let di = 0; di < 7; di++) {
-        const d = new Date(monD);
-        d.setUTCDate(monD.getUTCDate() + di);
-        weekDaysMoSa.push(d.toISOString().slice(0, 10));
-      }
+      const weekDaysMoSa = weekDaysFrom(monDate);
 
       const totalCols = 3 + weekDaysMoSa.length + 2; // CATEGORY + Balance + StockIn + days + TOTAL + REMAINS
 

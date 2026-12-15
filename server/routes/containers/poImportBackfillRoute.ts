@@ -11,6 +11,23 @@ import { storage } from "../../storage";
 import { logger } from "../../lib/logger";
 import { getErrorMessage } from "../../lib/httpHandlers";
 
+/** The company's "PURCHASES" expense ledger account, created when it does not exist yet. */
+async function purchasesLedgerAccount(companyId: number) {
+  let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", companyId);
+  if (!purchasesAccount) {
+    purchasesAccount = await storage.createLedgerAccount({
+      companyId,
+      code: "PURCHASES",
+      name: "Purchases",
+      accountType: "Expense",
+      openingBalance: "0",
+      openingBalanceSide: "Dr",
+      active: true,
+    });
+  }
+  return purchasesAccount;
+}
+
 /**
  * POST /api/po-import/backfill — a one-off repair endpoint that creates the
  * missing purchase voucher, and its two entries, for every purchase order
@@ -40,18 +57,7 @@ export function registerPoImportBackfillRoute(app: Express) {
       }
 
       // Get or create "Purchases" ledger account for double-entry bookkeeping
-      let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", companyId);
-      if (!purchasesAccount) {
-        purchasesAccount = await storage.createLedgerAccount({
-          companyId,
-          code: "PURCHASES",
-          name: "Purchases",
-          accountType: "Expense",
-          openingBalance: "0",
-          openingBalanceSide: "Dr",
-          active: true,
-        });
-      }
+      const purchasesAccount = await purchasesLedgerAccount(companyId);
 
       // Get all containers to lookup import dates
       const allContainers = await storage.getAllContainers(companyId);

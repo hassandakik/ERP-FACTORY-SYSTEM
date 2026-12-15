@@ -6,6 +6,7 @@ import { defined } from "@shared/defined";
  * Extracted verbatim from the former single-file factoryBaleExportRoutes.ts.
  */
 import { loadWeeklyReportStockFlows, _wrMondayOfWeek, type WrCatKey } from "./loadWeeklyReportStockFlows";
+import { rollWeeklyOpeningBalances, weekDaysFrom } from "./weeklyReportWeeks";
 export { _wrIsoWeekKey, _wrMondayOfWeek, _wrDateOnly, type WrCatKey } from "./loadWeeklyReportStockFlows";
 
 // ── Weekly report: shared Excel builder (used by download + WhatsApp send) ───
@@ -22,24 +23,10 @@ export function _wrFmtDate(dateStr: string): string {
 export async function buildWeeklyReportExcelBuffer(companyId: number, period: string = "all"): Promise<Buffer> {
   const { periodStart, catBalMap, consByDate, weekMap, sortedWks, allCKs, weekCons, weekSI, totSI, totC } =
     await loadWeeklyReportStockFlows(companyId, period);
-  const openBals = new Map<string, Map<WrCatKey, number>>();
   const firstOpen = new Map<WrCatKey, number>(
     allCKs.map((ck) => [ck, (catBalMap.get(ck)?.currentBalance || 0) - (totSI.get(ck) || 0) + (totC.get(ck) || 0)])
   );
-  if (sortedWks.length > 0) openBals.set(sortedWks[0], firstOpen);
-  for (let i = 0; i < sortedWks.length; i++) {
-    const wk = sortedWks[i];
-    const op = defined(openBals.get(wk), "week opening balances");
-    const cl = new Map<WrCatKey, number>();
-    for (const ck of allCKs)
-      cl.set(
-        ck,
-        (op.get(ck) || 0) +
-          (defined(weekSI.get(wk), "week stock-in").get(ck) || 0) -
-          (defined(weekCons.get(wk), "week consumption").get(ck) || 0)
-      );
-    if (i < sortedWks.length - 1) openBals.set(sortedWks[i + 1], cl);
-  }
+  const openBals = rollWeeklyOpeningBalances({ sortedWks, allCKs, firstOpen, weekSI, weekCons });
   const displayWks = periodStart
     ? sortedWks.filter((wk) => {
         const dates = defined(weekMap.get(wk), "week dates");
@@ -71,13 +58,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
   for (const wk of displayWks) {
     const dates = defined(weekMap.get(wk), "week dates");
     const monDate = _wrMondayOfWeek(dates[0]);
-    const monD = new Date(monDate + "T00:00:00");
-    const days: string[] = [];
-    for (let di = 0; di < 7; di++) {
-      const d = new Date(monD);
-      d.setUTCDate(monD.getUTCDate() + di);
-      days.push(d.toISOString().slice(0, 10));
-    }
+    const days = weekDaysFrom(monDate);
     const tCols = 3 + days.length + 2;
     const tRow = sh.getRow(row);
     tRow.getCell(1).value = `Week of ${_wrFmtDate(monDate)} – ${_wrFmtDate(days[6])}  |  ${wk}`;

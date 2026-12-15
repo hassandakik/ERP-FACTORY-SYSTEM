@@ -27,6 +27,28 @@ import {
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { parseMoneyInput } from "../../lib/money";
 
+/** Dr the employee / Cr the cash ledger or bank account, in the payment currency. */
+function withdrawalLines(input: {
+  employeeId: number;
+  accountType: string;
+  accountId: unknown;
+  withdrawalAmount: Parameters<typeof pairLines>[2];
+  fxRate: Parameters<typeof payrollPaymentLines>[1];
+}) {
+  const { employeeId, accountType, accountId, withdrawalAmount, fxRate } = input;
+  const narration = "Salary withdrawal";
+  return payrollPaymentLines(
+    pairLines(
+      { employeeId },
+      accountType === "cash" ? { ledgerAccountId: Number(accountId) } : { bankAccountId: Number(accountId) },
+      withdrawalAmount,
+      narration
+    ),
+    fxRate,
+    "native"
+  );
+}
+
 export function registerPayrollWithdrawalRoutes(app: Express) {
   // Payroll - Employee Withdrawal
   app.post(
@@ -88,23 +110,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
         // (number allocated there; a resent request returns the same voucher).
         const requestSourceId = erpRequestSourceId(req);
         const voucher = await db.transaction(async (tx) => {
-          const narration = "Salary withdrawal";
           const posted = await postErpVoucherTx(tx, {
             companyId,
             voucherType: "Payment",
             voucherDate: date,
             description: notes || `Salary withdrawal for ${employee.firstName} ${employee.lastName}`,
             ...payrollPaymentMeta(fxRate),
-            lines: payrollPaymentLines(
-              pairLines(
-                { employeeId: employee.id },
-                accountType === "cash" ? { ledgerAccountId: Number(accountId) } : { bankAccountId: Number(accountId) },
-                withdrawalAmount,
-                narration
-              ),
-              fxRate,
-              "native"
-            ),
+            lines: withdrawalLines({ employeeId: employee.id, accountType, accountId, withdrawalAmount, fxRate }),
             source: { type: "employee-salary-withdrawal", id: `${employee.id}:${requestSourceId}` },
             actor: sessionPostingActor(req, "Salary withdrawal"),
           });

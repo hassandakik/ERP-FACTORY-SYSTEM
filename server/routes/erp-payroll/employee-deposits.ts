@@ -11,6 +11,7 @@ import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import { postableAdjustments } from "./postableAdjustments";
+import { salaryExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -73,14 +74,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           )
           .limit(1);
         const depGrp = depGroupRows[0]?.groupName?.trim() || "__default__";
-        const depIsDefault = depGrp === "__default__";
-        const depExpCode = depIsDefault
-          ? "SALARY_EXPENSE"
-          : `SAL_EXP_${depGrp
-              .toUpperCase()
-              .replace(/[^A-Z0-9]/g, "_")
-              .substring(0, 25)}`;
-        const depExpName = depIsDefault ? "Salary Expense" : `Salary Expense - ${depGrp}`;
+        const { code: depExpCode, name: depExpName } = salaryExpenseAccountIdentity(depGrp);
 
         const allDepAccounts = await storage.getAllLedgerAccounts(companyId);
         let depSalaryAccount = allDepAccounts.find((a) => a.code === depExpCode);
@@ -209,13 +203,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         const bulkDepGroupDebits: ErpVoucherLine[] = [];
         for (const [grp, grpTotal] of bulkDepByGroup) {
           const isDefault = grp === "__default__";
-          const expCode = isDefault
-            ? "SALARY_EXPENSE"
-            : `SAL_EXP_${grp
-                .toUpperCase()
-                .replace(/[^A-Z0-9]/g, "_")
-                .substring(0, 25)}`;
-          const expName = isDefault ? "Salary Expense" : `Salary Expense - ${grp}`;
+          const { code: expCode, name: expName } = salaryExpenseAccountIdentity(grp);
           let expAccount = bulkDepFreshAccounts.find((a) => a.code === expCode);
           if (!expAccount) {
             expAccount = await storage.createLedgerAccount({

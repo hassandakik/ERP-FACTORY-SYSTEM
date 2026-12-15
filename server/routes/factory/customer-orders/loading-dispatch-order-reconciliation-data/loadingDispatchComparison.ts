@@ -28,6 +28,19 @@ function roundKg(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
+/** UNPLANNED without an expectation; otherwise BOTH, MISSING, EXTRA or MATCH from the shortfall and surplus. */
+function articleStatus(
+  expectedQty: number | null,
+  missingQty: number | null,
+  extraQty: number
+): ComparisonArticleRow["status"] {
+  if (expectedQty === null) return "UNPLANNED";
+  const missing = (missingQty ?? 0) > 0;
+  if (missing && extraQty > 0) return "BOTH";
+  if (missing) return "MISSING";
+  return extraQty > 0 ? "EXTRA" : "MATCH";
+}
+
 export function compareFactoryLoadingDispatch(input: {
   loaded: ComparisonBale[];
   scans: ComparisonScan[];
@@ -158,16 +171,7 @@ export function compareFactoryLoadingDispatch(input: {
             ? Math.max(0, g.scannedQty - expectedQty, unexpectedByArticle.get(g.articleCode) ?? 0)
             : Math.max(0, g.scannedQty - g.matchedQty);
       const matchedQty = expectedQty === null ? g.matchedQty : Math.max(0, expectedQty - (missingQty ?? 0));
-      const status: ComparisonArticleRow["status"] =
-        expectedQty === null
-          ? "UNPLANNED"
-          : (missingQty ?? 0) > 0 && extraQty > 0
-            ? "BOTH"
-            : (missingQty ?? 0) > 0
-              ? "MISSING"
-              : extraQty > 0
-                ? "EXTRA"
-                : "MATCH";
+      const status = articleStatus(expectedQty, missingQty, extraQty);
       return {
         articleCode: g.articleCode,
         productName: g.productName,

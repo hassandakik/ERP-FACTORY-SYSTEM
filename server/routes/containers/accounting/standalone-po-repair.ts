@@ -19,6 +19,18 @@ import {
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 import { defined } from "@shared/defined";
 
+/** The summary for a company this repair does not apply to (not a standalone ERP company). */
+function unhandledRepairSummary(): StandaloneRepairSummary {
+  return {
+    handled: false,
+    scannedPOs: 0,
+    repairedStandaloneSupplierVouchers: 0,
+    normalizedStandaloneParentFreight: 0,
+    skipped: [],
+    errors: [],
+  };
+}
+
 /**
  * Repairs historical PO vouchers created while an unrelated global parent
  * setting incorrectly made a standalone ERP company behave like a subsidiary.
@@ -30,16 +42,7 @@ import { defined } from "@shared/defined";
  */
 export async function repairStandalonePurchaseOrderAccounting(companyId: number): Promise<StandaloneRepairSummary> {
   const handled = await isStandaloneErpCompany(companyId);
-  if (!handled) {
-    return {
-      handled: false,
-      scannedPOs: 0,
-      repairedStandaloneSupplierVouchers: 0,
-      normalizedStandaloneParentFreight: 0,
-      skipped: [],
-      errors: [],
-    };
-  }
+  if (!handled) return unhandledRepairSummary();
 
   // The Purchases account is resolved lazily, on the first PO that actually
   // needs repairing. Creating it up front made a no-op repair — a standalone

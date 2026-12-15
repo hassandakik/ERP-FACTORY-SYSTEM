@@ -3,6 +3,8 @@
  * only the physical bales scanned into that loading. Never subtract sibling
  * loadings that reuse the same master proforma.
  */
+import { defined } from "@shared/defined";
+
 export interface RemainingLoadingSourceLine {
   articleCode: string | null;
   productName: string | null;
@@ -36,7 +38,7 @@ export function buildRemainingLoadingPlan(
       previous.expectedQty += qty;
     } else {
       grouped.set(code, {
-        articleCode: (line.articleCode || "").trim(),
+        articleCode: defined(line.articleCode, "article code").trim(),
         productName: line.productName,
         expectedQty: qty,
         proformaLineId: line.proformaLineId,

@@ -63,6 +63,11 @@ function customerError(req: Request, kind: keyof typeof customerErrors): string 
   return customerErrors[kind][language];
 }
 
+/** True when the uploaded reference appears more than once in the file. */
+function occursMoreThanOnce(counts: Map<string, number>, key: string): boolean {
+  return (counts.get(key) ?? 0) > 1;
+}
+
 export function registerFinalizedReturnImportPreview(app: Express): void {
   // Lightweight, company-scoped customer picker. No balances or accounting reads.
   app.get(
@@ -173,7 +178,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         }
         const rows = references.map((reference, index) => {
           const key = keys[index];
-          if ((counts.get(key) ?? 0) > 1)
+          if (occursMoreThanOnce(counts, key))
             return {
               reference,
               status: "duplicate" as const,

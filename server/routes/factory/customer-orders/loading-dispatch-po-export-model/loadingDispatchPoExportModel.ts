@@ -156,17 +156,10 @@ export function suggestedErpPoCharges(source: PostedTripPoSource): {
   }
   return { charges: value, unmappedBillableCharges, internalExpenseTotal };
 }
-export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExportChoice): TripPoExportResult {
-  const articles = groupFrozenTripArticles(source);
-  // Always validate all signed charge values even when ERP imports have
-  // separately chosen their own charge amounts.
-  suggestedErpPoCharges(source);
-  const supplierCode = safeSupplierCode(choice.supplierCode);
-  if (!Array.isArray(choice.rates) || choice.rates.length !== articles.length) {
-    refuse("PO_RATE_REVIEW_REQUIRED", "Enter and review a separate ERP purchase rate for every article", 400);
-  }
+/** The reviewed ERP rate of every article, keyed by normalized article code; each article needs exactly one. */
+function reviewedRateMap(rates: TripPoExportChoice["rates"], articles: TripPoArticle[]): Map<string, string> {
   const rateMap = new Map<string, string>();
-  for (const raw of choice.rates) {
+  for (const raw of rates) {
     if (!raw || typeof raw.articleCode !== "string") refuse("PO_RATE_INVALID", "Article purchase rate is invalid", 400);
     const article = normalizePoArticleCode(raw.articleCode);
     if (rateMap.has(article))
@@ -177,6 +170,19 @@ export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExpo
     if (!rateMap.has(article.articleCode))
       refuse("PO_RATE_MISSING", "ERP rate missing for " + article.articleCode, 400);
   }
+  return rateMap;
+}
+
+export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExportChoice): TripPoExportResult {
+  const articles = groupFrozenTripArticles(source);
+  // Always validate all signed charge values even when ERP imports have
+  // separately chosen their own charge amounts.
+  suggestedErpPoCharges(source);
+  const supplierCode = safeSupplierCode(choice.supplierCode);
+  if (!Array.isArray(choice.rates) || choice.rates.length !== articles.length) {
+    refuse("PO_RATE_REVIEW_REQUIRED", "Enter and review a separate ERP purchase rate for every article", 400);
+  }
+  const rateMap = reviewedRateMap(choice.rates, articles);
   if (!choice.charges || typeof choice.charges !== "object" || Array.isArray(choice.charges)) {
     refuse("PO_CHARGES_REVIEW_REQUIRED", "Review the ERP supplier invoice charges", 400);
   }

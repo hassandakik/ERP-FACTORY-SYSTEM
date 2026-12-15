@@ -16,6 +16,77 @@ import {
   type CompactItem,
 } from "./serveCompactLocationSummaryProfile";
 
+interface SparseInventoryRow {
+  groupCode: string;
+  groupName: string;
+  itemCode: CompactItem["code"];
+  itemName: CompactItem["name"];
+  uom: CompactItem["uom"];
+}
+
+/** The compact group for a row, created on first use with its item index. */
+function ensureGroupEntry(input: {
+  groups: Map<number, CompactGroup>;
+  itemsByGroup: Map<number, Map<number, CompactItem>>;
+  groupId: number;
+  row: SparseInventoryRow;
+}): { group: CompactGroup; groupItems: Map<number, CompactItem> } {
+  const { groups, itemsByGroup, groupId, row } = input;
+  let group = groups.get(groupId);
+  if (!group) {
+    group = {
+      id: groupId,
+      code: row.groupCode || (groupId === 0 ? "UNGROUPED" : ""),
+      name: row.groupName || (groupId === 0 ? "Ungrouped Items" : ""),
+      locationData: {},
+      items: [],
+    };
+    groups.set(groupId, group);
+  }
+  let groupItems = itemsByGroup.get(groupId);
+  if (!groupItems) {
+    groupItems = new Map();
+    itemsByGroup.set(groupId, groupItems);
+  }
+  return { group, groupItems };
+}
+
+/** The compact item row for a stock item within its group, created on first use. */
+function ensureItemEntry(input: {
+  group: CompactGroup;
+  groupItems: Map<number, CompactItem>;
+  itemId: number;
+  row: SparseInventoryRow;
+}): CompactItem {
+  const { group, groupItems, itemId, row } = input;
+  let item = groupItems.get(itemId);
+  if (!item) {
+    item = {
+      id: itemId,
+      code: row.itemCode,
+      name: row.itemName,
+      uom: row.uom,
+      locationData: {},
+    };
+    groupItems.set(itemId, item);
+    group.items.push(item);
+  }
+  return item;
+}
+
+function finalizeLocationCells(groups: Map<number, CompactGroup>, grandTotals: Record<number, LocationCell>): void {
+  for (const group of groups.values()) {
+    for (const locationId of Object.keys(group.locationData)) {
+      const id = Number(locationId);
+      group.locationData[id] = finalizeCell(group.locationData[id]);
+    }
+  }
+  for (const locationId of Object.keys(grandTotals)) {
+    const id = Number(locationId);
+    grandTotals[id] = finalizeCell(grandTotals[id]);
+  }
+}
+
 /**
  * Handles bandwidth-optimized GET /api/location-summary contracts.
  *
@@ -104,39 +175,13 @@ export async function handleLocationSummaryBandwidthProfile(req: Request, res: R
       // The stored value (wave 11), not quantity × the rounded rate.
       const value = numeric(row.totalValue);
 
-      let group = groups.get(groupId);
-      if (!group) {
-        group = {
-          id: groupId,
-          code: row.groupCode || (groupId === 0 ? "UNGROUPED" : ""),
-          name: row.groupName || (groupId === 0 ? "Ungrouped Items" : ""),
-          locationData: {},
-          items: [],
-        };
-        groups.set(groupId, group);
-      }
-      let groupItems = itemsByGroup.get(groupId);
-      if (!groupItems) {
-        groupItems = new Map();
-        itemsByGroup.set(groupId, groupItems);
-      }
+      const { group, groupItems } = ensureGroupEntry({ groups, itemsByGroup, groupId, row });
 
       const groupCell = group.locationData[locationId] ?? emptyCell();
       addCell(groupCell, quantity, value);
       group.locationData[locationId] = groupCell;
 
-      let item = groupItems.get(itemId);
-      if (!item) {
-        item = {
-          id: itemId,
-          code: row.itemCode,
-          name: row.itemName,
-          uom: row.uom,
-          locationData: {},
-        };
-        groupItems.set(itemId, item);
-        group.items.push(item);
-      }
+      const item = ensureItemEntry({ group, groupItems, itemId, row });
       item.locationData[locationId] = { quantity, rate, value };
 
       const grand = grandTotals[locationId] ?? emptyCell();
@@ -144,16 +189,7 @@ export async function handleLocationSummaryBandwidthProfile(req: Request, res: R
       grandTotals[locationId] = grand;
     }
 
-    for (const group of groups.values()) {
-      for (const locationId of Object.keys(group.locationData)) {
-        const id = Number(locationId);
-        group.locationData[id] = finalizeCell(group.locationData[id]);
-      }
-    }
-    for (const locationId of Object.keys(grandTotals)) {
-      const id = Number(locationId);
-      grandTotals[id] = finalizeCell(grandTotals[id]);
-    }
+    finalizeLocationCells(groups, grandTotals);
 
     res.setHeader("X-ERP-Payload-Profile", "location-summary-full-sparse");
     res.json({

@@ -80,6 +80,23 @@ async function runItemCodeCheck(
 
 // ─── Validation: duplicate_name_check ────────────────────────────────────────
 
+/** Group rows by normalised name; rows are numbered as spreadsheet rows (header = 1). */
+function groupRowsByNormalizedName(
+  rows: Record<string, unknown>[],
+  nameCol: string
+): Map<string, { row: number; original: string }[]> {
+  const groups = new Map<string, { row: number; original: string }[]>();
+  rows.forEach((row, idx) => {
+    const raw = String(row[nameCol] ?? "").trim();
+    if (!raw) return;
+    const norm = normalizeName(raw);
+    const group = groups.get(norm);
+    if (group) group.push({ row: idx + 2, original: raw });
+    else groups.set(norm, [{ row: idx + 2, original: raw }]);
+  });
+  return groups;
+}
+
 async function runDuplicateNameCheck(
   _companyId: number,
   rows: Record<string, unknown>[],
@@ -99,16 +116,7 @@ async function runDuplicateNameCheck(
     };
   }
 
-  // Group by normalised name
-  const groups = new Map<string, { row: number; original: string }[]>();
-  rows.forEach((row, idx) => {
-    const raw = String(row[nameCol] ?? "").trim();
-    if (!raw) return;
-    const norm = normalizeName(raw);
-    const group = groups.get(norm);
-    if (group) group.push({ row: idx + 2, original: raw });
-    else groups.set(norm, [{ row: idx + 2, original: raw }]);
-  });
+  const groups = groupRowsByNormalizedName(rows, nameCol);
 
   const errors: ValidationItem[] = [];
   const warnings: ValidationItem[] = [];

@@ -29,6 +29,15 @@ import {
   PropertiesPurchasingRequired,
 } from "../../services/intercompany/propertiesPurchasingPolicy";
 
+/** Manual container cost fields (not in the base schema); an unparseable amount reads as NaN. */
+function manualContainerCost(body: { itemName?: string | null; ratePerKg?: unknown; totalKg?: unknown }) {
+  const itemName = body.itemName?.trim();
+  const ratePerKg = body.ratePerKg ? (parseMoneyInput(body.ratePerKg)?.toNumber() ?? NaN) : 0;
+  const totalKg = body.totalKg ? (parseMoneyInput(body.totalKg)?.toNumber() ?? NaN) : 0;
+  const hasManualCostData = itemName && ratePerKg > 0 && totalKg > 0;
+  return { itemName, ratePerKg, totalKg, hasManualCostData };
+}
+
 export function registerContainerListCreateRoutes(app: Express) {
   app.get("/api/containers", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -111,10 +120,7 @@ export function registerContainerListCreateRoutes(app: Express) {
         }
 
         // Extract manual container cost data from request body (not in base schema)
-        const itemName = req.body.itemName?.trim();
-        const ratePerKg = req.body.ratePerKg ? (parseMoneyInput(req.body.ratePerKg)?.toNumber() ?? NaN) : 0;
-        const totalKg = req.body.totalKg ? (parseMoneyInput(req.body.totalKg)?.toNumber() ?? NaN) : 0;
-        const hasManualCostData = itemName && ratePerKg > 0 && totalKg > 0;
+        const { itemName, ratePerKg, totalKg, hasManualCostData } = manualContainerCost(req.body);
 
         // Validate supplier required for manual containers with cost data
         if (hasManualCostData && !data.supplierId) {

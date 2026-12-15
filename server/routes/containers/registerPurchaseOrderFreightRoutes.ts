@@ -18,7 +18,6 @@ import {
 import { and, asc, eq, inArray, like, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { calcPoAmountsExact, isCreditOnlyEntry, isDebitOnlyEntry, syncIntercoParentVoucher } from "./containerHelpers";
-import { toMoney } from "../../lib/money";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import {
   assertLegacyPurchasingRepairAllowed,
@@ -30,7 +29,9 @@ import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,
 } from "../../services/factory/factoryVoucherCorrection";
-import { defined } from "@shared/defined";
+import { parentFreightOptions } from "./accounting/costingParentFreight";
+import { poParentFreight } from "./purchaseOrderParentFreight";
+import { highestPoSequence } from "./purchaseOrderNumberSequence";
 
 export function registerPurchaseOrderFreightRoutes(app: Express) {
   app.get("/api/purchase-orders/next-po-number", requireAuth, requireNonPOS, async (req, res) => {
@@ -50,13 +51,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
         .from(purchaseOrders)
         .where(and(eq(purchaseOrders.companyId, companyId), like(purchaseOrders.poNumber, `${prefix}%`)));
 
-      // Extract the numeric suffix and find the highest
-      let maxSeq = 0;
-      for (const { poNumber } of rows) {
-        const suffix = poNumber.slice(prefix.length);
-        const n = parseInt(suffix, 10);
-        if (!isNaN(n) && n > maxSeq) maxSeq = n;
-      }
+      const maxSeq = highestPoSequence(rows, prefix);
 
       const next = String(maxSeq + 1).padStart(3, "0");
       res.json({ poNumber: `${prefix}${next}` });
@@ -150,13 +145,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
           otherCharges: po.otherCharges,
           freightPaidBy: po.freightPaidBy,
         });
-        const poFreightPaidBy: string = po.freightPaidBy || "supplier";
-        const poFreightAmt = toMoney(po.freight);
-        const poFreightParentAcctId: number | null = po.freightParentAccountId
-          ? Number(po.freightParentAccountId)
-          : null;
-        const poHasParentFreight =
-          poFreightPaidBy === "parent" && poFreightAmt.greaterThan(0) && !!poFreightParentAcctId;
+        const { poFreightAmt, poFreightParentAcctId, poHasParentFreight } = poParentFreight(po);
 
         // Fetch container number up-front — used in both the same-company and interco paths.
         // Must be declared before isSameCompanySync block to avoid Temporal Dead Zone crash.
@@ -272,13 +261,14 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
             po.poNumber,
             poGrossTotal,
             poContainerRow?.containerNumber,
-            poHasParentFreight
-              ? {
-                  freightAmount: poFreightAmt,
-                  freightParentAccountId: defined(poFreightParentAcctId, "parent freight account"),
-                  subsidiaryCompanyId: po.companyId,
-                }
-              : undefined,
+            parentFreightOptions(
+              {
+                hasParentFreight: poHasParentFreight,
+                poFreight: poFreightAmt,
+                poFreightParentAccountId: poFreightParentAcctId,
+              },
+              po.companyId
+            ),
             verifiedParentId,
             po.companyId
           );

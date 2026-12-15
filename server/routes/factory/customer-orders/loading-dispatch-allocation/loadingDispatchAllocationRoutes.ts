@@ -47,6 +47,14 @@ const saveAllocationsInput = {
   }),
 } satisfies RequestSchemas;
 
+/** The overview row of an article the plan already validated as loaded. */
+function validatedArticle(overview: ReturnType<typeof buildOverview>, articleCode: string) {
+  return defined(
+    overview.articles.find((a) => a.articleCode === articleCode),
+    "validated loading article"
+  );
+}
+
 export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
   app.get(
     "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId/allocations",
@@ -245,10 +253,7 @@ export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
                AND dispatch_id = ${dispatchId}
           `);
           for (const line of plan.lines) {
-            const entry = defined(
-              overview.articles.find((a) => a.articleCode === line.articleCode),
-              "validated loading article"
-            );
+            const entry = validatedArticle(overview, line.articleCode);
             await tx.execute(sql`
               INSERT INTO factory_loading_dispatch_expected_articles
                 (company_id, order_id, dispatch_id, article_code,

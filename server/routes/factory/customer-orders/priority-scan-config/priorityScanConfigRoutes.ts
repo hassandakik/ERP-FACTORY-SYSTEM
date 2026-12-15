@@ -27,7 +27,7 @@ import {
 import { registerPriorityPrintPreflightRoutes } from "./registerPriorityPrintPreflightRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
-import { defined } from "@shared/defined";
+import { effectivePriorityScanPosition, priorityScanColor } from "./priorityScanConfigChoice";
 
 // The Priority Scan control sends { color?, enabled: true, priority? }. The
 // handler keeps its approved-colour, priority-range and admin-only checks.
@@ -161,10 +161,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
               "Only an existing active priority can be moved without choosing a new color."
             );
           }
-          const normalizedColor =
-            moveOnly && existing[0]
-              ? { color: existing[0].color, colorKey: existing[0].colorKey }
-              : defined(normalizedRequestedColor, "validated priority color");
+          const normalizedColor = priorityScanColor(moveOnly, existing[0], normalizedRequestedColor);
 
           const activeRows = await loadActivePriorityRows(tx, companyId);
           if (
@@ -178,12 +175,12 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
           }
 
           const remainingActiveIds = activeRows.filter((row) => row.orderId !== orderId).map((row) => row.id);
-          const effectivePriority =
-            canManagePriority && requestedPriority !== null
-              ? requestedPriority
-              : existing[0]?.enabled
-                ? existing[0].priority
-                : remainingActiveIds.length + 1;
+          const effectivePriority = effectivePriorityScanPosition({
+            canManagePriority,
+            requestedPriority,
+            existing: existing[0],
+            remainingActiveCount: remainingActiveIds.length,
+          });
 
           // Temporarily keep the target disabled while the active queue is rewritten.
           // This releases the partial unique indexes so moving #2 to #1 can be done

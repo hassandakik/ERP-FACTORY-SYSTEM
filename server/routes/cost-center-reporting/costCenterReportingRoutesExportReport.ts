@@ -7,6 +7,14 @@ import { toMoney } from "../../lib/money";
 import { ReportError, type Filters, type Scope } from "./costCenterReportingRoutesReversalPairSql";
 import { activityData, summaryData } from "./costCenterReportingRoutesSummaryData";
 
+/** Each exported item's values in column order, as text (missing values are empty). */
+function exportRowValues(items: object[], cols: string[]): string[][] {
+  return items.map((item: object) => {
+    const values = new Map<string, unknown>(Object.entries(item));
+    return cols.map((col) => String(values.get(col) ?? ""));
+  });
+}
+
 export async function exportReport(res: Response, scope: Scope, filters: Filters, format: string, view: string) {
   const data = await summaryData(scope, filters);
   const layouts: Record<string, string[]> = {
@@ -58,10 +66,7 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
             : centerExport;
   if (items.length > 5000) throw new ReportError(413, "Narrow your dates or center for exports above 5,000 rows");
   const name = "cost-centers-" + view + "-" + filters.from + "-" + filters.to;
-  const rowData = items.map((item: object) => {
-    const values = new Map<string, unknown>(Object.entries(item));
-    return cols.map((col) => String(values.get(col) ?? ""));
-  });
+  const rowData = exportRowValues(items, cols);
   const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+(?:\.\d+)?$/.test(v) ? "'" + v : v);
   if (format === "csv") {
     const escape = (v: string) => '"' + safe(v).replace(/"/g, '""') + '"';

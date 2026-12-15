@@ -14,6 +14,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { singleEmployeeAdjustmentInput } from "./payrollWriteSchemas";
 import { postEmployeeVoucherTx } from "./postEmployeeBatch";
+import { bonusExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
 import {
   erpRequestSourceId,
   pairLines,
@@ -211,14 +212,7 @@ export function registerPayrollBonusRoutes(app: Express) {
           )
           .limit(1);
         const bonusSingleGrp = bonusDepGroupRows[0]?.groupName?.trim() || "__default__";
-        const bonusSingleIsDefault = bonusSingleGrp === "__default__";
-        const bonusSingleCode = bonusSingleIsDefault
-          ? "BONUS_EXPENSE"
-          : `BONUS_EXP_${bonusSingleGrp
-              .toUpperCase()
-              .replace(/[^A-Z0-9]/g, "_")
-              .substring(0, 25)}`;
-        const bonusSingleName = bonusSingleIsDefault ? "Bonus Expense" : `Bonus Expense - ${bonusSingleGrp}`;
+        const { code: bonusSingleCode, name: bonusSingleName } = bonusExpenseAccountIdentity(bonusSingleGrp);
 
         const bonusSingleAccounts = await storage.getAllLedgerAccounts(companyId);
         let bonusSingleAccount = bonusSingleAccounts.find((a: Record<string, unknown>) => a.code === bonusSingleCode);

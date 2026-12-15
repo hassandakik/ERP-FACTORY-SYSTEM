@@ -26,6 +26,37 @@ function accessError(res: import("express").Response) {
   });
 }
 
+/** Category name match in any language. */
+function categorySearchCondition(query: string) {
+  return defined(
+    or(
+      punctuationInsensitiveSearch(factoryCategories.name, query),
+      punctuationInsensitiveSearch(factoryCategories.nameAr, query),
+      punctuationInsensitiveSearch(factoryCategories.nameFr, query)
+    ),
+    "search condition"
+  );
+}
+
+/** Product code, name, description or category name match in any language. */
+function productSearchCondition(query: string) {
+  return defined(
+    or(
+      punctuationInsensitiveSearch(factoryBaleProducts.articleCode, query),
+      punctuationInsensitiveSearch(factoryBaleProducts.name, query),
+      punctuationInsensitiveSearch(factoryBaleProducts.nameAr, query),
+      punctuationInsensitiveSearch(factoryBaleProducts.nameFr, query),
+      punctuationInsensitiveSearch(factoryBaleProducts.description, query),
+      punctuationInsensitiveSearch(factoryBaleProducts.descriptionAr, query),
+      punctuationInsensitiveSearch(factoryBaleProducts.descriptionFr, query),
+      punctuationInsensitiveSearch(factoryCategories.name, query),
+      punctuationInsensitiveSearch(factoryCategories.nameAr, query),
+      punctuationInsensitiveSearch(factoryCategories.nameFr, query)
+    ),
+    "search condition"
+  );
+}
+
 export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
   app.get("/api/factory/categories", requireAuth, async (req, res, next) => {
     if (!isFrenchRequest(req)) return next();
@@ -35,16 +66,7 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
       const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
       const filters = [eq(factoryCategories.companyId, companyId), isNull(factoryCategories.deletedAt)];
       if (query) {
-        filters.push(
-          defined(
-            or(
-              punctuationInsensitiveSearch(factoryCategories.name, query),
-              punctuationInsensitiveSearch(factoryCategories.nameAr, query),
-              punctuationInsensitiveSearch(factoryCategories.nameFr, query)
-            ),
-            "search condition"
-          )
-        );
+        filters.push(categorySearchCondition(query));
       }
       const rows = await db
         .select()
@@ -72,23 +94,7 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
       const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
       const filters = [eq(factoryBaleProducts.companyId, companyId), isNull(factoryBaleProducts.deletedAt)];
       if (query) {
-        filters.push(
-          defined(
-            or(
-              punctuationInsensitiveSearch(factoryBaleProducts.articleCode, query),
-              punctuationInsensitiveSearch(factoryBaleProducts.name, query),
-              punctuationInsensitiveSearch(factoryBaleProducts.nameAr, query),
-              punctuationInsensitiveSearch(factoryBaleProducts.nameFr, query),
-              punctuationInsensitiveSearch(factoryBaleProducts.description, query),
-              punctuationInsensitiveSearch(factoryBaleProducts.descriptionAr, query),
-              punctuationInsensitiveSearch(factoryBaleProducts.descriptionFr, query),
-              punctuationInsensitiveSearch(factoryCategories.name, query),
-              punctuationInsensitiveSearch(factoryCategories.nameAr, query),
-              punctuationInsensitiveSearch(factoryCategories.nameFr, query)
-            ),
-            "search condition"
-          )
-        );
+        filters.push(productSearchCondition(query));
       }
       const rows = await db
         .select({

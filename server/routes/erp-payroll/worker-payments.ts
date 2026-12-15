@@ -5,7 +5,6 @@ import {
 } from "../../services/payroll/payrollPaymentCurrency";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
-import { defined } from "@shared/defined";
 /**
  * payrollRoutes: PayrollWorkerPayment endpoints.
  *
@@ -26,6 +25,8 @@ import {
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { bulkPayWorkersInput, payWorkerInput } from "./payrollWriteSchemas";
+import { salaryExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
+import { applyPaymentCurrency } from "./workerPaymentCurrency";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, moneyString, parseMoneyInput, sumMoney } from "../../lib/money";
 import { bankAccounts, employeeGroupMembers, employeeGroups, employees, ledgerAccounts } from "@shared/schema";
@@ -193,19 +194,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         )
           throw new ZambiaVoucherRateError("Approved salary exchange rate unavailable for payment date.");
         const nativeInput = !!fxRate && usesNative;
-        for (const p of parsedPayments) {
-          if (p.useNativeSalary) {
-            const salary = ownEmployees.find((e) => e.id === p.employeeId)?.monthlySalaryZmw;
-            if (salary == null)
-              throw new ZambiaVoucherRateError("Native salary changed. Reload payroll before paying.");
-            const native = new MoneyDecimal(salary);
-            p.amount = nativeInput
-              ? native
-              : native.div(defined(salaryRate, "salary exchange rate")).toDecimalPlaces(2);
-          } else if (nativeInput)
-            p.amount = p.amount.times(defined(fxRate, "payment exchange rate")).toDecimalPlaces(2);
-          if (p.amount.lte(0)) throw new ZambiaVoucherRateError("Payroll payment must be positive.");
-        }
+        applyPaymentCurrency({ parsedPayments, ownEmployees, nativeInput, salaryRate, fxRate });
 
         // The credited cash or bank account must belong to this company.
         const creditAccountId = parseInt(accountId);
@@ -248,13 +237,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           const lines: ErpVoucherLine[] = [];
           for (const [grp, grpTotal] of bulkPayByGroup) {
             const isDefault = grp === "__default__";
-            const expCode = isDefault
-              ? "SALARY_EXPENSE"
-              : `SAL_EXP_${grp
-                  .toUpperCase()
-                  .replace(/[^A-Z0-9]/g, "_")
-                  .substring(0, 25)}`;
-            const expName = isDefault ? "Salary Expense" : `Salary Expense - ${grp}`;
+            const { code: expCode, name: expName } = salaryExpenseAccountIdentity(grp);
             const expAccountId = await salaryExpenseAccountTx(tx, companyId, expCode, expName);
             lines.push({
               ledgerAccountId: expAccountId,

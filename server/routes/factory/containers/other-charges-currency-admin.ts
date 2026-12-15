@@ -27,6 +27,65 @@ import {
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
+/** Non-USD other charges per container: the container's own charge first, then its charge-table rows. */
+function groupOtherChargesByContainer(
+  nonUsdContainerCharges: {
+    id: number;
+    containerNumber: string;
+    otherCharges: string | null;
+    currencyCode: string | null;
+  }[],
+  nonUsdTableCharges: {
+    id: number;
+    containerId: number;
+    description: string | null;
+    amount: string | null;
+    currencyCode: string | null;
+    containerNumber: string | null;
+  }[]
+) {
+  const grouped = new Map<
+    number,
+    {
+      containerId: number;
+      containerNumber: string;
+      currentCurrency: string | null;
+      amount: string | null;
+      charges: unknown[];
+    }
+  >();
+
+  for (const row of nonUsdContainerCharges) {
+    grouped.set(row.id, {
+      containerId: row.id,
+      containerNumber: row.containerNumber,
+      currentCurrency: row.currencyCode,
+      amount: row.otherCharges,
+      charges: [{ description: "Container Other Charges", amount: row.otherCharges, currencyCode: row.currencyCode }],
+    });
+  }
+  for (const row of nonUsdTableCharges) {
+    let group = grouped.get(row.containerId);
+    if (!group) {
+      group = {
+        containerId: row.containerId,
+        containerNumber: row.containerNumber || String(row.containerId),
+        currentCurrency: row.currencyCode,
+        amount: "0",
+        charges: [],
+      };
+      grouped.set(row.containerId, group);
+    }
+    group.charges.push({
+      id: row.id,
+      description: row.description,
+      amount: row.amount,
+      currencyCode: row.currencyCode,
+    });
+  }
+  return grouped;
+}
+
 export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Express) {
   // Preview and apply are both administrative repair operations. Developer is
   // accepted by requireRole's global bypass; ordinary authenticated users are not.
@@ -77,47 +136,7 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
             )
           );
 
-        const grouped = new Map<
-          number,
-          {
-            containerId: number;
-            containerNumber: string;
-            currentCurrency: string | null;
-            amount: string | null;
-            charges: unknown[];
-          }
-        >();
-
-        for (const row of nonUsdContainerCharges) {
-          grouped.set(row.id, {
-            containerId: row.id,
-            containerNumber: row.containerNumber,
-            currentCurrency: row.currencyCode,
-            amount: row.otherCharges,
-            charges: [
-              { description: "Container Other Charges", amount: row.otherCharges, currencyCode: row.currencyCode },
-            ],
-          });
-        }
-        for (const row of nonUsdTableCharges) {
-          let group = grouped.get(row.containerId);
-          if (!group) {
-            group = {
-              containerId: row.containerId,
-              containerNumber: row.containerNumber || String(row.containerId),
-              currentCurrency: row.currencyCode,
-              amount: "0",
-              charges: [],
-            };
-            grouped.set(row.containerId, group);
-          }
-          group.charges.push({
-            id: row.id,
-            description: row.description,
-            amount: row.amount,
-            currencyCode: row.currencyCode,
-          });
-        }
+        const grouped = groupOtherChargesByContainer(nonUsdContainerCharges, nonUsdTableCharges);
 
         res.json({ containers: Array.from(grouped.values()) });
       } catch (error: unknown) {

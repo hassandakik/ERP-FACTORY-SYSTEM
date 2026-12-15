@@ -65,22 +65,27 @@ async function accountingIntegrityHandler(req: Request, res: Response) {
   }
 }
 
+/** Trial balance for the current company, optionally as of an ISO date. */
+async function trialBalanceHandler(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const asOf = typeof req.query.asOf === "string" && req.query.asOf ? req.query.asOf : null;
+    if (asOf && !ISO_DATE.test(asOf)) return res.status(400).json({ message: "Invalid date" });
+    res.json(await buildTrialBalance(companyId, asOf));
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
 export function registerAccountingIntegrityCheckRoutes(app: Express) {
   app.get("/api/accounting/integrity", requireAuth, requireRole("Admin", "Owner"), (req, res) =>
     accountingIntegrityHandler(req, res)
   );
 
-  app.get("/api/accounting/trial-balance", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const asOf = typeof req.query.asOf === "string" && req.query.asOf ? req.query.asOf : null;
-      if (asOf && !ISO_DATE.test(asOf)) return res.status(400).json({ message: "Invalid date" });
-      res.json(await buildTrialBalance(companyId, asOf));
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  app.get("/api/accounting/trial-balance", requireAuth, requireRole("Admin", "Owner"), (req, res) =>
+    trialBalanceHandler(req, res)
+  );
 
   app.get("/api/accounting/system-accounts", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
     try {

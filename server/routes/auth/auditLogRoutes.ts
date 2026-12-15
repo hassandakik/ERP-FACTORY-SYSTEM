@@ -88,6 +88,19 @@ async function enrichHistoricalAuditDetail(detail: FormattedAuditRow): Promise<F
   };
 }
 
+/** Matches the search text against reference, user, module and action, ignoring punctuation. */
+function auditSearchCondition(search: string) {
+  return defined(
+    or(
+      punctuationInsensitiveSearch(auditLog.recordIdentifier, search),
+      punctuationInsensitiveSearch(auditLog.username, search),
+      punctuationInsensitiveSearch(auditLog.tableName, search),
+      punctuationInsensitiveSearch(auditLog.action, search)
+    ),
+    "search condition"
+  );
+}
+
 export function registerAuthAuditLogRoutes(app: Express) {
   app.get("/api/audit-log", requireAuth, requireExportAccess("exp_audit_log"), async (req, res) => {
     try {
@@ -139,17 +152,7 @@ export function registerAuthAuditLogRoutes(app: Express) {
       }
       if (query.search?.trim()) {
         const search = query.search.trim();
-        filterConditions.push(
-          defined(
-            or(
-              punctuationInsensitiveSearch(auditLog.recordIdentifier, search),
-              punctuationInsensitiveSearch(auditLog.username, search),
-              punctuationInsensitiveSearch(auditLog.tableName, search),
-              punctuationInsensitiveSearch(auditLog.action, search)
-            ),
-            "search condition"
-          )
-        );
+        filterConditions.push(auditSearchCondition(search));
       }
 
       const selection = {

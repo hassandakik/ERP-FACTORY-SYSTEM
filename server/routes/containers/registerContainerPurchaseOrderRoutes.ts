@@ -10,6 +10,18 @@ import { stockItems, poLineItems, stockItemMergeLogs } from "@shared/schema";
 import { inArray } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
 
+/** Line items grouped by their purchase order, in their original order. */
+function groupLineItemsByPo<T extends { poId: number }>(allLineItems: T[]): Map<number, T[]> {
+  const lineItemsByPO = new Map<number, T[]>();
+  for (const li of allLineItems) {
+    const poId = li.poId;
+    const arr = lineItemsByPO.get(poId) || [];
+    arr.push(li);
+    lineItemsByPO.set(poId, arr);
+  }
+  return lineItemsByPO;
+}
+
 export function registerContainerPurchaseOrderRoutes(app: Express) {
   app.get("/api/containers/:id/purchase-orders", requireAuth, async (req, res) => {
     try {
@@ -109,13 +121,7 @@ export function registerContainerPurchaseOrderRoutes(app: Express) {
           }
         }
       }
-      const lineItemsByPO = new Map<number, typeof allLineItems>();
-      for (const li of allLineItems) {
-        const poId = li.poId;
-        const arr = lineItemsByPO.get(poId) || [];
-        arr.push(li);
-        lineItemsByPO.set(poId, arr);
-      }
+      const lineItemsByPO = groupLineItemsByPo(allLineItems);
 
       const posWithItems = purchaseOrders.map((po) => {
         const lineItemsForPO = lineItemsByPO.get(po.id) || [];
