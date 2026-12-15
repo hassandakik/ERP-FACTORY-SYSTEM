@@ -1,3 +1,4 @@
+import { CorrectionPanel } from "./CorrectionPanel";
 import type { InputCharge } from "@shared/salesTransferCharges";
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
@@ -74,9 +75,9 @@ function EditorPanel({ initial }: { initial: Catalog }) {
     update({ quantities });
   }
 
-  function open(id: string) {
+  function open(id: string, current = data) {
     if (dirty && !window.confirm("Discard unsaved changes to this order?")) return;
-    const saved = data.drafts.find((d) => d.id === id);
+    const saved = current.drafts.find((d) => d.id === id);
     setDraft(
       saved
         ? {
@@ -85,7 +86,7 @@ function EditorPanel({ initial }: { initial: Catalog }) {
             requestKey: crypto.randomUUID(),
             quantities: Object.fromEntries(saved.lines.map((l) => [itemKey(l), l.quantity])),
           }
-        : newDraft(data),
+        : newDraft(current),
     );
     setDirty(false);
     setError("");
@@ -198,6 +199,24 @@ function EditorPanel({ initial }: { initial: Catalog }) {
 
   return (
     <fieldset disabled={busy} className="min-w-0 space-y-4" aria-busy={busy}>
+      {!!data.posted?.length && (
+        <CorrectionPanel
+          orders={data.posted}
+          source={data.source}
+          disabled={dirty}
+          setBusy={setBusy}
+          complete={async (id) => {
+            const next = await fetchCatalog(data.source);
+            setData(next);
+            open(id ?? "", next);
+            setMessage(
+              id
+                ? "Original reversed. Review the replacement and re-enter any charges before confirming."
+                : "Transfer reversed. Stock restored.",
+            );
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">

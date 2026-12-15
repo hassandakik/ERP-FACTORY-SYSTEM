@@ -91,6 +91,28 @@ export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<C
       FROM suppliers WHERE company_id=ANY($1::int[]) AND active AND deleted_at IS NULL ORDER BY legal_name,id`,
       [ids],
     );
+    if (scope.locationId === null) {
+      const posted = await tx.query<import("@shared/salesTransferDraft").PostedTransfer>(
+        `
+      SELECT o.id,o.order_number AS number,r.version,r.effective_date::text AS date,r.goods_value::text AS goods,
+       (r.goods_value+coalesce((SELECT sum(amount) FROM sales_transfer_charges WHERE order_id=o.id AND version=r.version),0))::text AS total,
+       d.name AS destination,r.state='destination_otw' AS resold,
+       (r.state='received' OR b.status<>'OTW' OR b.offload_date IS NOT NULL OR p.status<>'Open'
+        OR (r.state='destination_otw' AND (t.id IS NULL OR t.version<>1 OR t.state<>'active'
+          OR EXISTS(SELECT FROM intercompany_destination_receipts WHERE trade_id=t.id)))) AS blocked
+      FROM sales_transfer_orders o JOIN LATERAL (SELECT * FROM sales_transfer_revisions WHERE order_id=o.id ORDER BY version DESC LIMIT 1) r ON true
+      JOIN companies d ON d.id=o.destination_company_id
+      JOIN sales_transfer_links l ON l.order_id=o.id AND l.stage='properties' AND l.po_id IS NOT NULL
+      JOIN purchase_orders p ON p.id=l.po_id AND p.company_id=o.properties_company_id
+      JOIN containers b ON b.id=p.container_id AND b.company_id=p.company_id
+      LEFT JOIN sales_transfer_links a ON a.order_id=o.id AND a.trade_id IS NOT NULL
+      LEFT JOIN intercompany_trades t ON t.id=a.trade_id
+      WHERE o.source_company_id=$1 AND o.properties_company_id=ANY($2::int[]) AND d.id=ANY($3::int[])
+      AND r.state IN ('properties_otw','destination_otw','received') ORDER BY r.recorded_at DESC,o.id`,
+        [scope.source, ids, scope.companies],
+      );
+      Object.assign(options, { posted: posted.rows });
+    }
     Object.assign(options, { poSuppliers: partners.rows, payees: await payees(tx, scope.source) });
   }
   const { rows: drafts } = await tx.query<Catalog["drafts"][number]>(

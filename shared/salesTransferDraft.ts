@@ -25,7 +25,19 @@ export type Draft = {
   date: string;
   note: string;
 };
+export type PostedTransfer = {
+  id: string;
+  number: string;
+  version: number;
+  date: string;
+  goods: string;
+  total: string;
+  destination: string;
+  resold: boolean;
+  blocked: boolean;
+};
 export type Catalog = {
+  posted?: PostedTransfer[];
   payees?: Choice[];
   poSuppliers?: (Choice & { company: number })[];
   canReview: boolean;

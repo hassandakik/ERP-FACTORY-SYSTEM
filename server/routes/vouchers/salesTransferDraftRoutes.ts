@@ -1,3 +1,4 @@
+import { correctOrder, correctionInput } from "../../services/sales-transfer/correctOrder";
 import { chargeInput } from "@shared/salesTransferCharges";
 import { z } from "zod";
 import { confirmSalesTransfer } from "../../services/sales-transfer/confirmOrder";
@@ -51,7 +52,7 @@ const confirmation = {
   }),
 };
 
-async function handleDraft(req: Request, res: Response, confirm = false) {
+async function handleDraft(req: Request, res: Response, confirm: boolean | "correct" = false) {
   res.setHeader("Cache-Control", "private, no-store");
   const scope = await scopeFor(req);
   if (!scope) return res.status(403).json({ message: "Sales transfer access is required." });
@@ -63,6 +64,11 @@ async function handleDraft(req: Request, res: Response, confirm = false) {
     return res.status(409).json({ message: "Use the current draft version." });
   const client = await pool.connect();
   try {
+    if (confirm === "correct") {
+      if (!scope.canReview || !scope.costs || scope.locationId !== null)
+        return res.status(403).json({ message: "Transfer review access required." });
+      return res.json(await correctOrder(client, scope, validatedInput(req, correctionInput).body));
+    }
     if (confirm) {
       const { source, supplier, ...input } = validatedInput(req, confirmation).body;
       if (!scope.costs || !scope.canReview || scope.source !== source)
@@ -108,6 +114,14 @@ export function registerSalesTransferDraftRoutes(app: Express) {
     requireActionAccess("act_transfer_stock"),
     validateRequest(confirmation),
     async (req, res) => handleDraft(req, res, true),
+  );
+  app.post(
+    "/api/stock-transfers/sales-drafts/correct",
+    requireAuth,
+    requireNonPOS,
+    requireActionAccess("act_transfer_stock"),
+    validateRequest(correctionInput),
+    async (req, res) => handleDraft(req, res, "correct"),
   );
   app.get(
     "/api/stock-transfers/sales-drafts",

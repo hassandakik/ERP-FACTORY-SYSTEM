@@ -74,3 +74,19 @@ export function appendSalesTransferTx(
     post: () => Promise<ResaleLink[]>;
   },
 ): Promise<{ version: number; state: string; replayed: boolean }>;
+
+export type ReverseCommand = Omit<DraftCommand, "action" | "lines"> & {
+  action: "reverse";
+  lines: Array<ConfirmationCommand["lines"][number] & { destination_item_id: number | null }>;
+  mode: "reverse" | "replace";
+  evidence: string;
+};
+export type ReversalLink = TransferLink | ResaleLink;
+export function appendSalesTransferTx(
+  tx: PoolClient,
+  command: ReverseCommand,
+  guards: {
+    authorize: () => boolean;
+    post: () => Promise<ReversalLink[]>;
+  },
+): Promise<{ version: number; state: string; replayed: boolean }>;

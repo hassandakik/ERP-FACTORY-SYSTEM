@@ -219,3 +219,17 @@ async function applyLinkedCancellationTx(
     releasedCredit: totalReleased.toFixed(2),
   };
 }
+
+// The sales-transfer service already holds the verified membership and order locks.
+// Keep this transaction open until source stock and the original purchase are restored.
+export async function cancelTransferTradeTx(
+  tx: DbTransaction,
+  input: CancelIntercompanyTradeInput,
+  actor: EditIdentity,
+) {
+  validateHistoricalOrOrdinaryCancellation(input, actor);
+  const [trade] = await tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id, input.tradeId));
+  if (!trade || trade.sourceCompanyId !== actor.initiatingCompanyId)
+    rejectEdit("Transfer trade belongs to another company");
+  return applyLinkedCancellationTx(tx, input, actor, { trade, fingerprint: cancellationFingerprint(input) }, false);
+}
