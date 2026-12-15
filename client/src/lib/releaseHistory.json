@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.6.0",
+    "version": "3.7.0",
     "date": "2026-12-15",
     "changes": [
       "Filter Bales History and Master Bales by column on the server before the count and paging.",
@@ -8,6 +8,13 @@
       "Add column filters to the Stock OTW combined view after loading the complete inventory, and to consolidation, historical trial balance, rental accounting and cost-center reports.",
       "Add column filters to more Factory supplier, broker, properties, rental and analytics tables, with totals and exports unchanged.",
       "Clear column rules and stale rows when the company changes in Combined Inventory and Factory lists."
+    ]
+  },
+  {
+    "version": "3.6.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Share a read-only Online Retail catalog with product photos and automatically updated availability."
     ]
   },
   {
