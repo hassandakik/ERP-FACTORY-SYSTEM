@@ -22,7 +22,7 @@ async function install(handler: (url: URL, init?: RequestInit) => Response | Pro
     handler(new URL(String(input), window.location.origin), init)
   );
   delete (window as Patched).__phase4BandwidthFetchInstalled;
-  window.fetch = inner as unknown as typeof fetch;
+  window.fetch = inner as typeof fetch;
   vi.resetModules();
   return import("@/lib/bandwidthFetch");
 }

@@ -41,9 +41,9 @@ const standalone = {
   referenceId: null,
   description: "Diesel",
   currencyCode: "USD",
-  amountCurrency: 25,
-  amountUsd: 25,
-} as unknown as DaybookEntry;
+  amountCurrency: "25",
+  amountUsd: "25",
+} as DaybookEntry;
 
 describe("Cost Center panels when the server denies the page", () => {
   beforeEach(() => {

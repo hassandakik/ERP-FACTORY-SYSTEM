@@ -9,7 +9,6 @@ declare global {
   }
 }
 
-
 const resolvedQueryClient: QueryClient = queryClient;
 
 function isInventoryOtwUrl(url: URL): boolean {
@@ -92,11 +91,7 @@ function rewriteInput(input: RequestInfo | URL, url: URL): RequestInfo | URL {
 }
 
 export function installBandwidthPhase2PayloadGuard(): void {
-  if (
-    typeof window === "undefined" ||
-    window.__bandwidthPhase2PayloadGuardInstalled
-  )
-    return;
+  if (typeof window === "undefined" || window.__bandwidthPhase2PayloadGuardInstalled) return;
   window.__bandwidthPhase2PayloadGuardInstalled = true;
 
   installNavigationCacheIsolation();

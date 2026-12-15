@@ -14,18 +14,18 @@ vi.mock("../server/db", () => ({
 }));
 
 import { requireRawStockSensitiveInput } from "../server/services/security/rawStockSensitiveInputGuard";
-import { standIn } from "./helpers/typed-route-capture-g4";
+import { type RequestDouble } from "./helpers/routeCapture";
 
 type ResponseDouble = {
   statusCode: number;
-  payload: unknown;
+  payload?: unknown;
   status(code: number): ResponseDouble;
   json(payload: unknown): ResponseDouble;
 };
 
 async function run(path: string, body: unknown, options: { mountedPath?: string } = {}) {
   const originalUrl = options.mountedPath ?? path;
-  const req = {
+  const req: RequestDouble = {
     method: "POST",
     path,
     url: path,
@@ -53,7 +53,7 @@ async function run(path: string, body: unknown, options: { mountedPath?: string 
     },
   };
   const next = vi.fn();
-  await requireRawStockSensitiveInput(standIn<Request>(req), standIn<Response>(response), next);
+  await requireRawStockSensitiveInput(req as Request, response as Response, next);
   return { req, response, next };
 }
 

@@ -153,7 +153,7 @@ describe("voucherPostingService", () => {
         tx,
         {
           companyId: 4,
-          voucherNumber: voucherNumber as unknown as string,
+          voucherNumber: voucherNumber as string,
           voucherType: "Journal",
           voucherDate: "2026-07-21",
           totalAmount: "0",
@@ -213,7 +213,7 @@ describe("voucherPostingService", () => {
         makeTransaction().tx,
         { companyId: 4, voucherNumber: "JV-6", voucherType: "Journal", voucherDate: "2026-07-23", totalAmount: "0" },
         [],
-        { sourceType: "test", sourceId: "x" } as unknown as typeof SOURCE
+        { sourceType: "test", sourceId: "x" } as typeof SOURCE
       )
     ).rejects.toThrow(/idempotencyKey is required/);
   });

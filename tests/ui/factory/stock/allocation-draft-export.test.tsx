@@ -189,7 +189,7 @@ describe("Stock allocation focus and phone layout", () => {
 
   it("leaves the phone totals out when the response has none", async () => {
     emulateViewport(390);
-    openAllocation({ api: (api) => api.get(ALLOCATION_URL, snapshot(ROWS, null as never)) });
+    openAllocation({ api: (api) => api.get(ALLOCATION_URL, { ...snapshot(ROWS), totals: null }) });
     await screen.findByTestId("card-v5-mobile-A1");
     expect(screen.queryByTestId("v5-mobile-totals")).not.toBeInTheDocument();
   });

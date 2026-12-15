@@ -394,7 +394,7 @@ describe("after the cut-over", () => {
 
 describe("factory access boundary (follow-up 9)", () => {
   const req = (path: string, method = "GET") =>
-    ({ path, method, originalUrl: `/api/factory${path}`, query: {}, body: {}, session: {} }) as unknown as Request;
+    ({ path, method, originalUrl: `/api/factory${path}`, query: {}, body: {}, session: {} }) as Request;
 
   it("puts the reviewed bale re-cost behind Factory Settings, like the other cost repairs", () => {
     expect(resolveFactoryBackendAccessRequirement(req("/bale-cost/recost-preview"))).toEqual({

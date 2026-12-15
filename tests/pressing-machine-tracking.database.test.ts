@@ -17,7 +17,8 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
-import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 import { registerFactoryPressingMachineManagementRoutes } from "../server/routes/factory/factoryPressingMachineManagementRoutes";
 import { registerFactoryPressingConfirmRoutes } from "../server/routes/factory/factoryPressingConfirmationRoutes";
 import { registerFactoryPressingReportRoutes } from "../server/routes/factory/pressing-report/factoryPressingReportRoutes";
@@ -51,21 +52,20 @@ interface PressingResponseBody {
 }
 interface PressingResponse {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status(code: number): PressingResponse;
   json(value: unknown): PressingResponse;
-  set: () => PressingResponse;
-  setHeader: () => PressingResponse;
+  set(field: string, value?: string | string[]): PressingResponse;
+  setHeader(name: string, value: string | number | readonly string[]): PressingResponse;
 }
-type Handler = (req: unknown, res: PressingResponse, next: () => void) => unknown;
-const routes = new Map<string, Handler[]>();
-const app = createRouteCaptureApp((method, path, handlers) =>
-  routes.set(method.toUpperCase() + " " + path, handlers as Handler[])
+const routes = routeChains(
+  appWithRoutes((app) => {
+    registerFactoryPressingMachineManagementRoutes(app);
+    registerFactoryPressingConfirmRoutes(app);
+    registerFactoryPressingReportRoutes(app);
+    registerFactoryPressingCorrectionRoutes(app);
+  })
 );
-registerFactoryPressingMachineManagementRoutes(app);
-registerFactoryPressingConfirmRoutes(app);
-registerFactoryPressingReportRoutes(app);
-registerFactoryPressingCorrectionRoutes(app);
 
 interface Actor {
   userId: string;
@@ -75,7 +75,7 @@ interface Actor {
 interface CallOptions {
   body?: unknown;
   params?: Record<string, string>;
-  query?: Record<string, unknown>;
+  query?: Request["query"];
 }
 async function call(route: string, actor: Actor, options: CallOptions = {}) {
   const handlers = routes.get(route);
@@ -95,7 +95,7 @@ async function call(route: string, actor: Actor, options: CallOptions = {}) {
     set: () => res,
     setHeader: () => res,
   };
-  const req = {
+  const req: RequestDouble = {
     method,
     path,
     originalUrl: path,
@@ -111,7 +111,7 @@ async function call(route: string, actor: Actor, options: CallOptions = {}) {
   };
   for (const handler of handlers) {
     let advanced = false;
-    await handler(req, res, () => {
+    await handler(req as Request, res as Response, () => {
       advanced = true;
     });
     if (!advanced) break;

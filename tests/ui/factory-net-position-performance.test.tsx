@@ -12,11 +12,18 @@ import * as userPreferences from "@/hooks/use-user-preferences";
 import * as accountDisplayOrder from "@/hooks/useAccountDisplayOrder";
 import type { FactoryNetPositionData } from "@/pages/factory/factorynetposition/detailsTypes";
 
-const selection = vi.hoisted(() => ({ companyId: 7 as number | null, loading: false, mode: "cost" }));
+const selection = vi.hoisted(() => ({
+  companyId: 7 as number | null,
+  loading: false,
+  mode: "cost" as "cost" | "selling",
+}));
 // Spies on the real modules (no vi.mock) supply the selected company, the
 // saved valuation mode, the currency formatter and the account order.
 vi.spyOn(companyContext, "useCompany").mockImplementation(
-  () => ({ selectedCompany: selection.companyId === null ? null : { id: selection.companyId } }) as never
+  () =>
+    ({ selectedCompany: selection.companyId === null ? null : { id: selection.companyId } }) as ReturnType<
+      typeof companyContext.useCompany
+    >
 );
 vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(
   () =>
@@ -24,11 +31,15 @@ vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(
       prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
       isLoading: selection.loading,
       isPending: false,
-      updatePref: vi.fn(),
-    }) as never
+      updatePref: () => undefined,
+    }) as ReturnType<typeof userPreferences.useUserPreferences>
 );
-vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(() => ({ formatAmount: String }) as never);
-vi.spyOn(accountDisplayOrder, "useAccountDisplayOrder").mockImplementation(() => ({}) as never);
+vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
+  () => ({ formatAmount: (amount: number) => String(amount) }) as ReturnType<typeof currencyContext.useCurrencyContext>
+);
+vi.spyOn(accountDisplayOrder, "useAccountDisplayOrder").mockImplementation(
+  () => ({}) as ReturnType<typeof accountDisplayOrder.useAccountDisplayOrder>
+);
 
 const endpoint = "/api/factory/net-position";
 let client: QueryClient;

@@ -26,7 +26,7 @@ const HISTORY_MARKER_TABLE = "vouchers";
 type Row = Record<string, unknown>;
 
 async function rows<T extends Row>(query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await db.execute<T>(query)).rows;
+  return (await db.execute(query)).rows as T[];
 }
 
 function warnCheck(key: string, explanation: string, samples: Row[]): IntegrityCheck {

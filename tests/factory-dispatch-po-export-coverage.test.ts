@@ -159,7 +159,7 @@ describe("trip PO export download", () => {
       expect(first.headers["x-factory-export-replay"]).toBe("false");
       expect(first.headers["content-disposition"]).toContain(".xlsx");
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(first.body as unknown as ExcelJS.Buffer);
+      await workbook.xlsx.load(first.body as ExcelJS.Buffer);
       const sheet = workbook.worksheets[0];
       const header = (sheet.getRow(1).values as unknown[]).slice(1);
       expect(header).toEqual(

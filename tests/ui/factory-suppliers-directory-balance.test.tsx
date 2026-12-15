@@ -17,29 +17,41 @@ vi.mock("@/pages/factory/factory-suppliers/FactorySuppliersDialogBundle", () => 
 }));
 
 import { FactorySuppliersDirectory } from "@/pages/factory/factory-suppliers/FactorySuppliersDirectory";
+import type { SuppliersModel } from "@/pages/factory/factory-suppliers/FactorySuppliersDirectoryMetric";
+import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
 
 const supplier = (
   id: number,
   name: string,
   usdEquivalentBalance: string | null,
-  extra: Record<string, unknown> = {}
-) => ({
-  id,
-  name,
-  isActive: true,
-  isBroker: false,
-  parentId: null,
-  totalKg: "1000",
-  totalContainers: 1,
-  pendingContainers: 0,
-  usdEquivalentBalance,
-  usdEquivalentMissingRates: [],
-  settlementBalances: [],
-  ...extra,
-});
+  extra: Partial<SupplierWithBalance> = {}
+) =>
+  ({
+    id,
+    name,
+    isActive: true,
+    isBroker: false,
+    parentId: null,
+    totalKg: "1000",
+    totalContainers: 1,
+    pendingContainers: 0,
+    usdEquivalentBalance,
+    usdEquivalentMissingRates: [],
+    settlementBalances: [],
+    ...extra,
+  }) as SupplierWithBalance;
 
-function model(suppliers: unknown[]) {
-  const values: Record<string, unknown> = {
+type MutationKey = "deactivateMutation" | "makeBrokerMutation" | "permanentDeleteMutation" | "reactivateMutation";
+/** What the directory card reads (its dialogs are mocked out); mutations are idle. */
+type DirectoryModel = Partial<Omit<SuppliersModel, MutationKey>> & {
+  [K in MutationKey]: Pick<SuppliersModel[K], "mutate" | "isPending">;
+};
+
+function model(suppliers: SupplierWithBalance[]): SuppliersModel {
+  const idle = () => ({ mutate: vi.fn(), isPending: false });
+  // The Select shows no option for an unrecognised filter value.
+  const unlistedFilter: string = "active";
+  const values: DirectoryModel = {
     filteredTopLevel: suppliers,
     subAccountsByParent: {},
     isLoading: false,
@@ -49,7 +61,7 @@ function model(suppliers: unknown[]) {
     totalUsdOwed: 0,
     totalUsdOverpaid: 0,
     unpricedSupplierCount: 0,
-    activeFilter: "active",
+    activeFilter: unlistedFilter as DirectoryModel["activeFilter"],
     listIncludeOtw: true,
     canCreateSupplier: false,
     canChangeExistingRecords: false,
@@ -57,11 +69,32 @@ function model(suppliers: unknown[]) {
     today: "2026-12-02",
     formatDate: (value: string) => value,
     formatKg: (value: string) => value,
+    deactivateMutation: idle(),
+    makeBrokerMutation: idle(),
+    permanentDeleteMutation: idle(),
+    reactivateMutation: idle(),
+    resetForm: vi.fn(),
+    setActiveFilter: vi.fn(),
+    setBulkFxBrokerId: vi.fn(),
+    setBulkFxBrokerName: vi.fn(),
+    setBulkFxForm: vi.fn(),
+    setBulkFxOpen: vi.fn(),
+    setBulkFxPreview: vi.fn(),
+    setCreateOpen: vi.fn(),
+    setCreateSubAccountParentId: vi.fn(),
+    setEditingSupplier: vi.fn(),
+    setFormData: vi.fn(),
+    setFormRole: vi.fn(),
+    setFxConversionForm: vi.fn(),
+    setFxConversionOpen: vi.fn(),
+    setFxSourceType: vi.fn(),
+    setListIncludeOtw: vi.fn(),
+    setParentViewSupplierId: vi.fn(),
+    setPendingDelete: vi.fn(),
+    setStatementSupplierId: vi.fn(),
+    wrapAdminAction: vi.fn(),
   };
-  return new Proxy(values, {
-    get: (target, key: string) =>
-      key in target ? target[key] : key.endsWith("Mutation") ? { mutate: vi.fn(), isPending: false } : vi.fn(),
-  });
+  return values as SuppliersModel;
 }
 
 afterEach(() => cleanup());
@@ -79,7 +112,7 @@ describe("Factory supplier directory balance", () => {
               supplier(2, "Overpaid Supplier", "-250.50"),
               supplier(3, "Settled Supplier", "0.004"),
               supplier(4, "Unpriced Supplier", null, { usdEquivalentMissingRates: ["GBP"] }),
-            ]) as never
+            ])
           }
         />
       </QueryClientProvider>

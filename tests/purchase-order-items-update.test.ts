@@ -103,7 +103,6 @@ import {
   type PurchaseOrderItemsUpdateContext,
 } from "../server/routes/containers/purchaseOrderItemsUpdate";
 import type { Request } from "express";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 type ExistingPurchaseOrder = PurchaseOrderItemsUpdateContext["existingPO"];
 
@@ -167,7 +166,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightParentAccountId: null,
     });
 
-    const existingPO = stubAs<ExistingPurchaseOrder>({
+    const existingPO = {
       id: 10,
       companyId: 7,
       poNumber: "PO-10",
@@ -187,12 +186,12 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightPaidBy: "supplier",
       freightOwnAccountId: null,
       freightParentAccountId: null,
-    });
+    } as ExistingPurchaseOrder;
 
-    const req = stubAs<Request>({
+    const req = {
       body: { items: [{ id: "21", itemName: "Renamed item" }] },
       session: { userId: "admin", username: "Admin", currentCompanyId: 7 },
-    });
+    } as Request;
 
     const result = await applyPurchaseOrderItemsUpdate(req, {
       id: 10,
@@ -254,7 +253,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       containerId: null,
     });
 
-    const existingPO = stubAs<ExistingPurchaseOrder>({
+    const existingPO = {
       id: 10,
       companyId: 7,
       poNumber: "PO-10",
@@ -274,10 +273,10 @@ describe("Phase 33 3C purchase-order item repricing", () => {
       freightPaidBy: "supplier",
       freightOwnAccountId: null,
       freightParentAccountId: null,
-    });
+    } as ExistingPurchaseOrder;
 
     await applyPurchaseOrderItemsUpdate(
-      stubAs<Request>({
+      {
         body: {
           items: [{ id: 21, quantity: 2, rate: 5 }],
           freight: 0,
@@ -288,7 +287,7 @@ describe("Phase 33 3C purchase-order item repricing", () => {
           otherCharges: 0,
         },
         session: { userId: "admin", username: "Admin", currentCompanyId: 7 },
-      }),
+      } as Request,
       { id: 10, existingPO }
     );
 

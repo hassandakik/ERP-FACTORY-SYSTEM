@@ -450,7 +450,7 @@ describe("native login: what the device supports", () => {
 
       expect(screen.queryByTestId("button-passkey-login")).not.toBeInTheDocument();
     } finally {
-      delete (window as unknown as Record<string, unknown>).PublicKeyCredential;
+      Reflect.deleteProperty(window, "PublicKeyCredential");
     }
   });
 });

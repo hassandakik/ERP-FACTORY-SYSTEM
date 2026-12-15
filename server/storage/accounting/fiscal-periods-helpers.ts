@@ -46,7 +46,7 @@ export const profitAndLossTypesSql = () =>
     sql`, `
   );
 
-export interface IncomeExpenseBalanceRow {
+export type IncomeExpenseBalanceRow = {
   id: number;
   name: string;
   account_type: string;
@@ -54,7 +54,7 @@ export interface IncomeExpenseBalanceRow {
   opening_balance_side: string | null;
   deleted: boolean;
   activity: string;
-}
+};
 
 /** The date an entry counts on: its effective date when set, else its voucher date (wave 12). */
 export const ACCOUNTING_DATE = sql`COALESCE(v.effective_date, v.voucher_date)`;

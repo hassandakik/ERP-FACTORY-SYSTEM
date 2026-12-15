@@ -32,7 +32,6 @@ declare global {
   }
 }
 
-
 const DEFAULT_MAX_RESPONSE_BYTES = 1_500_000;
 const MAX_CACHE_ENTRIES = 32;
 
@@ -169,11 +168,7 @@ function cacheResponse(key: string, response: Response, rule: HotspotCacheRule, 
 }
 
 export function installBandwidthPhase1HotspotGuard(): void {
-  if (
-    typeof window === "undefined" ||
-    window.__bandwidthPhase1HotspotGuardInstalled
-  )
-    return;
+  if (typeof window === "undefined" || window.__bandwidthPhase1HotspotGuardInstalled) return;
   window.__bandwidthPhase1HotspotGuardInstalled = true;
 
   const originalFetch = window.fetch.bind(window);

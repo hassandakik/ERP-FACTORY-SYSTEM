@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { computeReplayFingerprint } from "../server/services/factory/historicalCostReplay";
-import type { ReplayWriteScope } from "../server/services/factory/historical-replay/types";
+import type { ReplaySummary, ReplayWriteScope } from "../server/services/factory/historical-replay/types";
 import type { ReplayPreviewWithAuthoritativeDigest } from "../server/services/factory/historical-replay/fingerprint";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 describe("Historical Replay fingerprint scope binding", () => {
   it("changes when an exact source ID changes", () => {
-    const preview = stubAs<ReplayPreviewWithAuthoritativeDigest>({
+    // The fingerprint reads the digest and the row lists; the summary figures play no part here.
+    const previewDouble: Omit<ReplayPreviewWithAuthoritativeDigest, "summary"> & { summary: Partial<ReplaySummary> } = {
       summary: {},
       supplierRows: [],
       containerRows: [],
@@ -14,7 +14,8 @@ describe("Historical Replay fingerprint scope binding", () => {
       batchRows: [],
       authoritativeInputDigest: "digest",
       authoritativeInputCounts: {},
-    });
+    };
+    const preview = previewDouble as ReplayPreviewWithAuthoritativeDigest;
     const scope: ReplayWriteScope = {
       supplierIds: [1],
       containerIdsToUpdate: [],

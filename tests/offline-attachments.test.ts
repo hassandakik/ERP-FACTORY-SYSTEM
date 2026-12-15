@@ -20,7 +20,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
   readFactoryEdgeConfiguration: () => edge.config,
 }));
 
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { capturePhase9AttachmentTx } from "../server/edge/attachmentOutbox";
 import {
   getPhase9AppliedReceipts,
@@ -73,7 +73,7 @@ async function uploadOnLan(bytes: Buffer, folderId: number | null): Promise<numb
       [ctx.companyId, folderId, bytes.length, bytes.toString("base64")]
     );
     const localFileId = Number(row.rows[0].id);
-    await capturePhase9AttachmentTx(drizzle(client) as DbTransaction, {
+    await capturePhase9AttachmentTx(drizzle(client), {
       companyId: ctx.companyId,
       localFileId,
       folderId,
@@ -226,7 +226,7 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const tx = drizzle(client) as DbTransaction;
+      const tx = drizzle(client);
       await capturePhase9AttachmentUpdateTx(tx, {
         companyId: ctx.companyId,
         localFileId,

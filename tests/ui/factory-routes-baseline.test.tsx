@@ -49,8 +49,8 @@ const DEVELOPER_ONLY = [
 /** The `path` of every <Route> in the element tree FactoryRoutes returns. */
 function routePaths(role: string, hiddenCostFields: string[] = []): string[] {
   const tree = FactoryRoutes({
-    user: { role } as never,
-    myAccess: { hiddenCostFields } as never,
+    user: { id: "u1", username: "user", role },
+    myAccess: { hiddenCostFields },
     factoryDefaultPage: "/factory",
   });
   const paths: string[] = [];

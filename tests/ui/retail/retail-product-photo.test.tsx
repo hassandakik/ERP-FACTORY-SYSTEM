@@ -27,7 +27,7 @@ function stubCanvas(blob: Blob | null = new Blob(["jpeg"], { type: "image/jpeg" 
   const drawImage = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     drawImage,
-  } as unknown as CanvasRenderingContext2D);
+  } as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, done) {
     done(blob);
   });

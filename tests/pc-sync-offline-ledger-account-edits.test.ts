@@ -15,7 +15,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import {
   phase9LedgerAccountUpdateEnvelope,
   type Phase9LedgerAccountChanges,
@@ -193,7 +193,7 @@ describe("PC offline ledger account edits: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const run = (after: schema.LedgerAccount) =>
-        pcDb.transaction((t) => capturePcLedgerAccountUpdateTx(t as DbTransaction, before, after, actor));
+        pcDb.transaction((t) => capturePcLedgerAccountUpdateTx(t, before, after, actor));
       await run({ ...before, name: "Fuel and oil", openingBalance: "12.5", openingBalanceSide: "Dr" });
       await run({ ...before });
       const { rows } = await local.query("SELECT kind, local_ref, envelope FROM pc_local.outbox");

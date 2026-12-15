@@ -364,7 +364,7 @@ describe("Phase 19 intercompany flows", () => {
       id: containerId,
       companyId: fixture.ctx.companyId,
       grandTotal: "1000.00",
-    } as unknown as typeof schema.containers.$inferSelect;
+    } as typeof schema.containers.$inferSelect;
     const purchaseOrders = [
       {
         supplierId: null,
@@ -376,7 +376,7 @@ describe("Phase 19 intercompany flows", () => {
         documentCharges: "0",
         discount: "0",
       },
-    ] as unknown as Array<typeof schema.purchaseOrders.$inferSelect>;
+    ] as Array<typeof schema.purchaseOrders.$inferSelect>;
     const input: ContainerOffloadLifecycleInput = {
       companyId: fixture.ctx.companyId,
       containerId,
@@ -475,7 +475,7 @@ describe("Phase 19 intercompany flows", () => {
       id: containerId,
       companyId: fixture.plainCompanyId,
       grandTotal: "300.00",
-    } as unknown as typeof schema.containers.$inferSelect;
+    } as typeof schema.containers.$inferSelect;
     const input: ContainerOffloadLifecycleInput = {
       companyId: fixture.plainCompanyId,
       containerId,

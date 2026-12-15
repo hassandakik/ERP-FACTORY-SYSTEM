@@ -16,6 +16,7 @@ import {
   requireInputs,
   validateAllocations,
   type ConfirmSharedChargeInput,
+  type SharedChargeEntry,
 } from "../server/services/intercompany/previewSharedChargeAllocation";
 
 const world = <T>(work: (w: IntercompanyTradeWorld) => Promise<T>) =>
@@ -66,16 +67,18 @@ describe("previewSharedChargeAllocation", () => {
   it("refuses malformed trade lists and amounts", () =>
     world(async (w) => {
       const a = await w.trade("A");
-      const bad: Array<{ tradeIds: number[]; amount: string }> = [
+      // Request bodies as a client sent them; the last one's trade list is not a list.
+      const bad: Array<Record<string, unknown>> = [
         { tradeIds: [], amount: "10" },
         { tradeIds: [a.tradeId, a.tradeId], amount: "10" },
         { tradeIds: Array.from({ length: 101 }, (_, i) => i + 1), amount: "10" },
         { tradeIds: [a.tradeId], amount: "10.001" },
-        { tradeIds: "x" as number[], amount: "10" },
+        { tradeIds: "x", amount: "10" },
       ];
       for (const input of bad) {
+        const body = { sourceCompanyId: w.sourceCompanyId, ...input } as Parameters<typeof previewSharedChargeAllocation>[0];
         await expect(
-          previewSharedChargeAllocation({ sourceCompanyId: w.sourceCompanyId, ...input }, w.identity())
+          previewSharedChargeAllocation(body, w.identity())
         ).rejects.toMatchObject({ code: "IC_CHARGE_INPUT", status: 422 });
       }
       await expect(
@@ -125,7 +128,8 @@ describe("shared charge input validation", () => {
 
   it("accepts a valid invoice and refuses each invalid field", () => {
     expect(assertInvoiceInput(base).toFixed(2)).toBe("100.00");
-    const invalid: Array<Partial<ConfirmSharedChargeInput>> = [
+    // Field values as a client could send them, including a charge type outside the list.
+    const invalid: Array<Record<string, unknown>> = [
       { sourceCompanyId: 0 },
       { invoiceKey: "x" },
       { chargeType: "duty" },
@@ -135,7 +139,7 @@ describe("shared charge input validation", () => {
       { faceAmount: "1.234" },
     ];
     for (const patch of invalid) {
-      expect(() => assertInvoiceInput({ ...base, ...patch })).toThrowError(
+      expect(() => assertInvoiceInput({ ...base, ...patch } as ConfirmSharedChargeInput)).toThrowError(
         expect.objectContaining({ code: "IC_CHARGE_INVALID" })
       );
     }
@@ -161,9 +165,10 @@ describe("shared charge input validation", () => {
       "10.00",
       "20.00",
     ]);
-    const code = (list: unknown) => {
+    // `null` stands for a body without an allocation list.
+    const code = (list: SharedChargeEntry[] | null) => {
       try {
-        validateAllocations(list, face);
+        validateAllocations(list as SharedChargeEntry[], face);
         return "ok";
       } catch (error) {
         return (error as { code: string }).code;

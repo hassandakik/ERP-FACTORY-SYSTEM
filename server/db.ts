@@ -240,16 +240,7 @@ export type Database = typeof db;
  * driver automatically. Route and service helpers that take a transaction
  * should use this instead of `any`.
  */
-type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/**
- * The query surface of a transaction: everything a `db.transaction` callback
- * handle offers except `rollback` and `setTransaction`, which no helper uses.
- * Keeping the type structural (it drops drizzle's protected class members)
- * lets the offline apply handlers pass the drizzle handle they build on a
- * pg client that is already inside a transaction, without a cast.
- */
-export type DbTransaction = Omit<DrizzleTransaction, "rollback" | "setTransaction">;
+export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Either handle, for helpers that run the same statements inside or outside a

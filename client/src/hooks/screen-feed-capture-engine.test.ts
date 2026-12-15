@@ -20,8 +20,22 @@ function securityError(): DOMException {
   return new DOMException("Tainted canvases may not be exported.", "SecurityError");
 }
 
+/** The 2D context members the capture engine uses. */
+type StubContext2D = Pick<
+  CanvasRenderingContext2D,
+  | "canvas"
+  | "fillStyle"
+  | "font"
+  | "imageSmoothingEnabled"
+  | "imageSmoothingQuality"
+  | "clearRect"
+  | "fillRect"
+  | "fillText"
+  | "drawImage"
+> & { getImageData: (sx: number, sy: number, sw: number, sh: number) => Pick<ImageData, "data"> };
+
 function stubContext(owner: HTMLCanvasElement): CanvasRenderingContext2D {
-  return {
+  const context: StubContext2D = {
     canvas: owner,
     fillStyle: "",
     font: "",
@@ -37,13 +51,14 @@ function stubContext(owner: HTMLCanvasElement): CanvasRenderingContext2D {
       if (taintedCanvases.has(owner)) throw securityError();
       return { data: new Uint8ClampedArray(32 * 18 * 4) };
     },
-  } as CanvasRenderingContext2D;
+  };
+  return context as CanvasRenderingContext2D;
 }
 
 function installCanvasStubs(): void {
-  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     return stubContext(this);
-  } as HTMLCanvasElement["getContext"];
+  });
 
   HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, callback, type) {
     if (taintedCanvases.has(this)) throw securityError();

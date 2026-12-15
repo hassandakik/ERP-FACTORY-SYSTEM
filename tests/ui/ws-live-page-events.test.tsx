@@ -14,7 +14,7 @@ function wrapper(client: QueryClient) {
 }
 
 function queryWithKey(key: string): Query {
-  return { queryKey: [key] } as unknown as Query;
+  return { queryKey: [key] } as Query;
 }
 
 describe("Wave 2 live-page websocket events", () => {
@@ -42,7 +42,7 @@ describe("Wave 2 live-page websocket events", () => {
     visibility = "visible";
     resetWsInvalidationManagerForTests();
     vi.useFakeTimers();
-    vi.stubGlobal("WebSocket", FakeSocket as unknown as typeof WebSocket);
+    vi.stubGlobal("WebSocket", FakeSocket as typeof WebSocket);
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
   });

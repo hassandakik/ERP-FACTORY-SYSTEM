@@ -695,7 +695,7 @@ describe("retired auto-apply-fx", () => {
     const routes: Array<{ path: string; handlers: Array<(...args: unknown[]) => unknown> }> = [];
     registerRawStockAutoApplyFxRoutes({
       post: (path: string, ...handlers: Array<(...args: unknown[]) => unknown>) => routes.push({ path, handlers }),
-    } as unknown as Parameters<typeof registerRawStockAutoApplyFxRoutes>[0]);
+    } as Parameters<typeof registerRawStockAutoApplyFxRoutes>[0]);
     expect(routes.map((route) => route.path)).toEqual(["/api/factory/raw-stock/recalc/auto-apply-fx"]);
     const handler = routes[0].handlers[routes[0].handlers.length - 1];
     const sent: { status?: number; body?: Record<string, unknown> } = {};

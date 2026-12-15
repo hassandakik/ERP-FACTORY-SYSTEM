@@ -3,7 +3,7 @@
  * workers with production positions, and helpers that drive the real scan box.
  */
 import { screen } from "@testing-library/react";
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import BaleStockEntry from "@/pages/factory/bale-stock-entry/BaleStockEntry";
 import { renderPage, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
@@ -87,14 +87,14 @@ export const cartRows = () => screen.queryAllByTestId(/^row-cart-\d+$/).map((row
 
 export interface PrintWindow {
   closed: boolean;
-  close: ReturnType<typeof vi.fn>;
-  focus: ReturnType<typeof vi.fn>;
-  print: ReturnType<typeof vi.fn>;
+  close: Mock<() => void>;
+  focus: Mock<() => void>;
+  print: Mock<() => void>;
   document: {
     images: HTMLImageElement[];
-    open: ReturnType<typeof vi.fn>;
-    write: ReturnType<typeof vi.fn>;
-    close: ReturnType<typeof vi.fn>;
+    open: Mock<() => void>;
+    write: Mock<(...markup: string[]) => void>;
+    close: Mock<() => void>;
   };
 }
 
@@ -107,12 +107,34 @@ export function stubPrintWindows(): { windows: PrintWindow[]; open: ReturnType<t
       close: vi.fn(() => {
         win.closed = true;
       }),
-      focus: vi.fn(),
-      print: vi.fn(),
-      document: { images: [], open: vi.fn(), write: vi.fn(), close: vi.fn() },
+      focus: vi.fn<() => void>(),
+      print: vi.fn<() => void>(),
+      document: {
+        images: [],
+        open: vi.fn<() => void>(),
+        write: vi.fn<(...markup: string[]) => void>(),
+        close: vi.fn<() => void>(),
+      },
     };
     windows.push(win);
-    return win as unknown as Window;
+    // What the print code uses of a window, forwarding to the recorded fake.
+    const view = {
+      get closed() {
+        return win.closed;
+      },
+      close: () => win.close(),
+      focus: () => win.focus(),
+      print: () => win.print(),
+      document: {
+        get images(): ArrayLike<HTMLImageElement> {
+          return win.document.images;
+        },
+        open: () => win.document.open(),
+        write: (...markup: string[]) => win.document.write(...markup),
+        close: () => win.document.close(),
+      },
+    };
+    return view as Window;
   });
   return { windows, open };
 }

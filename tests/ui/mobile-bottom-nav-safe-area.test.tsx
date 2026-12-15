@@ -14,14 +14,14 @@ import { CompanyContext } from "@/contexts/CompanyContext";
 import { installFakeApi } from "./fakeApi";
 import { renderWithProviders } from "./helpers";
 
-const company = {
-  selectedCompany: { id: 7, name: "Safe Area Co", baseCurrency: "USD" },
+const company: React.ContextType<typeof CompanyContext> = {
+  selectedCompany: { id: 7, code: "SAC", name: "Safe Area Co", active: true, companyType: "erp" },
   companies: [],
   isLoading: false,
   isCheckingCompanySession: false,
   error: null,
   selectCompany: async () => true,
-} as unknown as React.ContextType<typeof CompanyContext>;
+};
 
 const user = { id: "u1", username: "rania", role: "Admin" };
 
@@ -36,8 +36,8 @@ function renderNav(nav: React.ReactElement) {
 
 describe("phone bottom navigation and the safe area", () => {
   it.each([
-    ["ERP", <ErpMobileBottomNav user={user as never} onMore={vi.fn()} />],
-    ["Properties", <PropertiesMobileBottomNav user={user as never} onMore={vi.fn()} />],
+    ["ERP", <ErpMobileBottomNav user={user} onMore={vi.fn()} />],
+    ["Properties", <PropertiesMobileBottomNav user={user} onMore={vi.fn()} />],
   ])("the %s bottom bar does not pad the bottom inset again", (_name, element) => {
     const { container } = renderNav(element);
     const nav = container.querySelector("nav");

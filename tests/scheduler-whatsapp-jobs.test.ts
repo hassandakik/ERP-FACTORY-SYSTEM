@@ -192,7 +192,8 @@ describe("overdue customer reminder", () => {
 });
 
 describe("daily export WhatsApp send", () => {
-  const zip = { kind: "buffer" };
+  // An opaque on-disk ZIP; its size comes from the mocked getExportAttachmentSize.
+  const zip = { filePath: "DailyExport_2026-10-21.zip", sizeBytes: 0 };
   const companies = [{ id: 1, name: "Acme" }];
 
   beforeEach(() => {

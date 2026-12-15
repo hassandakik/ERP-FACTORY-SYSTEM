@@ -53,7 +53,7 @@ function mount(screenElement: React.ReactElement, routes: (api: ReturnType<typeo
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <ApplicationLanguageProvider>
-            <CompanyContext.Provider value={value as never}>
+            <CompanyContext.Provider value={value}>
               <AppModeProvider mode="factory">
                 <DateFormatProvider>
                   <CurrencyProvider>

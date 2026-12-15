@@ -1,9 +1,49 @@
+import type { IncomingHttpHeaders } from "node:http";
 import { describe, expect, it, vi } from "vitest";
 import type { NextFunction, Request, Response } from "express";
 import { createReadMicrocacheMiddleware } from "./readMicrocache";
-import { standIn } from "../../../tests/helpers/typed-route-capture-g4";
 
-function makeRequest(overrides: Record<string, unknown> = {}) {
+/** The request members the microcache reads; the session keeps the numeric user id these fixtures use. */
+interface FakeRequest {
+  method: string;
+  path: string;
+  originalUrl: string;
+  headers: IncomingHttpHeaders;
+  query: Request["query"];
+  body?: unknown;
+  session: {
+    userId?: string | number;
+    currentCompanyId?: number | null;
+    factoryCompanyId?: number | null;
+    currentRole?: string;
+    currentLocationId?: number | null;
+    currentPOSStation?: number | null;
+  };
+}
+
+/** The response members the microcache touches, plus what was sent through them. */
+interface FakeResponse {
+  statusCode: number;
+  sentBody?: unknown;
+  jsonBody?: unknown;
+  ended?: boolean;
+  headers?: Record<string, string>;
+  status(code: number): FakeResponse;
+  type(contentType: string): FakeResponse;
+  setHeader(name: string, value: string): FakeResponse;
+  send(body: unknown): FakeResponse;
+  json(body: unknown): FakeResponse;
+  end(): FakeResponse;
+}
+
+interface RecordedResponse extends FakeResponse {
+  sentBody: unknown;
+  jsonBody: unknown;
+  ended: boolean;
+  headers: Record<string, string>;
+}
+
+function makeRequest(overrides: Partial<FakeRequest> = {}): FakeRequest {
   return {
     method: "GET",
     path: "/api/accounts/all",
@@ -23,13 +63,13 @@ function makeRequest(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeResponse(statusCode = 200) {
+function makeResponse(statusCode = 200): RecordedResponse {
   return {
     statusCode,
-    sentBody: undefined as unknown,
-    jsonBody: undefined as unknown,
+    sentBody: undefined,
+    jsonBody: undefined,
     ended: false,
-    headers: {} as Record<string, string>,
+    headers: {},
     status(code: number) {
       this.statusCode = code;
       return this;
@@ -56,9 +96,6 @@ function makeResponse(statusCode = 200) {
   };
 }
 
-type FakeRequest = ReturnType<typeof makeRequest>;
-type FakeResponse = ReturnType<typeof makeResponse>;
-
 /** Runs the middleware with the fakes standing in for express's request and response. */
 function invoke(
   middleware: ReturnType<typeof createReadMicrocacheMiddleware>,
@@ -66,7 +103,7 @@ function invoke(
   response: FakeResponse,
   next: NextFunction
 ) {
-  return middleware(standIn<Request>(request), standIn<Response>(response), next);
+  return middleware(request as Request, response as Response, next);
 }
 
 describe("read microcache edge cases", () => {

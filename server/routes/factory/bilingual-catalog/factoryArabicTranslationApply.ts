@@ -157,7 +157,7 @@ export async function applyArabicTranslationImport(tx: DbTransaction, input: Ara
     companyId,
     buffer,
     mode,
-    executor: tx as unknown as Pick<typeof db, "select">,
+    executor: tx,
   });
 
   assertPreviewApplicable(preview, suppliedPreviewToken);

@@ -14,7 +14,7 @@ describe("Retail inventory list", () => {
   it("sends Product column rules to the server before paging and clears hidden selections", async () => {
     const page = openInventory({
       products: (query) => {
-        if (query.get("headerField")) return { values: ["Other / No Brand", "Zara"], nextOffset: null } as never;
+        if (query.get("headerField")) return { values: ["Other / No Brand", "Zara"], nextOffset: null };
         return query.get("headerFilters")
           ? catalogPage([JACKET], { total: 61, totalPages: 2 })
           : catalogPage([JACKET, TEE]);

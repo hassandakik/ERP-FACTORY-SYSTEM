@@ -6,7 +6,6 @@ declare global {
   }
 }
 
-
 const MANUAL_REFRESH_WINDOW_MS = 500;
 let manualRefreshUntil = 0;
 

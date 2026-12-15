@@ -84,9 +84,8 @@ vi.mock("../server/lib/logger", () => ({
 
 import { propertiesPurchasingEnrollments } from "@shared/schema";
 import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
-import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
-
-type Handler = (req: unknown, res: ResDouble) => Promise<unknown> | unknown;
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface ResDouble {
   statusCode?: number;
@@ -112,12 +111,10 @@ function queueQueries(...results: unknown[]) {
 }
 
 function captureConfirmHandler() {
-  const routes = new Map<string, Handler>();
-  const app = createRouteCaptureApp((method, path, handlers) => {
-    if (method === "post") routes.set(path, handlers.at(-1) as Handler);
-  });
-  registerChatbotPoImportRoutes(app);
-  return routes.get("/api/chatbot/confirm-po-import")!;
+  const handler = routeHandler(appWithRoutes(registerChatbotPoImportRoutes), "POST /api/chatbot/confirm-po-import");
+  return async (req: RequestDouble, res: ResDouble) => {
+    await handler(req as Request, res as Response, vi.fn());
+  };
 }
 
 function responseHarness() {
@@ -133,7 +130,10 @@ function responseHarness() {
   return res;
 }
 
-function confirmRequest(bodyOverrides: Record<string, unknown> = {}, requestOverrides: Record<string, unknown> = {}) {
+function confirmRequest(
+  bodyOverrides: Record<string, unknown> = {},
+  requestOverrides: RequestDouble = {}
+): RequestDouble {
   return {
     session: { currentCompanyId: 7 },
     body: {

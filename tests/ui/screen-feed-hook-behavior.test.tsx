@@ -84,7 +84,7 @@ beforeEach(() => {
   harness.capture.mockReset().mockResolvedValue(ok());
   harness.tabId = "tab-1";
   fetchMock.mockReset().mockResolvedValue(new Response(JSON.stringify({ watched: false }), { status: 200 }));
-  globalThis.fetch = fetchMock as unknown as typeof fetch;
+  globalThis.fetch = fetchMock as typeof fetch;
   visibility = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
   window.history.replaceState({}, "", "/sales");

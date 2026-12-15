@@ -22,8 +22,8 @@ export const retailInventoryOpeningVoucherNumber = (companyId: number) => `RETAI
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function rows<T extends Record<string, unknown>>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute<T>(query)).rows;
+export async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await executor.execute(query)).rows as T[];
 }
 
 // ---------------------------------------------------------------------------

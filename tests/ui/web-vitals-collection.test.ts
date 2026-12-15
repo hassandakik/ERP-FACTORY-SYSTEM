@@ -19,7 +19,7 @@ function fakeEnvironment(random: number) {
       listeners.set(type, onEntries as (entries: never[]) => void);
       return true;
     },
-    navigationEntry: () => ({ responseStart: 420, activationStart: 20, type: "navigate" }) as never,
+    navigationEntry: () => ({ responseStart: 420, activationStart: 20, type: "navigate" }),
     onPageHidden: (report) => {
       hidden = report;
     },

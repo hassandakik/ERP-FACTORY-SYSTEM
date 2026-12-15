@@ -58,9 +58,10 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
             : centerExport;
   if (items.length > 5000) throw new ReportError(413, "Narrow your dates or center for exports above 5,000 rows");
   const name = "cost-centers-" + view + "-" + filters.from + "-" + filters.to;
-  const rowData = (items as unknown as Array<Record<string, unknown>>).map((item) =>
-    cols.map((col) => String(item[col] ?? ""))
-  );
+  const rowData = items.map((item: object) => {
+    const values = new Map<string, unknown>(Object.entries(item));
+    return cols.map((col) => String(values.get(col) ?? ""));
+  });
   const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+(?:\.\d+)?$/.test(v) ? "'" + v : v);
   if (format === "csv") {
     const escape = (v: string) => '"' + safe(v).replace(/"/g, '""') + '"';

@@ -18,7 +18,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import {
   phase9LedgerAccountCreateEnvelope,
   type Phase9LedgerAccountFields,
@@ -250,8 +250,7 @@ describe("PC offline ledger accounts: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
     const create = (input: Record<string, unknown>) =>
-      pcDb.transaction(async (t) => {
-        const tx = t as DbTransaction;
+      pcDb.transaction(async (tx) => {
         const row = await createLedgerAccountTx(
           tx,
           { companyId: 7, accountType: "Expense", ...input },

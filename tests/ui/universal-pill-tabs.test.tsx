@@ -15,7 +15,7 @@ import { PillTabButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/compo
 let rectsSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   rectsSpy = vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function (this: HTMLElement) {
-    return (this.closest("[hidden]") ? [] : [{}]) as unknown as DOMRectList;
+    return (this.closest("[hidden]") ? [] : [{}]) as DOMRectList;
   });
 });
 
@@ -249,8 +249,8 @@ describe("shared pill tabs", () => {
     } finally {
       rects.mockRestore();
       Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
     }
   });
 });

@@ -163,7 +163,6 @@ describe("proformaCapacityArticles", () => {
   });
 });
 
-
 describe("applyCurrentOrderBalesToCapacity", () => {
   it("updates loading-local progress without a capacity refetch", () => {
     const before = snapshot({

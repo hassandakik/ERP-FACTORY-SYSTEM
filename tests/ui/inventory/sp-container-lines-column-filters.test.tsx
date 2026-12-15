@@ -18,7 +18,7 @@ const spc = {
   id: 21,
   invoiceNumber: "IN-55",
   lines: [line(1, "Cotton", "5"), line(2, "Wool", "12"), line(3, "Linen", "20")],
-} as unknown as SpContainerDetail;
+} as SpContainerDetail;
 
 it("filters lines by quantity and keeps the invoice total", async () => {
   const page = renderPage(<SpContainerDetailItemsTable spc={spc} baseCostAfterDiscount={370} discountFactor={1} />, {

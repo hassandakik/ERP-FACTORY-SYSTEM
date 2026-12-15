@@ -45,6 +45,7 @@ import { CompanyContext } from "@/contexts/CompanyContext";
 import { LocationContext, type Location } from "@/contexts/LocationContext";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
 import { AppModeProvider } from "@/contexts/AppModeContext";
+import type { AppMode } from "@/lib/factoryApiHelpers";
 import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -70,7 +71,7 @@ export interface RenderPageOptions extends HarnessSessionOptions {
   /** Route pattern to mount the screen under, for `useParams`. Default: any path. */
   path?: string;
   /** "factory" mounts under the Factory shell's mode. Default "erp". */
-  appMode?: "erp" | "factory";
+  appMode?: AppMode;
   /** Register the screen's API responses (and errors) before it mounts. */
   api?: (api: FakeApi) => void;
   /** Accessibility scan settings; the scan always runs. */

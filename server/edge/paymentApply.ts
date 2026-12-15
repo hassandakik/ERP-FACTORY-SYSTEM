@@ -73,7 +73,7 @@ async function authorize(client: Queryable, event: Phase9PaymentEvent): Promise<
 
 async function apply(client: Queryable, event: Phase9PaymentEvent): Promise<Phase9PaymentApplyResult> {
   const v = event.payload.voucher;
-  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
+  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
   try {
     const posted = await postPaymentReceiptVoucherTx(tx, {
       companyId: event.companyId,

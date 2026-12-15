@@ -59,7 +59,7 @@ beforeEach(() => {
   harness.authLost.mockReset();
   harness.location = "/sales";
   FakeEventSource.instances = [];
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
+  globalThis.EventSource = FakeEventSource as typeof EventSource;
   sessionStorage.clear();
 });
 afterEach(() => {
@@ -237,7 +237,7 @@ describe("useRemoteControlSession", () => {
       constructor() {
         throw new Error("unsupported");
       }
-    } as unknown as typeof EventSource;
+    } as typeof EventSource;
     harness.apiRequest.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(answer({ session: session() }));
     vi.useFakeTimers();
     const { result } = renderHook(() => useRemoteControlSession());

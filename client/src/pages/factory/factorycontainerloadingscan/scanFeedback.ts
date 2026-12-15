@@ -15,7 +15,6 @@ declare global {
   }
 }
 
-
 function createAudioContext(): AudioContext | null {
   try {
     const W = window.webkitAudioContext;

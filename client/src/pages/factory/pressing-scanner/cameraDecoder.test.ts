@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 const zxingBrowser = vi.hoisted(() => ({
   decodeFromCanvas: vi.fn(),
@@ -35,15 +35,16 @@ function fakeVideo(width = 640, height = 480): HTMLVideoElement {
   Object.defineProperty(video, "videoHeight", { value: height });
   return video;
 }
-let drawImage: ReturnType<typeof vi.fn>;
+let drawImage: Mock<(...args: unknown[]) => void>;
 beforeEach(() => {
   zxingBrowser.decodeFromCanvas.mockReset();
   zxingBrowser.constructed.mockReset();
-  drawImage = vi.fn();
+  drawImage = vi.fn<(...args: unknown[]) => void>();
   // jsdom has no canvas implementation; model the 2D context the decoder needs.
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => ({ drawImage }) as CanvasRenderingContext2D
-  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+    const context: Pick<CanvasRenderingContext2D, "drawImage"> = { drawImage };
+    return context as CanvasRenderingContext2D;
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -115,7 +115,7 @@ describe("full company workbook export behavior", () => {
       ])
     );
 
-    const calls = harness.poolQuery.mock.calls as unknown as Array<[string, unknown[] | undefined]>;
+    const calls = harness.poolQuery.mock.calls as Array<[string, unknown[] | undefined]>;
     const sql = calls.map(([query]) => String(query));
     expect(sql.some((query) => query.includes("company_id = 4"))).toBe(true);
     // The date range is bound, never spliced into the SQL text.

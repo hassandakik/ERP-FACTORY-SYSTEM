@@ -78,7 +78,7 @@ const lastPath = (memory: ReturnType<typeof memoryLocation>) => memory.history.a
 describe("retired Properties trading URLs", () => {
   const asProperties = (role: string) => {
     companyState.current = { selectedCompany: { id: 9, companyType: "properties", role } };
-    return <PropertiesRoutes user={{ role } as never} />;
+    return <PropertiesRoutes user={{ role }} />;
   };
 
   it("redirect a trading user to the container, keeping a verified physical id", async () => {

@@ -5,10 +5,10 @@ import {
   type ConvergenceReconciliationAdapter,
 } from "../server/services/accounting/convergence/convergenceReconciliation";
 import type { CompanyScopedReadTransaction } from "../server/services/security/transactionCompanyScope";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 function txStub(): CompanyScopedReadTransaction {
-  return stubAs<CompanyScopedReadTransaction>({ execute: vi.fn().mockResolvedValue(undefined) });
+  // The reconciliation itself only runs the scope statement; reads belong to the adapters.
+  return { execute: vi.fn().mockResolvedValue(undefined), select: vi.fn() };
 }
 
 function adapter(input?: Partial<ConvergenceReconciliationAdapter>): ConvergenceReconciliationAdapter {

@@ -17,6 +17,7 @@
 import React from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Container } from "@shared/schema";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState, stubSeededFetch } from "./pageMocks";
 
@@ -92,7 +93,7 @@ describe("Factory floor on phones", () => {
     };
     renderWithProviders(
       <RawStockTable
-        rawStock={[row] as never}
+        rawStock={[row]}
         onAdjust={vi.fn()}
         onDeduct={vi.fn()}
         onAddToBatch={vi.fn()}
@@ -147,7 +148,7 @@ describe("ERP operations on phones", () => {
     ["SalesToolsHub", () => import("@/pages/sales-tools-hub/SalesToolsHub")],
     ["PartiesHub", () => import("@/pages/parties-hub/PartiesHub")],
   ])("%s uses the shared responsive tab bar", async (name, load) => {
-    await mountPage(load as never, name);
+    await mountPage(load, name);
     // Tabs that do not fit fold into the shared "More" menu instead of a scrolling row (#3769).
     const row = document.querySelector('.ui-tabs-list[data-responsive-tabs="true"]');
     expect(row, name).toBeTruthy();
@@ -166,7 +167,7 @@ describe("ERP operations on phones", () => {
       status: "OTW",
       totalAmount: "100",
       invoiceDate: "2026-11-01",
-    };
+    } as Container;
     renderWithProviders(
       <>
         <ContainerFilters
@@ -181,8 +182,8 @@ describe("ERP operations on phones", () => {
           onClearFilters={vi.fn()}
         />
         <ActiveContainersTable
-          containers={[container] as never}
-          allContainers={[container] as never}
+          containers={[container]}
+          allContainers={[container]}
           hideContainerCosts={false}
           formatDisplayDate={String}
           formatAmount={String}
@@ -221,7 +222,7 @@ describe("ERP operations on phones", () => {
     ["StockQuery", () => import("@/pages/StockQuery")],
     ["OptionalVouchers", () => import("@/pages/optional-vouchers/OptionalVouchers")],
   ])("%s keeps its phone view on landscape phones", async (name, load) => {
-    await mountPage(load as never, name);
+    await mountPage(load, name);
     expectSomeElement("md:hidden phone-land:block");
     expectSomeElement("hidden md:block phone-land:hidden");
   });

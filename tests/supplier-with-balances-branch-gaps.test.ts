@@ -1,6 +1,6 @@
-import type { Express, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { withResponseExtras } from "./helpers/typed-http-g3";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   dbSelect: vi.fn(),
@@ -54,8 +54,6 @@ vi.mock("../server/lib/logger", () => ({
 
 import { registerSupplierWithBalancesRoutes } from "../server/routes/factory/suppliers/balance/with-balances";
 
-type Handler = (req: Request, res: Response) => Promise<unknown> | unknown;
-
 interface QueryChain extends PromiseLike<unknown> {
   from: () => QueryChain;
   where: () => QueryChain;
@@ -94,7 +92,7 @@ function queryFor(value: unknown) {
     limit: vi.fn(() => query),
     then: <TResult1 = unknown, TResult2 = never>(
       resolve?: ((value: unknown) => TResult1 | PromiseLike<TResult1>) | null,
-      reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+      reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
     ) => Promise.resolve(value).then(resolve, reject),
   };
   return query;
@@ -105,24 +103,22 @@ function queueQueries(...results: unknown[]) {
 }
 
 function captureHandler() {
-  let handler: Handler | undefined;
-  const app: Partial<Express> = {};
-  Object.assign(app, {
-    get: vi.fn((path: string, ...handlers: Handler[]) => {
-      if (path === "/api/factory/suppliers/with-balances") handler = handlers.at(-1);
-    }),
-  });
-  registerSupplierWithBalancesRoutes(app as Express);
-  const registered = handler!;
-  return (req: Record<string, unknown>, res: Response) => {
-    const request: Partial<Request> = Object.assign({}, req);
-    return registered(request as Request, res);
-  };
+  const registered = routeHandler(
+    appWithRoutes(registerSupplierWithBalancesRoutes),
+    "GET /api/factory/suppliers/with-balances"
+  );
+  return (req: RequestDouble, res: ResponseHarness) => registered(req as Request, res as Response, vi.fn());
+}
+
+interface ResponseHarness {
+  statusCode?: number;
+  body?: unknown;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
 }
 
 function responseHarness() {
-  const res = withResponseExtras({}, { body: undefined as unknown });
-  Object.assign(res, {
+  const res: ResponseHarness = {
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -131,11 +127,11 @@ function responseHarness() {
       res.body = body;
       return res;
     }),
-  });
+  };
   return res;
 }
 
-function rowsOf(res: { body: unknown }) {
+function rowsOf(res: { body?: unknown }) {
   return res.body as SupplierBalanceRow[];
 }
 

@@ -150,9 +150,8 @@ vi.mock("../server/services/accounting/voucher-retirement/voucherRetirement", ()
 
 import { applyPostOffloadChargeMutation } from "../server/services/factory/post-offload-charge/apply";
 import type { DbTransaction } from "../server/db";
-import { stubAs } from "./helpers/typed-stub-g1";
 
-const dbTx = stubAs<DbTransaction>(harness.tx);
+const dbTx = harness.tx as DbTransaction;
 
 const container = {
   id: 9,

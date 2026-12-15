@@ -5,7 +5,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { useMutation } from "@tanstack/react-query";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
-import type { Location, PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
+import type { PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
 import {
   announceClosedPeriodCorrection,
@@ -84,8 +84,8 @@ export function usePosSaleSubmission({
       });
 
       const waGroupId =
-        (activeLocation as unknown as (Location | null) & { whatsappGroupChatId: unknown })?.whatsappGroupChatId ||
-        (data.location as unknown as { whatsappGroupChatId: unknown })?.whatsappGroupChatId;
+        activeLocation?.whatsappGroupChatId ||
+        (data.location && "whatsappGroupChatId" in data.location ? data.location.whatsappGroupChatId : undefined);
       onSaved({
         sale: data as InvoiceSale,
         isNew: !editVoucherId,

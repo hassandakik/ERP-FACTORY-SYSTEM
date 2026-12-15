@@ -28,7 +28,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
   readFactoryEdgeConfiguration: () => edge.config,
 }));
 
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { hashEvidence } from "../server/edge/edgeSyncStageProtocol.mjs";
 import { phase9OverridableConflicts, validatePhase9Event } from "../server/edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../server/edge/cloudEventStore.mjs";
@@ -72,7 +72,7 @@ async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promi
   });
 }
 
-const txOf = (client: PoolClient) => drizzle(client, { schema }) as DbTransaction;
+const txOf = (client: PoolClient) => drizzle(client, { schema });
 
 function wrap(payload: { kind: string; requestId: string; localVoucherId: number }) {
   seq += 1;

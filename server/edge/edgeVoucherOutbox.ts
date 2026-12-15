@@ -4,8 +4,7 @@
  * source durable; it does NOT authorize applying it against the cloud ledger.
  */
 import { createHash } from "node:crypto";
-import { sql } from "drizzle-orm";
-import type { DbTransaction } from "../db";
+import { sql, type SQL } from "drizzle-orm";
 import { readFactoryEdgeConfiguration } from "./edgeRuntimePolicy.mjs";
 import { EdgeRefusal } from "./edgeRefusal";
 import { resultRows } from "../lib/queryResult";
@@ -44,7 +43,7 @@ export interface EdgeVoucherEvidence {
  * the LAN database here so a non-compliant voucher rolls back now instead of
  * blocking the cloud replay later; the cloud re-checks at apply.
  */
-async function assertCashBoxVoucherTx(tx: DbTransaction, evidence: EdgeVoucherEvidence): Promise<void> {
+async function assertCashBoxVoucherTx(tx: EdgeOutboxSqlExecutor, evidence: EdgeVoucherEvidence): Promise<void> {
   const voucherType = String((evidence.voucher as { voucherType?: unknown } | null)?.voucherType ?? "");
   if (!PHASE8_CASH_BOX_VOUCHER_TYPES.includes(voucherType as "Payment" | "Receipt")) return;
   const entries = evidence.entries as Array<{ ledgerAccountId: number; debitAmount?: unknown; creditAmount?: unknown }>;
@@ -68,7 +67,12 @@ async function assertCashBoxVoucherTx(tx: DbTransaction, evidence: EdgeVoucherEv
   }
 }
 
-export async function captureEdgeVoucherTx(tx: DbTransaction, evidence: EdgeVoucherEvidence): Promise<void> {
+/** What the outbox writer needs from the caller's transaction: running SQL. A `DbTransaction` is one. */
+export interface EdgeOutboxSqlExecutor {
+  execute(query: SQL): PromiseLike<unknown>;
+}
+
+export async function captureEdgeVoucherTx(tx: EdgeOutboxSqlExecutor, evidence: EdgeVoucherEvidence): Promise<void> {
   const config = readFactoryEdgeConfiguration();
   if (config.mode !== "lan" || !config.primary) return;
   if (

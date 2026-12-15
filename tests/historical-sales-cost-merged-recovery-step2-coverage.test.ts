@@ -99,7 +99,7 @@ interface Hrr1Input {
 function run(input: Hrr1Input) {
   const [qty, rate, value] = input.opening ?? ["0", "0", "0"];
   const hrr1 = {
-    done: false,
+    done: false as const,
     merge: { kept_opening_rate: "2" },
     mergeAtMs: MERGE_AT,
     sourceOpeningQty: st(qty, rate, value).quantity,

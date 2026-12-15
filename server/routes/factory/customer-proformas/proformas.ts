@@ -94,7 +94,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       const rawProformaRes = await db.execute(
         sql`SELECT * FROM customer_proformas WHERE id = ${id} AND company_id = ${companyId} AND deleted_at IS NULL LIMIT 1`
       );
-      const rawProformaRows = rawProformaRes.rows ?? (rawProformaRes as unknown as unknown[]);
+      const rawProformaRows = resultRows(rawProformaRes);
       if (!rawProformaRows.length) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
       const pr = rawProformaRows[0];
       const proforma = {

@@ -5,11 +5,12 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import { respond } from "../pageHarness";
 import type { RenderPageOptions } from "../pageHarness";
 import { APPLE, COAT, openLocationInventory, PEAR, SHOP, stockRow } from "./locationInventoryPage";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
+const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/operationalExcelExport", () => excel);
 
 const SHOP_APPLE = stockRow({
@@ -128,9 +129,7 @@ describe("Location Inventory – all stock", () => {
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
 
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalledTimes(1));
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls[0] as unknown as [
-      { filters: unknown; sheets: Array<{ columns: Array<{ header: string }>; rows: unknown[]; footer: unknown }> },
-    ];
+    const [workbook] = excel.exportOperationalWorkbook.mock.calls[0];
     const [sheet] = workbook.sheets;
     expect(sheet.columns.map((column) => column.header)).toEqual([
       "Item Name",

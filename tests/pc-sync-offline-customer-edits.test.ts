@@ -18,7 +18,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
 import {
   phase9CustomerUpdateEnvelope,
@@ -247,13 +247,13 @@ describe("PC offline customer edits: on the PC", () => {
     const actor = { userId: "pc-user", username: "pc.clerk" };
     // A customer the PC copied from the cloud (a cloud id).
     const customer = await pcDb.transaction((tx) =>
-      createCustomerTx(tx as DbTransaction, 7, { legalName: "Copied Customer", phone: "0977 1" }, actor)
+      createCustomerTx(tx, 7, { legalName: "Copied Customer", phone: "0977 1" }, actor)
     );
     await local.query("DELETE FROM pc_local.outbox");
     const edit = (patch: Record<string, unknown>) =>
       pcDb.transaction(async (tx) => {
-        const { before, row } = await updateCustomerTx(tx as DbTransaction, customer.id, 7, patch, actor);
-        await capturePcCustomerUpdateTx(tx as DbTransaction, before, row, patch, actor);
+        const { before, row } = await updateCustomerTx(tx, customer.id, 7, patch, actor);
+        await capturePcCustomerUpdateTx(tx, before, row, patch, actor);
       });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {

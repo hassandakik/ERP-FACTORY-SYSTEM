@@ -80,7 +80,7 @@ const formValues = {
 };
 
 function renderEditor(editVoucherId?: number) {
-  return renderHook(() => useCreditNoteTabState({ allAccounts: [], editVoucherId } as never));
+  return renderHook(() => useCreditNoteTabState({ allAccounts: [], editVoucherId }));
 }
 
 const stockItem = (hook: Hook, id: number) => hook.filteredItems.find((item) => item.id === id)!;

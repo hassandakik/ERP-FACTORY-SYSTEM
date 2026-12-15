@@ -6,11 +6,12 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import StockItemHistory from "@/pages/stock-item-history/StockItemHistory";
 import StockItemVouchers from "@/pages/stock-item-vouchers/StockItemVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
+const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/operationalExcelExport", () => excel);
 
 const YEAR = new Date().getFullYear();
@@ -182,9 +183,7 @@ describe("Stock item monthly summary", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-      { sheets: Array<{ rows: unknown[]; footer: unknown }> },
-    ];
+    const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
     expect(workbook.sheets[0].rows).toEqual([
       { c0: "January", c1: null, c2: null, c3: null, c4: null, c5: null, c6: null },
       { c0: "February", c1: 1200, c2: 3000, c3: 200, c4: 800, c5: 1000, c6: 2500 },

@@ -104,7 +104,7 @@ describe("cost redaction", () => {
           profit: 555.55,
         },
       ],
-    } as unknown as ERPContext;
+    } as ERPContext;
     const prompt = buildRestrictedSystemPrompt(context);
     expect(prompt).toContain("CD1|Cream dress|Dresses|4|$25|Main:4");
     expect(prompt).toContain("2026-12-08|S-1|CD1|Cream dress|Main|1|$25");

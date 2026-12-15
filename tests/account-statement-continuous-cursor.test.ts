@@ -20,9 +20,11 @@ const row = (id: number, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+const cursorScope: Parameters<typeof buildVoucherEntryStatementPage>[0] = { cursor: null, scope: "statement:test" };
+
 function page(kind: "ledger" | "bank", rows: Record<string, unknown>[]) {
   return buildVoucherEntryStatementPage(
-    { cursor: null, scope: "statement:test" } as never,
+    cursorScope,
     { rows },
     { limit: 2 },
     kind,

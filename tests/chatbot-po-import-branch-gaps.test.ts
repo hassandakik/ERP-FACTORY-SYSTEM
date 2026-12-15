@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   requireAIActionPermission: vi.fn(),
@@ -68,7 +68,8 @@ vi.mock("../server/lib/logger", () => ({
 }));
 
 import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
-import { createCapturingApp } from "./helpers/typed-route-capture-g4";
+import type { Request, Response } from "express";
+import { appWithRoutes, registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
 
 type ParseBody = {
   lines: Array<Record<string, unknown>>;
@@ -78,10 +79,12 @@ type ParseBody = {
 type ResponseHarness = {
   statusCode?: number;
   body?: ParseBody;
-  status: Mock<(code: number) => ResponseHarness>;
-  json: Mock<(body: unknown) => ResponseHarness>;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
 };
-type Handler = (req: unknown, res: ResponseHarness) => Promise<unknown> | unknown;
+/** A parse request; `file` carries only what multer would put in it. */
+type ParseRequest = Omit<RequestDouble, "file"> & { file?: Partial<Express.Multer.File> };
+type Handler = (req: ParseRequest, res: ResponseHarness) => Promise<void>;
 
 const suppliers = [
   { id: 10, code: "SUP-A", legalName: "Alpha Supplier" },
@@ -94,10 +97,13 @@ const stockItems = [
 
 function captureRoutes() {
   const routes = new Map<string, Handler>();
-  const app = createCapturingApp((method, path, handlers) => {
-    if (method === "post") routes.set(path, handlers.at(-1) as Handler);
-  });
-  registerChatbotPoImportRoutes(app);
+  for (const route of registeredRoutes(appWithRoutes(registerChatbotPoImportRoutes))) {
+    const handler = route.handlers.at(-1);
+    if (route.method !== "POST" || !handler) continue;
+    routes.set(route.path, async (req, res) => {
+      await handler(req as Request, res as Response, vi.fn());
+    });
+  }
   return routes;
 }
 
@@ -115,7 +121,7 @@ function responseHarness() {
   return res;
 }
 
-function parseRequest(overrides: Record<string, unknown> = {}) {
+function parseRequest(overrides: ParseRequest = {}): ParseRequest {
   return {
     session: { currentCompanyId: 7 },
     file: {

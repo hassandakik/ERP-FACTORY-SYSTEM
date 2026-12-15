@@ -88,11 +88,11 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
     shipment.estimatedDeliveryDate,
     shipment.estimatedDelivery,
     shipment.eta,
-    (shipment as unknown as ParcelsAppShipment & { estimatedTimeOfArrival: unknown }).estimatedTimeOfArrival,
-    (shipment as unknown as ParcelsAppShipment & { scheduledArrival: unknown }).scheduledArrival,
-    (shipment as unknown as ParcelsAppShipment & { plannedArrival: unknown }).plannedArrival,
-    (shipment as unknown as ParcelsAppShipment & { predictedETA: unknown }).predictedETA,
-    (shipment as unknown as ParcelsAppShipment & { ETA: unknown }).ETA,
+    "estimatedTimeOfArrival" in shipment ? shipment.estimatedTimeOfArrival : undefined,
+    "scheduledArrival" in shipment ? shipment.scheduledArrival : undefined,
+    "plannedArrival" in shipment ? shipment.plannedArrival : undefined,
+    "predictedETA" in shipment ? shipment.predictedETA : undefined,
+    "ETA" in shipment ? shipment.ETA : undefined,
   ];
   for (const raw of topLevel) {
     const d = tryDate(raw);

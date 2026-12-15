@@ -255,11 +255,10 @@ vi.mock("@/components/ui/form", async () => {
 
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
 import type { StockTransferFormProps } from "@/pages/vouchers/stocktransferform/types";
-import { standIn } from "../helpers/typed-route-capture-g4";
 
 // The form is mounted without an isPOS prop (as before), so the revision payload's
 // `optional` field stays undefined rather than false.
-const editProps = standIn<StockTransferFormProps>({ voucherIdToEdit: 90 });
+const editProps = { voucherIdToEdit: 90 } as StockTransferFormProps;
 
 describe("stock transfer form revision behavior", () => {
   beforeEach(() => {

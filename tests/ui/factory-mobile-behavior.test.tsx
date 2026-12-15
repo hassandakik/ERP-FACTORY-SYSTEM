@@ -171,8 +171,8 @@ describe("Factory phone interactions", () => {
       expect(screen.getByRole("tablist").scrollLeft).toBe(520 - 300 + 300 / 8);
     } finally {
       spy.mockRestore();
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
     }
   });
 });

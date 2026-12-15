@@ -539,11 +539,11 @@ describe("PATCH /api/factory/bales/bulk-date", () => {
       // The driver hands back a Date for a date column; compare the calendar
       // day rather than its string rendering, which is timezone-dependent.
       const stored = (await baleRow(id))?.stock_entry_date;
-      expect(new Date(stored as unknown as string).toISOString().slice(0, 10)).toBe("2026-03-04");
+      expect(new Date(stored as string).toISOString().slice(0, 10)).toBe("2026-03-04");
     }
 
     const attribution = await attributionRow(ids[0]);
-    expect(new Date(attribution?.stock_entry_date as unknown as string).toISOString().slice(0, 10)).toBe("2026-03-04");
+    expect(new Date(attribution?.stock_entry_date as string).toISOString().slice(0, 10)).toBe("2026-03-04");
   });
 
   it("requires an ISO date rather than accepting any string", async () => {

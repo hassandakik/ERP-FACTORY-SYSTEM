@@ -121,7 +121,7 @@ async function writeFactoryDaybookTx(
 
 async function apply(client: Queryable, event: Phase9JournalEvent): Promise<Phase9JournalApplyResult> {
   const j = event.payload.journal;
-  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
+  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
   try {
     const posted = await postJournalVoucherTx(tx, {
       companyId: event.companyId,

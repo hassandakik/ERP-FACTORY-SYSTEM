@@ -136,7 +136,7 @@ describe("Properties code splitting", () => {
   it("loads the Rentals hub, and only its selected tab, when Rentals is opened", async () => {
     vi.doUnmock("@/app/PropertiesRoutes");
     const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
-    const user = { id: "u1", username: "rania", role: "Admin" } as never;
+    const user = { id: "u1", username: "rania", role: "Admin" };
     const { memory } = mount(<PropertiesRoutes user={user} />, "/properties/accounts");
     await settle();
     expect(loaded.has("PropertiesRentalsHub")).toBe(false);
@@ -173,7 +173,7 @@ describe("Properties code splitting", () => {
     const { PinnedNavList } = await import("@/components/sidebar/sidebarPrimitives");
     const { memory } = mount(
       <PinnedNavList
-        items={[{ title: "Rentals", url: "/properties/rentals", icon: Home }] as never}
+        items={[{ title: "Rentals", url: "/properties/rentals", icon: Home }]}
         color="#000"
         onReorder={vi.fn()}
         testIdFor={() => "nav-rentals"}

@@ -40,7 +40,7 @@ export async function postApprovedPhase8Journal(
   // A Drizzle session over the SAME leased pg client as the Phase 8 cursor.
   // The caller has already begun a transaction; do NOT call db.transaction()
   // or switch to another connection, because that breaks exactly-once atomicity.
-  const tx: DbTransaction = drizzle(client, { schema });
+  const tx = drizzle(client, { schema }) as unknown as DbTransaction;
   const accounts = await tx
     .select({ id: ledgerAccounts.id, code: ledgerAccounts.code, accountType: ledgerAccounts.accountType })
     .from(ledgerAccounts)

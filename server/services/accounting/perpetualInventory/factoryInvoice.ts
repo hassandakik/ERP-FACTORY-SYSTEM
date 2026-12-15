@@ -70,8 +70,8 @@ export type { UnpostedFactoryInvoice } from "./factoryInvoiceTypes";
  */
 export const factoryInvoiceVoucherNumber = (companyId: number, orderId: number) => `INV-GL-${companyId}-${orderId}`;
 
-async function rows<T extends Record<string, unknown>>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute<T>(query)).rows;
+async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await executor.execute(query)).rows as T[];
 }
 
 interface InvoiceRow {

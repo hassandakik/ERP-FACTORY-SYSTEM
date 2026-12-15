@@ -28,18 +28,15 @@ vi.mock("../server/routes/factory/suppliers/broker/_helpers", () => ({
 
 import { registerSupplierBrokerStatementRoutes } from "../server/routes/factory/suppliers/broker/statement";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import type { Request, Response } from "express";
+import { captureRoutes, routeHandler, type RequestDouble } from "./helpers/fakeRouteApp";
 
 describe("broker statement export", () => {
   it("rounds ledger amounts half up", async () => {
     const ExcelJS = (await import("exceljs")).default;
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    registerSupplierBrokerStatementRoutes({
-      get: (path: string, _auth: unknown, handler: (req: unknown, res: unknown) => Promise<void>) => {
-        handlers.set(path, handler);
-      },
-    } as never);
+    const routes = captureRoutes(registerSupplierBrokerStatementRoutes);
     let buffer: Buffer | undefined;
-    const res = {
+    const double: Pick<Response, "setHeader" | "status" | "json" | "send" | "end"> = {
       setHeader: () => res,
       status: () => res,
       json: () => res,
@@ -47,14 +44,17 @@ describe("broker statement export", () => {
         buffer = value;
         return res;
       },
-      end: (value: Buffer) => {
-        buffer = value;
+      end: (chunk?: unknown) => {
+        if (Buffer.isBuffer(chunk)) buffer = chunk;
         return res;
       },
     };
-    await handlers.get("/api/factory/suppliers/:id/broker-statement/export")!(
-      { session: { currentCompanyId: 7 }, params: { id: "4" }, query: {}, headers: {} },
-      res
+    const res = double as Response;
+    const req: RequestDouble = { session: { currentCompanyId: 7 }, params: { id: "4" }, query: {}, headers: {} };
+    await routeHandler(routes, "GET /api/factory/suppliers/:id/broker-statement/export")(
+      req as Request,
+      res,
+      () => undefined
     );
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(toArrayBuffer(buffer!));

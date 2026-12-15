@@ -36,9 +36,10 @@ const base: MirroredPaymentInput = {
   allocations: [{ tradeId: 1, expectedVersion: 1, amount: "60.00" }],
 };
 
-const code = (patch: Partial<MirroredPaymentInput>) => {
+// A request body as a client sent it: the patched fields may hold any JSON value.
+const code = (patch: Record<string, unknown>) => {
   try {
-    validatePayment({ ...base, ...patch });
+    validatePayment({ ...base, ...patch } as MirroredPaymentInput);
   } catch (error) {
     return (error as { code?: string }).code ?? (error as Error).message;
   }
@@ -121,8 +122,9 @@ describe("checkAccount", () => {
       );
       const cash = await w.ledger(w.destinationCompanyId, "CASH", "Cash");
       const notCash = w.accounts.destinationGitAccountId;
-      const verdict = (companyId: number, ref: CashRef) =>
-        inTx((tx) => checkAccount(tx, companyId, ref)).then(
+      // `ref` may be a reference no caller should send (an unknown type, or none at all).
+      const verdict = (companyId: number, ref: CashRef | null) =>
+        inTx((tx) => checkAccount(tx, companyId, ref as CashRef)).then(
           () => "ok",
           (error) => error.code
         );
@@ -131,7 +133,8 @@ describe("checkAccount", () => {
       expect(await verdict(w.destinationCompanyId, { type: "bank", id: bank })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.sourceCompanyId, { type: "cash", id: cash })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.destinationCompanyId, { type: "cash", id: notCash })).toBe("IC_PAYMENT_ACCOUNT");
-      expect(await verdict(w.sourceCompanyId, { type: "wire", id: bank })).toBe("IC_PAYMENT_ACCOUNT");
+      const wire: string = "wire";
+      expect(await verdict(w.sourceCompanyId, { type: wire as CashRef["type"], id: bank })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.sourceCompanyId, { type: "bank", id: 0 })).toBe("IC_PAYMENT_ACCOUNT");
       expect(await verdict(w.sourceCompanyId, null)).toBe("IC_PAYMENT_ACCOUNT");
     }));

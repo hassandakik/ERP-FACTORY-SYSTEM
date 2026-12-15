@@ -23,7 +23,7 @@ async function sheet(w: FactoryWorld, url: string) {
   const res = await w.agent.get(url).buffer(true).parse(binary);
   expect(res.status).toBe(200);
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await wb.xlsx.load(res.body as ExcelJS.Buffer);
   return { wb, disposition: String(res.headers["content-disposition"]) };
 }
 

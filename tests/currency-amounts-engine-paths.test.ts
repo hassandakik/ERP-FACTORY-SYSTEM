@@ -83,7 +83,7 @@ describe("normalizeVoucherEntryAmounts edge inputs", () => {
       transactionDebitAmount: "250",
       transactionCreditAmount: undefined,
       historicalRate: "25",
-    } as unknown as NormalizeVoucherEntryAmountsInput;
+    } as NormalizeVoucherEntryAmountsInput;
     const normalized = normalizeVoucherEntryAmounts(missingCredit);
     expect(normalized.transactionCreditAmount).toBe("0.000000");
     expect(normalized.baseDebitAmount).toBe("10.000000");
@@ -94,7 +94,7 @@ describe("normalizeVoucherEntryAmounts edge inputs", () => {
       transactionDebitAmount: undefined,
       transactionCreditAmount: "7.5",
       historicalRate: null,
-    } as unknown as NormalizeVoucherEntryAmountsInput;
+    } as NormalizeVoucherEntryAmountsInput;
     expect(normalizeVoucherEntryAmounts(missingDebit).transactionDebitAmount).toBe("0.000000");
 
     expect(() =>

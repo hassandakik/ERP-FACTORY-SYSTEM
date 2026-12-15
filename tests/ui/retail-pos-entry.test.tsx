@@ -25,7 +25,7 @@ vi.mock("@/lazyPages", async (importOriginal) => ({
 }));
 
 const AXE = { disableRules: ["region", "landmark-one-main", "page-has-heading-one"], reason: "route stubs" };
-const user = (role: string) => ({ id: "u1", username: "cashier", role }) as unknown as AuthMe;
+const user = (role: string) => ({ id: "u1", username: "cashier", role }) as AuthMe;
 
 describe("Retail POS entry", () => {
   it("opens the Retail POS on /pos only for Retail companies", async () => {

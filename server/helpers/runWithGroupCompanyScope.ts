@@ -201,34 +201,40 @@ function getNetProfitPipeline(): CapturedNetProfitPipeline {
   const middleware: NetProfitHandler[] = [];
   let routeHandler: NetProfitHandler | null = null;
 
+  // The route modules register Express handlers; this pipeline invokes them
+  // with its own request/response pair (see runNetProfitPipeline).
   const captureApp = {
-    use(pathOrHandler: string | NetProfitHandler, ...handlers: NetProfitHandler[]) {
+    use(...args: unknown[]) {
+      const [pathOrHandler, ...rest] = args;
+      const handlers = rest as NetProfitHandler[];
       if (typeof pathOrHandler === "function") {
-        middleware.push(pathOrHandler, ...handlers);
+        middleware.push(pathOrHandler as NetProfitHandler, ...handlers);
       } else if (pathOrHandler === "/api/stats/net-profit") {
         middleware.push(...handlers);
       }
       return captureApp;
     },
-    get(path: string, ...handlers: NetProfitHandler[]) {
+    get(...args: unknown[]) {
+      const [path, ...rest] = args;
+      const handlers = rest as NetProfitHandler[];
       if (path === "/api/stats/net-profit") {
         routeHandler = handlers[handlers.length - 1] ?? null;
       }
       return captureApp;
     },
-    post() {
+    post(..._args: unknown[]) {
       return captureApp;
     },
-    put() {
+    put(..._args: unknown[]) {
       return captureApp;
     },
-    patch() {
+    patch(..._args: unknown[]) {
       return captureApp;
     },
-    delete() {
+    delete(..._args: unknown[]) {
       return captureApp;
     },
-  } as unknown as Express;
+  } as Express;
 
   // Keep the ERP response wrappers in the same order as server/routes/stats/statsRoutes.ts.
   // Supplier Partner projection is deliberately omitted because SP companies are

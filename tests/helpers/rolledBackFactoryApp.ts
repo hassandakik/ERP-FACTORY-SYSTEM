@@ -73,18 +73,21 @@ export async function withFactoryWorld<T>(work: (world: FactoryWorld) => Promise
     // Routed BEGINs become savepoints, where `SET TRANSACTION` is illegal once
     // the outer transaction has run a query. Read-only snapshot routes issue
     // it first thing; let it pass as a no-op so those routes run unchanged.
-    const patched = client as unknown as { query: unknown };
-    const original = patched.query;
+    const original = client.query;
     const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
-    patched.query = (text: unknown, ...rest: unknown[]) => {
-      const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
-      if (typeof sql === "string" && /^\s*SET TRANSACTION\b/i.test(sql)) return query("SELECT 1");
-      return query(text, ...rest);
-    };
+    Object.defineProperty(client, "query", {
+      configurable: true,
+      writable: true,
+      value: (text: unknown, ...rest: unknown[]) => {
+        const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
+        if (typeof sql === "string" && /^\s*SET TRANSACTION\b/i.test(sql)) return query("SELECT 1");
+        return query(text, ...rest);
+      },
+    });
     try {
       return await seedAndRun(client, hash, app, work);
     } finally {
-      patched.query = original;
+      client.query = original;
     }
   });
 }

@@ -8,7 +8,6 @@ declare global {
   }
 }
 
-
 export interface Location {
   id: number;
   code: string;
@@ -203,8 +202,7 @@ let audioContext: AudioContext | null = null;
 /** Short confirmation tone so cashiers can scan without looking at the screen. */
 export function scanBeep(ok: boolean) {
   try {
-    const AudioCtor =
-      window.AudioContext ?? window.webkitAudioContext;
+    const AudioCtor = window.AudioContext ?? window.webkitAudioContext;
     if (!AudioCtor) return;
     audioContext ??= new AudioCtor();
     const oscillator = audioContext.createOscillator();

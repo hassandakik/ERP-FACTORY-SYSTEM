@@ -29,7 +29,7 @@ import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
 import { createCustomerTx } from "../server/routes/customers/customerService";
@@ -385,8 +385,8 @@ describe("PC offline customers: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = await pcDb.transaction(async (tx) => {
-        const row = await createCustomerTx(tx as DbTransaction, 7, { legalName: "Chanda Stores" }, actor);
-        await capturePcCustomerCreateTx(tx as DbTransaction, row, { legalName: "Chanda Stores" }, actor);
+        const row = await createCustomerTx(tx, 7, { legalName: "Chanda Stores" }, actor);
+        await capturePcCustomerCreateTx(tx, row, { legalName: "Chanda Stores" }, actor);
         return row;
       });
       expect(created.id).toBeGreaterThanOrEqual(1_000_000_000);
@@ -406,8 +406,8 @@ describe("PC offline customers: on the PC", () => {
       await expect(
         pcDb.transaction(async (tx) => {
           const input = { legalName: "Negative Opening", openingBalance: "-5" };
-          const row = await createCustomerTx(tx as DbTransaction, 7, input, actor);
-          await capturePcCustomerCreateTx(tx as DbTransaction, row, input, actor);
+          const row = await createCustomerTx(tx, 7, input, actor);
+          await capturePcCustomerCreateTx(tx, row, input, actor);
         })
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
       const kept = await local.query("SELECT 1 FROM customers WHERE legal_name = 'Negative Opening'");

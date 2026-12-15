@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { postManualVoucherTx as PostManualVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
-import { createResponseDouble, createRouteCaptureApp, type ResponseDouble } from "./helpers/typed-route-app-g1";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface SelectBuilder {
   from: () => SelectBuilder;
@@ -216,19 +217,21 @@ vi.mock("@shared/schema", () => ({
 
 import { registerVoucherJournalRoutes } from "../server/routes/vouchers/voucherJournalRoutes";
 
-type Handler = (req: unknown, res: ResponseDouble) => unknown;
-
-function routesHarness() {
-  const routes = new Map<string, Handler>();
-  const app = createRouteCaptureApp((method, path, handlers) => {
-    if (method === "post" || method === "patch")
-      routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1) as Handler);
-  });
-  registerVoucherJournalRoutes(app);
-  return routes;
+/** A recorded response: the status and JSON body a handler produced. */
+interface ResDouble {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
 }
 
-function req(overrides: Record<string, unknown> = {}) {
+const app = appWithRoutes(registerVoucherJournalRoutes);
+
+async function invoke(key: string, request: RequestDouble, res: ResDouble) {
+  await routeHandler(app, key)(request as Request, res as Response, vi.fn());
+}
+
+function req(overrides: RequestDouble = {}): RequestDouble {
   return {
     session: { currentCompanyId: 4, userId: "admin-1", username: "admin" },
     body: {},
@@ -238,12 +241,22 @@ function req(overrides: Record<string, unknown> = {}) {
 }
 
 function resHarness() {
-  return createResponseDouble();
+  const res: ResDouble = {
+    statusCode: 200,
+    body: undefined,
+    status: vi.fn((code: number) => {
+      res.statusCode = code;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body;
+      return res;
+    }),
+  };
+  return res;
 }
 
 describe("journal voucher route behavior", () => {
-  const routes = routesHarness();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -253,12 +266,13 @@ describe("journal voucher route behavior", () => {
 
   it("rejects missing fields and unbalanced non-optional journals before opening a transaction", async () => {
     const missing = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(req({ body: { voucherDate: "2026-08-12" } }), missing);
+    await invoke("POST /api/vouchers/journal", req({ body: { voucherDate: "2026-08-12" } }), missing);
     expect(missing.statusCode).toBe(400);
     expect(missing.body).toEqual({ message: "Missing required fields" });
 
     const unbalanced = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(
+    await invoke(
+      "POST /api/vouchers/journal",
       req({
         body: {
           voucherDate: "2026-08-12",
@@ -328,7 +342,8 @@ describe("journal voucher route behavior", () => {
     harness.selectResults.push([{ id: 1 }]);
 
     const res = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(
+    await invoke(
+      "POST /api/vouchers/journal",
       req({
         body: {
           voucherDate: "2026-08-12",
@@ -426,7 +441,8 @@ describe("journal voucher route behavior", () => {
     harness.db.transaction.mockImplementationOnce(async (callback) => callback(tx));
     harness.selectResults.push([]);
     const res = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(
+    await invoke(
+      "POST /api/vouchers/journal",
       req({
         body: {
           voucherDate: "2026-08-12",

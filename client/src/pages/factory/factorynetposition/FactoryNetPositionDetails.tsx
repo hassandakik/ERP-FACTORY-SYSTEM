@@ -47,8 +47,7 @@ export default function FactoryNetPositionDetails() {
   }
 
   if (error) {
-    const errAny = error as unknown as { code: unknown };
-    const isEndpointBusy = errAny?.code === "ENDPOINT_BUSY";
+    const isEndpointBusy = "code" in error && error.code === "ENDPOINT_BUSY";
     const friendlyMessage = isEndpointBusy
       ? "The report is already being generated. It will retry automatically in a few seconds…"
       : (() => {
@@ -106,7 +105,13 @@ export default function FactoryNetPositionDetails() {
         valuationMode={valuationMode}
       />
 
-      {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
+      {data && (
+        <div className="flex justify-end">
+          <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
+            FX Gain & Loss
+          </Button>
+        </div>
+      )}
 
       {data?.historyCompleteness === "partial" && (
         <div role="status" className="text-sm text-warning-soft-foreground" data-testid="historical-data-warning">
@@ -132,7 +137,7 @@ export default function FactoryNetPositionDetails() {
         Stock in Hand valued at {valuationMode === "selling" ? "Selling" : "Cost"} · Balance on Table stays at Cost
       </div>
 
-      <RefSacNetPositionDisclosureCard stock={data?.refSacStock}/>
+      <RefSacNetPositionDisclosureCard stock={data?.refSacStock} />
 
       <Card data-testid="card-formula">
         <CardContent className="pt-5">

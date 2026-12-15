@@ -185,7 +185,7 @@ export function SupplierImport() {
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
       onChange={(i, field, value) => {
         const updated = [...rows];
-        (updated[i] as unknown as SupplierRow & { [key: string]: string })[field] = value;
+        updated[i][field] = value;
         setRows(updated);
       }}
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.name))}

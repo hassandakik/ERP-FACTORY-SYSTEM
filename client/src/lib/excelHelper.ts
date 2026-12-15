@@ -237,7 +237,12 @@ class ExportAwareWorkbook extends OriginalWorkbook {
 const patchableExcelJS: { Workbook: WorkbookConstructor } = ExcelJS;
 patchableExcelJS.Workbook = ExportAwareWorkbook;
 
-export async function writeFile(workbook: ExcelJS.Workbook, filename: string, scope = captureCompanyReadSnapshot(), assertBeforeDownload?: () => void) {
+export async function writeFile(
+  workbook: ExcelJS.Workbook,
+  filename: string,
+  scope = captureCompanyReadSnapshot(),
+  assertBeforeDownload?: () => void
+) {
   const buffer = await workbook.xlsx.writeBuffer();
   assertCompanyReadSnapshot(scope);
   assertBeforeDownload?.();

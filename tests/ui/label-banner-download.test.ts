@@ -3,7 +3,7 @@ import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
 
 function stubResponse(body: Blob, status = 200) {
   const response = { ok: status >= 200 && status < 300, status, blob: async () => body };
-  const fetchMock = vi.fn(async () => response);
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => response);
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -20,7 +20,7 @@ describe("fetchLabelBannerImage", () => {
 
     expect(filename).toBe("hmd-gold.jpg");
     expect(blob.size).toBe(4);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain("&download=1");
     expect(init).toMatchObject({ credentials: "include", cache: "no-store" });
   });

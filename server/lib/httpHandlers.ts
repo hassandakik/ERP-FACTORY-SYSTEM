@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { Request } from "express";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
 import { HttpError } from "./httpError";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
@@ -15,7 +15,7 @@ export interface AuthenticatedRequest extends Request {
 
 export { HttpError };
 
-export function getAuthenticatedUserId(request: AuthenticatedRequest): string {
+export function getAuthenticatedUserId(request: { user?: Pick<NonNullable<AuthenticatedRequest["user"]>, "id"> }): string {
   const userId = request.user?.id;
   if (!userId) {
     throw HttpError.coded(401, "NOT_AUTHENTICATED");
@@ -132,7 +132,12 @@ export function translateDatabaseError(error: unknown): HttpError | null {
   }
 }
 
-export function sendHttpError(response: Response, error: unknown): void {
+/** The part of an Express response that `sendHttpError` writes to. */
+export interface HttpErrorResponse {
+  status(code: number): { json(body: unknown): unknown };
+}
+
+export function sendHttpError(response: HttpErrorResponse, error: unknown): void {
   if (error instanceof HttpError) {
     response.status(error.statusCode).json(httpErrorBody(error));
     return;

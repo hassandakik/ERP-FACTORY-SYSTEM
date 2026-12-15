@@ -257,16 +257,16 @@ export function registerFactoryBilingualSnapshotRoutes(app: Express): void {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(7347, ${companyId})`);
           const before = await buildFactoryBilingualSnapshotPlan(
             companyId,
-            tx as unknown as Parameters<typeof buildFactoryBilingualSnapshotPlan>[1]
+            tx
           );
           const applied = await applyFactoryBilingualSnapshotBackfill(
             companyId,
             { includeFinalized, overwrite },
-            tx as unknown as Parameters<typeof applyFactoryBilingualSnapshotBackfill>[2]
+            tx
           );
           const after = await buildFactoryBilingualSnapshotPlan(
             companyId,
-            tx as unknown as Parameters<typeof buildFactoryBilingualSnapshotPlan>[1]
+            tx
           );
           await writeAuditEvent(
             {

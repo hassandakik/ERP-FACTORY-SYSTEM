@@ -8,6 +8,7 @@
  * difference and write nothing.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const writes: string[] = [];
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
@@ -54,29 +55,32 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerImportCycleBalanceRoutes } from "../server/routes/import-cycle/balance";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("import cycle balance", () => {
   it("reports the exact unreconciled difference and writes no plug", async () => {
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerImportCycleBalanceRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    });
+    const handler = routeHandler(appWithRoutes(registerImportCycleBalanceRoutes), "GET /api/stats/import-cycle-balance");
     let body:
       | {
           netImportCycleBalance: number;
           precisionTrace: { rawNetBalance: number; storedEquityAdjustment: number; discrepancyExplanation: string };
         }
       | undefined;
-    const res = {
+    const res: JsonResponse = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
     };
-    await handler({ session: { currentCompanyId: 7 } }, res);
+    const req: RequestDouble = { session: { currentCompanyId: 7 } };
+    await handler(req as Request, res as Response, () => undefined);
 
     expect(body?.precisionTrace.rawNetBalance).toBe(0.555);
     expect(writes).toEqual([]);

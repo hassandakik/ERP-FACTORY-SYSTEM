@@ -25,7 +25,9 @@ import type { Account } from "@/pages/analyticslegacy/types";
  * deduplication in particular is easy to get wrong in a way no snapshot would
  * catch - a parent counted alongside its children double-counts the money.
  */
-const account = (over: Partial<Account> & Pick<Account, "accountId">): Account =>
+/** The API can send a balance as a numeric string; the math must read both. */
+type AccountFixture = Partial<Omit<Account, "balance">> & Pick<Account, "accountId"> & { balance?: number | string };
+const account = (over: AccountFixture): Account =>
   ({
     name: `Account ${over.accountId}`,
     type: "ledger",
@@ -87,7 +89,7 @@ describe("analytics account math", () => {
   it("treats cash debits as positive and cash credits as negative, including grouped children", () => {
     const accounts = [
       account({ accountId: 1, balance: 8375, balanceSide: "Dr" }),
-      account({ accountId: 2, balance: "36940" as unknown as number, balanceSide: "Dr" }),
+      account({ accountId: 2, balance: "36940", balanceSide: "Dr" }),
       account({ accountId: 3, balance: 288395, balanceSide: "Dr" }), // Group parent must not be added separately
       account({ accountId: 4, parentId: 3, balance: 288395, balanceSide: "Cr" }),
     ];
@@ -100,7 +102,7 @@ describe("analytics account math", () => {
 
   it("nets liabilities, assets, and loans/banks using debit-positive credit-negative signs", () => {
     const liabilities = [
-      account({ accountId: 1, name: "Accrued Rent Payable", balance: "22200" as unknown as number, balanceSide: "Cr" }),
+      account({ accountId: 1, name: "Accrued Rent Payable", balance: "22200", balanceSide: "Cr" }),
       account({ accountId: 2, balance: 1250, balanceSide: "Dr" }),
       account({ accountId: 3, name: "BANK LOAN", balance: 8230718.81, balanceSide: "Cr" }),
       account({ accountId: 4, balance: 112000, balanceSide: "Dr" }),

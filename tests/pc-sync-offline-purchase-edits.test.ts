@@ -18,7 +18,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { phase9PurchaseEditEnvelope, type Phase9PurchaseEditItem } from "../server/edge/purchaseEditEnvelope.mjs";
 import { phase9PurchaseSnapshotTx } from "../server/edge/purchaseSnapshot";
 import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "../server/routes/vouchers/purchasePcCapture";
@@ -93,7 +93,7 @@ async function digest(voucherId: number): Promise<string> {
   try {
     await client.query("BEGIN");
     const value = await phase9PurchaseSnapshotTx(
-      drizzle(client, { schema }) as DbTransaction,
+      drizzle(client, { schema }),
       ctx.companyId,
       voucherId
     );
@@ -296,8 +296,7 @@ describe("PC offline container purchase edits: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const expected = await pcDb.transaction(async (t) => {
-        const tx = t as DbTransaction;
+      const expected = await pcDb.transaction(async (tx) => {
         const seen = await pcPurchaseEditSnapshotTx(tx, 7, 601);
         await capturePcPurchaseEditTx(tx, {
           companyId: 7,
@@ -326,7 +325,7 @@ describe("PC offline container purchase edits: on the PC", () => {
         },
       });
       await expect(
-        pcDb.transaction((t) => pcPurchaseEditSnapshotTx(t as DbTransaction, 7, 1_000_000_009))
+        pcDb.transaction((t) => pcPurchaseEditSnapshotTx(t, 7, 1_000_000_009))
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;

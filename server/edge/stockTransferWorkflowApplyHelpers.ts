@@ -59,7 +59,7 @@ export const REVISION_STALE_CODES = new Set([
 ]);
 
 export function txOf(client: Queryable): DbTransaction {
-  return drizzle(client as PoolClient);
+  return drizzle(client as PoolClient) as unknown as DbTransaction;
 }
 
 /** The actor's CURRENT cloud access: active, a writing role, and (when the route needs it) the action. */

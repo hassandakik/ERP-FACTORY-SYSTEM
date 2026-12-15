@@ -108,7 +108,7 @@ describe("Golden Coast POS Phase 6 frontend contract", () => {
       rows: [{ id: "1", itemName: "Coffee", stockItemId: 101, quantity: 2, rate: 12, rateUSD: 12, amount: 24 }],
       isCreditSale: false,
       paymentAccountType: "cash",
-      paymentAccountId: 44,
+      paymentAccountId: "44",
       selectedCustomerId: "",
       notes: "",
       saleDate: "2026-09-05",
@@ -123,7 +123,7 @@ describe("Golden Coast POS Phase 6 frontend contract", () => {
         readinessBlocked: true,
         blockers: ["Inventory account is not mapped"],
       },
-    } as never);
+    });
 
     expect(check).toEqual({
       ok: false,

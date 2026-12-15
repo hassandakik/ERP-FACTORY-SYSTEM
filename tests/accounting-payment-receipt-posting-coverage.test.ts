@@ -282,7 +282,7 @@ describe("writePaymentReceiptDaybookEntry", () => {
           currency: null,
           exchangeRate: null,
           description: null,
-        } as unknown as typeof voucher);
+        } as typeof voucher);
       }
       const all = await rows();
       expect(all.map((r) => r.tx_type).sort()).toEqual(["JOURNAL", "PAYMENT", "RECEIPT"]);

@@ -15,7 +15,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { capturePcCreditNoteCreateTx } from "../server/services/inventory/creditNotePcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
@@ -194,7 +194,7 @@ describe("PC offline credit notes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await pcDb.transaction((t) =>
-        capturePcCreditNoteCreateTx(t as DbTransaction, voucher, input, {
+        capturePcCreditNoteCreateTx(t, voucher, input, {
           userId: "u",
           username: "pc.clerk",
         })
@@ -220,7 +220,7 @@ describe("PC offline credit notes: on the PC", () => {
       await expect(
         pcDb.transaction((t) =>
           capturePcCreditNoteCreateTx(
-            t as DbTransaction,
+            t,
             voucher,
             { ...input, noteType: "Refund" },
             {

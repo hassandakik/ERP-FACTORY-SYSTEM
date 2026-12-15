@@ -118,7 +118,7 @@ function invoke(route: string, companyId: unknown) {
         return res;
       },
     };
-    handlers.get(route)!({ body: {}, session: { currentCompanyId: companyId } } as unknown as Request, res as never);
+    handlers.get(route)!({ body: {}, session: { currentCompanyId: companyId } } as Request, res as never);
   });
 }
 

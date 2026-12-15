@@ -34,7 +34,7 @@ export type CompanyExportPayload = { sourceCompanyId: number; tables: Record<str
 // Split out of this file (phase 19 C) to keep it under the god-file limit.
 export { IMPORT_UNBALANCED_VOUCHERS_MESSAGE, unbalancedImportedVouchers } from "./companyImportValidation";
 import { companyImportRoutesStep } from "./companyImportRoutesStep";
-import { asDynamicInsert } from "./companyImportRoutesHelpers";
+
 import { importCompanyMasterDataTx } from "./importCompanyMasterDataTx";
 import { importCompanyTransactionDataTx } from "./importCompanyTransactionDataTx";
 import { voidAsync } from "@shared/voidAsync";
@@ -161,7 +161,7 @@ export function registerFactoryCompanyImportRoutes(app: Express) {
                     );
                     const [inserted] = await tx
                       .insert(vouchers)
-                      .values(asDynamicInsert(rec))
+                      .values(rec as typeof vouchers.$inferInsert)
                       .returning({ id: vouchers.id });
                     if (inserted && oldId != null) remap["vouchers"].set(oldId, inserted.id);
                   }

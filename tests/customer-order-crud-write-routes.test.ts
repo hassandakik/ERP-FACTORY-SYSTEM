@@ -185,7 +185,7 @@ describe("PATCH /api/factory/customer-orders/:id/date", () => {
 
     expect(response.status).toBe(200);
     const stored = (await orderRow(orderId))?.order_date;
-    expect(new Date(stored as unknown as string).toISOString().slice(0, 10)).toBe("2026-07-15");
+    expect(new Date(stored as string).toISOString().slice(0, 10)).toBe("2026-07-15");
   });
 
   it("refuses to move the date once the order has left DRAFT", async () => {
@@ -199,7 +199,7 @@ describe("PATCH /api/factory/customer-orders/:id/date", () => {
     // it is frozen the moment the invoice is real.
     expect(response.status).toBe(400);
     const stored = (await orderRow(orderId))?.order_date;
-    expect(new Date(stored as unknown as string).toISOString().slice(0, 10)).toBe("2026-06-01");
+    expect(new Date(stored as string).toISOString().slice(0, 10)).toBe("2026-06-01");
   });
 
   it("requires a date and a known order", async () => {

@@ -60,7 +60,7 @@ function mount(costsHidden: boolean, extra: Record<string, unknown> = {}) {
   render(
     <ProductionTabPanelSection
       costsHidden={costsHidden}
-      data={{ ...data, ...extra } as never}
+      data={{ ...data, ...extra }}
       isLoading={false}
       isOwner
       valuationMode="cost"

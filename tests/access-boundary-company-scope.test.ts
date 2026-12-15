@@ -130,7 +130,7 @@ function responseDouble(): ResponseDouble {
   return res;
 }
 
-const manifest = routeAccessManifestJson as unknown as RouteAccessManifest;
+const manifest = routeAccessManifestJson as RouteAccessManifest;
 const resolver = new RouteAccessResolver(manifest);
 const allowEveryPolicy = Object.fromEntries(
   ACCESS_POLICY_NAMES.map((name) => [name, (async () => true) as AccessPolicy])

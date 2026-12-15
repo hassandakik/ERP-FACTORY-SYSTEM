@@ -91,7 +91,7 @@ describe("shipping-container rows per company", () => {
           donePage: 1,
           doneExpanded: false,
           docsRowId: null,
-          toast: vi.fn() as never,
+          toast: vi.fn(),
           setShippingInvoiceUploadingId: vi.fn(),
           shippingInvoiceUploadingId: null,
         }),

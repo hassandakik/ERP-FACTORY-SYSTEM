@@ -14,7 +14,7 @@ const LOCATIONS = [
   { id: 14, name: "Hadi 4", code: null },
   { id: 20, name: "X", code: null },
   { id: 21, name: "", code: null },
-  { id: 22, name: null as unknown as string, code: null },
+  { id: 22, name: null as string, code: null },
   { id: 30, name: "Lubumbashi", code: null },
 ];
 

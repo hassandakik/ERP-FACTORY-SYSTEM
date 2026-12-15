@@ -70,7 +70,7 @@ function makeContext(overrides: Record<string, unknown> = {}): ERPContext {
     stockItemsWithInventory: [],
     recentSalesHistory: [],
     ...overrides,
-  } as unknown as ERPContext;
+  } as ERPContext;
 }
 
 function richContext(): ERPContext {
@@ -259,7 +259,7 @@ describe("Phase 33 chat prompt behavior", () => {
   it("covers populated and empty full-ERP prompt branches", () => {
     const populated = buildSystemPrompt(richContext(), {
       currency: "USD",
-    } as never);
+    });
     expect(populated).toContain("LOW STOCK ITEMS");
     expect(populated).toContain("SIGNIFICANT SUPPLIER BALANCES");
     expect(populated).toContain("SLOW-MOVING STOCK");
@@ -323,7 +323,7 @@ describe("Phase 33 chat prompt behavior", () => {
     ] as const;
 
     for (const intent of intents) {
-      const prompt = buildActionSystemPrompt(intent as never, {
+      const prompt = buildActionSystemPrompt(intent, {
         currentRoute: "/daybook",
       });
       expect(prompt).toContain("/daybook");
@@ -361,7 +361,7 @@ describe("Phase 33 chat prompt behavior", () => {
           },
         ],
         locationBreakdown: [{ location: "Main", quantity: 10, avgCost: 12, totalValue: 120 }],
-      } as never,
+      },
       { currentRoute: "/stock" }
     );
     expect(inventory).toContain("LOCATION BREAKDOWN");
@@ -386,12 +386,12 @@ describe("Phase 33 chat prompt behavior", () => {
           status: "Payable",
         },
       ],
-    } as never);
+    });
     expect(supplier).toContain("SUPPLIER BALANCES");
 
     const customer = buildToolSystemPrompt("customer_query", {
       customers: [{ id: 1, name: "Customer One", code: "C1", phone: null }],
-    } as never);
+    });
     expect(customer).toContain("CUSTOMER DATA");
   });
 
@@ -441,7 +441,7 @@ describe("Phase 33 chat prompt behavior", () => {
           profit: 8,
         },
       ],
-    } as never);
+    });
     expect(sales).toContain("MATCHED ITEM");
     expect(sales).toContain("Recent sales history");
 
@@ -468,7 +468,7 @@ describe("Phase 33 chat prompt behavior", () => {
           status: "LOSING",
         },
       ],
-    } as never);
+    });
     expect(business).toContain("Low stock alerts");
     expect(business).toContain("selling below cost");
   });

@@ -63,11 +63,11 @@ describe("useTablePrefs", () => {
 
     act(() =>
       result.current.setPrefs({
-        sortDir: "sideways" as never,
+        sortDir: "sideways",
         pageSize: 9999,
-        density: "huge" as never,
-        columns: { amount: false, notes: "yes" as never },
-        filters: ["not", "an", "object"] as never,
+        density: "huge",
+        columns: { amount: false, notes: "yes" },
+        filters: ["not", "an", "object"],
       })
     );
 

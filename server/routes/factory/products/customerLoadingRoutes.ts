@@ -16,7 +16,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 
-interface CustomerLoadingProductRow {
+type CustomerLoadingProductRow = {
   id: number;
   code: string;
   articleCode: string | null;
@@ -33,7 +33,7 @@ interface CustomerLoadingProductRow {
   totalKgLoaded: number | string | null;
   loadingCount: number | string | null;
   lastLoadedAt: Date | string | null;
-}
+};
 
 function parsePositiveId(value: unknown): number | null {
   if (typeof value !== "string" || !/^\d+$/.test(value)) return null;

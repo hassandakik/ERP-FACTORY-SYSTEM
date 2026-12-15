@@ -119,7 +119,7 @@ const lastRequest = () => harness.apiRequest.mock.calls.at(-1);
 const titles = (toast: ReturnType<typeof vi.fn>) => toast.mock.calls.map(([arg]) => arg.title);
 
 function readiness(status: number, body: unknown) {
-  globalThis.fetch = vi.fn(async () => ({ ok: status < 400, status, json: async () => body })) as never;
+  globalThis.fetch = vi.fn(async () => ({ ok: status < 400, status, json: async () => body }));
 }
 
 const realFetch = globalThis.fetch;
@@ -131,16 +131,16 @@ afterEach(() => {
 beforeEach(() => {
   for (const spy of Object.values(harness)) spy.mockReset();
   harness.apiRequest.mockResolvedValue(json({ voucher: { id: 900, voucherNumber: "SALE-900", customerId: 44 } }));
-  vi.spyOn(crypto, "randomUUID").mockReturnValue("fresh-uuid" as never);
+  vi.spyOn(crypto, "randomUUID").mockReturnValue("fresh-uuid");
 });
 
 describe("saving a sale", () => {
   it("refuses every write from a view-only POS account", async () => {
     const { result, spies } = renderPos({ writesDisabled: true });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
-      await result.current.saveDraftMutation.mutate(undefined as never);
-      await result.current.deleteDraftMutation.mutate(3 as never);
+      await result.current.saveMutation.mutate(SALE);
+      await result.current.saveDraftMutation.mutate(undefined);
+      await result.current.deleteDraftMutation.mutate(3);
     });
 
     expect(harness.apiRequest).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe("saving a sale", () => {
   it("posts an ordinary company's sale and tells the screen it saved", async () => {
     const { result, spies, clientSaleIdRef } = renderPos();
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(lastRequest()).toEqual(["POST", "/api/pos/sales", SALE]);
@@ -170,9 +170,9 @@ describe("saving a sale", () => {
   });
 
   it("names the WhatsApp target of a new sale when the location has a group", async () => {
-    const { result, spies } = renderPos({ activeLocation: { ...LOCATION, whatsappGroupChatId: "group-1" } as never });
+    const { result, spies } = renderPos({ activeLocation: { ...LOCATION, whatsappGroupChatId: "group-1" } });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(savedSale(spies).whatsAppTarget).toEqual({ voucherId: 900, locationId: 12 });
@@ -182,9 +182,9 @@ describe("saving a sale", () => {
     harness.apiRequest.mockResolvedValue(
       json({ voucher: { id: 901, voucherNumber: "SALE-901" }, location: { id: 15, whatsappGroupChatId: "group-2" } })
     );
-    const { result, spies } = renderPos({ activeLocation: null as never });
+    const { result, spies } = renderPos({ activeLocation: null });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(savedSale(spies).whatsAppTarget).toEqual({ voucherId: 901, locationId: 15 });
@@ -197,7 +197,7 @@ describe("saving a sale", () => {
     const onCorrectionSaved = vi.fn();
     const { result, spies } = renderPos({ editVoucherId: "77", onCorrectionSaved });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(spies.toast).toHaveBeenCalledWith({
@@ -210,9 +210,9 @@ describe("saving a sale", () => {
   });
 
   it("edits through the voucher sales editor, keeping the original payment for a POS user", async () => {
-    const { result, spies } = renderPos({ editVoucherId: "77", posUser: { id: "u" } as never });
+    const { result, spies } = renderPos({ editVoucherId: "77", posUser: { id: "u" } });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     const [method, url, body] = lastRequest()!;
@@ -230,7 +230,7 @@ describe("saving a sale", () => {
   it("lets an ERP edit change the payment account and names the target company", async () => {
     const { result } = renderPos({ editVoucherId: "77", goldenCoastParentCompanyId: 4 });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(lastRequest()![2]).toMatchObject({ paymentAccountType: "cash", paymentAccountId: 3, targetCompanyId: 4 });
@@ -240,7 +240,7 @@ describe("saving a sale", () => {
     harness.apiRequest.mockRejectedValue(new Error(""));
     const { result, spies } = renderPos({ editVoucherId: "77" });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(spies.toast).toHaveBeenCalledWith(
@@ -249,7 +249,7 @@ describe("saving a sale", () => {
 
     const created = renderPos();
     await act(async () => {
-      await created.result.current.saveMutation.mutate(SALE as never);
+      await created.result.current.saveMutation.mutate(SALE);
     });
     expect(created.spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Save failed", description: "Failed to save sale" })
@@ -261,7 +261,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
   it("posts a known Golden Coast company's sale to its parent", async () => {
     const { result } = renderPos({ isSpCompany: true, isGoldenCoastPhase6: true, goldenCoastParentCompanyId: 4 });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(lastRequest()).toEqual(["POST", "/api/pos/sales", { ...SALE, targetCompanyId: 4 }]);
@@ -280,7 +280,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
     );
     const { result, spies } = renderPos({ isSpCompany: true });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     const [method, url, body] = lastRequest()!;
@@ -314,7 +314,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
     readiness(200, { automaticHadiPair: null });
     const first = renderPos({ isSpCompany: true });
     await act(async () => {
-      await first.result.current.saveMutation.mutate(SALE as never);
+      await first.result.current.saveMutation.mutate(SALE);
     });
     expect(first.spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ description: "Golden Coast POS is not ready for automatic HADI cash routing." })
@@ -323,7 +323,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
     readiness(200, { automaticHadiPair: { hadiCompanyId: 9 } });
     const second = renderPos({ isSpCompany: true });
     await act(async () => {
-      await second.result.current.saveMutation.mutate({ ...SALE, clientSaleId: "" } as never);
+      await second.result.current.saveMutation.mutate({ ...SALE, clientSaleId: "" });
     });
     expect(second.spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ description: "Golden Coast POS requires a stable client sale id." })
@@ -345,7 +345,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
     );
     const { result, spies } = renderPos({ isSpCompany: true });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(lastRequest()).toEqual([
@@ -384,10 +384,10 @@ describe("Supplier Partner and Golden Coast sales", () => {
         if (body === undefined) throw new SyntaxError("not json");
         return body;
       },
-    })) as never;
+    }));
     const { result, spies } = renderPos({ isSpCompany: true });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(harness.apiRequest).not.toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
     harness.apiRequest.mockRejectedValue(Object.assign(new Error("queued"), { name: "OfflineQueued" }));
     const { result, spies, clientSaleIdRef } = renderPos();
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(clientSaleIdRef.current).toBe("fresh-uuid");
@@ -413,7 +413,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
     );
     const { result, spies, clientSaleIdRef } = renderPos({ isSpCompany: true, isGoldenCoastPhase6: true });
     await act(async () => {
-      await result.current.saveMutation.mutate(SALE as never);
+      await result.current.saveMutation.mutate(SALE);
     });
 
     expect(clientSaleIdRef.current).toBe("fresh-uuid");
@@ -426,7 +426,7 @@ describe("drafts", () => {
     harness.apiRequest.mockResolvedValue(json({ id: 61 }));
     const { result, spies, lastSavedFingerprintRef } = renderPos();
     await act(async () => {
-      await result.current.saveDraftMutation.mutate(undefined as never);
+      await result.current.saveDraftMutation.mutate(undefined);
     });
 
     expect(lastRequest()).toEqual([
@@ -460,7 +460,7 @@ describe("drafts", () => {
       rows: [{ stockItemId: 5, quantity: 0.5, rate: 0.03, rateUSD: 0.03 / 20.8, amount: 0.02 }] as never[],
     });
     await act(async () => {
-      await result.current.saveDraftMutation.mutate(undefined as never);
+      await result.current.saveDraftMutation.mutate(undefined);
     });
     expect(lastRequest()![2]).toMatchObject({
       currencyCode: "ZMW",
@@ -474,7 +474,7 @@ describe("drafts", () => {
     harness.apiRequest.mockResolvedValue(json({ id: 61 }));
     const { result } = renderPos({ currentDraftId: 61, isCreditSale: true, selectedCustomerId: "88" });
     await act(async () => {
-      await result.current.saveDraftMutation.mutate(undefined as never);
+      await result.current.saveDraftMutation.mutate(undefined);
     });
 
     const [method, url, body] = lastRequest()!;
@@ -485,7 +485,7 @@ describe("drafts", () => {
   it("refuses a draft with no location or no saleable line", async () => {
     const noLocation = renderPos({ activeLocation: null });
     await act(async () => {
-      await noLocation.result.current.saveDraftMutation.mutate(undefined as never);
+      await noLocation.result.current.saveDraftMutation.mutate(undefined);
     });
     expect(noLocation.spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ description: "No location selected" })
@@ -493,7 +493,7 @@ describe("drafts", () => {
 
     const noItems = renderPos({ rows: [ROWS[2], ROWS[3]] });
     await act(async () => {
-      await noItems.result.current.saveDraftMutation.mutate(undefined as never);
+      await noItems.result.current.saveDraftMutation.mutate(undefined);
     });
     expect(noItems.spies.toast).toHaveBeenCalledWith(expect.objectContaining({ description: "No items to save" }));
     expect(harness.apiRequest).not.toHaveBeenCalled();
@@ -502,7 +502,7 @@ describe("drafts", () => {
   it("deletes a draft and drops it from the location's draft list", async () => {
     const { result, spies } = renderPos();
     await act(async () => {
-      await result.current.deleteDraftMutation.mutate(61 as never);
+      await result.current.deleteDraftMutation.mutate(61);
     });
 
     expect(lastRequest()).toEqual(["DELETE", "/api/pos/drafts/61"]);

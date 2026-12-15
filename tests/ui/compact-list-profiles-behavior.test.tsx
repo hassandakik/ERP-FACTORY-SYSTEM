@@ -68,7 +68,15 @@ describe("compact list profiles on the client", () => {
     expect(list.searchParams.get("limit")).toBe("50");
     expect(h.requested.some((url) => url.includes("detailId="))).toBe(false);
 
-    act(() => result.current.setSelectedLog({ id: 7 } as never));
+    act(() =>
+      result.current.setSelectedLog({
+        id: 7,
+        companyId: 1,
+        action: "update",
+        tableName: "vouchers",
+        createdAt: "2026-11-01T00:00:00Z",
+      })
+    );
     await waitFor(() => expect(h.requested).toContain("/api/audit-log?detailId=7"));
   });
 

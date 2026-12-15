@@ -43,14 +43,14 @@ type Payment = typeof propertyPayments.$inferSelect;
 type Month = typeof propertyMonthlyLedger.$inferSelect;
 
 async function verifyApplied(tx: Tx, t: (typeof targets)[number], paid: Payment[], months: Month[]) {
-      const ids=[t.paymentVoucher,t.recognitionVoucher];
+      const ids: number[]=[t.paymentVoucher,t.recognitionVoucher];
       const replacement=paid[0]?.voucherId;
       const rec=months[0]?.accrualVoucherId;
-      check(replacement && rec && !ids.includes(replacement as never) && paid.length===2 && months.length===2 && paid.every((p,i)=>p.id===t.payments[i]&&p.postingStatus==="POSTED"&&p.voucherId===replacement&&p.paymentGroupId===t.group&&p.companyId===companyId&&p.contractId===t.id&&p.unitId===t.unit&&p.module==="ERP"&&p.ledgerRowId===t.ledger[i]&&p.forYear===2026&&p.forMonth===11+i&&p.paymentDate===date&&p.cashAccountId===4334&&p.currency===t.currency&&same(p.amount,i===0?t.half:t.rent)&&same(p.exchangeRate,t.rate)) && months.every((m,i)=>m.id===t.ledger[i]&&same(m.expectedAmount,i===0?t.half:t.rent)&&same(m.paidAmount,i===0?t.half:t.rent)&&m.accrualVoucherId===rec&&!m.usedPrepaidAccount&&m.usedAdvanceAccount),"replacement allocation or recognition not reconciled");
+      check(replacement && rec && !ids.includes(replacement) && paid.length===2 && months.length===2 && paid.every((p,i)=>p.id===t.payments[i]&&p.postingStatus==="POSTED"&&p.voucherId===replacement&&p.paymentGroupId===t.group&&p.companyId===companyId&&p.contractId===t.id&&p.unitId===t.unit&&p.module==="ERP"&&p.ledgerRowId===t.ledger[i]&&p.forYear===2026&&p.forMonth===11+i&&p.paymentDate===date&&p.cashAccountId===4334&&p.currency===t.currency&&same(p.amount,i===0?t.half:t.rent)&&same(p.exchangeRate,t.rate)) && months.every((m,i)=>m.id===t.ledger[i]&&same(m.expectedAmount,i===0?t.half:t.rent)&&same(m.paidAmount,i===0?t.half:t.rent)&&m.accrualVoucherId===rec&&!m.usedPrepaidAccount&&m.usedAdvanceAccount),"replacement allocation or recognition not reconciled");
       const headers = await tx.select().from(vouchers).where(and(eq(vouchers.companyId,companyId),inArray(vouchers.id,[...ids,replacement,rec])));
       const payment = headers.find(v=>v.id===replacement);
       const journal = headers.find(v=>v.id===rec);
-      check(replacement!==rec && !ids.includes(rec as never) && headers.length===4 &&
+      check(replacement!==rec && !ids.includes(rec) && headers.length===4 &&
         ids.every(id=>headers.some(v=>v.id===id && v.deletedAt && v.voucherNumber.endsWith("~DEL"+id))) &&
         [payment,journal].every(v=>v && !v.deletedAt && !v.optional && !v.reversalOfVoucherId && v.currency===t.currency && v.voucherDate===date && same(v.totalAmount,t.cashUsd)) &&
         payment?.voucherType==="Payment" && journal?.voucherType==="Journal", "replacement header/retirement mismatch");

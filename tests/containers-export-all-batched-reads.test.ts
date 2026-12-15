@@ -75,7 +75,7 @@ async function exportSheets(w: FactoryWorld) {
   const res = await w.agent.get("/api/containers/export-all").buffer(true).parse(binary);
   expect([res.status, res.status === 200 ? "" : String(res.body)]).toEqual([200, ""]);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(res.body as ExcelJS.Buffer);
   const sheets: Record<string, string[]> = {};
   for (const sheet of workbook.worksheets) {
     const lines: string[] = [];

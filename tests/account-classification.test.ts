@@ -308,7 +308,7 @@ describe("ledger reports", () => {
       rowLimit: 100,
       fmt: (value: number) => value.toFixed(2),
       fmtDec: (value: number) => value.toFixed(2),
-    } as unknown as Parameters<typeof phase5ReportShard.run>[0]);
+    } as Parameters<typeof phase5ReportShard.run>[0]);
     const table = result?.table as { rows?: unknown[][] } | undefined;
     const rows = table?.rows ?? [];
     const probe = rows.find((row) => row[1] === `${TEST_PREFIX} TBA`);

@@ -8,7 +8,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Client, Pool } from "pg";
 import { readFile } from "node:fs/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { DbTransaction } from "../server/db";
 
 const SITE = "027d7472-4a29-4bb3-a4aa-5b30e4ad631f";
 const KEY = "drill-only-hmac-key-".repeat(4);
@@ -169,7 +168,7 @@ async function captureScan(lanUrl: string, local: number, bale: number, worker: 
     await client.query("BEGIN");
     await insertLanScan(client, local, 5);
     await capturePhase9PressingTx(
-      drizzle(client) as DbTransaction,
+      drizzle(client),
       evidence(local, bale, worker, uuidFor(local))
     );
     await client.query(commit ? "COMMIT" : "ROLLBACK");
@@ -276,7 +275,7 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
     try {
       await client.query("BEGIN");
       await expect(
-        capturePhase9PressingTx(drizzle(client) as DbTransaction, { ...evidence(500, 100, 1, uuidFor(500)) })
+        capturePhase9PressingTx(drizzle(client), { ...evidence(500, 100, 1, uuidFor(500)) })
       ).rejects.toMatchObject({ cause: { code: "23503" } });
       await client.query("ROLLBACK");
     } finally {

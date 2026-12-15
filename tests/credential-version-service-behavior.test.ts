@@ -1,12 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseOrTransaction, DatabasePool, DbTransaction } from "../server/db";
 import type { CredentialVersionSession } from "../server/services/security/credentialVersionService";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 interface SelectBuilder {
   from: () => SelectBuilder;
   where: () => SelectBuilder;
   limit: () => Promise<unknown[]>;
+}
+/** The database members the credential service calls; each test supplies mocks for the ones it reaches. */
+interface DbDouble {
+  select?(fields?: unknown): unknown;
+  insert?(table: unknown): unknown;
+  execute?(query: unknown): unknown;
+  transaction?(callback: (tx: DbTransaction) => Promise<number>): unknown;
+}
+/** The pool member the session revocation calls. */
+interface PoolDouble {
+  query?(text: string, values?: unknown[]): unknown;
 }
 interface InsertBuilder {
   values: () => InsertBuilder;
@@ -63,10 +73,11 @@ function insertBuilder(rows: unknown[]) {
 
 describe("credential version service behavior", () => {
   it("loads an existing version and hydrates session state", async () => {
-    const db = stubAs<DatabaseOrTransaction>({
+    const dbDouble: DbDouble = {
       execute: vi.fn(async () => undefined),
       select: vi.fn(() => selectBuilder([{ credentialVersion: 4 }])),
-    });
+    };
+    const db = dbDouble as DatabaseOrTransaction;
 
     await expect(loadCredentialVersion(db, "u1")).resolves.toBe(4);
 
@@ -86,7 +97,8 @@ describe("credential version service behavior", () => {
 
   it("uses a fresh cached active version without hitting the database", async () => {
     const select = vi.fn();
-    const db = stubAs<DatabaseOrTransaction>({ select });
+    const dbDouble: DbDouble = { select };
+    const db = dbDouble as DatabaseOrTransaction;
     const session: CredentialVersionSession = {
       userId: "u2",
       credentialVersion: 7,
@@ -104,38 +116,43 @@ describe("credential version service behavior", () => {
   });
 
   it("returns zero for sessions without a user id", async () => {
-    await expect(hydrateActiveCredentialVersion(stubAs<DatabaseOrTransaction>({}), {}, { now: 1 })).resolves.toBe(0);
+    const emptyDb: DbDouble = {};
+    await expect(hydrateActiveCredentialVersion(emptyDb as DatabaseOrTransaction, {}, { now: 1 })).resolves.toBe(0);
   });
 
   it("creates a missing credential version row and defaults safely when insert returns nothing", async () => {
     const create = insertBuilder([{ credentialVersion: 0 }]);
-    const db = stubAs<DatabaseOrTransaction>({
+    const dbDouble: DbDouble = {
       execute: vi.fn(async () => undefined),
       select: vi.fn(() => selectBuilder([])),
       insert: vi.fn(() => create),
-    });
+    };
+    const db = dbDouble as DatabaseOrTransaction;
     await expect(loadCredentialVersion(db, "new-user")).resolves.toBe(0);
     expect(create.onConflictDoNothing).toHaveBeenCalled();
 
     const emptyCreate = insertBuilder([]);
-    const db2 = stubAs<DatabaseOrTransaction>({
+    const db2Double: DbDouble = {
       execute: vi.fn(),
       select: vi.fn(() => selectBuilder([])),
       insert: vi.fn(() => emptyCreate),
-    });
+    };
+    const db2 = db2Double as DatabaseOrTransaction;
     await expect(loadCredentialVersion(db2, "new-user-2")).resolves.toBe(0);
   });
 
   it("bumps credential versions through upsert semantics", async () => {
     const upsert = insertBuilder([{ credentialVersion: 9 }]);
-    const tx = stubAs<DbTransaction>({ execute: vi.fn(), insert: vi.fn(() => upsert) });
+    const txDouble: DbDouble = { execute: vi.fn(), insert: vi.fn(() => upsert) };
+    const tx = txDouble as DbTransaction;
     await expect(bumpCredentialVersion(tx, "u3")).resolves.toBe(9);
     expect(upsert.onConflictDoUpdate).toHaveBeenCalled();
   });
 
   it("revokes all sessions or preserves one explicitly exempt sid", async () => {
     const query = vi.fn(async () => undefined);
-    const pool = stubAs<DatabasePool>({ query });
+    const poolDouble: PoolDouble = { query };
+    const pool = poolDouble as DatabasePool;
     await revokeUserSessions(pool, "u4");
     expect(query).toHaveBeenLastCalledWith(expect.stringContaining("sess->>'userId' = $1"), ["u4"]);
 
@@ -145,7 +162,8 @@ describe("credential version service behavior", () => {
 
   it("revokes only sessions in the affected company and can preserve one sid", async () => {
     const query = vi.fn(async () => undefined);
-    const pool = stubAs<DatabasePool>({ query });
+    const poolDouble: PoolDouble = { query };
+    const pool = poolDouble as DatabasePool;
 
     await revokeUserCompanySessions(pool, "u-company", 42);
     expect(query).toHaveBeenLastCalledWith(expect.stringContaining("sess->>'currentCompanyId' = $2"), [
@@ -159,11 +177,14 @@ describe("credential version service behavior", () => {
 
   it("rotates credentials transactionally and then revokes prior sessions", async () => {
     const upsert = insertBuilder([{ credentialVersion: 3 }]);
-    const tx = stubAs<DbTransaction>({ execute: vi.fn(), insert: vi.fn(() => upsert) });
+    const txDouble: DbDouble = { execute: vi.fn(), insert: vi.fn(() => upsert) };
+    const tx = txDouble as DbTransaction;
     const transaction = vi.fn(async (callback: (inner: DbTransaction) => Promise<number>) => callback(tx));
-    const db = stubAs<DatabaseOrTransaction>({ transaction });
+    const dbDouble: DbDouble = { transaction };
+    const db = dbDouble as DatabaseOrTransaction;
     const query = vi.fn(async () => undefined);
-    const pool = stubAs<DatabasePool>({ query });
+    const poolDouble: PoolDouble = { query };
+    const pool = poolDouble as DatabasePool;
 
     await expect(
       rotateCredentialsAndRevokeSessions(db, pool, "u5", {

@@ -62,9 +62,9 @@ registerFactoryTransporterRoutes({
   get: (path: string, ...chain: Handler[]) => {
     transporterHandlers.set(path, chain[chain.length - 1]);
   },
-  post: () => undefined,
-  patch: () => undefined,
-  delete: () => undefined,
+  post: (): unknown => undefined,
+  patch: (): unknown => undefined,
+  delete: (): unknown => undefined,
 } as Express);
 
 async function readFiltered(handler: Handler, companyId: number, query: Record<string, string> = {}): Promise<unknown> {

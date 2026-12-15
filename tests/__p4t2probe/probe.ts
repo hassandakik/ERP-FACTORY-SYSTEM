@@ -1,7 +1,10 @@
-import type { Express, RequestHandler } from "express";
-import type { AppDb } from "../../server/routes/shared/routeBoundaryTypes";
-const chain = (value: unknown) => ({ value });
-export const db = { select: () => ({ from: (table: never): unknown => chain(table) }) } as AppDb;
-export const app = { post: (_path: string, ...handlers: unknown[]) => { void handlers; } } as Express;
-export const app2 = { get: (_path: string, ...handlers: never[]) => { void handlers; } } as Express;
-export const auth = (() => undefined) as RequestHandler;
+import { vi } from "vitest";
+import type { UseMutationResult } from "@tanstack/react-query";
+type Big = { setVoidId: (n: number) => void; other: string; flag: boolean; m: UseMutationResult<number, Error, string> };
+export const a = { setVoidId: vi.fn() } as Big;
+export const b = { flag: false } as Big;
+export const c = { m: { isPending: false } } as Big;
+export const d = { m: { isPending: false, mutate: vi.fn() } } as Big;
+const e0 = { flag: true, setVoidId: vi.fn() };
+export const e = e0 as Big;
+export const f = { m: { isPending: false, mutate: (): void => undefined } } as Big;

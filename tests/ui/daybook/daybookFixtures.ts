@@ -10,7 +10,7 @@ const TODAY = new Date();
 export const DAY = format(TODAY, "yyyy-MM-dd");
 /** The same day as the Daybook displays it. */
 export const DAY_LABEL = format(TODAY, "dd/MM/yyyy");
-export const ADMIN = { id: 1, role: "Admin", username: "admin" } as never;
+export const ADMIN = { id: 1, role: "Admin", username: "admin" };
 
 export const voucher = (id: number, voucherType: string, totalAmount: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -56,10 +56,10 @@ export const entry = (
 });
 
 /** Routes every Daybook render needs; `extra` adds the scenario's own. */
-export function daybookApi(vouchers: unknown, extra?: RenderPageOptions["api"]): RenderPageOptions["api"] {
+export function daybookApi(vouchers: FakeHandler, extra?: RenderPageOptions["api"]): RenderPageOptions["api"] {
   return (api) => {
     api.get("/api/my-erp-pages", { fullAccess: true, pageKeys: [] });
-    api.get("/api/vouchers", vouchers as never);
+    api.get("/api/vouchers", vouchers);
     const toDaybookPage = (payload: unknown): FakeReply => {
       if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data))
         return payload as FakeReply;

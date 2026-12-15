@@ -63,13 +63,14 @@ describe("POS daybook rows", () => {
   });
 
   it("opens the receipt PDF, and says so when the pop-up is blocked", async () => {
-    const tab = { opener: {} as unknown, location: { replace: vi.fn() } };
-    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const replace = vi.fn();
+    const tab = { opener: {}, location: { replace: (url: string) => replace(url) } };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as Window);
     try {
       const page = openDaybook();
       await page.user.click(await screen.findByRole("button", { name: "Print receipt SV-102" }));
       expect(open).toHaveBeenCalledWith("", "_blank");
-      expect(tab.location.replace).toHaveBeenCalledWith("/api/pos/invoice/102/pdf");
+      expect(replace).toHaveBeenCalledWith("/api/pos/invoice/102/pdf");
       expect(tab.opener).toBeNull();
 
       open.mockReturnValue(null);

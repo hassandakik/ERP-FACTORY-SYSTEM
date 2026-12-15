@@ -19,7 +19,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { resolveWhatsAppPrompt, type WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import { renderWithProviders } from "./helpers";
 import type { JournalFormDialogs as JournalFormDialogsComponent } from "@/pages/vouchers/journalform/JournalFormDialogs";
-import { stubAs } from "../helpers/typed-stub-g1";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 
 type JournalFormDialogsModel = Parameters<typeof JournalFormDialogsComponent>[0]["model"];
@@ -146,7 +145,7 @@ function DialogsHarness({
   return (
     <>
       <button data-testid="simulate-save" onClick={() => setWaPendingPrompt(resolveWhatsAppPrompt(saveResponse))} />
-      <JournalFormDialogs model={stubAs<JournalFormDialogsModel>(model)} />
+      <JournalFormDialogs model={model as JournalFormDialogsModel} />
     </>
   );
 }

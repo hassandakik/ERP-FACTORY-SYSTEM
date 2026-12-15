@@ -92,7 +92,7 @@ async function apply(
   context: { readonly overrideConflicts: readonly string[] } = { overrideConflicts: [] }
 ): Promise<Phase9ReceivingApplyResult> {
   const p = event.payload;
-  const tx: DbTransaction = drizzle(client as PoolClient);
+  const tx = drizzle(client as PoolClient) as unknown as DbTransaction;
   const container = await client.query("SELECT status FROM containers WHERE id = $1 AND company_id = $2 FOR UPDATE", [
     p.containerId,
     event.companyId,

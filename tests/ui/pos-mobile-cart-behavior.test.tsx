@@ -38,11 +38,11 @@ function Harness({
     <PosMobileLayout
       {...posMobileLayoutProps({
         paymentAccountId: "1",
-        cashLedgerAccounts: [{ id: 1, name: "Cash" } as never],
+        cashLedgerAccounts: [{ id: 1, name: "Cash" }],
         searchTerm,
         setSearchTerm,
-        inventory: [item, second, empty] as never,
-        ensureItemSellable: ensureItemSellable as never,
+        inventory: [item, second, empty],
+        ensureItemSellable: ensureItemSellable,
         rows,
         setRows,
         updateRow,

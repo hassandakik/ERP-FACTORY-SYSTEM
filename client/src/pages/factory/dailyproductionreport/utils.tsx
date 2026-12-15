@@ -3,7 +3,6 @@
  *
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
-import type { BucketRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
 

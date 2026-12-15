@@ -90,11 +90,13 @@ describe("cancelUnreceivedTrade refusals", () => {
   it("refuses incomplete input and non-owner roles before touching the database", () =>
     world(async (w) => {
       const t = await w.trade("A");
+      // A decision outside the allowed values, as a client could send it.
+      const unknownDecision: string = "maybe";
       for (const bad of [
         { confirmGoodsNotReceived: false },
         { cancellationEvidence: "short" },
         { reason: "x" },
-        { sharedChargeDecision: "maybe" },
+        { sharedChargeDecision: unknownDecision as CancelIntercompanyTradeInput["sharedChargeDecision"] },
         { expectedVersion: 0 },
       ]) {
         await refused(

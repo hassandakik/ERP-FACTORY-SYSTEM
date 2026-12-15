@@ -98,8 +98,8 @@ interface CommissionRow {
   commission_account_id: number | null;
 }
 
-async function rowsOf<T extends Record<string, unknown>>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute<T>(query)).rows;
+async function rowsOf<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await executor.execute(query)).rows as T[];
 }
 
 /** USD per unit when known: 1 for USD, a confirmed positive stored rate otherwise (as the memo reads it). */

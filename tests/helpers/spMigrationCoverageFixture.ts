@@ -12,9 +12,11 @@
  * the migration handlers behind requireAuth/requireRole("Developer") (the HTTP
  * gate itself is exercised separately in sp-migration-http-gate-coverage).
  */
+import type { Express, Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../server/db";
 import { cleanupTestData } from "../setup";
+import { captureRoutes } from "./fakeRouteApp";
 import { withFixtureTransaction } from "./voucherFixtureTransaction";
 
 export const REQUIRED_TARGET_SUBTYPES = [
@@ -332,29 +334,20 @@ export async function insertCutover(
   return Number(result.rows[0].id);
 }
 
-type Handler = (req: unknown, res: unknown, next?: () => void) => unknown;
 export type CapturedResult = { status: number; body: unknown };
 
-/** Records registered routes on a stand-in Express app and runs a route's final handler. */
-export function captureRouteHandlers(register: (app: never) => void) {
-  const routes = new Map<string, Handler[]>();
-  const app = new Proxy(
-    {},
-    {
-      get:
-        (_target, method: string) =>
-        (path: unknown, ...handlers: Handler[]) => {
-          if (typeof path === "string" && handlers.length > 0) routes.set(`${method.toUpperCase()} ${path}`, handlers);
-        },
-    }
-  );
-  register(app as never);
+/** Registers routes on a real Express app and runs a route's final handler. */
+export function captureRouteHandlers(register: (app: Express) => void) {
+  const routes = captureRoutes(register);
 
   interface CapturedResponse {
     status(code: number): CapturedResponse;
     json(value: unknown): CapturedResponse;
     send(value: unknown): CapturedResponse;
   }
+  const unexpectedNext = (error?: unknown) => {
+    throw error ?? new Error("unexpected next() from a route handler");
+  };
 
   async function call(route: string, req: Record<string, unknown> = {}): Promise<CapturedResult> {
     const handlers = routes.get(route);
@@ -386,7 +379,7 @@ export function captureRouteHandlers(register: (app: never) => void) {
         ...((req.session as Record<string, unknown> | undefined) ?? {}),
       },
     };
-    await handlers[handlers.length - 1](request, res);
+    await handlers[handlers.length - 1](request as Request, res as Response, unexpectedNext);
     return { status, body };
   }
 

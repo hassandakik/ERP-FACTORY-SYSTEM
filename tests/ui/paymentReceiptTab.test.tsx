@@ -52,7 +52,7 @@ const ACCOUNTS: Account[] = [
   { id: 13, type: "ledger", name: "Access Cash", code: "L-13", balance: 173.86 },
 ];
 /** The same fixture rows, handed to the autocomplete props that take the combined-account shape. */
-const COMBINED_ACCOUNTS = ACCOUNTS as unknown as CombinedAccount[];
+const COMBINED_ACCOUNTS = ACCOUNTS as CombinedAccount[];
 
 /** Mounts the tab with a real react-hook-form instance behind it. */
 function Harness({ paymentAccountId = 0, entries = [], extra = {}, live = false }: HarnessProps) {

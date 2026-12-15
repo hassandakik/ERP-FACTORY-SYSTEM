@@ -16,7 +16,8 @@ import { createHash, randomUUID } from "node:crypto";
 import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import { capturePhase9AttachmentTx } from "../server/edge/attachmentOutbox";
 import { phase9AttachmentEnvelope } from "../server/edge/attachmentEnvelope.mjs";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
@@ -185,11 +186,11 @@ describe("PC offline file uploads: on the PC", () => {
   it("records an upload in the upload's own transaction", async () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const bytes = Buffer.from("local upload");
       const kept = randomUUID();
       await pcDb.transaction((tx) =>
-        capturePhase9AttachmentTx(tx as DbTransaction, evidence(kept, 1_000_000_811, bytes))
+        capturePhase9AttachmentTx(tx, evidence(kept, 1_000_000_811, bytes))
       );
       const row = await local.query("SELECT kind, status, local_ref FROM pc_local.outbox WHERE operation_id = $1", [
         kept,
@@ -199,7 +200,7 @@ describe("PC offline file uploads: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9AttachmentTx(tx as DbTransaction, evidence(rolledBack, 1_000_000_812, bytes));
+          await capturePhase9AttachmentTx(tx, evidence(rolledBack, 1_000_000_812, bytes));
           throw new Error("the upload failed");
         })
       ).rejects.toThrow("the upload failed");

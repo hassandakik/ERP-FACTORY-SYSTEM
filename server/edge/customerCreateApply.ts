@@ -150,7 +150,7 @@ async function apply(
     }
   }
 
-  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
+  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
   const { ledgerAccountId, ...fields } = p.customer;
   let created: schema.Customer;
   try {

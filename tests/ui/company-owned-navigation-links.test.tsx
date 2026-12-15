@@ -46,6 +46,7 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTransactionJournalModel } from "@/pages/transactionjournal/useTransactionJournalModel";
 import { useSuppliersState } from "@/pages/suppliers/useSuppliersState";
+import type { SupplierLedgerRow } from "@/pages/suppliers/supplierDisplay";
 
 function deferredSwitch() {
   let resolve!: (accepted: boolean) => void;
@@ -91,21 +92,23 @@ describe("All Daybook company-owned links", () => {
   });
 
   it("fills the comparison tab only after the switch, and closes it on failure", async () => {
-    const tab = { opener: {} as unknown, location: { replace: vi.fn() }, close: vi.fn() };
-    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const replace = vi.fn();
+    const close = vi.fn();
+    const tab = { opener: {}, location: { replace: (url: string) => replace(url) }, close: () => close() };
+    vi.spyOn(window, "open").mockReturnValue(tab as Window);
     const { result } = renderHook(() => useTransactionJournalModel());
 
     const accept = deferredSwitch();
     act(() => result.current.openComparisonInCompany(2, "/po/3/compare"));
     expect(tab.opener).toBeNull();
-    expect(tab.location.replace).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     await act(async () => accept(true));
-    expect(tab.location.replace).toHaveBeenCalledWith("/po/3/compare");
+    expect(replace).toHaveBeenCalledWith("/po/3/compare");
 
     const refuse = deferredSwitch();
     act(() => result.current.openComparisonInCompany(2, "/po/4/compare"));
     await act(async () => refuse(false));
-    expect(tab.close).toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -134,7 +137,7 @@ describe("supplier ledger company-owned links", () => {
     const { result } = renderHook(() => useSuppliersState(), {
       wrapper: ({ children }) => React.createElement(QueryClientProvider, { client }, children),
     });
-    const txn = { companyId: 2, voucherId: 41, voucherType: "Payment" } as never;
+    const txn = { companyId: 2, voucherId: 41, voucherType: "Payment" } as SupplierLedgerRow;
 
     const refuse = deferredSwitch();
     const refused = act(() => result.current.handleTransactionClick(txn));

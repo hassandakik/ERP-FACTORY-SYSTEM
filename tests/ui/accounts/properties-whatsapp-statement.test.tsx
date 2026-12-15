@@ -28,7 +28,7 @@ async function open(api?: RenderPageOptions["api"]) {
   const page = renderPage(
     <PropertiesWhatsAppStatement accountId={12} accountName="Shop 4 rent" fromDate="2026-11-01" toDate="2026-11-30" />,
     {
-      appMode: "properties" as never,
+      appMode: "properties",
       api: (a) => {
         a.get(ENDPOINT, SAVED);
         a.get(`${ENDPOINT}/history`, []);

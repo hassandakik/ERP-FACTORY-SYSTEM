@@ -117,13 +117,9 @@ export async function createPcLocalCompanyCopy(
     local,
     name,
     async lease() {
-      return new Proxy(local, {
-        get(target, property) {
-          if (property === "release") return () => undefined;
-          const value = Reflect.get(target, property, target);
-          return typeof value === "function" ? value.bind(target) : value;
-        },
-      }) as unknown as PoolClient;
+      // The local copy is one long-lived connection: a lease is that client
+      // with a release that keeps it open.
+      return Object.assign(local, { release: () => undefined });
     },
     async close() {
       await local.end().catch(() => undefined);

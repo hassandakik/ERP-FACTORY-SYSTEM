@@ -35,8 +35,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
       const runTransactionAttempt = async (crashBeforeCommit: boolean) => {
         let uncommittedState: { state: string; resultBody: unknown; resultReference: string } | null = null;
 
-        const fakeTx = {
-          execute: vi.fn(async (query: unknown) => {
+        const fakeTxDouble: Pick<DbTransaction, "execute"> = {
+          execute: vi.fn().mockImplementation(async (query: unknown) => {
             const str = sqlText(query);
 
             if (str.includes("pg_advisory_xact_lock")) return { rows: [] };
@@ -61,7 +61,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
 
             return { rows: [] };
           }),
-        } as unknown as DbTransaction;
+        };
+        const fakeTx = fakeTxDouble as DbTransaction;
 
         const claim = await reserveFinancialOperationTx(fakeTx, input);
 
@@ -112,8 +113,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
 
       const businessSideEffect = vi.fn();
 
-      const fakeTx = {
-        execute: vi.fn(async (query: unknown) => {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
+        execute: vi.fn().mockImplementation(async (query: unknown) => {
           const str = sqlText(query);
 
           if (str.includes("pg_advisory_xact_lock")) return { rows: [] };
@@ -126,7 +127,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
           }
           return { rows: [] };
         }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       // Client retrying after timeout
       const claim = await reserveFinancialOperationTx(fakeTx, input);
@@ -154,8 +156,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
         resultBody: null,
       };
 
-      const fakeTx = {
-        execute: vi.fn(async (query: unknown) => {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
+        execute: vi.fn().mockImplementation(async (query: unknown) => {
           const str = sqlText(query);
 
           if (str.includes("pg_advisory_xact_lock")) return { rows: [] };
@@ -167,7 +169,8 @@ describe("Failure-Mode Suite: Crash / Retry Resilience", () => {
           }
           return { rows: [] };
         }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       const claim = await reserveFinancialOperationTx(fakeTx, input);
       expect(claim.kind).toBe("uncertain");

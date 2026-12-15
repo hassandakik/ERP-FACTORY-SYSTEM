@@ -7,7 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { SEARCH_URL, SALE, WALK_IN, openHistory, salesPage, searches } from "./retail-history-page";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -46,7 +46,7 @@ describe("Retail sales history — search", () => {
 
     await page.user.click(screen.getByTestId("retail-history-export"));
     await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledTimes(1));
-    const [url] = mocks.downloadFromUrl.mock.calls[0] as unknown as [string];
+    const [url] = mocks.downloadFromUrl.mock.calls[0];
     const exported = new URL(url, "https://fixture.invalid");
     expect(exported.pathname).toBe("/api/pos/retail/sales/export.csv");
     expect(Object.fromEntries(exported.searchParams)).toEqual({

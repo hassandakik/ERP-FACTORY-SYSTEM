@@ -1,4 +1,4 @@
-import type { Pool, PoolClient } from "pg";
+import type { PoolClient } from "pg";
 import { describe, expect, it, vi } from "vitest";
 
 const mockPoolQuery = vi.hoisted(() => vi.fn());
@@ -60,13 +60,18 @@ function queryResult(rows: RepairRow[]) {
 
 /**
  * A pg client double. The service only ever calls `query` and `release`, so the
- * mock exposes those with real types for assertions and is widened once at the
- * boundary rather than sprinkling `as any` at every call site.
+ * mocks keep real types for assertions and the client is asserted once to pg's
+ * own client type at the boundary.
  */
 function fakeClient(impl: QueryImpl) {
   const query = vi.fn(impl);
   const release = vi.fn();
-  return { query, release, client: { query, release } as PoolClient & Pool };
+  // pg's client type, holding the two methods the service calls (each forwards to its mock).
+  const client = {
+    query: (...args: Parameters<QueryImpl>) => query(...args),
+    release: () => release(),
+  } as PoolClient;
+  return { query, release, client };
 }
 
 function rowsOnce(rows: RepairRow[]) {

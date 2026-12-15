@@ -7,7 +7,9 @@ const ATTR = "data-scroll-overflow";
 export type ScrollOverflowState = "none" | "start" | "end" | "both";
 
 /** Which edges of a sideways scroller still hide content. */
-export function readScrollOverflow(el: Pick<HTMLElement, "scrollWidth" | "clientWidth" | "scrollLeft">): ScrollOverflowState {
+export function readScrollOverflow(
+  el: Pick<HTMLElement, "scrollWidth" | "clientWidth" | "scrollLeft">
+): ScrollOverflowState {
   const max = el.scrollWidth - el.clientWidth;
   if (max <= 1) return "none";
   // RTL scrollLeft is negative in modern browsers; use the magnitude.

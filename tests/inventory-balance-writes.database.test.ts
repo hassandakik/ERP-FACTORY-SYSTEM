@@ -157,6 +157,13 @@ describe("stock-item merge and unmerge", () => {
            FROM inventory WHERE stock_item_id IN ($1, $2) ORDER BY id`,
         [kept, dup]
       );
+      const snapshot = before.map((r) => ({
+        stockItemId: Number(r.stockItemId),
+        locationId: Number(r.locationId),
+        quantity: String(r.quantity),
+        averageRate: String(r.averageRate),
+        totalValue: String(r.totalValue),
+      }));
 
       const locked = await db.transaction((tx) =>
         mergeInventoryItemRowsTx(tx, { companyId: w.companyId, keptId: kept, duplicateId: dup })
@@ -173,7 +180,7 @@ describe("stock-item merge and unmerge", () => {
       expect(await row(w, second, dup)).toBeNull();
 
       await db.transaction((tx) =>
-        restoreInventoryRowsTx(tx, { companyId: w.companyId, stockItemIds: [kept, dup], snapshot: before })
+        restoreInventoryRowsTx(tx, { companyId: w.companyId, stockItemIds: [kept, dup], snapshot })
       );
       expect(await row(w, w.locationId, kept)).toEqual({ q: 2, rate: 2, value: 4 });
       expect(await row(w, w.locationId, dup)).toEqual({ q: 3, rate: 3, value: 9 });

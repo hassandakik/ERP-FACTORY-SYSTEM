@@ -15,9 +15,9 @@ import type { CentralPostingDependencies } from "../server/services/accounting/c
 import type { DbTransaction } from "../server/db";
 
 function createMockPostingTx(voucherId: number = 888) {
-  return {
-    execute: vi.fn(async () => ({ rows: [] })),
-    insert: vi.fn((_table: unknown) => ({
+  const double: Pick<DbTransaction, "execute" | "insert"> = {
+    execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+    insert: vi.fn().mockImplementation((_table: unknown) => ({
       values: vi.fn((values: Record<string, unknown> | Record<string, unknown>[]) => ({
         returning: vi.fn(async () => {
           if (Array.isArray(values)) {
@@ -27,7 +27,8 @@ function createMockPostingTx(voucherId: number = 888) {
         }),
       })),
     })),
-  } as unknown as DbTransaction;
+  };
+  return double as DbTransaction;
 }
 
 describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () => {
@@ -252,7 +253,8 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
     });
 
     it("posts stock movement reversal through adapter and verifies company match", async () => {
-      const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
+      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTx = stubTxDouble as DbTransaction;
 
       const mockAdapter: ExactStockMovementReversalAdapter = {
         lockOriginalMovement: vi.fn(async () => originalMovement),

@@ -61,7 +61,7 @@ async function exportedRows(w: FactoryWorld, agent: Agent) {
   expect(res.status).toBe(200);
   expect(res.headers["content-type"]).toMatch(/spreadsheetml/);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(res.body as ExcelJS.Buffer);
   const sheet = workbook.getWorksheet(`${w.tag}C`)!;
   const rows: ExcelJS.CellValue[][] = [];
   sheet.eachRow((row) => {

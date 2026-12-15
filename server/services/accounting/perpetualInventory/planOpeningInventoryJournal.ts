@@ -71,8 +71,8 @@ function dayBefore(date: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export async function rows<T extends Record<string, unknown>>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute<T>(query)).rows;
+export async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await executor.execute(query)).rows as T[];
 }
 
 /** The opening journal's debit side: the lines it debits, and equity when the lines net to a credit. */

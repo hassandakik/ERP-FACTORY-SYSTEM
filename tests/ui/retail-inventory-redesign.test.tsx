@@ -45,7 +45,7 @@ describe("Retail inventory redesign", () => {
       setPhotoStatus: vi.fn(),
       setShowArchived: vi.fn(),
       setSort: vi.fn(),
-    } as unknown as ReturnType<typeof useRetailInventoryState>;
+    } as ReturnType<typeof useRetailInventoryState>;
     const onView = vi.fn();
     const { rerender } = render(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
     fireEvent.click(screen.getByRole("button", { name: "Show zero-stock items" }));

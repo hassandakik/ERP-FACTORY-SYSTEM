@@ -10,7 +10,7 @@ describe("Supplier Partner profit report refresh", () => {
     ["DELETE", "/api/vouchers/10817"],
   ])("refreshes every cached profit-report date range after %s %s", async (method, pathname) => {
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
-    const client = { invalidateQueries } as unknown as QueryClient;
+    const client = { invalidateQueries } as QueryClient;
     const response = new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },

@@ -153,7 +153,7 @@ afterEach(() => {
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const model = { destinationLocationId: 9, existingTransfer: { id: 101 } } as never;
+  const model = { destinationLocationId: 9, existingTransfer: { id: 101 } };
   render(
     <QueryClientProvider client={client}>
       <StockTransferOrderApprovalRequestPanel model={model} open />

@@ -3,6 +3,7 @@ import { attachKitweAccrualFx } from "../server/services/rental/kitweAccrualFx";
 import { calculateErpRentalPositions } from "../server/services/rental/erpRentalPositionMath";
 import type { AccrualPassPosting } from "../server/routes/rental/shared/accrual-posting";
 import type { DbTransaction } from "../server/db";
+import { transactionOver } from "./helpers/fakeClientTransaction";
 
 vi.mock("../server/services/rental/rentalPaymentRate", () => ({
   recordedRentalPaymentRate: vi.fn(async () => "22"),
@@ -55,9 +56,9 @@ describe("Kitwe scoped rent accounting", () => {
 
   it("rejects prepaid recognition if multiple booked rates cannot be reconciled", async () => {
     vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "true");
-    const tx = { execute: vi.fn(async () => ({ rows: [{ rate: "21.5" }, { rate: "22" }] })) };
+    const tx = await transactionOver(() => ({ rows: [{ rate: "21.5" }, { rate: "22" }] }));
     await expect(
-      attachKitweAccrualFx(tx as DbTransaction, input({ pass: "prepaid-recognition" }))
+      attachKitweAccrualFx(tx, input({ pass: "prepaid-recognition" }))
     ).rejects.toThrow("KITWE_RENT_PREPAY_BOOKED_RATE_NOT_UNIQUE");
   });
 

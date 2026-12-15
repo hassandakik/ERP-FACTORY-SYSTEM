@@ -16,7 +16,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import {
   phase9VoucherReversalEnvelope,
   type Phase9VoucherReversalEvidence,
@@ -60,7 +60,7 @@ async function digest(voucherId: number) {
   try {
     await client.query("BEGIN");
     const value = await phase9AnyVoucherSnapshotTx(
-      drizzle(client, { schema }) as DbTransaction,
+      drizzle(client, { schema }),
       ctx.companyId,
       voucherId
     );
@@ -217,8 +217,7 @@ describe("PC offline reversals: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const expected = await pcDb.transaction(async (t) => {
-        const tx = t as DbTransaction;
+      const expected = await pcDb.transaction(async (tx) => {
         const seen = await pcReversalSnapshotTx(tx, 7, 701);
         await capturePcReversalTx(tx, {
           companyId: 7,
@@ -243,7 +242,7 @@ describe("PC offline reversals: on the PC", () => {
         reversal: { reversalDate: today(), reason: "duplicate", description: null },
       });
       await expect(
-        pcDb.transaction((t) => pcReversalSnapshotTx(t as DbTransaction, 7, 999))
+        pcDb.transaction((t) => pcReversalSnapshotTx(t, 7, 999))
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;

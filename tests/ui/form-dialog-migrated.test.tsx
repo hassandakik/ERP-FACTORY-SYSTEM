@@ -52,7 +52,7 @@ describe("dialogs migrated onto FormDialog", () => {
 
   it("worker deduction: refuses a zero amount with a field message, then saves the worker, amount and date", async () => {
     const onSubmit = vi.fn();
-    const workers = [{ id: 7, firstName: "Ada", lastName: "Banda" }] as unknown as Employee[];
+    const workers = [{ id: 7, firstName: "Ada", lastName: "Banda" }] as Employee[];
     function Harness() {
       const form = useFormDialogForm(workerDeductionSchema, emptyWorkerDeduction());
       return (
@@ -135,7 +135,7 @@ describe("dialogs migrated onto FormDialog", () => {
       companyId: 9,
       isActive: true,
       isBroker: false,
-    } as unknown as SupplierWithBalance;
+    } as SupplierWithBalance;
     const broker = { ...supplier, id: 2, name: "Broker A", parentId: null, isBroker: true };
     render(
       <SupplierBrokerLinkDialog

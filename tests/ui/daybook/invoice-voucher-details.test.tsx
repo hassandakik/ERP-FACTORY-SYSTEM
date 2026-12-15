@@ -5,6 +5,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, type RenderPageOptions } from "../pageHarness";
+import type { FakeHandler } from "../fakeApi";
 import Daybook from "@/pages/daybook/Daybook";
 import { ADMIN, daybookApi, ledgerBalances, page, voucher } from "./daybookFixtures";
 
@@ -28,11 +29,11 @@ const item = (
   ...over,
 });
 
-async function openDetails(v: ReturnType<typeof voucher>, viewEntries: unknown, extra?: RenderPageOptions["api"]) {
+async function openDetails(v: ReturnType<typeof voucher>, viewEntries: FakeHandler, extra?: RenderPageOptions["api"]) {
   const view = renderPage(<Daybook user={ADMIN} />, {
     route: "/daybook",
     api: daybookApi(page([v]), (api) => {
-      api.get("/api/vouchers/:id/view-entries", viewEntries as never);
+      api.get("/api/vouchers/:id/view-entries", viewEntries);
       extra?.(api);
     }),
   });

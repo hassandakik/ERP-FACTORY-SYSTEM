@@ -34,7 +34,7 @@ export function emulateViewport(width: number, height = 844) {
     addListener: (listener: () => void) => listeners.add(listener),
     removeListener: (listener: () => void) => listeners.delete(listener),
     dispatchEvent: () => true,
-  })) as unknown as typeof window.matchMedia;
+  })) as typeof window.matchMedia;
   return {
     /** Resize, then notify every subscribed media query (as a rotation or window resize does). */
     resize(nextWidth: number, nextHeight = height) {

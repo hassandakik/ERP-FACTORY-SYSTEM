@@ -88,8 +88,7 @@ import {
   rejectImmutableStockTransferRevision,
   resolveTransferIdByVoucher,
 } from "../server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
-import type { DbTransaction } from "../server/db";
-import { standIn } from "./helpers/typed-route-capture-g4";
+import { db } from "../server/db";
 
 function lockedRevision(status: string, companyId = 4) {
   return {
@@ -168,13 +167,12 @@ describe("immutable stock transfer revision review lifecycle", () => {
     harness.executeResults.push({ rows: [lockedRevision("approved")] });
     harness.selectResults.push([{ quantity: "3", rate: "7.25" }]);
 
-    const result = await approveImmutableStockTransferRevision(
-      4,
-      41,
-      "reviewer-1",
-      undefined,
-      standIn<DbTransaction>(harness.tx)
-    );
+    // The parent transaction comes from the (mocked) db.transaction; its own call is
+    // forgotten before the approval runs, so only a nested transaction would be seen.
+    const result = await db.transaction(async (parentTx) => {
+      harness.db.transaction.mockClear();
+      return approveImmutableStockTransferRevision(4, 41, "reviewer-1", undefined, parentTx);
+    });
 
     expect(result.transition).toBe("no-op");
     expect(result.totalAmount).toBe("21.75");

@@ -3,7 +3,6 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { describe, expect, it, vi } from "vitest";
 import { POSDaybookDaybookResultsSection } from "@/pages/pos/POSDaybookDaybookResultsSection";
-import { standIn } from "../helpers/typed-route-capture-g4";
 
 vi.mock("@/components/daybook/DaybookFrame", () => ({
   DaybookResults: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -42,7 +41,7 @@ describe("POS Daybook assigned-location receipt actions", () => {
     const resend = vi.fn();
     render(
       <POSDaybookDaybookResultsSection
-        {...standIn<React.ComponentProps<typeof POSDaybookDaybookResultsSection>>({
+        {...({
           currentUser: { id: "cashier-a", role: "POS" },
           columnVouchers: [sale, transfer],
           headerMenus: { active: false, clear: vi.fn(), render: vi.fn() },
@@ -71,7 +70,7 @@ describe("POS Daybook assigned-location receipt actions", () => {
           showState: false,
           visibleVouchers: [sale, transfer],
           whatsappMutation: { isPending: false, mutate: resend },
-        })}
+        } as React.ComponentProps<typeof POSDaybookDaybookResultsSection>)}
       />
     );
 

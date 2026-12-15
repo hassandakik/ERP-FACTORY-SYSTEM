@@ -273,7 +273,7 @@ describe("PC offline suppliers: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
     const tx = (run: (t: DbTransaction) => Promise<unknown>) =>
-      pcDb.transaction((t) => run(t as DbTransaction));
+      pcDb.transaction((t) => run(t));
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = (await tx(async (t) => {

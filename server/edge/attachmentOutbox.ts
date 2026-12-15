@@ -21,7 +21,7 @@ import {
 } from "./attachmentEnvelope.mjs";
 
 /** Record the committed upload in the SAME transaction (LAN primary or a PC in entry mode); no-op elsewhere. */
-export async function capturePhase9AttachmentTx(tx: DbTransaction, evidence: Phase9AttachmentEvidence): Promise<void> {
+export async function capturePhase9AttachmentTx(tx: Pick<DbTransaction, "execute">, evidence: Phase9AttachmentEvidence): Promise<void> {
   // A PC in entry mode: the record goes to its own outbox; its sync agent sends
   // the bytes (from the stored file) just before the record.
   if (pcLocalEntryMode()) {
@@ -53,7 +53,7 @@ export async function capturePhase9AttachmentTx(tx: DbTransaction, evidence: Pha
 }
 
 /** Plan batch 4: how an offline record names a file: by its LAN upload record if uploaded offline, else its shared id. */
-export async function phase9AttachmentFileRefTx(tx: DbTransaction, fileId: number): Promise<Phase9AttachmentFileRef> {
+export async function phase9AttachmentFileRefTx(tx: Pick<DbTransaction, "execute">, fileId: number): Promise<Phase9AttachmentFileRef> {
   if (pcLocalEntryMode()) {
     return isPcLocalId(fileId) ? { origin: "lan", localFileId: fileId } : { origin: "cloud", fileId };
   }
@@ -71,7 +71,7 @@ export async function phase9AttachmentFileRefTx(tx: DbTransaction, fileId: numbe
 
 /** Plan batch 4: an offline rename / move, in the change's own transaction (LAN primary or a PC in entry mode). */
 export async function capturePhase9AttachmentUpdateTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   evidence: Phase9AttachmentUpdateEvidence
 ): Promise<void> {
   if (pcLocalEntryMode()) {

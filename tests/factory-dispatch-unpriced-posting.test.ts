@@ -30,7 +30,8 @@ describe("Dispatch financial posting refuses unpriced bales", () => {
   const scope = { companyId: 1, orderId: 10, dispatchId: 27, userId: "owner", username: "owner" };
   const request = { postingDate: "2026-12-04", sourceFingerprint: "source", chargeFingerprint: "charges" };
   const execute = vi.fn();
-  const tx = { execute } as unknown as Parameters<typeof postDispatchTripFinancialTx>[0];
+  const txDouble: Pick<Parameters<typeof postDispatchTripFinancialTx>[0], "execute"> = { execute };
+  const tx = txDouble as Parameters<typeof postDispatchTripFinancialTx>[0];
 
   beforeEach(() => {
     vi.resetAllMocks();

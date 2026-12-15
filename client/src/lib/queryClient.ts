@@ -84,10 +84,7 @@ export function _testOnly_isSessionTrafficBlocked() {
 //   • Falls through cleanly if the token cannot be fetched
 //   • Auto-retries once on CSRF_TOKEN_MISMATCH (stale cached token after
 //     server restart / session regeneration on Render)
-if (
-  typeof window !== "undefined" &&
-  !window.__csrfFetchPatched
-) {
+if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
   window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
 

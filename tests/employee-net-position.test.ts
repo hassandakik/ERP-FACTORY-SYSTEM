@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
@@ -123,12 +123,17 @@ vi.mock("../server/lib/queryResult", () => ({
 
 import { MoneyDecimal } from "../server/lib/money";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
-import { createCapturingApp } from "./helpers/typed-route-capture-g4";
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
-type RequestFixture = {
-  session: Record<string, unknown>;
-  query: Record<string, unknown>;
-  [key: string]: unknown;
+/** A request whose session may carry explicitly cleared (null) company ids. */
+type RequestFixture = Omit<RequestDouble, "session" | "query"> & {
+  session: Omit<Partial<SessionData>, "factoryCompanyId" | "currentCompanyId"> & {
+    factoryCompanyId?: number | null;
+    currentCompanyId?: number | null;
+  };
+  query: Request["query"];
 };
 type NetPositionAccount = { code?: string; name?: string; value: number } & Record<string, unknown>;
 type NetPositionBody = {
@@ -143,27 +148,23 @@ type NetPositionBody = {
 };
 type ResponseHarness = {
   statusCode: number;
-  body: NetPositionBody | undefined;
-  status: Mock<(code: number) => ResponseHarness>;
-  json: Mock<(body: unknown) => ResponseHarness>;
+  body?: NetPositionBody;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
 };
-type Handler = (req: RequestFixture, res: ResponseHarness) => unknown;
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = createCapturingApp((method, path, handlers) => {
-    if (method === "get") routes.set(`GET ${path}`, handlers.at(-1) as Handler);
-  });
-  registerEmployeeNetPositionRoutes(app);
-  return routes;
+const app = appWithRoutes(registerEmployeeNetPositionRoutes);
+
+async function invoke(key: string, request: RequestFixture, res: ResponseHarness) {
+  await routeHandler(app, key)(request as Request, res as Response, vi.fn());
 }
 
-function req(overrides: Record<string, unknown> = {}): RequestFixture {
+function req(overrides: Partial<RequestFixture> = {}): RequestFixture {
   return {
     session: { factoryCompanyId: 7, currentCompanyId: 8 },
     query: {},
     ...overrides,
-  } as RequestFixture;
+  };
 }
 
 function resHarness() {
@@ -198,8 +199,6 @@ function fxQuoteRow(currency: string, usdPerUnit: string) {
 }
 
 describe("Phase 33D employee/factory net position", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -269,7 +268,8 @@ describe("Phase 33D employee/factory net position", () => {
     harness.selectResults.push([]);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(
+    await invoke(
+      "GET /api/factory/net-position",
       req({ session: { factoryCompanyId: null, currentCompanyId: null } }),
       res
     );
@@ -285,7 +285,7 @@ describe("Phase 33D employee/factory net position", () => {
     const request = req({ session: { factoryCompanyId: null, currentCompanyId: 8 } });
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(request, res);
+    await invoke("GET /api/factory/net-position", request, res);
 
     expect(request.session.factoryCompanyId).toBe(17);
     expect(res.statusCode).toBe(500);
@@ -297,7 +297,7 @@ describe("Phase 33D employee/factory net position", () => {
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toMatchObject({
@@ -330,7 +330,7 @@ describe("Phase 33D employee/factory net position", () => {
     harness.executeResults.push({ rows: [fxQuoteRow("EUR", "1.12")] }, { rows: [] });
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
     expect(res.body!.forUs.accounts).toContainEqual(
@@ -363,7 +363,7 @@ describe("Phase 33D employee/factory net position", () => {
     harness.executeResults.push({ rows: [fxQuoteRow("EUR", "1.24")] }, { rows: [] });
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
     expect(res.body!.forUs.accounts.some((row: NetPositionAccount) => row.code === "FX_UNREALIZED_GAIN")).toBe(false);
@@ -467,7 +467,7 @@ describe("Phase 33D employee/factory net position", () => {
       { id: 12, name: "Pat Due", code: "PAT", balance: 20 },
     ]);
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req({ query: { asOf: "2026-09-15" } }), res);
+    await invoke("GET /api/factory/net-position", req({ query: { asOf: "2026-09-15" } }), res);
 
     expect(res.statusCode).toBe(200);
     // What We Have: ledger cash 100 + inventory 200 + raw 100 + table 25 + OTW 50
@@ -574,7 +574,7 @@ describe("Phase 33D employee/factory net position", () => {
       []
     );
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
     expect(res.statusCode).toBe(200);
     const balances = harness.classifyNetPositionAccounts.mock.calls[0][1];
     expect(balances.get(1)).toBeUndefined();
@@ -592,7 +592,7 @@ describe("Phase 33D employee/factory net position", () => {
     );
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
     // 0.1 + 0.2 reaches the classifier as 0.3, not 0.30000000000000004.
@@ -604,7 +604,7 @@ describe("Phase 33D employee/factory net position", () => {
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(req({ query: { asOf: "17/09/2026" } }), res);
+    await invoke("GET /api/factory/net-position", req({ query: { asOf: "17/09/2026" } }), res);
 
     expect(res.statusCode).toBe(400);
     expect(res.body!.code).toBe("INVALID_AS_OF_DATE");

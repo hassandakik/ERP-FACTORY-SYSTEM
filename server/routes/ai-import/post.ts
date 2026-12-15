@@ -55,7 +55,7 @@ export function registerAiImportPostRoutes(app: Express) {
           username,
           job.importType,
           rowsToPost,
-          tx as unknown as Parameters<typeof postRows>[5]
+          tx
         );
 
         // Update each row with the created record info

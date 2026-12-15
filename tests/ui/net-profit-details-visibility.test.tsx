@@ -8,9 +8,10 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Company } from "@/contexts/CompanyContext";
 
 const state = vi.hoisted(() => ({
-  company: {} as Record<string, unknown>,
+  company: {} as Partial<Company>,
   reportOptions: vi.fn(),
   stockAdjustmentNet: undefined as number | undefined,
   gcPayable: 0,
@@ -67,10 +68,16 @@ import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
 
 // A spy on the real context module (no vi.mock) supplies the selected company.
-vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
+vi.spyOn(companyContext, "useCompany").mockImplementation(
+  () => ({ selectedCompany: state.company }) as ReturnType<typeof companyContext.useCompany>
+);
 
 vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
-  () => ({ formatAmount: String, formatHistoricalBaseAmount: String }) as never
+  () =>
+    ({
+      formatAmount: (value: number) => String(value),
+      formatHistoricalBaseAmount: (value: unknown) => String(value),
+    }) as ReturnType<typeof currencyContext.useCurrencyContext>
 );
 
 afterEach(() => {
@@ -82,7 +89,7 @@ afterEach(() => {
   state.toDate = undefined;
 });
 
-function show(company: Record<string, unknown>, me: Record<string, unknown>) {
+function show(company: Partial<Company>, me: Record<string, unknown>) {
   state.company = company;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(["/api/auth/me"], { id: "u1", ...me });
@@ -298,7 +305,8 @@ describe("Net Position details visibility", () => {
     expect(equity()).not.toBeNull();
     cleanup();
 
-    for (const companyType of ["erp", "factory", undefined]) {
+    const companyTypes: (Company["companyType"] | undefined)[] = ["erp", "factory", undefined];
+    for (const companyType of companyTypes) {
       show({ id: 1, role: "Admin", companyType }, { role: "Admin" });
       expect(equity(), String(companyType)).toBeNull();
       if (companyType !== "erp") expect(screen.queryByTestId("erp-net-position-sales-profit")).toBeNull();

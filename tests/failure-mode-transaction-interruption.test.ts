@@ -100,9 +100,9 @@ describe("Failure-Mode Suite: Transaction Interruption & Atomic Rollback", () =>
     it("ensures a rolled-back transaction leaves no marker claiming the document exists", async () => {
       let markerRecordedInDb = false;
 
-      const fakeTx = {
-        execute: vi.fn(async () => ({ rows: [] })),
-        select: vi.fn(() => ({
+      const fakeTxDouble: Pick<StockDocumentIdempotencyTransaction, "execute" | "select" | "insert"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+        select: vi.fn().mockImplementation(() => ({
           from: vi.fn(() => ({
             where: vi.fn(() => ({
               orderBy: vi.fn(() => ({
@@ -111,12 +111,13 @@ describe("Failure-Mode Suite: Transaction Interruption & Atomic Rollback", () =>
             })),
           })),
         })),
-        insert: vi.fn(() => ({
+        insert: vi.fn().mockImplementation(() => ({
           values: vi.fn(async () => {
             // Marker would only be committed if transaction succeeds
           }),
         })),
-      } as unknown as StockDocumentIdempotencyTransaction;
+      };
+      const fakeTx = fakeTxDouble as StockDocumentIdempotencyTransaction;
 
       // Check 1: Before transaction / during aborted transaction, marker is not committed
       const lookupBefore = await findExistingStockDocumentTx({
@@ -271,8 +272,8 @@ describe("Failure-Mode Suite: Transaction Interruption & Atomic Rollback", () =>
       // Run transactional execution
       const runFinancialTx = async (failDuringOperation: boolean) => {
         const snapshot = JSON.parse(JSON.stringify(storedRows));
-        const fakeTx = {
-          execute: vi.fn(async (query: unknown) => {
+        const fakeTxDouble: Pick<DbTransaction, "execute"> = {
+          execute: vi.fn().mockImplementation(async (query: unknown) => {
             const chunks = (query as { queryChunks?: unknown[] } | null)?.queryChunks;
             const str = chunks
               ? chunks
@@ -345,7 +346,8 @@ describe("Failure-Mode Suite: Transaction Interruption & Atomic Rollback", () =>
             }
             return { rows: [] };
           }),
-        } as unknown as DbTransaction;
+        };
+        const fakeTx = fakeTxDouble as DbTransaction;
 
         try {
           const claim = await reserveFinancialOperationTx(fakeTx, input);

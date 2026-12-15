@@ -32,7 +32,7 @@ function jsonResponse(body: unknown, ok = true, status = 200) {
       return this;
     },
     json: async () => body,
-  } as unknown as Response;
+  } as Response;
 }
 
 function allocationPage(overrides: Record<string, unknown> = {}) {
@@ -51,7 +51,7 @@ function allocationPage(overrides: Record<string, unknown> = {}) {
 beforeAll(async () => {
   window.history.replaceState({}, "", "/factory/stock-allocation-v5");
   underlyingFetch = vi.fn(async () => jsonResponse(allocationPage()));
-  window.fetch = underlyingFetch as unknown as typeof window.fetch;
+  window.fetch = underlyingFetch as typeof window.fetch;
 
   const module = await import("../../client/src/lib/v5AllocationPaginationClient");
   fetchAllV5AllocationData = module.fetchAllV5AllocationData;

@@ -49,7 +49,7 @@ const realResizeObserver = globalThis.ResizeObserver;
 beforeEach(() => {
   resizeCallbacks.length = 0;
   observed.clear();
-  globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver = FakeResizeObserver as typeof ResizeObserver;
 });
 
 afterEach(() => {
@@ -191,7 +191,7 @@ describe("useScrollOverflowProbe", () => {
   });
 
   it("does nothing where ResizeObserver is unavailable", () => {
-    globalThis.ResizeObserver = undefined as never;
+    globalThis.ResizeObserver = undefined;
     const { getByTestId } = render(<Probe>{strip("tabs")}</Probe>);
 
     expect(getByTestId("tabs").hasAttribute("data-scroll-overflow")).toBe(false);

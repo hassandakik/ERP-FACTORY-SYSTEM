@@ -11,9 +11,9 @@ import type { DbTransaction } from "../server/db";
 import type { PostedVoucher, PostedVoucherEntry } from "../server/services/accounting/account/accountingTypes";
 
 function createMockPostingTx(voucherId: number = 999) {
-  return {
-    execute: vi.fn(async () => ({ rows: [] })),
-    insert: vi.fn((_table: unknown) => ({
+  const double: Pick<DbTransaction, "execute" | "insert"> = {
+    execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+    insert: vi.fn().mockImplementation((_table: unknown) => ({
       values: vi.fn((values: Record<string, unknown> | Array<Record<string, unknown>>) => ({
         returning: vi.fn(async () => {
           if (Array.isArray(values)) {
@@ -23,7 +23,8 @@ function createMockPostingTx(voucherId: number = 999) {
         }),
       })),
     })),
-  } as unknown as DbTransaction;
+  };
+  return double as DbTransaction;
 }
 
 describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {

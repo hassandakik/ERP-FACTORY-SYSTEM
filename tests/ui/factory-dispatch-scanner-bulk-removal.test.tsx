@@ -71,7 +71,7 @@ const SCANS = "/api/factory/customer-orders/5/loading-dispatches/9/scans";
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({ ok: true, json: async () => history }) as unknown as Response)
+    vi.fn(async () => ({ ok: true, json: async () => history }) as Response)
   );
 });
 afterEach(() => {

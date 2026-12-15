@@ -27,7 +27,7 @@ export interface PosMobileLayoutFixture {
 }
 
 export function posMobileLayoutProps(fixture: PosMobileLayoutFixture = {}): PosMobileLayoutProps {
-  const shop = { id: 1, name: "Main" } as never;
+  const shop = { id: 1, name: "Main" };
   return {
     sale: { posUser: null, isSpCompany: false },
     location: {

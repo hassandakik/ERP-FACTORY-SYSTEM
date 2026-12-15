@@ -16,7 +16,7 @@ describe("Retail inventory filter loading", () => {
         if (!query.get("search")) return catalogPage([JACKET, TEE]);
         return new Promise<RetailCatalogPage>((resolve) => {
           release = () => resolve(catalogPage([TEE]));
-        }) as unknown as RetailCatalogPage;
+        }) as RetailCatalogPage;
       },
     });
     await findCard("Linen Jacket");

@@ -103,7 +103,7 @@ describe("pending loadings link-proforma dialog", () => {
     await act(async () => undefined);
     expect(proformaUrls()).toEqual([]);
 
-    act(() => result.current.handleOpenLink({ id: 77, customerId: 5, proformaIdUsed: null } as never));
+    act(() => result.current.handleOpenLink({ id: 77, customerId: 5, proformaIdUsed: null }));
     await waitFor(() =>
       expect(proformaUrls()).toEqual(["/api/factory/customer-proformas?customerId=5&profile=summary"])
     );

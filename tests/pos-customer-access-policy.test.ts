@@ -1,13 +1,16 @@
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { withResponseExtras } from "./helpers/typed-http-g3";
 import { canCreatePosCustomers, canViewPosCustomers, hasZeroOpeningBalance } from "../shared/posCustomerAccess";
 
 const harness = vi.hoisted(() => ({ getContext: vi.fn() }));
 
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => {
   class ActiveCompanyPermissionContextError extends Error {
-    constructor(message: string, readonly status: number, readonly code: string) {
+    constructor(
+      message: string,
+      readonly status: number,
+      readonly code: string
+    ) {
       super(message);
     }
   }
@@ -28,9 +31,18 @@ const cashier = {
   developerBypass: false,
 };
 
+/** The response members the permission middleware touches, plus what it answered with. */
+interface RecordingResponse {
+  code?: number;
+  body?: unknown;
+  status(code: number): RecordingResponse;
+  json(body: unknown): RecordingResponse;
+}
+
 async function check(method: string) {
-  const response = withResponseExtras({}, { code: 200, body: null as unknown });
-  Object.assign(response, {
+  const response: RecordingResponse = {
+    code: 200,
+    body: null,
     status(code: number) {
       response.code = code;
       return response;
@@ -39,9 +51,9 @@ async function check(method: string) {
       response.body = body;
       return response;
     },
-  });
+  };
   const next = vi.fn();
-  await requirePosCustomerPermission({ method } as Request, response, next);
+  await requirePosCustomerPermission({ method } as Request, response as Response, next);
   return { response, next };
 }
 
@@ -69,8 +81,8 @@ describe("Zambia POS customer permission policy", () => {
   it("uses the live role rather than a stale request/session permission", async () => {
     const req = { method: "POST", user: { canAccessCustomers: false }, session: { canAccessCustomers: false } };
     const next = vi.fn();
-    const res = withResponseExtras({}, { status: vi.fn(), json: vi.fn() });
-    await requirePosCustomerPermission(req as Request, res, next);
+    const res: Pick<Response, "status" | "json"> = { status: vi.fn(), json: vi.fn() };
+    await requirePosCustomerPermission(req as Request, res as Response, next);
     expect(next).toHaveBeenCalledOnce();
     expect(res.status).not.toHaveBeenCalled();
   });

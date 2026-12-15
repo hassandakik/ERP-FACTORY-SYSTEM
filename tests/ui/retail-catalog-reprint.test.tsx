@@ -53,7 +53,7 @@ function makeState() {
     setPage: vi.fn(),
     openEditor: vi.fn(),
     setProductActive: vi.fn(),
-  } as unknown as ReturnType<typeof useRetailInventoryState>;
+  } as ReturnType<typeof useRetailInventoryState>;
 }
 describe("compact retail inventory catalog", () => {
   it("shows the exact structured identity once and opens the original product label job", () => {

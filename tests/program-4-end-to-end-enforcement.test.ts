@@ -27,22 +27,28 @@ import {
 } from "../server/services/security/unsafeInputEnforcementAdapter";
 import { requirePrivilegedOperation } from "../server/services/security/privilegedOperationEnforcementAdapter";
 import { detectSecurityAnomalies } from "../server/services/security/securityAuditPolicy";
-import { standIn } from "./helpers/typed-route-capture-g4";
+import type { SessionData } from "express-session";
 
 type RequestDouble = {
   body: Record<string, unknown>;
-  session: Record<string, unknown>;
+  session: Partial<SessionData>;
   method: string;
   path: string;
   ip: string;
   get: (header: string) => string | undefined;
-  [key: string]: unknown;
 };
 
-function responseDouble() {
+interface ResponseDouble {
+  statusCode: number;
+  payload?: unknown;
+  status(code: number): ResponseDouble;
+  json(payload: unknown): ResponseDouble;
+}
+
+function responseDouble(): ResponseDouble {
   return {
     statusCode: 200,
-    payload: undefined as unknown,
+    payload: undefined,
     status(code: number) {
       this.statusCode = code;
       return this;
@@ -54,7 +60,7 @@ function responseDouble() {
   };
 }
 
-function requestDouble(overrides: Record<string, unknown> = {}): RequestDouble {
+function requestDouble(overrides: Partial<RequestDouble> = {}): RequestDouble {
   return {
     body: {
       dryRun: false,
@@ -76,7 +82,7 @@ function requestDouble(overrides: Record<string, unknown> = {}): RequestDouble {
     ip: "127.0.0.1",
     get: (header: string) => (header.toLowerCase() === "user-agent" ? "vitest" : undefined),
     ...overrides,
-  } as RequestDouble;
+  };
 }
 
 const validation = requireValidatedUnsafeInput({
@@ -95,9 +101,9 @@ const privileged = requirePrivilegedOperation({
 });
 
 async function executeChain(requestFixture: RequestDouble) {
-  const req = standIn<Request>(requestFixture);
+  const req = requestFixture as Request;
   const res = responseDouble();
-  const response = standIn<Response>(res);
+  const response = res as Response;
   let routeReached = false;
   let forwardedError: unknown;
 

@@ -11,7 +11,7 @@ import type { SalesRow, StockRow } from "@/pages/retail/RetailVariantReportsPart
 import type { FakeApi } from "../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -180,7 +180,7 @@ describe("Retail variant reports", () => {
     await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
     expect(await screen.findByText("Export failed")).toBeInTheDocument();
     expect(screen.getByText("Export timed out")).toBeInTheDocument();
-    const [url, options] = mocks.downloadFromUrl.mock.calls[1] as unknown as [string, { fileName: string }];
+    const [url, options] = mocks.downloadFromUrl.mock.calls[1];
     expect(url).toMatch(new RegExp(`^${SALES_URL}\\?from=.+&to=.+&format=csv$`));
     expect(options.fileName).toMatch(/^variant-sales-report.*\.csv$/);
   });

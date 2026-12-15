@@ -147,9 +147,7 @@ const desktopRows = () =>
     .getAllByRole("row")
     .map((row) => row.getAttribute("data-testid") ?? row.textContent);
 const lastWorkbookRows = () => {
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-    { sheets: Array<{ rows: unknown[] }> },
-  ];
+  const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
   return workbook.sheets[0].rows;
 };
 async function exportExcel(page: Page) {

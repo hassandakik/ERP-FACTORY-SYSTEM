@@ -41,7 +41,7 @@ afterEach(async () => {
 describe("apiRequest while known to be offline", () => {
   it("hands writes to the offline capture with the signed-in user, and sends nothing", async () => {
     const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
-    window.fetch = network as unknown as typeof fetch;
+    window.fetch = network as typeof fetch;
     const { apiRequest, queryClient } = await import("@/lib/queryClient");
     (await import("@/lib/offline/connectivityState")).setKnownOffline(true);
     queryClient.setQueryData(["/api/auth/me"], { id: "u-1" });
@@ -58,7 +58,7 @@ describe("apiRequest while known to be offline", () => {
 
   it("sends reads, and writes while the connection is up, to the network", async () => {
     const network = vi.fn(async () => json({ ok: true }));
-    window.fetch = network as unknown as typeof fetch;
+    window.fetch = network as typeof fetch;
     const { apiRequest } = await import("@/lib/queryClient");
     const connectivity = await import("@/lib/offline/connectivityState");
 

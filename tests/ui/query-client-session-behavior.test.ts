@@ -52,7 +52,7 @@ function fakeNetwork(routes: Record<string, () => Response> = {}, authMeStatus: 
 }
 
 async function loadWith(network: Network): Promise<{ client: QueryClientModule; redirects: string[] }> {
-  window.fetch = network as unknown as typeof fetch;
+  window.fetch = network as typeof fetch;
   const client = await import("@/lib/queryClient");
   const redirects: string[] = [];
   client._testOnly_setRedirectFn((href) => redirects.push(href));
@@ -325,7 +325,7 @@ describe("queryClient request helpers", () => {
 
     const queryFn = client.getQueryFn({ on401: "returnNull" });
 
-    await expect(queryFn({ queryKey: ["/api/auth/status"] } as never)).resolves.toBeNull();
+    await expect(queryFn({ queryKey: ["/api/auth/status"] })).resolves.toBeNull();
   });
 
   it("getAppDate formats today in the company timezone and ignores an invalid one", async () => {

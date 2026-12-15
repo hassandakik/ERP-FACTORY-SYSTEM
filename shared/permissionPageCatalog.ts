@@ -156,9 +156,8 @@ function parsePage(raw: RawPage): PermissionPageEntry {
   };
 }
 
-export const PERMISSION_PAGE_CATALOG: readonly PermissionPageEntry[] = (pageCatalog.pages as unknown as RawPage[]).map(
-  parsePage
-);
+const rawPages: readonly RawPage[] = pageCatalog.pages;
+export const PERMISSION_PAGE_CATALOG: readonly PermissionPageEntry[] = rawPages.map(parsePage);
 
 function splitPath(path: string): string[] {
   const clean = (path.split(/[?#]/, 1)[0] ?? "").replace(/\/+$/, "");

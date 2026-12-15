@@ -12,8 +12,14 @@ function importWithTimeout<T>(factory: ModuleFactory<T>): Promise<{ default: T }
     const timeout = window.setTimeout(() => reject(new Error("Page module loading timed out")), IMPORT_TIMEOUT_MS);
     try {
       factory().then(
-        (module) => { window.clearTimeout(timeout); resolve(module); },
-        (error) => { window.clearTimeout(timeout); reject(error); },
+        (module) => {
+          window.clearTimeout(timeout);
+          resolve(module);
+        },
+        (error) => {
+          window.clearTimeout(timeout);
+          reject(error);
+        }
       );
     } catch (error) {
       window.clearTimeout(timeout);
@@ -58,9 +64,18 @@ export async function importWithRetry<T>(
  * moment later. A chunk that is genuinely gone still exhausts its attempts and
  * still reaches the recovery path, so deploys behave exactly as before.
  */
-export function lazyRetry<Props>(
-  factory: ModuleFactory<ComponentType<Props>>,
+type LoadableComponent = ComponentType<Record<string, unknown>>;
+
+type LazyResult<T> = T extends ComponentType<infer Props> ? LazyExoticComponent<ComponentType<Props>> : never;
+
+/**
+ * The public signature keeps each page's own props type; the implementation
+ * hands React.lazy the module unchanged, exactly as the dynamic import produced it.
+ */
+export function lazyRetry<T>(factory: ModuleFactory<T>, attempts?: number): LazyResult<T>;
+export function lazyRetry(
+  factory: ModuleFactory<LoadableComponent>,
   attempts: number = DEFAULT_ATTEMPTS
-): LazyExoticComponent<ComponentType<Props>> {
+): LazyExoticComponent<LoadableComponent> {
   return lazy(async () => importWithRetry(factory, attempts));
 }

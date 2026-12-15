@@ -27,7 +27,7 @@ const WRITE_METHODS = new Set([...BODY_METHODS, "DELETE"]);
 interface Handler {
   name?: string;
   method?: string;
-  handle?: { name?: string } & Record<PropertyKey, unknown>;
+  handle?: { name?: string; [VALIDATED_LOCATIONS]?: unknown; [VALIDATED_SCHEMAS]?: unknown };
 }
 interface Layer {
   route?: { path?: unknown; methods?: Record<string, boolean>; stack?: Handler[] };

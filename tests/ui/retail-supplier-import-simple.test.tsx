@@ -27,7 +27,7 @@ function makeState() {
     setInvoiceFile: vi.fn(), setInvoiceFileError: vi.fn(), uploadedInvoiceCache: { current: null },
     setReceiptLabelsOpen: vi.fn(), setReceiptLabelItems: vi.fn(), handleSpreadsheet: vi.fn(),
     toast: vi.fn(), saveMutation: { isPending: false, mutate: vi.fn() },
-  } as unknown as ReturnType<typeof useRetailSupplierImportDialogState>;
+  } as ReturnType<typeof useRetailSupplierImportDialogState>;
 }
 
 describe("simplified retail supplier import", () => {

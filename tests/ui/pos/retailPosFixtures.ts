@@ -88,7 +88,7 @@ export function priceCart(
   const hasPriceOverride = items.some((line) => line.priceOverride != null);
   const requiresApproval = hasPriceOverride || effectiveDiscountPercent > discountLimitPercent;
   return {
-    settings: { taxEnabled: false, taxLabel: null, taxRate: 0, taxInclusive: false, discountLimitPercent } as never,
+    settings: { taxEnabled: false, taxLabel: null, taxRate: 0, taxInclusive: false, discountLimitPercent },
     policy: {
       requiresApproval,
       reasons: [
@@ -108,7 +108,7 @@ export function priceCart(
       taxAmount: 0,
       totalAmount: subtotal,
       orderDiscountAmount,
-      lines: lines as never,
+      lines: lines,
     },
   };
 }

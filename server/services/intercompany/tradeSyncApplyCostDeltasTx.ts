@@ -11,9 +11,35 @@ import { cents, fullPoCost, signedPair } from "./payment-core/tradeRevisionMath"
 import { isNettedIntercompanyTradeTx, rejectEdit, type TradeData } from "./tradeSyncLoadTradeTx";
 
 /** Exact source PO deltas, mirrored sale/COGS and destination GIT/supplier payable, without touching old vouchers. */
+/** The parts of the loaded trade that a cost revision reads. */
+type CostDeltaTradeData = {
+  trade: Pick<TradeData["trade"], "id" | "sourceCompanyId" | "destinationCompanyId">;
+  policy: Pick<
+    TradeData["policy"],
+    | "destinationGitAccountId"
+    | "destinationSupplierId"
+    | "sourcePurchaseAccountId"
+    | "sourceChargeAccrualAccountId"
+    | "sourceCostAccountId"
+    | "sourceReceivableAccountId"
+    | "sourceSalesAccountId"
+  >;
+  source: TradeData["source"];
+  destination: {
+    po: Pick<
+      TradeData["destination"]["po"],
+      "id" | "itemsTotal" | "freight" | "surcharge" | "fumigation" | "documentCharges" | "discount" | "otherCharges"
+    >;
+  };
+  imported: Pick<TradeData["imported"], "id" | "chargeEvidenceReference">;
+  originKind: TradeData["originKind"];
+  historicalReceiptBasis?: TradeData["historicalReceiptBasis"];
+  physical: Pick<TradeData["physical"], "id" | "itemsTotal" | "chargesTotal">;
+};
+
 export async function applyCostDeltasTx(
   tx: DbTransaction,
-  data: TradeData,
+  data: CostDeltaTradeData,
   input: {
     revisionId: number;
     postingDate: string;

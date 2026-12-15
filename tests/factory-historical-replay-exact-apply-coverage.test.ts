@@ -20,7 +20,7 @@ import {
 } from "../server/services/factory/historicalCostReplay";
 
 async function prepare(world: FactoryWorld, supplierIds: number[]) {
-  const executor = world.client as unknown as ReplayQueryExecutor;
+  const executor = world.client as ReplayQueryExecutor;
   const internal = await buildHistoricalReplayScopeInternal({
     companyId: world.companyId,
     selectedSupplierIds: new Set(supplierIds),
@@ -141,7 +141,7 @@ describe("exact historical replay apply against a stale supplier", () => {
       });
       expect(await readStaleReplayCosts(world.client, seeded)).toEqual(REPLAYED_COSTS);
       expect(params.onCommit).toHaveBeenCalledTimes(1);
-      const [, , snapshots] = params.onCommit.mock.calls[0] as unknown as [
+      const [, , snapshots] = params.onCommit.mock.calls[0] as [
         unknown,
         unknown,
         { before: { bales: unknown[] }; after: { bales: unknown[] } },

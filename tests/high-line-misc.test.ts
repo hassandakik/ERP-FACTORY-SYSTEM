@@ -1,19 +1,21 @@
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { createRouteRecorderApp, withResponseExtras } from "./helpers/typed-http-g3";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
 const CHAIN_METHODS = ["from", "where", "innerJoin", "leftJoin", "groupBy", "orderBy", "limit", "offset"] as const;
 type SelectChain = Record<(typeof CHAIN_METHODS)[number], Mock<() => SelectChain>> & {
   then: (resolve: (value: unknown[]) => unknown, reject?: (error: unknown) => unknown) => Promise<unknown>;
 };
-type HarnessResponse = Response & {
-  status: Mock<(code: number) => Response>;
-  json: Mock<(payload: unknown) => Response>;
-  setHeader: Mock<(name: string, value: unknown) => Response>;
-  getHeader: Mock<(name: string) => unknown>;
-  write: Mock<() => boolean>;
-  end: Mock<() => Response>;
-};
+/** The members of a response the code under test touches; Express's Response has all of them. */
+interface ResponseDouble {
+  statusCode: number;
+  status: (code: number) => ResponseDouble;
+  json: (payload: unknown) => ResponseDouble;
+  setHeader: (name: string, value: string | number | readonly string[]) => ResponseDouble;
+  getHeader: (name: string) => unknown;
+  write: (chunk: unknown) => boolean;
+  end: () => ResponseDouble;
+}
 /** The JSON the AI validation route answers with. */
 interface ValidationResult {
   summary: Record<string, unknown> & { totalChecked: number };
@@ -122,26 +124,25 @@ function queueSelectResults(...results: unknown[][]) {
 function responseHarness(statusCode = 200) {
   let body: unknown;
   const headers = new Map<string, unknown>();
-  const res: HarnessResponse = withResponseExtras(
-    { statusCode },
-    {
-      status: vi.fn<(code: number) => Response>((code: number) => {
-        res.statusCode = code;
-        return res;
-      }),
-      json: vi.fn<(payload: unknown) => Response>((payload: unknown) => {
-        body = payload;
-        return res;
-      }),
-      setHeader: vi.fn<(name: string, value: unknown) => Response>((name: string, value: unknown) => {
-        headers.set(name.toLowerCase(), value);
-        return res;
-      }),
-      getHeader: vi.fn<(name: string) => unknown>((name: string) => headers.get(name.toLowerCase())),
-      write: vi.fn<() => boolean>(() => true),
-      end: vi.fn<() => Response>(() => res),
-    }
-  );
+  const double: ResponseDouble = {
+    statusCode,
+    status: vi.fn((code: number) => {
+      double.statusCode = code;
+      return double;
+    }),
+    json: vi.fn((payload: unknown) => {
+      body = payload;
+      return double;
+    }),
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => {
+      headers.set(name.toLowerCase(), value);
+      return double;
+    }),
+    getHeader: vi.fn((name: string) => headers.get(name.toLowerCase())),
+    write: vi.fn(() => true),
+    end: vi.fn(() => double),
+  };
+  const res = double as Response;
   return {
     res,
     headers,
@@ -152,11 +153,7 @@ function responseHarness(statusCode = 200) {
 }
 
 function validationHandler() {
-  const { app, routes } = createRouteRecorderApp();
-  registerAiValidationRoutes(app);
-  const handlers = routes.get("POST /api/ai-validation/run");
-  if (!handlers) throw new Error("AI validation route was not registered");
-  return handlers[handlers.length - 1];
+  return routeHandler(appWithRoutes(registerAiValidationRoutes), "POST /api/ai-validation/run");
 }
 
 /** A validation upload request: the session company, the validator and any uploaded files. */
@@ -168,7 +165,7 @@ interface ValidationRequest {
 
 async function invokeValidation(req: ValidationRequest) {
   const response = responseHarness();
-  await validationHandler()(req as Request, response.res);
+  await validationHandler()(req as Request, response.res, vi.fn());
   return response;
 }
 
@@ -361,10 +358,14 @@ describe("Phase 33G — compact operational responses", () => {
 
   it("leaves non-negotiated traffic untouched", () => {
     const response = responseHarness();
-    const originalJson = response.res.json;
+    const originalJson = vi.mocked(response.res.json);
     const next = vi.fn();
     operationalBandwidthCompactResponse(
-      { method: "POST", path: "/api/factory/customer-proformas", header: (_name: string): string | undefined => "v1" } as Request,
+      {
+        method: "POST",
+        path: "/api/factory/customer-proformas",
+        header: (_name: string): string | undefined => "v1",
+      } as Request,
       response.res,
       next
     );
@@ -375,7 +376,7 @@ describe("Phase 33G — compact operational responses", () => {
   it("compacts successful negotiated payloads with dictionary and row encoding", () => {
     const response = responseHarness();
     response.res.setHeader("Vary", "Accept-Encoding");
-    const originalJson = response.res.json;
+    const originalJson = vi.mocked(response.res.json);
     operationalBandwidthCompactResponse(compactRequest("/api/factory/customer-proformas"), response.res, vi.fn());
 
     response.res.json([
@@ -396,7 +397,7 @@ describe("Phase 33G — compact operational responses", () => {
 
   it("preserves error responses and trims page-specific negotiated profiles", () => {
     const errorResponse = responseHarness(500);
-    const errorJson = errorResponse.res.json;
+    const errorJson = vi.mocked(errorResponse.res.json);
     operationalBandwidthCompactResponse(compactRequest("/api/factory/customer-proformas"), errorResponse.res, vi.fn());
     errorResponse.res.json({ message: "failed" });
     expect(errorJson).toHaveBeenCalledWith({ message: "failed" });
@@ -497,7 +498,11 @@ describe("Phase 33G — compact operational responses", () => {
 describe("Phase 33G — bandwidth diagnostics", () => {
   it("normalizes route ids, cache outcomes, contexts and thresholds", () => {
     expect(
-      __bandwidthDebugTesting.normalizePath({ route: { path: "/:id" }, baseUrl: "/api/items", path: "/ignored" } as Request)
+      __bandwidthDebugTesting.normalizePath({
+        route: { path: "/:id" },
+        baseUrl: "/api/items",
+        path: "/ignored",
+      } as Request)
     ).toBe("/api/items/:id");
     expect(
       __bandwidthDebugTesting.normalizePath({ path: "/api/items/123/550e8400-e29b-41d4-a716-446655440000" } as Request)
@@ -508,7 +513,9 @@ describe("Phase 33G — bandwidth diagnostics", () => {
     expect(__bandwidthDebugTesting.classifyCacheOutcome(200, "other")).toBe("unknown");
     expect(__bandwidthDebugTesting.requestCompanyContext({ session: { currentCompanyId: 7 } } as Request)).toBe("7");
     expect(
-      __bandwidthDebugTesting.requestCompanyContext({ session: { currentCompanyId: 7, factoryCompanyId: 8 } } as Request)
+      __bandwidthDebugTesting.requestCompanyContext({
+        session: { currentCompanyId: 7, factoryCompanyId: 8 },
+      } as Request)
     ).toBe("8");
     expect(
       __bandwidthDebugTesting.requestPageContext({

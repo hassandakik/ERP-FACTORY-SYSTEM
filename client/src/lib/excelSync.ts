@@ -1,4 +1,3 @@
-import type ExcelJS from "exceljs";
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import { asRecord } from "@shared/typeGuards";
 import { applyFortuneStyleToCell, type SyncedFortuneCell } from "./excelSyncHelpers";

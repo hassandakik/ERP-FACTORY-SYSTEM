@@ -17,7 +17,7 @@ function fakeResponse(body: unknown, ok = true): Response {
     ok,
     status: ok ? 200 : 500,
     json: async () => body,
-  } as unknown as Response;
+  } as Response;
 }
 
 describe("unwrapArrayResponse", () => {

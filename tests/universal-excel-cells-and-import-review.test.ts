@@ -145,8 +145,9 @@ describe("imported report template review", () => {
 
   it("is ready only for a reviewed imported template with sections on every sheet", () => {
     const ok = sheet([label], [{ sectionKey: "l", sourceColumn: 1, labelRow: 1 }]);
+    const noSheets: TemplateWorksheet[] = [];
     expect(importReviewReady({ origin: "blank", worksheets: [ok] } as TemplateDefinition)).toBe(false);
-    expect(importReviewReady({ origin: "imported", worksheets: [] } as TemplateDefinition)).toBe(false);
+    expect(importReviewReady({ origin: "imported", worksheets: noSheets } as TemplateDefinition)).toBe(false);
     expect(importReviewReady({ origin: "imported", worksheets: [sheet([], [])] } as TemplateDefinition)).toBe(false);
     expect(
       importReviewReady({

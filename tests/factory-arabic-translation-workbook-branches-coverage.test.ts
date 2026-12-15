@@ -54,7 +54,7 @@ describe("parseArabicTranslationWorkbook", () => {
         "",
         new Date("2026-01-02T00:00:00Z"),
         "",
-        { formula: "X", result: null } as unknown as ExcelJS.CellValue,
+        { formula: "X", result: null } as ExcelJS.CellValue,
         7,
       ],
     ]);
@@ -92,7 +92,7 @@ describe("createArabicTranslationTemplate", () => {
       product({ id: 4, articleCode: "D4", nameAr: "قبعة", categoryId: null }),
     ]);
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(buffer as unknown as ArrayBuffer);
+    await book.xlsx.load(buffer as ArrayBuffer);
     const sheet = book.worksheets[0];
     expect(sheet.getRow(2).getCell(1).value).toBe("");
     expect([2, 3, 4, 5].map((n) => sheet.getRow(n).getCell(7).value)).toEqual([

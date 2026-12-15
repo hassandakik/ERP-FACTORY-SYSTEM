@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 import { requirePrivilegedOperation } from "../server/services/security/privilegedOperationEnforcementAdapter";
-import { standIn } from "./helpers/typed-route-capture-g4";
+import type { SessionData } from "express-session";
+import { type RequestDouble } from "./helpers/routeCapture";
 
-function harness(body: Record<string, unknown>, session: Record<string, unknown> = {}) {
-  const req = standIn<Request>({
+/** The response members the adapter touches: `status(code).json(body)`. */
+interface StatusResponse {
+  status: (code: number) => { json: (body: unknown) => unknown };
+}
+
+function harness(body: Record<string, unknown>, session: Partial<SessionData> = {}) {
+  const request: RequestDouble = {
     body,
     ip: "127.0.0.1",
     method: "POST",
@@ -19,10 +25,12 @@ function harness(body: Record<string, unknown>, session: Record<string, unknown>
       securityPermissionsCompanyId: 10,
       ...session,
     },
-  });
+  };
+  const req = request as Request;
   const status = vi.fn();
   const json = vi.fn();
-  const res = standIn<Response>({ status: status.mockReturnValue({ json }) });
+  const response: StatusResponse = { status: status.mockReturnValue({ json }) };
+  const res = response as Response;
   const next = vi.fn();
   return { req, res, next, status, json };
 }

@@ -16,14 +16,14 @@ import { countedStockRowValue } from "../../services/inventory/stock-valuation/s
 import { registerContainerReportRoutes } from "./registerContainerReportRoutes";
 
 const numberValue = (value: unknown) =>
-  toInventoryDecimal(value as unknown as Parameters<typeof toInventoryDecimal>[0]).toNumber();
+  toInventoryDecimal(value as Parameters<typeof toInventoryDecimal>[0]).toNumber();
 
 const percentage = (numerator: unknown, denominator: unknown) => {
-  const divisor = toInventoryDecimal(denominator as unknown as Parameters<typeof toInventoryDecimal>[0]);
+  const divisor = toInventoryDecimal(denominator as Parameters<typeof toInventoryDecimal>[0]);
   return divisor.isZero()
     ? 0
     : multiplyInventoryValues(
-        divideInventoryValues(numerator as unknown as Parameters<typeof divideInventoryValues>[0], divisor),
+        divideInventoryValues(numerator as Parameters<typeof divideInventoryValues>[0], divisor),
         100
       ).toNumber();
 };

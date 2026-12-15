@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 
 /** Exact posted-voucher and Factory Daybook checks, no automatic financial repairs. */
-export interface WeeklyBonusLedgerRow {
+export type WeeklyBonusLedgerRow = {
   paymentId: number | string;
   companyId: number | string;
   workerId: number | string;
@@ -54,7 +54,7 @@ export interface WeeklyBonusLedgerRow {
   reversalDaybookCount: number | string;
   reversalDaybookUsd: string;
   reversalDaybookNative: string;
-}
+};
 export type WeeklyBonusReconciliationCode =
   | "REVIEW_MISMATCH" | "ACCOUNT_MISMATCH" | "PAYMENT_VOUCHER_MISMATCH"
   | "PAYMENT_LINES_MISMATCH" | "PAYMENT_DAYBOOK_MISMATCH"

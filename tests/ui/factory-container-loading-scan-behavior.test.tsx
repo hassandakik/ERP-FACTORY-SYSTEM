@@ -285,7 +285,7 @@ class FakeAudioContext {
 
 import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 
-const reply = (body: unknown) => ({ ok: true, json: async () => body, text: async () => "" }) as unknown as Response;
+const reply = (body: unknown) => ({ ok: true, json: async () => body, text: async () => "" }) as Response;
 
 describe("factory container loading scan behavior", () => {
   beforeEach(() => {

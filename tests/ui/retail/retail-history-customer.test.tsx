@@ -5,7 +5,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { CUSTOMERS_URL, CUSTOMER_HISTORY, openHistory, searches } from "./retail-history-page";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -37,7 +37,7 @@ describe("Retail sales history — customer", () => {
 
     await page.user.click(screen.getByTestId("retail-history-export"));
     await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledTimes(1));
-    expect((mocks.downloadFromUrl.mock.calls[0] as unknown as [string])[0]).toBe(
+    expect(mocks.downloadFromUrl.mock.calls[0][0]).toBe(
       `/api/pos/retail/sales/export.csv?${new URLSearchParams({
         customerId: "9",
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",

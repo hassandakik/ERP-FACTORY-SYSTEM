@@ -56,7 +56,7 @@ const pdf = (agent: FactoryWorld["agent"], id: number | string) =>
 
 async function sheetText(body: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(body as unknown as ArrayBuffer);
+  await workbook.xlsx.load(body as ArrayBuffer);
   const sheet = workbook.getWorksheet("Proforma Invoice")!;
   const rows: string[][] = [];
   sheet.eachRow((row) => rows.push((row.values as unknown[]).slice(1).map((v) => (v == null ? "" : String(v)))));

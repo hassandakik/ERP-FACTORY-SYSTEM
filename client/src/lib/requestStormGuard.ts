@@ -214,11 +214,7 @@ async function guardedGet(get: GuardedGet): Promise<Response> {
 }
 
 export function installRequestStormGuard(): void {
-  if (
-    typeof window === "undefined" ||
-    window.__requestStormGuardInstalled
-  )
-    return;
+  if (typeof window === "undefined" || window.__requestStormGuardInstalled) return;
   window.__requestStormGuardInstalled = true;
 
   const originalFetch = window.fetch.bind(window);

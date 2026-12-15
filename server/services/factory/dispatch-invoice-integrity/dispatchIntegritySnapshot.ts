@@ -13,14 +13,14 @@ export interface DispatchIntegrityCheck {
   code:string;state:DispatchIntegrityState;message:string;
   expected?:string;observed?:string;
 }
-export interface DispatchPostingRow {
+export type DispatchPostingRow = {
   status:unknown;
   postingId:unknown;
   goods:unknown;
   billable:unknown;
   discounts:unknown;
   total:unknown;
-}
+};
 export interface DispatchSignedSnapshot {
   isSigned:boolean;
   postingIds:unknown;

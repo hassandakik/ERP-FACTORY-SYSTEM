@@ -381,7 +381,7 @@ it("operates Dispatch management tabs with the shared arrow-key and panel behavi
   const invoice = within(list).getByRole("tab", { name: "Final Invoice" });
   // jsdom does not compute layout. The shared controls skip offscreen/hidden tabs.
   for (const tab of [trips, charges, invoice]) {
-    vi.spyOn(tab, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(tab, "getClientRects").mockReturnValue([{}] as DOMRectList);
   }
 
   trips.focus();

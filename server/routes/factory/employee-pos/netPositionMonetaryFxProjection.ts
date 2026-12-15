@@ -42,7 +42,7 @@ export async function projectFactoryNetPositionMonetaryFx<T extends FactoryNetPo
         .map((wallet) => `ledger:${wallet.accountId}`)
     );
     const projected = applyVerifiedMonetaryFxOverlay(
-      finished as unknown as MonetaryNetPositionPayload,
+      finished as MonetaryNetPositionPayload,
       valuation,
       { showFxAsRows: true, skipAccountKeys: walletKeys }
     );

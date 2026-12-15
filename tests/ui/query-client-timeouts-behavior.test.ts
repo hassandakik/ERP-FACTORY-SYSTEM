@@ -25,7 +25,7 @@ function hanging(init?: RequestInit): Promise<Response> {
 }
 
 async function loadWith(network: Network): Promise<QueryClientModule> {
-  window.fetch = network as unknown as typeof fetch;
+  window.fetch = network as typeof fetch;
   return import("@/lib/queryClient");
 }
 
@@ -139,7 +139,7 @@ describe("timeouts and cancellation", () => {
     vi.useFakeTimers();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"] } as never);
+    const pending = queryFn({ queryKey: ["/api/slow"] });
     const settled = expect(pending).rejects.toThrow("Request timed out after 30 seconds: GET /api/slow");
     await vi.advanceTimersByTimeAsync(300_000);
     await settled;
@@ -150,7 +150,7 @@ describe("timeouts and cancellation", () => {
     const controller = new AbortController();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"], signal: controller.signal } as never);
+    const pending = queryFn({ queryKey: ["/api/slow"], signal: controller.signal });
     controller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });

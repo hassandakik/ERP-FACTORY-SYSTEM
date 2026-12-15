@@ -62,7 +62,7 @@ describe("Dedicated REF SAC labels", () => {
   });
   it("waits for every barcode and refuses incomplete or empty print documents", async () => {
     const ready = { decode: async () => undefined, naturalWidth: 200, naturalHeight: 80 };
-    const doc = (images: unknown[]) => ({ querySelectorAll: () => images }) as unknown as Pick<Document, "querySelectorAll">;
+    const doc = (images: unknown[]) => ({ querySelectorAll: () => images }) as Pick<Document, "querySelectorAll">;
     await expect(assertRefSacPrintImagesReady(doc([ready, ready]), 2)).resolves.toBeUndefined();
     await expect(assertRefSacPrintImagesReady(doc([ready]), 2)).rejects.toThrow(/all prepared/);
     await expect(assertRefSacPrintImagesReady(doc([{ ...ready, naturalWidth: 0 }]), 1)).rejects.toThrow(/empty/);

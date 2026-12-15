@@ -9,8 +9,8 @@ vi.mock("../server/db", () => ({
 import { db, pool } from "../server/db";
 import { getGlobalDaybookFeed } from "../server/routes/global/globalDaybookFeed";
 
-const query = pool.query as unknown as Mock;
-const execute = db.execute as unknown as Mock;
+const query = pool.query as Mock;
+const execute = db.execute as Mock;
 const linkedOffloadSchema = (present: boolean) => execute.mockResolvedValue({ rows: [{ present }] });
 
 beforeEach(() => {

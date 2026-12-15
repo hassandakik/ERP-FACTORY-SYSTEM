@@ -15,7 +15,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { db, pool, type DbTransaction } from "../server/db";
+import { db, pool } from "../server/db";
 import { capturePcCreditNoteEditTx } from "../server/services/inventory/creditNotePcCapture";
 import { phase9VoucherSnapshotTx } from "../server/edge/paymentSnapshot";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
@@ -242,7 +242,7 @@ describe("PC offline credit note edits: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await pcDb.transaction((t) =>
-        capturePcCreditNoteEditTx(t as DbTransaction, {
+        capturePcCreditNoteEditTx(t, {
           companyId: 7,
           voucherId: 1_000_000_802,
           beforeSha256: "b".repeat(64),
@@ -251,7 +251,7 @@ describe("PC offline credit note edits: on the PC", () => {
         })
       );
       await pcDb.transaction((t) =>
-        capturePcCreditNoteEditTx(t as DbTransaction, {
+        capturePcCreditNoteEditTx(t, {
           companyId: 7,
           voucherId: 55,
           beforeSha256: "c".repeat(64),
@@ -273,7 +273,7 @@ describe("PC offline credit note edits: on the PC", () => {
       });
       await expect(
         pcDb.transaction((t) =>
-          capturePcCreditNoteEditTx(t as DbTransaction, {
+          capturePcCreditNoteEditTx(t, {
             companyId: 7,
             voucherId: 55,
             beforeSha256: null,

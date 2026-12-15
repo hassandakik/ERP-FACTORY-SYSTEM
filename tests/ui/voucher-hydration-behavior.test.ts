@@ -19,7 +19,6 @@ import type {
   Supplier,
   VoucherFormData,
 } from "@/pages/vouchers/voucherTypes";
-import { stubAs } from "../helpers/typed-stub-g1";
 
 type HydrationVoucher = NonNullable<UseVoucherHydrationProps["voucherToEdit"]>;
 
@@ -86,7 +85,7 @@ function run(
     customers,
     customersFetched: true,
     factorySuppliersList,
-    form: stubAs<UseFormReturn<VoucherFormData>>(form),
+    form: form as UseFormReturn<VoucherFormData>,
     setTransactionRate,
     setVoucherEffectiveDate,
     ...overrides,

@@ -88,7 +88,7 @@ describe("Factory stock entry", () => {
           print: vi.fn(),
           location: { replace: vi.fn(), href: "" },
           document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
-        }) as never
+        })
     );
     await waitFor(async () => {
       await add("P1");

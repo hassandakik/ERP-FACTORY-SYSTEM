@@ -155,7 +155,7 @@ function explainingExecutor(plans: unknown[]) {
       plans.push((explained.rows[0] as { "QUERY PLAN": unknown })["QUERY PLAN"]);
       return db.execute(query);
     },
-  } as unknown as typeof db;
+  } as typeof db;
 }
 
 function baleScans(plan: unknown): Array<{ loops: number }> {

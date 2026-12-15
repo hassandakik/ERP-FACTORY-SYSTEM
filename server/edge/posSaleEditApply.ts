@@ -119,7 +119,7 @@ async function apply(
   const spContext = await fetchSpEditAccountingContext(event.companyId);
   if ("error" in spContext)
     throw new Phase9EventConflict("PHASE9_POS_EDIT_REFUSED", { status: spContext.error.status });
-  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
+  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
   const params = {
     voucherId,
     currentCompanyId: event.companyId,

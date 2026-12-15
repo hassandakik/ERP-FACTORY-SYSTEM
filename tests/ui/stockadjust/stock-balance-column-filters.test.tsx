@@ -43,9 +43,7 @@ async function exportedRows(page: Page) {
   await page.user.click(screen.getByTestId("button-export-menu"));
   await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
   await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-    { sheets: Array<{ rows: unknown[] }> },
-  ];
+  const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
   return workbook.sheets[0].rows;
 }
 

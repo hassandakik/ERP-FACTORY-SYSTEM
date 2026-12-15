@@ -158,7 +158,7 @@ export function privilegedConcurrencyLimit(options: PrivilegedConcurrencyOptions
   const maxConcurrent = options.maxConcurrent ?? 1;
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const sessionUserId = (req.session as unknown as { userId?: string | number } | undefined)?.userId;
+    const sessionUserId = req.session?.userId;
     const actor = String(sessionUserId ?? req.ip ?? "unknown");
     const key = `${options.scope}:${actor}`;
     const current = privilegedInFlight.get(key) ?? 0;

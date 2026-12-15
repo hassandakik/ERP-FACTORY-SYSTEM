@@ -51,7 +51,7 @@ describe("WebSocket invalidation traffic", () => {
   }
 
   function queryWithKey(key: string): Query {
-    return { queryKey: [key] } as unknown as Query;
+    return { queryKey: [key] } as Query;
   }
 
   beforeEach(() => {
@@ -60,7 +60,7 @@ describe("WebSocket invalidation traffic", () => {
     online = true;
     resetWsInvalidationManagerForTests();
     vi.useFakeTimers();
-    vi.stubGlobal("WebSocket", FakeSocket as unknown as typeof WebSocket);
+    vi.stubGlobal("WebSocket", FakeSocket as typeof WebSocket);
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     vi.spyOn(window.navigator, "onLine", "get").mockImplementation(() => online);
   });

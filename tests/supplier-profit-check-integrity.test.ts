@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import type { Request, RequestHandler, Response } from "express";
-import { createCapturingApp, standIn } from "./helpers/typed-route-capture-g4";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import express, { type Request, type RequestHandler, type Response } from "express";
+import { registeredRoutes, routeChains, type RequestDouble, type RouteHandle } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   query: vi.fn(),
@@ -16,42 +16,40 @@ import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-p
 import { consolidateProfitSourceItems } from "../server/routes/supplier-profit-check/analysis-core";
 import { registerSupplierProfitExportRoutes } from "../server/routes/supplier-profit-check/export";
 
-interface RouteRequest {
-  session?: Record<string, unknown>;
-  body?: unknown;
-  params?: Record<string, string>;
-}
+type RouteRequest = RequestDouble;
 interface JsonResponseDouble {
   statusCode: number;
-  body: unknown;
-  status: Mock<(statusCode: number) => JsonResponseDouble>;
-  json: Mock<(body: unknown) => JsonResponseDouble>;
+  body?: unknown;
+  status: (statusCode: number) => JsonResponseDouble;
+  json: (body: unknown) => JsonResponseDouble;
 }
 interface WorkbookResponseDouble {
   statusCode: number;
-  sent: Buffer | undefined;
-  setHeader: Mock<(name: string, value: unknown) => void>;
-  status: Mock<(statusCode: number) => WorkbookResponseDouble>;
-  json: Mock<(body: unknown) => void>;
-  send: Mock<(body: Buffer) => WorkbookResponseDouble>;
+  sent?: Buffer;
+  setHeader: (name: string, value: string | number | readonly string[]) => void;
+  status: (statusCode: number) => WorkbookResponseDouble;
+  json: (body: unknown) => void;
+  send: (body: Buffer) => WorkbookResponseDouble;
 }
-type Handler = (req: RouteRequest, res: JsonResponseDouble | WorkbookResponseDouble) => unknown;
+type Handler = (req: RouteRequest, res: JsonResponseDouble | WorkbookResponseDouble) => Promise<void>;
 
 const allowAuth: RequestHandler = (_req, _res, next) => next();
 
-function asHandler(registered: unknown): Handler {
-  const handler = registered as RequestHandler;
-  return (req, res) => handler(standIn<Request>(req), standIn<Response>(res), () => undefined);
+function asHandler(handler: RouteHandle): Handler {
+  return async (req, res) => {
+    await handler(req as Request, res as Response, () => undefined);
+  };
 }
 
 function routeHarness(): Handler {
-  let handler: Handler | undefined;
-  const app = createCapturingApp((method, _path, handlers) => {
-    if (method === "post") handler = asHandler(handlers.at(-1));
-  });
+  const app = express();
   registerSupplierProfitAnalyzeRoutes(app, allowAuth);
+  const handler = registeredRoutes(app)
+    .filter((route) => route.method === "POST")
+    .at(-1)
+    ?.handlers.at(-1);
   if (!handler) throw new Error("analyze route was not registered");
-  return handler;
+  return asHandler(handler);
 }
 
 function responseHarness() {
@@ -76,12 +74,12 @@ function result(rows: unknown[]) {
 
 function exportRoutes() {
   const routes = new Map<string, Handler>();
-  const app = createCapturingApp((method, routePath, handlers) => {
-    if (method === "get" || method === "post") {
-      routes.set(`${method.toUpperCase()} ${routePath}`, asHandler(handlers.at(-1)));
-    }
-  });
+  const app = express();
   registerSupplierProfitExportRoutes(app, allowAuth);
+  for (const [key, handlers] of routeChains(app)) {
+    const handler = handlers.at(-1);
+    if (handler && (key.startsWith("GET ") || key.startsWith("POST "))) routes.set(key, asHandler(handler));
+  }
   return routes;
 }
 

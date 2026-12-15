@@ -20,7 +20,7 @@ describe("Retail catalog photos", () => {
       <>
         <RetailImage src="/api/retail/media/1" alt="Inventory photo" />
         <ProductImage
-          product={{ name: "Tee", imageUrls: ["/api/retail/media/2"], variants: [] } as unknown as RetailProduct}
+          product={{ name: "Tee", imageUrls: ["/api/retail/media/2"], variants: [] } as RetailProduct}
         />
         <RetailItemImage item={{ name: "POS tee", imageUrls: ["/api/retail/media/3"] }} />
       </>

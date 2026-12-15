@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 interface ResponseDouble {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status?: (statusCode: number) => ResponseDouble;
   json?: (body: unknown) => ResponseDouble;
 }
@@ -40,14 +39,14 @@ function req(
     user?: { id?: string; role?: string };
   } = {}
 ) {
-  return stubAs<Request>({
+  return {
     session: {
       userId: input.userId ?? "user-1",
       currentCompanyId: input.currentCompanyId ?? 10,
       currentRole: input.currentRole ?? "Manager",
     },
     user: input.user,
-  });
+  } as Request;
 }
 
 function responseDouble() {
@@ -215,20 +214,17 @@ describe("Phase 33E company access boundary", () => {
 
   it("serializes structured company errors without leaking unknown failures", () => {
     const structured = responseDouble();
-    sendCompanyAccessError(
-      stubAs<Response>(structured),
-      new CompanyAccessError(403, "Denied", "COMPANY_ACCESS_DENIED")
-    );
+    sendCompanyAccessError(structured as Response, new CompanyAccessError(403, "Denied", "COMPANY_ACCESS_DENIED"));
     expect(structured.statusCode).toBe(403);
     expect(structured.body).toEqual({ message: "Denied", code: "COMPANY_ACCESS_DENIED" });
 
     const generic = responseDouble();
-    sendCompanyAccessError(stubAs<Response>(generic), new Error("database unavailable"), 502);
+    sendCompanyAccessError(generic as Response, new Error("database unavailable"), 502);
     expect(generic.statusCode).toBe(502);
     expect(generic.body).toEqual({ message: "database unavailable", code: "COMPANY_CONTEXT_FAILED" });
 
     const nonError = responseDouble();
-    sendCompanyAccessError(stubAs<Response>(nonError), "failure");
+    sendCompanyAccessError(nonError as Response, "failure");
     expect(nonError.statusCode).toBe(500);
     expect(nonError.body).toEqual({ message: "Request failed", code: "COMPANY_CONTEXT_FAILED" });
   });

@@ -11,9 +11,8 @@
  * tabs are excluded from their own broadcasts, and close cleans up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Server } from "node:http";
+import { createServer } from "node:http";
 import type { RequestHandler } from "express";
-import { standIn } from "./helpers/typed-route-capture-g4";
 
 const h = vi.hoisted(() => {
   type Listener = (...args: unknown[]) => void;
@@ -106,7 +105,8 @@ const wsServer = () => {
   if (!h.server) throw new Error("WebSocketServer was not constructed");
   return h.server;
 };
-const httpServer = () => standIn<Server>({});
+// A real, never-listening HTTP server; the mocked WebSocketServer only receives it.
+const httpServer = () => createServer();
 const sessionWith =
   (session: Record<string, unknown>): RequestHandler =>
   (req, _res, next) => {

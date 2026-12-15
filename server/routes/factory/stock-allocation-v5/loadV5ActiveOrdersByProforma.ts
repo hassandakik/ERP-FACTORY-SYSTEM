@@ -28,7 +28,7 @@ export async function loadV5ActiveOrdersByProforma({
               WHERE company_id = ${companyId}
                 AND deleted_at IS NULL
                 AND proforma_id_used = ANY(${sqlArray(proformaIds)})
-                AND status = ANY(${sqlArray(ACTIVE_ORDER_STATUSES as unknown as string[])})
+                AND status = ANY(${sqlArray(ACTIVE_ORDER_STATUSES)})
               ORDER BY id`
     );
     ordersByProforma = resultRows<OrderRow>(ordersRaw).map((r) => ({

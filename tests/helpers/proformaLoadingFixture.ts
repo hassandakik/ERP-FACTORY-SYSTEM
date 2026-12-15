@@ -13,17 +13,21 @@
  *   - snapshot:     no such entry (e.g. a V5 container allocation)
  */
 import { sql } from "drizzle-orm";
-import type { Express } from "express";
+import express, { type Express, type Request, type Response } from "express";
+import type { SessionData } from "express-session";
 import { db } from "../../server/db";
-import { createRouteCaptureApp } from "./typed-route-app-g1";
+import { registeredRoutes, type RequestDouble, type RouteHandle } from "./routeCapture";
 
 export type PlanKind = "ordinary" | "continuation" | "snapshot";
 
-type Handler = (req: unknown, res: unknown) => Promise<unknown>;
+/** The fixture's request: its session carries a numeric user id, as these DB tests always have. */
+type FixtureRequest = Omit<RequestDouble, "session"> & {
+  session: Omit<Partial<SessionData>, "userId"> & { userId?: string | number };
+};
 interface ResponseDouble {
   statusCode: number;
-  body: unknown;
-  headers: Record<string, string>;
+  body?: unknown;
+  headers?: Record<string, string>;
   status(code: number): ResponseDouble;
   json(body: unknown): ResponseDouble;
   set(name: string, value: string): ResponseDouble;
@@ -42,16 +46,17 @@ export interface ProformaRouteBody {
 /** A route's captured answer; pass `TBody` when the route answers with something other than an object of these fields. */
 export type RouteResponse<TBody = ProformaRouteBody> = { statusCode: number; body: TBody };
 
-/** Minimal Express stand-in that keeps the final handler of each route. */
+/** Registers the routes on a real Express app and keeps each route's handler chain (first registration wins). */
 export function createRouteHarness(...registrars: Array<(app: Express) => void>) {
   // The whole chain runs, so a route's validateRequest middleware parses the input as it does live.
-  const handlers = new Map<string, Handler[]>();
-  const app = createRouteCaptureApp((method, path, chain) => {
-    if (!["get", "post", "put", "patch", "delete"].includes(method)) return;
-    const key = `${method.toUpperCase()} ${path}`;
-    if (!handlers.has(key)) handlers.set(key, chain.filter((step) => typeof step === "function") as Handler[]);
-  });
+  const handlers = new Map<string, RouteHandle[]>();
+  const app = express();
   for (const register of registrars) register(app);
+  for (const route of registeredRoutes(app)) {
+    if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(route.method)) continue;
+    const key = `${route.method} ${route.path}`;
+    if (!handlers.has(key)) handlers.set(key, route.handlers);
+  }
 
   return async function call<TBody = ProformaRouteBody>(
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
@@ -61,10 +66,11 @@ export function createRouteHarness(...registrars: Array<(app: Express) => void>)
   ): Promise<RouteResponse<TBody>> {
     const chain = handlers.get(`${method} ${path}`);
     if (!chain) throw new Error(`No handler registered for ${method} ${path}`);
+    const headers: Record<string, string> = {};
     const res: ResponseDouble = {
       statusCode: 200,
       body: undefined,
-      headers: {},
+      headers,
       status(code: number) {
         res.statusCode = code;
         return res;
@@ -74,15 +80,15 @@ export function createRouteHarness(...registrars: Array<(app: Express) => void>)
         return res;
       },
       set(name: string, value: string) {
-        res.headers[name] = value;
+        headers[name] = value;
         return res;
       },
       setHeader(name: string, value: string) {
-        res.headers[name] = value;
+        headers[name] = value;
         return res;
       },
     };
-    const req = {
+    const req: FixtureRequest = {
       session: { factoryCompanyId: companyId, userId: 1, username: "proforma-fixture" },
       params: input.params ?? {},
       query: input.query ?? {},
@@ -92,7 +98,7 @@ export function createRouteHarness(...registrars: Array<(app: Express) => void>)
     };
     for (const step of chain) {
       let advanced = false;
-      await (step as (...args: unknown[]) => unknown)(req, res, () => {
+      await step(req as Request, res as Response, () => {
         advanced = true;
       });
       if (!advanced) break;

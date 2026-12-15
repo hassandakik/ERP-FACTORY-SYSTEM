@@ -263,7 +263,7 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
       };
     }
 
-    const data = capturedData as unknown as { shipments: ParcelsAppShipment[] } & { parcels: ParcelsAppShipment[] };
+    const data = capturedData as { shipments?: ParcelsAppShipment[]; parcels?: ParcelsAppShipment[] };
     const all: ParcelsAppShipment[] = data.shipments ?? data.parcels ?? [];
     const shipment =
       all.find((s: ParcelsAppShipment) => s.trackingId === containerNumber || s.id === containerNumber) ??

@@ -21,7 +21,7 @@ const matches = (queryKey: unknown[]) => queryMatchesPendingInvalidation({ query
 
 describe("realtime fx invalidation", () => {
   it("refreshes rate-dependent reads, even a mounted current Net Position, and flushes all cached bodies", () => {
-    mergePendingInvalidation({ topics: ["fx"] } as never);
+    mergePendingInvalidation({ type: "invalidate", topics: ["fx"] });
     expect(matches(["/api/exchange-rates", 7])).toBe(true);
     expect(matches(["/api/stats/net-profit", 7])).toBe(true);
     expect(matches(["/api/vouchers", 7])).toBe(false);
@@ -30,7 +30,7 @@ describe("realtime fx invalidation", () => {
   });
 
   it("keeps heavy reports on manual refresh for an ordinary accounting write", () => {
-    mergePendingInvalidation({ topics: ["accounting"] } as never);
+    mergePendingInvalidation({ type: "invalidate", topics: ["accounting"] });
     expect(matches(["/api/stats/net-profit", 7])).toBe(false);
     expect(matches(["/api/daybook", 7])).toBe(true);
     expect(bandwidthScopeFor(pendingInvalidation)).toBe("live");

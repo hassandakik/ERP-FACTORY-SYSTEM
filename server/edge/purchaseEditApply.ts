@@ -47,7 +47,7 @@ interface Result {
 }
 
 const EDITING_ROLES = new Set(["Admin", "Owner", "Developer", "Manager"]);
-const txOf = (client: Queryable): DbTransaction => drizzle(client as PoolClient, { schema });
+const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
 
 async function actorRole(client: Queryable, event: Phase9PurchaseEditEvent): Promise<string> {
   const access = await client.query(

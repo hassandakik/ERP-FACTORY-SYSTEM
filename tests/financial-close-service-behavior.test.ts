@@ -11,7 +11,7 @@ import {
 
 function txHarness(results: Array<{ rows: unknown[] }> = []) {
   const query = vi.fn(async () => results.shift() ?? { rows: [] });
-  return { query } as unknown as SqlExecutor & { query: ReturnType<typeof vi.fn> };
+  return { query } as SqlExecutor & { query: ReturnType<typeof vi.fn> };
 }
 
 describe("financial close service behavior", () => {

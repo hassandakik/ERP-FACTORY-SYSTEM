@@ -67,7 +67,7 @@ export async function calculateOffers(
       const savedLines = claim.breakdown;
       if (Array.isArray(savedLines))
         for (const line of savedLines) {
-          if (line && typeof line === "object") lines.push(line as unknown as BonusLine);
+          if (line && typeof line === "object") lines.push(line as BonusLine);
         }
       amount = usd(String(claim.amount));
       const canReprice = rateChangeMayRepriceReview(claim.status, claim.paymentStatus);

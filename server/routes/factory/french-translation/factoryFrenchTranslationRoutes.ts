@@ -165,7 +165,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
         if (!companyId) return res.status(403).json({ message: "Factory company access required" });
         if (!req.file) return res.status(400).json({ message: "Excel file is required" });
         const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(req.file.buffer as unknown as ArrayBuffer);
+        await workbook.xlsx.load(new Uint8Array(req.file.buffer).buffer);
         const sheet = workbook.worksheets[0];
         if (!sheet) return res.status(400).json({ message: "Workbook has no worksheet" });
         const headers = new Map<string, number>();

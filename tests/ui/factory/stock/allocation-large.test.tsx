@@ -12,7 +12,11 @@ import { emulateViewport } from "../../viewport";
 
 const COUNT = 300;
 
-class OffscreenIntersectionObserver {
+class OffscreenIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
+  readonly thresholds: readonly number[] = [];
   constructor(private callback: IntersectionObserverCallback) {}
   observe(target: Element) {
     this.callback(
@@ -21,14 +25,14 @@ class OffscreenIntersectionObserver {
           isIntersecting: target.hasAttribute("data-rendered"),
           target,
           boundingClientRect: { height: 0 },
-        } as unknown as IntersectionObserverEntry,
+        } as IntersectionObserverEntry,
       ],
-      this as unknown as IntersectionObserver
+      this
     );
   }
   unobserve = vi.fn();
   disconnect = vi.fn();
-  takeRecords() {
+  takeRecords(): IntersectionObserverEntry[] {
     return [];
   }
 }

@@ -51,7 +51,7 @@ interface Result {
 }
 
 const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-const txOf = (client: Queryable): DbTransaction => drizzle(client as PoolClient, { schema });
+const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
 
 /** CURRENT cloud access: the edit route is non-POS. */
 async function authorize(client: Queryable, event: Phase9JournalEditEvent): Promise<void> {

@@ -171,7 +171,7 @@ describe("attendance salary input tampering regressions", () => {
 
   it("rejects non-string dates in the exported payroll selector", () => {
     expect(() =>
-      selectAttendanceReportPayrolls([payroll({})], ["2026-10-01"] as unknown as string, "2026-10-31")
+      selectAttendanceReportPayrolls([payroll({})], ["2026-10-01"] as string, "2026-10-31")
     ).toThrow("ATTENDANCE_REPORT_INVALID_RANGE");
   });
 });

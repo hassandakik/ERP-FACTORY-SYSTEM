@@ -367,9 +367,9 @@ describe("Factory container receipt notifications", () => {
           dInclusiveCostPerKg: new Decimal(1),
           newStatus: "PARTIALLY_RECEIVED",
         },
-      } as unknown as Parameters<typeof writeFirstReceiptStockTx>[1];
+      } as Parameters<typeof writeFirstReceiptStockTx>[1];
       const write = isSubsequentReceipt ? writeSubsequentReceiptTx : writeFirstReceiptStockTx;
-      const offload = await write(tx as unknown as Parameters<typeof write>[0], plan, "operator-1");
+      const offload = await write(tx as Parameters<typeof write>[0], plan, "operator-1");
       expect(offload).toMatchObject({ rawStock: { id: 70 }, receiptId: 101 });
       if (isSubsequentReceipt) expect(offload.replayed).toBe(replayed);
     }

@@ -6,6 +6,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import StockItemDetail from "@/pages/StockItemDetail";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 
@@ -65,7 +66,7 @@ const DETAILS = {
   ],
 };
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
+const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/operationalExcelExport", () => excel);
 
 function openDetail(options: RenderPageOptions & { route?: string } = {}) {
@@ -187,9 +188,7 @@ describe("Stock item detail", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-      { sheets: Array<{ name: string; rows: unknown[]; footer: unknown }> },
-    ];
+    const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
     // Each total sits under its own column (the amount totals used to land under Rate).
     expect(workbook.sheets.map((sheet) => [sheet.name, sheet.rows, sheet.footer])).toEqual([
       [

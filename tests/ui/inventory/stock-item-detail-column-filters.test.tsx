@@ -121,9 +121,7 @@ describe("Stock item detail column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-      { sheets: Array<{ name: string; rows: unknown[] }> },
-    ];
+    const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
     expect(workbook.sheets.find((sheet) => sheet.name === "Sales")?.rows).toHaveLength(3);
 
     await page.user.click(within(screen.getByTestId("stock-detail-sales-filtered")).getByRole("button"));

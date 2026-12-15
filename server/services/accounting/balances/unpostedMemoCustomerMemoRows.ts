@@ -34,8 +34,8 @@ export const MEMO_SOURCE_LABELS: Record<MemoSource, string> = {
 /** A container amount in a currency with no confirmed rate (listed, not totalled). */
 export const MEMO_NO_RATE_LABEL = "Container amount not yet in the ledger, in a currency without a confirmed rate";
 
-export async function rowsOf<T extends Record<string, unknown>>(executor: Executor, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute<T>(query)).rows;
+export async function rowsOf<T>(executor: Executor, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await executor.execute(query)).rows as T[];
 }
 
 export function idList(ids: readonly number[]) {

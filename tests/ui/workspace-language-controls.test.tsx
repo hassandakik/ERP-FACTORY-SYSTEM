@@ -39,7 +39,7 @@ function useMockedLanguage() {
         setLanguage: language.setLanguage,
         isSaving: false,
         t,
-      }) as unknown as ReturnType<typeof languageContext.useApplicationLanguage>
+      }) as ReturnType<typeof languageContext.useApplicationLanguage>
   );
   vi.spyOn(languageContext, "useApplicationDirection").mockImplementation(() =>
     language.current === "ar" ? "rtl" : "ltr"

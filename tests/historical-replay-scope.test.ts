@@ -11,8 +11,77 @@ import {
   computeReplayFingerprint,
   computeReplayWriteScope,
 } from "../server/services/factory/historical-replay/scope";
+import type {
+  HistoricalReplayPreviewResult,
+  ReplayBatchRow,
+  ReplayContainerRow,
+  ReplaySourceRow,
+  ReplaySupplierRow,
+} from "../server/services/factory/historical-replay/types";
 
-function previewFixture() {
+// Complete preview rows: each test names the fields it is about and the rest
+// take neutral values (falsy flags, null optionals, zero counts).
+const supplierRow = (row: Partial<ReplaySupplierRow> & Pick<ReplaySupplierRow, "supplierId">): ReplaySupplierRow => ({
+  supplierName: "",
+  startingRate: 0,
+  endingExpectedRate: 0,
+  currentStoredRate: 0,
+  replayRemainingKg: 0,
+  authoritativeRemainingKg: 0,
+  safeToRepair: false,
+  reasons: [],
+  eventCount: 0,
+  affectedContainerCount: 0,
+  affectedSourceCount: 0,
+  affectedBatchCount: 0,
+  affectedBaleCount: 0,
+  ...row,
+});
+const sourceRow = (row: Partial<ReplaySourceRow> & Pick<ReplaySourceRow, "sourceId" | "batchId">): ReplaySourceRow => ({
+  batchCode: "",
+  batchDate: null,
+  supplierId: null,
+  containerId: null,
+  pricingBasis: "",
+  storedCostPerKg: 0,
+  expectedHistoricalCostPerKg: 0,
+  storedTotalCost: 0,
+  expectedTotalCost: 0,
+  weightKg: 0,
+  safeToRepair: false,
+  reason: null,
+  ...row,
+});
+const batchRow = (row: Partial<ReplayBatchRow> & Pick<ReplayBatchRow, "batchId">): ReplayBatchRow => ({
+  batchCode: "",
+  status: "",
+  batchDate: null,
+  storedCostPerKg: 0,
+  expectedCostPerKg: 0,
+  storedTotalCost: 0,
+  expectedTotalCost: 0,
+  affectedBales: 0,
+  ...row,
+});
+const containerRow = (
+  row: Partial<ReplayContainerRow> & Pick<ReplayContainerRow, "containerId">
+): ReplayContainerRow => ({
+  containerNumber: "",
+  status: "",
+  supplierId: null,
+  eventDate: null,
+  storedCostPerKgUsd: 0,
+  canonicalCostPerKgUsd: 0,
+  storedTotalUsd: 0,
+  canonicalTotalUsd: 0,
+  fxUnresolved: false,
+  safeToRepair: false,
+  reason: null,
+  scanReason: "ACTIVE_RAW_STOCK",
+  ...row,
+});
+
+function previewFixture(): HistoricalReplayPreviewResult {
   return {
     summary: {
       totalReceivedContainers: 2,
@@ -35,25 +104,25 @@ function previewFixture() {
       scanCoverageError: false,
     },
     supplierRows: [
-      {
+      supplierRow({
         supplierId: 2,
         endingExpectedRate: 1.25,
         replayRemainingKg: 100,
         authoritativeRemainingKg: 100,
         currentStoredRate: 1.2,
         safeToRepair: true,
-      },
-      {
+      }),
+      supplierRow({
         supplierId: 1,
         endingExpectedRate: 1.5,
         replayRemainingKg: 50,
         authoritativeRemainingKg: 40,
         currentStoredRate: 1.4,
         safeToRepair: false,
-      },
+      }),
     ],
     sourceRows: [
-      {
+      sourceRow({
         sourceId: 20,
         supplierId: 2,
         containerId: null,
@@ -63,8 +132,8 @@ function previewFixture() {
         storedCostPerKg: 1,
         expectedHistoricalCostPerKg: 1.25,
         safeToRepair: true,
-      },
-      {
+      }),
+      sourceRow({
         sourceId: 10,
         supplierId: 1,
         containerId: 100,
@@ -74,20 +143,20 @@ function previewFixture() {
         storedCostPerKg: 1,
         expectedHistoricalCostPerKg: 1.5,
         safeToRepair: false,
-      },
+      }),
     ],
     batchRows: [
-      {
+      batchRow({
         batchId: 200,
         status: "OPEN",
         storedCostPerKg: 1,
         expectedCostPerKg: 1.25,
         storedTotalCost: 25,
         expectedTotalCost: 31.25,
-      },
+      }),
     ],
     containerRows: [
-      {
+      containerRow({
         containerId: 300,
         supplierId: 2,
         fxUnresolved: false,
@@ -96,8 +165,8 @@ function previewFixture() {
         storedTotalUsd: 100,
         canonicalTotalUsd: 125,
         safeToRepair: true,
-      },
-      {
+      }),
+      containerRow({
         containerId: 301,
         supplierId: 2,
         fxUnresolved: true,
@@ -106,7 +175,7 @@ function previewFixture() {
         storedTotalUsd: 200,
         canonicalTotalUsd: 200,
         safeToRepair: false,
-      },
+      }),
     ],
   };
 }

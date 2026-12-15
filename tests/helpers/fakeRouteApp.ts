@@ -1,10 +1,127 @@
+import type { IncomingHttpHeaders } from "node:http";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import type { SessionData } from "express-session";
+
+/** A handler as Express keeps it on a registered route. */
+export type RegisteredHandler = (req: Request, res: Response, next: NextFunction) => unknown;
+
+/**
+ * The request members a route test sets. Typed with Express's own member
+ * types, so a value of this type converts to `Request` with a single `as`.
+ */
+export interface RequestDouble {
+  params?: Request["params"];
+  query?: Request["query"];
+  headers?: Request["headers"];
+  body?: Request["body"];
+  session?: Partial<SessionData>;
+  user?: Partial<NonNullable<Request["user"]>>;
+  method?: string;
+  path?: string;
+  originalUrl?: string;
+  url?: string;
+  ip?: string;
+}
+
+/**
+ * The response members a route test provides. Members carry Express's own
+ * types (a bare `vi.fn()` fits any of them), so a value of this type converts
+ * to `Response` with a single `as`.
+ */
+export type ResponseDouble = Partial<
+  Pick<
+    Response,
+    | "status"
+    | "json"
+    | "send"
+    | "set"
+    | "setHeader"
+    | "getHeader"
+    | "removeHeader"
+    | "header"
+    | "type"
+    | "contentType"
+    | "attachment"
+    | "end"
+    | "write"
+    | "sendStatus"
+    | "redirect"
+    | "cookie"
+    | "clearCookie"
+    | "on"
+    | "once"
+    | "locals"
+    | "headersSent"
+    | "statusCode"
+  >
+>;
+
+/** A registered route handler, called the way route tests call it: request and response doubles, no next. */
+export type RouteTestHandler = (req: RequestDouble, res: ResponseDouble) => unknown;
+
+/** Wraps a registered handler for a test; a call to its `next` fails the test. */
+export function routeTestHandler(handler: RegisteredHandler): RouteTestHandler {
+  return (req, res) =>
+    handler(req as Request, res as Response, () => {
+      throw new Error("unexpected next() from the route handler");
+    });
+}
+
+/** The route handler proper (last in each chain) of every route `register` adds, keyed "METHOD path". */
+export function captureRouteHandlers(register: (app: Express) => void): Map<string, RouteTestHandler> {
+  const handlers = new Map<string, RouteTestHandler>();
+  for (const [key, chain] of captureRoutes(register)) {
+    const handler = chain.at(-1);
+    if (handler) handlers.set(key, routeTestHandler(handler));
+  }
+  return handlers;
+}
+
+/**
+ * Registers routes on a real Express app and reads back every
+ * `app.<method>(path, ...handlers)` chain from its router, keyed "METHOD path",
+ * so a test can invoke one chain directly with its own request and response.
+ * A path registered twice keeps the later chain.
+ */
+export function captureRoutes(register: (app: Express) => void): Map<string, RegisteredHandler[]> {
+  const app = express();
+  register(app);
+  return registeredRoutes(app);
+}
+
+/** Every route chain registered on `app`, keyed "METHOD path". */
+export function registeredRoutes(app: Express): Map<string, RegisteredHandler[]> {
+  const chains = new Map<string, RegisteredHandler[]>();
+  for (const layer of app.router.stack) {
+    const route = layer.route;
+    if (!route) continue;
+    const byMethod = new Map<string, RegisteredHandler[]>();
+    for (const step of route.stack) {
+      const key = `${step.method.toUpperCase()} ${route.path}`;
+      byMethod.set(key, [...(byMethod.get(key) ?? []), step.handle]);
+    }
+    for (const [key, chain] of byMethod) chains.set(key, chain);
+  }
+  return chains;
+}
+
+/** Middleware registered with `app.use(handler)`, in order. */
+export function registeredMiddleware(app: Express): RegisteredHandler[] {
+  return app.router.stack.filter((layer) => !layer.route).map((layer) => layer.handle);
+}
+
+/** The last handler of a registered chain (the route handler proper). */
+export function routeHandler(routes: Map<string, RegisteredHandler[]>, key: string): RegisteredHandler {
+  const handler = routes.get(key)?.at(-1);
+  if (!handler) throw new Error(`route not registered: ${key}`);
+  return handler;
+}
+
 /**
  * Minimal Express stand-in for route-level integration tests: `app` records
  * every registered handler chain, and `call` runs one chain (middleware, then
  * the handler) with a factory session for the fixture's company.
  */
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-
 /** A row of a list in a route response, as the route tests read it. */
 export interface FakeRouteRow {
   id: number;
@@ -32,7 +149,7 @@ export interface FakeRouteBody {
 }
 
 export interface FakeRouteRequest {
-  headers?: Record<string, string>;
+  headers?: IncomingHttpHeaders;
   session?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -40,25 +157,15 @@ export interface FakeRouteRequest {
 interface FakeRouteResponse {
   status(code: number): FakeRouteResponse;
   json(value: unknown): FakeRouteResponse;
-  set(): FakeRouteResponse;
-  setHeader(): FakeRouteResponse;
+  set(...args: unknown[]): FakeRouteResponse;
+  setHeader(...args: unknown[]): FakeRouteResponse;
 }
 
 export function createFakeRouteApp(fixture: () => { companyId: number; today: string }) {
-  const routes = new Map<string, Handler[]>();
-  const app = new Proxy(
-    {},
-    {
-      get:
-        (_target, method: string) =>
-        (path: unknown, ...handlers: Handler[]) => {
-          if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers);
-        },
-    }
-  ) as never;
+  const app = express();
 
   async function call<TBody = FakeRouteBody>(route: string, req: FakeRouteRequest) {
-    const handlers = routes.get(route);
+    const handlers = registeredRoutes(app).get(route);
     if (!handlers) throw new Error(`route not registered: ${route}`);
     const { companyId, today } = fixture();
     const [method, path] = route.split(" ");
@@ -76,7 +183,7 @@ export function createFakeRouteApp(fixture: () => { companyId: number; today: st
       set: () => res,
       setHeader: () => res,
     };
-    const headers: Record<string, string> = { "x-client-date": today, ...(req.headers ?? {}) };
+    const headers: IncomingHttpHeaders = { "x-client-date": today, ...(req.headers ?? {}) };
     const request = {
       method,
       path,
@@ -99,7 +206,7 @@ export function createFakeRouteApp(fixture: () => { companyId: number; today: st
     // Middleware (requireRole) then the handler.
     for (const [index, handler] of handlers.entries()) {
       let next = false;
-      await handler(request, res, () => {
+      await handler(request as Request, res as Response, () => {
         next = true;
       });
       if (index < handlers.length - 1 && !next) break;

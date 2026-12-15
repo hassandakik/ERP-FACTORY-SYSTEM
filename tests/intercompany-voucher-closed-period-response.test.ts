@@ -5,15 +5,19 @@
  * reads as an uncertain outcome: it kept the request identity, so the same
  * entry was refused again after the period had been reopened.
  */
-import type { Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
 import { shouldReleaseAccountingRequestIdentity } from "../client/src/lib/accountingRequestIdentity";
 import { fail } from "../server/routes/vouchers/normalIntercompanyVoucherRoutes";
 
+interface RecordingResponse {
+  status(code: number): RecordingResponse;
+  json(body: Record<string, unknown>): RecordingResponse;
+}
+
 function recordingResponse() {
   const sent: { status?: number; body?: Record<string, unknown> } = {};
-  const res = {
+  const res: RecordingResponse = {
     status: vi.fn((code: number) => {
       sent.status = code;
       return res;
@@ -22,7 +26,7 @@ function recordingResponse() {
       sent.body = body;
       return res;
     }),
-  } as Response;
+  };
   return { res, sent };
 }
 

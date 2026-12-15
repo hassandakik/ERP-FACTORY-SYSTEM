@@ -21,8 +21,8 @@ async function call(query: Record<string, string>, companyId = GC_LSHI_MOVEMENT_
       reply.body = body;
       return this;
     },
-  } as unknown as Response;
-  const req = { session: { currentCompanyId: companyId }, query } as unknown as Request;
+  } as Response;
+  const req = { session: { currentCompanyId: companyId }, query } as Request;
   await sendGcLshiMovement(req, res);
   return reply;
 }

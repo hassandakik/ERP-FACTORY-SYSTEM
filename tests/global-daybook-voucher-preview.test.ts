@@ -59,8 +59,8 @@ async function previewAs(w: FactoryWorld, voucherId: number, ownerId: number) {
   const sent: unknown[] = [];
   const res = { setHeader: () => undefined, json: (body: unknown) => sent.push(body) };
   const error = await sendGlobalDaybookVoucherPreview(
-    req as unknown as Request,
-    res as unknown as Response,
+    req as Request,
+    res as Response,
     voucherId,
     ownerId,
     w.userId

@@ -213,7 +213,7 @@ describe("POST /api/factory/workers/reassign-codes", () => {
       const bare = express();
       bare.use(express.json());
       bare.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { factoryCompanyId: w.companyId };
+        (req as { session: Record<string, unknown> }).session = { factoryCompanyId: w.companyId };
         next();
       });
       const passThrough: RequestHandler = (_req, _res, next) => next();

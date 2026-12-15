@@ -83,12 +83,12 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
 
     it("acquires advisory lock and retrieves existing document ID on double-submit", async () => {
       const executeQueries: string[] = [];
-      const fakeTx = {
-        execute: vi.fn(async (query: { queryChunks?: unknown[] }) => {
+      const fakeTxDouble: Pick<StockDocumentIdempotencyTransaction, "execute" | "select"> = {
+        execute: vi.fn().mockImplementation(async (query: { queryChunks?: unknown[] }) => {
           executeQueries.push(String(query));
           return { rows: [] };
         }),
-        select: vi.fn(() => ({
+        select: vi.fn().mockImplementation(() => ({
           from: vi.fn(() => ({
             where: vi.fn(() => ({
               orderBy: vi.fn(() => ({
@@ -97,7 +97,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
             })),
           })),
         })),
-      } as unknown as StockDocumentIdempotencyTransaction;
+      };
+      const fakeTx = fakeTxDouble as StockDocumentIdempotencyTransaction;
 
       const foundId = await findExistingStockDocumentTx({
         tx: fakeTx,
@@ -110,9 +111,9 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("returns null when no existing document marker exists", async () => {
-      const fakeTx = {
-        execute: vi.fn(async () => ({ rows: [] })),
-        select: vi.fn(() => ({
+      const fakeTxDouble: Pick<StockDocumentIdempotencyTransaction, "execute" | "select"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+        select: vi.fn().mockImplementation(() => ({
           from: vi.fn(() => ({
             where: vi.fn(() => ({
               orderBy: vi.fn(() => ({
@@ -121,7 +122,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
             })),
           })),
         })),
-      } as unknown as StockDocumentIdempotencyTransaction;
+      };
+      const fakeTx = fakeTxDouble as StockDocumentIdempotencyTransaction;
 
       const foundId = await findExistingStockDocumentTx({
         tx: fakeTx,
@@ -133,9 +135,9 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("detects and rejects corrupt marker references", async () => {
-      const fakeTx = {
-        execute: vi.fn(async () => ({ rows: [] })),
-        select: vi.fn(() => ({
+      const fakeTxDouble: Pick<StockDocumentIdempotencyTransaction, "execute" | "select"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+        select: vi.fn().mockImplementation(() => ({
           from: vi.fn(() => ({
             where: vi.fn(() => ({
               orderBy: vi.fn(() => ({
@@ -144,7 +146,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
             })),
           })),
         })),
-      } as unknown as StockDocumentIdempotencyTransaction;
+      };
+      const fakeTx = fakeTxDouble as StockDocumentIdempotencyTransaction;
 
       await expect(
         findExistingStockDocumentTx({
@@ -162,13 +165,14 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
 
     it("records stock document marker inside the active transaction", async () => {
       const insertValues: unknown[] = [];
-      const fakeTx = {
-        insert: vi.fn(() => ({
+      const fakeTxDouble: Pick<StockDocumentIdempotencyTransaction, "insert"> = {
+        insert: vi.fn().mockImplementation(() => ({
           values: vi.fn(async (val: unknown) => {
             insertValues.push(val);
           }),
         })),
-      } as unknown as StockDocumentIdempotencyTransaction;
+      };
+      const fakeTx = fakeTxDouble as StockDocumentIdempotencyTransaction;
 
       await recordStockDocumentTx({
         tx: fakeTx,
@@ -203,7 +207,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     };
 
     it("validates input constraints strictly", async () => {
-      const fakeTx = { execute: vi.fn() } as unknown as DbTransaction;
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn() };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       await expect(reserveFinancialOperationTx(fakeTx, { ...baseInput, companyId: 0 })).rejects.toThrowError(
         expect.objectContaining({ code: "FINANCIAL_OPERATION_COMPANY_INVALID" })
@@ -219,12 +224,13 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("grants ownership on first submission insert", async () => {
-      const fakeTx = {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
         execute: vi
           .fn()
           .mockResolvedValueOnce({ rows: [] }) // lock
           .mockResolvedValueOnce({ rows: [{ id: 1 }], rowCount: 1 }), // insert
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       const claim = await reserveFinancialOperationTx(fakeTx, baseInput);
       expect(claim.kind).toBe("owner");
@@ -232,7 +238,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("returns completed replay on double-submit with same fingerprint", async () => {
-      const fakeTx = {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
         execute: vi
           .fn()
           .mockResolvedValueOnce({ rows: [] }) // lock
@@ -250,7 +256,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
             ],
             rowCount: 1,
           }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       const claim = await reserveFinancialOperationTx(fakeTx, baseInput);
       expect(claim.kind).toBe("replay");
@@ -264,7 +271,7 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       const modifiedPayload = { amount: "999.00", currency: "USD", accountId: 10 };
       const modifiedFingerprint = financialOperationFingerprint(modifiedPayload);
 
-      const fakeTx = {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
         execute: vi
           .fn()
           .mockResolvedValueOnce({ rows: [] }) // lock
@@ -282,7 +289,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
             ],
             rowCount: 1,
           }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       await expect(
         reserveFinancialOperationTx(fakeTx, {
@@ -298,9 +306,10 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("completes operation and updates state inside transaction", async () => {
-      const fakeTx = {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
         execute: vi.fn().mockResolvedValueOnce({ rowCount: 1 }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       await completeFinancialOperationTx(fakeTx, baseInput, { voucherId: 888 }, "VOUCHER-888", 201);
 
@@ -308,9 +317,10 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("throws FINANCIAL_OPERATION_COMPLETION_FAILED if row was not updated", async () => {
-      const fakeTx = {
+      const fakeTxDouble: Pick<DbTransaction, "execute"> = {
         execute: vi.fn().mockResolvedValueOnce({ rowCount: 0 }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       await expect(completeFinancialOperationTx(fakeTx, baseInput, { voucherId: 888 })).rejects.toThrowError(
         expect.objectContaining({
@@ -352,8 +362,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
       };
       const existingItems = [{ id: 1, voucherId: 100, stockItemId: 10, quantity: "2" }];
 
-      const fakeTx = {
-        execute: vi.fn(async () => ({ rows: [] })),
+      const fakeTxDouble: Pick<DbTransaction, "execute" | "select"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
         select: vi
           .fn()
           .mockReturnValueOnce({
@@ -368,7 +378,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
               where: vi.fn(async () => existingItems),
             })),
           }),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       const result = await lockAndFindExistingPosSaleTx({
         tx: fakeTx,
@@ -382,16 +393,17 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
     });
 
     it("returns null for unsaved sale id", async () => {
-      const fakeTx = {
-        execute: vi.fn(async () => ({ rows: [] })),
-        select: vi.fn(() => ({
+      const fakeTxDouble: Pick<DbTransaction, "execute" | "select"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+        select: vi.fn().mockImplementation(() => ({
           from: vi.fn(() => ({
             where: vi.fn(() => ({
               limit: vi.fn(async () => []),
             })),
           })),
         })),
-      } as unknown as DbTransaction;
+      };
+      const fakeTx = fakeTxDouble as DbTransaction;
 
       const result = await lockAndFindExistingPosSaleTx({
         tx: fakeTx,
@@ -452,7 +464,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
         audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
-      const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
+      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTx = stubTxDouble as DbTransaction;
 
       const result = await postBalancedVoucherTx(stubTx, request, dependencies);
 
@@ -478,7 +491,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
         audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
-      const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
+      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTx = stubTxDouble as DbTransaction;
 
       await expect(postBalancedVoucherTx(stubTx, request, dependencies)).rejects.toThrowError(
         expect.objectContaining({
@@ -555,7 +569,8 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
         audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
-      const stubTx = { execute: vi.fn(async () => ({ rows: [] })) } as unknown as DbTransaction;
+      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTx = stubTxDouble as DbTransaction;
 
       const result = await reverseVoucherExactlyTx(
         stubTx,

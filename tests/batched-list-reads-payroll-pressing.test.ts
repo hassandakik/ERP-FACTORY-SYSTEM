@@ -101,7 +101,7 @@ describe("pressing batches list", () => {
           row.batch.id,
           row.bales.map((b) => b.id),
           row.pendingCount,
-          (row as unknown as { finalizedCount: number }).finalizedCount,
+          (row as { finalizedCount: number }).finalizedCount,
         ])
       ).toEqual([
         [newer, [b2], 0, 1],

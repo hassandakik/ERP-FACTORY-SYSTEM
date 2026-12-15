@@ -30,11 +30,13 @@ vi.mock("../server/lib/httpHandlers", () => ({
 }));
 
 import { registerFinalizedReturnImportPreview } from "../server/routes/factory/customer-orders/bale-scanning/finalized-return-import-preview";
-import { createCapturingApp } from "./helpers/typed-route-capture-g4";
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 
 type PreviewResponse = {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status: (code: number) => PreviewResponse;
   json: (body: unknown) => PreviewResponse;
 };
@@ -43,19 +45,21 @@ type PreviewBody = {
   matched: number;
   rows: Array<{ status: string } & Record<string, unknown>>;
 };
-type Handler = (req: unknown, res: PreviewResponse, next: () => void) => unknown;
-let handlers: Handler[] = [];
+/** A preview request; the session may carry an explicitly cleared (null) factory company. */
+type PreviewRequest = Omit<RequestDouble, "session"> & {
+  session: Omit<Partial<SessionData>, "factoryCompanyId"> & { factoryCompanyId?: number | null };
+};
 // Other finalized-return routes registered by the same module are not under test here.
-const app = createCapturingApp((method, path, next) => {
-  if (method === "post" && path === "/api/factory/finalized-sale-returns/import-preview") handlers = next as Handler[];
-});
-registerFinalizedReturnImportPreview(app);
+const handlers =
+  routeChains(appWithRoutes(registerFinalizedReturnImportPreview)).get(
+    "POST /api/factory/finalized-sale-returns/import-preview"
+  ) ?? [];
 
 async function request(
   references: unknown,
   options?: { role?: string; companyId?: number | null; customerId?: unknown }
 ) {
-  const req = {
+  const req: PreviewRequest = {
     headers: {},
     query: {},
     body: { references, customerId: options && "customerId" in options ? options.customerId : 7 },
@@ -76,7 +80,7 @@ async function request(
   };
   for (const fn of handlers) {
     let continued = false;
-    await fn(req, res, () => {
+    await fn(req as Request, res as Response, () => {
       continued = true;
     });
     if (!continued) break;

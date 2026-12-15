@@ -15,7 +15,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Client, Pool, type PoolClient } from "pg";
 import { readFile } from "node:fs/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { DbTransaction } from "../server/db";
 
 const SITE = "5b0c9d2e-1f3a-4b5c-8d6e-7f8091a2b3c4";
 const KEY = "stock-drill-hmac-key-".repeat(4);
@@ -181,7 +180,7 @@ async function captureMovement(
       [local, stockItemId, (direction === "add" ? 1 : -1) * Number(quantity), String(local), `drill-${local}`]
     );
     await client.query("SET LOCAL session_replication_role = origin");
-    await capturePhase9StockAdjustTx(drizzle(client) as DbTransaction, {
+    await capturePhase9StockAdjustTx(drizzle(client), {
       companyId: 5,
       localMovementId: local,
       stockItemId,

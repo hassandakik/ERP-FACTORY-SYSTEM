@@ -63,17 +63,19 @@ function positiveCompanyId(value: unknown): number | null {
 }
 
 function upgradeResponseStub() {
-  const noop = () => undefined;
+  // The rest parameters let the stub stand in for Response's methods; every
+  // call is ignored exactly as before.
+  const noop = (..._args: never[]): void => undefined;
   return {
     setHeader: noop,
-    getHeader: () => undefined,
+    getHeader: (..._args: never[]): unknown => undefined,
     removeHeader: noop,
     writeHead: noop,
-    write: () => true,
+    write: (..._args: never[]): boolean => true,
     end: noop,
     on: noop,
     once: noop,
-    emit: () => false,
+    emit: (..._args: never[]): boolean => false,
     headersSent: false,
     finished: false,
   };
@@ -91,8 +93,8 @@ function sessionCompanyResolver(sessionMiddleware: RequestHandler): SessionResol
 
       try {
         sessionMiddleware(
-          request as unknown as Parameters<RequestHandler>[0],
-          upgradeResponseStub() as unknown as Parameters<RequestHandler>[1],
+          request as Parameters<RequestHandler>[0],
+          upgradeResponseStub() as Parameters<RequestHandler>[1],
           (error?: unknown) => {
             if (error) {
               logger.warn("[WS] Session-store lookup failed for a socket.", { error });

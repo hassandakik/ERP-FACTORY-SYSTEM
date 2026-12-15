@@ -62,8 +62,8 @@ import type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
 export { factoryStockJournalNumber } from "./factoryStockJournalHelpers";
 export type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
 
-async function rows<T extends Record<string, unknown>>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute<T>(query)).rows;
+async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await executor.execute(query)).rows as T[];
 }
 
 export function todayUtc(): string {

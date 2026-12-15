@@ -83,7 +83,7 @@ function setup(
     api.get("/api/vouchers/:id/view-entries", {
       entries: scenario.entries,
       purchaseOrder: scenario.purchaseOrder,
-    } as never);
+    });
     api.get("/api/stock-transfers/by-voucher/:id/revisions", []);
     api.get("/api/suppliers/:id/balance", { balance: "500" });
     ledgerBalances({ 2: "700", 3: "300" })!(api);

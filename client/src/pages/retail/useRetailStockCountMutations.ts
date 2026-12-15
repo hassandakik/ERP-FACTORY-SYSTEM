@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { queryClient } from "@/lib/queryClient";
+import { isRecord } from "@shared/typeGuards";
 import {
   createRetailStockCountSession,
   scanRetailStockCount,
@@ -162,10 +163,12 @@ export function useRetailStockCountLineMutations({
     onSuccess: async (data) => {
       setScanText("");
       await refreshSession();
-      const entry = (data as unknown as { line?: { status?: string; unexpected?: boolean } })?.line ?? {};
+      // The scan response is typed as { session }; read an optional `line` defensively.
+      const line = data && "line" in data ? data.line : undefined;
+      const unexpected = isRecord(line) && line.unexpected;
       toast({
-        title: entry.unexpected ? "Unexpected item counted" : "Counted",
-        description: entry.unexpected
+        title: unexpected ? "Unexpected item counted" : "Counted",
+        description: unexpected
           ? "This variant was not in the snapshot — it will be reviewed as an unexpected line."
           : "Quantity incremented by 1.",
       });

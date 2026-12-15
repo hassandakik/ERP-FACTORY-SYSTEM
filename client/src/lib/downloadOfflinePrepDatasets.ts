@@ -114,7 +114,10 @@ export async function downloadOfflinePrepDatasets(
     { label: "Wipers Re-Entry", loader: () => import("@/pages/factory/wipersreentry/WipersReEntry") },
     { label: "Waste Dispatch", loader: () => import("@/pages/factory/wastedispatch/WasteDispatch") },
     // ── Inventory & stock queries ────────────────────────────────────────
-    { label: "Location Inventory", loader: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory") },
+    {
+      label: "Location Inventory",
+      loader: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
+    },
     { label: "Stock Query", loader: () => import("@/pages/StockQuery") },
     { label: "Stock Item Detail", loader: () => import("@/pages/factory/stock-item-detail/FactoryStockItemDetail") },
     { label: "Stock OTW", loader: () => import("@/pages/stockotw/StockOTW") },
@@ -128,7 +131,10 @@ export async function downloadOfflinePrepDatasets(
     // ── Sales & loadings ─────────────────────────────────────────────────
     { label: "Loadings Hub", loader: () => import("@/pages/factory/FactoryLoadingsHub") },
     { label: "Pending Loadings", loader: () => import("@/pages/factory/pendingloadings/FactoryPendingLoadings") },
-    { label: "Container Scan", loader: () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan") },
+    {
+      label: "Container Scan",
+      loader: () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"),
+    },
     { label: "Invoices", loader: () => import("@/pages/factory/factoryinvoices/FactoryInvoices") },
     { label: "Proformas", loader: () => import("@/pages/factory/factory-proformas/FactoryProformas") },
     { label: "Pending Invoices", loader: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices") },
@@ -143,7 +149,10 @@ export async function downloadOfflinePrepDatasets(
     { label: "Production Summary", loader: () => import("@/pages/factory/production-summary/ProductionSummary") },
     // ── Reports & tools ──────────────────────────────────────────────────
     { label: "Supplier Report", loader: () => import("@/pages/factory/FactorySupplierReport") },
-    { label: "Supplier Statement", loader: () => import("@/pages/factory/supplier-statement/FactorySupplierStatement") },
+    {
+      label: "Supplier Statement",
+      loader: () => import("@/pages/factory/supplier-statement/FactorySupplierStatement"),
+    },
     { label: "Barcode Lookup", loader: () => import("@/pages/barcodelookup/BarcodeLookup") },
     { label: "Import", loader: () => import("@/pages/factory/factoryimport/FactoryImport") },
     { label: "Factory Settings", loader: () => import("@/pages/factory/factorysettings/FactorySettings") },

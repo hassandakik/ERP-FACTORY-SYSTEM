@@ -1,5 +1,6 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface SelectBuilder {
   from: () => SelectBuilder;
@@ -8,10 +9,10 @@ interface SelectBuilder {
 }
 interface ResDouble {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   status: (code: number) => ResDouble;
   json: (body: unknown) => ResDouble;
-  setHeader: () => void;
+  setHeader: (name: string, value: string | number | readonly string[]) => unknown;
   send: (body: unknown) => ResDouble;
 }
 
@@ -71,19 +72,16 @@ vi.mock("@shared/schema", () => ({
 import { registerInventoryMovementReportRoutes } from "../server/routes/inventory-movement/movement";
 import { registerSpExportRoutes } from "../server/routes/sp/spExportRoutes";
 
-type Handler = (req: unknown, res: ResDouble) => unknown;
+const app = appWithRoutes((target) => {
+  registerInventoryMovementReportRoutes(target);
+  registerSpExportRoutes(target);
+});
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = createRouteCaptureApp((method, path, handlers) => {
-    if (method === "get") routes.set(`GET ${path}`, handlers.at(-1) as Handler);
-  });
-  registerInventoryMovementReportRoutes(app);
-  registerSpExportRoutes(app);
-  return routes;
+async function invoke(key: string, req: RequestDouble, res: ResDouble) {
+  await routeHandler(app, key)(req as Request, res as Response, vi.fn());
 }
 
-function request(query: Record<string, unknown>) {
+function request(query: Request["query"]): RequestDouble {
   return { session: { currentCompanyId: 4 }, params: {}, query };
 }
 
@@ -109,8 +107,6 @@ function responseHarness() {
 }
 
 describe("CodeQL Phase 2 query boundaries", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.requireSpCompany.mockResolvedValue(4);
@@ -120,12 +116,13 @@ describe("CodeQL Phase 2 query boundaries", () => {
 
   it("rejects repeated inventory movement identifiers", async () => {
     const summary = responseHarness();
-    await routes.get("GET /api/inventory/movement")!(request({ stockItemId: ["1", "2"] }), summary);
+    await invoke("GET /api/inventory/movement", request({ stockItemId: ["1", "2"] }), summary);
     expect(summary.statusCode).toBe(400);
     expect(harness.fetchStockMovements).not.toHaveBeenCalled();
 
     const drill = responseHarness();
-    await routes.get("GET /api/inventory/movement/drill")!(
+    await invoke(
+      "GET /api/inventory/movement/drill",
       request({ stockItemId: "1", year: ["2026", "2027"], month: "8" }),
       drill
     );
@@ -135,7 +132,8 @@ describe("CodeQL Phase 2 query boundaries", () => {
 
   it("rejects repeated SP export dates and identifiers", async () => {
     const v1 = responseHarness();
-    await routes.get("GET /api/sp/sales-form/export")!(
+    await invoke(
+      "GET /api/sp/sales-form/export",
       request({ fromDate: ["2026-08-01", "2026-08-02"], toDate: "2026-08-28" }),
       v1
     );
@@ -143,7 +141,8 @@ describe("CodeQL Phase 2 query boundaries", () => {
     expect(harness.generateV1).not.toHaveBeenCalled();
 
     const v2 = responseHarness();
-    await routes.get("GET /api/sp/sales-form/export-v2")!(
+    await invoke(
+      "GET /api/sp/sales-form/export-v2",
       request({ fromDate: "2026-08-01", toDate: "2026-08-28", cashAccountId: ["5", "6"] }),
       v2
     );
@@ -153,15 +152,12 @@ describe("CodeQL Phase 2 query boundaries", () => {
 
   it("rejects malformed scalar values before database work", async () => {
     const movement = responseHarness();
-    await routes.get("GET /api/inventory/movement")!(request({ stockItemId: "not-a-number" }), movement);
+    await invoke("GET /api/inventory/movement", request({ stockItemId: "not-a-number" }), movement);
     expect(movement.statusCode).toBe(400);
     expect(harness.db.select).not.toHaveBeenCalled();
 
     const sp = responseHarness();
-    await routes.get("GET /api/sp/sales-form/export-v2")!(
-      request({ fromDate: "2026-08-28", toDate: "2026-08-01" }),
-      sp
-    );
+    await invoke("GET /api/sp/sales-form/export-v2", request({ fromDate: "2026-08-28", toDate: "2026-08-01" }), sp);
     expect(sp.statusCode).toBe(400);
     expect(harness.generateV2).not.toHaveBeenCalled();
   });

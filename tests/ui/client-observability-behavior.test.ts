@@ -20,7 +20,7 @@ function reports(network: Network): Array<Record<string, unknown>> {
 }
 
 async function load(network: Network = vi.fn(async () => new Response("{}"))): Promise<Observability> {
-  window.fetch = network as unknown as typeof fetch;
+  window.fetch = network as typeof fetch;
   return import("@/lib/clientObservability");
 }
 

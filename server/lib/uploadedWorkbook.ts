@@ -170,7 +170,7 @@ export async function readUploadedWorkbook(
   const workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(
-      buffer as unknown as ExcelJS.Buffer,
+      new Uint8Array(buffer).buffer,
       {
         ignoreNodes: ["dataValidations", "conditionalFormatting", "extLst"],
         maxRows: UPLOAD_SHEET_MAX_ROWS,

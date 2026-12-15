@@ -20,7 +20,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { capturePhase9StockItemDeleteTx, capturePhase9StockItemEditTx } from "../server/edge/stockOutbox";
 import { stockItemEditRecorder } from "../server/services/inventory/stockItemEditCapture";
@@ -193,16 +194,16 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       expect(stockItemEditRecorder("PATCH /api/stock-items/:id").active).toBe(true);
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const editId = randomUUID();
       const deleteId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        await capturePhase9StockItemEditTx(tx as DbTransaction, {
+        await capturePhase9StockItemEditTx(tx, {
           ...actor(editId),
           route: "PATCH /api/stock-items/:id",
           changes: [{ target: "item", stockItemId: 77, code: "C-77", field: "name", before: "A", after: "B" }],
         });
-        await capturePhase9StockItemDeleteTx(tx as DbTransaction, {
+        await capturePhase9StockItemDeleteTx(tx, {
           ...actor(deleteId),
           stockItemId: 78,
           code: "C-78",
@@ -223,7 +224,7 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9StockItemDeleteTx(tx as DbTransaction, {
+          await capturePhase9StockItemDeleteTx(tx, {
             ...actor(rolledBack),
             stockItemId: 79,
             code: "C-79",

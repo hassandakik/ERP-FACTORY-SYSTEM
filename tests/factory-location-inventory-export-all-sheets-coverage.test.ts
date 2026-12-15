@@ -66,7 +66,7 @@ async function workbook(w: FactoryWorld, query = "") {
   expect(res.status).toBe(200);
   expect(res.headers["content-disposition"]).toMatch(/inventory_all_locations_/);
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await wb.xlsx.load(res.body as ExcelJS.Buffer);
   return wb;
 }
 

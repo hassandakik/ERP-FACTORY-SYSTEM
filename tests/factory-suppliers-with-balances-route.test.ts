@@ -267,7 +267,7 @@ describe("GET /api/factory/suppliers/with-balances", () => {
       amount: "100",
       voucherNumber: "AUDPAY",
       currency: "AUD",
-      exchangeRate: null as unknown as string,
+      exchangeRate: null as string,
     });
 
     const supplier = findSupplier(await fetchBalances(), supplierId);

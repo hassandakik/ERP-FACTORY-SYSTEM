@@ -8,27 +8,30 @@ import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useCustomNetPositionPayrollSplit } from "@/pages/factory/factorynetposition/components/useCustomNetPositionPayrollSplit";
-import type { FactoryNetPositionData } from "@/pages/factory/factorynetposition/detailsTypes";
+import type { BreakdownItem, FactoryNetPositionData } from "@/pages/factory/factorynetposition/detailsTypes";
 
+const noBreakdown: BreakdownItem[] = [];
 const report = {
   companyId: 7,
   onUs: {
     total: 150.25,
-    breakdown: [],
+    breakdown: noBreakdown,
     accounts: [{ code: "EMPLOYEE_PAYROLL_PAYABLE", name: "Payroll Payable", value: 150.25 }],
   },
-} as unknown as FactoryNetPositionData;
+} as FactoryNetPositionData;
 const employees = [
-  { id: 1, name: "A", balance: 100.1 },
-  { id: 2, name: "B", balance: 50.15 },
+  { id: 1, name: "A", code: "E1", balance: 100.1 },
+  { id: 2, name: "B", code: "E2", balance: 50.15 },
 ];
 const storageKey = "factory-net-position-hidden:7";
 
-function split(payrollData: unknown, hidden: string[] = [], data = report, asOf = "2026-11-30") {
+type PayrollData = Parameters<typeof useCustomNetPositionPayrollSplit>[0]["payrollData"];
+
+function split(payrollData: PayrollData, hidden: string[] = [], data = report, asOf = "2026-11-30") {
   return renderHook(() => {
     const [hiddenKeys, setHiddenKeys] = useState(() => new Set(hidden));
     return useCustomNetPositionPayrollSplit(
-      { payrollData: payrollData as never, hiddenKeys, setHiddenKeys, storageKey },
+      { payrollData: payrollData, hiddenKeys, setHiddenKeys, storageKey },
       data,
       asOf
     );
@@ -46,13 +49,15 @@ describe("Custom Net Position payroll split", () => {
   });
 
   it("keeps the aggregate row while the breakdown is missing, stale, for another company or off by a cent", () => {
-    for (const payroll of [
+    const payrolls: PayrollData[] = [
       undefined,
       { asOf: "2026-11-29", companyId: 7, employees },
       { asOf: "2026-11-30", companyId: 8, employees },
-      { asOf: "2026-11-30", companyId: 7, employees: [{ id: 1, name: "A", balance: 150.24 }] },
-      { asOf: "2026-11-30", companyId: 7 },
-    ]) {
+      { asOf: "2026-11-30", companyId: 7, employees: [{ id: 1, name: "A", code: "E1", balance: 150.24 }] },
+      // A malformed response without an employees list.
+      { asOf: "2026-11-30", companyId: 7 } as PayrollData,
+    ];
+    for (const payroll of payrolls) {
       const { result } = split(payroll);
       expect(result.current.splitPayroll, JSON.stringify(payroll)).toBe(false);
       expect(result.current.payrollEmployees).toEqual([]);

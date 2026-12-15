@@ -176,7 +176,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
   // Compiled once. An invalid manifest throws here, so a server with a broken
   // access declaration never starts serving requests.
   const resolver = new RouteAccessResolver(
-    options.manifest ?? (routeAccessManifestJson as unknown as RouteAccessManifest)
+    options.manifest ?? (routeAccessManifestJson as RouteAccessManifest)
   );
   const policies = options.policies ?? ACCESS_POLICIES;
   // Every policy a rule can name must have a resolver before the first request.

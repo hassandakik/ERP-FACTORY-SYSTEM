@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
 import { CompanyContext } from "@/contexts/CompanyContext";
+import type { Company } from "@/contexts/useCompanySelectionState";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
 import { IndividualAccessCard } from "@/pages/settings/users/IndividualAccessCard";
 import { installFakeApi, respond, type FakeApi } from "./fakeApi";
@@ -36,15 +37,15 @@ function response(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const company = { id: 7, name: "Test Co", role: "Admin" };
-const companyContext = {
+const company: Company = { id: 7, code: "TST", name: "Test Co", active: true, companyType: "erp", role: "Admin" };
+const companyContext: React.ContextType<typeof CompanyContext> = {
   selectedCompany: company,
   companies: [company],
   isLoading: false,
   isCheckingCompanySession: false,
   error: null,
   selectCompany: async () => true,
-} as unknown as React.ContextType<typeof CompanyContext>;
+};
 
 let api: FakeApi;
 

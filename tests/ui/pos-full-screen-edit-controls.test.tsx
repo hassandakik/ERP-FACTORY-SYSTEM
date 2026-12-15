@@ -12,14 +12,17 @@ const depot = { id: 7, name: "LUSAKA DEPOT", code: "LD", city: null, state: null
 const shop = { ...depot, id: 8, name: "LUSAKA SHOP" };
 
 /** What the Save button does with a checked sale: send it, or toast why not. */
-function saveSale(params: {
+function saveSale({
+  saveMutation,
+  toast,
+  ...sale
+}: Partial<PosSaleInput> & {
   saveMutation: { mutate: (payload: unknown) => void };
   toast: (message: object) => void;
-  [field: string]: unknown;
 }) {
-  const check = preparePosSale({ clientSaleId: "client-sale", ...params } as unknown as PosSaleInput);
-  if (check.ok) params.saveMutation.mutate(check.payload);
-  else params.toast({ title: check.title, description: check.description });
+  const check = preparePosSale({ clientSaleId: "client-sale", ...sale } as PosSaleInput);
+  if (check.ok) saveMutation.mutate(check.payload);
+  else toast({ title: check.title, description: check.description });
 }
 
 describe("full POS receipt edit protections", () => {

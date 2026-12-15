@@ -4,11 +4,10 @@ import {
   decideRouteCompanyContext,
 } from "../server/services/security/companyContextEnforcementAdapter";
 import type { SessionData } from "express-session";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 /** The adapter reads only the company fields of the session; the cookie is irrelevant here. */
 function session(fields: Partial<SessionData>): SessionData {
-  return stubAs<SessionData>(fields);
+  return fields as SessionData;
 }
 
 describe("explicit company context enforcement", () => {

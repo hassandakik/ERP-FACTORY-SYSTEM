@@ -110,7 +110,7 @@ export function registerProformaListRoute(app: Express) {
           GROUP BY cp.id, cp.company_id, cp.customer_id, cp.name, cp.is_active, cp.created_at
           ORDER BY cp.name ASC
         `);
-        const summaryRows = rawSummary.rows ?? (rawSummary as unknown as unknown[]);
+        const summaryRows = resultRows(rawSummary);
         const summaries = summaryRows.map((row) => ({
           id: row.id,
           companyId: row.company_id,

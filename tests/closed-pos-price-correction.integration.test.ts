@@ -289,11 +289,9 @@ describe("ERP management period (no fiscal closing journal)", () => {
       const period = await readCanonicalErpPositionPeriod(w.companyId, "2026-02-01", end);
       const actual = await readCanonicalErpNetPosition(w.companyId, end);
       expect(period.netPosition).toBeCloseTo(actual.netPosition - opening.netPosition, 2);
+      const query: Request["query"] = { fromDate: "2026-02-01", toDate: end };
       const figures = await computeNetPositionFigures(
-        {
-          session: { currentCompanyId: w.companyId },
-          query: { fromDate: "2026-02-01", toDate: end },
-        } as unknown as Request,
+        { session: { currentCompanyId: w.companyId }, query } as Request,
         {} as Response
       );
       expect(figures.done).toBe(false);

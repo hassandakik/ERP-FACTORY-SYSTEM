@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (req: unknown, res: unknown) => unknown>(),
+  handlers: new Map<string, RouteTestHandler>(),
   assignedLocations: [{ locationId: 17 }, { locationId: 18 }],
   poolQuery: vi.fn(),
   // hasLinkedOffloadReadSchema (0ad4ea33): non-POS pages without a cost-center
@@ -26,6 +26,7 @@ vi.mock("../server/middleware/costCenterErpPageAccess", () => ({
 }));
 
 import { registerDaybookPaginationRoutes } from "../server/routes/voucher/daybookPaginationRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
 
 describe("ERP Daybook pagination route", () => {
   beforeEach(() => {
@@ -43,11 +44,9 @@ describe("ERP Daybook pagination route", () => {
         },
       ],
     });
-    registerDaybookPaginationRoutes({
-      get: (path: string, ...callbacks: Array<(req: unknown, res: unknown) => unknown>) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    for (const [key, handler] of captureRouteHandlers(registerDaybookPaginationRoutes)) {
+      if (key.startsWith("GET ")) harness.handlers.set(key.slice("GET ".length), handler);
+    }
   });
 
   it("returns a server-filtered POS page with scoped filters and stable pagination metadata", async () => {
@@ -71,7 +70,7 @@ describe("ERP Daybook pagination route", () => {
     const res = {
       status: vi.fn(),
       json: vi.fn(),
-      setHeader: vi.fn((name: string, value: string) => headers.set(name, value)),
+      setHeader: vi.fn().mockImplementation((name: string, value: string) => headers.set(name, value)),
     };
     res.status.mockReturnValue(res);
 

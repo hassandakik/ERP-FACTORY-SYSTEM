@@ -37,7 +37,7 @@ export function check(
 
 export async function rows<T extends Row>(query: ReturnType<typeof sql>): Promise<T[]> {
   const result = await db.execute<T>(query);
-  return result.rows;
+  return result.rows as T[];
 }
 
 export const LIVE = sql`v.deleted_at IS NULL AND v.optional = false`;

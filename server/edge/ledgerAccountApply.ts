@@ -159,7 +159,7 @@ async function apply(
       openingBalance: a.openingBalance,
       ...(a.openingBalanceSide ? { openingBalanceSide: a.openingBalanceSide } : {}),
     });
-    const tx: DbTransaction = drizzle(client as PoolClient, { schema });
+    const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
     const created = await createLedgerAccountTx(
       tx,
       parsed,

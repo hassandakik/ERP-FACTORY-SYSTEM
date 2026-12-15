@@ -58,7 +58,7 @@ async function authorize(client: Queryable, event: Phase9CreditNoteEvent): Promi
 
 async function apply(client: Queryable, event: Phase9CreditNoteEvent): Promise<Result> {
   const p = event.payload;
-  const tx: DbTransaction = drizzle(client as PoolClient, { schema });
+  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
   let createdId: number;
   try {
     const created = await createCreditNoteTx(tx, event.companyId, p.note, {

@@ -122,7 +122,7 @@ describe("scoped focus", () => {
   });
 
   function visible(el: HTMLElement) {
-    vi.spyOn(el, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(el, "getClientRects").mockReturnValue([{}] as DOMRectList);
     return el;
   }
 
@@ -220,7 +220,7 @@ describe("installForcedApiRefresh", () => {
     await window.fetch("/api/items", { method: "POST" });
     await window.fetch("/assets/app.js");
 
-    const calls = inner.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>;
+    const calls = inner.mock.calls as Array<[RequestInfo | URL, RequestInit]>;
     expect(String(calls[0][0])).toMatch(/\/api\/items\?page=2&__refresh=1$/);
     expect(calls[0][1].cache).toBe("reload");
     expect(calls[1][0]).toBeInstanceOf(URL);

@@ -6,7 +6,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { openDashboard } from "./retail-dashboard-page";
 
-const mocks = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined) }));
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: mocks.exportOperationalWorkbook }));
 
 interface ExportedSheet {
@@ -16,9 +16,7 @@ interface ExportedSheet {
 }
 
 function exported() {
-  const [args] = mocks.exportOperationalWorkbook.mock.calls[0] as unknown as [
-    { title: string; fileName: string; sheets: ExportedSheet[] },
-  ];
+  const [args] = mocks.exportOperationalWorkbook.mock.calls[0];
   return {
     ...args,
     sheets: args.sheets.map((sheet) => ({

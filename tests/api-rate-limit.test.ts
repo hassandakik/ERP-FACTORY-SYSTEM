@@ -31,7 +31,7 @@ afterEach(() => {
 function fakeSession(userId: string | undefined) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (userId !== undefined) {
-      (req as unknown as { session: { userId: string } }).session = { userId };
+      (req as { session: { userId: string } }).session = { userId };
     }
     next();
   };

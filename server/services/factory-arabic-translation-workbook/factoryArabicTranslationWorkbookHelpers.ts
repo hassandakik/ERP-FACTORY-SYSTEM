@@ -110,15 +110,16 @@ export function cellText(cell: ExcelJS.Cell): string {
   if (value instanceof Date) return value.toISOString();
   if (typeof value !== "object") return clean(value);
 
-  const objectValue = value as unknown as Record<string, unknown>;
-  if (Array.isArray(objectValue.richText)) {
-    return objectValue.richText
-      .map((part) => (typeof part === "object" && part ? clean((part as Record<string, unknown>).text) : ""))
+  if ("richText" in value && Array.isArray(value.richText)) {
+    return value.richText
+      .map((part) => (typeof part === "object" && part ? clean(part.text) : ""))
       .join("")
       .trim();
   }
-  if (objectValue.result !== undefined && objectValue.result !== null) return clean(objectValue.result);
-  if (objectValue.text !== undefined && objectValue.text !== null) return clean(objectValue.text);
+  const result = "result" in value ? value.result : undefined;
+  if (result !== undefined && result !== null) return clean(result);
+  const text = "text" in value ? value.text : undefined;
+  if (text !== undefined && text !== null) return clean(text);
   return "";
 }
 

@@ -127,7 +127,7 @@ function factoryModel(overrides: Record<string, unknown>) {
     setVoidEntry: vi.fn(),
     setDeleteEntry: vi.fn(),
     ...overrides,
-  } as unknown as FactoryDaybookModel;
+  } as FactoryDaybookModel;
 }
 
 it("keeps FX void warnings and waits for the existing admin override before invoking the void mutation", async () => {

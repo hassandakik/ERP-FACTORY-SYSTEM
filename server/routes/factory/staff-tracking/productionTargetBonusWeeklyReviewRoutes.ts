@@ -88,7 +88,7 @@ function parseDecision(body: unknown): WeeklyDecision | null {
     note,
   };
 }
-interface StoredReview {
+type StoredReview = {
   id: number | string;
   workerId: number | string;
   status: "approved" | "rejected";
@@ -101,7 +101,7 @@ interface StoredReview {
   note: string | null;
   weekStart: string;
   weekEnd: string;
-}
+};
 
 /** Phase 14: immutable review decisions only; no claims or payment endpoint. */
 export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): void {

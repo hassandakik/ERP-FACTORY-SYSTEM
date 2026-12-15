@@ -21,7 +21,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -266,15 +267,14 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
   it("records an edit and a cancellation in the change's own transaction, named by the sale", async () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const sale = { local: 1_000_000_601, clientSaleId: randomUUID(), date: "2026-11-19" };
       const editId = randomUUID();
       const cancelId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        const t = tx as DbTransaction;
-        const { kind: _edit, ...editEvidence } = editEnvelope(editId, sale);
-        await capturePhase9PosSaleEditTx(t, editEvidence);
-        await capturePhase9PosSaleCancelTx(t, {
+                const { kind: _edit, ...editEvidence } = editEnvelope(editId, sale);
+        await capturePhase9PosSaleEditTx(tx, editEvidence);
+        await capturePhase9PosSaleCancelTx(tx, {
           ...actor(cancelId, sale.date),
           localVoucherId: sale.local,
           voucherRef: { clientSaleId: sale.clientSaleId, voucherId: sale.local },
@@ -292,7 +292,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9PosSaleCancelTx(tx as DbTransaction, {
+          await capturePhase9PosSaleCancelTx(tx, {
             ...actor(rolledBack, sale.date),
             localVoucherId: sale.local,
             voucherRef: { clientSaleId: sale.clientSaleId, voucherId: sale.local },

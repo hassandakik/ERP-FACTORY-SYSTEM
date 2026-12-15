@@ -38,6 +38,13 @@ describe("excelToFortune formats", () => {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Scores");
     for (let row = 1; row <= 4; row += 1) ws.getCell(row, 1).value = row * 10;
+    // exceljs reads a data bar's colour, though its typings leave it out.
+    const dataBar = {
+      type: "dataBar",
+      priority: 2,
+      cfvo: [{ type: "min" }, { type: "max" }],
+      color: { argb: "FF0000FF" },
+    } satisfies ExcelJS.DataBarRuleType & { color: { argb: string } };
     ws.addConditionalFormatting({
       ref: "A1:A4",
       rules: [
@@ -47,13 +54,8 @@ describe("excelToFortune formats", () => {
           cfvo: [{ type: "min" }, { type: "max" }],
           color: [{ argb: "FFFF0000" }, { argb: "FF00FF00" }],
         },
-        {
-          type: "dataBar",
-          priority: 2,
-          cfvo: [{ type: "min" }, { type: "max" }],
-          color: { argb: "FF0000FF" },
-        },
-      ] as never,
+        dataBar,
+      ],
     });
 
     const [sheet] = await importSheets(wb);

@@ -18,7 +18,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { capturePhase9ReceivingTx } from "../server/edge/receivingOutbox";
 import { capturePhase9AttachmentUpdateTx, phase9AttachmentFileRefTx } from "../server/edge/attachmentOutbox";
@@ -179,18 +180,17 @@ describe("PC offline receiving and file changes: on the PC", () => {
   it("records an offload and a file rename as finished envelopes in the change's own transaction", async () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const offloadId = randomUUID();
       const renameId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        const t = tx as DbTransaction;
-        expect(await phase9AttachmentFileRefTx(t, 1_000_000_050)).toEqual({
+                expect(await phase9AttachmentFileRefTx(tx, 1_000_000_050)).toEqual({
           origin: "lan",
           localFileId: 1_000_000_050,
         });
-        expect(await phase9AttachmentFileRefTx(t, 50)).toEqual({ origin: "cloud", fileId: 50 });
-        await capturePhase9ReceivingTx(t, receivingEvidence(offloadId, 44));
-        await capturePhase9AttachmentUpdateTx(t, {
+        expect(await phase9AttachmentFileRefTx(tx, 50)).toEqual({ origin: "cloud", fileId: 50 });
+        await capturePhase9ReceivingTx(tx, receivingEvidence(offloadId, 44));
+        await capturePhase9AttachmentUpdateTx(tx, {
           ...actor(renameId),
           localFileId: 50,
           fileRef: { origin: "cloud", fileId: 50 },
@@ -210,7 +210,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9ReceivingTx(tx as DbTransaction, receivingEvidence(rolledBack, 44));
+          await capturePhase9ReceivingTx(tx, receivingEvidence(rolledBack, 44));
           throw new Error("the offload failed");
         })
       ).rejects.toThrow("the offload failed");

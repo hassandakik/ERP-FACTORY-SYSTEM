@@ -20,7 +20,6 @@ import type {
   HistoricalReplayPreviewResult,
   ReplayQueryExecutor,
 } from "../server/services/factory/historical-replay/types";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 function previewFixture() {
   return {
@@ -218,7 +217,7 @@ describe("Phase 33D historical replay scope", () => {
       [1, 2],
       preview as HistoricalReplayPreviewResult,
       { includeCompletedBatches: false, includeFinalizedBales: false },
-      stubAs<ReplayQueryExecutor>({ query })
+      { query } as ReplayQueryExecutor
     );
 
     expect([...scope.safeSupplierIds]).toEqual([1]);
@@ -239,7 +238,7 @@ describe("Phase 33D historical replay scope", () => {
       [1],
       preview as HistoricalReplayPreviewResult,
       { includeCompletedBatches: true, includeFinalizedBales: true },
-      stubAs<ReplayQueryExecutor>({ query })
+      { query } as ReplayQueryExecutor
     );
 
     expect([...scope.batchIdsToApply].sort((a, b) => a - b)).toEqual([10, 11]);
@@ -282,7 +281,7 @@ describe("Phase 33D historical replay scope", () => {
       selectedSupplierIds: new Set([1, 2]),
       includeCompletedBatches: false,
       includeFinalizedBales: false,
-      executor: stubAs<ReplayQueryExecutor>({ query }),
+      executor: { query } as ReplayQueryExecutor,
     });
 
     expect(scope).toEqual({
@@ -299,7 +298,7 @@ describe("Phase 33D historical replay scope", () => {
 
   it("classifies finalization markers without querying for an empty bale set", async () => {
     const query = vi.fn();
-    await expect(classifyBalesByFinalization([], false, stubAs<ReplayQueryExecutor>({ query }))).resolves.toEqual({
+    await expect(classifyBalesByFinalization([], false, { query } as ReplayQueryExecutor)).resolves.toEqual({
       availableIds: [],
       finalizedIds: [],
     });
@@ -316,13 +315,13 @@ describe("Phase 33D historical replay scope", () => {
     const includedQuery = vi.fn(async () => ({ rows }));
 
     await expect(
-      classifyBalesByFinalization([1, 2, 3], false, stubAs<ReplayQueryExecutor>({ query: excludedQuery }))
+      classifyBalesByFinalization([1, 2, 3], false, { query: excludedQuery } as ReplayQueryExecutor)
     ).resolves.toEqual({
       availableIds: [1, 3],
       finalizedIds: [2],
     });
     await expect(
-      classifyBalesByFinalization([1, 2, 3], true, stubAs<ReplayQueryExecutor>({ query: includedQuery }))
+      classifyBalesByFinalization([1, 2, 3], true, { query: includedQuery } as ReplayQueryExecutor)
     ).resolves.toEqual({
       availableIds: [1, 2, 3],
       finalizedIds: [2],

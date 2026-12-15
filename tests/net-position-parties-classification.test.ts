@@ -53,7 +53,6 @@ import {
   notInLedgerSection,
 } from "../server/services/accounting/balances/netPositionParties";
 import type { NotInLedgerLine } from "../server/services/accounting/balances/netPositionPartiesHelpers";
-import { stubAs } from "./helpers/typed-stub-g1";
 
 type Row = Record<string, unknown>;
 const party = (id: number | null, closing: string, over: Row = {}): Row => ({
@@ -98,10 +97,10 @@ describe("notInLedgerSection", () => {
   it("keeps lines with a value or a count and totals them", () => {
     expect(
       notInLedgerSection([
-        stubAs<NotInLedgerLine>({ label: "a", code: "A", value: 1.005, category: "x", count: 0 }),
-        stubAs<NotInLedgerLine>({ label: "b", code: "B", value: 0, category: "x", count: 2 }),
-        stubAs<NotInLedgerLine>({ label: "c", code: "C", value: 0, category: "x", count: 0 }),
-        stubAs<NotInLedgerLine>({ label: "d", code: "D", value: 2, category: "x", count: 1 }),
+        { label: "a", code: "A", value: 1.005, category: "x", count: 0 } as NotInLedgerLine,
+        { label: "b", code: "B", value: 0, category: "x", count: 2 } as NotInLedgerLine,
+        { label: "c", code: "C", value: 0, category: "x", count: 0 } as NotInLedgerLine,
+        { label: "d", code: "D", value: 2, category: "x", count: 1 } as NotInLedgerLine,
       ])
     ).toEqual({
       label: NET_POSITION_NOT_IN_LEDGER_LABEL,

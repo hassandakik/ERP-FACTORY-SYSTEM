@@ -24,7 +24,7 @@ const line = (over: Record<string, unknown> = {}) => ({
 
 function sale(over: Partial<PosSaleInput> = {}): PosSaleInput {
   return {
-    rows: [line()] as never,
+    rows: [line()],
     isCreditSale: false,
     paymentAccountType: "cash",
     paymentAccountId: "31",
@@ -41,7 +41,7 @@ function sale(over: Partial<PosSaleInput> = {}): PosSaleInput {
 
 describe("preparePosSale", () => {
   it("builds a new cash sale with its request identity and the cashier's open shift", () => {
-    const check = preparePosSale(sale({ posUser: { id: 3 } as never, currentShift: { id: 55 } as never }));
+    const check = preparePosSale(sale({ posUser: { id: 3 }, currentShift: { id: 55 } }));
     expect(check).toEqual({
       ok: true,
       payload: expect.objectContaining({
@@ -63,7 +63,7 @@ describe("preparePosSale", () => {
         editVoucher: { currency: "USD", locationId: 7 },
         activeCurrency: "ZMW",
         exchangeRate: 20.8,
-        rows: [line({ rate: 104, rateUSD: 5, amount: 208 })] as never,
+        rows: [line({ rate: 104, rateUSD: 5, amount: 208 })],
       })
     );
     expect(check.ok && check.payload).toMatchObject({
@@ -79,7 +79,7 @@ describe("preparePosSale", () => {
   });
 
   it("names the line to fix when an item was typed but not picked", () => {
-    const rows = [line(), line({ id: "2", itemName: "Typed only", stockItemId: 0 })] as never;
+    const rows = [line(), line({ id: "2", itemName: "Typed only", stockItemId: 0 })];
     expect(preparePosSale(sale({ rows }))).toMatchObject({ ok: false, title: "Invalid item", invalidRow: 1 });
   });
 
@@ -155,7 +155,7 @@ describe("resolvePosSaleCurrency", () => {
       selectedCurrency: "CFA",
       dailyExchangeRate: 640,
       editVoucherId: "9",
-      editVoucher: { currency: "CFA", exchangeRate: "605", locationId: 7 } as never,
+      editVoucher: { currency: "CFA", exchangeRate: "605", locationId: 7 },
     });
     expect(edited).toEqual({ activeCurrency: "CFA", exchangeRate: 605, editingLocalSale: true });
   });

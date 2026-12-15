@@ -28,7 +28,7 @@ interface SlotContext {
 // The coordinator state must survive module reloads, so it lives on globalThis
 // under a Symbol.for key. typeof globalThis has no symbol index, so the slot
 // bag is read through a symbol-keyed view instead of casting to any.
-const globalSlots = globalThis as unknown as Record<symbol, unknown>;
+const globalSlots: Record<symbol, unknown> = globalThis;
 
 const state: CoordinatorState = (globalSlots[STATE_KEY] ??= {
   active: 0,

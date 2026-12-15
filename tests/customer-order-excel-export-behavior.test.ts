@@ -1,15 +1,16 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRouteCaptureApp } from "./helpers/typed-route-app-g1";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface ResDouble {
   statusCode: number;
-  body: unknown;
+  body?: unknown;
   headersSent: boolean;
   status: (code: number) => ResDouble;
   json: (body: unknown) => ResDouble;
-  setHeader: (name: string, value: unknown) => void;
+  setHeader: (name: string, value: string | number | readonly string[]) => unknown;
   end: (body?: unknown) => ResDouble;
-  headers: Map<string, unknown>;
+  headers?: Map<string, unknown>;
 }
 
 const harness = vi.hoisted(() => ({
@@ -45,15 +46,11 @@ vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () 
 
 import { registerOrderExcelExportRoutes } from "../server/routes/factory/customer-orders/order-documents/orderExcelExportRoutes";
 
-type Handler = (req: unknown, res: ResDouble) => unknown;
+const app = appWithRoutes(registerOrderExcelExportRoutes);
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app = createRouteCaptureApp((method, path, handlers) => {
-    if (method === "get") routes.set(path, handlers.at(-1) as Handler);
-  });
-  registerOrderExcelExportRoutes(app);
-  return routes;
+/** Calls the GET route registered at `path`. */
+async function invoke(path: string, req: RequestDouble, res: ResDouble) {
+  await routeHandler(app, `GET ${path}`)(req as Request, res as Response, vi.fn());
 }
 
 function responseHarness() {
@@ -71,7 +68,7 @@ function responseHarness() {
       res.headersSent = true;
       return res;
     }),
-    setHeader: vi.fn((name: string, value: unknown) => headers.set(name, value)),
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => headers.set(name, value)),
     end: vi.fn((body?: unknown) => {
       res.body = body;
       res.headersSent = true;
@@ -106,8 +103,6 @@ const document = {
 };
 
 describe("customer order Excel export behavior", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.getExportPriceVisibility.mockResolvedValue({ hideSelling: false });
@@ -124,7 +119,8 @@ describe("customer order Excel export behavior", () => {
       "/api/factory/customer-orders/:id/export-excel",
     ]) {
       const res = responseHarness();
-      await routes.get(path)!(
+      await invoke(
+        path,
         {
           session: { currentCompanyId: 4, userId: "admin-1", username: "admin" },
           params: { id: "20" },
@@ -133,7 +129,9 @@ describe("customer order Excel export behavior", () => {
         res
       );
       expect(res.statusCode).toBe(200);
-      expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      expect(res.headers?.get("Content-Type")).toBe(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
       expect(res.body).toEqual(Buffer.from("PKcanonical-invoice"));
     }
 
@@ -147,7 +145,8 @@ describe("customer order Excel export behavior", () => {
     harness.getExportPriceVisibility.mockResolvedValue({ hideSelling: true });
     const res = responseHarness();
 
-    await routes.get("/api/factory/customer-orders/:id/export-excel")!(
+    await invoke(
+      "/api/factory/customer-orders/:id/export-excel",
       {
         session: { factoryCompanyId: 4, userId: "admin-1" },
         params: { id: "20" },
@@ -165,14 +164,16 @@ describe("customer order Excel export behavior", () => {
 
   it("rejects missing company, invalid ids and missing canonical orders", async () => {
     const noCompany = responseHarness();
-    await routes.get("/api/factory/customer-orders/:id/export-excel")!(
+    await invoke(
+      "/api/factory/customer-orders/:id/export-excel",
       { session: {}, params: { id: "20" }, query: {} },
       noCompany
     );
     expect(noCompany.statusCode).toBe(400);
 
     const invalid = responseHarness();
-    await routes.get("/api/factory/customer-orders/:id/export-excel")!(
+    await invoke(
+      "/api/factory/customer-orders/:id/export-excel",
       { session: { currentCompanyId: 4 }, params: { id: "bad" }, query: {} },
       invalid
     );
@@ -180,7 +181,8 @@ describe("customer order Excel export behavior", () => {
 
     harness.getCanonicalInvoiceDocument.mockResolvedValueOnce(null);
     const missing = responseHarness();
-    await routes.get("/api/factory/customer-orders/:id/export-excel")!(
+    await invoke(
+      "/api/factory/customer-orders/:id/export-excel",
       { session: { currentCompanyId: 4 }, params: { id: "99" }, query: {} },
       missing
     );

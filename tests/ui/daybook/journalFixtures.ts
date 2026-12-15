@@ -1,5 +1,6 @@
 /** Shared fake data for the All Daybook (Transaction Journal) tests. */
 import type { RenderPageOptions } from "../pageHarness";
+import type { FakeHandler } from "../fakeApi";
 
 export const COMPANIES = [
   { id: 4, name: "GC Lshi" },
@@ -47,12 +48,12 @@ export const JOURNAL = {
   ],
 };
 
-export function journalApi(transactions: unknown, extra?: RenderPageOptions["api"]): RenderPageOptions["api"] {
+export function journalApi(transactions: FakeHandler, extra?: RenderPageOptions["api"]): RenderPageOptions["api"] {
   return (api) => {
     api.get("/api/my-erp-pages", { fullAccess: true, pageKeys: [] });
     api.get("/api/user-preferences", { hiddenTransactionJournalVoucherIds: [] });
     api.get("/api/global/transactions/voucher-types", ["Payment", "Receipt", "Sales"]);
-    api.get("/api/global/transactions", transactions as never);
+    api.get("/api/global/transactions", transactions);
     extra?.(api);
   };
 }

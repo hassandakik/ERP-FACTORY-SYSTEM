@@ -67,16 +67,8 @@ export function otwContainerByCurrency(c: ContainerWithSupplier): Record<string,
   otwAddToCurrency(amounts, c.freightCurrencyCode || containerCcy, otwNum(c.freight));
   otwAddToCurrency(amounts, c.commissionCurrencyCode || "USD", otwNum(c.commissionAmount));
   otwAddToCurrency(amounts, containerCcy, otwNum(c.otherCharges));
-  otwAddToCurrency(
-    amounts,
-    containerCcy,
-otwNum(c.additionalChargesSum)
-  );
-  otwAddToCurrency(
-    amounts,
-    containerCcy,
-otwNum(c.preRegisteredChargesSum)
-  );
+  otwAddToCurrency(amounts, containerCcy, otwNum(c.additionalChargesSum));
+  otwAddToCurrency(amounts, containerCcy, otwNum(c.preRegisteredChargesSum));
   return amounts;
 }
 

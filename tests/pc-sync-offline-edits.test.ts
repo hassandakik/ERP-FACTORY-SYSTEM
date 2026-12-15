@@ -20,7 +20,8 @@ import express from "express";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { db, pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { db, pool } from "../server/db";
 import { paymentReceiptEvidence, phase9PaymentVoucherRefTx } from "../server/edge/paymentOutbox";
 import { phase9PaymentSnapshotTx } from "../server/edge/paymentSnapshot";
 import { phase9PaymentDeleteEnvelope, phase9PaymentEditEnvelope } from "../server/edge/paymentEnvelope.mjs";
@@ -45,7 +46,7 @@ function body(kind: string, part: { input?: unknown; envelope?: unknown }, ref: 
 }
 
 async function snapshot(voucherId: number): Promise<string> {
-  const sha = await db.transaction((tx) => phase9PaymentSnapshotTx(tx as DbTransaction, ctx.companyId, voucherId));
+  const sha = await db.transaction((tx) => phase9PaymentSnapshotTx(tx, ctx.companyId, voucherId));
   if (!sha) throw new Error("no snapshot");
   return sha;
 }
@@ -262,14 +263,14 @@ describe("PC offline payment edits and deletes: on the PC", () => {
   });
 
   it("records the finished envelope in the change's own transaction, and nothing if it rolls back", async () => {
-    const pcDb = drizzle(local);
+    const pcDb = drizzle(local, { schema });
     const envelope = {
       kind: "voucher.payment-receipt-delete.v1",
       requestId: randomUUID(),
       companyId: 1,
       actorUserId: "u1",
     };
-    await pcDb.transaction((tx) => capturePcLocalEnvelopeTx(tx as DbTransaction, envelope, 1_000_000_123));
+    await pcDb.transaction((tx) => capturePcLocalEnvelopeTx(tx, envelope, 1_000_000_123));
     const kept = await local.query("SELECT status, local_ref, envelope FROM pc_local.outbox WHERE operation_id = $1", [
       envelope.requestId,
     ]);
@@ -278,7 +279,7 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     const rolledBack = { ...envelope, requestId: randomUUID() };
     await expect(
       pcDb.transaction(async (tx) => {
-        await capturePcLocalEnvelopeTx(tx as DbTransaction, rolledBack, 1_000_000_124);
+        await capturePcLocalEnvelopeTx(tx, rolledBack, 1_000_000_124);
         throw new Error("the change failed");
       })
     ).rejects.toThrow("the change failed");
@@ -301,11 +302,11 @@ describe("PC offline payment edits and deletes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await db.transaction(async (tx) => {
-        expect(await phase9PaymentVoucherRefTx(tx as DbTransaction, 1_000_000_777)).toEqual({
+        expect(await phase9PaymentVoucherRefTx(tx, 1_000_000_777)).toEqual({
           origin: "lan",
           localVoucherId: 1_000_000_777,
         });
-        expect(await phase9PaymentVoucherRefTx(tx as DbTransaction, 4242)).toEqual({
+        expect(await phase9PaymentVoucherRefTx(tx, 4242)).toEqual({
           origin: "cloud",
           voucherId: 4242,
         });

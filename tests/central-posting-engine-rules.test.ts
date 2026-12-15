@@ -94,7 +94,7 @@ describe("validateCentralPostingRequest refusals", () => {
       creditTotal: "100",
     });
     expect(
-      validateCentralPostingRequest(request({ voucher: { ...unnumbered, voucherNumber: null as unknown as string } }))
+      validateCentralPostingRequest(request({ voucher: { ...unnumbered, voucherNumber: null as string } }))
     ).toEqual({ debitTotal: "100", creditTotal: "100" });
     expect(refusal(request({ voucher: { ...unnumbered, voucherNumber: "  " } })).message).toBe(
       "voucherNumber is required"

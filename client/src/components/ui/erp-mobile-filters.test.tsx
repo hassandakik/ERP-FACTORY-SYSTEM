@@ -7,10 +7,8 @@ vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (key: string) => key }),
 }));
 
-type Listener = () => void;
-
 function mockMatchMedia(initial: boolean) {
-  const listeners = new Set<Listener>();
+  const listeners = new Set<EventListenerOrEventListenerObject>();
   let matches = initial;
   const mql: MediaQueryList = {
     get matches() {
@@ -18,8 +16,12 @@ function mockMatchMedia(initial: boolean) {
     },
     media: ERP_PHONE_LAYOUT_QUERY,
     onchange: null,
-    addEventListener: (_: string, fn: Listener) => listeners.add(fn),
-    removeEventListener: (_: string, fn: Listener) => listeners.delete(fn),
+    addEventListener: (_: string, fn: EventListenerOrEventListenerObject | null) => {
+      if (fn) listeners.add(fn);
+    },
+    removeEventListener: (_: string, fn: EventListenerOrEventListenerObject | null) => {
+      if (fn) listeners.delete(fn);
+    },
     addListener: () => undefined,
     removeListener: () => undefined,
     dispatchEvent: () => false,
@@ -29,7 +31,8 @@ function mockMatchMedia(initial: boolean) {
   return {
     set(value: boolean) {
       matches = value;
-      listeners.forEach((fn) => fn());
+      const change = new Event("change");
+      listeners.forEach((fn) => (typeof fn === "function" ? fn(change) : fn.handleEvent(change)));
     },
     restore() {
       window.matchMedia = original;

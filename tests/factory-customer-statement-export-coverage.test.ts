@@ -30,7 +30,7 @@ async function workbookRows(w: FactoryWorld, id: number, filters: Record<string,
   expect(res.status).toBe(200);
   expect(res.headers["content-type"]).toContain("spreadsheetml");
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(res.body as ExcelJS.Buffer);
   const lines: string[] = [];
   workbook.worksheets[0].eachRow((row) =>
     lines.push(

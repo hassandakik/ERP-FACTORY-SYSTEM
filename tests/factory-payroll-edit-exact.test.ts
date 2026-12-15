@@ -5,8 +5,9 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import type { Table } from "drizzle-orm";
-import type { Database } from "../server/db";
-import { stubAs } from "./helpers/typed-stub-g1";
+import type { Request, Response } from "express";
+import type { Database, DbTransaction } from "../server/db";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface PayrollFixture {
   totals: unknown;
@@ -44,7 +45,19 @@ const chain = (value: () => unknown) => {
     Promise.resolve().then(value).then(ok, bad);
   return q;
 };
-const db = stubAs<Database>({
+/** The database members the payroll edit calls. */
+interface PayrollDbDouble {
+  select?(fields?: unknown): unknown;
+  update?(table: Table): unknown;
+  delete?(table: Table): unknown;
+  transaction?(fn: (tx: DbTransaction) => unknown): unknown;
+}
+/** The response members the payroll edit calls. */
+interface PayrollResponseDouble {
+  status(code: number): PayrollResponseDouble;
+  json(body: Record<string, unknown>): PayrollResponseDouble;
+}
+const dbDouble: PayrollDbDouble = {
   select: () => ({
     from: (t: Table) =>
       chain(() => {
@@ -68,22 +81,21 @@ const db = stubAs<Database>({
       return Promise.resolve();
     },
   }),
-  transaction: async (fn: (tx: Database) => unknown): Promise<unknown> => fn(db),
-});
+  transaction: async (fn: (tx: DbTransaction) => unknown): Promise<unknown> => fn(tx),
+};
+const db = dbDouble as Database;
+const tx = dbDouble as DbTransaction;
+
+const patchHandler = () =>
+  routeHandler(
+    appWithRoutes((app) => registerFactoryPayrollUpdateRoutes(app, (_req, _res, next) => next(), db)),
+    "PATCH /api/factory/payroll/:id"
+  );
 
 describe("factory payroll edit", () => {
   it("stores half-cent edits at the cent Postgres would keep", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    const register =
-      (method: string) =>
-      (path: string, ...chain: Array<(req: unknown, res: unknown) => Promise<void>>) =>
-        // The handler is the last function in the chain (after requireAuth and validateRequest).
-        handlers.set(method + path, chain[chain.length - 1]);
-    registerFactoryPayrollUpdateRoutes(
-      { patch: register("PATCH"), post: register("POST") } as never,
-      (() => undefined) as never,
-      db
-    );
+    // The handler is the last function in the chain (after requireAuth and validateRequest).
+    const handler = patchHandler();
     h.d = {
       totals: { approved: 0, pending: 0, pendingCount: 0 },
       payroll: {
@@ -101,50 +113,42 @@ describe("factory payroll edit", () => {
     };
     h.writes = [];
     let body: Record<string, unknown> = {};
-    const res = {
+    const res: PayrollResponseDouble = {
       status: () => res,
       json: (value: Record<string, unknown>) => {
         body = value;
         return res;
       },
     };
-    await handlers.get("PATCH/api/factory/payroll/:id")!(
-      {
-        params: { id: "1" },
-        session: { currentCompanyId: 7, userId: 1 },
-        body: { otherBonuses: "1.005" },
-        headers: {},
-      },
-      res
-    );
+    const request: RequestDouble = {
+      params: { id: "1" },
+      session: { currentCompanyId: 7, userId: "1" },
+      body: { otherBonuses: "1.005" },
+      headers: {},
+    };
+    await handler(request as Request, res as Response, () => undefined);
     // 1.005 is stored as 1.01 by numeric(…, 2); the float path wrote 1.00 and a net of 101.00.
     expect(body).toMatchObject({ bonuses: "1.01", netSalary: "101.01", otherBonuses: "1.01" });
   });
 
   it("rejects a value that does not parse", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    const register =
-      (method: string) =>
-      (path: string, ...chain: Array<(req: unknown, res: unknown) => Promise<void>>) =>
-        // The handler is the last function in the chain (after requireAuth and validateRequest).
-        handlers.set(method + path, chain[chain.length - 1]);
-    registerFactoryPayrollUpdateRoutes(
-      { patch: register("PATCH"), post: register("POST") } as never,
-      (() => undefined) as never,
-      db
-    );
+    // The handler is the last function in the chain (after requireAuth and validateRequest).
+    const handler = patchHandler();
     let status = 200;
-    const res = {
+    const res: PayrollResponseDouble = {
       status: (code: number) => {
         status = code;
         return res;
       },
       json: () => res,
     };
-    await handlers.get("PATCH/api/factory/payroll/:id")!(
-      { params: { id: "1" }, session: { currentCompanyId: 7, userId: 1 }, body: { deductions: "abc" }, headers: {} },
-      res
-    );
+    const request: RequestDouble = {
+      params: { id: "1" },
+      session: { currentCompanyId: 7, userId: "1" },
+      body: { deductions: "abc" },
+      headers: {},
+    };
+    await handler(request as Request, res as Response, () => undefined);
     expect(status).toBe(400);
   });
 });

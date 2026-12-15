@@ -78,13 +78,15 @@ function call(input: { companyId?: number | null; id: string | number; body?: un
       sent.body = body;
       return this;
     },
-  } as unknown as Response;
+  } as Response;
+  const params: Request["params"] = { id: String(input.id) };
+  const headers: Request["headers"] = input.clientDate ? { "x-client-date": input.clientDate } : {};
   const req = {
     session: { factoryCompanyId: input.companyId ?? undefined },
-    params: { id: String(input.id) },
+    params,
     body: input.body,
-    headers: input.clientDate ? { "x-client-date": input.clientDate } : {},
-  } as unknown as Request;
+    headers,
+  } as Request;
   return prepareFactoryContainerUpdate({ req, res }).then((result) => ({ result, sent }));
 }
 

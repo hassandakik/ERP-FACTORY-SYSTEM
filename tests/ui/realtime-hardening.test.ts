@@ -37,7 +37,7 @@ describe("Realtime Refresh Wave 6 final hardening", () => {
   beforeEach(() => {
     sockets = [];
     resetWsInvalidationManagerForTests();
-    vi.stubGlobal("WebSocket", FakeSocket as unknown as typeof WebSocket);
+    vi.stubGlobal("WebSocket", FakeSocket as typeof WebSocket);
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
   });
 

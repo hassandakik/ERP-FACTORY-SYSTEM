@@ -15,7 +15,7 @@ export type PartyKind = "customer" | "supplier";
 
 /** The digest, with the record locked; null if it is not a live record of this company. */
 export async function phase9PartySnapshotTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   kind: PartyKind,
   companyId: number,
   id: number

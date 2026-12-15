@@ -1,8 +1,6 @@
-import type { Express, Request, Response } from "express";
+import express, { type Request, type Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { withResponseExtras } from "./helpers/typed-http-g3";
-
-type RouteHandler = (req: Request, res: Response, next: () => void) => unknown;
+import { registeredRoutes, type RegisteredRoute, type RequestDouble } from "./helpers/routeCapture";
 
 interface SelectBuilder extends PromiseLike<unknown[]> {
   from: () => SelectBuilder;
@@ -10,7 +8,7 @@ interface SelectBuilder extends PromiseLike<unknown[]> {
 }
 
 const harness = vi.hoisted(() => {
-  const registrations: Array<{ path: string; handlers: RouteHandler[] }> = [];
+  const registrations: Array<{ path: string; handlers: RegisteredRoute["handlers"] }> = [];
   const selectResults: unknown[][] = [];
   const executeResults: unknown[] = [];
   const poolResults: unknown[] = [];
@@ -24,7 +22,7 @@ const harness = vi.hoisted(() => {
         where: vi.fn(() => builder),
         then: <TResult1 = unknown[], TResult2 = never>(
           resolve?: ((value: unknown[]) => TResult1 | PromiseLike<TResult1>) | null,
-          reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+          reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
         ) => Promise.resolve(result).then(resolve, reject),
       };
       return builder;
@@ -43,22 +41,27 @@ import { registerV5StockAllocationRoutes } from "../server/routes/factory/stock-
 
 function register() {
   harness.registrations.splice(0);
-  const app: Partial<Express> = {};
-  Object.assign(app, {
-    get: (path: string, ...handlers: RouteHandler[]) => {
-      harness.registrations.push({ path, handlers });
-      return app;
-    },
-  });
-  registerV5StockAllocationRoutes(app as Express);
+  const app = express();
+  registerV5StockAllocationRoutes(app);
+  for (const route of registeredRoutes(app)) {
+    if (route.method === "GET") harness.registrations.push({ path: route.path, handlers: route.handlers });
+  }
+}
+
+interface ResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+  status: (code: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  set: (key: string, value: string) => ResponseDouble;
 }
 
 function responseDouble() {
-  const res = withResponseExtras(
-    { statusCode: 200 },
-    { body: undefined as unknown, headers: {} as Record<string, string> },
-  );
-  Object.assign(res, {
+  const headers: Record<string, string> = {};
+  const res: ResponseDouble = {
+    statusCode: 200,
+    headers,
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -68,18 +71,18 @@ function responseDouble() {
       return res;
     }),
     set: vi.fn((key: string, value: string) => {
-      res.headers[key] = value;
+      headers[key] = value;
       return res;
     }),
-  });
+  };
   return res;
 }
 
-async function invoke(path: string, req: Record<string, unknown>) {
-  const route = harness.registrations.find((entry) => entry.path === path)!;
+async function invoke(path: string, req: RequestDouble) {
+  const handler = harness.registrations.find((entry) => entry.path === path)?.handlers.at(-1);
+  if (!handler) throw new Error(`route not registered: ${path}`);
   const res = responseDouble();
-  const request: Partial<Request> = Object.assign({}, req);
-  await route.handlers.at(-1)!(request as Request, res, () => undefined);
+  await handler(req as Request, res as Response, () => undefined);
   return res;
 }
 
@@ -110,7 +113,7 @@ describe("Phase 33 3C V5 stock allocation", () => {
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.headers["Cache-Control"]).toBe("private, max-age=60");
+    expect(res.headers?.["Cache-Control"]).toBe("private, max-age=60");
     expect(res.body).toEqual({
       rows: [],
       totals: {
@@ -153,6 +156,6 @@ describe("Phase 33 3C V5 stock allocation", () => {
       expectedToLoad: 35,
       freeToPromise: 67,
     });
-    expect(res.headers["Cache-Control"]).toBe("private, max-age=60");
+    expect(res.headers?.["Cache-Control"]).toBe("private, max-age=60");
   });
 });

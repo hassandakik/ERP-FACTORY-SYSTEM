@@ -201,7 +201,7 @@ describe("Factory stock item detail column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(exportWorkbook).toHaveBeenCalled());
-    const [workbook] = exportWorkbook.mock.calls.at(-1) as unknown as [{ sheets: Array<{ name: string; rows: unknown[] }> }];
+    const [workbook] = exportWorkbook.mock.lastCall!;
     expect(workbook.sheets.find((sheet) => sheet.name === "Sales")?.rows).toHaveLength(1);
   });
 });

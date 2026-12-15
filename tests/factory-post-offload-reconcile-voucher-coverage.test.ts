@@ -42,7 +42,7 @@ function client(script: Script) {
       throw new Error(`unexpected query: ${text}`);
     },
   };
-  return { fake: fake as unknown as ReconciliationQueryClient, updates };
+  return { fake: fake as ReconciliationQueryClient, updates };
 }
 
 const charge = (overrides: Partial<ChargeRow> = {}): ChargeRow => ({

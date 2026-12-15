@@ -200,7 +200,7 @@ describe("container header actions", () => {
     const v = { container: { id: 5, containerNumber: "MSCU1", status: received?"OFFLOADED":"OTW", importDate: "2026-06-01" } };
     render(
       <Router hook={memoryLocation({ path: "/containers/5" }).hook}>
-        <ContainerErpHeader m={m as never} v={v as never} containerData={{} as never} />
+        <ContainerErpHeader m={m} v={v} containerData={{}} />
       </Router>
     );
   };
@@ -269,7 +269,7 @@ describe("embedded editor and lifecycle", () => {
       result.current.setInvoiceKey("INV-7");
       result.current.setInvoiceEvidence("Carrier invoice 7");
       result.current.setFace("20.00");
-      result.current.setProposal({ allocations: [{ tradeId: 11, expectedVersion: 2, amount: "20.00" }] } as never);
+      result.current.setProposal({ allocations: [{ tradeId: 11, expectedVersion: 2, amount: "20.00" }] });
       result.current.setManual({ 11: "20.00" });
     });
     act(() => result.current.confirmMutation.mutate());

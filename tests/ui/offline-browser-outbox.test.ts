@@ -91,7 +91,7 @@ function cloud(replies: Reply[], session = actor) {
     if (reply instanceof Error) throw reply;
     return new Response(JSON.stringify(reply.body ?? {}), { status: reply.status });
   });
-  return { transport: transport as unknown as typeof fetch, sent };
+  return { transport: transport as typeof fetch, sent };
 }
 
 function receipt(op: Pick<BrowserOperationRecord, "id" | "kind">, extra: Record<string, unknown> = {}) {

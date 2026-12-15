@@ -26,7 +26,7 @@ function sampleWorkbook() {
   sheet.mergeCells("D1:F1");
   sheet.getCell("D1").value = "Merged title";
   const image = workbook.addImage({
-    buffer: Buffer.from(PIXEL_PNG, "base64") as unknown as ArrayBuffer,
+    buffer: Buffer.from(PIXEL_PNG, "base64") as ArrayBuffer,
     extension: "png",
   });
   sheet.addImage(image, "H2:I3");
@@ -35,7 +35,7 @@ function sampleWorkbook() {
 
 async function readBack(bytes: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(bytes as unknown as ArrayBuffer);
+  await workbook.xlsx.load(bytes as ArrayBuffer);
   const sheet = workbook.getWorksheet("Data")!;
   return {
     rows: sheet.rowCount,

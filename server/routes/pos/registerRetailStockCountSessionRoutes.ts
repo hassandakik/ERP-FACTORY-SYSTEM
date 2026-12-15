@@ -203,7 +203,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
         return sendCsv(
           res,
           "retail-stock-counts",
-          toCsv(sessions as unknown as Array<Record<string, unknown>>, SESSION_COUNT_COLUMNS)
+          toCsv(sessions, SESSION_COUNT_COLUMNS)
         );
       }
       res.json({

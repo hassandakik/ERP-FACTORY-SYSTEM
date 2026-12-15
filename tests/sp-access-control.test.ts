@@ -1,9 +1,6 @@
 import { EventEmitter } from "node:events";
-import type { Express, NextFunction, Request, Response } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { withResponseExtras } from "./helpers/typed-http-g3";
-
-type Middleware = (req: Request, res: Response, next: NextFunction) => unknown;
 
 const harness = vi.hoisted(() => ({
   db: {
@@ -26,38 +23,42 @@ vi.mock("../server/routes/sp/spHelpers", () => ({
 }));
 vi.mock("../server/lib/logger", () => ({ logger: harness.logger }));
 
-import { SP_PERMISSIONS, classifyPermission, registerSpAccessControl } from "../server/routes/sp/spAccessControl";
+import {
+  SP_PERMISSIONS,
+  classifyPermission,
+  registerSpAccessControl,
+  type SpMiddlewareMount,
+} from "../server/routes/sp/spAccessControl";
 
 function fakeApp() {
   const registrations: Array<{
     path: string;
-    handlers: Middleware[];
+    handlers: RequestHandler[];
   }> = [];
-  const app: Partial<Express> = {};
-  Object.assign(app, {
-    use: vi.fn((path: string, ...handlers: Middleware[]) => {
+  const app: SpMiddlewareMount = {
+    use: vi.fn((path: string, ...handlers: RequestHandler[]) => {
       registrations.push({ path, handlers });
     }),
-  });
-  return {
-    registrations,
-    app: app as Express,
   };
+  return { registrations, app };
+}
+
+/** An event-emitting response that records the status and JSON body it was given. */
+class RecordingResponse extends EventEmitter {
+  statusCode = 200;
+  body?: unknown;
+  status: (statusCode: number) => RecordingResponse = vi.fn((statusCode: number) => {
+    this.statusCode = statusCode;
+    return this;
+  });
+  json: (body: unknown) => RecordingResponse = vi.fn((body: unknown) => {
+    this.body = body;
+    return this;
+  });
 }
 
 function responseDouble() {
-  const emitter = new EventEmitter();
-  const res = withResponseExtras(emitter as Partial<Response>, { body: undefined as unknown });
-  res.statusCode = 200;
-  res.status = vi.fn((statusCode: number) => {
-    res.statusCode = statusCode;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    return res;
-  });
-  return res;
+  return new RecordingResponse();
 }
 
 function request(
@@ -106,10 +107,11 @@ async function invoke(req: Request) {
   registerSpAccessControl(app);
   const registration = registrations.find((entry) => entry.path === "/api/sp");
   expect(registration).toBeTruthy();
-  const middleware = registration!.handlers.at(-1)!;
+  const middleware = registration?.handlers.at(-1);
+  if (!middleware) throw new Error("SP access-control middleware not registered");
   const res = responseDouble();
   const next = vi.fn();
-  middleware(req, res, next);
+  void middleware(req, res as Response, next);
   await settleAsyncWork();
   return { res, next };
 }

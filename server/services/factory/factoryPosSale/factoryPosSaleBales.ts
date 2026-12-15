@@ -19,8 +19,8 @@ import type { DbTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { transitionFactoryBalesTx } from "../factoryStockState";
 
-async function rows<T extends Record<string, unknown>>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await tx.execute<T>(query)).rows;
+async function rows<T>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
+  return (await tx.execute(query)).rows as T[];
 }
 
 /** Records the bales a sale took (idempotent per sale and bale). */

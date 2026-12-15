@@ -1,3 +1,4 @@
+import type { SessionData } from "express-session";
 import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +21,7 @@ function request(
   method: string,
   path: string,
   body: Record<string, unknown> = {},
-  session: Record<string, unknown> = {
+  session: Partial<SessionData> = {
     userId: "user-1",
     username: "Operator",
     currentCompanyId: 7,
@@ -31,7 +32,7 @@ function request(
     path,
     body,
     session,
-  } as unknown as Request;
+  } as Request;
 }
 
 beforeEach(() => {

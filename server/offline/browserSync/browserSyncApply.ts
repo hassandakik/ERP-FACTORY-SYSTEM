@@ -43,6 +43,23 @@ import {
   type PreparedOperation,
 } from "./browserSyncApplyTypes";
 
+/**
+ * The apply handlers seen without their per-kind event types. Each handler is
+ * looked up by the kind of the event it receives, and that event was prepared
+ * and validated for exactly that kind, so the kind-erased view is safe.
+ */
+interface Phase9KindHandler {
+  authorize(client: PoolClient, event: unknown): Promise<unknown>;
+  apply(
+    client: PoolClient,
+    event: unknown,
+    context: { readonly overrideConflicts: readonly string[]; siteId: string; pcRecordSite: string; mergeInto?: number }
+  ): Promise<unknown>;
+  verify(client: PoolClient, event: unknown, result: unknown): Promise<unknown>;
+}
+
+const PHASE9_KIND_HANDLERS: Readonly<Partial<Record<string, Phase9KindHandler>>> = PHASE9_HANDLERS;
+
 export { BrowserSyncRefusal, prepareBrowserOperation };
 export type { BrowserApplyOptions, BrowserApplyResult, BrowserOperationRequest, BrowserReceipt };
 
@@ -179,9 +196,7 @@ export async function applyBrowserOperation(
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
       }
-      const handler = (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[
-        prepared.event.kind
-      ];
+      const handler = PHASE9_KIND_HANDLERS[prepared.event.kind];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
       // Records the device made itself (stock items; a PC's customers and their
       // ledgers) are named by the cloud's ids before the handler sees them.
@@ -190,17 +205,13 @@ export async function applyBrowserOperation(
         extras.recordSite,
         await translatePhase9LanStockItems(client, deviceId, prepared.event)
       );
-      await handler.authorize(client, handled as never);
-      const result = (await handler.apply(
-        client,
-        handled as never,
-        {
-          overrideConflicts: override ? [override] : [],
-          siteId: deviceId,
-          pcRecordSite: extras.recordSite,
-          ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
-        } as never
-      )) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
+      await handler.authorize(client, handled);
+      const result = (await handler.apply(client, handled, {
+        overrideConflicts: override ? [override] : [],
+        siteId: deviceId,
+        pcRecordSite: extras.recordSite,
+        ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
+      })) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
       if (
         !result ||
         !["cloud-applied", "already-present"].includes(result.outcome) ||
@@ -211,7 +222,7 @@ export async function applyBrowserOperation(
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_APPLY_RESULT_INVALID", 500);
       }
       // Never trust the write: read it back before the receipt commits.
-      if (!(await handler.verify(client, handled as never, result as never))) {
+      if (!(await handler.verify(client, handled, result))) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_READ_AFTER_APPLY_FAILED", 500);
       }
       const receipt = await insertReceipt(client, deviceId, prepared, result);
@@ -224,7 +235,7 @@ export async function applyBrowserOperation(
         status: "conflict",
         code: error.message,
         overridable: phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
-        detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
+        detail: error.detail ?? {},
       };
     }
     if (error instanceof Phase9StockItemNotYetSynced || error instanceof Phase9PcRecordNotYetSynced) {

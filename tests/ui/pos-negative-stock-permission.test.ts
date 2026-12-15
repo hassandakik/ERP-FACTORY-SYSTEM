@@ -30,9 +30,9 @@ function sellable(
     authUser,
     posUser,
     focusCell: vi.fn(),
-  } as never)
+  })
   );
-  const allowed = result.current.ensureItemSellable({ name: "Last bale", stock: String(stock) } as never);
+  const allowed = result.current.ensureItemSellable({ name: "Last bale", stock: String(stock) });
   return { allowed, alerted: setZeroStockAlert.mock.calls.length > 0, item: setZeroStockItem.mock.calls[0]?.[0] };
 }
 

@@ -30,7 +30,8 @@ export const IMPORT_LOCK = 741235;
 
 export type Policy = typeof intercompanyRelationshipPolicies.$inferSelect;
 
-type Account = typeof ledgerAccounts.$inferSelect;
+/** The columns of a ledger account that the policy check reads. */
+type Account = Pick<typeof ledgerAccounts.$inferSelect, "id" | "companyId" | "accountType" | "deletedAt">;
 
 function verifyAccount(all: Account[], companyId: number, id: number | null, kind: RegExp, purpose: string): number {
   const match = all.find((a) => a.id === id && a.companyId === companyId && !a.deletedAt);
