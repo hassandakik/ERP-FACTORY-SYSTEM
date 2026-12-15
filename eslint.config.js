@@ -196,6 +196,10 @@ export default tseslint.config(
       // print through server/lib/cliOutput.ts or tests/e2e/cliOutput.mjs.
       // Only those sinks (and repository scripts, which are CLIs) use console.
       "no-console": "error",
+      // `x!` only silences the compiler. Handle the missing case, or assert a
+      // real invariant with defined() from shared/defined.ts, which names what
+      // was missing instead of failing later with an unrelated TypeError.
+      "@typescript-eslint/no-non-null-assertion": "error",
 
       // ── Deliberately disabled, with a reason per rule ──────────────────────
       // unused-imports/no-unused-vars below replaces the base rule to avoid duplicate reports.
@@ -203,9 +207,6 @@ export default tseslint.config(
       // `no-undef` does not understand TypeScript types and interfaces; the
       // type-checker (npm run check) is the enforcement lane for undefined names.
       "no-undef": "off",
-      // Non-null assertions are an established idiom across the codebase and a
-      // separate, large migration lane. Not enabled to avoid a 1k+ violation sweep.
-      "@typescript-eslint/no-non-null-assertion": "off",
 
       "unused-imports/no-unused-imports": "error",
       "unused-imports/no-unused-vars": [
