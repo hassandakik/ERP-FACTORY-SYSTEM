@@ -4,13 +4,14 @@
  * in SQL before that limit; the filtered read reports how many matched. Rules
  * belong to one toolbar scope and reset when it changes.
  */
+import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { ServerHeaderState } from "@/pages/stock-ledger/ServerHeaderFilterMenu";
 import type { LogEntry } from "../types";
 
-const endpoint = "/api/factory/sheets-sacks/log";
+const endpoint = API.factory.sheetsSacksLog.path;
 export type FilteredMovementLog = { rows: LogEntry[]; total: number; unfilteredTotal: number };
 
 export function useMovementLogRules(params: URLSearchParams) {

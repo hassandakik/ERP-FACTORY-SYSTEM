@@ -13,9 +13,7 @@ import { fetchContinuousJson } from "@/lib/continuousListClient";
 import type { ServerHeaderState } from "@/pages/stock-ledger/ServerHeaderFilterMenu";
 import type { StockEntryHistoryPage } from "./types";
 
-const endpoint = "/api/factory/bales/stock-entry-history";
-
-async function readPage(params: URLSearchParams, page: number, signal?: AbortSignal) {
+async function readPage(endpoint: string, params: URLSearchParams, page: number, signal?: AbortSignal) {
   const pageParams = new URLSearchParams(params);
   pageParams.set("page", String(page));
   const data = await fetchContinuousJson<StockEntryHistoryPage>(`${endpoint}?${pageParams}`, {
@@ -31,8 +29,16 @@ function useScopedRules(scope: string) {
   return { query: rules.scope === scope ? rules.query : "", setQuery: (query: string) => setRules({ scope, query }) };
 }
 
-/** `params` is the toolbar request (with `limit` and, in the condensed view, `lite`). */
-export function useStockEntryHistoryPages(companyId: number | undefined, params: URLSearchParams, enabled: boolean) {
+/**
+ * `endpoint` is the bounded stock-entry history read; `params` is the toolbar
+ * request (with `limit` and, in the condensed view, `lite`).
+ */
+export function useStockEntryHistoryPages(
+  endpoint: string,
+  companyId: number | undefined,
+  params: URLSearchParams,
+  enabled: boolean
+) {
   const toolbar = new URLSearchParams(params);
   toolbar.delete("lite");
   const rules = useScopedRules(`${companyId}|${toolbar}`);
@@ -41,7 +47,7 @@ export function useStockEntryHistoryPages(companyId: number | undefined, params:
   const pages = useInfiniteQuery<StockEntryHistoryPage, Error>({
     queryKey: companyQueryKey(endpoint, companyId, listParams.toString()),
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => readPage(listParams, Number(pageParam), signal),
+    queryFn: ({ pageParam, signal }) => readPage(endpoint, listParams, Number(pageParam), signal),
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
     enabled,
     staleTime: 30_000,
@@ -55,7 +61,7 @@ export function useStockEntryHistoryPages(companyId: number | undefined, params:
   overviewParams.set("limit", "1");
   const overview = useQuery({
     queryKey: companyQueryKey(endpoint, companyId, "overview", overviewParams.toString()),
-    queryFn: ({ signal }) => readPage(overviewParams, 1, signal),
+    queryFn: ({ signal }) => readPage(endpoint, overviewParams, 1, signal),
     enabled: enabled && Boolean(rules.query),
     staleTime: 30_000,
     refetchOnWindowFocus: false,

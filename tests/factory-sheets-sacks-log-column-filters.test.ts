@@ -58,13 +58,11 @@ describe("Sheets & Sacks movement log column rules", () => {
       expect(legacy.body.map((row: { pieces: number }) => row.pieces)).toEqual([10, 5, 25]);
       expect(Object.keys(legacy.body[0]).some((key) => key.startsWith("h_"))).toBe(false);
 
-      const sheets = await w.agent
-        .get(LOG)
-        .query({
-          ...period,
-          limit: "3",
-          headerFilters: rules({ filters: { type: { mode: "include", values: ["SHEET"] } } }),
-        });
+      const sheets = await w.agent.get(LOG).query({
+        ...period,
+        limit: "3",
+        headerFilters: rules({ filters: { type: { mode: "include", values: ["SHEET"] } } }),
+      });
       expect(sheets.status, sheets.text).toBe(200);
       expect(sheets.headers["cache-control"]).toBe("private, no-store");
       expect(sheets.body).toMatchObject({ total: 1, unfilteredTotal: 5 });

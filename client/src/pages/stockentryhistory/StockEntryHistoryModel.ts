@@ -17,6 +17,9 @@ import { useStockEntryHistoryMutations } from "./useStockEntryHistoryMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+/** The bounded, paged stock-entry history read (100 groups a page). */
+const HISTORY_ENDPOINT = "/api/factory/bales/stock-entry-history";
+
 export function useStockEntryHistoryModel({
   onActiveDateChange,
 }: {
@@ -76,6 +79,7 @@ export function useStockEntryHistoryModel({
   params.set("limit", "100");
 
   const { pages: history, columnRules } = useStockEntryHistoryPages(
+    HISTORY_ENDPOINT,
     selectedCompany?.id,
     params,
     Boolean(selectedCompany?.id) && dateRangeValid

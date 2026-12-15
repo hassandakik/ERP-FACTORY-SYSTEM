@@ -15,7 +15,7 @@ export function registerSheetsAndSacksLogRoute(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const request = parseSheetsSacksLogRequest(companyId, req.query);
-      if (!request) return res.status(400).json({ message: "Invalid movement log column filters" });
+      if (!request) return res.status(400).json({ message: "Invalid column filters" });
       const result = await readSheetsSacksLog(request);
       if (request.header.active || request.header.facet) res.set("Cache-Control", "private, no-store");
       res.json(result);

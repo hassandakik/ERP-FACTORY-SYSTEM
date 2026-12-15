@@ -8,10 +8,7 @@ import { assertActiveCompanyAccess } from "../../security/companyAccessBoundary"
 import { allocateSupplierReturnRows } from "./erpSupplierReturnAllocation";
 import { ReturnError, quantity, candidates, type Row } from "./erpSupplierReturnCandidates";
 import { registerErpSupplierReturnCommitRoute } from "./erpSupplierReturnCommitRoutes";
-import {
-  parseSupplierReturnHistoryHeaders,
-  readSupplierReturnHistory,
-} from "../../services/supplier-returns/supplierReturnHistoryQuery";
+import { sendSupplierReturnHistory } from "../../services/supplier-returns/supplierReturnHistoryQuery";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -130,10 +127,7 @@ export function registerErpSupplierReturnRoutes(app: Express) {
   app.get("/api/erp/supplier-returns/history", ...guards, async (req, res) => {
     try {
       const { activeCompanyId } = await assertActiveCompanyAccess(req);
-      const header = parseSupplierReturnHistoryHeaders(req.query);
-      if (!header) return res.status(400).json({ message: "Invalid return history column filters" });
-      if (header.active || header.facet) res.set("Cache-Control", "private, no-store");
-      res.json(await readSupplierReturnHistory(activeCompanyId, header, await returnTablesReady()));
+      await sendSupplierReturnHistory(res, { companyId: activeCompanyId, query: req.query, ready: returnTablesReady });
     } catch (error) {
       res.status(500).json({ message: (error as Error).message });
     }

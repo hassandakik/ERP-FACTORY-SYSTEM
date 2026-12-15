@@ -195,7 +195,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         const { startDate, endDate, workerIds, workerCategoryIds, productIds, locationIds } = history;
         const { categoryIds, statuses, search, includeUnassigned, lite, page, limit, offset } = history;
         const header = parseStockEntryHistoryHeaders(req.query);
-        if (!header) return res.status(400).json({ message: "Invalid stock entry history column filters" });
+        if (!header) return res.status(400).json({ message: "Invalid column filters" });
 
         const values: unknown[] = [];
         const bind = (value: unknown): string => {

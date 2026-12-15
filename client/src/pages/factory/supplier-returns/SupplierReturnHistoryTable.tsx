@@ -5,6 +5,7 @@
  * company and reset when it changes. Supplier credit and inventory reduction
  * are money and are never rule fields.
  */
+import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -25,7 +26,7 @@ import { money } from "./useFactorySupplierReturns";
 import type { HistoryRow } from "./useFactorySupplierReturnsData";
 import type { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
 
-const endpoint = "/api/erp/supplier-returns/history";
+const endpoint = API.suppliers.returnHistory.path;
 type FilteredHistory = { rows: HistoryRow[]; total: number; unfilteredTotal: number };
 type Props = Pick<
   ReturnType<typeof useFactorySupplierReturnsState>,

@@ -1,7 +1,8 @@
 // Extracted from ./EmployeeStatementDialog.tsx: the expandable statement lines and their column rules.
 import type { Dispatch, SetStateAction } from "react";
 import { ChevronDown } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { employeeStatementColumns } from "./employeeStatementColumns";
@@ -56,18 +57,34 @@ function AmountOrDash({ show, value, formatAmount }: { show: boolean; value: num
 
 function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe }: LinesProps) {
   const { openingBalance, totalDebit, totalCredit, currentBalance } = totals;
+  const amountColumn = (id: string, header: string, debit: boolean) => ({
+    id,
+    header,
+    numeric: true,
+    className: "font-mono text-sm",
+    cell: (txn: EmployeeTransaction) => (
+      <AmountOrDash show={txn.isDebit === debit} value={amountOf(txn)} formatAmount={formatAmount} />
+    ),
+  });
   return (
     <div className="hidden md:block border rounded-md overflow-hidden">
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Date</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead className="text-end">Debit</TableHead>
-            <TableHead className="text-end">Credit</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      <DataTable
+        mobileLayout="scroll"
+        rows={shown}
+        rowKey={lineKey}
+        rowProps={(txn) => ({ "data-testid": `employee-statement-line-${lineKey(txn)}` })}
+        columns={[
+          {
+            id: "date",
+            header: "Date",
+            className: "font-mono text-sm whitespace-nowrap",
+            cell: (txn) => dateOf(txn, formatDisplayDate),
+          },
+          { id: "description", header: "Description", className: "text-sm text-muted-foreground", cell: describe },
+          amountColumn("debit", "Debit", true),
+          amountColumn("credit", "Credit", false),
+        ]}
+        headerRows={
           <TableRow className="bg-muted/20 font-medium">
             <TableCell className="text-sm text-muted-foreground" colSpan={2}>
               Opening Balance
@@ -79,38 +96,28 @@ function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe
               <AmountOrDash show={openingBalance >= 0} value={openingBalance} formatAmount={formatAmount} />
             </TableCell>
           </TableRow>
-          {shown.map((txn) => (
-            <TableRow key={lineKey(txn)} data-testid={`employee-statement-line-${lineKey(txn)}`}>
-              <TableCell className="font-mono text-sm whitespace-nowrap">{dateOf(txn, formatDisplayDate)}</TableCell>
-              <TableCell className="text-sm text-muted-foreground">{describe(txn)}</TableCell>
-              <TableCell className="text-end font-mono text-sm">
-                <AmountOrDash show={txn.isDebit} value={amountOf(txn)} formatAmount={formatAmount} />
+        }
+        footerRows={
+          <>
+            <TableRow className="border-t-2 font-semibold bg-muted/40">
+              <TableCell colSpan={2} className="text-sm">
+                Total
               </TableCell>
-              <TableCell className="text-end font-mono text-sm">
-                <AmountOrDash show={!txn.isDebit} value={amountOf(txn)} formatAmount={formatAmount} />
+              <TableCell className="text-end font-mono text-sm">{formatAmount(totalDebit)}</TableCell>
+              <TableCell className="text-end font-mono text-sm">{formatAmount(totalCredit)}</TableCell>
+            </TableRow>
+            <TableRow className="font-semibold bg-muted/20">
+              <TableCell colSpan={3} className="text-sm text-muted-foreground">
+                Current Balance
+              </TableCell>
+              <TableCell className={`text-end font-mono text-sm ${currentBalance >= 0 ? "" : "text-destructive"}`}>
+                {formatAmount(Math.abs(currentBalance))}
+                {currentBalance < 0 ? " (Dr)" : ""}
               </TableCell>
             </TableRow>
-          ))}
-        </TableBody>
-        <tfoot>
-          <TableRow className="border-t-2 font-semibold bg-muted/40">
-            <TableCell colSpan={2} className="text-sm">
-              Total
-            </TableCell>
-            <TableCell className="text-end font-mono text-sm">{formatAmount(totalDebit)}</TableCell>
-            <TableCell className="text-end font-mono text-sm">{formatAmount(totalCredit)}</TableCell>
-          </TableRow>
-          <TableRow className="font-semibold bg-muted/20">
-            <TableCell colSpan={3} className="text-sm text-muted-foreground">
-              Current Balance
-            </TableCell>
-            <TableCell className={`text-end font-mono text-sm ${currentBalance >= 0 ? "" : "text-destructive"}`}>
-              {formatAmount(Math.abs(currentBalance))}
-              {currentBalance < 0 ? " (Dr)" : ""}
-            </TableCell>
-          </TableRow>
-        </tfoot>
-      </Table>
+          </>
+        }
+      />
     </div>
   );
 }
@@ -207,7 +214,7 @@ export function EmployeeStatementLedger(props: EmployeeStatementLedgerProps) {
         <div className="space-y-0">
           {rules.controls}
           {rules.noMatches && (
-            <p className="py-3 text-center text-sm text-muted-foreground">No lines match the column filters.</p>
+            <p className="py-3 text-center text-sm text-muted-foreground">No lines match these filters.</p>
           )}
           <DesktopLines {...lines} />
           <PhoneLines {...lines} />

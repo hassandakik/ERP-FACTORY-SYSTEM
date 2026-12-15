@@ -5,6 +5,7 @@
  * fixed text columns of `history_rows`; every user value is a bound parameter.
  */
 import { sql } from "drizzle-orm";
+import type { Response } from "express";
 import {
   supplierReturnHistoryHeaderContract,
   supplierReturnHistoryHeaderFields,
@@ -97,4 +98,19 @@ export async function readSupplierReturnHistory(
     }
   );
   return { rows: page.rows.map(shown), total: page.total, unfilteredTotal: page.unfilteredTotal };
+}
+
+/**
+ * Answers one history request: 400 for malformed rules, otherwise the history
+ * (no-store while rules or a facet list are requested). `ready` reports whether
+ * the controlled return tables exist; without them there is no history.
+ */
+export async function sendSupplierReturnHistory(
+  res: Response,
+  request: { companyId: number; query: Record<string, unknown>; ready: () => Promise<boolean> }
+) {
+  const header = parseSupplierReturnHistoryHeaders(request.query);
+  if (!header) return res.status(400).json({ message: "Invalid column filters" });
+  if (header.active || header.facet) res.set("Cache-Control", "private, no-store");
+  return res.json(await readSupplierReturnHistory(request.companyId, header, await request.ready()));
 }

@@ -52,7 +52,14 @@ describe("supplier return history column rules", () => {
       expect(manualOnly.headers["cache-control"]).toBe("private, no-store");
       expect(manualOnly.body).toMatchObject({ total: 1, unfilteredTotal: 201 });
       expect(manualOnly.body.rows).toMatchObject([
-        { id: String(manual), fileName: null, createdBy: "Rana", totalQty: "3.000", supplierCreditUsd: "100.00", lineCount: 0 },
+        {
+          id: String(manual),
+          fileName: null,
+          createdBy: "Rana",
+          totalQty: "3.000",
+          supplierCreditUsd: "100.00",
+          lineCount: 0,
+        },
       ]);
 
       const early = await w.agent.get(HISTORY).query({
@@ -73,14 +80,12 @@ describe("supplier return history column rules", () => {
     withFactoryWorld(async (w) => {
       await seed(w);
       const facet = (field: string, headerFilters?: string) =>
-        w.agent
-          .get(HISTORY)
-          .query({
-            headerField: field,
-            headerSearch: "",
-            headerOffset: "0",
-            ...(headerFilters ? { headerFilters } : {}),
-          });
+        w.agent.get(HISTORY).query({
+          headerField: field,
+          headerSearch: "",
+          headerOffset: "0",
+          ...(headerFilters ? { headerFilters } : {}),
+        });
       expect((await facet("by")).body).toEqual({ values: ["Omar", "Rana"], nextOffset: null });
       const files = await facet("file");
       expect(files.body.values).toHaveLength(75);
