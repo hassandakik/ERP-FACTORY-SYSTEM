@@ -32,9 +32,16 @@ test("negative controls detect a second cost entry or a missing stock movement",
   assert.equal(computeStats(context, balances, 0, 125000, 125000).netProfit, 100000);
 });
 
-test("current monthly columns omit stock change and expose an unmatched credit", () => {
-  // Diagnostic of the existing report, not a desired result. Replace with parity when integrated.
-  assert.equal(computeStats(context, balances, 0, 0, 0, true).netProfit, 100000);
+test("monthly stock relief offsets only the linked credit and reverses in the appropriate month", () => {
+  const linked = voucher.map(row => ({ ...row, salesTransfer: true }));
+  const monthly = rows => computeStats(context, computeBalancesFromEntries(rows), 0, 0, 0, true, rows);
+  assert.equal(monthly(linked).netProfit, 0);
+  assert.equal(monthly(linked).salesTransferRelief, 100000);
+  assert.equal(monthly([...linked, { ledgerAccountId: sold.id, debitAmount: "25" }]).netProfit, -25);
+  const reversal = [{ ledgerAccountId: sold.id, debitAmount: "100000", salesTransfer: true }];
+  assert.equal(monthly(reversal).netProfit, 0);
+  assert.equal(monthly(reversal).salesTransferRelief, -100000);
+  assert.equal(computeStats(context, balances, 0, 125000, 25000, false, linked).netProfit, 0);
 });
 
 test("ledger-stock basis also needs a matching cost release before enabling this flow", () => {

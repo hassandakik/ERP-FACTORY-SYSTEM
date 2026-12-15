@@ -26,6 +26,7 @@ async function scopeFor(req: Request): Promise<DraftScope | null> {
     source: ctx.companyId,
     locationId: ctx.assignedLocationId,
     companies: [...(await getAccessibleCompanyIds(ctx.userId))],
+    canReview: hasRolePermission(ctx.role, "company.owner") || hasRolePermission(ctx.role, "company.admin"),
     privileged: hasRolePermission(ctx.role, "company.privileged"),
     canExport: await hasCompanyFeaturePermissions(req, ["exp_excel", "exp_stock_report"]),
     costs: reportFinancialFieldsAllowed(

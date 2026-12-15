@@ -40,3 +40,20 @@ export function readSalesTransferTx(
   orderId: string,
   version?: number | null,
 ): Promise<unknown>;
+
+export type ConfirmationCommand = Omit<DraftCommand, "action" | "lines"> & {
+  action: "confirm";
+  lines: Array<DraftCommand["lines"][number] & { properties_item_id: number }>;
+};
+export type TransferLink =
+  | { stage: "source"; voucher_id: number }
+  | { stage: "source"; movement_id: number }
+  | { stage: "properties"; po_id: number };
+export function appendSalesTransferTx(
+  tx: PoolClient,
+  command: ConfirmationCommand,
+  guards: {
+    authorize: (client: PoolClient, input: ConfirmationCommand) => boolean;
+    post: (client: PoolClient, input: ConfirmationCommand, version: number) => Promise<TransferLink[]>;
+  },
+): Promise<{ version: number; state: string; replayed: boolean }>;

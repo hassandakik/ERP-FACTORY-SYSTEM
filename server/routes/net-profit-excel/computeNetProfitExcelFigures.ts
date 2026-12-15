@@ -80,11 +80,24 @@ export async function computeNetProfitExcelFigures(req: Request) {
           .execute()
       : [];
 
+  // Only a linked source journal has a matching off-ledger inventory issue.
+  // Unrelated manual credits to the same expense account must retain their effect.
+  const transferVouchers = new Set<number>();
+  if (sortedMonths.length > 1 && companyAccounts.some(acc => acc.code === "SOLD_STOCK")) {
+    const linked = await db.execute<{ voucher_id: number }>(sql`
+      SELECT l.voucher_id FROM sales_transfer_links l
+      JOIN sales_transfer_orders o ON o.id=l.order_id
+      JOIN sales_transfer_revisions r ON r.order_id=l.order_id AND r.version=l.version
+      WHERE o.source_company_id=${companyId} AND r.inventory_basis='periodic' AND l.stage='source' AND l.voucher_id IS NOT NULL
+    `);
+    for (const row of linked.rows) transferVouchers.add(row.voucher_id);
+  }
+
   // Map entries by voucherId for fast monthly lookup
   const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
   for (const e of allPeriodEntries) {
     if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
-    entriesByVoucherId.get(e.voucherId)!.push(e);
+    entriesByVoucherId.get(e.voucherId)!.push(transferVouchers.has(e.voucherId) ? { ...e, salesTransfer: true } : e);
   }
 
   // Fetch ALL sales with dates for the period

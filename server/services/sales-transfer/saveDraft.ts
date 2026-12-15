@@ -140,5 +140,5 @@ export async function saveDraft(tx: PoolClient, scope: DraftScope, input: Input)
   const saved = await appendSalesTransferTx(tx, command, {
     authorize: (_, cmd) => cmd.action === "save" && cmd.actorId === scope.userId && cmd.route.source === scope.source,
   });
-  return { ...saved, number, id: input.id };
+  return { ...saved, number, id: input.id, savedValue: options.canReview ? command.goodsValue : null };
 }

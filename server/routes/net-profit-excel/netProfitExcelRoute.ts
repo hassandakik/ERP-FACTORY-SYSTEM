@@ -82,7 +82,7 @@ export function registerNetProfitExcelRoute(app: Express) {
           const monthEntries = monthVIds.flatMap((id) => entriesByVoucherId.get(id) || []);
           const monthBalances = computeBalancesFromEntries(monthEntries);
           const monthSales = (salesByMonth.get(mk) ?? ZERO).toNumber();
-          return computeStats(sheetCtx, monthBalances, monthSales, 0, 0, true);
+          return computeStats(sheetCtx, monthBalances, monthSales, 0, 0, true, monthEntries);
         });
         const monthLabels = sortedMonths.map(fmtMonthLabel);
 

@@ -7,6 +7,7 @@ export type DraftScope = {
   locationId: number | null;
   companies: number[];
   privileged: boolean;
+  canReview?: boolean;
   costs: boolean;
   canExport: boolean;
 };
@@ -16,7 +17,7 @@ export async function inventoryRows(tx: PoolClient, scope: DraftScope, locations
   const result = await tx.query<Stock>(
     `
     SELECT i.location_id AS "locationId",i.stock_item_id AS "itemId",s.code,s.name,
-      i.quantity::text AS available,i.total_value::text AS value,
+      i.quantity::text AS available,i.total_value::text AS value, i.average_rate::text AS "storedRate",
       (NOT s.active OR s.deleted_at IS NOT NULL OR i.total_value<=0 OR i.total_value='NaN'
         OR i.quantity='NaN' OR i.quantity<=0) AS blocked,
       coalesce(a.codes,ARRAY[]::text[]) AS aliases
@@ -64,6 +65,7 @@ export async function draftOptions(tx: PoolClient, scope: DraftScope) {
   );
   return {
     source,
+    canReview: scope.canReview === true && scope.costs,
     currency: company.currency,
     costs: scope.costs,
     canExport: scope.canExport,
@@ -80,6 +82,7 @@ export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<C
     `
     SELECT o.id,o.order_number AS number,o.entire_location_id AS entire,
       o.properties_company_id AS properties,o.destination_company_id AS destination,
+      CASE WHEN $6 THEN r.goods_value::text END AS "savedValue",
       r.version,r.supplier_id AS supplier,r.effective_date::text AS date,r.reason AS note,
       (SELECT jsonb_agg(jsonb_build_object('locationId',l.location_id,'itemId',l.stock_item_id,
         'quantity',l.quantity::text) ORDER BY l.location_id,l.stock_item_id)
@@ -92,9 +95,12 @@ export async function draftCatalog(tx: PoolClient, scope: DraftScope): Promise<C
       AND ($5::int IS NULL OR NOT EXISTS (SELECT FROM sales_transfer_lines l
           WHERE l.order_id=o.id AND l.version=r.version AND l.location_id<>$5))
     ORDER BY r.recorded_at DESC,o.id`,
-    [scope.source, scope.privileged, scope.userId, scope.companies, scope.locationId],
+    [scope.source, scope.privileged, scope.userId, scope.companies, scope.locationId, options.canReview],
   );
   const inventory = await inventoryRows(tx, scope);
-  if (!scope.costs) for (const row of inventory) row.value = null;
+  if (!scope.costs) for (const row of inventory) {
+    row.value = null;
+    row.storedRate = null;
+  }
   return { ...options, drafts, inventory };
 }

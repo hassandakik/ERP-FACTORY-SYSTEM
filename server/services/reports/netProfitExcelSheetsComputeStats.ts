@@ -30,6 +30,7 @@ export interface NetProfitSheetContext {
 export const fmt = (n: number) => (Number.isFinite(n) ? new MoneyDecimal(n).toDecimalPlaces(2).toNumber() : n);
 
 export type NetProfitBalanceEntry = {
+  salesTransfer?: boolean;
   ledgerAccountId?: number | null;
   debitAmount?: string | null;
   creditAmount?: string | null;
@@ -123,7 +124,8 @@ export function computeStats(
   salesTotal: number,
   openingSt: number,
   closingSt: number,
-  monthlyMode = false
+  monthlyMode = false,
+  monthEntries: readonly NetProfitBalanceEntry[] = []
 ) {
   const { total: directIncTotal, details: directIncDetails } = sectionDetails(ctx, balances, "directIncome", "credit");
   const { total: indirectIncTotal, details: indirectIncDetails } = sectionDetails(
@@ -144,7 +146,13 @@ export function computeStats(
 
   // COGS: Opening + Purchases + Direct + Indirect - Closing (monthlyMode: no opening/closing)
   const cogsExact = toMoney(purchaseTotal).plus(directExpTotal).plus(indirectExpTotal);
-  const totalCOGS = (monthlyMode ? cogsExact : cogsExact.plus(openingSt).minus(closingSt)).toNumber();
+  // Monthly columns omit opening and closing stock. Restore only the signed
+  // inventory relief that offsets a linked Sold Stock credit in this month.
+  const sold = monthlyMode ? ctx.companyAccounts.find(a => a.code === "SOLD_STOCK") : undefined;
+  const relief = monthEntries.reduce((sum, e) =>
+    sold && e.salesTransfer && e.ledgerAccountId === sold.id
+      ? sum.plus(toMoney(e.creditAmount)).minus(toMoney(e.debitAmount)) : sum, toMoney(0));
+  const totalCOGS = (monthlyMode ? cogsExact.plus(relief) : cogsExact.plus(openingSt).minus(closingSt)).toNumber();
 
   const grossProfit = toMoney(totalIncome).minus(totalCOGS).toNumber();
   // Indirect income is earned below gross profit (wave 13).
@@ -173,5 +181,6 @@ export function computeStats(
     grossMarginPct,
     netMarginPct,
     monthlyMode,
+    ...(relief.isZero() ? {} : { salesTransferRelief: relief.toNumber() }),
   };
 }

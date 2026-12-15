@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { itemKey, type Catalog } from "@shared/salesTransferDraft";
 import { allPositive, calculate, exportNegative, newDraft, type Editor } from "./draftModel";
+import { SourcePreview } from "./SourcePreview";
 import { OrderDetails } from "./OrderDetails";
 import StockPicker, { button, field } from "./StockPicker";
 
@@ -134,8 +135,8 @@ function EditorPanel({ initial }: { initial: Catalog }) {
     };
     try {
       const response = await apiRequest(draft.version ? "PATCH" : "POST", endpoint, body);
-      const result: { number: string; version: number } = await response.json();
-      const next = { ...draft, number: result.number, version: result.version, requestKey: crypto.randomUUID() };
+      const result: { number: string; version: number; savedValue: string | null } = await response.json();
+      const next = { ...draft, savedValue: result.savedValue, number: result.number, version: result.version, requestKey: crypto.randomUUID() };
       setDraft(next);
       setDirty(false);
       setData({ ...data, drafts: [{ ...next, lines: summary.lines }, ...data.drafts.filter((d) => d.id !== next.id)] });
@@ -263,6 +264,9 @@ function EditorPanel({ initial }: { initial: Catalog }) {
               </div>
             ))}
           </details>
+        )}
+        {data.canReview && draft.version > 0 && !dirty && (
+          <SourcePreview data={data} draft={draft} problem={!!summary.problem} currentValue={summary.amount} />
         )}
         {summary.problem && <p className="mt-2 text-sm text-muted-foreground">{summary.problem}</p>}
         {error && (

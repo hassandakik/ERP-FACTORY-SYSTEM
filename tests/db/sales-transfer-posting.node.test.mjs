@@ -1,0 +1,237 @@
+// Use a new disposable migrated PostgreSQL database for each run. This test commits synthetic postings.
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import pg from "pg";
+import ExcelJS from "exceljs";
+import {
+  computeBalancesFromEntries,
+  computeStats,
+  writeSheet,
+  writeSummarySheet,
+} from "../../server/routes/net-profit-excel-sheets/netProfitExcelSheets.ts";
+import { quote } from "../../shared/salesTransferDraft.ts";
+import { sql } from "drizzle-orm";
+import { saveDraft } from "../../server/services/sales-transfer/saveDraft.ts";
+import { confirmSalesTransfer } from "../../server/services/sales-transfer/confirmOrder.ts";
+
+test("atomic periodic source posting and OTW boundary", async (t) => {
+  const connectionString = process.env.SALES_TRANSFER_TEST_URL;
+  assert.match(connectionString ?? "", /^postgres(?:ql)?:\/\/[^/]+\/sales_transfer_test_posting\w+$/);
+  const db = new pg.Client({ connectionString });
+  await db.connect();
+  t.after(() => db.end());
+  const rows = async (text, values = []) => (await db.query(text, values)).rows;
+  assert.equal((await rows("SELECT FROM companies LIMIT 1")).length, 0);
+  const fixture = readFileSync(new URL("./fixtures/sales-transfer-orders.sql", import.meta.url), "utf8");
+  await db.query(
+    fixture.split("INSERT INTO ledger_accounts")[0] +
+      `
+    INSERT INTO user_company_roles(company_id,user_id,role) VALUES (901,'kol-test','Owner');
+    INSERT INTO inventory(company_id,location_id,stock_item_id,quantity,total_value,average_rate)
+    VALUES (901,901,901,3,10,3.3333333),(901,904,901,2,80,40);
+  `,
+  );
+  const scope = {
+    source: 901,
+    costs: true,
+    companies: [901, 902, 903],
+    locationId: null,
+    privileged: true,
+    userId: "kol-test",
+    canExport: true,
+  };
+  const draft = {
+    source: 901,
+    id: randomUUID(),
+    properties: 902,
+    destination: 903,
+    version: 0,
+    supplier: 901,
+    date: (await rows("SELECT current_date::text AS day"))[0].day,
+    note: "Order",
+    requestKey: randomUUID(),
+    entire: null,
+    lines: [
+      { locationId: 901, itemId: 901, quantity: "2", available: "3.000", value: "10.00" },
+      { locationId: 904, itemId: 901, quantity: "2", available: "2.000", value: "80.00" },
+    ],
+  };
+  await saveDraft(db, scope, draft);
+  await db.query("COMMIT");
+  const approval = { orderId: draft.id, expectedVersion: 1, requestKey: randomUUID(), reason: "Confirm test" };
+  const items = new Map([[901, 902]]);
+  const handoff = {
+    items,
+    createOtw: async (tx) => {
+      await tx.execute(sql`INSERT INTO containers(id,company_id,container_number,supplier_id,import_date,status)
+      VALUES(902,902,'PHASE4',902,current_date,'OTW')`);
+      await tx.execute(sql`INSERT INTO purchase_orders(id,company_id,container_id,po_number,supplier_id,items_total)
+      VALUES(902,902,902,'PHASE4',902,86.67)`);
+      await tx.execute(sql`INSERT INTO po_line_items(po_id,stock_item_id,item_name,quantity,rate,line_total)
+      VALUES (902,902,'Mix',1,3.33,3.33),(902,902,'Mix',1,3.34,3.34),(902,902,'Mix',2,40,80)`);
+      return 902;
+    },
+  };
+  const confirm = (properties = handoff, input = approval) => confirmSalesTransfer(db, scope, input, properties);
+  async function unchanged() {
+    assert.deepEqual(
+      (await rows("SELECT total_value FROM inventory ORDER BY location_id")).map((r) => r.total_value),
+      ["10.00", "80.00"],
+    );
+    for (const table of [
+      "vouchers",
+      "canonical_stock_movements",
+      "sales_transfer_links",
+      "purchase_orders",
+      "ledger_accounts",
+    ])
+      assert.equal((await rows("SELECT FROM " + table)).length, 0, table);
+  }
+  await t.test("live role check and required item mapping", async () => {
+    await db.query("UPDATE user_company_roles SET role='Normal User' WHERE user_id='kol-test'");
+    await assert.rejects(confirm(), /owner or admin/);
+    await db.query("UPDATE user_company_roles SET role='Admin' WHERE user_id='kol-test'");
+    await assert.rejects(confirm({ ...handoff, items: new Map() }), /mapping/);
+    await unchanged();
+  });
+  await t.test("whole-location approval rejects newly arrived items", async () => {
+    const id = randomUUID();
+    await db.query("BEGIN");
+    await saveDraft(db, scope, {
+      ...draft,
+      id,
+      requestKey: randomUUID(),
+      entire: 904,
+      lines: [{ ...draft.lines[1], quantity: "2.000" }],
+    });
+    await db.query("COMMIT");
+    await db.query(`INSERT INTO stock_items(id,company_id,code,name,uom) VALUES (905,901,'NEW','New','bale');
+      INSERT INTO inventory(company_id,location_id,stock_item_id,quantity,total_value,average_rate)
+      VALUES (901,904,905,1,10,10)`);
+    await assert.rejects(
+      confirm(handoff, { ...approval, orderId: id, requestKey: randomUUID() }),
+      /Additional positive stock/,
+    );
+    await db.query("DELETE FROM inventory WHERE stock_item_id=905");
+    await unchanged();
+  });
+  await t.test("price and stock changes invalidate the approved snapshot", async () => {
+    await db.query("UPDATE inventory SET total_value=81 WHERE location_id=904");
+    await assert.rejects(confirm(), /average cost changed/);
+    await db.query("UPDATE inventory SET total_value=80 WHERE location_id=904");
+    await unchanged();
+  });
+  await t.test("perpetual cutover, supplier retirement and account conflicts block posting", async () => {
+    await db.query(
+      "INSERT INTO gl_inventory_cutovers(company_id,effective_from,opening_plan) VALUES (901,current_date,'{}')",
+    );
+    await assert.rejects(confirm(), /perpetual|cut.over/i);
+    await db.query("DELETE FROM gl_inventory_cutovers WHERE company_id=901");
+    await db.query("UPDATE suppliers SET active=false WHERE id=901");
+    await assert.rejects(confirm(), /supplier is unavailable/);
+    await db.query("UPDATE suppliers SET active=true WHERE id=901");
+    await db.query(
+      "INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES(901,'SOLD_STOCK','Other','Asset')",
+    );
+    await assert.rejects(confirm(), /Direct Expense/);
+    await db.query("DELETE FROM ledger_accounts WHERE company_id=901 AND code='SOLD_STOCK'");
+    await unchanged();
+  });
+  await t.test("stored average retained when it reproduces the balance", () => {
+    const stock = { available: "3.000", value: "10.00", storedRate: "3.3320000", blocked: false };
+    assert.equal(quote(stock, "1").amount, "3.34");
+    assert.equal(quote({ ...stock, storedRate: "3.00" }, "1").amount, "3.33");
+    assert.equal(quote(stock, "3").amount, "10.00");
+  });
+  await t.test("posting is reversed in full on a missing or mismatched OTW result", async () => {
+    await assert.rejects(
+      confirm({
+        items,
+        createOtw: async () => {
+          throw new Error("OTW failure");
+        },
+      }),
+      /OTW failure/,
+    );
+    await unchanged();
+    await assert.rejects(
+      confirm({
+        items,
+        createOtw: async (tx) => {
+          const id = await handoff.createOtw(tx);
+          await tx.execute(sql`UPDATE po_line_items SET quantity=9 WHERE po_id=902`);
+          return id;
+        },
+      }),
+      /does not reconcile/,
+    );
+    await unchanged();
+  });
+  await t.test("one balanced voucher with exact source relief, no second local receipt", async () => {
+    const result = await confirm();
+    assert.equal(result.state, "properties_otw");
+    assert.equal(result.replayed, false);
+    assert.deepEqual(await rows("SELECT location_id,quantity,total_value FROM inventory ORDER BY location_id"), [
+      { location_id: 901, quantity: "1.000", total_value: "3.33" },
+      { location_id: 904, quantity: "0.000", total_value: "0.00" },
+    ]);
+    assert.deepEqual(await rows("SELECT company_id,voucher_type,total_amount FROM vouchers"), [
+      { company_id: 901, voucher_type: "Journal", total_amount: "86.67" },
+    ]);
+    assert.deepEqual(
+      await rows(`SELECT supplier_id,a.code,a.sub_type,debit_amount,credit_amount
+      FROM voucher_entries e LEFT JOIN ledger_accounts a ON a.id=e.ledger_account_id ORDER BY debit_amount DESC`),
+      [
+        { supplier_id: 901, code: null, sub_type: null, debit_amount: "86.67", credit_amount: "0.00" },
+        {
+          supplier_id: null,
+          code: "SOLD_STOCK",
+          sub_type: "Direct Expense",
+          debit_amount: "0.00",
+          credit_amount: "86.67",
+        },
+      ],
+    );
+    assert.equal(
+      (await rows("SELECT FROM canonical_stock_movements WHERE quantity_delta=-2 AND company_id=901")).length,
+      2,
+    );
+    assert.equal((await rows("SELECT FROM sales_transfer_links")).length, 4);
+    assert.equal((await confirm({ items, createOtw: assert.fail })).replayed, true);
+    await assert.rejects(confirm(handoff, { ...approval, requestKey: randomUUID() }), /Stale/);
+    assert.equal((await rows("SELECT FROM vouchers")).length, 1);
+  });
+  await t.test("linked voucher has zero periodic and monthly profit in the exported workbook", async () => {
+    const accounts = await rows(
+      `SELECT id,code,name,account_type AS "accountType",sub_type AS "subType" FROM ledger_accounts`,
+    );
+    const entries = await rows(`SELECT e.ledger_account_id AS "ledgerAccountId",e.debit_amount AS "debitAmount",
+      e.credit_amount AS "creditAmount",l.stage='source' AS "salesTransfer" FROM voucher_entries e
+      JOIN sales_transfer_links l ON l.voucher_id=e.voucher_id`);
+    const ctx = { companyName: "Fixture", companyAccounts: accounts, importChargesIds: new Set() };
+    const balances = computeBalancesFromEntries(entries);
+    const month = computeStats(ctx, balances, 0, 0, 0, true, entries);
+    const total = computeStats(ctx, balances, 0, 90, 3.33);
+    assert.equal(month.salesTransferRelief, 86.67);
+    assert.equal(month.netProfit, 0);
+    assert.equal(total.netProfit, 0);
+    const book = new ExcelJS.Workbook();
+    writeSummarySheet(
+      ctx,
+      book.addWorksheet("Summary"),
+      [month, computeStats(ctx, new Map(), 0, 0, 0, true)],
+      total,
+      ["First", "Second"],
+      0,
+    );
+    writeSheet(ctx, book.addWorksheet("First"), month, "First", false, 0);
+    const copy = new ExcelJS.Workbook();
+    await copy.xlsx.load(await book.xlsx.writeBuffer());
+    for (const sheet of copy.worksheets) {
+      const line = sheet.getSheetValues().find((values) => values?.includes("Sales transfer stock issued"));
+      assert.ok(line?.includes(86.67));
+    }
+  });
+});

@@ -149,6 +149,10 @@ export function writeSummarySheet(
     totalStats.indirectExpTotal,
     { colorize: true, indent: true }
   );
+  if (monthStatsList.some(s => s.salesTransferRelief)) {
+    const row = ws.addRow(["Sales transfer stock issued", ...monthStatsList.map(s => fmt(s.salesTransferRelief ?? 0)), "In closing stock"]);
+    for (let i = 2; i < totalCol; i++) row.getCell(i).numFmt = numFmt;
+  }
   // Closing Stock: only show in total column (negative, reduces COGS)
   {
     const rowData: (string | number)[] = ["Less: Closing Stock"];

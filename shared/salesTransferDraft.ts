@@ -9,10 +9,12 @@ export type Stock = {
   aliases: string[];
   available: string;
   value: string | null;
+  storedRate?: string | null;
   blocked: boolean;
 };
 export type Picked = Pick<Stock, "locationId" | "itemId"> & { quantity: string };
 export type Draft = {
+  savedValue?: string | null;
   id: string;
   number: string;
   version: number;
@@ -24,6 +26,7 @@ export type Draft = {
   note: string;
 };
 export type Catalog = {
+  canReview: boolean;
   source: number;
   currency: string;
   costs: boolean;
@@ -49,8 +52,11 @@ export function quote(stock: Stock, quantity: string) {
   const value = new Exact(stock.value);
   if (!value.isFinite() || !value.gt(0)) return null;
   // The retained inventory is rounded first. A final issue takes every remaining cent.
-  const rate = value.div(available);
-  const retained = available.minus(qty).times(value).div(available).toDecimalPlaces(2);
+  // Match inventoryHelperReceiptOutcome.averageAnchor, including residual cents.
+  const stored = new Exact(stock.storedRate ?? 0);
+  const rate = stored.gt(0) && stored.times(available).toDecimalPlaces(2).eq(value)
+    ? stored : value.div(available);
+  const retained = available.minus(qty).times(rate).toDecimalPlaces(2);
   return { rate: rate.toFixed(7), amount: value.minus(retained).toFixed(2) };
 }
 

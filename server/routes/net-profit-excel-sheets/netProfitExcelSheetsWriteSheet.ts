@@ -47,7 +47,9 @@ export function writeSheet(
 
   ws.mergeCells("A2:E2");
   const subCell = ws.getCell("A2");
-  subCell.value = `Period: ${sheetLabel}${monthlyMode ? "  |  COGS = Purchases + Direct + Indirect Expenses (no stock adjustment for individual months)" : ""}`;
+  if (stats.salesTransferRelief) {
+    subCell.value = sheetLabel + "  |  Monthly COGS includes stock issued on sales transfers.";
+  } else subCell.value = `Period: ${sheetLabel}${monthlyMode ? "  |  COGS = Purchases + Direct + Indirect Expenses (no stock adjustment for individual months)" : ""}`;
   subCell.font = { italic: true, size: 11, color: { argb: "FF555555" } };
   subCell.alignment = { horizontal: "center" };
   ws.getRow(2).height = 22;
@@ -177,6 +179,10 @@ export function writeSheet(
   ieTotRow.getCell(5).numFmt = usdFmt;
   ieTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
 
+  if (stats.salesTransferRelief) {
+    const issued = ws.addRow(["", "Sales transfer stock issued", "", "", fmt(stats.salesTransferRelief)]);
+    issued.getCell(5).numFmt = usdFmt;
+  }
   if (!monthlyMode && closingSt > 0) {
     const csRow = ws.addRow(["", "Less: Closing Stock", "", "", fmt(-closingSt)]);
     csRow.getCell(5).numFmt = usdFmt;
