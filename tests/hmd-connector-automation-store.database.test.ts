@@ -54,6 +54,20 @@ describe("HMD durable automation store on PostgreSQL", () => {
     );
     expect(completed.rows).toEqual([{ state: "scheduled", attempt_count: 0, last_result: { rows: 1 }, advanced: true }]);
 
+    await isolated.query(
+      `INSERT INTO "${table}" (job_id,company_id,owner_employee_id,operation_id,mode,schedule,next_run_at)
+       VALUES ('job-cron',7,'employee-1','phase11.report.hmd_report_stock_items','read',$1::jsonb,'2026-03-08T06:59:00Z')`,
+      [JSON.stringify({ kind: "cron", expression: "30 2 * * *", timeZone: "America/New_York" })]
+    );
+    const cronClaims = await store.claimDue(Date.parse("2026-03-08T07:00:00Z"), 10);
+    const cronClaim = cronClaims.find((job: { jobId: string }) => job.jobId === "job-cron") as { claimToken: string };
+    await store.complete("job-cron", cronClaim.claimToken, { rows: 1 });
+    const cronNext = await isolated.query(
+      `SELECT to_char(next_run_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS next FROM "${table}" WHERE job_id='job-cron'`
+    );
+    expect(cronNext.rows).toEqual([{ next: "2026-03-09T06:30:00Z" }]);
+    await isolated.query(`UPDATE "${table}" SET enabled=false,state='disabled' WHERE job_id='job-cron'`);
+
     await isolated.query(`UPDATE "${table}" SET next_run_at=now()-interval '1 minute' WHERE job_id='job-1'`);
     const runner = createPhase12Automation({
       environment: "isolated",
