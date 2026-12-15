@@ -16,6 +16,9 @@ vi.mock("../server/db", () => ({
 import { requireRawStockSensitiveInput } from "../server/services/security/rawStockSensitiveInputGuard";
 import { type RequestDouble } from "./helpers/routeCapture";
 
+/** A request double whose header lookup answers plain header names (never `set-cookie`). */
+type HeaderRequestDouble = Omit<RequestDouble, "get"> & { get?(name: string): string | undefined };
+
 type ResponseDouble = {
   statusCode: number;
   payload?: unknown;
@@ -25,7 +28,7 @@ type ResponseDouble = {
 
 async function run(path: string, body: unknown, options: { mountedPath?: string } = {}) {
   const originalUrl = options.mountedPath ?? path;
-  const req: RequestDouble = {
+  const req: HeaderRequestDouble = {
     method: "POST",
     path,
     url: path,

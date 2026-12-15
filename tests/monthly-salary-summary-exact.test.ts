@@ -4,6 +4,7 @@
  * 0.30000000000000004).
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/db", async () => {
@@ -34,28 +35,30 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerEmployeeAttendanceRoutes } from "../server/routes/factory/employee-pos/employeeAttendanceRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("monthly salary summary", () => {
   it("prorates salary and transport exactly", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    registerEmployeeAttendanceRoutes({
-      get: (path: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(path, h),
-    });
+    const handler = routeHandler(appWithRoutes(registerEmployeeAttendanceRoutes), "GET /api/factory/monthly-salary-summary");
     let body: { workerBreakdown: unknown[]; employeeBreakdown: unknown[] } = {
       workerBreakdown: [],
       employeeBreakdown: [],
     };
-    const res = {
+    const res: JsonResponse = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
     };
-    await handlers.get("/api/factory/monthly-salary-summary")!(
-      { query: { date: "2026-09-30", includeBreakdown: "true" }, session: { currentCompanyId: 7 } },
-      res
-    );
+    const req: RequestDouble = { query: { date: "2026-09-30", includeBreakdown: "true" }, session: { currentCompanyId: 7 } };
+    await handler(req as Request, res as Response, () => undefined);
 
     expect(body.workerBreakdown).toEqual([
       { id: 1, name: "Worker", baseSalary: 0.1, transport: 0.2, expected: 0.1, transportProrated: 0.2, total: 0.3 },

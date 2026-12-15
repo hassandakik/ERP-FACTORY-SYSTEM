@@ -20,6 +20,7 @@
  *     with the combined figure kept in `balance` and the split alongside.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import express, { type Request, type Response } from "express";
 
 vi.mock("../server/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../server/auth")>();
@@ -47,22 +48,12 @@ import { serveAccountListForCompany } from "../server/routes/accounts/all";
 import { registerFactoryCustomerCrudRoutes } from "../server/routes/factory/customers-core/crud";
 import { registerFactoryCustomerStatementRoutes } from "../server/routes/factory/customers-core/statement";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { registeredRoutes, type RequestDouble } from "./helpers/fakeRouteApp";
 
 const PREFIX = "w10eng";
 const KINDS = ["ledger", "bank", "fixedAsset", "supplier", "employee", "factorySupplier", "customer"] as const;
 
-type Handler = (req: unknown, res: unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-) as never;
+const fakeApp = express();
 
 /** The account statement JSON the statement routes answer with. */
 interface StatementBody {
@@ -77,15 +68,12 @@ interface StatementBody {
 }
 type CustomerListBody = Array<{ id: number; balance: number }>;
 
-async function call<TBody = unknown>(
-  route: string,
-  req: Record<string, unknown>
-): Promise<{ statusCode: number; body: TBody }> {
-  const handler = routes.get(route);
+async function call<TBody = unknown>(route: string, req: RequestDouble): Promise<{ statusCode: number; body: TBody }> {
+  const handler = registeredRoutes(fakeApp).get(route)?.at(-1);
   if (!handler) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
   let body: unknown;
-  const res = {
+  const double: Pick<Response, "status" | "json" | "set" | "setHeader" | "locals"> = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -96,9 +84,19 @@ async function call<TBody = unknown>(
     },
     set: () => res,
     setHeader: () => res,
-    locals: {} as Record<string, unknown>,
+    locals: {},
   };
-  await handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res);
+  const res = double as Response;
+  const request: RequestDouble = {
+    params: {},
+    query: {},
+    headers: { "x-client-date": "2026-10-08" },
+    body: {},
+    ...req,
+  };
+  await handler(request as Request, res, () => {
+    throw new Error(`unexpected next() from ${route}`);
+  });
   return { statusCode, body: body as TBody };
 }
 
@@ -599,18 +597,16 @@ describe("amounts not yet in the ledger", () => {
     expect(rows.at(-1)).toMatchObject({ runningBalance: 850, ledgerRunningBalance: 240 });
 
     let accounts: { accounts: Array<Record<string, unknown>> } = { accounts: [] };
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: typeof accounts) => {
         accounts = value;
         return res;
       },
     };
-    await serveAccountListForCompany(
-      { query: {}, headers: { "x-client-date": "2026-10-08" } } as never,
-      res as never,
-      factory
-    );
+    const res = double as Response;
+    const request: RequestDouble = { query: {}, headers: { "x-client-date": "2026-10-08" } };
+    await serveAccountListForCompany(request as Request, res, factory);
     expect(accounts.accounts.find((a) => a.accountId === fCustLedger && a.type === "ledger")).toMatchObject({
       balance: "240.00",
       balanceSide: "Dr",

@@ -39,22 +39,13 @@ import { registerPosSaleDeleteRoutes } from "../server/routes/factory/employee-p
 import { registerHistoricalSupplierReferenceRoutes } from "../server/routes/accounts/historicalSupplierReferenceRoutes";
 import { registerImportCycleBalanceRoutes } from "../server/routes/import-cycle/balance";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
+import express, { type Request, type Response } from "express";
+import { registeredRoutes, type RequestDouble } from "./helpers/fakeRouteApp";
 
 const PREFIX = "w14b";
 const today = new Date().toISOString().slice(0, 10);
 
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler[]>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers);
-      },
-  }
-) as never;
+const fakeApp = express();
 
 let factoryId: number;
 let parentId: number;
@@ -68,12 +59,6 @@ type CallRequest = {
   session?: Record<string, unknown>;
   [key: string]: unknown;
 };
-type CallResponse = {
-  status(code: number): CallResponse;
-  json(value: unknown): CallResponse;
-  set: () => CallResponse;
-  setHeader: () => CallResponse;
-};
 type CallBody = {
   id: number;
   message?: string;
@@ -83,12 +68,12 @@ type CallBody = {
 };
 
 async function call(route: string, req: CallRequest, companyId = factoryId) {
-  const handlers = routes.get(route);
+  const handlers = registeredRoutes(fakeApp).get(route);
   if (!handlers) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
   let body: unknown;
-  const res: CallResponse = {
+  const double: Pick<Response, "status" | "json" | "set" | "setHeader"> = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -100,6 +85,7 @@ async function call(route: string, req: CallRequest, companyId = factoryId) {
     set: () => res,
     setHeader: () => res,
   };
+  const res = double as Response;
   const headers: Record<string, string> = { "x-client-date": today };
   requestSeq += 1;
   const request = {
@@ -116,7 +102,7 @@ async function call(route: string, req: CallRequest, companyId = factoryId) {
   };
   for (const [index, handler] of handlers.entries()) {
     let next = false;
-    await handler(request, res, () => {
+    await handler(request as Request, res, () => {
       next = true;
     });
     if (index < handlers.length - 1 && !next) break;
@@ -609,16 +595,16 @@ describe("ERP suppliers on the posting-company rule", () => {
 
   it("accounts/all lists a child company's idle suppliers and the suppliers it posted to", async () => {
     let body: { accounts: Array<Record<string, unknown>> } = { accounts: [] };
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: typeof body) => {
         body = value;
         return res;
       },
     };
-    await withGlobalParent(parentId, () =>
-      serveAccountListForCompany({ query: {}, headers: { "x-client-date": today } } as never, res as never, childId)
-    );
+    const res = double as Response;
+    const request: RequestDouble = { query: {}, headers: { "x-client-date": today } };
+    await withGlobalParent(parentId, () => serveAccountListForCompany(request as Request, res, childId));
     const suppliers = body.accounts.filter((a) => a.type === "supplier");
     const byId = new Map(suppliers.map((a) => [a.accountId, a]));
     expect(byId.get(ownSupplier)).toMatchObject({ balance: "140.00", openingBalance: 100, openingBalanceSide: "Cr" });

@@ -69,6 +69,8 @@ function run(
   overrides: Partial<UseVoucherHydrationProps> = {}
 ) {
   const form = { reset: vi.fn() };
+  // The hook only resets the form with the hydrated values.
+  const formDouble: { reset(values?: unknown, options?: unknown): void } = form;
   const setTransactionRate = vi.fn();
   const setVoucherEffectiveDate = vi.fn();
   const props = {
@@ -85,7 +87,7 @@ function run(
     customers,
     customersFetched: true,
     factorySuppliersList,
-    form: form as UseFormReturn<VoucherFormData>,
+    form: formDouble as UseFormReturn<VoucherFormData>,
     setTransactionRate,
     setVoucherEffectiveDate,
     ...overrides,

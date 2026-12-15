@@ -61,22 +61,22 @@ describe("full company workbook export behavior", () => {
   });
 
   it("writes every in-memory ERP dataset into the company workbook", async () => {
-    const data = new Proxy(
-      {
-        company: { id: 4, name: "GC Lshi" },
-        companySettings: [{ companyId: 4 }],
-        locations: [{ id: 2, name: "Main" }],
-      } as Record<string, unknown>,
-      {
-        get(target, property) {
-          if (property in target) return target[property as string];
-          return [];
-        },
-      }
-    );
+    const loaded = {
+      company: { id: 4, name: "GC Lshi" },
+      companySettings: [{ companyId: 4 }],
+      locations: [{ id: 2, name: "Main" }],
+    } as CompanyExportData;
+    // Every dataset the fixture does not name reads as an empty list.
+    const data = new Proxy(loaded, {
+      get(target, property) {
+        if (property in target) return Reflect.get(target, property);
+        return [];
+      },
+    });
     const write = vi.fn();
+    const output: Pick<NodeJS.WritableStream, "write"> = { write };
 
-    await buildCompanyWorkbook(data as never, { write } as never);
+    await buildCompanyWorkbook(data, output as NodeJS.WritableStream);
 
     expect(harness.summaryCalls).toHaveLength(1);
     expect(harness.sheetNames.length).toBeGreaterThan(100);

@@ -9,6 +9,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
 
 /** Drizzle select chain stub that finds no rows. */
 interface EmptySelect {
@@ -313,13 +315,17 @@ describe("rule resolution", () => {
   });
 
   it("refuses to compile an invalid manifest", () => {
+    const scopeFromFile: string = "delegated";
+    const policyFromFile: string = "nope";
+    const unknownScope = scopeFromFile as RouteAccessRule["companyScope"];
+    const unknownPolicy = policyFromFile as NonNullable<RouteAccessRule["policies"]>[number];
     expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { permission: ["mod_unknown"] })]))).toThrow(
       RouteAccessManifestError
     );
     expect(
-      () => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: "delegated" })]))
+      () => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: unknownScope })]))
     ).toThrow(RouteAccessManifestError);
-    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: ["nope"] })]))).toThrow(
+    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: [unknownPolicy] })]))).toThrow(
       RouteAccessManifestError
     );
     expect(() => createManifestAccessBoundary({ manifest: manifestOf([rule("GET /api/x#2")]) })).toThrow(
@@ -623,36 +629,30 @@ describe("named policies", () => {
 });
 
 describe("runGuard", () => {
-  const response = () => {
-    const listeners = new Map<string, () => void>();
-    return {
-      once: (event: string, listener: () => void) => listeners.set(event, listener),
-      off: (event: string) => listeners.delete(event),
-      emit: (event: string) => listeners.get(event)?.(),
-    };
-  };
+  const request = () => new IncomingMessage(new Socket()) as Request;
+  const response = () => new ServerResponse(new IncomingMessage(new Socket())) as Response;
 
   it("continues when the guard calls next, even after it has returned", async () => {
     const res = response();
-    const allowed = runGuard((_req, _res, next) => void setTimeout(next, 5), {}, res);
+    const allowed = runGuard((_req, _res, next) => void setTimeout(next, 5), request(), res);
     await expect(allowed).resolves.toBe(true);
   });
 
   it("reports a refusal when the guard ends the response without calling next", async () => {
     const res = response();
-    const refused = runGuard(() => void setTimeout(() => res.emit("finish"), 5), {}, res);
+    const refused = runGuard(() => void setTimeout(() => res.emit("finish"), 5), request(), res);
     await expect(refused).resolves.toBe(false);
   });
 
   it("rejects when the guard passes an error or throws", async () => {
     const failure = new Error("guard failed");
-    await expect(runGuard((_req, _res, next) => next(failure), {}, response())).rejects.toBe(failure);
+    await expect(runGuard((_req, _res, next) => next(failure), request(), response())).rejects.toBe(failure);
     await expect(
       runGuard(
         () => {
           throw failure;
         },
-        {},
+        request(),
         response()
       )
     ).rejects.toBe(failure);

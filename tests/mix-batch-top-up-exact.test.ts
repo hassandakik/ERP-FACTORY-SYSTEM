@@ -5,6 +5,7 @@
  * that does not parse answers 400 instead of adding NaN to usedKg.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const h = vi.hoisted(() => ({ writes: [] as Array<[string, string, Record<string, unknown>]> }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
@@ -80,28 +81,30 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerFactoryMixBatchTopUpRoutes } from "../server/routes/factory/mix-batches/top-up";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface RecordingResponse {
+  status(code: number): RecordingResponse;
+  json(body: unknown): RecordingResponse;
+}
 
 async function patch(body: Record<string, unknown>) {
-  let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-  registerFactoryMixBatchTopUpRoutes({
-    post: (_path: string, ...chain: Array<typeof handler>) => {
-      handler = chain[chain.length - 1];
+  const handler = routeHandler(appWithRoutes(registerFactoryMixBatchTopUpRoutes), "POST /api/factory/mix-batches/:id/top-up");
+  const recorded: { statusCode: number; body: unknown } = { statusCode: 200, body: undefined };
+  const res: RecordingResponse = {
+    status: (code) => {
+      recorded.statusCode = code;
+      return res;
     },
-  });
-  const res = {
-    statusCode: 200,
-    body: undefined as unknown,
-    status(code: number) {
-      this.statusCode = code;
-      return this;
-    },
-    json(value: unknown) {
-      this.body = value;
-      return this;
+    json: (value) => {
+      recorded.body = value;
+      return res;
     },
   };
-  await handler({ session: { currentCompanyId: 7, userId: 1 }, params: { id: "1" }, headers: {}, body }, res);
-  return res;
+  const req: RequestDouble = { session: { currentCompanyId: 7, userId: "1" }, params: { id: "1" }, headers: {}, body };
+  await handler(req as Request, res as Response, () => undefined);
+  return recorded;
 }
 
 describe("mix batch top-up", () => {

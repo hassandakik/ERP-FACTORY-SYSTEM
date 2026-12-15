@@ -42,22 +42,13 @@ import { registerFactoryContainerCreateRoutes } from "../server/routes/factory/c
 import { registerFactoryContainerUpdateRoutes } from "../server/routes/factory/containers/update";
 import { registerFactoryContainerDeleteRoutes } from "../server/routes/factory/containers/delete";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import express, { type Request, type Response } from "express";
+import { registeredRoutes } from "./helpers/fakeRouteApp";
 
 const PREFIX = "w84pc";
 const today = new Date().toISOString().slice(0, 10);
 
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler[]>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers);
-      },
-  }
-) as never;
+const fakeApp = express();
 
 let companyId: number;
 let customerId: number;
@@ -73,21 +64,15 @@ type CallRequest = {
   session?: Record<string, unknown>;
   [key: string]: unknown;
 };
-type CallResponse = {
-  status(code: number): CallResponse;
-  json(value: unknown): CallResponse;
-  set: () => CallResponse;
-  setHeader: () => CallResponse;
-};
 type CallBody = { id: number; message?: string; code?: string };
 
 async function call(route: string, req: CallRequest) {
-  const handlers = routes.get(route);
+  const handlers = registeredRoutes(fakeApp).get(route);
   if (!handlers) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
   let body: unknown;
-  const res: CallResponse = {
+  const double: Pick<Response, "status" | "json" | "set" | "setHeader"> = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -99,6 +84,7 @@ async function call(route: string, req: CallRequest) {
     set: () => res,
     setHeader: () => res,
   };
+  const res = double as Response;
   const headers: Record<string, string> = { "x-client-date": today };
   requestSeq += 1;
   const request = {
@@ -119,7 +105,7 @@ async function call(route: string, req: CallRequest) {
   };
   for (const [index, handler] of handlers.entries()) {
     let next = false;
-    await handler(request, res, () => {
+    await handler(request as Request, res, () => {
       next = true;
     });
     if (index < handlers.length - 1 && !next) break;

@@ -109,7 +109,7 @@ describe("closed POS sale correction refusals", () => {
   });
 
   it("refuses unreadable or ambiguous originals", () => {
-    const missingQuantity: string | null = null;
+    const missingQuantity: unknown = null;
     refuses(() => buildClosedSaleState([line({ quantity: missingQuantity as string })], []), "Invalid original quantity");
     refuses(() => buildClosedSaleState([line({ quantity: "Infinity" })], []), "Invalid original quantity");
     refuses(() => buildClosedSaleState([line(), line({ id: 2 })], []), "Ambiguous original sale");

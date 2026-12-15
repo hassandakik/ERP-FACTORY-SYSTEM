@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { addSheet } from "../server/services/export-excel/sheet-helpers";
 import { addSummarySheet } from "../server/services/export-excel/summary-sheet";
+import type { CompanyExportData } from "../server/services/export-data/types";
 
 function workbook() {
   return new ExcelJS.Workbook();
@@ -168,12 +169,14 @@ describe("export sheet values", () => {
 describe("export summary sheet", () => {
   it("counts each category, including the ones that are absent", () => {
     const wb = workbook();
+    // An export whose voucher entries could not be read carries null for them.
+    const unreadable: unknown = null;
     addSummarySheet(wb, {
       company: { name: "Test Company" },
       locations: [{ id: 1 }, { id: 2 }],
       vouchers: [{ id: 1 }],
-      voucherEntries: null,
-    } as never);
+      voucherEntries: unreadable as CompanyExportData["voucherEntries"],
+    } as CompanyExportData);
 
     const ws = wb.getWorksheet("SUMMARY")!;
     const rows: Array<[string, unknown]> = [];
@@ -190,7 +193,7 @@ describe("export summary sheet", () => {
 
   it("survives a company with nothing in it", () => {
     const wb = workbook();
-    addSummarySheet(wb, {} as never);
+    addSummarySheet(wb, {} as CompanyExportData);
 
     expect(wb.getWorksheet("SUMMARY")!.rowCount).toBeGreaterThan(4);
   });

@@ -4,13 +4,16 @@ import { requirePrivilegedOperation } from "../server/services/security/privileg
 import type { SessionData } from "express-session";
 import { type RequestDouble } from "./helpers/routeCapture";
 
+/** A request double whose header lookup answers plain header names (never `set-cookie`). */
+type HeaderRequestDouble = Omit<RequestDouble, "get"> & { get?(name: string): string | undefined };
+
 /** The response members the adapter touches: `status(code).json(body)`. */
 interface StatusResponse {
   status: (code: number) => { json: (body: unknown) => unknown };
 }
 
 function harness(body: Record<string, unknown>, session: Partial<SessionData> = {}) {
-  const request: RequestDouble = {
+  const request: HeaderRequestDouble = {
     body,
     ip: "127.0.0.1",
     method: "POST",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { summarizeCanonicalStockTransferNetEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/canonicalStockTransferEvidence";
 import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseCanonicalStockTransferEvidence";
@@ -10,6 +10,8 @@ import {
   reconcileConvergenceTx,
   type StockConvergenceSnapshot,
 } from "../server/services/accounting/convergence/convergenceReconciliation";
+
+type TransferTx = Parameters<typeof loadDatabaseCanonicalStockTransferEvidence>[0]["tx"];
 
 const dialect = new PgDialect();
 const document = {
@@ -76,10 +78,11 @@ describe("ERP Phase 4 canonical transfer import and edit convergence", () => {
           documentValue: "10509.98",
         },
       ]).then(resolve);
-    const tx = {
-      execute: async () => ({ rows: [{ startedAt: "2026-08-15T00:00:00Z" }] }),
-      select: () => selection,
-    } as never;
+    const txDouble: Pick<TransferTx, "execute" | "select"> = {
+      execute: vi.fn().mockImplementation(async () => ({ rows: [{ startedAt: "2026-08-15T00:00:00Z" }] })),
+      select: vi.fn().mockImplementation(() => selection),
+    };
+    const tx = txDouble as TransferTx;
     const documents = await loadDatabaseStockTransferDocuments({ tx, companyId: 9 });
     expect(documents).toHaveLength(1);
     expect(documents[0]).toMatchObject({
@@ -92,12 +95,13 @@ describe("ERP Phase 4 canonical transfer import and edit convergence", () => {
 
   it("queries normal transfers by transfer ID and both import formats by voucher ID", async () => {
     const queries: Array<{ sql: string; params: unknown[] }> = [];
-    const tx = {
-      execute: async (statement: never) => {
+    const txDouble: Pick<TransferTx, "execute"> = {
+      execute: vi.fn().mockImplementation(async (statement: never) => {
         queries.push(dialect.sqlToQuery(statement));
         return { rows: postedEvidenceRows() };
-      },
-    } as never;
+      }),
+    };
+    const tx = txDouble as TransferTx;
 
     const evidence = await loadDatabaseCanonicalStockTransferEvidence({
       tx,
@@ -121,13 +125,15 @@ describe("ERP Phase 4 canonical transfer import and edit convergence", () => {
 
   it("reads every historical edit and delta revision as a signed destination movement", async () => {
     const queries: string[] = [];
+    const txDouble: Pick<TransferTx, "execute"> = {
+      execute: vi.fn().mockImplementation(async (statement: never) => {
+        queries.push(dialect.sqlToQuery(statement).sql);
+        return { rows: postedEvidenceRows() };
+      }),
+    };
+    const tx = txDouble as TransferTx;
     await loadDatabaseCanonicalStockTransferEvidence({
-      tx: {
-        execute: async (statement: never) => {
-          queries.push(dialect.sqlToQuery(statement).sql);
-          return { rows: postedEvidenceRows() };
-        },
-      } as never,
+      tx,
       companyId: 9,
       documents: [document],
     });

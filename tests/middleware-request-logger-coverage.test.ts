@@ -49,13 +49,15 @@ function buildApp() {
   app.use((req, _res, next) => {
     const role = req.header("x-test-role");
     const company = req.header("x-test-company");
-    (req as { session: Record<string, unknown> }).session = {
-      currentRole: role,
-      currentCompanyId: company ? Number(company) : undefined,
-      factoryCompanyId: req.header("x-test-factory") ? 7 : undefined,
-      currentLocationId: req.header("x-test-location") ? 3 : undefined,
-      userId: req.header("x-test-user"),
-    };
+    Object.assign(req, {
+      session: {
+        currentRole: role,
+        currentCompanyId: company ? Number(company) : undefined,
+        factoryCompanyId: req.header("x-test-factory") ? 7 : undefined,
+        currentLocationId: req.header("x-test-location") ? 3 : undefined,
+        userId: req.header("x-test-user"),
+      },
+    });
     next();
   });
   app.use(requestLogger);

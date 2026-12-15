@@ -61,10 +61,10 @@ describe("createLoginFailureLockout", () => {
 
 describe("verifyLoginPassword", () => {
   it("runs the same bcrypt comparison for an unknown user, against a dummy hash, and refuses", async () => {
-    const compare = vi.fn(async () => true);
+    const compare = vi.fn(async (_password: string, _hash: string) => true);
     expect(await verifyLoginPassword("guess", undefined, compare)).toBe(false);
     expect(compare).toHaveBeenCalledTimes(1);
-    const [password, hash] = compare.mock.calls[0] as [string, string];
+    const [password, hash] = compare.mock.calls[0];
     expect(password).toBe("guess");
     expect(hash).toMatch(/^\$2[aby]\$12\$/);
   });

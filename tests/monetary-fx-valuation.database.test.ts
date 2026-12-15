@@ -33,6 +33,8 @@ import { MonetaryFxError } from "../server/services/accounting/monetary-fx/monet
 import { getPartyBalances } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { calculateGroupNetPosition } from "../server/helpers/groupNetPosition";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
+import type { Request, Response } from "express";
+import { type RequestDouble } from "./helpers/routeCapture";
 import { BALANCE_SHEET_FX_TRANSLATION_CODE } from "../server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import {
   databaseDescribe,
@@ -435,15 +437,23 @@ databaseDescribe("FX monetary valuation (database)", () => {
     });
   });
 
+  /** The part of Express's response the account list writes to. */
+  interface AccountListResponse {
+    json(body: unknown): unknown;
+    status(code: number): AccountListResponse;
+    setHeader(name: string, value: number | string | readonly string[]): AccountListResponse;
+  }
+
   describe("Accounts list, Customers and Factory customers", () => {
     async function accountsList(companyId: number, query: Record<string, string> = {}) {
       let body: unknown;
-      const res = { json: (value: unknown) => (body = value), status: () => res, setHeader: () => res };
-      await serveAccountListForCompany(
-        { query, headers: { "x-client-date": TODAY }, session: { currentCompanyId: companyId } },
-        res,
-        companyId
-      );
+      const res: AccountListResponse = {
+        json: (value) => (body = value),
+        status: () => res,
+        setHeader: () => res,
+      };
+      const req: RequestDouble = { query, headers: { "x-client-date": TODAY }, session: { currentCompanyId: companyId } };
+      await serveAccountListForCompany(req as Request, res as Response, companyId);
       return body as { accounts: AccountListRow[] };
     }
 
