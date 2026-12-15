@@ -59,6 +59,8 @@ export const API = {
   },
   containers: {
     list: list("/api/containers"),
+    active: resource("/api/containers/active"),
+    otwItems: resource("/api/containers/otw-items"),
   },
   containerSales: {
     root: resource("/api/container-sales"),

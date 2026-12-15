@@ -1,13 +1,18 @@
 // Extracted from ./OffloadDialog.tsx: state, queries and handlers for OffloadDialog.
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { factoryApiRequest } from "@/lib/factoryApi";
+import { apiRequest } from "@/lib/queryClient";
 import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
-import { API } from "@/lib/api/endpoints";
+import {
+  invalidateOffloadQueries,
+  submitErpOffload,
+  submitLinkedOffloadReceipt,
+  submitSpOffload,
+} from "./offloadDialogSubmit";
 import { isLinkedLocalChargeCreditAccount } from "@shared/linkedLocalChargeAccounts";
+import { API } from "@/lib/api/endpoints";
 
 export function useOffloadDialogModel({
   open,
@@ -129,7 +134,7 @@ export function useOffloadDialogModel({
       receiptKey.current = null;
     }
   }, [open, containerId]);
-  const optionsUrl = "/api/intercompany-container-trading/lifecycle/" + linkedTrade?.id + "/receiving-options";
+  const optionsUrl = API.intercompanyContainerTrading.lifecycle.path + "/" + linkedTrade?.id + "/receiving-options";
   const receivingOptions = useQuery<{
     tradeId: number;
     destinationCompanyId: number;
@@ -217,206 +222,58 @@ export function useOffloadDialogModel({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!locationId && !(correcting && correctionAction === "reverse")) throw new Error("Please select a location");
-      if (linkedTrade) {
-        if (!canSubmitLinkedReceipt) throw new Error("Confirm the receipt or correction evidence");
-        if (correcting && correctionAction === "reverse") {
-          const payload = {
-            action: "reverse",
-            expectedVersion: linkedTrade.version,
-            receiptId,
-            postingDate: offloadDate,
-            reason: correctionReason.trim(),
-            confirmedLocalChargeCorrection,
-            localChargeEvidence: localChargeEvidence.trim(),
-          };
-          const fingerprint = JSON.stringify(payload);
-          if (receiptKey.current?.fingerprint !== fingerprint)
-            receiptKey.current = { fingerprint, key: crypto.randomUUID() };
-          return await (
-            await apiRequest(
-              "POST",
-              API.intercompanyContainerTrading.lifecycle.path + "/" + linkedTrade.id + "/receive",
-              { ...payload, requestKey: receiptKey.current.key },
-              false,
-              180000
-            )
-          ).json();
-        }
-        if (!receivingOptions.data?.inventoryAccountId || !locationId)
-          throw new Error("Select a verified receiving warehouse and inventory account");
-        const localCharges: {
-          kind: "duties" | "transport" | "additional";
-          description: string;
-          amount: string;
-          creditAccountId: number;
-        }[] = [];
-        const addLocalCharge = (
-          kind: "duties" | "transport" | "additional",
-          description: string,
-          raw: string,
-          account: string
-        ) => {
-          const amount = raw.trim() || "0";
-          if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || amount.length > 20)
-            throw new Error("Enter a nonnegative local USD amount with at most two decimals");
-          if (Number(amount) === 0) return;
-          if (!localChargesAllowed) throw new Error("Local charges require a supported destination receipt");
-          if (
-            !description.trim() ||
-            !/^\d+$/.test(account) ||
-            !Number.isSafeInteger(Number(account)) ||
-            Number(account) <= 0
-          )
-            throw new Error("Select an account and description for every nonzero charge");
-          localCharges.push({ kind, description: description.trim(), amount, creditAccountId: Number(account) });
-        };
-        addLocalCharge("duties", "Duties", duties, dutiesAccountId);
-        addLocalCharge("transport", "Transport fees", transportFees, transportAccountId);
-        for (const c of additionalCharges) addLocalCharge("additional", c.description, c.amount, c.ledgerAccountId);
-        // The operator's Offload Container submission is the confirmation.
-        // Record its actual source, not a fabricated delivery reference.
-        const replacement = {
+      if (linkedTrade)
+        return await submitLinkedOffloadReceipt({
+          linkedTrade,
+          canSubmitLinkedReceipt,
+          correcting,
+          correctionAction,
+          receiptId,
+          offloadDate,
+          correctionReason,
+          confirmedLocalChargeCorrection,
+          localChargeEvidence,
+          inventoryAccountId: receivingOptions.data?.inventoryAccountId,
           locationId,
-          inventoryAccountId: receivingOptions.data.inventoryAccountId,
-          arrivalEvidence: "Receipt confirmed by Offload Container submission",
-          confirmPhysicalArrival: true as const,
-          confirmNoAdditionalUnpostedCharges: true as const,
-          allowStockVariance: true,
-          ...(localCharges.length ? { localCharges } : {}),
-        };
-        const payload = correcting
-          ? {
-              action: "replace",
-              expectedVersion: linkedTrade.version,
-              receiptId,
-              postingDate: offloadDate,
-              reason: correctionReason.trim(),
-              confirmedLocalChargeCorrection,
-              localChargeEvidence: localChargeEvidence.trim(),
-              replacement,
-            }
-          : {
-              expectedVersion: linkedTrade.version,
-              postingDate: offloadDate,
-              reason: "Container offload submitted: " + containerNumber,
-              ...replacement,
-            };
-        const fingerprint = JSON.stringify(payload);
-        if (receiptKey.current?.fingerprint !== fingerprint)
-          receiptKey.current = { fingerprint, key: crypto.randomUUID() };
-        const response = await apiRequest(
-          "POST",
-          "/api/intercompany-container-trading/lifecycle/" + linkedTrade.id + "/receive",
-          { ...payload, requestKey: receiptKey.current.key },
-          false,
-          180000
-        );
-        return await response.json();
-      }
+          localChargesAllowed,
+          duties,
+          dutiesAccountId,
+          transportFees,
+          transportAccountId,
+          additionalCharges,
+          containerNumber,
+          receiptKey,
+        });
 
       if (isSpCompany) {
-        const dutiesAmt = parseFloat(spDutiesAmount || "0");
-        const transportAmt = parseFloat(spTransportAmount || "0");
-
-        if (dutiesAmt > 0 && spDutiesMethod === "parent_agent" && !spDutiesAgentId) {
-          throw new Error("Please select an agent for duties");
-        }
-        if (transportAmt > 0 && spTransportMethod === "parent_agent" && !spTransportAgentId) {
-          throw new Error("Please select an agent for transport");
-        }
-        if (!spPrepaidExpAcct) throw new Error("SP Prepaid Expenses account not found. Run SP Setup first.");
-        if (!spHadiIcAcct) throw new Error("SP Intercompany account not found. Run SP Setup first.");
-
-        const resolvedDutiesAccountId =
-          dutiesAmt > 0 ? (spDutiesMethod === "prepaid_expenses" ? spPrepaidExpAcct.id : spHadiIcAcct.id) : null;
-        const resolvedTransportAccountId =
-          transportAmt > 0 ? (spTransportMethod === "prepaid_expenses" ? spPrepaidExpAcct.id : spHadiIcAcct.id) : null;
-
-        const agentChargeLines = [];
-        if (dutiesAmt > 0 && spDutiesMethod === "parent_agent") {
-          agentChargeLines.push({
-            description: "Duties",
-            amountUsd: dutiesAmt,
-            parentAgentAccountId: parseInt(spDutiesAgentId),
-          });
-        }
-        if (transportAmt > 0 && spTransportMethod === "parent_agent") {
-          agentChargeLines.push({
-            description: "Transport",
-            amountUsd: transportAmt,
-            parentAgentAccountId: parseInt(spTransportAgentId),
-          });
-        }
-
-        const response = await factoryApiRequest("POST", `/api/containers/${containerId}/offload`, {
+        return await submitSpOffload({
+          containerId,
           locationId,
           offloadDate,
-          duties: String(dutiesAmt),
-          dutiesAccountId: resolvedDutiesAccountId,
-          officeCharges: "0",
-          officeChargesAccountId: null,
-          officeChargesCashAccountId: null,
-          transferCharges: "0",
-          transportFees: String(transportAmt),
-          transportAccountId: resolvedTransportAccountId,
-          additionalCharges: [],
-          inventoryCostCorrections: [],
-          agentChargeLines,
+          spDutiesAmount,
+          spDutiesMethod,
+          spDutiesAgentId,
+          spTransportAmount,
+          spTransportMethod,
+          spTransportAgentId,
+          spPrepaidExpAcct,
+          spHadiIcAcct,
         });
-        return await response.json();
       } else {
-        if (parseFloat(duties) > 0 && !dutiesAccountId) {
-          throw new Error("Please select an account for duties");
-        }
-        if (parseFloat(transportFees) > 0 && !transportAccountId) {
-          throw new Error("Please select an account for transport fees");
-        }
-        for (const charge of additionalCharges) {
-          if (parseFloat(charge.amount) > 0) {
-            if (!charge.description) throw new Error("Please provide a description for all additional charges");
-            if (!charge.ledgerAccountId) throw new Error("Please select an account for all additional charges");
-          }
-        }
-
-        const response = await factoryApiRequest("POST", `/api/containers/${containerId}/offload`, {
+        return await submitErpOffload({
+          containerId,
           locationId,
           offloadDate,
           duties,
-          dutiesAccountId: dutiesAccountId ? parseInt(dutiesAccountId) : null,
-          officeCharges: "0",
-          officeChargesAccountId: null,
-          officeChargesCashAccountId: null,
-          transferCharges: "0",
+          dutiesAccountId,
           transportFees,
-          transportAccountId: transportAccountId ? parseInt(transportAccountId) : null,
-          additionalCharges: additionalCharges
-            .filter((c) => parseFloat(c.amount) > 0)
-            .map((c) => ({
-              description: c.description,
-              amount: parseFloat(c.amount),
-              ledgerAccountId: parseInt(c.ledgerAccountId),
-            })),
-          inventoryCostCorrections: [],
-          agentChargeLines: [],
+          transportAccountId,
+          additionalCharges,
         });
-        return await response.json();
       }
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/otw-items"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/lifecycle"] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      void queryClient.invalidateQueries({
-        predicate: (query) => {
-          const key = query.queryKey[0];
-          return typeof key === "string" && key.startsWith("/api/stock-items/");
-        },
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      invalidateOffloadQueries(containerId);
       toast({
         title: correcting ? "Linked offload corrected" : "Container offloaded successfully",
         description: correcting
